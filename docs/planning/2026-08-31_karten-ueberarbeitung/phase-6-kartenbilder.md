@@ -196,6 +196,11 @@ Läufe, kein dritter auf Verdacht) — Saschas Entscheidung: Kachel so
 Noch nicht gemacht: Kopieren an den Zielort (wartet auf Freigabe, E5),
 `STATE.md`-Zeile zur Bildmaschine.
 
+> **Überholt am 13.11.2026:** Die Planetenkarte wird in Phase 8 zu einer zur
+> Laufzeit gezeichneten, endlosen Galaxie. `map_planetenkarte.webp` wird nicht
+> mehr geladen (die Datei bleibt liegen). Der Nachtrag unten bleibt als
+> Historie; der Weltknoten `cover.webp` wird in Phase 8 weiter benutzt.
+
 ## Nachtrag — Planetenkarte neu gebaut (07.09.2026)
 
 Sascha hat die erste Fassung von `map_planetenkarte.webp` am Bildschirm

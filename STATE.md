@@ -1,7 +1,10 @@
 # STATE
 
 **Aktiver Plan:** [docs/planning/2026-08-31_karten-ueberarbeitung/](docs/planning/2026-08-31_karten-ueberarbeitung/README.md)
-— freigegeben am 31.08.2026, sechs Phasen.
+— freigegeben am 31.08.2026, sechs Phasen; **am 13.11.2026 um Phase 7 (weicher
+Kartenrand) und Phase 8 (endlose Galaxiekarte als Planetenkarte) erweitert**,
+beide offen. Verbindliches Aussehen: `entwuerfe/` im Plan-Ordner. Der
+Plan-Ende-Smoke läuft erst nach Phase 8.
 
 **Phase:** 6/6 — alle sechs Phasen umgesetzt. Phase 6 (Kartenbilder) ist fertig:
 sechs Kacheln erzeugt und freigegeben (inklusive `map_alabastia.webp` mit
