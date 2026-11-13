@@ -1,6 +1,6 @@
 # Phase 7 — Weicher Kartenrand
 
-**Status:** umgesetzt (13.11.2026)
+**Status:** complete (13.11.2026)
 
 **Rating:** standard — eine zusätzliche Zeichenschicht in der Kartenfläche, keine neue Rechnung.
 

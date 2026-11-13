@@ -1,43 +1,23 @@
 # STATE
 
-**Aktiver Plan:** [docs/planning/2026-08-31_karten-ueberarbeitung/](docs/planning/2026-08-31_karten-ueberarbeitung/README.md)
-— freigegeben am 31.08.2026, sechs Phasen; **am 13.11.2026 um Phase 7 (weicher
-Kartenrand) und Phase 8 (endlose Galaxiekarte als Planetenkarte) erweitert**,
-beide umgesetzt. Verbindliches Aussehen: `entwuerfe/` im Plan-Ordner.
+**Aktiver Plan:** (kein aktiver Plan) — die Karten-Überarbeitung ist am 13.11.2026 archiviert, siehe „Offene Abnahme: Karten-Überarbeitung" unten.
 
-**Phase:** 8/8 — Phase 8 (endlose Galaxiekarte) umgesetzt am 13.11.2026: neues Bauteil `ui/galaxy-canvas/` löst `map-canvas` auf der Planetenkarte ab, ADR-025, Lint + Build grün. Sichtabgleich gegen den Klickdummy und Tablet-Gegenprobe stehen im Plan-Ende-Smoke aus. **Nächster Schritt: Plan-Ende-Smoke mit Sascha, danach Archivieren.** Offen als Aufräum-Follow-up: `hub_map`/`installed_themes[].tile_id/x/y/size`, `features/main-hub/theme-card/`, `ContentService.hubAssetUrl` (siehe README „Follow-ups").
+**Nächster Schritt:** Sascha entscheidet, was als Nächstes umgesetzt wird; im Backlog liegt nur „Sammelkarten und Druckbogen" (🟡 Phase 6 vorher neu rechnen).
 
-Zuvor: alle sechs Phasen umgesetzt. Phase 6 (Kartenbilder) ist fertig:
-sechs Kacheln erzeugt und freigegeben (inklusive `map_alabastia.webp` mit
-bewusst akzeptiertem Zaunrest, E4 ausgeschöpft), die Planetenkarte danach auf
-Saschas Befund hin **neu gebaut** (erste Fassung war eine nicht erweiterbare
-Nebel-Heldenaufnahme — siehe Nachtrag in `phase-6-kartenbilder.md`), plus
-ungeplant der Weltknoten (`cover.webp` neuer Fantasieplanet statt
-Wiesen-Ausschnitt, `size` in `main_hub.json` 20→12). Alles kopiert/gesetzt,
-`data/hub/`, `data/themes/pokemon/maps/`, `data/themes/pokemon/cover.webp`
-sind aktuell. Phase 1–5 committet (`41efeb6`).
+---
 
-Zusätzlich, beim Live-Test entdeckt und behoben (`5ab5dce`): Kartenpunkte
-hielten ihre Bildschirmgröße gegen den Zoom fest (Phase-3-Vorgabe) — fühlte
-sich am Bildschirm falsch an, wirkte wie ein bildschirmfestes Overlay statt
-Teil der Welt. Jetzt wachsen/schrumpfen Knotenpunkte bewusst mit der Karte;
-geblieben ist nur die 44-px-Antippziel-Untergrenze. Betrifft alle drei
-Kartenscreens (`main-hub`, `map`, `timeline`), Build + Lint grün. README-AK 3
-und die Smoke-Checkliste sind entsprechend korrigiert.
+## Offene Abnahme: Karten-Überarbeitung (archiviert 13.11.2026, ungeprüft)
 
-**Nächster Schritt:** Plan-Ende-Smoke mit Sascha laut README →
-„Smoke-Checkliste" — inklusive der neuen Planetenkarte, dem neuen Weltknoten
-und dem geänderten Zoom-Verhalten der Kartenpunkte auf allen drei
-Kartenebenen. Noch offene 🟡-Randbefunde bei Vertania (abgedunkelter Rand bei
-`map_vertania_wald.webp`, unklares graues Objekt unten bei
-`map_vertania_city.webp`). Danach Archivieren.
+[docs/archive/2026-11/2026-08-31_karten-ueberarbeitung/](docs/archive/2026-11/2026-08-31_karten-ueberarbeitung/README.md) — acht Phasen, alle umgesetzt und committet (Phase 8: `371096a`). Am Bildschirm abgenommen sind nur die Kartenbilder (Phase 6) und das Zoom-Verhalten der Kartenpunkte.
 
-Worum es geht: Sternen- und Weltenkarten bekommen die Struktur aus dem
-Karten-Konzept vom 31.08.2026 — Nebel als eigene weiche Schicht statt beiger
-Kachelklötze, Herauszoomen bis zur Gesamtansicht, vier Marker-Zustände,
-Minikarte, ein gemeinsames Kartenpanel. Dazu werden die sechs Kartenbilder neu
-erzeugt. Die Farbwelt bleibt Pergament; die dunkel-kosmische Palette des
-Konzepts wird bewusst nicht übernommen (Begründung in der Plan-README).
+🔴 **Plan-Ende-Smoke steht aus** — Checkliste in der archivierten README. Kurzfassung:
+
+- Etappen- und Ortskarte: Nebel, Herauszoomen, Marker-Zustände, Minikarte, Legende, weicher Weltrand (Phase 7)
+- Planetenkarte (Phase 8): endloses Ziehen mit Schwung, Pinch/Rad, Heimat-Knopf, Fragezeichen-Welten, Sichtabgleich gegen den Klickdummy `entwuerfe/galaxie-karte-klickdummy.html`, Tablet-Leistung, Tastatur (Weltenliste), Bewegung reduzieren
+
+🟡 **Aufräumen nach Phase 8** (Details in der archivierten README unter „Follow-ups"): `hub_map` und `installed_themes[].tile_id/x/y/size` in `main_hub.json`, `features/main-hub/theme-card/`, `ContentService.hubAssetUrl` — nichts davon wird noch gelesen. Außerdem ein Prüfpunkt, ob das Canvas `color-mix()`-Farben in allen Zielbrowsern auflöst (Report-Back Phase 8).
+
+🟡 **Randbefunde Vertania:** abgedunkelter Rand bei `map_vertania_wald.webp`, unklares graues Objekt unten bei `map_vertania_city.webp`.
 
 ---
 

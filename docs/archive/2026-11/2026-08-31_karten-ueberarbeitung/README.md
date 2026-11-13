@@ -1,6 +1,6 @@
 # Karten-Überarbeitung — Nebel, Orientierung, Bilder
 
-**Angelegt:** 31.08.2026 · **Freigegeben:** 31.08.2026 · **Erweitert:** 13.11.2026 (Phase 7 und 8) · **Status:** Phase 1–8 umgesetzt, Plan-Ende-Smoke steht aus
+**Angelegt:** 31.08.2026 · **Freigegeben:** 31.08.2026 · **Erweitert:** 13.11.2026 (Phase 7 und 8) · **Status:** archiviert 13.11.2026 — Phase 1–8 umgesetzt, **Plan-Ende-Smoke steht aus (ungeprüft)**
 
 **Erweiterung 13.11.2026:** Sascha hat zwei Klickdummys abgenommen (`entwuerfe/`). Daraus folgen zwei neue Phasen: ein weicher Kartenrand für Etappen- und Ortskarte (Phase 7) und eine **endlose, zur Laufzeit erzeugte Galaxiekarte** als Planetenkarte (Phase 8). Phase 8 löst die Kachelkarte der Planetenkarte ab — dort gelten Phase 1/2/4 nicht mehr.
 
@@ -56,8 +56,8 @@ Sie bleibt.
 | 4 | [Orientierung: Minikarte und Legende](phase-4-orientierung.md) | standard | **complete** |
 | 5 | [Panels und schmale Karten](phase-5-panels-und-schmale-karten.md) | standard | **complete** |
 | 6 | [Kartenbilder neu erzeugen](phase-6-kartenbilder.md) | standard | **complete** (Planetenkarten-Bild durch Phase 8 überholt) |
-| 7 | [Weicher Kartenrand](phase-7-weicher-kartenrand.md) | standard | umgesetzt |
-| 8 | [Endlose Galaxiekarte](phase-8-endlose-galaxiekarte.md) | heikel | umgesetzt |
+| 7 | [Weicher Kartenrand](phase-7-weicher-kartenrand.md) | standard | **complete** |
+| 8 | [Endlose Galaxiekarte](phase-8-endlose-galaxiekarte.md) | heikel | **complete** |
 
 Phase 1 und 2 hängen zusammen (beide fassen die Flächenberechnung an) und
 werden in dieser Reihenfolge umgesetzt. Phase 3–5 sind danach unabhängig
@@ -159,22 +159,29 @@ Reihenfolge bewusst: oben stehen die Stellen, an denen ich unsicher bin.
 
 ## Summary
 
-*(beim Archivieren füllen)*
+Etappen- und Ortskarte haben jetzt einen weichen Nebel als eigene Schicht, Herauszoomen bis zur Gesamtansicht, vier Marker-Zustände, Minikarte, Legende, ein gemeinsames Kartenpanel und einen weichen Weltrand. Die sechs Kartenbilder der Pokémon-Welt sind neu erzeugt und abgenommen. Die Planetenkarte ist keine Kachelkarte mehr, sondern eine endlose, zur Laufzeit gezeichnete Galaxiekarte (neues Bauteil `ui/galaxy-canvas`, ADR-025) mit Heimat-Knopf statt Minikarte. Am Bildschirm abgenommen ist davon nur Phase 6 (Bilder) und das geänderte Zoom-Verhalten der Kartenpunkte; Phase 7 und 8 sowie der Plan-Ende-Smoke sind **nicht** am Bildschirm geprüft.
 
 ## Files touched
 
-*(beim Archivieren füllen)*
+- `frontend/src/app/ui/map-canvas/` (Fläche, Nebel, Randschicht, Minikarte, Legende, `map-point/`), `frontend/src/app/ui/map-panel/` (neu), `frontend/src/app/ui/galaxy-canvas/` (neu, Phase 8)
+- `frontend/src/app/features/main-hub/`, `features/map/`, `features/timeline/` (Screens auf die neuen Bauteile)
+- `frontend/src/styles/_tokens.scss`, `_motion.scss`, `_breakpoints.scss`
+- `data/hub/`, `data/themes/pokemon/maps/`, `data/themes/pokemon/cover.webp` (außerhalb von Git, Drive), `data/_authoring/image-prompts/MAPS.md`, `data/_authoring/image-tools/remacri_upscale.py`
+- `docs/decisions/022`–`025`, `docs/code-map.md`, `docs/design/README.md`, `docs/glossary.md`
 
 ## Commits
 
-*(beim Archivieren füllen)*
+Phase 1–2: `3c90ca3`, `8478597` · Phase 3: `8e33dd9` · Phase 4: `76dc726` · Phase 5: `41efeb6` · Phase 6: `c63ce9b`, `1305b57` · Nachtrag Zoom-Verhalten: `5ab5dce`, `69cf1bc` · Erweiterung: `a3377ab` · Phase 7: `9fa426f` · Phase 8: `371096a`
 
 ## Deviations from plan
 
-*(beim Archivieren füllen)*
+- Phase 3 (Knotengröße gegen den Zoom festhalten) wurde nach dem Live-Test am 07.09.2026 **revidiert**: Knoten wachsen mit der Karte, nur die 44-px-Untergrenze blieb (AK 3).
+- Phase 6: die erste Planetenkarte (Nebel-Heldenaufnahme) wurde neu gebaut; ungeplant kam ein neuer Weltknoten-Cover dazu. Das Planetenkarten-Bild ist durch Phase 8 überholt und wird nicht mehr geladen.
+- Plan am 13.11.2026 um Phase 7 und 8 erweitert (zwei abgenommene Klickdummys). Phase 8 löst für die Planetenkarte Phase 1/2/4 ab.
+- Phase 8 im Einzelnen: Report-Back in `phase-8-endlose-galaxiekarte.md`.
 
 ## Follow-ups
 
-*(beim Archivieren vervollständigen — bisher vermerkt:)*
-
+- **Plan-Ende-Smoke** laut Checkliste oben ist nicht gelaufen — Phase 7 (Weltrand), Phase 8 (Galaxie am Tablet, Tastatur, Sichtabgleich gegen den Klickdummy) sind ungeprüft.
+- 🟡 Offene Randbefunde bei Vertania: abgedunkelter Rand bei `map_vertania_wald.webp`, unklares graues Objekt unten bei `map_vertania_city.webp`.
 - **Aufräumen nach Phase 8:** `hub_map` und `installed_themes[].tile_id/x/y/size` aus Schema, JSON, `content.types.ts`, `content.service.ts`, `JSON_SCHEMA_REFERENCE.md`, `glossary.md`, `HANDOFF.md`; dazu `features/main-hub/theme-card/` (von nichts mehr benutzt) und `ContentService.hubAssetUrl`.

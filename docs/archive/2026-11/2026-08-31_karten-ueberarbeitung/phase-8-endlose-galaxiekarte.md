@@ -1,6 +1,6 @@
 # Phase 8 — Endlose Galaxiekarte (Planetenkarte)
 
-**Status:** umgesetzt
+**Status:** complete
 
 **Rating:** heikel — neues Bauteil mit eigener Zeichenschleife (Canvas), eigener Eingabe-Logik und eigener Barrierefreiheit; löst die Kachelkarte der Planetenkarte ab.
 
