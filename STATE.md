@@ -3,10 +3,9 @@
 **Aktiver Plan:** [docs/planning/2026-08-31_karten-ueberarbeitung/](docs/planning/2026-08-31_karten-ueberarbeitung/README.md)
 — freigegeben am 31.08.2026, sechs Phasen; **am 13.11.2026 um Phase 7 (weicher
 Kartenrand) und Phase 8 (endlose Galaxiekarte als Planetenkarte) erweitert**,
-beide offen. Verbindliches Aussehen: `entwuerfe/` im Plan-Ordner. Der
-Plan-Ende-Smoke läuft erst nach Phase 8.
+beide umgesetzt. Verbindliches Aussehen: `entwuerfe/` im Plan-Ordner.
 
-**Phase:** 7/8 — Phase 7 (weicher Kartenrand) umgesetzt am 13.11.2026 (Randschicht in `map-canvas`, Lint + Build grün, Sichtabgleich steht im Plan-Ende-Smoke aus). **Nächster Schritt: Phase 8 (endlose Galaxiekarte), heikel.** Danach Plan-Ende-Smoke.
+**Phase:** 8/8 — Phase 8 (endlose Galaxiekarte) umgesetzt am 13.11.2026: neues Bauteil `ui/galaxy-canvas/` löst `map-canvas` auf der Planetenkarte ab, ADR-025, Lint + Build grün. Sichtabgleich gegen den Klickdummy und Tablet-Gegenprobe stehen im Plan-Ende-Smoke aus. **Nächster Schritt: Plan-Ende-Smoke mit Sascha, danach Archivieren.** Offen als Aufräum-Follow-up: `hub_map`/`installed_themes[].tile_id/x/y/size`, `features/main-hub/theme-card/`, `ContentService.hubAssetUrl` (siehe README „Follow-ups").
 
 Zuvor: alle sechs Phasen umgesetzt. Phase 6 (Kartenbilder) ist fertig:
 sechs Kacheln erzeugt und freigegeben (inklusive `map_alabastia.webp` mit

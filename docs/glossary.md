@@ -8,6 +8,7 @@ sie im Code, in Docs oder Tickets auftauchen.
 | Themenwelt / Theme | Eine komplette Fandom-Lernwelt (z.B. "one_piece_sachkunde"), definiert durch `world_config.json`. Enthält Lernstufen, Maps, Episoden, Events. |
 | Lernstufe / Difficulty Level | Datengetriebene Schwierigkeitsstufe innerhalb einer Welt (z.B. "matrose"/"navigator"/"kapitaen"). Story bleibt gleich, nur die Event-Varianten skalieren. |
 | Arc / Map | Ein Story-Arc einer Welt, dargestellt als eigene begehbare Karte. Eine Welt hat standardmäßig mehrere Arcs/Maps. |
+| Lj (Lichtjahr) | Entfernungsangabe der Galaxiekarte: 100 Weltpixel. Nur Anzeige („Heimat · 12,4 Lj"), keine Physik. |
 | Etappe | Ein Story-Arc, dargestellt als Insel auf der Etappenkarte (`arc_overview.stages[]`). Eine Etappe entspricht genau einer Map/einem Arc. |
 | Episode | Ein Abenteuer an einem Ort: Hintergrund plus eine **Eventliste**, die die Engine der Reihe nach abspielt. Alles in einer JSON-Datei, kein separates Dialog-System. |
 | Event / Gameplay-Event | Ein Baustein der Erzählung, den die Engine als eigene Angular-Komponente kennt (`type`). Dialog, Rätsel, Erkundung, Kampf und Belohnung sind gleichrangig — es gibt keinen Sonderweg für Dialoge und kein Synonym „Minispiel/Rätsel/Puzzle". |

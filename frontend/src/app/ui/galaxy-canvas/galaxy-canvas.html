@@ -1,0 +1,101 @@
+<canvas
+  #canvas
+  class="galaxy-canvas__canvas"
+  [class.galaxy-canvas__canvas--hot]="cursor() === 'hot'"
+  [class.galaxy-canvas__canvas--drag]="cursor() === 'drag'"
+  aria-hidden="true"
+></canvas>
+
+<div class="galaxy-canvas__vignette" aria-hidden="true"></div>
+
+<!-- Die Zeichenfläche ist für Hilfstechnik unsichtbar; die installierten Welten
+     stehen hier als Knöpfe. Der Fokus lässt die Kamera zur Welt springen. -->
+<ul class="visually-hidden">
+  @for (world of worlds(); track world.id) {
+    <li>
+      <button
+        type="button"
+        (click)="chooseWorld(world.id)"
+        (focus)="focusWorld(world.id)"
+        (blur)="clearWorldFocus()"
+      >
+        {{ world.name }}, {{ world.statusLabel }}
+      </button>
+    </li>
+  }
+</ul>
+
+<ng-content />
+
+<button
+  #homeButton
+  type="button"
+  class="galaxy-canvas__home"
+  [class.galaxy-canvas__home--visible]="isHomeOffscreen()"
+  aria-label="Zurück zur Heimatwelt"
+  (click)="flyHome()"
+>
+  <span class="galaxy-canvas__home-arrow" aria-hidden="true">➤</span>
+  Heimat · {{ homeLabel() }}
+</button>
+
+<div class="galaxy-canvas__controls">
+  <button
+    type="button"
+    class="galaxy-canvas__control"
+    (click)="zoomBy(buttonFactor)"
+    aria-label="Hineinzoomen"
+  >
+    +
+  </button>
+  <button
+    type="button"
+    class="galaxy-canvas__control"
+    (click)="zoomBy(1 / buttonFactor)"
+    aria-label="Herauszoomen"
+  >
+    −
+  </button>
+  <button type="button" class="galaxy-canvas__control" (click)="flyHome()" aria-label="Zur Heimatwelt">
+    ⟲
+  </button>
+  <button
+    type="button"
+    class="galaxy-canvas__control"
+    (click)="openLegend(legendDialog)"
+    aria-label="Was bedeuten die Zeichen?"
+  >
+    ?
+  </button>
+</div>
+
+<p class="galaxy-canvas__toast" [class.galaxy-canvas__toast--visible]="isToastVisible()" role="status">
+  {{ toastMessage() }}
+</p>
+
+<dialog #legendDialog class="galaxy-canvas__legend">
+  <dl class="galaxy-canvas__legend-list">
+    <div class="galaxy-canvas__legend-item">
+      <span class="galaxy-canvas__legend-icon galaxy-canvas__legend-icon--installed" aria-hidden="true"></span>
+      <div>
+        <dt>Installierte Welt</dt>
+        <dd>Leuchtet. Antippen und hinfliegen.</dd>
+      </div>
+    </div>
+    <div class="galaxy-canvas__legend-item">
+      <span class="galaxy-canvas__legend-icon galaxy-canvas__legend-icon--discovered" aria-hidden="true"></span>
+      <div>
+        <dt>Entdeckte Welt</dt>
+        <dd>Ein Nachbar. Noch verschlossen.</dd>
+      </div>
+    </div>
+    <div class="galaxy-canvas__legend-item">
+      <span class="galaxy-canvas__legend-icon galaxy-canvas__legend-icon--unknown" aria-hidden="true">?</span>
+      <div>
+        <dt>Unbekannt</dt>
+        <dd>Weit draußen. Dahinter geht es immer weiter.</dd>
+      </div>
+    </div>
+  </dl>
+  <button type="button" class="galaxy-canvas__legend-close" (click)="legendDialog.close()">Verstanden</button>
+</dialog>

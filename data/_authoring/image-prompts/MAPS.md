@@ -90,6 +90,11 @@ compass rose, no text and no labels.
 
 ## Vorlage — Himmel-Leinwand (Planetenkarte)
 
+> **Nicht mehr in Gebrauch (13.11.2026).** Die Planetenkarte ist seit der
+> Karten-Überarbeitung, Phase 8, eine zur Laufzeit gezeichnete Galaxiekarte
+> ([ADR-025](../../../docs/decisions/025-endlose-galaxiekarte.md)) und lädt kein
+> Himmelsbild mehr. Der Abschnitt bleibt als Historie stehen.
+
 **Lücke, entdeckt am 07.09.2026.** Für Himmel-Kacheln gab es bisher nur den
 Detail-Prompt zum Nachschärfen (`DETAIL_PROMPT_SKY.txt`), keine Vorlage für
 den ersten Entwurf. Ein ad-hoc formulierter Entwurf ohne diese Vorlage lief

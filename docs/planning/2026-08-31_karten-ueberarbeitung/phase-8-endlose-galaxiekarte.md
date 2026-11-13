@@ -1,6 +1,6 @@
 # Phase 8 — Endlose Galaxiekarte (Planetenkarte)
 
-**Status:** offen
+**Status:** umgesetzt
 
 **Rating:** heikel — neues Bauteil mit eigener Zeichenschleife (Canvas), eigener Eingabe-Logik und eigener Barrierefreiheit; löst die Kachelkarte der Planetenkarte ab.
 
@@ -84,23 +84,40 @@ Erzeugte Welten dürfen nie näher als 650 Weltpixel an einer installierten lieg
 
 ## Checkliste
 
-- [ ] `ui/galaxy-canvas/` anlegen: `galaxy-canvas.ts`, `.html`, `.scss`, ggf. `galaxy-world.ts` für die reinen Funktionen (`hash`, `chunk`, Namensgenerator, Positionen nach E5) — getrennt von der Zeichenschleife, damit sie lesbar bleiben. Vorlage für Struktur und Namen: `ui/map-canvas/`.
-- [ ] Eingänge: `worlds` (`readonly GalaxyWorld[]` mit `id`, `name`, `coverUrl`, `statusLabel`, `active`), `focusWorldId` (`string | null`), `startZoom` (Vorgabe `0.75`). Ausgang: `worldChosen` (`output<string>()`). Keine Content-Typen im Bauteil, nur diese Anzeigeform.
-- [ ] Weltgenerator (E3, E4, E5) aus dem Dummy in TypeScript übernehmen — typisiert, ohne `any`, mit Doc-Kommentaren in der Tonlage der Nachbardateien.
-- [ ] Zeichenschleife (E2): Hintergrund, Sternebenen (Faktoren 0,3 / 0,6 / 1 / 1,5), Nebelflecken, Sternenstraßen zwischen Nachbarwelten, Routen zwischen installierten Welten, Welten nach Art, Beschriftungen.
-- [ ] Weltbild (`cover`) laden: `Image`-Objekt je installierter Welt, bis es geladen ist Platzhalterkugel; als Kreis geclippt gezeichnet.
-- [ ] Eingabe (E6): Zeigerereignisse mit Zwei-Finger, Schwung, Tipp-Schwelle, Rad.
-- [ ] Heimat-Knopf, Zoom-Knöpfe, Legenden-Dialog, Panel-Projektion (E7, E12).
-- [ ] Zugängliche Liste (E9) und Bewegung-reduzieren (E10).
-- [ ] Zweck-Tokens `--color-galaxy-*` ergänzen, soweit der Dummy rohe Werte nutzt (E8).
-- [ ] `main-hub.html` / `.ts` / `.scss`: `qst-map-canvas` durch `qst-galaxy-canvas` ersetzen; `tiles`, `unlockedTileIds`, `points`, `pointX/Y`, `resolveTileOrigin`-Import und `qst-theme-card`-Knoten entfernen (`qst-theme-card` fällt für die Planetenkarte weg; prüfen, ob `ThemeCard` anderswo benutzt wird, sonst Komponente stehen lassen und als Follow-up notieren). `chooseTheme` und `statusLabel` bleiben.
-- [ ] `docs/decisions/025-endlose-galaxiekarte.md` schreiben — insbesondere „zur Laufzeit erzeugt statt Kacheln" und die Fragezeichen-Welten.
-- [ ] `docs/code-map.md`: Zeile „Main-Hub" auf das neue Bauteil ziehen, `ui/galaxy-canvas/` in „Gemeinsame UI" aufnehmen.
-- [ ] `docs/design/README.md` → „Bewusste Abweichungen vom Prototyp": Punkt zur Galaxiekarte ergänzen. `docs/glossary.md`: „Lj" (Lichtjahr = 100 Weltpixel) aufnehmen.
-- [ ] `data/_authoring/image-prompts/MAPS.md`: Hinweis, dass die Himmel-Leinwand nicht mehr verwendet wird (Abschnitt bleibt als Historie).
-- [ ] Aufräumen (nicht Teil dieser Phase, als Follow-up in der README vermerkt): `hub_map` und `installed_themes[].tile_id/x/y/size` aus Schema, JSON, `content.types.ts`, `content.service.ts`, `JSON_SCHEMA_REFERENCE.md`, `glossary.md`, `HANDOFF.md`.
-- [ ] `npm run lint`, `npm run build` im Frontend.
+- [x] `ui/galaxy-canvas/` anlegen: `galaxy-canvas.ts`, `.html`, `.scss`, ggf. `galaxy-world.ts` für die reinen Funktionen (`hash`, `chunk`, Namensgenerator, Positionen nach E5) — getrennt von der Zeichenschleife, damit sie lesbar bleiben. Vorlage für Struktur und Namen: `ui/map-canvas/`.
+- [x] Eingänge: `worlds` (`readonly GalaxyWorld[]` mit `id`, `name`, `coverUrl`, `statusLabel`, `active`), `focusWorldId` (`string | null`), `startZoom` (Vorgabe `0.75`). Ausgang: `worldChosen` (`output<string>()`). Keine Content-Typen im Bauteil, nur diese Anzeigeform.
+- [x] Weltgenerator (E3, E4, E5) aus dem Dummy in TypeScript übernehmen — typisiert, ohne `any`, mit Doc-Kommentaren in der Tonlage der Nachbardateien.
+- [x] Zeichenschleife (E2): Hintergrund, Sternebenen (Faktoren 0,3 / 0,6 / 1 / 1,5), Nebelflecken, Sternenstraßen zwischen Nachbarwelten, Routen zwischen installierten Welten, Welten nach Art, Beschriftungen.
+- [x] Weltbild (`cover`) laden: `Image`-Objekt je installierter Welt, bis es geladen ist Platzhalterkugel; als Kreis geclippt gezeichnet.
+- [x] Eingabe (E6): Zeigerereignisse mit Zwei-Finger, Schwung, Tipp-Schwelle, Rad.
+- [x] Heimat-Knopf, Zoom-Knöpfe, Legenden-Dialog, Panel-Projektion (E7, E12).
+- [x] Zugängliche Liste (E9) und Bewegung-reduzieren (E10).
+- [x] Zweck-Tokens `--color-galaxy-*` ergänzen, soweit der Dummy rohe Werte nutzt (E8).
+- [x] `main-hub.html` / `.ts` / `.scss`: `qst-map-canvas` durch `qst-galaxy-canvas` ersetzen; `tiles`, `unlockedTileIds`, `points`, `pointX/Y`, `resolveTileOrigin`-Import und `qst-theme-card`-Knoten entfernen (`qst-theme-card` fällt für die Planetenkarte weg; prüfen, ob `ThemeCard` anderswo benutzt wird, sonst Komponente stehen lassen und als Follow-up notieren). `chooseTheme` und `statusLabel` bleiben.
+- [x] `docs/decisions/025-endlose-galaxiekarte.md` schreiben — insbesondere „zur Laufzeit erzeugt statt Kacheln" und die Fragezeichen-Welten.
+- [x] `docs/code-map.md`: Zeile „Main-Hub" auf das neue Bauteil ziehen, `ui/galaxy-canvas/` als eigene Zeile „Galaxiekarte" aufnehmen (statt unter „Gemeinsame UI").
+- [x] `docs/design/README.md` → „Bewusste Abweichungen vom Prototyp": Punkt zur Galaxiekarte ergänzen. `docs/glossary.md`: „Lj" (Lichtjahr = 100 Weltpixel) aufnehmen.
+- [x] `data/_authoring/image-prompts/MAPS.md`: Hinweis, dass die Himmel-Leinwand nicht mehr verwendet wird (Abschnitt bleibt als Historie).
+- [x] Aufräumen (nicht Teil dieser Phase, als Follow-up in der README vermerkt): `hub_map` und `installed_themes[].tile_id/x/y/size` aus Schema, JSON, `content.types.ts`, `content.service.ts`, `JSON_SCHEMA_REFERENCE.md`, `glossary.md`, `HANDOFF.md` — **Vermerk steht in der README unter „Follow-ups"; die Arbeit selbst bleibt offen.**
+- [x] `npm run lint`, `npm run build` im Frontend.
 
 ## Report-Back
 
-*(beim Abschluss füllen)*
+**Status:** umgesetzt am 13.11.2026. `npm run lint` sauber, `npm run build` erfolgreich. Keine Tests (Projektentscheidung), kein Live-Lauf — der Sichtabgleich gegen den Klickdummy steht im Plan-Ende-Smoke aus.
+
+**Gebaut:** `ui/galaxy-canvas/` in sieben Dateien statt einer — `galaxy-world.ts` (Hash, Weltgenerator, Spiralpositionen, Zwischenspeicher), `galaxy-renderer.ts` (Zeichnung), `galaxy-camera.ts` (Kamera, Flug, Schwung), `galaxy-gestures.ts` (Zeiger, Pinch, Rad), `galaxy-home.ts` (Heimat-Knopf-Geometrie), `galaxy-palette.ts` (Farben aus Zweck-Tokens), `galaxy-covers.ts` (Weltbilder laden) plus Komponente, Typen. `main-hub` bindet das Bauteil; `map-canvas` ist nicht angefasst. Fünf neue Zweck-Tokens `--color-galaxy-*` in `_tokens.scss`. ADR-025, Code-Map, Design-README, Glossar („Lj"), MAPS.md nachgezogen.
+
+**Abweichungen vom Plan und Dummy:**
+- Neuer Ausgang `homeDistanceChange` (Weltpixel, `null` unter 300) — der Plan verlangt die Entfernung „im Panel", das Panel gehört aber `main-hub`; dort setzt es den Hinweistext zusammen.
+- Das Namens-Schild installierter Welten ist zweizeilig (Name, darunter der Status), weil der Plan den Status im Schild verlangt, der Dummy nur den Namen zeigte.
+- Der Dummy-Emoji-Marker auf installierten Welten entfällt; stattdessen das Weltbild. Ohne geladenes Bild eine Platzhalterkugel.
+- Die zuletzt gespielte Welt (`active`) hat einen kräftigeren Schein (0,55 statt 0,35) — der Plan nannte das Feld, ließ aber offen, wofür.
+- Beim Tastaturfokus auf der unsichtbaren Liste zeichnet die Karte zusätzlich einen Fokusring um die Welt, nicht nur der Kamerasprung.
+- Bei reduzierter Bewegung wird nur bei Änderung neu gezeichnet (Plan sagt dazu nichts; spart Strom).
+- Farben laufen über `globalAlpha` statt über `rgba(...)`-Strings, weil Zweck-Tokens `color-mix()` enthalten können, das sich nicht zerlegen lässt. Blasse Planeten nutzen `--color-map-fog-deep` (Dummy: `#c9bfae`, rechnerisch fast gleich).
+
+**🟡 Unsicherste Stelle:** `galaxy-palette.ts` setzt voraus, dass das Canvas `color-mix(...)`-Strings als `fillStyle` versteht (betroffen ist nur `--color-map-fog-deep` für die Fragezeichen-Scheiben; versteht ein Browser es nicht, behalten sie die vorherige Füllfarbe). Prüfstein: unbekannte Welten sind beim Sichtabgleich blassbeige Scheiben mit „?".
+
+**🟡 Weitere Randbefunde:** Das SCSS des Bauteils überschreitet das 4-kB-Budget um 413 Byte (Warnung, kein Fehler) — wie bei `map-canvas` und sechs weiteren Dateien. Der Rechenaufwand auf dem Tablet ist nicht gemessen (Risiko im Plan, Smoke Punkt 11).
+
+**Follow-ups:** Aufräumen von `hub_map` und `installed_themes[].tile_id/x/y/size`, der nicht mehr benutzten `features/main-hub/theme-card/` und `ContentService.hubAssetUrl` — in der README unter „Follow-ups" vermerkt.
