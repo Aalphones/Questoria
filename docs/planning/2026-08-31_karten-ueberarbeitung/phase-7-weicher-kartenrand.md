@@ -1,6 +1,6 @@
 # Phase 7 — Weicher Kartenrand
 
-**Status:** offen
+**Status:** umgesetzt (13.11.2026)
 
 **Rating:** standard — eine zusätzliche Zeichenschicht in der Kartenfläche, keine neue Rechnung.
 
@@ -45,14 +45,14 @@ Verworfen: den Nebel über den Weltrand hinaus weiterzeichnen — er verspricht 
 
 ## Checkliste
 
-- [ ] `map-canvas.ts`: Konstanten `EDGE_INSET`, `EDGE_BLUR`; `computed` `edgeHole` — Rechteck der Bounding-Box aller `tiles()`, um `EDGE_INSET` eingerückt.
-- [ ] `map-canvas.html`: `<svg class="map-canvas__edge">` zwischen Nebel-`<svg>` und `<ng-content select="qst-map-point" />`. Filter und Maske mit festen IDs (`qst-edge-blur`, `qst-edge-mask`, Muster wie Phase 2), `filterUnits="userSpaceOnUse"` mit großzügigem Bereich (Faustwert aus dem Entwurf: Welt ± 1200 px).
-- [ ] `map-canvas.scss`: `.map-canvas__edge` wie `.map-canvas__fog` positionieren; Füllung `fill: var(--color-map-void)`.
+- [x] `map-canvas.ts`: Konstanten `EDGE_INSET`, `EDGE_BLUR`; `computed` `edgeHole` — Rechteck der Bounding-Box aller `tiles()`, um `EDGE_INSET` eingerückt.
+- [x] `map-canvas.html`: `<svg class="map-canvas__edge">` zwischen Nebel-`<svg>` und `<ng-content select="qst-map-point" />`. Filter und Maske mit festen IDs (`qst-edge-blur`, `qst-edge-mask`, Muster wie Phase 2), `filterUnits="userSpaceOnUse"` mit großzügigem Bereich (Faustwert aus dem Entwurf: Welt ± 1200 px).
+- [x] `map-canvas.scss`: `.map-canvas__edge` wie `.map-canvas__fog` positionieren; Füllung `fill: var(--color-map-void)`.
 - [ ] Am Bildschirm gegen den Entwurf vergleichen (herauszoomen, Rand ansehen).
-- [ ] `docs/decisions/023-nebel-als-eigene-schicht.md`: Abschnitt „Weltrand" nachtragen (kein neues ADR).
-- [ ] `docs/code-map.md`, Zeile „Kartenfläche": Randschicht nachtragen.
-- [ ] `npm run lint`, `npm run build` im Frontend.
+- [x] `docs/decisions/023-nebel-als-eigene-schicht.md`: Abschnitt „Weltrand" nachtragen (kein neues ADR).
+- [x] `docs/code-map.md`, Zeile „Kartenfläche": Randschicht nachtragen.
+- [x] `npm run lint`, `npm run build` im Frontend.
 
 ## Report-Back
 
-*(beim Abschluss füllen)*
+Vorgänger-Stand aus abgebrochener Session übernommen (Konstanten, `edgeHole`, `edgeArea`, SVG-Schicht, SCSS) — deckt sich mit Entwurf (`#edge`, `maskEdge`, `blurEdge`), nur `EDGE_REACH = 1200` als benannte Konstante. Geändert: `map-canvas.ts/.html/.scss`, ADR-023 (Abschnitt „Weltrand"), `code-map.md`. Lint grün, Build grün. Kein Test (private). 🟡 Optisches Abgleichen am Bildschirm (Checkliste-Punkt „Am Bildschirm vergleichen") nicht live gelaufen — Plan-Ende-Smoke Punkt 10. 🟡 `map-canvas.scss` liegt jetzt 382 Byte über dem 4-kB-Budget (Warnung, kein Fehler).

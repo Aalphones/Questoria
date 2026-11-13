@@ -1,6 +1,6 @@
 # Karten-Überarbeitung — Nebel, Orientierung, Bilder
 
-**Angelegt:** 31.08.2026 · **Freigegeben:** 31.08.2026 · **Erweitert:** 13.11.2026 (Phase 7 und 8) · **Status:** Phase 1–6 umgesetzt, Phase 7 und 8 offen, Plan-Ende-Smoke steht aus
+**Angelegt:** 31.08.2026 · **Freigegeben:** 31.08.2026 · **Erweitert:** 13.11.2026 (Phase 7 und 8) · **Status:** Phase 1–6 umgesetzt, Phase 7 umgesetzt, Phase 8 offen, Plan-Ende-Smoke steht aus
 
 **Erweiterung 13.11.2026:** Sascha hat zwei Klickdummys abgenommen (`entwuerfe/`). Daraus folgen zwei neue Phasen: ein weicher Kartenrand für Etappen- und Ortskarte (Phase 7) und eine **endlose, zur Laufzeit erzeugte Galaxiekarte** als Planetenkarte (Phase 8). Phase 8 löst die Kachelkarte der Planetenkarte ab — dort gelten Phase 1/2/4 nicht mehr.
 
@@ -56,7 +56,7 @@ Sie bleibt.
 | 4 | [Orientierung: Minikarte und Legende](phase-4-orientierung.md) | standard | **complete** |
 | 5 | [Panels und schmale Karten](phase-5-panels-und-schmale-karten.md) | standard | **complete** |
 | 6 | [Kartenbilder neu erzeugen](phase-6-kartenbilder.md) | standard | **complete** (Planetenkarten-Bild durch Phase 8 überholt) |
-| 7 | [Weicher Kartenrand](phase-7-weicher-kartenrand.md) | standard | offen |
+| 7 | [Weicher Kartenrand](phase-7-weicher-kartenrand.md) | standard | umgesetzt |
 | 8 | [Endlose Galaxiekarte](phase-8-endlose-galaxiekarte.md) | heikel | offen |
 
 Phase 1 und 2 hängen zusammen (beide fassen die Flächenberechnung an) und

@@ -36,6 +36,17 @@ const FOG_MARGIN = TILE_SIZE;
 const FOG_BLUR_CORE = 48;
 const FOG_BLUR_HALO = 190;
 
+/**
+ * Weicher Weltrand (ADR-023, „Weltrand"): eine Void-Fläche mit weichgezeichnetem
+ * Loch. Das Loch ist die Bounding-Box aller Kacheln, um `EDGE_INSET` nach innen
+ * eingerückt; `EDGE_BLUR` bestimmt die Breite des Verlaufs. Weltpixel, damit der
+ * Rand beim Hineinzoomen mit der Karte mitwächst. `EDGE_REACH` ist die Umgebung,
+ * die Filter, Maske und Fläche über die Welt hinaus abdecken.
+ */
+const EDGE_INSET = 90;
+const EDGE_BLUR = 55;
+const EDGE_REACH = 1200;
+
 /** Erst ab dieser Bewegung gilt eine Berührung als Ziehen statt als Tipp. */
 const DRAG_THRESHOLD_PX = 6;
 
@@ -204,6 +215,38 @@ export class MapCanvas {
       height: bounds.bottom - bounds.top,
     };
   });
+
+  /**
+   * Das Loch der Randmaske: Bounding-Box **aller** Kacheln (nicht nur der
+   * freigeschalteten — an der Nebelgrenze soll kein zweiter Rand entstehen),
+   * um `EDGE_INSET` eingerückt.
+   */
+  protected readonly edgeHole = computed<FogRect>(() => {
+    const bounds = this.allTilesBounds() ?? { left: 0, top: 0, right: TILE_SIZE, bottom: TILE_SIZE };
+
+    return {
+      id: 'edge-hole',
+      x: bounds.left + EDGE_INSET,
+      y: bounds.top + EDGE_INSET,
+      width: bounds.right - bounds.left - 2 * EDGE_INSET,
+      height: bounds.bottom - bounds.top - 2 * EDGE_INSET,
+    };
+  });
+
+  /** Die Void-Fläche samt Filter-/Maskenbereich: Welt ± `EDGE_REACH`. */
+  protected readonly edgeArea = computed<FogRect>(() => {
+    const bounds = this.allTilesBounds() ?? { left: 0, top: 0, right: TILE_SIZE, bottom: TILE_SIZE };
+
+    return {
+      id: 'edge-area',
+      x: bounds.left - EDGE_REACH,
+      y: bounds.top - EDGE_REACH,
+      width: bounds.right - bounds.left + 2 * EDGE_REACH,
+      height: bounds.bottom - bounds.top + 2 * EDGE_REACH,
+    };
+  });
+
+  protected readonly edgeBlur = EDGE_BLUR;
 
   protected readonly fogBlurCore = FOG_BLUR_CORE;
   protected readonly fogBlurHalo = FOG_BLUR_HALO;

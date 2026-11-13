@@ -6,7 +6,9 @@ Kartenrand) und Phase 8 (endlose Galaxiekarte als Planetenkarte) erweitert**,
 beide offen. Verbindliches Aussehen: `entwuerfe/` im Plan-Ordner. Der
 Plan-Ende-Smoke läuft erst nach Phase 8.
 
-**Phase:** 6/6 — alle sechs Phasen umgesetzt. Phase 6 (Kartenbilder) ist fertig:
+**Phase:** 7/8 — Phase 7 (weicher Kartenrand) umgesetzt am 13.11.2026 (Randschicht in `map-canvas`, Lint + Build grün, Sichtabgleich steht im Plan-Ende-Smoke aus). **Nächster Schritt: Phase 8 (endlose Galaxiekarte), heikel.** Danach Plan-Ende-Smoke.
+
+Zuvor: alle sechs Phasen umgesetzt. Phase 6 (Kartenbilder) ist fertig:
 sechs Kacheln erzeugt und freigegeben (inklusive `map_alabastia.webp` mit
 bewusst akzeptiertem Zaunrest, E4 ausgeschöpft), die Planetenkarte danach auf
 Saschas Befund hin **neu gebaut** (erste Fassung war eine nicht erweiterbare
