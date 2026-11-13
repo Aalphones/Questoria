@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questoria – Klickdummy Ortskarte Alabastia (überarbeitet)</title>
+<style>
+  :root{
+    --parch:#f5ead8; --parch-deep:#ebddc5; --ink:#201e1d;
+    --n100:#f9f4ed; --n300:#dcd3c4; --n400:#c0b6a5; --n500:#a19786; --n700:#645c50;
+    --acc:#c67139; --acc300:#ffc6a5; --acc400:#f6a06b; --acc500:#d67f48; --acc700:#8c491a;
+    --moss300:#b9c79b; --moss500:#7d9a56; --moss600:#5f7d3f;
+    --void:color-mix(in srgb,var(--ink) 10%,var(--parch-deep));
+    --fog-deep:color-mix(in srgb,var(--n500) 45%,var(--parch-deep));
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--parch);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:1.25rem}
+  h1{font-size:1.25rem;margin:0 0 .2rem}
+  p.lead{margin:0 0 .8rem;color:var(--n700);max-width:62rem;font-size:.92rem}
+  .bar{display:flex;gap:.5rem;margin:0 0 .8rem;flex-wrap:wrap}
+  .btn{min-height:44px;padding:0 1rem;border:2px solid var(--n400);background:var(--n100);border-radius:.6rem;font:inherit;cursor:pointer;color:var(--ink)}
+  .btn[aria-pressed=true]{border-color:var(--acc);background:var(--acc300)}
+  .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+
+  .stage{container-type:inline-size;position:relative;margin:0 auto;border-radius:1rem;overflow:hidden;
+    box-shadow:0 6px 24px #0003;background:var(--void);max-width:1150px;height:min(68vh,640px);transition:max-width .25s}
+  .stage.narrow{max-width:380px;height:min(72vh,680px)}
+  .view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .view.drag{cursor:grabbing}
+  .world{position:absolute;left:0;top:0;width:3072px;height:2048px;transform-origin:0 0;will-change:transform}
+  .world.anim{transition:transform .3s ease}
+  .world svg.layer{position:absolute;left:0;top:0;width:3072px;height:2048px;overflow:visible;pointer-events:none}
+
+  /* Marker */
+  .pt{position:absolute;width:72px;height:72px;translate:-50% -50%;scale:var(--k,1);padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+  .pt .disc{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-size:36px;position:relative}
+  .pt .name{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--n100);
+    border-radius:.5rem;padding:2px 10px;font-size:19px;font-weight:600;box-shadow:0 1px 4px #0003;text-align:center;line-height:1.2}
+  .pt .name small{display:block;font-weight:400;color:var(--n700);font-size:14px}
+  .pt:focus-visible{outline:3px solid var(--ink);outline-offset:6px;border-radius:50%}
+  .pt.done .disc{background:var(--moss300);border:4px solid var(--moss600)}
+  .pt.done .disc::after{content:"✓";position:absolute;right:-8px;top:-8px;width:30px;height:30px;border-radius:50%;background:var(--moss600);color:#fff;
+    font-size:19px;font-weight:700;display:grid;place-items:center;border:3px solid var(--n100)}
+  .pt.cur{width:96px;height:96px}
+  .pt.cur .disc{background:var(--acc300);border:4px solid var(--acc500);font-size:46px}
+  .pt.cur .disc::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:4px solid var(--acc400);animation:puls 1.6s ease-out infinite}
+  @keyframes puls{from{transform:scale(.82);opacity:.95}to{transform:scale(1.25);opacity:0}}
+  .pt.hint{cursor:not-allowed}
+  .pt.hint .disc{background:color-mix(in srgb,var(--acc300) 55%,var(--n300));border:4px dashed var(--acc500);filter:saturate(.5)}
+  .pt.unk{pointer-events:none;width:56px;height:56px}
+  .pt.unk .disc{background:var(--fog-deep);color:var(--n700);font-weight:800;font-size:30px}
+
+  /* Oberfläche über der Karte */
+  .ui{position:absolute;pointer-events:none;inset:0}
+  .ui>*{pointer-events:auto}
+  .compass{position:absolute;left:1rem;top:1rem;width:52px;height:52px;border-radius:50%;background:var(--n100);display:grid;place-items:center;box-shadow:0 2px 6px #0003;font-size:.78rem;font-weight:700;pointer-events:none}
+  .mini{position:absolute;top:1rem;right:1rem;width:170px;background:var(--n100);border-radius:.6rem;padding:6px;box-shadow:0 3px 10px #0003;pointer-events:none}
+  .mini svg{display:block;width:100%;height:auto;max-height:130px}
+  .ctl{position:absolute;right:1rem;bottom:1rem;display:grid;gap:.4rem}
+  .ctl button{width:44px;height:44px;border-radius:.6rem;background:var(--n100);border:0;font:inherit;font-weight:700;font-size:1.15rem;cursor:pointer;box-shadow:0 2px 6px #0003;color:var(--ink)}
+  .ctl button:active{background:var(--acc300)}
+
+  .panel{position:absolute;left:1rem;bottom:1rem;width:19rem;background:var(--n100);border-radius:.9rem;padding:.8rem 1rem 1rem;box-shadow:0 4px 16px #0003}
+  .panel .head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+  .panel .tag{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--acc700);font-weight:700}
+  .panel h2{margin:0;font-size:1.25rem}
+  .panel .toggle{display:none;min-width:44px;min-height:44px;border:0;background:none;font-size:1.2rem;cursor:pointer;color:var(--ink)}
+  .panel .cnt{font-size:.85rem;font-weight:600;margin:.4rem 0 .3rem}
+  .panel .bar2{height:10px;border-radius:99px;background:var(--n300);overflow:hidden}
+  .panel .bar2>i{display:block;height:100%;background:var(--moss600);transition:width .4s}
+  .panel p{margin:.6rem 0 .6rem;font-size:.88rem;color:var(--n700)}
+  .panel .act{display:flex}
+  .panel .act .btn{min-height:40px;font-size:.85rem;padding:0 .8rem}
+
+  .toast{position:absolute;left:50%;top:1rem;transform:translate(-50%,-150%);background:var(--ink);color:var(--n100);padding:.6rem 1rem;border-radius:.6rem;font-size:.9rem;transition:transform .25s;max-width:80%;text-align:center;z-index:5;pointer-events:none}
+  .toast.show{transform:translate(-50%,0)}
+
+  @container (max-width:42rem){
+    .mini,.compass{display:none}
+    .panel{left:0;right:0;bottom:0;width:auto;border-radius:.9rem .9rem 0 0;padding:.2rem 1rem env(safe-area-inset-bottom);max-height:40%;overflow:auto}
+    .panel .toggle{display:block}
+    .panel .head{align-items:center}
+    .panel .tag{display:none}
+    .panel .cnt{margin:0;order:2}
+    .panel .detail{display:none}
+    .panel.open .detail{display:block;padding-bottom:.8rem}
+    .ctl{bottom:3.6rem}
+    .panel.open ~ .ctl{bottom:calc(40% + .6rem)}
+  }
+  dialog{border:0;border-radius:1rem;background:var(--n100);color:var(--ink);padding:1.2rem 1.4rem;max-width:26rem;box-shadow:0 10px 40px #0005}
+  dialog::backdrop{background:#0006}
+  dialog h3{margin:0 0 .6rem}
+  dl{margin:0;display:grid;gap:.6rem}
+  dl>div{display:grid;grid-template-columns:44px 1fr;gap:.7rem;align-items:center}
+  dt{font-weight:700} dd{margin:0;color:var(--n700);font-size:.88rem}
+  .sym{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;position:relative}
+  .sym.done{background:var(--moss300);border:3px solid var(--moss600)}
+  .sym.done::after{content:"✓";position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--moss600);color:#fff;font-size:11px;display:grid;place-items:center}
+  .sym.cur{background:var(--acc300);border:3px solid var(--acc500)}
+  .sym.cur::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--acc400)}
+  .sym.hint{background:color-mix(in srgb,var(--acc300) 55%,var(--n300));border:3px dashed var(--acc500);filter:saturate(.5)}
+  .sym.unk{background:var(--fog-deep);color:var(--n700);width:30px;height:30px;margin:auto}
+  .dlgbtns{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+  .hintline{max-width:1150px;margin:.7rem auto 0;color:var(--n700);font-size:.88rem}
+  @media (prefers-reduced-motion:reduce){.pt.cur .disc::before{animation:none}.world.anim,.stage,.toast,.panel .bar2>i{transition:none}}
+</style>
+</head>
+<body>
+<h1>Klickdummy: Ortskarte Alabastia (überarbeitet)</h1>
+<p class="lead">Echte Bedienung in der neuen Struktur: Karte ziehen, mit Mausrad oder zwei Fingern zoomen, bis zur ganzen Karte herauszoomen, Orte antippen. Den aktuellen Ort „schaffen" – dann weicht der Nebel und die Kette rutscht weiter. Kartenbilder sind gezeichnete Platzhalter.</p>
+
+<div class="bar">
+  <button class="btn" id="bNar" aria-pressed="false">Handy-Breite (380 px)</button>
+  <button class="btn" id="bReset">Spielstand zurücksetzen</button>
+</div>
+
+<div class="stage" id="stage">
+  <div class="view" id="view">
+    <div class="world" id="world">
+      <svg class="layer" id="terrain" viewBox="0 0 3072 2048" aria-hidden="true"></svg>
+      <svg class="layer" id="routes" viewBox="0 0 3072 2048" aria-hidden="true"></svg>
+      <svg class="layer" id="fog" viewBox="0 0 3072 2048" aria-hidden="true">
+        <defs>
+          <filter id="blurCore" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="5500" height="4500"><feGaussianBlur stdDeviation="48"/></filter>
+          <filter id="blurHalo" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="5500" height="4500"><feGaussianBlur stdDeviation="190"/></filter>
+          <mask id="maskCore" maskUnits="userSpaceOnUse" x="-1200" y="-1200" width="5500" height="4500">
+            <rect id="mcBase" fill="#fff"/><g id="mcHoles" filter="url(#blurCore)"></g></mask>
+          <mask id="maskHalo" maskUnits="userSpaceOnUse" x="-1200" y="-1200" width="5500" height="4500">
+            <rect id="mhBase" fill="#fff"/><g id="mhHoles" filter="url(#blurHalo)"></g></mask>
+        </defs>
+        <rect id="fogCore" fill="var(--n300)" opacity=".96" mask="url(#maskCore)"/>
+        <rect id="fogHalo" fill="var(--fog-deep)" opacity=".5" mask="url(#maskHalo)"/>
+      </svg>
+      <!-- Weicher Weltrand: Void-Farbe läuft am echten Kartenende in einem Verlauf ein -->
+      <svg class="layer" id="edge" viewBox="0 0 3072 2048" aria-hidden="true">
+        <defs>
+          <filter id="blurEdge" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="5500" height="4500"><feGaussianBlur stdDeviation="55"/></filter>
+          <mask id="maskEdge" maskUnits="userSpaceOnUse" x="-1200" y="-1200" width="5500" height="4500">
+            <rect x="-1200" y="-1200" width="5500" height="4500" fill="#fff"/>
+            <rect x="90" y="90" width="2892" height="1868" fill="#000" filter="url(#blurEdge)"/>
+          </mask>
+        </defs>
+        <rect x="-1200" y="-1200" width="5500" height="4500" fill="var(--void)" mask="url(#maskEdge)"/>
+      </svg>
+      <div id="points"></div>
+    </div>
+  </div>
+
+  <div class="ui">
+    <div class="compass" aria-hidden="true">N ↑</div>
+    <aside class="mini" aria-hidden="true"><svg id="miniSvg"></svg></aside>
+
+    <section class="panel open" id="panel">
+      <div class="head">
+        <div><div class="tag">Pokémon · Sachkunde</div><h2>Alabastia</h2></div>
+        <div class="cnt" id="cnt"></div>
+        <button class="toggle" id="toggle" aria-expanded="true" aria-label="Panel auf- oder zuklappen">▴</button>
+      </div>
+      <div class="detail">
+        <div class="bar2" id="bar" role="progressbar" aria-valuemin="0"><i id="barFill"></i></div>
+        <p>Tippe auf einen Ort, um dorthin zu gehen.</p>
+      </div>
+    </section>
+
+    <div class="ctl">
+      <button id="zin" aria-label="Hineinzoomen">＋</button>
+      <button id="zout" aria-label="Herauszoomen">−</button>
+      <button id="zreset" aria-label="Kartenansicht zurücksetzen">⟲</button>
+      <button id="zlegend" aria-label="Was bedeuten die Zeichen?">?</button>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+<p class="hintline">Probier: ganz herauszoomen (Karte sitzt mittig mit Nebelrand) · hineinzoomen bis 1 Kachel = 1024 px · den orangen Ort antippen und „Geschafft" wählen · den blassen gestrichelten Ort antippen (geht nicht) · „?" für die Legende · Handy-Breite für die Bodenleiste.</p>
+
+<dialog id="taskDlg">
+  <h3 id="taskTitle"></h3>
+  <p id="taskText">Hier würde die Aufgabe starten.</p>
+  <div class="dlgbtns"><button class="btn" id="taskCancel">Später</button><button class="btn primary" id="taskDone">Geschafft (Demo)</button></div>
+</dialog>
+<dialog id="legendDlg">
+  <h3>Was bedeuten die Zeichen?</h3>
+  <dl>
+    <div><span class="sym done"></span><span><dt>Erkundet</dt><dd>Hier warst du schon. Du kannst jederzeit zurück.</dd></span></div>
+    <div><span class="sym cur"></span><span><dt>Aktuell</dt><dd>Hier geht es weiter. Antippen und loslegen.</dd></span></div>
+    <div><span class="sym hint"></span><span><dt>Entdeckt</dt><dd>Der nächste Ort. Noch verschlossen.</dd></span></div>
+    <div><span class="sym unk">?</span><span><dt>Unbekannt</dt><dd>Das kennst du noch nicht.</dd></span></div>
+  </dl>
+  <div class="dlgbtns"><button class="btn primary" id="legendClose">Verstanden</button></div>
+</dialog>
+
+<script>
+(() => {
+  const TILE=1024, COLS=3, ROWS=2, WORLD_W=COLS*TILE, WORLD_H=ROWS*TILE, NATIVE=1, STEP=1.15, DRAG_THRESHOLD=6, MIN_HIT=44, BASE=72;
+  const NODES=[
+    {id:'n1',name:'Heimatdorf',icon:'🏠',x:420,y:520},
+    {id:'n2',name:'Prof. Eichs Labor',icon:'🔬',x:1350,y:380},
+    {id:'n3',name:'Der dunkle Wald',icon:'🌲',x:1900,y:860},
+    {id:'n4',name:'Wiesenweg',icon:'🌼',x:2500,y:450},
+    {id:'n5',name:'Entenmuschel-Teich',icon:'🦆',x:2450,y:1500},
+    {id:'n6',name:'Die Höhle',icon:'🕳️',x:1400,y:1550},
+    {id:'n7',name:'Bergpass',icon:'⛰️',x:520,y:1480},
+  ];
+  NODES.forEach(n=>{n.col=Math.floor(n.x/TILE);n.row=Math.floor(n.y/TILE);n.tile=n.row*COLS+n.col;});
+  let cur=0; // Index des aktuellen Orts; alle davor = erkundet
+
+  const $=id=>document.getElementById(id);
+  const stage=$('stage'),view=$('view'),world=$('world');
+  let vw=0,vh=0,scale=1,tx=0,ty=0,requested=null;
+
+  /* ---------- Zustände ---------- */
+  const revealOf=i=> i<cur?'done': i===cur?'cur': i===cur+1?'hint':'unk';
+  const unlockedTiles=()=>new Set(NODES.filter((n,i)=>i<=cur).map(n=>n.tile));
+  function unlockedBounds(){
+    const t=[...unlockedTiles()];
+    const cs=t.map(i=>i%COLS), rs=t.map(i=>Math.floor(i/COLS));
+    return {x0:Math.min(...cs)*TILE,y0:Math.min(...rs)*TILE,x1:(Math.max(...cs)+1)*TILE,y1:(Math.max(...rs)+1)*TILE};
+  }
+  function visibleBounds(){ // E1: freigeschaltet + 1 Kachel Rand, beschnitten auf alle Kacheln
+    const u=unlockedBounds();
+    const x0=Math.max(0,u.x0-TILE),y0=Math.max(0,u.y0-TILE),x1=Math.min(WORLD_W,u.x1+TILE),y1=Math.min(WORLD_H,u.y1+TILE);
+    return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+  }
+  let B=visibleBounds();
+
+  /* ---------- Zoom/Klemmung (Phase 1) ---------- */
+  const fitScale=()=>Math.min(vw/B.w,vh/B.h);
+  const coverScale=()=>Math.max(vw/B.w,vh/B.h);
+  const maxScale=()=>Math.max(coverScale(),NATIVE);
+  function clampAxis(t,s,vSize,b0,bSize){
+    const px=bSize*s;
+    if(px<=vSize) return (vSize-px)/2 - b0*s;        // E4: kleiner als Fläche -> zentrieren
+    return Math.min(-b0*s, Math.max(vSize-(b0+bSize)*s, t)); // sonst klemmen
+  }
+  function clampView(){
+    scale=Math.min(maxScale(),Math.max(fitScale(),scale));
+    tx=clampAxis(tx,scale,vw,B.x,B.w); ty=clampAxis(ty,scale,vh,B.y,B.h);
+  }
+  function zoomAt(factor,cx,cy){
+    const wx=(cx-tx)/scale, wy=(cy-ty)/scale;
+    scale=scale*factor; // Klemmung unten
+    scale=Math.min(maxScale(),Math.max(fitScale(),scale));
+    tx=cx-wx*scale; ty=cy-wy*scale; clampView(); apply();
+  }
+  function resetView(animate){
+    scale=coverScale(); tx=0;ty=0;
+    // mittig auf dem aktuellen Ort, soweit die Klemmung es zulässt
+    const n=NODES[cur]; tx=vw/2-n.x*scale; ty=vh/2-n.y*scale;
+    clampView(); apply(animate);
+  }
+
+  /* ---------- Rendering ---------- */
+  function apply(animate){
+    world.classList.toggle('anim',!!animate);
+    world.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;
+    const k=Math.max(1, MIN_HIT/(BASE*scale)); // Antippziel nie unter 44 px
+    world.style.setProperty('--k',k.toFixed(3));
+    drawMiniRect();
+  }
+  function rng(seed){let s=seed;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
+  function buildTerrain(){
+    const svg=$('terrain'); let h='';
+    for(let t=0;t<COLS*ROWS;t++){
+      const cx=(t%COLS)*TILE, cy=Math.floor(t/COLS)*TILE, r=rng(t*977+13);
+      h+=`<g id="tile${t}" style="display:none"><rect x="${cx}" y="${cy}" width="${TILE+1}" height="${TILE+1}" fill="var(--moss300)"/>`;
+      for(let i=0;i<5;i++) h+=`<ellipse cx="${cx+r()*TILE}" cy="${cy+r()*TILE}" rx="${90+r()*160}" ry="${60+r()*110}" fill="#fff" opacity=".12"/>`;
+      if(t%2===0) h+=`<ellipse cx="${cx+200+r()*600}" cy="${cy+200+r()*600}" rx="${80+r()*70}" ry="${50+r()*40}" fill="#8fb4c4" opacity=".75"/>`;
+      for(let i=0;i<38;i++){const x=cx+r()*TILE,y=cy+r()*TILE,rad=14+r()*20; h+=`<circle cx="${x}" cy="${y}" r="${rad}" fill="var(--moss500)" opacity=".7"/><circle cx="${x-4}" cy="${y-5}" r="${rad*.55}" fill="var(--moss600)" opacity=".55"/>`;}
+      h+='</g>';
+    }
+    svg.innerHTML=h;
+  }
+  function buildPoints(){
+    const host=$('points'); host.innerHTML='';
+    NODES.forEach((n,i)=>{
+      const st=revealOf(i);
+      const el=document.createElement(st==='unk'?'div':'button');
+      el.className='pt '+st; el.style.left=n.x+'px'; el.style.top=n.y+'px';
+      if(st==='unk'){ el.setAttribute('aria-hidden','true'); el.innerHTML='<div class="disc">?</div>'; }
+      else{
+        el.type='button';
+        const sub= st==='done'?'erkundet': st==='cur'?'jetzt hier':'noch verschlossen';
+        el.innerHTML=`<div class="disc">${n.icon}</div><div class="name">${n.name}<small>${sub}</small></div>`;
+        el.setAttribute('aria-label',st==='hint'?`${n.name}, noch verschlossen`:n.name);
+        if(st==='hint') el.setAttribute('aria-disabled','true');
+        el.addEventListener('click',()=>onPoint(i));
+      }
+      host.appendChild(el);
+    });
+  }
+  function buildRoutes(){
+    let h='';
+    for(let i=0;i<NODES.length-1;i++){
+      const a=NODES[i],b=NODES[i+1], mx=(a.x+b.x)/2, my=(a.y+b.y)/2, dx=b.x-a.x, dy=b.y-a.y;
+      const c1=`${mx-dy*.18},${my+dx*.18}`;
+      const live=i+1<=cur; // beide Enden freigeschaltet
+      h+=`<path d="M${a.x},${a.y} Q${c1} ${b.x},${b.y}" fill="none" stroke="${live?'var(--acc500)':'var(--n400)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 24"/>`;
+    }
+    $('routes').innerHTML=h;
+  }
+  function buildFog(prevUnlocked){
+    B=visibleBounds();
+    ['mcBase','mhBase','fogCore','fogHalo'].forEach(id=>{const e=$(id);e.setAttribute('x',B.x);e.setAttribute('y',B.y);e.setAttribute('width',B.w);e.setAttribute('height',B.h);});
+    // Maske braucht die Fläche; Löcher = freigeschaltete Kacheln
+    ['mcBase','mhBase'].forEach(id=>{const e=$(id);e.setAttribute('x',B.x-1200);e.setAttribute('y',B.y-1200);e.setAttribute('width',B.w+2400);e.setAttribute('height',B.h+2400);});
+    const un=unlockedTiles();
+    let h='';
+    un.forEach(t=>{const fresh=prevUnlocked&&!prevUnlocked.has(t);
+      h+=`<rect class="hole" data-fresh="${fresh?1:0}" x="${(t%COLS)*TILE}" y="${Math.floor(t/COLS)*TILE}" width="${TILE}" height="${TILE}" fill="#000" style="opacity:${fresh?0:1};transition:opacity 1.2s"/>`;});
+    $('mcHoles').innerHTML=h; $('mhHoles').innerHTML=h;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('.hole').forEach(r=>r.style.opacity=1)));
+    for(let t=0;t<COLS*ROWS;t++) $('tile'+t).style.display=un.has(t)?'':'none';
+  }
+  function buildMini(){
+    const un=unlockedTiles(); let h=`<rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" fill="var(--void)"/>`;
+    for(let t=0;t<COLS*ROWS;t++){
+      const x=(t%COLS)*TILE,y=Math.floor(t/COLS)*TILE;
+      if(x<B.x||y<B.y||x>=B.x+B.w||y>=B.y+B.h) continue;
+      h+=`<rect x="${x+8}" y="${y+8}" width="${TILE-16}" height="${TILE-16}" fill="${un.has(t)?'var(--moss300)':'var(--n300)'}"/>`;
+    }
+    NODES.forEach((n,i)=>{const st=revealOf(i); if(st==='unk')return;
+      h+=`<circle cx="${n.x}" cy="${n.y}" r="46" fill="${st==='hint'?'var(--n400)':'var(--acc500)'}"/>`;});
+    h+='<rect id="miniRect" fill="none" stroke="var(--acc)" stroke-width="22"/>';
+    const m=$('miniSvg'); m.setAttribute('viewBox',`${B.x} ${B.y} ${B.w} ${B.h}`); m.innerHTML=h;
+  }
+  function drawMiniRect(){
+    const r=$('miniRect'); if(!r)return;
+    let x=-tx/scale,y=-ty/scale,w=vw/scale,h=vh/scale;
+    const x0=Math.max(x,B.x),y0=Math.max(y,B.y),x1=Math.min(x+w,B.x+B.w),y1=Math.min(y+h,B.y+B.h);
+    r.setAttribute('x',x0+11);r.setAttribute('y',y0+11);r.setAttribute('width',Math.max(0,x1-x0-22));r.setAttribute('height',Math.max(0,y1-y0-22));
+  }
+  function drawPanel(){
+    const total=NODES.length, done=cur;
+    $('cnt').textContent=`${done} von ${total} Orten erkundet`;
+    $('barFill').style.width=(done/total*100)+'%';
+    const bar=$('bar'); bar.setAttribute('aria-valuenow',done); bar.setAttribute('aria-valuemax',total);
+  }
+  function rebuild(prev){ buildFog(prev); buildRoutes(); buildPoints(); buildMini(); drawPanel(); }
+
+  /* ---------- Interaktion ---------- */
+  const ptrs=new Map(); let dragging=false,start=null,suppress=false,lastDist=0,lastMid=null;
+  function localXY(e){const r=view.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+  view.addEventListener('pointerdown',e=>{
+    ptrs.set(e.pointerId,localXY(e));
+    if(ptrs.size===1){start=localXY(e);dragging=false;}
+    if(ptrs.size===2){const [a,b]=[...ptrs.values()];lastDist=Math.hypot(a.x-b.x,a.y-b.y);lastMid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};dragging=true;view.classList.add('drag');}
+    world.classList.remove('anim');
+  });
+  view.addEventListener('pointermove',e=>{
+    if(!ptrs.has(e.pointerId))return;
+    const p=localXY(e), prev=ptrs.get(e.pointerId); ptrs.set(e.pointerId,p);
+    if(ptrs.size===2){
+      const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y), mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      tx+=mid.x-lastMid.x; ty+=mid.y-lastMid.y;
+      if(lastDist>0) zoomAt(d/lastDist,mid.x,mid.y); else {clampView();apply();}
+      lastDist=d;lastMid=mid;return;
+    }
+    if(!dragging){ if(Math.hypot(p.x-start.x,p.y-start.y)<DRAG_THRESHOLD)return; dragging=true;view.classList.add('drag');try{view.setPointerCapture(e.pointerId);}catch{} }
+    tx+=p.x-prev.x; ty+=p.y-prev.y; clampView(); apply();
+  });
+  function endPtr(e){
+    ptrs.delete(e.pointerId);
+    if(ptrs.size===0){ if(dragging){suppress=true;setTimeout(()=>suppress=false,0);} dragging=false;view.classList.remove('drag'); }
+    else if(ptrs.size===1){ const [p]=[...ptrs.values()]; start=p; }
+  }
+  view.addEventListener('pointerup',endPtr); view.addEventListener('pointercancel',endPtr);
+  view.addEventListener('click',e=>{ if(suppress){e.stopPropagation();e.preventDefault();} },true);
+  view.addEventListener('wheel',e=>{
+    e.preventDefault(); const p=localXY(e);
+    world.classList.remove('anim'); zoomAt(e.deltaY<0?STEP:1/STEP,p.x,p.y);
+  },{passive:false});
+  const btnZoom=f=>()=>{world.classList.add('anim');zoomAt(f,vw/2,vh/2);apply(true);};
+  $('zin').onclick=btnZoom(STEP*STEP); $('zout').onclick=btnZoom(1/(STEP*STEP)); $('zreset').onclick=()=>resetView(true);
+
+  /* ---------- Orte, Dialoge, Meldungen ---------- */
+  let toastT; function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+  function onPoint(i){
+    if(suppress)return; const st=revealOf(i);
+    if(st==='hint') return toast('Noch verschlossen – schaffe erst den aktuellen Ort.');
+    if(st==='done') return toast(`${NODES[i].name}: schon erkundet.`);
+    $('taskTitle').textContent=NODES[i].name; $('taskDlg').showModal();
+  }
+  $('taskCancel').onclick=()=>$('taskDlg').close();
+  $('taskDone').onclick=()=>{
+    $('taskDlg').close();
+    if(cur>=NODES.length-1){toast('Alabastia ist komplett erkundet. 🎉');return;}
+    const prev=unlockedTiles(); cur++;
+    rebuild(prev); clampView(); apply(true);
+    toast(`${NODES[cur-1].name} erkundet – ${NODES[cur].name} wartet.`);
+  };
+  $('zlegend').onclick=()=>$('legendDlg').showModal(); $('legendClose').onclick=()=>$('legendDlg').close();
+  $('bReset').onclick=()=>{cur=0;rebuild(null);resetView(false);};
+  $('toggle').onclick=()=>{const p=$('panel');const o=p.classList.toggle('open');$('toggle').setAttribute('aria-expanded',o);$('toggle').textContent=o?'▴':'▾';};
+  $('bNar').onclick=e=>{const on=stage.classList.toggle('narrow');e.currentTarget.setAttribute('aria-pressed',on);};
+
+  /* ---------- Größe beobachten ---------- */
+  let wasNarrow=null;
+  new ResizeObserver(()=>{
+    vw=view.clientWidth; vh=view.clientHeight; if(!vw||!vh)return;
+    const narrow=stage.clientWidth<672;
+    if(narrow!==wasNarrow){ wasNarrow=narrow; const p=$('panel'); p.classList.toggle('open',!narrow); $('toggle').setAttribute('aria-expanded',!narrow); $('toggle').textContent=narrow?'▾':'▴'; }
+    if(requested===null){requested=1;resetView(false);} else {clampView();apply();}
+  }).observe(view);
+
+  buildTerrain(); rebuild(null);
+})();
+</script>
+</body>
+</html>

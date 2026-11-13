@@ -1,6 +1,8 @@
 # Karten-Überarbeitung — Nebel, Orientierung, Bilder
 
-**Angelegt:** 31.08.2026 · **Freigegeben:** 31.08.2026 · **Status:** alle sechs Phasen umgesetzt, Plan-Ende-Smoke steht aus
+**Angelegt:** 31.08.2026 · **Freigegeben:** 31.08.2026 · **Erweitert:** 13.11.2026 (Phase 7 und 8) · **Status:** Phase 1–6 umgesetzt, Phase 7 und 8 offen, Plan-Ende-Smoke steht aus
+
+**Erweiterung 13.11.2026:** Sascha hat zwei Klickdummys abgenommen (`entwuerfe/`). Daraus folgen zwei neue Phasen: ein weicher Kartenrand für Etappen- und Ortskarte (Phase 7) und eine **endlose, zur Laufzeit erzeugte Galaxiekarte** als Planetenkarte (Phase 8). Phase 8 löst die Kachelkarte der Planetenkarte ab — dort gelten Phase 1/2/4 nicht mehr.
 
 Alle drei Kartenebenen (Planetenkarte, Etappenkarte, Ortskarte) bekommen die
 Struktur aus dem Karten-Konzept vom 31.08.2026, umgesetzt in der bestehenden
@@ -53,11 +55,15 @@ Sie bleibt.
 | 3 | [Drei Marker-Zustände](phase-3-marker-zustaende.md) | standard | **complete** |
 | 4 | [Orientierung: Minikarte und Legende](phase-4-orientierung.md) | standard | **complete** |
 | 5 | [Panels und schmale Karten](phase-5-panels-und-schmale-karten.md) | standard | **complete** |
-| 6 | [Kartenbilder neu erzeugen](phase-6-kartenbilder.md) | standard | **complete** |
+| 6 | [Kartenbilder neu erzeugen](phase-6-kartenbilder.md) | standard | **complete** (Planetenkarten-Bild durch Phase 8 überholt) |
+| 7 | [Weicher Kartenrand](phase-7-weicher-kartenrand.md) | standard | offen |
+| 8 | [Endlose Galaxiekarte](phase-8-endlose-galaxiekarte.md) | heikel | offen |
 
 Phase 1 und 2 hängen zusammen (beide fassen die Flächenberechnung an) und
 werden in dieser Reihenfolge umgesetzt. Phase 3–5 sind danach unabhängig
 voneinander. Phase 6 braucht keine der anderen und kann jederzeit laufen.
+Phase 7 setzt Phase 1 und 2 voraus, Phase 8 setzt Phase 4 und 5 voraus; beide sind
+untereinander unabhängig und laufen nacheinander (gleiche Dokumente berührt).
 
 ## Kontrakt — was die Kartenfläche nach außen anbietet
 
@@ -77,12 +83,14 @@ hat es diese Eingänge (neue **fett**):
 
 Neuer Ausgang: keiner. Neue exportierte Konstante: `TILE_SIZE` bleibt.
 
+**Gilt nur für Etappen- und Ortskarte.** Die Planetenkarte nutzt ab Phase 8 ein eigenes Bauteil `qst-galaxy-canvas` (`worlds`, `focusWorldId`, `startZoom`; Ausgang `worldChosen`), siehe Phase 8.
+
 Der Nebel ist **keine** Eigenschaft des Screens. Er entsteht in `map-canvas`
 allein aus `tiles` und `unlockedTileIds` — die Screens ändern dafür nichts.
 
 ## Finale Abnahmekriterien (das Ganze)
 
-1. Auf allen drei Kartenebenen lässt sich so weit herauszoomen, dass die
+1. Auf Etappen- und Ortskarte lässt sich so weit herauszoomen, dass die
    gesamte freigeschaltete Fläche plus Nebelrand vollständig sichtbar ist,
    und so weit hinein, dass eine Kachel ihre native Größe erreicht.
 2. Gesperrte Bereiche zeigen keine sichtbaren Kachelkanten mehr. Der Übergang
@@ -94,14 +102,22 @@ allein aus `tiles` und `unlockedTileIds` — die Screens ändern dafür nichts.
    fällt in keinem Zoomstand unter 44 × 44 px.
 4. Jeder Knoten zeigt einen von vier unterscheidbaren Zuständen: unbekannt,
    entdeckt, erkundet, aktuell — jeder mit Form/Symbol, nicht nur Farbe.
-5. Oben rechts zeigt eine Minikarte die gesamte Karte und darin ein Rechteck,
-   das dem tatsächlich sichtbaren Ausschnitt entspricht und beim Ziehen
-   mitläuft.
+5. Auf Etappen- und Ortskarte zeigt oben rechts eine Minikarte die gesamte
+   Karte und darin ein Rechteck, das dem tatsächlich sichtbaren Ausschnitt
+   entspricht und beim Ziehen mitläuft. (Die Planetenkarte hat stattdessen den
+   „Heimat"-Knopf, Phase 8.)
 6. Auf schmalen Karten (< 42rem Kartenbreite) verdeckt kein Panel dauerhaft
    die Karte.
-7. Die Kartenbilder der Pokémon-Welt und die Planetenkarte sind mit dem
-   Ablauf vom 26.08.2026 neu erzeugt und von Sascha abgenommen.
+7. Die Kartenbilder der Pokémon-Welt sind mit dem Ablauf vom 26.08.2026 neu
+   erzeugt und von Sascha abgenommen. (Das Planetenkarten-Bild ist durch
+   Phase 8 überholt.)
 8. `npm run lint` und `npm run build` im Frontend laufen sauber durch.
+9. **(Phase 7)** Am echten Weltrand läuft Karte und Nebel in einem weichen
+   Verlauf in die Void-Farbe aus, keine gerade Kante.
+10. **(Phase 8)** Die Planetenkarte ist in jede Richtung endlos ziehbar; hinter
+    jeder Welt tauchen neue auf, dieselbe Stelle sieht beim Zurückkehren gleich
+    aus. Installierte Welten sind antippbar, entdeckte blass und verschlossen,
+    unbekannte Fragezeichen ohne Reaktion.
 
 ## Smoke-Checkliste (Sascha, am Bildschirm)
 
@@ -130,8 +146,16 @@ Reihenfolge bewusst: oben stehen die Stellen, an denen ich unsicher bin.
 7. Fenster auf Handybreite ziehen: Panel klappt zu, Karte bleibt bedienbar.
 8. Systemeinstellung „Bewegung reduzieren" an: keine Animationen mehr, aber
    alles weiterhin bedienbar.
-9. Kartenbilder: alle sechs neu erzeugten Bilder ansehen. Prüfstein steht in
-   `MAPS.md` → „Abnahme".
+9. Kartenbilder: die fünf Bilder der Etappen- und Ortskarten ansehen. Prüfstein
+   steht in `MAPS.md` → „Abnahme".
+10. 🟡 **Weltrand (Phase 7):** auf der Ortskarte ganz herauszoomen, Rand
+    ansehen. Erwartung: weicher Verlauf in die Void-Farbe, bei starkem
+    Hineinzoomen am Rand mitwachsend.
+11. 🟡 **Galaxie auf dem Tablet (Phase 8):** schnell in eine Richtung wischen,
+    weit weg ziehen, Heimat-Knopf, herauszoomen für viele Welten. Erwartung:
+    flüssig, mit Schwung, keine Lücken. *(Unsicher: Zeichenaufwand der
+    Nebelflecken auf dem Tablet.)*
+12. Galaxie per Tastatur: Tab durch die installierten Welten, Enter öffnet.
 
 ## Summary
 
