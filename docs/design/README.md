@@ -42,6 +42,13 @@ Die globale Kopfleiste (HUD) ist auf allen Screens außer `login` sichtbar →
 Der Prototyp ist Design-Vorlage, keine Architekturvorlage. Diese Stellen
 weichen in der Umsetzung ab — jeweils mit Grund:
 
+- ✅ **Die Planetenkarte ist eine endlose Galaxiekarte.** Der Prototyp zeigte eine
+  Kachelkarte mit festen Weltknoten. Produktiv ist es ein Canvas, dessen Sterne,
+  Nebel und Fremdwelten zur Laufzeit aus Zufallszahlen entstehen; installierte
+  Welten leuchten, nahe erzeugte sind „verschlossen", weiter draußen stehen
+  Fragezeichen ([ADR-025](../decisions/025-endlose-galaxiekarte.md)). Statt der
+  Minikarte gibt es einen Heimat-Knopf.
+
 0. ✅ **Der Prototyp kannte noch keine Eventliste.** Er hat feste Screens
    `dialog` und `minigame` und eine fest verdrahtete Abfolge dazwischen.
    Produktiv ist eine Episode eine Eventliste, die die Event Engine abspielt

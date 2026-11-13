@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
@@ -11,24 +11,24 @@ import { ContentService } from '../../services/content.service';
 import { stageStates } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
-import { MapCanvas, TILE_SIZE, resolveTileOrigin } from '../../ui/map-canvas/map-canvas';
-import { MapCanvasPoint, MapCanvasTile } from '../../ui/map-canvas/map-canvas.types';
-import { MapPoint } from '../../ui/map-canvas/map-point/map-point';
+import { GalaxyCanvas } from '../../ui/galaxy-canvas/galaxy-canvas';
+import { GalaxyWorld } from '../../ui/galaxy-canvas/galaxy-canvas.types';
+import { formatLightYears } from '../../ui/galaxy-canvas/galaxy-world';
 import { MapPanel } from '../../ui/map-panel/map-panel';
-import { ThemeCard } from './theme-card/theme-card';
+
+const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächste.';
 
 /**
- * Planetenkarte unter `` — alle installierten Welten als Knoten auf derselben
- * Kartenfläche wie Etappen- und Ortskarte. Die Wahl einer Welt führt auf ihre
- * Lernstufen-Auswahl; die Lernstufe selbst wird hier nicht mehr gewählt (eigener
- * Screen seit Phase 5).
+ * Planetenkarte unter `` — alle installierten Welten auf der endlosen
+ * Galaxiekarte (ADR-025). Die Wahl einer Welt führt auf ihre Lernstufen-Auswahl;
+ * die Lernstufe selbst wird hier nicht mehr gewählt (eigener Screen seit Phase 5).
  *
  * Keine Kopfleiste: von hier führt kein Weg zurück, die Kopfleiste beginnt eine
  * Ebene tiefer (Design-Handoff, Abschnitt 0).
  */
 @Component({
   selector: 'qst-main-hub',
-  imports: [RouterLink, MapCanvas, MapPoint, MapPanel, ThemeCard, ImageSlot],
+  imports: [RouterLink, GalaxyCanvas, MapPanel, ImageSlot],
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,57 +114,40 @@ export class MainHub {
     return entries;
   });
 
-  protected readonly tiles = computed<readonly MapCanvasTile[]>(() => {
-    const hub = this.hubState();
-
-    if (hub.status !== 'loaded') {
-      return [];
-    }
-
-    return hub.data.hub_map.tiles.map((tile) => ({
-      id: tile.id,
-      row: tile.row,
-      col: tile.col,
-      url: this.content.hubAssetUrl(tile.background),
-    }));
-  });
-
   /**
    * Die Planetenkarte kennt keine Freischaltung: eine installierte Welt ist
    * sofort sichtbar, ohne dass man sich vorher irgendwo durchspielen muss
-   * (Plan AK 9). Deshalb hier kein Fortschritts- und kein Spielstand-Bezug.
+   * (Plan AK 9). Ihre Lage bestimmt die Galaxiekarte selbst (ADR-025) — die
+   * Felder `tile_id`/`x`/`y`/`size` im Content werden hier nicht gelesen.
    */
-  protected readonly unlockedTileIds = computed<readonly string[]>(() =>
-    this.tiles().map((tile: MapCanvasTile) => tile.id),
-  );
-
-  protected readonly points = computed<readonly MapCanvasPoint[]>(() => {
+  protected readonly galaxyWorlds = computed<readonly GalaxyWorld[]>(() => {
     const hub = this.hubState();
 
     if (hub.status !== 'loaded') {
       return [];
     }
 
-    return hub.data.installed_themes.map((theme: InstalledTheme) => ({
+    return hub.data.installed_themes.map((theme: InstalledTheme): GalaxyWorld => ({
       id: theme.id,
-      tileId: theme.tile_id,
-      x: theme.x,
-      y: theme.y,
+      name: theme.title,
+      coverUrl: this.content.themeAssetUrl(theme.id, theme.cover),
+      statusLabel: this.statusLabel(theme.id),
+      active: theme.id === this.continueThemeId(),
     }));
   });
 
-  /** Pixel-Weltposition eines Welt-Knotens, für die direkte `qst-map-point`-Bindung im Template. */
-  protected pointX(tileId: string, percentX: number): number {
-    const origin = resolveTileOrigin(this.tiles(), tileId);
+  /** Entfernung der Bildmitte zur Heimatwelt in Weltpixeln — `null`, solange die Heimat nah ist. */
+  protected readonly homeDistance = signal<number | null>(null);
 
-    return origin === null ? 0 : origin.x + (percentX / 100) * TILE_SIZE;
-  }
+  protected readonly panelHint = computed<string>(() => {
+    const distance = this.homeDistance();
 
-  protected pointY(tileId: string, percentY: number): number {
-    const origin = resolveTileOrigin(this.tiles(), tileId);
+    if (distance === null) {
+      return PANEL_HINT;
+    }
 
-    return origin === null ? 0 : origin.y + (percentY / 100) * TILE_SIZE;
-  }
+    return `${PANEL_HINT} Entfernung zur Heimat: ${formatLightYears(distance)}.`;
+  });
 
   /**
    * Welt des zuletzt geschafften Orts — Ziel von „Weiterspielen" und der Knoten,

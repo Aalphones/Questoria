@@ -11,30 +11,14 @@
   }
   @case ('loaded') {
     <div class="main-hub">
-      <qst-map-canvas
+      <qst-galaxy-canvas
         class="main-hub__canvas"
-        [tiles]="tiles()"
-        [unlockedTileIds]="unlockedTileIds()"
-        [points]="points()"
-        [routes]="hub.data.hub_map.routes"
-        [focusPointId]="continueThemeId()"
+        [worlds]="galaxyWorlds()"
+        [focusWorldId]="continueThemeId()"
+        (worldChosen)="chooseTheme($event)"
+        (homeDistanceChange)="homeDistance.set($event)"
       >
-        @for (theme of hub.data.installed_themes; track theme.id) {
-          <qst-map-point
-            [x]="pointX(theme.tile_id, theme.x)"
-            [y]="pointY(theme.tile_id, theme.y)"
-            [size]="theme.size"
-          >
-            <qst-theme-card
-              [theme]="theme"
-              [status]="statusLabel(theme.id)"
-              [active]="theme.id === continueThemeId()"
-              (chosen)="chooseTheme($event)"
-            />
-          </qst-map-point>
-        }
-
-        <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" hint="Tippe auf eine Welt, um dorthin zu reisen.">
+        <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" [hint]="panelHint()">
           @if (continueThemeId(); as themeId) {
             <a class="main-hub__continue" [routerLink]="['/theme', themeId, 'timeline']">Weiterspielen</a>
           }
@@ -59,7 +43,7 @@
             </ul>
           </div>
         }
-      </qst-map-canvas>
+      </qst-galaxy-canvas>
     </div>
   }
 }
