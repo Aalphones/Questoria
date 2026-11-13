@@ -9,7 +9,7 @@ erzeugtes Himmelsbild, Welten als Knoten darauf. Sascha will dort den Eindruck
 einer **unendlichen Galaxie mit unendlich vielen Welten** — in jede Richtung
 ziehbar, hinter jeder Welt die nächste. Eine endliche Kachelkarte kann das
 nicht, und sie unendlich zu machen hieße unendlich viele Bilder zu erzeugen.
-Nach einem Klickdummy (`docs/planning/2026-08-31_karten-ueberarbeitung/entwuerfe/galaxie-karte-klickdummy.html`)
+Nach einem Klickdummy (`docs/archive/2026-11/2026-08-31_karten-ueberarbeitung/entwuerfe/galaxie-karte-klickdummy.html`)
 entschieden: „so gefällt mir das".
 
 ## Betrachtete Optionen
