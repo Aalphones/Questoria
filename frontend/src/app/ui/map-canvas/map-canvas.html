@@ -66,6 +66,47 @@
     />
   </svg>
 
+  <svg class="map-canvas__edge" aria-hidden="true">
+    <defs>
+      <filter
+        id="qst-edge-blur"
+        filterUnits="userSpaceOnUse"
+        [attr.x]="edgeArea().x"
+        [attr.y]="edgeArea().y"
+        [attr.width]="edgeArea().width"
+        [attr.height]="edgeArea().height"
+      >
+        <feGaussianBlur [attr.stdDeviation]="edgeBlur" />
+      </filter>
+      <mask
+        id="qst-edge-mask"
+        maskUnits="userSpaceOnUse"
+        [attr.x]="edgeArea().x"
+        [attr.y]="edgeArea().y"
+        [attr.width]="edgeArea().width"
+        [attr.height]="edgeArea().height"
+      >
+        <rect [attr.x]="edgeArea().x" [attr.y]="edgeArea().y" [attr.width]="edgeArea().width" [attr.height]="edgeArea().height" fill="white" />
+        <rect
+          [attr.x]="edgeHole().x"
+          [attr.y]="edgeHole().y"
+          [attr.width]="edgeHole().width"
+          [attr.height]="edgeHole().height"
+          fill="black"
+          filter="url(#qst-edge-blur)"
+        />
+      </mask>
+    </defs>
+    <rect
+      class="map-canvas__edge-rect"
+      [attr.x]="edgeArea().x"
+      [attr.y]="edgeArea().y"
+      [attr.width]="edgeArea().width"
+      [attr.height]="edgeArea().height"
+      mask="url(#qst-edge-mask)"
+    />
+  </svg>
+
   <ng-content select="qst-map-point" />
 </div>
 

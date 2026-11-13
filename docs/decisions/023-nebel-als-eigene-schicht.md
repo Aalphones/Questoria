@@ -51,6 +51,20 @@ Drei neue Zweck-Tokens (`--color-map-fog`, `--color-map-fog-deep`,
 `--color-map-void`) ersetzen `--color-map-frame-bg`, dessen einziger Nutzer
 die alte `--fog`-Regel war.
 
+## Weltrand
+
+Dort, wo die Welt selbst endet, bräche Gelände und Nebel sonst mit einer
+geraden Kante gegen die Void-Fläche ab. Eine weitere SVG-Schicht
+(`.map-canvas__edge`, Reihenfolge: Kacheln → Routen → Nebel → **Rand** →
+Knoten) füllt eine große Fläche in `--color-map-void` und maskiert sie mit
+einem weichgezeichneten Loch: Bounding-Box **aller** Kacheln, um `EDGE_INSET`
+(90) eingerückt, `EDGE_BLUR` (55), beides Weltpixel — der Verlauf wächst beim
+Hineinzoomen mit. Maßgeblich ist die ganze Welt, nicht die freigeschaltete
+Fläche: an der Nebelgrenze entsteht kein zweiter Rand. Die Schicht ist
+`aria-hidden`, ohne Zeigerereignisse und ohne eigene Bildquelle. Verworfen:
+den Nebel über den Weltrand hinaus weiterzeichnen — er verspräche Land, wo
+keins ist.
+
 ## Konsequenzen
 
 - Keine sichtbaren Kachelkanten mehr in gesperrten Bereichen, auf keiner der

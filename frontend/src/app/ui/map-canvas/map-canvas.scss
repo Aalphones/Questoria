@@ -61,6 +61,19 @@
     }
   }
 
+  // Weicher Weltrand: Void-Fläche, durch die Maske nur am echten Kartenende sichtbar.
+  &__edge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  &__edge-rect {
+    fill: var(--color-map-void);
+  }
+
   &__route {
     fill: none;
     stroke: var(--color-map-route);
