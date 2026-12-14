@@ -1,8 +1,8 @@
 # STATE
 
-**Aktiver Plan:** (kein aktiver Plan) — die Karten-Überarbeitung ist am 13.11.2026 archiviert, siehe „Offene Abnahme: Karten-Überarbeitung" unten.
+**Freigegebener Plan:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
 
-**Nächster Schritt:** Sascha entscheidet, was als Nächstes umgesetzt wird; im Backlog liegt nur „Sammelkarten und Druckbogen" (🟡 Phase 6 vorher neu rechnen).
+**Nächster Schritt:** In Phase 1 Spielstand und offene Kartenprüfungen abgleichen.
 
 ---
 
@@ -18,19 +18,6 @@
 🟡 **Aufräumen nach Phase 8** (Details in der archivierten README unter „Follow-ups"): `hub_map` und `installed_themes[].tile_id/x/y/size` in `main_hub.json`, `features/main-hub/theme-card/`, `ContentService.hubAssetUrl` — nichts davon wird noch gelesen. Außerdem ein Prüfpunkt, ob das Canvas `color-mix()`-Farben in allen Zielbrowsern auflöst (Report-Back Phase 8).
 
 🟡 **Randbefunde Vertania:** abgedunkelter Rand bei `map_vertania_wald.webp`, unklares graues Objekt unten bei `map_vertania_city.webp`.
-
----
-
-## Im Backlog: Sammelkarten und Druckbogen (freigegeben 18.08.2026)
-
-[docs/planning/2026-08-18_sammelkarten-und-druckbogen/](docs/planning/2026-08-18_sammelkarten-und-druckbogen/README.md)
-— sechs Phasen, **noch nicht begonnen.** Am 31.08.2026 zugunsten der
-Karten-Überarbeitung zurückgestellt.
-
-🟡 **Vorher zu klären:** Phase 6 dieses Plans baut `pokemon_lesen` von 6 auf ≥11
-Karten aus. Die Welt heißt seit dem 23.08.2026 `pokemon`, und ihr Content ist
-inzwischen deutlich größer als bei der Planung — die Phase gehört einmal gegen
-den heutigen Stand gerechnet, bevor sie losläuft.
 
 ---
 
@@ -136,8 +123,6 @@ Stehen dort jeweils unter „Follow-ups", hier nur als Merkposten:
 - Aus Meilenstein 4: die Smoke-Checkliste der [archivierten README](docs/archive/2026-08/2026-08-17_nutzerverwaltung-und-spielstand/README.md) ist noch nicht abgearbeitet — sieben Punkte, die drei ersten mit 🔴.
 
 ## Danach
-
-Der Backlog ist leer, sobald Sammelkarten & Druckbogen (oben, jetzt aktiv) durch ist.
 
 Alle gesammelten Spielideen mit Stand und Bewertung: [docs/knowledge/spielmechaniken-katalog.md](docs/knowledge/spielmechaniken-katalog.md) — Ideenspeicher, kein Fahrplan.
 
