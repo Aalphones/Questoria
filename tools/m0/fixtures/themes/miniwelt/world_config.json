@@ -1,0 +1,89 @@
+{
+  "theme_id": "miniwelt",
+  "title": "Miniwelt",
+  "subject": "Formen",
+  "art_style": "Flat geometric shapes in muted blue and green.",
+  "difficulty_levels": [
+    {
+      "id": "start",
+      "label": "Start"
+    },
+    {
+      "id": "weiter",
+      "label": "Weiter"
+    }
+  ],
+  "arc_overview": {
+    "title": "Inselübersicht",
+    "tiles": [
+      {
+        "id": "mitte",
+        "row": 0,
+        "col": 0,
+        "background": "karte.png"
+      }
+    ],
+    "stages": [
+      {
+        "map_id": "insel",
+        "name": "Insel",
+        "tile_id": "mitte",
+        "x": 50,
+        "y": 50,
+        "size": 22,
+        "aspect": 1,
+        "shape": "50%",
+        "illustration": "punkt.png"
+      }
+    ],
+    "routes": []
+  },
+  "maps": [
+    {
+      "id": "insel",
+      "name": "Insel",
+      "tiles": [
+        {
+          "id": "west",
+          "row": 0,
+          "col": 0,
+          "background": "karte.png"
+        },
+        {
+          "id": "ost",
+          "row": 0,
+          "col": 1,
+          "background": "karte.png"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "startpunkt",
+          "name": "Startpunkt",
+          "tile_id": "west",
+          "x": 55,
+          "y": 50,
+          "illustration": "punkt.png",
+          "illustration_label": "Gelber Kreis",
+          "episode_ref": "erste_runde"
+        },
+        {
+          "id": "aussicht",
+          "name": "Aussicht",
+          "tile_id": "ost",
+          "x": 48,
+          "y": 50,
+          "illustration": "punkt.png",
+          "illustration_label": "Gelber Kreis",
+          "hint_text": "Hier endet die Insel."
+        }
+      ],
+      "routes": [
+        [
+          "startpunkt",
+          "aussicht"
+        ]
+      ]
+    }
+  ]
+}

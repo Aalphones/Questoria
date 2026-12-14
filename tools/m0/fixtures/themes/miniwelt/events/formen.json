@@ -1,0 +1,42 @@
+{
+  "event_id": "formen",
+  "type": "multiple_choice",
+  "variants": {
+    "start": {
+      "question": "Welche Form ist rund?",
+      "options": [
+        {
+          "label": "Kreis"
+        },
+        {
+          "label": "Dreieck"
+        },
+        {
+          "label": "Quadrat"
+        },
+        {
+          "label": "Rechteck"
+        }
+      ],
+      "correct_index": 0
+    },
+    "weiter": {
+      "question": "Welche Form hat drei Ecken?",
+      "options": [
+        {
+          "label": "Kreis"
+        },
+        {
+          "label": "Dreieck"
+        },
+        {
+          "label": "Quadrat"
+        },
+        {
+          "label": "Rechteck"
+        }
+      ],
+      "correct_index": 1
+    }
+  }
+}

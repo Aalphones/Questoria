@@ -18,6 +18,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | PHP Service | `backend/src/Services/<Name>Service.php` | `Services/ContentService.php` |
 | PHP Repository | `backend/src/Repositories/<Name>Repository.php` | `Repositories/ProfileRepository.php` |
 | Content-Welt | `data/themes/<theme_id>/` | `data/themes/one_piece_sachkunde/` |
+| Isolierte Miniwelt für M0 | `tools/m0/fixtures/` | Eigene Content-Wurzel mit Hub, Karte und Formenepisode für lokale Karten- und Spielstandprüfungen |
 
 ## Frontend (`frontend/src/app/`)
 
