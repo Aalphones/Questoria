@@ -1,0 +1,14 @@
+{
+  "episode_id": "erste_runde",
+  "active_map_id": "insel",
+  "node_id": "startpunkt",
+  "background": "karte.png",
+  "events": [
+    {
+      "type": "multiple_choice",
+      "config": {
+        "ref": "formen"
+      }
+    }
+  ]
+}

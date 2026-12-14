@@ -2,7 +2,7 @@
 
 **Freigegebener Plan:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
 
-**Nächster Schritt:** In Phase 1 Spielstand und offene Kartenprüfungen abgleichen.
+**Nächster Schritt:** In Phase 2 die Architekturentscheidungen vorbereiten. [Phase 1](docs/planning/2026-12-14_questoria-2-m0/phase-1-bestand.md) belegt gespeicherten Fortschritt am Desktop und in der Mobil-Emulation. Zehn Pokémon-Hintergründe fehlen, die Lernstufe muss nach dem Neuladen erneut gewählt werden, die Abnahme auf einem realen Mobilgerät steht aus.
 
 ---
 

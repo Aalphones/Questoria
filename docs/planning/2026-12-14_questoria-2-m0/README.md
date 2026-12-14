@@ -4,7 +4,7 @@ Freigegeben am 14.12.2026 nach QUESTORIA_2_MASTERPLAN.md §§ 7.4, 9 und 12.1. K
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Spielstand und Karten prüfen](phase-1-bestand.md) | standard | offen |
+| 1 | [Spielstand und Karten prüfen](phase-1-bestand.md) | standard | Bestand erhoben, Geräteabnahme offen |
 | 2 | [Fünf Architekturentscheidungen vorbereiten](phase-2-architektur.md) | heikel | offen |
 | 3 | [Isometrische Szene ausprobieren](phase-3-pixi.md) | standard | offen |
 | 4 | [3D-Strecke ausprobieren](phase-4-babylon.md) | heikel | offen |
