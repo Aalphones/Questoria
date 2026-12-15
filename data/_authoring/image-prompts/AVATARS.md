@@ -2,9 +2,7 @@
 
 Ziel: `.png` mit Alphakanal oder deckendem Hintergrund, quadratisch,
 **512×512 px**, Dateiname `avatar_<slug>.png` in `snake_case` ohne Umlaute.
-Ablage: `data/avatars/` (eigene Drive-Junction, **nicht** unter
-`data/themes/<theme_id>/` — die Auswahl gilt für jedes Profil, unabhängig von
-der gewählten Welt). Format-Vorgabe: [ASSET_REQUIREMENTS.md](../ASSET_REQUIREMENTS.md)
+Ablage: `data/avatars/` (Drive-Junction, bewusst nicht im öffentlichen Repo — die Auswahl gilt für jedes Profil, unabhängig von der gewählten Welt). Format-Vorgabe: [ASSET_REQUIREMENTS.md](../ASSET_REQUIREMENTS.md)
 Abschnitt 7.
 
 Die sechs mitgelieferten Avatare sind reine Platzhalter — ein Farbkreis mit
