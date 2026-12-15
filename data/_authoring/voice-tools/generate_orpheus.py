@@ -70,6 +70,30 @@ AUDIO_TOKEN_OFFSET = 10
 CODES_PER_FRAME = 7
 CODEBOOK_SIZE = 4096
 
+# Orpheus hat kein verlaessliches Stopp-Signal: das Stopp-Token faellt selten
+# zuverlaessig genau am Satzende, und `eos_token_id` beim Generieren rettet nur
+# den Fall, dass es ueberhaupt faellt. Bleibt das Token-Budget grosszuegig
+# (der frueher feste Rahmen von 2000 Token, gut 20 Sekunden), redet das Modell
+# nach dem eigentlichen Text munter weiter — das ist das Genuschel am Ende.
+# Es ist gesprochene Lautstaerke, keine Stille, darum erwischt `trim_silence`
+# es nicht. Der Rahmen unten schaetzt die tatsaechliche Sprechdauer aus der
+# Textlaenge und knappst dem Modell die Luft zum Nachplappern ab.
+CHARACTERS_PER_SECOND_DE = 12.0
+AUDIO_TOKENS_PER_SECOND = 85
+TAIL_BUFFER_SECONDS = 1.0
+MIN_NEW_TOKENS = 200
+
+
+def estimate_new_token_budget(text: str, ceiling: int) -> int:
+    """Token-Budget aus der Textlaenge schaetzen, `ceiling` als Deckel.
+
+    `ceiling` ist weiterhin `--max-new-tokens` — wer den Schalter explizit
+    hochsetzt, bekommt trotzdem nur so viel wie geschaetzt noetig, nie mehr.
+    """
+    estimated_seconds = len(text) / CHARACTERS_PER_SECOND_DE + TAIL_BUFFER_SECONDS
+    budget = int(estimated_seconds * AUDIO_TOKENS_PER_SECOND)
+    return min(max(budget, MIN_NEW_TOKENS), ceiling)
+
 
 class OrpheusEngine:
     """Modell, Decoder und die Uebersetzung dazwischen."""
@@ -111,12 +135,13 @@ class OrpheusEngine:
     def generate_codes(self, voice: str, text: str, settings: argparse.Namespace) -> list[int]:
         input_ids = self.build_prompt(voice, text)
         attention_mask = torch.ones_like(input_ids)
+        max_new_tokens = estimate_new_token_budget(text, settings.max_new_tokens)
 
         with torch.inference_mode():
             generated = self.model.generate(
                 input_ids=input_ids,
                 attention_mask=attention_mask,
-                max_new_tokens=settings.max_new_tokens,
+                max_new_tokens=max_new_tokens,
                 do_sample=True,
                 temperature=settings.temperature,
                 top_p=settings.top_p,
@@ -231,7 +256,12 @@ def main() -> int:
     parser.add_argument("--temperature", type=float, default=0.6)
     parser.add_argument("--top-p", type=float, default=0.95)
     parser.add_argument("--repetition-penalty", type=float, default=1.1, help="Unter 1.1 faengt das Modell an zu stottern")
-    parser.add_argument("--max-new-tokens", type=int, default=2000, help="Rund 85 Token je Sekunde Ton")
+    parser.add_argument(
+        "--max-new-tokens",
+        type=int,
+        default=2000,
+        help="Deckel, kein Fixwert — je Zeile wird aus der Textlaenge geschaetzt, das hier bremst nur nach oben",
+    )
     parser.add_argument("--probe", action="store_true", help="Stimmprobe fahren statt zu vertonen")
     parser.add_argument("--probe-text", default=None, help="Nur diesen einen Satz proben statt der festen Batterie")
     parser.add_argument("--probe-file", type=Path, default=None, help="Andere Satzsammlung fuer die Probe")
