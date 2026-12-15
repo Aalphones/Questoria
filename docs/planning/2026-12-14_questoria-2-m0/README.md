@@ -7,6 +7,7 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | 1 | [Spielstand und Karten prüfen](phase-1-bestand.md) | standard | erledigt (Bestand erhoben) |
 | 2 | [Architekturentscheidungen festschreiben](phase-2-architektur.md) | heikel | erledigt |
 | 3 | [Szenen-Fixture, Assets und Licht-Bake](phase-3-szene.md) | heikel | erledigt |
+| 3a | [Fixture aufwerten: Form, Licht, Stimmung](phase-3a-aufwertung.md) | heikel | offen |
 | 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | offen |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | offen |
 | 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | offen |
@@ -27,8 +28,16 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | Beide Prototypen teilen einen renderer-unabhängigen Spielkern (Steuerung, Kollision, Ziele, Replay, Messung) | Nur so ist der Vergleich „identisches Fixture, identische Steuerung“ ehrlich und der zweite Prototyp halb so teuer. |
 | Isometrische Ansicht in beiden Prototypen statt PixiJS-Versuch | Masterplan § 9 M0: isometrische Ansicht derselben 3D-Szene; PixiJS nur bei Scheitern. |
 | Blender (ZIP, aktuelle LTS) als Kandidat für Geometrie-Export und Licht-Bake, abgelegt unter `C:\Users\sasch\develop\.tools\blender\` | Kostenlos, im Masterplan als Kandidat genannt, ohne Installation lauffähig. Auf der Maschine bisher nicht vorhanden (geprüft 15.12.2026). |
-| Lightmap trägt nur indirektes diffuses Licht; Sonne und Schatten bleiben in Echtzeit | Gleiches Verhalten in Babylon und Three ohne Ausschlusslisten pro Licht; kein doppelt addiertes Licht; bewegte Figur wirft echte Schatten. |
-| Nur CC0-Assets: Figur `RobotExpressive.glb` (three.js-Beispiele), Texturen ambientCG, HDRI Poly Haven, Töne Kenney | Rechtlich unproblematisch, kein Fandom-Material, darf ins Repo. |
+| Lightmap trägt alles außer der direkten Sonne (Himmel, Leuchten, Rückstrahlung; Saschas Entscheidung 15.12.2026, „Weg a“); Sonne und Schatten bleiben in Echtzeit | Der Himmel wird unter Brücken und in Ecken verdeckt, Laternen werfen Lichtschein; die bewegte Figur wirft echte Schatten. Statische Materialien mit Lightmap bekommen deshalb keine diffuse Umgebung mehr (sonst zählt der Himmel doppelt). |
+| Nur CC0-Assets: Figur `RobotExpressive.glb` (three.js-Beispiele), Texturen ambientCG, Bausatz Quaternius Medieval Village (ab Phase 3a), Töne Kenney; der Himmel wird aus Blenders Sky-Modell erzeugt | Rechtlich unproblematisch, kein Fandom-Material, darf ins Repo. |
+| Lightmap in sRGB statt linear (ab 3a) | 8 Bit linear zeigt in dunklen Ecken Stufen; sRGB verteilt die Werte dorthin, beide Renderer dekodieren es nativ. |
+| Statische Geometrie je Material und 12-m-Kachel zerlegt, höchstens 110 Primitive (ab 3a) | Kamera-Culling greift, Draw Calls bleiben unter 150 im Spielblick. |
+| Geschosshöhe 4 m: Bausatzwände (3,12 m) werden in der Höhe gestreckt | Die Kollider und die Route aus Phase 3 bleiben unverändert. |
+| Satteldächer ohne eigenen Kollider | Sie liegen nicht auf der Route; die Figur steht dort auf der Traufhöhe des Körperkolliders. |
+| Laternen werfen nur im Bake Punktlicht | Zur Laufzeit kostet jedes Punktlicht Leistung; im Bake ist es kostenlos. |
+| Texturen als WebP im GLB, Geometrie mit `EXT_meshopt_compression`, Positionen nicht quantisiert | Hält die 20 MiB; quantisierte Positionen würden Knoten-Transformationen einführen, die die Adapter beim Setzen von Positionen brechen. |
+| Three rendert immer über `EffectComposer` (RenderPass → Bloom nur in `standard` → OutputPass) | Nur so mischt three den Nebel wie Babylon linear vor dem Tone Mapping; direkt auf den Bildschirm mischt three ihn danach. |
+| Babylon bekommt die Lightmap über ein Hilfslicht mit `lightmapMode = LIGHTMAP_SPECULAR` | Babylon-PBR addiert `lightmapTexture` sonst ohne Albedo auf die Endfarbe (Quelle `pbrBlockFinalColorComposition`); über das Hilfslicht landet sie im diffusen Anteil und wird mit der Albedo multipliziert wie in three. |
 | Prototypen unter `tools/m0/scene/` mit eigenem `package.json` und Vite, Port 5180 | Strikt getrennt vom Spielbuild; Ports 4200 und 8000 nutzt Sascha selbst. |
 | Messergebnisse schickt die Seite per `POST /__m0/results` an den Vite-Server, der sie als JSON unter `tools/m0/scene/results/` ablegt | Tablet-Messungen landen ohne Abtippen im Repo. |
 | ADR-Nummern 026–032 | Höchste vergebene Nummer 025, keine reservierten Nummern in geparkten Plänen (geprüft 15.12.2026). |
@@ -36,19 +45,21 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 
 ## Kontrakt zwischen den Phasen
 
-**Szenen-Fixture (Phase 3 liefert, Phasen 4 und 5 lesen):**
+**Szenen-Fixture (Phasen 3 und 3a liefern, Phasen 4 und 5 lesen):**
 
 ```
 tools/m0/scene/
   package.json            # vite, typescript, @babylonjs/core, @babylonjs/loaders, three, @types/three
   vite.config.ts          # Port 5180, host: true, Seiten babylon.html und three.html, Middleware POST /__m0/results
-  fixture/scene.json      # Quelle: Bauteile, Maße, Materialien, Spielobjekte, Iso-Raster
-  fixture/build_fixture.py# Blender headless: scene.json -> public/fixture/*
-  public/fixture/fixture.glb       # statische Geometrie mit TEXCOORD_1 (UV2), PBR-Materialien eingebettet
-  public/fixture/lightmap.png      # indirektes diffuses Licht, eine Atlas-Textur 2048 px für alle statischen Meshes
+  fixture/scene.json      # Quelle: Bauteile, Maße, Materialien, Bausatz-Fassaden, Licht, Spielobjekte, Iso-Raster
+  fixture/build_fixture.py# Blender headless: scene.json -> public/fixture/*, public/assets/sky.hdr, ruft compress-fixture.mjs
+  fixture/kit/            # Bausatz-Auszug (CC0): prepare_kit.py, parts/*.gltf+bin, textures/, LICENSE.txt
+  scripts/compress-fixture.mjs     # meshopt-Kompression des GLB (Positionen bleiben FLOAT)
+  public/fixture/fixture.glb       # statische Geometrie mit TEXCOORD_1 (UV2), je Material und Kachel, WebP-Texturen, EXT_meshopt_compression
+  public/fixture/lightmap.png      # alles Licht außer direkter Sonne, sRGB, eine Atlas-Textur 2048 px für alle statischen Meshes
   public/fixture/meta.json         # Spielmetadaten (Format unten)
   public/assets/robot.glb          # Figur, CC0
-  public/assets/sky.hdr            # HDRI 1k, CC0
+  public/assets/sky.hdr            # aus Blenders Sky-Modell erzeugt, Equirect 1024 × 512, three-Konvention
   public/assets/audio/*.ogg        # collect, jump, land, finish
   assets/LICENSES.md               # Herkunft und Lizenz jeder Datei
   concept/ziel.webp                # Konzeptbild für den Soll-Ist-Vergleich
@@ -75,8 +86,10 @@ tools/m0/scene/
   "route": [{"position": [0, 0, 0], "jump": false, "wait_for_lift": false}],
   "moving_platform": {"id": "lift", "mesh_name": "lift", "size": [3, 0.4, 3], "from": [0, 0, 0], "to": [0, 4, 0], "period_s": 8},
   "character": {"asset": "assets/robot.glb", "height_m": 1.65, "radius_m": 0.3, "scale": 1, "clips": {"idle": "Idle", "run": "Running", "jump": "Jump", "land": "Idle"}},
-  "sun": {"direction": [-0.4, -1, -0.3], "intensity": 3},
-  "lightmap": {"file": "fixture/lightmap.png", "uv_set": 1, "color_space": "linear", "intensity": 0.5},
+  "sun": {"direction": [-0.58, -0.4226, -0.6957], "intensity": 3, "color": [1.0, 0.78, 0.55]},
+  "lightmap": {"file": "fixture/lightmap.png", "uv_set": 1, "color_space": "srgb", "intensity": 0.5},
+  "environment": {"file": "assets/sky.hdr", "intensity": 1.0, "baked_static_intensity": 0.0, "reflective_materials": ["water", "metal", "kit_glass", "MI_MetalOrnaments"]},
+  "atmosphere": {"fog_density": 0.012, "horizon_color": [0.6, 0.5, 0.4], "bloom": {"threshold": 0.9, "strength": 0.35, "radius": 0.4}},
   "prefabs": {"house_a": "prefab_house_a"},
   "iso": {"cell_m": 3, "cols": 12, "rows": 12, "origin": [-18, 0, -18], "blocked_cells": [[0, 0]], "ghost": {"prefab": "house_a", "footprint_cells": [3, 2]}}
 }
@@ -84,7 +97,11 @@ tools/m0/scene/
 
 Die Zahlen sind Formatbeispiele; die echten Werte erzeugt `build_fixture.py` aus `scene.json`. Feldbedeutungen (Phase 3, verbindlich für Phasen 4 und 5; Langfassung in `tools/m0/scene/README.md`):
 
-- `lightmap.intensity`: die Lightmap ist linear in 8 Bit gespeichert und durch diesen Faktor geteilt; indirektes Licht zur Laufzeit = Albedo × Texel × `intensity`.
+- `lightmap`: die PNG hält `srgb(min(1, Licht / intensity))` in 8 Bit; gebackenes Licht zur Laufzeit = Albedo × linear(Texel) × `intensity`. Babylon: Textur mit `gammaSpace = true`, `level = intensity`, eingespeist über ein Hilfslicht mit `lightmapMode = Light.LIGHTMAP_SPECULAR` (kein Faktor). three: `colorSpace = SRGBColorSpace`, `lightMapIntensity = intensity × π` (three teilt die Lightmap über `BRDF_Lambert` durch π). Die Lightmap enthält Himmel, Leuchten und Rückstrahlung, nicht die direkte Sonne.
+- `environment`: `sky.hdr` ist Hintergrund und Umgebungslicht. Im Profil `baked` bekommen statische Materialien `baked_static_intensity` (0), Materialien aus `reflective_materials` und alle dynamischen Objekte `intensity` (1,0); im Profil `dynamic` alle Materialien `intensity`. Babylon `environmentIntensity` bzw. three `envMapIntensity` je Material.
+- `atmosphere`: Nebel Exp2 mit `fog_density` und `horizon_color` (linear) in beiden Profilen und beiden Ansichten außer Iso; Bloom nur in der Qualitätsstufe `standard` mit `threshold`, `strength`, `radius`.
+- `sun.color`: linear, multipliziert die Sonnenstärke.
+- `sky.hdr`: Spalte u zeigt in glTF-Richtung (cos(2π(u−0,5)), ·, sin(2π(u−0,5))), oberste Zeile = Zenit — die Abbildung von three (`equirectUv`); Babylon prüft die Drehung selbst (`?shot=sun`).
 - `moving_platform.from`/`to`: Mittelpunkt des Liftquaders, Standfläche liegt `size[1] / 2` darüber (hier 4 m und 8 m). Der Lift steht nicht in `colliders`.
 - `prefabs.house_a`: Vorlagenobjekt im GLB auf y = −100, vom Adapter auszublenden und für den Ghost zu klonen.
 - `spawn.yaw_deg`: 0 = Blick nach −Z, positiv dreht gegen den Uhrzeigersinn von oben gesehen.
@@ -111,6 +128,8 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 
 - ✅ Blender-Lightmap im glTF: geprüft in Phase 3 — `npm run check:fixture` findet `TEXCOORD_1` in allen zehn statischen Meshes von `fixture.glb`.
 - ✅ `RobotExpressive.glb`: geprüft in Phase 3 — Lizenz CC0 laut README im three.js-Ordner; die Clips `Idle`, `Running`, `Jump` stehen in der Datei (insgesamt 14 Clips, darunter auch `Walking` und `WalkJump`).
+- 🟡 Bausatz-Ausrichtung und Dreieckszahl (Phase 3a): Eckenausrichtung und Dachhälften sind aus Vertexdaten abgeleitet, nicht gerendert; die Dreieckszahl (Schätzung rund 210.000) hängt an den Ziegelecken der Türme. Prüfung: `--preview`-Bilder und `check:fixture` in Phase 3a.
+- 🟡 Babylon-Feinheiten (Phase 4): Drehung der `HDRCubeTexture` gegen die three-Konvention und der Farbraum von `scene.fogColor` sind nicht im Quelltext belegt; Phase 4 prüft per `?shot=sun` und Screenshot.
 - 🟡 Strato-Testbereich: ob ein isoliertes Ziel existiert, ist ungeklärt. Phase 6 schließt lokal ab und benennt die Fernprobe als offen, falls nicht.
 
 ## Summary
