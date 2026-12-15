@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 01.08.2026
 
+Ergänzt durch [ADR-027](027-autorenebene-php-mcp-auf-strato.md).
+
 ## Kontext
 
 Das Backend soll auf einem Shared-Hosting-Paket bei Strato laufen. Das Paket

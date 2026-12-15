@@ -1,7 +1,6 @@
 # Questoria — Agenten-Hub
 
-Datengetriebene Story-Engine: Fandom-Welten (One Piece, Miraculous, ...) werden
-zu spielbaren Lernabenteuern. Voller Kontext: [docs/PROJECT.md](docs/PROJECT.md).
+Allgemeine Spiele- und Creator-Plattform mit gemeinsamer Galaxie: Creator bauen Welten per MCP, Spieler spielen sie im Browser; Lernen ist eine optionale Mechanik, keine Zielgruppe ([ADR-026](docs/decisions/026-produktmodell-creator-plattform.md)). Voller Kontext: [docs/PROJECT.md](docs/PROJECT.md).
 
 🚧 Aktive Arbeit → [STATE.md](STATE.md)
 
@@ -14,8 +13,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 
 - **Das Frontend ist das Spiel.** Story-Ablauf, Event Engine, Dialogfluss,
   Quests, Inventar, Auslöser, Story-Merker, Erfolge, Ton, Animation, alle Regeln.
-- **Das Backend interpretiert kein Gameplay.** Es liefert Event-Konfigurationen,
-  Episoden, Welten, Assets, Lokalisierungen und speichert Nutzer und Spielstände.
+- **Das Backend interpretiert kein Gameplay.** Es liefert Event-Konfigurationen, Episoden, Welten, Assets, Lokalisierungen, speichert Nutzer und Spielstände und trägt die Autorenebene per MCP, über die Entwürfe zu Releases werden ([ADR-027](docs/decisions/027-autorenebene-php-mcp-auf-strato.md), [ADR-030](docs/decisions/030-release-schnitt.md)).
 - **Eine Episode ist eine Eventliste.** Dialog ist ein Eventtyp wie jeder
   andere — es gibt genau einen Ablaufmechanismus.
 - **Neue Mechaniken entstehen aus Eventtyp + Komponente + Content**, nie aus
@@ -28,7 +26,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 | Frontend | Angular v20+, Standalone Components, Signals |
 | Backend | PHP 8.5, kein Framework — FastRoute + JWT + phpdotenv + monolog + respect/validation |
 | Datenbank | MySQL/MariaDB |
-| Content | Statische, versionierte JSON-Dateien unter `data/themes/` |
+| Content | Ab M1 Entwürfe und unveränderliche Releases in MySQL plus Dateiablage außerhalb des Webroots, geschrieben über MCP ([ADR-030](docs/decisions/030-release-schnitt.md)); `data/themes/` ist Altbestand |
 | Hosting | Shared Hosting ohne Kommandozeilenzugang — lokal bauen, per `deploy.cmd` hochladen ([ADR-002](docs/decisions/002-php-stack-und-betrieb.md)) |
 
 ## Conventions-Index
@@ -59,7 +57,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 
 ## Content-Repository
 
-**Stand 15.12.2026: Es gibt keinen Content mehr im Repo-Umfeld.** Die Pokémon-Welt und ihre Drive-Ablage samt Verknüpfung sind gelöscht; `data/themes/` existiert lokal nicht mehr. In Drive liegen nur noch die Avatare (siehe unten). Welten kommen ab M1 über die MCP-Autorenebene in die Datenbank (ADR-030 im M0-Plan), bis dahin zeigt die Galaxie keine Welt. Der Rest dieses Abschnitts beschreibt den Altbestand, den M1 zurückbaut.
+**Stand 15.12.2026: Es gibt keinen Content mehr im Repo-Umfeld.** Die Pokémon-Welt und ihre Drive-Ablage samt Verknüpfung sind gelöscht; `data/themes/` existiert lokal nicht mehr. In Drive liegen nur noch die Avatare (siehe unten). Welten kommen ab M1 über die MCP-Autorenebene als Releases in die Datenbank ([ADR-027](docs/decisions/027-autorenebene-php-mcp-auf-strato.md), [ADR-030](docs/decisions/030-release-schnitt.md)), bis dahin zeigt die Galaxie keine Welt. `data/themes/` ist Altbestand ohne Bestandsschutz ([ADR-026](docs/decisions/026-produktmodell-creator-plattform.md)); `deploy.cmd content` ist kein Weg mehr für Welten. Der Rest dieses Abschnitts beschreibt den Altbestand, den M1 zurückbaut.
 
 Content (Welten, Episoden mit ihren Eventlisten, ausgelagerte Event-Konfigurationen, Sammelkarten) lebte als statische JSON unter `data/themes/<theme_id>/`. Das verbindliche Schema + LLM-Copy-Paste-Prompt liegt unter `data/_authoring/`
 (bleibt regulär in Git, ist Werkzeug/Doku, kein generierter Content).
@@ -86,13 +84,13 @@ Zwei Skills tragen das Handwerk: `krea2-bilder` für Hintergründe, Karten, Samm
 
 ## Critical Rules
 
-1. **Content ist read-only über die API** — Schreibzugriff auf `data/themes/` gibt es nur direkt im Dateisystem (Drive-Ordner), nie über einen Endpoint.
+1. **Die Spieler-API ist für Content read-only** — geschrieben wird Content ausschließlich über die Autorenebene per MCP, einen ausdrücklich getrennten Schreibweg mit eigener OAuth-Anmeldung, Scopes und Besitzprüfung; ein Spieler-Cookie öffnet ihn nie, und freigegebene Releases ändern sich nie ([ADR-027](docs/decisions/027-autorenebene-php-mcp-auf-strato.md), [ADR-030](docs/decisions/030-release-schnitt.md)).
 2. **Eventtyp, `difficulty_level` und `rarity` sind geschlossene, dokumentierte Wertemengen** — ein Eventtyp kommt erst in die Tabelle in `data/_authoring/JSON_SCHEMA_REFERENCE.md` Abschnitt 5.0, **wenn seine Angular-Komponente existiert**. Sonst referenziert generierter Content Events, die es nicht gibt.
-3. **Zwei Bühnenplätze (`left`/`right`), keine Koordinaten** — das ist eine bewusste Vereinfachung, kein Provisorium, das später "richtig" gebaut wird.
-4. **Fortschritt gehört nie ins Content** — was ein Kind geschafft, gesammelt oder eingestellt hat, liegt im Spielstand in der Datenbank. Kein `status`, `stars`, `earned` in einer JSON-Datei.
+3. **Dialoge haben zwei Bühnenplätze (`left`/`right`), keine Koordinaten** — das ist eine bewusste Vereinfachung, kein Provisorium, das später "richtig" gebaut wird. Die Regel gilt nur für Dialoge; 3D-Szenen haben einen eigenen Koordinatenvertrag (rechtshändig, Y oben, Meter).
+4. **Fortschritt gehört nie ins Content** — was ein Spieler geschafft, gesammelt oder eingestellt hat, liegt im Spielstand in der Datenbank. Kein `status`, `stars`, `earned` in einer JSON-Datei.
 5. **Die Engine erzeugt keine Sammelkarten** — sie zeigt fertige Kartenbilder, schaltet sie frei und druckt sie. Ein Kartengenerator ist ausdrücklich kein Teil dieses Projekts.
-6. **Kein öffentlich erreichbarer Zugang ohne Login** — der Betrieb ist auf einen privaten Nutzerkreis beschränkt, siehe `docs/PROJECT.md` → Constraints. Das ist eine Deploy-Bedingung, kein Feature-Wunsch. Seit Meilenstein 4 gilt die Regel auch für die **Auslieferung der Bilder und Töne**: `/content/**` läuft durch dieselbe Sitzungsprüfung wie die Schnittstelle ([ADR-008](docs/decisions/008-zugang-und-sitzung.md)), eine offen erreichbare Content-Datei ist ein Bug.
-7. **Kartenkoordinaten sind Prozentwerte** — Positionen und Größen auf allen Karten beziehen sich auf das Kartenbild, nie auf Pixel des Bildschirms.
+6. **Kein öffentlich erreichbarer Zugang ohne Login, und Login allein öffnet keine Welt** — der Betrieb ist auf einen privaten Nutzerkreis beschränkt, siehe `docs/PROJECT.md` → Constraints. Das ist eine Deploy-Bedingung, kein Feature-Wunsch. Katalog, Content, Manifeste, Bilder und Töne prüfen Sitzung **und** Zugriff auf Welt und Release; was sich nicht beantworten lässt, wird abgelehnt ([ADR-008](docs/decisions/008-zugang-und-sitzung.md), [ADR-029](docs/decisions/029-geschuetzte-auslieferung.md)). Eine Content-Datei, die ohne passenden Welt- und Release-Zugriff abrufbar ist, ist ein Bug.
+7. **Koordinaten auf 2D-Karten sind Prozentwerte** — Positionen und Größen auf Etappen- und Ortskarten beziehen sich auf das Kartenbild, nie auf Pixel des Bildschirms. 3D-Szenen rechnen in Metern, rechtshändig, Y oben.
 8. **Neue Gameplay-Features brauchen keine neuen REST-Endpunkte** — eine neue Mechanik ist ein neuer Eventtyp plus Angular-Komponente plus Content. Wer für ein Spielfeature Backend-Code schreiben will, hat den Schnitt falsch gelegt ([ADR-004](docs/decisions/004-event-engine.md)).
-9. **Jede Welt legt ihren Bildstil fest, bevor das erste Bild entsteht** — als `art_style` in `world_config.json`, ein englischer Satz, der wörtlich in jeden Bild-Prompt kopiert wird. Eine Welt braucht 30 bis 60 Bilddateien; ohne festgeschriebenen Stilsatz bekommt sie ebenso viele Handschriften, und das fällt erst bei Datei vierzig auf. Der Satz ist Pflichtfeld im Schema und Teil des Welt-Bauprompts — wer eine Welt anlegt und ihn weglässt, hat die Welt nicht fertig angelegt.
+9. **Jede Welt legt ihren Bildstil fest, bevor das erste Bild entsteht** — als `art_style` in `world_config.json`, ein englischer Satz, der wörtlich in jeden Bild-Prompt kopiert wird. Eine Welt braucht 30 bis 60 Bilddateien; ohne festgeschriebenen Stilsatz bekommt sie ebenso viele Handschriften, und das fällt erst bei Datei vierzig auf. Der Satz ist Pflichtfeld im Schema und Teil des Welt-Bauprompts — wer eine Welt anlegt und ihn weglässt, hat die Welt nicht fertig angelegt. Die Pflicht bleibt, wenn Welten über MCP entstehen; später wird aus dem Satz ein Stilprofil der Welt.
 10. **Kein `@switch` über Eventtypen im Ablauf-Gerüst** — der Event Loader wählt die Komponente über `ngComponentOutlet` und eine Typ-Tabelle. Ein Sonderfall im Gerüst nimmt der Engine genau die Eigenschaft, für die sie gebaut ist.

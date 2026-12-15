@@ -5,7 +5,7 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 1 | [Spielstand und Karten prüfen](phase-1-bestand.md) | standard | erledigt (Bestand erhoben) |
-| 2 | [Architekturentscheidungen festschreiben](phase-2-architektur.md) | heikel | offen |
+| 2 | [Architekturentscheidungen festschreiben](phase-2-architektur.md) | heikel | erledigt |
 | 3 | [Szenen-Fixture, Assets und Licht-Bake](phase-3-szene.md) | heikel | offen |
 | 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | offen |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | offen |

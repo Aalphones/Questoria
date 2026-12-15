@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 14.08.2026
 
+Ergänzt durch [ADR-030](030-release-schnitt.md).
+
 ## Kontext
 
 Aufgaben-Events (Quiz, Texteingabe, Bildsuche) tragen eine Variante pro

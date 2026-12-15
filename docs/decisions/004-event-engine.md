@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 14.08.2026
 
+Ergänzt durch [ADR-026](026-produktmodell-creator-plattform.md).
+
 ## Kontext
 
 Die ursprüngliche Beschreibung von Questoria trennte drei Dinge: eine

@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 17.08.2026
 
+Ergänzt durch [ADR-028](028-besitz-rechte-und-beitraege.md) und [ADR-029](029-geschuetzte-auslieferung.md).
+
 ## Kontext
 
 Questoria läuft im privaten Kreis — [Critical Rule 6](../../AGENTS.md) hält fest,
