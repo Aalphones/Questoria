@@ -114,3 +114,5 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 ## Deviations from plan
 
 ## Follow-ups
+
+- M1: Galaxie auf den Weltkatalog aus der Datenbank umstellen; danach `main_hub.json`, `data/themes/`, das Deploy-Ziel `content` und die Drive-Verknüpfungen entfernen, Avatare ins Frontend übernehmen (Entscheidung 15.12.2026, siehe ADR-030).
