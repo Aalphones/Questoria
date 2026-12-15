@@ -1,0 +1,199 @@
+{
+  "id": "kanalhof",
+  "version": 1,
+  "coordinate_system": "rh_y_up_meters",
+  "bounds": {"min": [-18, -2, -18], "max": [18, 12, 18]},
+  "tile_m_default": [2, 2],
+  "materials": {
+    "paving": {"textures": "PavingStones150", "tile_m": [4, 2]},
+    "sandstone": {"textures": "Bricks084", "tile_m": [3, 1.5]},
+    "roof_tiles": {"textures": "RoofingTiles013A"},
+    "wood": {"textures": "Planks037A"},
+    "metal": {"textures": "Metal009", "metallic_map": true},
+    "water": {"base_color": [0.03, 0.32, 0.34], "roughness": 0.06, "metallic": 0.3, "normal": "ripples", "normal_strength": 0.35},
+    "foliage": {"base_color": [0.2, 0.42, 0.14], "roughness": 0.85},
+    "lamp_glow": {"base_color": [0, 0, 0], "emission": [1.0, 0.76, 0.42], "emission_strength": 6},
+    "sign_glow": {"base_color": [0, 0, 0], "emission": [0.2, 0.95, 0.85], "emission_strength": 4},
+    "orb_glow": {"base_color": [0, 0, 0], "emission": [0.45, 0.85, 1.0], "emission_strength": 8},
+    "beacon_glow": {"base_color": [0, 0, 0], "emission": [1.0, 0.55, 0.2], "emission_strength": 10}
+  },
+  "prefabs": {
+    "house_a": {
+      "parts": [
+        {"material": "sandstone", "min": [-4, 0, -3], "max": [4, 3.8, 3], "top": false},
+        {"material": "paving", "min": [-4, 3.8, -3], "max": [4, 4, 3]}
+      ],
+      "colliders": [{"min": [-4, 0, -3], "max": [4, 4, 3]}],
+      "iso_block": true
+    },
+    "house_b": {
+      "parts": [
+        {"material": "sandstone", "min": [-3, 0, -3], "max": [3, 7.8, 3], "top": false},
+        {"material": "paving", "min": [-3, 7.8, -3], "max": [3, 8, 3]}
+      ],
+      "colliders": [{"min": [-3, 0, -3], "max": [3, 8, 3]}],
+      "iso_block": true
+    },
+    "tower": {
+      "parts": [
+        {"material": "sandstone", "min": [-2, 0, -2], "max": [2, 11.5, 2], "top": false},
+        {"material": "roof_tiles", "min": [-2.3, 11.5, -2.3], "max": [2.3, 12, 2.3], "bottom": true}
+      ],
+      "colliders": [{"min": [-2, 0, -2], "max": [2, 12, 2]}],
+      "iso_block": true
+    },
+    "arcade": {
+      "parts": [
+        {"material": "sandstone", "min": [-5, 0, -1.5], "max": [5, 2.6, 1.5], "top": false},
+        {"material": "roof_tiles", "min": [-5.2, 2.6, -1.7], "max": [5.2, 3, 1.7], "bottom": true},
+        {"material": "sign_glow", "min": [-4, 1.8, 1.5], "max": [-1.6, 2.3, 1.6], "bottom": true},
+        {"material": "sign_glow", "min": [-1.2, 1.8, 1.5], "max": [1.2, 2.3, 1.6], "bottom": true},
+        {"material": "sign_glow", "min": [1.6, 1.8, 1.5], "max": [4, 2.3, 1.6], "bottom": true}
+      ],
+      "colliders": [{"min": [-5, 0, -1.5], "max": [5, 3, 1.5]}],
+      "iso_block": true
+    },
+    "lamp": {
+      "parts": [
+        {"material": "metal", "min": [-0.1, 0, -0.1], "max": [0.1, 3.2, 0.1]},
+        {"material": "lamp_glow", "min": [-0.25, 3.2, -0.25], "max": [0.25, 3.6, 0.25], "bottom": true},
+        {"material": "metal", "min": [-0.3, 3.6, -0.3], "max": [0.3, 3.7, 0.3], "bottom": true}
+      ],
+      "colliders": [{"min": [-0.15, 0, -0.15], "max": [0.15, 3.7, 0.15]}]
+    },
+    "crate_s": {
+      "parts": [{"material": "wood", "min": [-0.5, 0, -0.5], "max": [0.5, 1.0, 0.5]}],
+      "colliders": [{"min": [-0.5, 0, -0.5], "max": [0.5, 1.0, 0.5]}]
+    },
+    "crate_m": {
+      "parts": [{"material": "wood", "min": [-0.55, 0, -0.55], "max": [0.55, 1.1, 0.55]}],
+      "colliders": [{"min": [-0.55, 0, -0.55], "max": [0.55, 1.1, 0.55]}]
+    },
+    "crate_l": {
+      "parts": [{"material": "wood", "min": [-0.6, 0, -0.6], "max": [0.6, 1.2, 0.6]}],
+      "colliders": [{"min": [-0.6, 0, -0.6], "max": [0.6, 1.2, 0.6]}]
+    },
+    "tree": {
+      "parts": [
+        {"material": "wood", "min": [-0.2, 0, -0.2], "max": [0.2, 2.4, 0.2]},
+        {"type": "sphere", "material": "foliage", "center": [0, 3.3, 0], "radius": 1.3}
+      ],
+      "colliders": [{"min": [-0.2, 0, -0.2], "max": [0.2, 2.4, 0.2]}]
+    }
+  },
+  "blocks": [
+    {"id": "ground_south", "material": "paving", "min": [-18, -1.5, -18], "max": [18, 0, 6], "collider": true},
+    {"id": "ground_north", "material": "paving", "min": [-18, -1.5, 10], "max": [18, 0, 18], "collider": true},
+    {"id": "canal_floor", "material": "paving", "min": [-18, -2, 6], "max": [18, -1.5, 10], "collider": true, "iso_block": true},
+    {"id": "water", "type": "plane", "material": "water", "min": [-18, -0.5, 6], "max": [18, -0.5, 10]},
+    {"id": "wall_w", "material": "sandstone", "min": [-18.5, -2, -18.5], "max": [-18, 3, 18.5], "collider": true},
+    {"id": "wall_e", "material": "sandstone", "min": [18, -2, -18.5], "max": [18.5, 3, 18.5], "collider": true},
+    {"id": "wall_s", "material": "sandstone", "min": [-18, 0, -18.5], "max": [18, 3, -18], "collider": true},
+    {"id": "wall_n", "material": "sandstone", "min": [-18, 0, 18], "max": [18, 3, 18.5], "collider": true},
+    {"id": "bridge_w", "material": "wood", "min": [-9.5, -0.3, 5], "max": [-6.5, 0.1, 11], "collider": true, "bottom": true, "placed": true},
+    {"id": "bridge_w_rail_a", "material": "metal", "min": [-9.5, 0.1, 5.5], "max": [-9.3, 1.0, 10.5], "collider": true},
+    {"id": "bridge_w_rail_b", "material": "metal", "min": [-6.7, 0.1, 5.5], "max": [-6.5, 1.0, 10.5], "collider": true},
+    {"id": "bridge_e", "material": "wood", "min": [6.5, -0.3, 5], "max": [9.5, 0.1, 11], "collider": true, "bottom": true, "placed": true},
+    {"id": "bridge_e_rail_a", "material": "metal", "min": [6.5, 0.1, 5.5], "max": [6.7, 1.0, 10.5], "collider": true},
+    {"id": "bridge_e_rail_b", "material": "metal", "min": [9.3, 0.1, 5.5], "max": [9.5, 1.0, 10.5], "collider": true},
+    {"id": "stair_1", "material": "paving", "min": [-5.2, 0, -10], "max": [-4.4, 0.5, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "stair_2", "material": "paving", "min": [-6.0, 0, -10], "max": [-5.2, 1.0, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "stair_3", "material": "paving", "min": [-6.8, 0, -10], "max": [-6.0, 1.5, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "stair_4", "material": "paving", "min": [-7.6, 0, -10], "max": [-6.8, 2.0, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "stair_5", "material": "paving", "min": [-8.4, 0, -10], "max": [-7.6, 2.5, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "stair_6", "material": "paving", "min": [-9.2, 0, -10], "max": [-8.4, 3.0, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "stair_7", "material": "paving", "min": [-10.0, 0, -10], "max": [-9.2, 3.5, -8], "collider": true, "iso_block": true, "placed": true},
+    {"id": "beacon_base", "material": "metal", "min": [2.5, 8, -13.5], "max": [3.5, 8.3, -12.5], "placed": true},
+    {"id": "beacon_column", "material": "beacon_glow", "min": [2.8, 8.3, -13.2], "max": [3.2, 10.5, -12.8], "bottom": true}
+  ],
+  "instances": [
+    {"id": "house_a_1", "prefab": "house_a", "position": [-8, 0, -13]},
+    {"id": "house_a_2", "prefab": "house_a", "position": [12, 0, -13]},
+    {"id": "house_a_3", "prefab": "house_a", "position": [-2, 0, 14]},
+    {"id": "house_b_1", "prefab": "house_b", "position": [3, 0, -13]},
+    {"id": "house_b_2", "prefab": "house_b", "position": [-13, 0, 14]},
+    {"id": "tower_1", "prefab": "tower", "position": [-15, 0, -15]},
+    {"id": "tower_2", "prefab": "tower", "position": [15.5, 0, 15]},
+    {"id": "arcade_1", "prefab": "arcade", "position": [16, 0, -1], "rot_deg": 270},
+    {"id": "arcade_2", "prefab": "arcade", "position": [8, 0, 16], "rot_deg": 180},
+    {"id": "arcade_3", "prefab": "arcade", "position": [-16, 0, -1], "rot_deg": 90},
+    {"id": "lamp_1", "prefab": "lamp", "position": [-14, 0, 4.6]},
+    {"id": "lamp_2", "prefab": "lamp", "position": [-3, 0, 4.6]},
+    {"id": "lamp_3", "prefab": "lamp", "position": [3, 0, 4.6]},
+    {"id": "lamp_4", "prefab": "lamp", "position": [14, 0, 4.6]},
+    {"id": "lamp_5", "prefab": "lamp", "position": [-11, 0, -3]},
+    {"id": "lamp_6", "prefab": "lamp", "position": [11, 0, -3]},
+    {"id": "lamp_7", "prefab": "lamp", "position": [7, 0, -8]},
+    {"id": "lamp_8", "prefab": "lamp", "position": [-12, 0, 10.6]},
+    {"id": "crate_roof_1", "prefab": "crate_l", "position": [-8, 4, -12.6]},
+    {"id": "crate_roof_2", "prefab": "crate_s", "position": [-7.5, 4, -13.9]},
+    {"id": "crate_1", "prefab": "crate_s", "position": [-6, 0, 3.5]},
+    {"id": "crate_2", "prefab": "crate_m", "position": [-4.8, 0, 3.6]},
+    {"id": "crate_3", "prefab": "crate_l", "position": [10.5, 0, -1]},
+    {"id": "crate_4", "prefab": "crate_s", "position": [7.5, 0, -9]},
+    {"id": "crate_5", "prefab": "crate_l", "position": [-13, 0, -9]},
+    {"id": "crate_6", "prefab": "crate_s", "position": [12.5, 0, 12]},
+    {"id": "tree_1", "prefab": "tree", "position": [9, 0, 1]},
+    {"id": "tree_2", "prefab": "tree", "position": [-9, 0, 1]},
+    {"id": "tree_3", "prefab": "tree", "position": [11, 0, -6]},
+    {"id": "tree_4", "prefab": "tree", "position": [8, 0, 12]}
+  ],
+  "ghost_prefab": {"prefab": "house_a", "object_name": "prefab_house_a", "footprint_cells": [3, 2]},
+  "moving_platform": {"id": "lift", "mesh_name": "lift", "material": "metal", "size": [3, 0.4, 3], "from": [-2, 3.8, -13], "to": [-2, 7.8, -13], "period_s": 8},
+  "collectibles": {
+    "visual_radius_m": 0.3,
+    "radius_m": 0.6,
+    "material": "orb_glow",
+    "items": [
+      {"id": "orb_01", "position": [4, 1, 0]},
+      {"id": "orb_02", "position": [2, 1, -5]},
+      {"id": "orb_03", "position": [-7, 1, -5]},
+      {"id": "orb_04", "position": [-3, 1, -6.5]},
+      {"id": "orb_05", "position": [-8, 1.1, 8]},
+      {"id": "orb_06", "position": [8, 1.1, 8]},
+      {"id": "orb_07", "position": [-10.5, 5, -12]},
+      {"id": "orb_08", "position": [-10.5, 5, -15]},
+      {"id": "orb_09", "position": [-6, 5, -15]},
+      {"id": "orb_10", "position": [-5, 5, -12]},
+      {"id": "orb_11", "position": [-8, 8.6, -12.6]},
+      {"id": "orb_12", "position": [-7.5, 8.6, -13.9]}
+    ]
+  },
+  "required_collectibles": 8,
+  "finish": {"id": "beacon", "min": [2, 8, -14], "max": [4, 10.5, -12]},
+  "spawn": {"position": [0, 0, 2], "yaw_deg": 0},
+  "kill_y": -1.0,
+  "checkpoints": [
+    {"id": "cp_ground", "position": [0, 0, 2]},
+    {"id": "cp_roof", "position": [-9, 4, -11]}
+  ],
+  "route": [
+    {"position": [0, 0, 2], "jump": false, "wait_for_lift": false},
+    {"position": [4, 0, 0], "jump": false, "wait_for_lift": false},
+    {"position": [2, 0, -5], "jump": false, "wait_for_lift": false},
+    {"position": [-7, 0, -5], "jump": false, "wait_for_lift": false},
+    {"position": [-3, 0, -6.5], "jump": false, "wait_for_lift": false},
+    {"position": [-3.8, 0, -9], "jump": false, "wait_for_lift": false},
+    {"position": [-4.8, 0.5, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-5.6, 1.0, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-6.4, 1.5, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-7.2, 2.0, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-8.0, 2.5, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-8.8, 3.0, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-9.6, 3.5, -9], "jump": true, "wait_for_lift": false},
+    {"position": [-9.6, 4, -11], "jump": true, "wait_for_lift": false},
+    {"position": [-10.5, 4, -12], "jump": false, "wait_for_lift": false},
+    {"position": [-10.5, 4, -15], "jump": false, "wait_for_lift": false},
+    {"position": [-6, 4, -15], "jump": false, "wait_for_lift": false},
+    {"position": [-5, 4, -12], "jump": false, "wait_for_lift": false},
+    {"position": [-4.6, 4, -13], "jump": false, "wait_for_lift": true},
+    {"position": [-2, 4, -13], "jump": true, "wait_for_lift": true},
+    {"position": [1.5, 8, -13], "jump": true, "wait_for_lift": false},
+    {"position": [3, 8, -13], "jump": false, "wait_for_lift": false}
+  ],
+  "character": {"asset": "assets/robot.glb", "height_m": 1.65, "radius_m": 0.3, "scale": 0.37, "clips": {"idle": "Idle", "run": "Running", "jump": "Jump", "land": "Idle"}},
+  "sun": {"direction": [-0.5, -0.6, -0.6], "intensity": 3},
+  "environment": {"hdri": "public/assets/sky.hdr", "strength": 1.0},
+  "iso": {"cell_m": 3, "cols": 12, "rows": 12, "origin": [-18, 0, -18]},
+  "bake": {"size_px": 2048, "margin_px": 4, "samples": 256, "intensity": 0.5}
+}

@@ -70,7 +70,7 @@ comfy run --workflow krea2.json --wait --timeout 300 --no-notify
 
 Steht der MCP-Server `comfy` zur Verfügung, geht dasselbe über dessen Werkzeuge (`server_info`, `run_workflow`, `fetch_outputs`). Die Werkzeuge sind erst nach einem Sitzungs-Neustart da; ohne sie ist die Kommandozeile der Weg.
 
-Knotennummern sind der Stand von August 2026. Weichen sie ab, **nach dem Knotentyp suchen, nicht nach der Nummer**.
+Knotennummern sind der Stand von August 2026. Weichen sie ab, **nach dem Knotentyp suchen, nicht nach der Nummer**. Das Paket enthält zwei `PrimitiveStringMultiline`-Knoten; der Prompt gehört in den, dessen Ausgang zum Text-Encoder führt (derzeit 19) — der andere ist ein Rest und wirkt nicht aufs Bild.
 
 ## Werte, die belegt sind
 

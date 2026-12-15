@@ -2,7 +2,7 @@
 
 **Freigegebener Plan:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
 
-**Nächster Schritt:** Phase 3, Szenen-Fixture, Assets und Licht-Bake (heikel). Phase 2 ist erledigt (15.12.2026): ADR-026 bis 031 angenommen, AGENTS.md, PROJECT.md und Glossar angeglichen. Der Plan wurde am 15.12.2026 auf [Masterplan Revision 4](docs/planning/QUESTORIA_2_MASTERPLAN.md) umgestellt: 3D-Spielprobe mit Babylon und Three statt PixiJS-Versuch, PHP-MCP mit OAuth auf Strato bleibt. Bestandswelten, alter Content-Deploy und alte Spielstände haben keinen Bestandsschutz mehr — die offenen Abnahmen der Pokémon-Welt und der Kartenpläne unten sind damit nur noch Archiv, kein Auftrag.
+**Nächster Schritt:** Phase 4, Spielkern und Babylon-Prototyp (heikel); vorher die vier an Phase 4 getaggten Befunde in `FINDINGS.md` lesen. Phase 3 ist erledigt (15.12.2026): Kanalhof-Fixture unter `tools/m0/scene/` gebaut und geprüft (`npm run check:fixture` grün, 15,5 von 20 MiB), Konzeptbild liegt in `concept/ziel.webp`. Phase 2 ist erledigt (15.12.2026): ADR-026 bis 031 angenommen, AGENTS.md, PROJECT.md und Glossar angeglichen. Der Plan wurde am 15.12.2026 auf [Masterplan Revision 4](docs/planning/QUESTORIA_2_MASTERPLAN.md) umgestellt: 3D-Spielprobe mit Babylon und Three statt PixiJS-Versuch, PHP-MCP mit OAuth auf Strato bleibt. Bestandswelten, alter Content-Deploy und alte Spielstände haben keinen Bestandsschutz mehr — die offenen Abnahmen der Pokémon-Welt und der Kartenpläne unten sind damit nur noch Archiv, kein Auftrag.
 
 ---
 
