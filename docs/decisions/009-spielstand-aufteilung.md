@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 18.08.2026
 
+Ergänzt durch [ADR-031](031-spielstandrevisionen.md).
+
 ## Kontext
 
 Das Schema für Spielstände liegt seit Meilenstein 1 bereit

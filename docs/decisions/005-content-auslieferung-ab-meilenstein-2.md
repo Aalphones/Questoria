@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 14.08.2026
 
+Ergänzt durch [ADR-030](030-release-schnitt.md).
+
 ## Kontext
 
 ADR-001 hat den Content für Meilenstein 1 bewusst als statisches Asset im

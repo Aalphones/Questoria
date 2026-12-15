@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 23.08.2026
 
+Ergänzt durch [ADR-031](031-spielstandrevisionen.md).
+
 ## Kontext
 
 Kartenkacheln schalten sich der Reihe nach frei: die erste ist offen, jede

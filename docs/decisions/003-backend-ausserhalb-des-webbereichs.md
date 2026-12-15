@@ -2,6 +2,8 @@
 
 **Status:** entschieden · 01.08.2026
 
+Ergänzt durch [ADR-027](027-autorenebene-php-mcp-auf-strato.md).
+
 ## Kontext
 
 [ADR-002](002-php-stack-und-betrieb.md) ging von einer eigenen Adresse für die
