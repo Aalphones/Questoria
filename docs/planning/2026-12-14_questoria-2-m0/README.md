@@ -6,7 +6,7 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 |---|---|---|---|
 | 1 | [Spielstand und Karten prüfen](phase-1-bestand.md) | standard | erledigt (Bestand erhoben) |
 | 2 | [Architekturentscheidungen festschreiben](phase-2-architektur.md) | heikel | erledigt |
-| 3 | [Szenen-Fixture, Assets und Licht-Bake](phase-3-szene.md) | heikel | offen |
+| 3 | [Szenen-Fixture, Assets und Licht-Bake](phase-3-szene.md) | heikel | erledigt |
 | 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | offen |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | offen |
 | 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | offen |
@@ -63,6 +63,7 @@ tools/m0/scene/
 ```json
 {
   "version": 1,
+  "scene_id": "kanalhof",
   "spawn": {"position": [0, 0, 0], "yaw_deg": 0},
   "colliders": [{"id": "house_a_body", "min": [0, 0, 0], "max": [1, 1, 1]}],
   "static_mesh_names": ["house_a_body"],
@@ -75,13 +76,20 @@ tools/m0/scene/
   "moving_platform": {"id": "lift", "mesh_name": "lift", "size": [3, 0.4, 3], "from": [0, 0, 0], "to": [0, 4, 0], "period_s": 8},
   "character": {"asset": "assets/robot.glb", "height_m": 1.65, "radius_m": 0.3, "scale": 1, "clips": {"idle": "Idle", "run": "Running", "jump": "Jump", "land": "Idle"}},
   "sun": {"direction": [-0.4, -1, -0.3], "intensity": 3},
-  "lightmap": {"file": "fixture/lightmap.png", "uv_set": 1, "color_space": "linear"},
+  "lightmap": {"file": "fixture/lightmap.png", "uv_set": 1, "color_space": "linear", "intensity": 0.5},
   "prefabs": {"house_a": "prefab_house_a"},
   "iso": {"cell_m": 3, "cols": 12, "rows": 12, "origin": [-18, 0, -18], "blocked_cells": [[0, 0]], "ghost": {"prefab": "house_a", "footprint_cells": [3, 2]}}
 }
 ```
 
-Die Zahlen sind Formatbeispiele; die echten Werte erzeugt `build_fixture.py` aus `scene.json`.
+Die Zahlen sind Formatbeispiele; die echten Werte erzeugt `build_fixture.py` aus `scene.json`. Feldbedeutungen (Phase 3, verbindlich für Phasen 4 und 5; Langfassung in `tools/m0/scene/README.md`):
+
+- `lightmap.intensity`: die Lightmap ist linear in 8 Bit gespeichert und durch diesen Faktor geteilt; indirektes Licht zur Laufzeit = Albedo × Texel × `intensity`.
+- `moving_platform.from`/`to`: Mittelpunkt des Liftquaders, Standfläche liegt `size[1] / 2` darüber (hier 4 m und 8 m). Der Lift steht nicht in `colliders`.
+- `prefabs.house_a`: Vorlagenobjekt im GLB auf y = −100, vom Adapter auszublenden und für den Ghost zu klonen.
+- `spawn.yaw_deg`: 0 = Blick nach −Z, positiv dreht gegen den Uhrzeigersinn von oben gesehen.
+- `character.scale`: Faktor auf `robot.glb`, damit die Figur `height_m` hoch ist (gemessen: 0,37).
+- Sammeln: Kapsel der Figur (`radius_m`, `height_m`) überlappt die Kugel mit `collectibles[].radius_m`.
 
 **Adapter-Schnittstelle (Phase 4 legt fest in `src/core/renderer.ts`, Phase 5 implementiert unverändert):** `init(canvas, meta, opts)`, `load(onProgress)`, `setLighting('baked' | 'dynamic')`, `setView('game' | 'iso')`, `setQuality('tablet' | 'standard')`, `syncFrame(state)`, `pickGround(clientX, clientY)`, `stats()` mit `drawCalls` und `triangles`, `render()`, `dispose()`. Der Kern ruft nur diese Methoden; kein Kernmodul importiert Babylon oder Three.
 
@@ -101,8 +109,8 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 
 ## Wackelstellen
 
-- 🟡 Blender-Lightmap im glTF: glTF kennt keine Lightmap-Semantik, nur ein zweites UV-Set. Prüfung in Phase 3: `fixture.glb` mit einem glTF-Validator oder per Skript auf `TEXCOORD_1` je statischem Mesh prüfen, bevor Phase 4 beginnt.
-- 🟡 `RobotExpressive.glb`: Lizenz und Clipnamen sind aus dem Gedächtnis gesetzt. Prüfung in Phase 3: `README` im Ordner `examples/models/gltf/RobotExpressive/` des three.js-Repos lesen und die Clipnamen per Skript aus der Datei auslesen.
+- ✅ Blender-Lightmap im glTF: geprüft in Phase 3 — `npm run check:fixture` findet `TEXCOORD_1` in allen zehn statischen Meshes von `fixture.glb`.
+- ✅ `RobotExpressive.glb`: geprüft in Phase 3 — Lizenz CC0 laut README im three.js-Ordner; die Clips `Idle`, `Running`, `Jump` stehen in der Datei (insgesamt 14 Clips, darunter auch `Walking` und `WalkJump`).
 - 🟡 Strato-Testbereich: ob ein isoliertes Ziel existiert, ist ungeklärt. Phase 6 schließt lokal ab und benennt die Fernprobe als offen, falls nicht.
 
 ## Summary

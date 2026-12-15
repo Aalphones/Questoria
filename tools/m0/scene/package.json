@@ -1,0 +1,26 @@
+{
+  "name": "questoria-m0-scene",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "M0-Spielprobe: gemeinsames Szenen-Fixture und Renderer-Prototypen (Babylon, Three), getrennt vom Spielbuild",
+  "scripts": {
+    "dev": "vite --host --port 5180 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host --port 5180 --strictPort",
+    "build:fixture": "C:/Users/sasch/develop/.tools/blender/blender.exe --background --factory-startup --python-exit-code 1 --python fixture/build_fixture.py",
+    "check:fixture": "node scripts/check-fixture.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@babylonjs/loaders": "^9.40.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}
