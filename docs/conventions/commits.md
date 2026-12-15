@@ -1,7 +1,6 @@
 # Commit Conventions — Questoria
 
-> Privates Solo-Projekt (siehe `docs/PROJECT.md` → Constraints) — direkt auf
-> dem Default-Branch, kein Pflicht-Feature-Branch für Kleinkram.
+> Solo-Projekt mit einem einzigen Entwickler — **immer direkt auf `master`**. Keine Branches und keine Arbeitsbäume, auch nicht für mehrphasige Pläne, Agenten-Stationen oder Prototypen.
 
 ## Format
 

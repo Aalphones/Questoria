@@ -2,7 +2,7 @@
 
 **Freigegebener Plan:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
 
-**Nächster Schritt:** In Phase 2 die Architekturentscheidungen vorbereiten. [Phase 1](docs/planning/2026-12-14_questoria-2-m0/phase-1-bestand.md) belegt gespeicherten Fortschritt am Desktop und in der Mobil-Emulation. Zehn Pokémon-Hintergründe fehlen, die Lernstufe muss nach dem Neuladen erneut gewählt werden, die Abnahme auf einem realen Mobilgerät steht aus.
+**Nächster Schritt:** Phase 2, Architekturentscheidungen festschreiben. Der Plan wurde am 15.12.2026 auf [Masterplan Revision 4](docs/planning/QUESTORIA_2_MASTERPLAN.md) umgestellt: 3D-Spielprobe mit Babylon und Three statt PixiJS-Versuch, PHP-MCP mit OAuth auf Strato bleibt. Bestandswelten, alter Content-Deploy und alte Spielstände haben keinen Bestandsschutz mehr — die offenen Abnahmen der Pokémon-Welt und der Kartenpläne unten sind damit nur noch Archiv, kein Auftrag.
 
 ---
 

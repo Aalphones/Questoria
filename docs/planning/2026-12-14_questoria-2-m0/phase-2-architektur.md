@@ -1,20 +1,33 @@
-# 2 · Fünf Architekturentscheidungen vorbereiten
+# 2 · Architekturentscheidungen festschreiben
 
 ## Kontext
 
-[Gemeinsamer Vertrag](README.md) und AGENTS.md, docs/PROJECT.md, docs/glossary.md, ADR 002–005, 007–010, 017 und 019–025
-
-## Arbeitsschritte
-
-- [ ] Unter `docs/decisions/` ab der nächsten freien Nummer fünf Vorschläge schreiben. Produktmodell mit persistenter Basis, optionalem Lernen und Missionen festhalten. Autoren dürfen Entwürfe schreiben. Die Spieler-API liest nur freigegebene Inhalte.
-- [ ] Unveränderliche Releases mit Rückweg, getrennte Spielstandrevisionen mit Konfliktbehandlung und Renderer mit Angular-Menüs beschreiben. Alte IDs, Dialogplätze und Kartenprozente erhalten. Keine neuen Gameplay-Routen.
-- [ ] Im Autoren-ADR Strato mit PHP und MySQL als gesetzt dokumentieren. Den MCP-Kern mit OAuth aus DISPATCH, Garage und Tresor übernehmen. Entwürfe und Uploads vom freigegebenen Content trennen. Bilder entstehen weiterhin mit ChatGPT oder lokalen Modellen.
-- [ ] Prüfweg und Befunde unten dokumentieren. Folgeaufgaben in FINDINGS.md zuordnen.
+- [README](README.md), Abschnitte „Festgelegt am 15.12.2026“ und „Von mir gesetzt“ — beides ist entschieden und wird nicht neu verhandelt.
+- [Masterplan](../QUESTORIA_2_MASTERPLAN.md) §§ 0, 1.3–1.5, 2.1, 3.1, 3.4, 4.3 (Story-Kanon), 5.1, 5.6–5.8, 6.1–6.3, 7.3.
+- `AGENTS.md` (Critical Rules 1–10), `docs/PROJECT.md`, `docs/glossary.md`, `docs/code-map.md`.
+- ADRs 002, 003, 004, 005, 007, 008, 009, 017, 020 in `docs/decisions/`; Format jeder neuen ADR wie `docs/decisions/025-endlose-galaxiekarte.md` (Kopfzeile mit Datum und Status, dann Kontext, Betrachtete Optionen, Entscheidung, Konsequenzen).
+- Befund aus Phase 1 in [FINDINGS.md](FINDINGS.md): Fortsetzen nach Neuladen kennt die gewählte Stufe nicht.
+- Fehlerklassen geprüft: keine einschlägig (reine Doku-Phase).
 
 ## Abnahme
 
-Jeder Vorschlag nennt Vorgänger, Alternative und Rückweg. Für den festgelegten Betrieb genügt die Begründung der Wiederverwendung.
+- Sechs neue ADRs 026–031 mit Status „angenommen“, Datum 15.12.2026, je mit Vorgänger (welche alte ADR oder Regel sie ergänzt oder ablöst), mindestens einer verworfenen Alternative und dem Rückweg.
+- Alte ADRs bleiben unverändert bis auf eine Zeile „Ergänzt durch ADR-0NN“ bzw. „Abgelöst durch ADR-0NN“ direkt unter der Kopfzeile.
+- AGENTS.md, PROJECT.md und Glossar enthalten keinen Satz mehr, der den neuen ADRs widerspricht (Kinder-/Lernplattform als Produktvorgabe, „Content nie über einen Endpoint schreibbar“, Content-Deploy per `deploy.cmd content` als Weg für Welten).
+- ADR-032 (Renderer) wird hier **nicht** geschrieben; die Nummer ist für Phase 8 reserviert.
 
-Änderungen an Regeln 1, 3, 7 und 8 sind benannt. Die Autorenarchitektur verweist auf die Referenzprojekte und beschreibt die Rechteverteilung. Nur die Rendererwahl bleibt bis zur Messung offen.
+## Arbeitsschritte
+
+- [ ] **ADR-026 Produktmodell.** Questoria ist eine allgemeine Spiele- und Creator-Plattform mit gemeinsamer Community-Galaxie; Lernen ist eine optionale Mechanik, keine Zielgruppe. Hierarchie Galaxie → Welt → Gebiet → Mission → Event, persönliche Basis und Wirtschaft je Welt (Masterplan §§ 1.1–1.5). Bestandswelten, alter Content-Deploy und alte Spielstände ohne Bestandsschutz; Engine-Bausteine bleiben. Löst den Produktteil von `docs/PROJECT.md` ab.
+- [ ] **ADR-027 Autorenebene per PHP-MCP auf Strato.** MCP-Kern mit OAuth aus Garage (`C:\Users\sasch\develop\Garage\app\src\Mcp\`, `...\OAuth\`, `...\Auth\McpAuth.php`, `...\Auth\Scopes.php`) ins Questoria-Backend übernehmen; Transport Streamable HTTP, kein stdio. Scopes aus Masterplan § 5.6 (`content:read`, `draft:write`, `assets:write`, `preview:read`, `release:submit`, `release:publish`, `release:rollback`, `world:share`, `world:share:revoke`, `community:publish`, `contribution:create`, `contribution:submit`, `contribution:review`, `contribution:merge`, `world:report`); M0 vergibt nur `content:read`. Entwürfe und Uploads liegen außerhalb des Webroots getrennt vom freigegebenen Content. Bild-, Szenen- und Bake-Worker laufen lokal bei Sascha (ab M2), nie auf Strato. Verworfene Alternative: separater Node-Dienst (Masterplan-Vorschlag) — Grund: zusätzlicher Host und zweite Rechte-Wahrheit. Ändert Critical Rule 1: Die Spieler-API bleibt read-only, die Autorenebene ist ein ausdrücklich getrennter, kontrollierter Schreibweg.
+- [ ] **ADR-028 Besitz, Rechte, Community und Beiträge.** Account = Mandant; ein Owner je Welt; Entitäten und Rollentabelle aus Masterplan § 3.4 übernehmen; Beiträge nur als isolierte Änderungsvorschläge mit Owner-Zustimmung (§ 1.4, § 5.8); Rechte werden serverseitig aus Objektbesitz bzw. Grant entschieden, nie aus einem vom Agenten gelieferten `owner_id`. **Einzige Rechte-Wahrheit ist die MySQL-Datenbank des Backends** (Masterplan § 5.6 verlangt diese Entscheidung in M0). Testmodell als verbindliche Abnahme-Fixture ab M1 festschreiben: Account A (Owner Welt 1), Account B (Contributor zu Welt 1, Owner Welt 2), Account C (nur Spieler), jeder mit einem eigenen Spielerprofil; Welt 1 und Welt 2 tragen denselben Slug. Migrationspfad aus dem bestehenden Login (`users`/`profiles`, ADR-008) in zwei Sätzen: bestehende Konten werden Accounts, Profile bleiben persönliche Spielidentitäten.
+- [ ] **ADR-029 Geschützte Auslieferung.** Ergänzt ADR-008: Login bleibt Pflicht, aber ein gültiges Sitzungs-Cookie allein genügt nicht mehr. Katalog-, Content-, Manifest- und Asset-Routen prüfen Sitzung **und** Zugriff auf Welt und Release; unbekannter Zugriff wird abgelehnt (fail closed); kein öffentliches CDN-Caching; Rückzug oder Sperre blockiert neue Anfragen. Ändert Critical Rule 6 entsprechend.
+- [ ] **ADR-030 Release-Schnitt.** Unveränderliche Releases mit Manifest (`release_id`, `world_id`, `schema_version`, `minimum_engine_version`, Content- und Asset-Hashes, Vorgänger, Autor, Zeit), atomarer Release-Zeiger je Welt, Rollback auf einen früheren Release, Cache-Schlüssel enthält die Release-ID, laufende Missionen bleiben an ihren Release gebunden (Masterplan § 5.7). `deploy.cmd content` ist für Welten abgelöst; der Code-Deploy bleibt. Ergänzt ADR-005 und ADR-007.
+- [ ] **ADR-031 Spielstandrevisionen.** Je Profil und Welt eine Serverrevision mit Vergleich-und-Tausch beim Schreiben, höchstens ein Schreibvorgang unterwegs, Konflikt wird gemeldet statt überschrieben; Welt-Fortschritt als eigener versionierter Teilzustand (Masterplan §§ 6.1, 6.3). Weil alte Spielstände keinen Bestandsschutz haben, darf ein neues Speicherformat die alten verwerfen. Der Phase-1-Befund wird hier aufgelöst: was zum Fortsetzen nötig ist (Welt, gewählte Herausforderungs- bzw. Lernstufe, letzter Ort), gehört in den Spielstand und wird beim Einstieg aus ihm wiederhergestellt. Ergänzt ADR-009 und ADR-020.
+- [ ] **Critical Rules in AGENTS.md anpassen:** Regel 1 (Spieler-API read-only, Autorenebene per MCP als getrennter Schreibweg, Verweis ADR-027), Regel 3 (zwei Bühnenplätze gelten nur für Dialoge; 3D-Szenen haben eigenen Koordinatenvertrag in Metern), Regel 6 (Sitzung plus Welt-/Release-Zugriff, Verweis ADR-029), Regel 7 (Prozentwerte gelten für 2D-Karten; 3D-Szenen in Metern, Y oben), Regel 9 (`art_style` bleibt Pflicht, wird später zum Stilprofil). Regeln 2, 4, 5, 8, 10 bleiben. Absatz „Content-Repository“ in AGENTS.md um einen Satz ergänzen: Welten kommen ab M1 über MCP; `data/themes/` ist Altbestand ohne Bestandsschutz.
+- [ ] **docs/PROJECT.md:** Ziel, Zielgruppe, Nicht-Ziele und Constraints an ADR-026 anpassen (keine Kinder-/Lernplattform als Vorgabe, privater Nutzerkreis bleibt bis zu einer eigenen Go-Entscheidung, Masterplan § 5.8). Meilensteinliste durch einen Verweis auf Masterplan § 9 ersetzen.
+- [ ] **docs/glossary.md:** Begriffe Welt, Gebiet, Mission, Basis, Release, Entwurf, Owner, Beitrag, Capability nach Masterplan § 1.2 ergänzen; „Lernstufe“ als optionale Mechanik kennzeichnen.
+- [ ] FINDINGS.md: ersten Eintrag (Fortsetzen) abhaken mit Verweis auf ADR-031.
+- [ ] Commit direkt auf `master`: `docs(adr): Architektur für Questoria 2.0 festschreiben`.
 
 ## Report-Back
