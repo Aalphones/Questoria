@@ -59,16 +59,9 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 
 ## Content-Repository
 
-Content (Welten, Episoden mit ihren Eventlisten, ausgelagerte Event-Konfigurationen,
-Sammelkarten) lebt als statische
-JSON unter `data/themes/<theme_id>/`, kein Editor im MVP. **`data/themes/` ist
-lokal eine NTFS-Junction auf Google Drive (`H:\Meine Ablage\U105_Questoria\themes`)** —
-der Ordner liegt bewusst außerhalb von Git (`.gitignore`), Backup und
-Versionsstand übernimmt Drive. `themes/` und `avatars/` (siehe unten) sind zwei
-Geschwister-Ordner unter derselben Drive-Ablage, keiner verschachtelt im anderen.
-Deploy liest davon unbeeinflusst: `deploy.cmd`
-synct den lokalen Ordnerinhalt, egal ob Datei oder Junction dahintersteht.
-Das verbindliche Schema + LLM-Copy-Paste-Prompt liegt unter `data/_authoring/`
+**Stand 15.12.2026: Es gibt keinen Content mehr im Repo-Umfeld.** Die Pokémon-Welt und ihre Drive-Ablage samt Verknüpfung sind gelöscht; `data/themes/` existiert lokal nicht mehr. In Drive liegen nur noch die Avatare (siehe unten). Welten kommen ab M1 über die MCP-Autorenebene in die Datenbank (ADR-030 im M0-Plan), bis dahin zeigt die Galaxie keine Welt. Der Rest dieses Abschnitts beschreibt den Altbestand, den M1 zurückbaut.
+
+Content (Welten, Episoden mit ihren Eventlisten, ausgelagerte Event-Konfigurationen, Sammelkarten) lebte als statische JSON unter `data/themes/<theme_id>/`. Das verbindliche Schema + LLM-Copy-Paste-Prompt liegt unter `data/_authoring/`
 (bleibt regulär in Git, ist Werkzeug/Doku, kein generierter Content).
 **Jede Engine-Änderung, die das Content-Format betrifft, zieht das
 Authoring-Toolkit im selben Commit mit** — siehe
@@ -83,17 +76,7 @@ denselben Weg (`.../themes/{themeId}/events/{eventId}` —
 [ADR-007](docs/decisions/007-ausgelagerte-events-ueber-die-schnittstelle.md));
 dieser eine Aufruf trägt alle Eventtypen, es kommt keiner pro Typ dazu.
 
-**Profil-Avatare** liegen aus demselben Grund neben `data/themes/` in derselben
-Drive-Ablage: `data/avatars/` ist eine eigene NTFS-Junction auf
-`H:\Meine Ablage\U105_Questoria\avatars`, ausgeliefert über
-`GET /content/avatars/<datei>` — technisch derselbe Mechanismus wie
-`data/hub/` (statische Datei hinter der Session-Weiche, kein Endpoint). Die
-feste Auswahl im Frontend (`AVAILABLE_AVATARS`, `models/auth.types.ts`) trägt
-nur noch Dateinamen; `ContentService.avatarUrl()` baut die Adresse. Neue
-Avatare kommen wie neue Welten hinzu: Datei nach Drive, Dateiname in
-`AVAILABLE_AVATARS` ergänzen — kein Build-Schritt nötig, `deploy.cmd content`
-synct `data/` ohnehin komplett (außer `_authoring/`). Prompt-Vorlage fürs
-Nachgenerieren: `data/_authoring/image-prompts/AVATARS.md`.
+**Profil-Avatare** bleiben bewusst außerhalb des öffentlichen GitHub-Repos: `data/avatars/` ist eine NTFS-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (einziger verbliebener Drive-Inhalt), ausgeliefert über `GET /content/avatars/<datei>` hinter der Session-Weiche und mit `deploy.cmd content` auf den Server gebracht. Die feste Auswahl (`AVAILABLE_AVATARS`, `models/auth.types.ts`) trägt nur Dateinamen; `ContentService.avatarUrl()` baut die Adresse. Neuer Avatar: Datei nach Drive, Dateiname in `AVAILABLE_AVATARS`. Nie nach `frontend/public/` legen — das Repo ist öffentlich. Prompt-Vorlage: `data/_authoring/image-prompts/AVATARS.md`.
 
 ## Bilder kannst du selbst erzeugen
 

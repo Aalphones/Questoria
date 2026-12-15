@@ -166,7 +166,8 @@ für spätere Phasen.
 | `data/main_hub.json` | Installierte Welten für die Planetenkarte — ausgeliefert über `GET /api/content/themes` |
 | `data/hub/` | Bilder der Planetenkarte (Hintergrund), ausgeliefert über `GET /content/hub/<datei>` |
 | `data/audio/engine/` | Die zwei festen Ansagen der Engine (Fortsetzen-Dialog, Erfolgs-Nachricht) — weltunabhängig, deshalb neben `themes/` statt darin. Erzeugt von `voice-tools/generate_engine_lines.py`, geholt über `ContentService.engineAudioUrl()` |
-| `data/avatars/` | Profil-Avatare, Drive-Junction wie `data/themes/`, ausgeliefert über `GET /content/avatars/<datei>` — Auswahl in `AVAILABLE_AVATARS` (`frontend/src/app/models/auth.types.ts`) |
+| `data/avatars/` | Profil-Avatare, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (nicht im öffentlichen Repo), ausgeliefert über `GET /content/avatars/<datei>` — Auswahl in `AVAILABLE_AVATARS` (`frontend/src/app/models/auth.types.ts`) |
+| `data/themes/…` (alle folgenden Zeilen) | **Altbestand, lokal seit 15.12.2026 gelöscht.** Welten kommen ab M1 über MCP; die Zeilen beschreiben das alte Format, das M1 zurückbaut |
 | `data/themes/<theme_id>/world_config.json` | Lernstufen, Etappenkarte, Ortskarten mit Node-Koordinaten, Erfolgs-Katalog (`achievements[]`, ADR-010) |
 | `data/themes/<theme_id>/cards.json` | Kartenformat + alle Sammelkarten der Welt |
 | `data/themes/<theme_id>/episodes/` | Eine Episode je Datei: Hintergrund + Eventliste (Dialoge inline) |

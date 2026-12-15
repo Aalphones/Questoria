@@ -115,4 +115,4 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 
 ## Follow-ups
 
-- M1: Galaxie auf den Weltkatalog aus der Datenbank umstellen; danach `main_hub.json`, `data/themes/`, das Deploy-Ziel `content` und die Drive-Verknüpfungen entfernen, Avatare ins Frontend übernehmen (Entscheidung 15.12.2026, siehe ADR-030).
+- M1: Galaxie auf den Weltkatalog aus der Datenbank umstellen; danach `data/main_hub.json`, `data/hub/` und das Deploy-Ziel `content` entfernen (Entscheidung 15.12.2026, siehe ADR-030). Welt-Ablage in Drive und `data/themes/` sind am 15.12.2026 schon gelöscht; die Avatare bleiben in Drive (öffentliches Repo) und brauchen in M1 einen Auslieferungsweg ohne `deploy.cmd content`. Authoring-Toolkit und die Skills `krea2-bilder`, `flux2-bilder`, `vertonung` verweisen noch auf `data/themes/` als Ablage und müssen auf den MCP-Weg umgestellt werden.

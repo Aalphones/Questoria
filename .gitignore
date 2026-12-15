@@ -3,9 +3,10 @@
 deploy.env
 .commit_msg.tmp
 
-# Content-Ablage: Junction auf Google Drive (H:\Meine Ablage\U105_Questoria),
-# lebt außerhalb von Git — siehe AGENTS.md -> Content-Repository
+# Alter Content-Ordner (Drive-Ablage am 15.12.2026 aufgelöst); Welten kommen ab M1 über MCP,
+# ein lokal angelegter Testordner soll trotzdem nie ins öffentliche Repo
 data/themes/
+# Profil-Avatare: Junction auf Google Drive, nie ins öffentliche Repo
 data/avatars/
 
 # Frontend

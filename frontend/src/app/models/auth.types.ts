@@ -21,7 +21,7 @@ export interface PlayerProfile {
  * Feste Auswahl mitgelieferter Bilder für die Profilanlage (Plan Phase 4,
  * Checkliste „Bildauswahl") — kein Datei-Upload. Reine Dateinamen, keine
  * Pfade: Die Dateien selbst liegen unter `data/avatars/` (Google-Drive-Junction,
- * siehe `AGENTS.md` → Content-Repository) und werden über
+ * nicht im öffentlichen Repo, siehe `AGENTS.md` → Content-Repository) und werden über
  * `ContentService.avatarUrl()` zur Adresse. Fehlt eine Datei, zeigt
  * `qst-image-slot` den Farbkreis-Ersatz aus dem Mockup.
  */

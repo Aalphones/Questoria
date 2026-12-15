@@ -3,15 +3,5 @@
     "tiles": [{ "id": "hub_0_0", "row": 0, "col": 0, "background": "map_planetenkarte.webp" }],
     "routes": []
   },
-  "installed_themes": [
-    {
-      "id": "pokemon",
-      "title": "Pokémon",
-      "cover": "cover.webp",
-      "tile_id": "hub_0_0",
-      "x": 73,
-      "y": 78,
-      "size": 12
-    }
-  ]
+  "installed_themes": []
 }
