@@ -5,6 +5,8 @@ zu spielbaren Lernabenteuern. Voller Kontext: [docs/PROJECT.md](docs/PROJECT.md)
 
 🚧 Aktive Arbeit → [STATE.md](STATE.md)
 
+**Git:** immer direkt auf `master` committen — keine Branches, keine Arbeitsbäume, auch nicht für Plan-Phasen ([commits.md](docs/conventions/commits.md)).
+
 ## Der Architekturschnitt in vier Zeilen
 
 Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
