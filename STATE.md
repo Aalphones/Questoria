@@ -8,9 +8,9 @@
 
 **Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
 
-**Phase:** 2/10 — Accounts und Weltbesitz trennen (complete). Ohne bestätigte lokale Datenbank blieben Migrationen, Konten und Rechteprüfung auf MySQL unausgeführt.
+**Phase:** 3/10 — Entwürfe atomar bearbeiten (complete). Auf einer isolierten MySQL-Instanz sind Konflikt, Wiederholung, Rollback und Kopie belegt. Die lokale A/B/C-Einrichtung aus Phase 2 bleibt offen.
 
-**Nächster Schritt:** Phase 3 mit atomaren Entwurfsänderungen und Wiederholungsschutz. Für die Datenbankprobe zuerst das isolierte Ziel gemäß Phase 2 bestätigen. Die Strato-Fernprobe bleibt getrennt.
+**Nächster Schritt:** Phase 4 mit Medienregistrierung und Vollprüfung. Die temporäre Datenbankprobe ersetzt keine bestätigte lokale Einrichtung. Die Strato-Fernprobe bleibt getrennt.
 
 ---
 

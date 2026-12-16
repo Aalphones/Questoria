@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 | [Spielbare Inhalte beschreiben](phase-1-schema.md) | standard | complete |
 | 2 | [Accounts und Weltbesitz trennen](phase-2-besitz.md) | heikel | complete |
-| 3 | [Entwürfe atomar bearbeiten](phase-3-kern.md) | heikel | offen |
+| 3 | [Entwürfe atomar bearbeiten](phase-3-kern.md) | heikel | complete |
 | 4 | [Medien registrieren und Entwürfe validieren](phase-4-medien.md) | heikel | offen |
 | 5 | [Autorenwerkzeuge lokal freischalten](phase-5-mcp.md) | heikel | offen |
 | 6 | [Lokale Releases und Entwicklervorschau erzeugen](phase-6-export.md) | heikel | offen |
