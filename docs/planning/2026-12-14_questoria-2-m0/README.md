@@ -150,7 +150,7 @@ Smartphone statt Zieltablet im Gerätelauf. Ohne freie Läufe bleiben subjektive
 
 ## Follow-ups
 
-- Tablet-Leistungswerte und freies Spiel blieben in M0 ungemessen. Die Rendererentscheidung ist verbindlich und der M1-Start freigegeben.
+- Tablet-Leistungswerte und freies Spiel blieben in M0 ungemessen. Die Rendererentscheidung ist verbindlich.
 - Strato: Nach Freigabe eines isolierten Zielordners mit eigener Datenbank Fernprobe, Web-Clients und Abrufdauer mit und ohne MySQL-Prüfung nachholen. Eine kurzlebige Zugriffsfreigabe nur bei gemessenem Bedarf in ADR-029 prüfen. Aufräumen im Testbereich braucht ein Go für das benannte Ziel.
 - Bibliothek: Den offenen Three-Befund zur Umgebungslichtstärke in [FINDINGS.md](FINDINGS.md) bei der Session-Retrospektive übernehmen.
 - M1: Neue Testwelt über MCP bauen (Entscheidung vom 15.12.2026). Eigener Plan und eigener Auftrag.

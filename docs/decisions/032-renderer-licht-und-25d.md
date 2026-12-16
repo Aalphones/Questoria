@@ -16,4 +16,4 @@ Bei ähnlichem Ergebnis hat Babylon nach dem Masterplan Vorrang. Three kommt bei
 
 ## Tablet-Leistung
 
-Der Gerätelauf erfasste Desktop und Smartphone. Messwerte und freies Spiel auf einem Zieltablet fehlen. Die Entscheidung für Babylon.js und der Start von M1 sind bestätigt. Das Leistungsziel für produktive 3D-Szenen bleibt bei mindestens stabilen 30 FPS und höchstens 33,3 ms p95 auf dem Zieltablet. [Masterplan § 7.9](../planning/QUESTORIA_2_MASTERPLAN.md)
+Der Gerätelauf erfasste Desktop und Smartphone. Messwerte und freies Spiel auf einem Zieltablet fehlen. Die Entscheidung für Babylon.js ist verbindlich. Das Leistungsziel für produktive 3D-Szenen bleibt bei mindestens stabilen 30 FPS und höchstens 33,3 ms p95 auf dem Zieltablet. [Masterplan § 7.9](../planning/QUESTORIA_2_MASTERPLAN.md)
