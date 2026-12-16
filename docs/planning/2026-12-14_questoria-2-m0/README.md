@@ -10,7 +10,7 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | 3a | [Fixture aufwerten: Form, Licht, Stimmung](phase-3a-aufwertung.md) | heikel | erledigt |
 | 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | erledigt |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | erledigt |
-| 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | offen |
+| 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | lokal erledigt, Strato offen |
 | 7 | [Geräte- und Clientlauf (Sascha)](phase-7-geraetelauf.md) | – | offen |
 | 8 | [Renderer entscheiden und Bericht](phase-8-bericht.md) | standard | offen |
 
@@ -121,7 +121,7 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 - [ ] Sieben ADRs (026–032) beschreiben Produktmodell, Autorenebene, Besitz und Beiträge, geschützte Auslieferung, Release-Schnitt, Spielstandrevisionen und den gewählten Renderer; AGENTS.md, PROJECT.md und Glossar widersprechen ihnen nicht mehr.
 - [ ] Dasselbe Fixture ist in Babylon und Three steuerbar und abschließbar (30–60 Sekunden, Sammeln, Sprung, Ziel, Retry, Ton, Effekte), in beiden Lichtprofilen und in der isometrischen Ansicht mit Platzierungs-Ghost.
 - [ ] Messprotokoll mit Screenshots, Replay, Gerät, Bilddauer, Ladezeit, Speicher und Szenenwechseln für Desktop und Tablet liegt vor; ohne echtes Tablet bleibt die Tabletfreigabe offen.
-- [ ] Der lokale Questoria-MCP-Endpunkt liefert nach OAuth-Anmeldung `get_capabilities`; ohne Anmeldung und mit reiner Spielersitzung scheitert der Zugriff. Strato-Probe (Upload-Grenzen, Staging außerhalb des Webroots, atomarer Release-Zeiger, geschützter Abruf) ist durchgeführt oder als offen benannt.
+- [x] Der lokale Questoria-MCP-Endpunkt liefert nach OAuth-Anmeldung `get_capabilities`; ohne Anmeldung und mit reiner Spielersitzung scheitert der Zugriff. Strato-Probe (Upload-Grenzen, Staging außerhalb des Webroots, atomarer Release-Zeiger, geschützter Abruf) ist durchgeführt oder als offen benannt.
 - [ ] Genau ein produktiver 3D-Renderer ist gewählt und begründet; Bake-Werkzeug und 2,5D-Rückfall sind entschieden.
 
 ## Wackelstellen
@@ -130,7 +130,7 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 - ✅ `RobotExpressive.glb`: geprüft in Phase 3 — Lizenz CC0 laut README im three.js-Ordner; die Clips `Idle`, `Running`, `Jump` stehen in der Datei (insgesamt 14 Clips, darunter auch `Walking` und `WalkJump`).
 - ✅ Phase 3a mit Cycles-Vergleichsbildern und `check:fixture` geprüft. Die 12-m-Kacheln ergeben 211.108 statische Dreiecke und 85 Primitive.
 - 🟡 Babylon-Feinheiten (Phase 4): Drehung der `HDRCubeTexture` gegen die three-Konvention und der Farbraum von `scene.fogColor` sind nicht im Quelltext belegt; Phase 4 prüft per `?shot=sun` und Screenshot.
-- 🟡 Strato-Testbereich: ob ein isoliertes Ziel existiert, ist ungeklärt. Phase 6 schließt lokal ab und benennt die Fernprobe als offen, falls nicht.
+- 🟡 Für die Strato-Probe fehlt ein bestätigter eigener Zielordner mit eigener Datenbank. Die lokale Abnahme ist abgeschlossen.
 
 ## Summary
 

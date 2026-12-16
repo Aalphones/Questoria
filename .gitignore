@@ -36,6 +36,7 @@ data/_authoring/image-tools/roh/
 data/_authoring/map-canvases/
 
 # OS / editor
+/backend/storage/probe/
 .DS_Store
 Thumbs.db
 .vscode/

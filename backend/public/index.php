@@ -17,6 +17,7 @@ use App\Http\JsonResponse;
 use App\Http\SessionCookie;
 use App\Middleware\CorsMiddleware;
 use App\Migrations\AutoMigrator;
+use App\OAuth\AuthorEndpoint;
 use App\Services\AuthService;
 use Dotenv\Dotenv;
 use FastRoute\Dispatcher;
@@ -92,6 +93,7 @@ const OPEN_ROUTES = [
 ];
 
 $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes): void {
+    AuthorEndpoint::register($routes);
     $routes->addRoute('GET', '/api/health', [HealthController::class, 'handle']);
     $routes->addRoute('POST', '/api/migrate', [MigrateController::class, 'handle']);
     $routes->addRoute('POST', '/api/setup/user', [SetupController::class, 'createUser']);
@@ -176,6 +178,10 @@ if (($_ENV['AUTO_MIGRATE'] ?? 'true') !== 'false') {
     } catch (Throwable $failure) {
         $logger->error('Auto-Migrate-Bootstrap fehlgeschlagen', ['message' => $failure->getMessage()]);
     }
+}
+
+if ($route[1][0] === AuthorEndpoint::class) {
+    AuthorEndpoint::handle($route[1][1], $route[2]);
 }
 
 // Der Sitzungs-Schutz sitzt zwischen Routen-Treffer und Controller-Aufruf: erst

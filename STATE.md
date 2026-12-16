@@ -2,9 +2,9 @@
 
 **Freigegebener Plan:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
 
-**Stand:** Phase 5 ist erledigt (16.12.2026). Babylon und Three erreichen in beiden Lichtprofilen das Ziel mit acht Kugeln in 30 617 ms. Der Bildvergleich zeigt breitere Leuchthöfe und hellere Flächen in Three. Die Abnahme auf echten Geräten bleibt für Phase 7 offen.
+**Stand:** Phase 6 ist lokal abgeschlossen (16.12.2026). Claude Code und Codex haben den OAuth-Zugang und beide Bildwege geprüft. Die vier negativen Zugriffsproben lieferten 401. Für Strato fehlt ein isoliertes Ziel.
 
-**Nächster Schritt:** Phase 6, den lokalen PHP-MCP-Zugang mit OAuth prüfen und klären, ob ein isolierter Strato-Testbereich für die Upload- und Release-Probe verfügbar ist. Die offenen Abnahmen der früheren Pokémon-Welt und der Kartenpläne unten sind Archiv.
+**Nächster Schritt:** Phase 7, Babylon und Three auf echten Geräten messen. Strato und die Web-Clients bleiben bis zur Freigabe eines eigenen Zielordners und einer eigenen Datenbank offen. Die früheren Abnahmen unten sind Archiv.
 
 ---
 
