@@ -112,6 +112,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
 | `Validators/` | Request-Validierung (respect/validation) |
+| `Authoring/Access.php` | Prüft MCP-, CLI- und Spielerkontext, Weltbesitz und Spielrechte. Lokale Konten und Grants über `backend/bin/local-accounts.php`. |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |
 | `Exceptions/` | Domänen-Exceptions |
@@ -135,7 +136,7 @@ JSON-Leser für den Anfragekörper, `SessionCookie.php` für das Sitzungs-Cookie
 `Validators/CreateUserValidator.php`, `Validators/ProfileValidator.php`,
 `Validators/SavegameValidator.php`, `Validators/AchievementValidator.php`,
 `Validators/StatisticsValidator.php`,
-`Migrations/` (6 Tabellen in 11 Schritten unter `sql/`, `MigrationRunner.php`, plus
+`Migrations/` (SQL unter `sql/`, `MigrationRunner.php`, plus
 `backend/bin/migrate.php` als CLI-Hülle für den Fall eines späteren lokalen/
 Fernzugriff-Tests) und der Einstiegspunkt. `backend/bin/create-user.php` legt
 einen Account an (dieselbe Einschränkung wie `migrate.php`: braucht eine
