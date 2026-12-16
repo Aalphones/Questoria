@@ -1,0 +1,86 @@
+{
+  "renderer": "three",
+  "renderer_version": "0.187.0",
+  "device": {
+    "id": "leuchtkiste",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "devicePixelRatio": 1.100000023841858,
+    "width": 1919,
+    "height": 910,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "build": "2026-12-16T10:57:23.406Z",
+  "lighting": "baked",
+  "view": "game",
+  "quality": "standard",
+  "stage": "switches",
+  "load_ms": {
+    "cold": 690.5,
+    "warm": 475.10000002384186
+  },
+  "frame_ms": {
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+  },
+  "spikes_over_100ms": 0,
+  "draw_calls": 0,
+  "triangles": 0,
+  "heap_mb": {
+    "start": 93.8778600692749,
+    "end": 78.29482078552246
+  },
+  "scene_switches": {
+    "count": 10,
+    "samples": [
+      {
+        "heap_mb": 100.70287895202637,
+        "load_ms": 568.1999999880791
+      },
+      {
+        "heap_mb": 43.549964904785156,
+        "load_ms": 487.80000001192093
+      },
+      {
+        "heap_mb": 81.33012771606445,
+        "load_ms": 487.69999998807907
+      },
+      {
+        "heap_mb": 117.6447811126709,
+        "load_ms": 503.19999998807907
+      },
+      {
+        "heap_mb": 156.45839309692383,
+        "load_ms": 532.3000000119209
+      },
+      {
+        "heap_mb": 194.75744819641113,
+        "load_ms": 491.39999997615814
+      },
+      {
+        "heap_mb": 215.4610824584961,
+        "load_ms": 530.8000000119209
+      },
+      {
+        "heap_mb": 265.8966808319092,
+        "load_ms": 490
+      },
+      {
+        "heap_mb": 58.975406646728516,
+        "load_ms": 503
+      },
+      {
+        "heap_mb": 78.29482078552246,
+        "load_ms": 475.10000002384186
+      }
+    ]
+  },
+  "duration_s": 5.0695,
+  "run": "replay",
+  "completed": false,
+  "collected": 0,
+  "elapsed_ms": 0,
+  "retries": 0,
+  "notes": ""
+}

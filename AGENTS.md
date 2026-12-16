@@ -24,6 +24,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 | Layer | Wahl |
 |---|---|
 | Frontend | Angular v20+, Standalone Components, Signals |
+| 3D-Renderer | Babylon.js auf WebGL2, vorläufig bis zur Tablet-Abnahme ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)) |
 | Backend | PHP 8.5, kein Framework — FastRoute + JWT + phpdotenv + monolog + respect/validation |
 | Datenbank | MySQL/MariaDB |
 | Content | Ab M1 Entwürfe und unveränderliche Releases in MySQL plus Dateiablage außerhalb des Webroots, geschrieben über MCP ([ADR-030](docs/decisions/030-release-schnitt.md)); `data/themes/` ist Altbestand |

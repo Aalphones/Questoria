@@ -1,0 +1,45 @@
+{
+  "renderer": "babylon",
+  "renderer_version": "9.40.0",
+  "device": {
+    "id": "phone",
+    "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "devicePixelRatio": 3,
+    "width": 814,
+    "height": 1410,
+    "gpu": "ANGLE (ARM, Mali-G615 MC6, OpenGL ES 3.2)"
+  },
+  "build": "2026-12-16T10:57:23.406Z",
+  "lighting": "baked",
+  "view": "game",
+  "quality": "standard",
+  "stage": "baked",
+  "load_ms": {
+    "cold": 2715.899999976158,
+    "warm": null
+  },
+  "frame_ms": {
+    "p50": 16.60000000000582,
+    "p95": 16.70000000001164,
+    "p99": 16.79999999998836,
+    "max": 99.60000000000036
+  },
+  "spikes_over_100ms": 0,
+  "draw_calls": 89,
+  "triangles": 107244,
+  "heap_mb": {
+    "start": 71.42720031738281,
+    "end": 68.73715209960938
+  },
+  "scene_switches": {
+    "count": 0,
+    "samples": []
+  },
+  "duration_s": 180.0071,
+  "run": "replay",
+  "completed": true,
+  "collected": 8,
+  "elapsed_ms": 30617,
+  "retries": 0,
+  "notes": ""
+}

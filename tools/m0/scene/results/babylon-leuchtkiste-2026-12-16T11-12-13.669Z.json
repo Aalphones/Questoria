@@ -1,0 +1,45 @@
+{
+  "renderer": "babylon",
+  "renderer_version": "9.40.0",
+  "device": {
+    "id": "leuchtkiste",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "devicePixelRatio": 1.100000023841858,
+    "width": 1919,
+    "height": 910,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "build": "2026-12-16T10:57:23.406Z",
+  "lighting": "baked",
+  "view": "iso",
+  "quality": "standard",
+  "stage": "iso",
+  "load_ms": {
+    "cold": 1548,
+    "warm": null
+  },
+  "frame_ms": {
+    "p50": 16.699999999953434,
+    "p95": 16.79999999998836,
+    "p99": 16.800000000046566,
+    "max": 316.5999999999767
+  },
+  "spikes_over_100ms": 1,
+  "draw_calls": 141,
+  "triangles": 219291,
+  "heap_mb": {
+    "start": 86.73350143432617,
+    "end": 88.04687786102295
+  },
+  "scene_switches": {
+    "count": 0,
+    "samples": []
+  },
+  "duration_s": 60.0155,
+  "run": "replay",
+  "completed": false,
+  "collected": 0,
+  "elapsed_ms": 0,
+  "retries": 0,
+  "notes": ""
+}

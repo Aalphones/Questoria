@@ -11,8 +11,8 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | erledigt |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | erledigt |
 | 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | lokal erledigt, Strato offen |
-| 7 | [Geräte- und Clientlauf (Sascha)](phase-7-geraetelauf.md) | – | offen |
-| 8 | [Renderer entscheiden und Bericht](phase-8-bericht.md) | standard | offen |
+| 7 | [Geräte- und Clientlauf (Sascha)](phase-7-geraetelauf.md) | – | Desktop und Smartphone gemessen, Tablet und Web-Clients offen |
+| 8 | [Renderer entscheiden und Bericht](phase-8-bericht.md) | standard | erledigt, Rendererwahl vorläufig |
 
 ## Festgelegt am 15.12.2026 (Abweichungen vom Masterplan)
 
@@ -118,11 +118,11 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 
 ## Gesamtabnahme
 
-- [ ] Sieben ADRs (026–032) beschreiben Produktmodell, Autorenebene, Besitz und Beiträge, geschützte Auslieferung, Release-Schnitt, Spielstandrevisionen und den gewählten Renderer; AGENTS.md, PROJECT.md und Glossar widersprechen ihnen nicht mehr.
+- [x] Sieben ADRs (026–032) beschreiben Produktmodell, Autorenebene, Besitz und Beiträge, geschützte Auslieferung, Release-Schnitt, Spielstandrevisionen und den gewählten Renderer; AGENTS.md, PROJECT.md und Glossar widersprechen ihnen nicht mehr.
 - [ ] Dasselbe Fixture ist in Babylon und Three steuerbar und abschließbar (30–60 Sekunden, Sammeln, Sprung, Ziel, Retry, Ton, Effekte), in beiden Lichtprofilen und in der isometrischen Ansicht mit Platzierungs-Ghost.
-- [ ] Messprotokoll mit Screenshots, Replay, Gerät, Bilddauer, Ladezeit, Speicher und Szenenwechseln für Desktop und Tablet liegt vor; ohne echtes Tablet bleibt die Tabletfreigabe offen.
+- [ ] Messprotokoll mit Screenshots, Replay, Gerät, Bilddauer, Ladezeit, Speicher und Szenenwechseln für Desktop und Tablet liegt vor. Desktop und Smartphone stehen im [Messbericht](REPORT.md). Tabletfreigabe und freies Spiel bleiben offen.
 - [x] Der lokale Questoria-MCP-Endpunkt liefert nach OAuth-Anmeldung `get_capabilities`; ohne Anmeldung und mit reiner Spielersitzung scheitert der Zugriff. Strato-Probe (Upload-Grenzen, Staging außerhalb des Webroots, atomarer Release-Zeiger, geschützter Abruf) ist durchgeführt oder als offen benannt.
-- [ ] Genau ein produktiver 3D-Renderer ist gewählt und begründet; Bake-Werkzeug und 2,5D-Rückfall sind entschieden.
+- [x] Genau ein produktiver 3D-Renderer ist vorläufig gewählt und begründet. Bake-Werkzeug und 2,5D-Rückfall sind entschieden. [ADR-032](../../decisions/032-renderer-licht-und-25d.md)
 
 ## Wackelstellen
 
@@ -134,13 +134,26 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 
 ## Summary
 
+Babylon.js ist bis zum Zieltablet-Lauf vorläufig gewählt. Blender/Cycles bleibt für die Lightmap, die isometrische Ansicht verwendet dieselbe 3D-Szene. Die lokalen MCP-Clients übertragen Bilder über beide Probewege. [Messbericht](REPORT.md)
+
 ## Files touched
+
+Phase 8 dokumentiert die Ergebnisse im Plan, in ADR-032 und ADR-027, im Agenten-Hub, in der Projektbeschreibung, in der Code-Übersicht und in STATE.md. Die Geräteprotokolle und das Auswertungsskript liegen unter `tools/m0/scene/`.
 
 ## Commits
 
+M0-Grundlagen: `8fcce40`, `a858e92`, `29d58e0`, `46dc1b1`. Prototypen und lokaler MCP: `6525b94`, `81c1a5d`, `a14cdef`. Phase 8: `docs(m0): Renderer entscheiden und Bericht` auf `master`.
+
 ## Deviations from plan
 
+Smartphone statt Zieltablet im Gerätelauf. Ohne freie Läufe bleiben subjektive Abnahme, Touch und thermisches Verhalten offen. Ohne freigegebenes isoliertes Strato-Ziel bleiben Fernmessungen und Aufräumen offen. Deshalb bleibt M0 im Planungsordner.
+
 ## Follow-ups
+
+- M0-Abnahme: Auf einem echten Zieltablet beide Renderer im Profil `tablet` vergleichen und freies Spiel, Touch-Platzierung, Beleuchtung und Lichthöfe nach [Messanleitung](../../../tools/m0/scene/MESSEN.md) dokumentieren. Danach Rendererfreigabe entscheiden.
+- Strato: Nach Freigabe eines isolierten Zielordners mit eigener Datenbank Fernprobe, Web-Clients und Abrufdauer mit und ohne MySQL-Prüfung nachholen. Eine kurzlebige Zugriffsfreigabe nur bei gemessenem Bedarf in ADR-029 prüfen. Aufräumen im Testbereich braucht ein Go für das benannte Ziel.
+- Bibliothek: Den offenen Three-Befund zur Umgebungslichtstärke in [FINDINGS.md](FINDINGS.md) bei der Session-Retrospektive übernehmen.
+- M1: Neue Testwelt über MCP bauen (Entscheidung vom 15.12.2026). Eigener Plan und eigener Auftrag.
 
 - M1: Galaxie auf den Weltkatalog aus der Datenbank umstellen; danach `data/main_hub.json`, `data/hub/` und das Deploy-Ziel `content` entfernen (Entscheidung 15.12.2026, siehe ADR-030). Welt-Ablage in Drive und `data/themes/` sind am 15.12.2026 schon gelöscht; die Avatare bleiben in Drive (öffentliches Repo) und brauchen in M1 einen Auslieferungsweg ohne `deploy.cmd content`. Authoring-Toolkit und die Skills `krea2-bilder`, `flux2-bilder`, `vertonung` verweisen noch auf `data/themes/` als Ablage und müssen auf den MCP-Weg umgestellt werden.
 - M2: Auftrags-Queue für Bild, Sprache und Musik bauen (Web-Agent stellt ein, Desktop-Agent holt ab und erzeugt lokal; festgelegt 15.12.2026, siehe ADR-027). Vorher das Musik-Werkzeug entscheiden: lokales Modell, Bezahl-API mit Budget oder lizenzfreie Bibliothek.
