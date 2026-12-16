@@ -2,9 +2,9 @@
 
 **Freigegebener Plan:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
 
-**Stand:** Phase 3a ist erledigt (16.12.2026). Der Kanalhof mit Quaternius-Häusern und sRGB-Lightmap erfüllt den Fixture-Kontrakt bei 11,40 MiB. Beide Vergleichsbilder liegen unter `tools/m0/scene/concept/`.
+**Stand:** Phase 4 ist erledigt (16.12.2026). Beide Babylon-Lichtprofile erreichen im Standardlauf das Ziel mit acht Kugeln in 30 617 ms. Die vier Messdateien sind Headless-Funktionsproben. Die Abnahme auf echten Geräten bleibt für Phase 7 offen.
 
-**Nächster Schritt:** Phase 4, Spielkern und Babylon-Prototyp mit den offenen Phase-4-Befunden aus `FINDINGS.md`. Der Plan wurde am 15.12.2026 auf [Masterplan Revision 4](docs/planning/QUESTORIA_2_MASTERPLAN.md) umgestellt: 3D-Spielprobe mit Babylon und Three statt PixiJS-Versuch, PHP-MCP mit OAuth auf Strato bleibt. Bestandswelten, alter Content-Deploy und alte Spielstände haben keinen Bestandsschutz mehr — die offenen Abnahmen der Pokémon-Welt und der Kartenpläne unten sind damit nur noch Archiv, kein Auftrag.
+**Nächster Schritt:** Phase 5, Three-Adapter an denselben Spielkern anschließen und die Lichtprofile mit den Babylon-Aufnahmen vergleichen. Hinweise in `FINDINGS.md`. Der Plan wurde am 15.12.2026 auf [Masterplan Revision 4](docs/planning/QUESTORIA_2_MASTERPLAN.md) umgestellt: 3D-Spielprobe mit Babylon und Three statt PixiJS-Versuch, PHP-MCP mit OAuth auf Strato bleibt. Bestandswelten, alter Content-Deploy und alte Spielstände haben keinen Bestandsschutz mehr — die offenen Abnahmen der Pokémon-Welt und der Kartenpläne unten sind damit nur noch Archiv, kein Auftrag.
 
 ---
 

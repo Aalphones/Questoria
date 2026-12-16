@@ -1,0 +1,45 @@
+{
+  "renderer": "babylon",
+  "renderer_version": "9.40.0",
+  "device": {
+    "id": "headless-edge",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "devicePixelRatio": 1,
+    "width": 640,
+    "height": 360,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "build": "2026-12-16T06:39:09.639Z",
+  "lighting": "baked",
+  "view": "iso",
+  "quality": "tablet",
+  "stage": "iso",
+  "load_ms": {
+    "cold": 1902.0999999940395,
+    "warm": null
+  },
+  "frame_ms": {
+    "p50": 16.70000000001164,
+    "p95": 16.79999999998836,
+    "p99": 16.800000000046566,
+    "max": 200
+  },
+  "spikes_over_100ms": 1,
+  "draw_calls": 139,
+  "triangles": 219451,
+  "heap_mb": {
+    "start": 81.7712459564209,
+    "end": 67.14139461517334
+  },
+  "scene_switches": {
+    "count": 0,
+    "samples": []
+  },
+  "duration_s": 60.0155,
+  "run": "replay",
+  "completed": false,
+  "collected": 0,
+  "elapsed_ms": 0,
+  "retries": 0,
+  "notes": "Headless/Emulation – Funktionsprobe"
+}
