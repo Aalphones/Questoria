@@ -19,7 +19,9 @@
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/three": "^0.187.0",
+    "meshoptimizer": "^1.1.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.3"
   }

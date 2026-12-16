@@ -6,6 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = join(ROOT, 'public');
@@ -30,7 +31,9 @@ const step = (label) => console.log(`[check] ${label}`);
 
 const scene = JSON.parse(readFileSync(SCENE_PATH, 'utf8'));
 const meta = JSON.parse(readFileSync(META_PATH, 'utf8'));
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const liftLow = liftBox(meta.moving_platform.from);
 const liftHigh = liftBox(meta.moving_platform.to);
 
@@ -51,7 +54,22 @@ console.log('\nFixture erfüllt den Kontrakt.');
 
 async function checkStaticMeshes() {
   step('statische Meshes mit TEXCOORD_1');
-  const document = await io.read(GLB_PATH);
+  const source = await io.readAsJSON(GLB_PATH);
+  if (!source.json.extensionsUsed?.includes('EXT_meshopt_compression')) fail('meshopt-Kompression fehlt');
+  const document = await io.readJSON(source);
+  const materials = new Set(document.getRoot().listMaterials().map((material) => material.getName()));
+  for (const name of meta.environment.reflective_materials) {
+    if (!materials.has(name)) fail(`Spiegelmaterial "${name}" fehlt`);
+  }
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      if (primitive.getAttribute('POSITION')?.getComponentType() !== 5126) {
+        fail(`"${mesh.getName()}": POSITION muss FLOAT sein`);
+      }
+    }
+  }
+  let triangles = 0;
+  let primitiveCount = 0;
   const nodes = new Map(document.getRoot().listNodes().map((node) => [node.getName(), node]));
   for (const name of meta.static_mesh_names) {
     const mesh = nodes.get(name)?.getMesh();
@@ -60,10 +78,17 @@ async function checkStaticMeshes() {
       continue;
     }
     const primitives = mesh.listPrimitives();
+    primitiveCount += primitives.length;
+    for (const primitive of primitives) {
+      if (primitive.getMode() !== 4) fail(`"${name}": Dreiecke erwartet`);
+      triangles += (primitive.getIndices() ?? primitive.getAttribute('POSITION')).getCount() / 3;
+    }
     const missing = primitives.filter((primitive) => !primitive.getAttribute('TEXCOORD_1')).length;
     if (missing > 0) fail(`"${name}": ${missing} von ${primitives.length} Primitiven ohne TEXCOORD_1`);
-    console.log(`  ${name}: ${primitives.length} Primitive, TEXCOORD_1 ${missing === 0 ? 'vorhanden' : 'FEHLT'}`);
   }
+  step(`Statisch ${triangles} Dreiecke und ${primitiveCount} Primitive`);
+  if (triangles < 200000 || triangles > 300000) fail('Dreieckszahl außerhalb von 200.000–300.000');
+  if (primitiveCount > 110) fail('Mehr als 110 statische Primitive');
   const dynamicNames = [meta.moving_platform.mesh_name, meta.prefabs[meta.iso.ghost.prefab],
     ...meta.collectibles.map((item) => item.id)];
   for (const name of dynamicNames) {

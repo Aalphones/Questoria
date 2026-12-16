@@ -4,7 +4,7 @@ Aufruf aus tools/m0/scene/:
     blender --background --factory-startup --python-exit-code 1 --python fixture/build_fixture.py [-- --samples 16]
 
 Ergebnis unter public/fixture/: fixture.glb (statische Geometrie mit UV2, Aufzug, Kugeln,
-Vorlage prefab_house_a), lightmap.png (nur indirektes diffuses Licht, linear, 8 Bit) und
+Vorlage prefab_house_a), lightmap.png (Diffuslicht ohne direkte Sonne, sRGB, 8 Bit) und
 meta.json (Spielmetadaten). meta.json hängt nur an scene.json und ist bei gleicher Quelle
 byte-gleich; GLB und Lightmap dürfen sich zwischen Läufen in Rauschen und Kodierung unterscheiden.
 
@@ -15,7 +15,9 @@ to_blender() setzt (x, y, z) auf (x, -z, y), der glTF-Export dreht es zurück.
 import argparse
 import json
 import math
+import re
 import struct
+import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -30,6 +32,11 @@ PACKAGE_DIR = FIXTURE_DIR.parent
 SCENE_PATH = FIXTURE_DIR / 'scene.json'
 TEXTURE_DIR = FIXTURE_DIR / 'textures'
 OUTPUT_DIR = PACKAGE_DIR / 'public' / 'fixture'
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(FIXTURE_DIR))
+from kit.prepare_kit import part_names
+from lighting import render_previews, render_sky
 
 UV_BASE = 'UVMap'
 UV_LIGHTMAP = 'Lightmap'
@@ -48,6 +55,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog='build_fixture.py')
     parser.add_argument('--samples', type=int, default=None, help='Bake-Samples überschreiben (nur für Probeläufe)')
     parser.add_argument('--skip-bake', action='store_true', help='Lightmap nicht neu backen (nur für Probeläufe)')
+    parser.add_argument('--skip-compress', action='store_true')
+    parser.add_argument('--preview', action='store_true')
     return parser.parse_args(script_args)
 
 
@@ -271,35 +280,179 @@ def reset_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def build_static(scene: dict, materials: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Eine Mesh je Material, Name = Materialname, alle statischen Teile darin zusammengeführt."""
-    builders: dict[str, MeshBuilder] = {}
+def select_objects(objects: list[bpy.types.Object]) -> None:
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
 
-    def builder_for(material_name: str) -> MeshBuilder:
-        if material_name not in builders:
-            builders[material_name] = MeshBuilder(tile_size(scene, material_name))
-        return builders[material_name]
+
+def join_objects(objects: list[bpy.types.Object]) -> bpy.types.Object:
+    select_objects(objects)
+    if len(objects) > 1:
+        bpy.ops.object.join()
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return objects[0]
+
+
+def load_kit_parts(scene: dict) -> dict[str, bpy.types.Mesh]:
+    meshes = {}
+    materials = {'MI_WindowGlass': make_material('kit_glass', {'base_color': [0.05, 0.07, 0.09], 'roughness': 0.15})}
+    for name in part_names(scene):
+        path = PACKAGE_DIR / scene['kit']['parts_dir'] / f'{name}.gltf'
+        bpy.ops.import_scene.gltf(filepath=str(path))
+        imported = list(bpy.context.selected_objects)
+        obj = join_objects([item for item in imported if item.type == 'MESH'])
+        mesh = obj.data
+        mesh.name = name
+        while len(mesh.uv_layers) > 1:
+            mesh.uv_layers.remove(mesh.uv_layers[-1])
+        mesh.uv_layers[0].name = UV_BASE
+        meshes[name] = mesh
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for mesh in meshes.values():
+        for index, material in enumerate(mesh.materials):
+            base = re.sub(r'\.\d{3}$', '', material.name)
+            if base == 'MI_WoodTrim_Wear':
+                base = 'MI_WoodTrim'
+            if base not in materials:
+                material.name = base
+                materials[base] = material
+            mesh.materials[index] = materials[base]
+    return meshes
+
+
+def place_kit_part(meshes: dict, name: str, position: Vec3, degrees: float, scale: Vec3) -> bpy.types.Object:
+    obj = bpy.data.objects.new(name, meshes[name].copy())
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = to_blender(position)
+    obj.rotation_euler.z = math.radians(degrees)
+    obj.scale = (scale[0], scale[2], scale[1])
+    return obj
+
+
+def prefab_pieces(scene: dict, name: str):
+    prefab = scene['prefabs'][name]
+    kit = prefab.get('kit', {})
+    yield from kit.get('pieces', [])
+    if 'facade' not in kit:
+        return
+    config = scene['kit']
+    inset = config['wall_outer_z']
+    box = prefab['colliders'][0]
+    x0, _, z0 = box['min']
+    x1, _, z1 = box['max']
+    # Beginn jeder Außenansicht jeweils links, Laufrichtung entlang der Wand.
+    sides = [
+        ('+z', x0, z1, 1, 0, x1 - x0),
+        ('+x', x1, z1, 0, -1, z1 - z0),
+        ('-z', x1, z0, -1, 0, x1 - x0),
+        ('-x', x0, z0, 0, 1, z1 - z0),
+    ]
+    for level, storey in enumerate(kit['storeys']):
+        y, height = storey['y'], storey['height']
+        for face, (side, x, z, dx, dz, length) in enumerate(sides):
+            angle = face * 90
+            count = round(length / 2)
+            rows = kit['facade'][side]
+            if len(rows) != len(kit['storeys']) or len(rows[level]) != count:
+                raise ValueError(f'{name} {side} Geschoss {level}: {count} Segmente erwartet')
+            width = length / count
+            x -= dz * inset
+            z -= dx * inset
+            corner = kit['corners']
+            yield dict(part=corner, position=[x + dx * inset, y, z + dz * inset], rot_deg=angle,
+                       scale=[1, height / config['corner_heights_m'][corner], 1])
+            for index, segment in enumerate(rows[level]):
+                distance = (index + 0.5) * width
+                position = [x + dx * distance, y, z + dz * distance]
+                for part in segment if isinstance(segment, list) else [segment]:
+                    yield dict(part=part, position=position, rot_deg=angle,
+                               scale=[width / 2, height / config['wall_height_m'], 1])
+                if y > 0 and 'band' in kit:
+                    yield dict(part=kit['band'], position=position, rot_deg=angle, scale=[width / 2, 1, 1])
+    if 'flat_roof' in kit:
+        roof = kit['flat_roof']
+        for x in range(x0 + 1, x1, 2):
+            for z in range(z0 + 1, z1, 2):
+                yield dict(part=roof['part'], position=[x, roof['y'], z])
+
+
+def world_pieces(scene: dict):
+    yield from scene['kit_pieces']
+    curbs = scene['curbs']
+    for x in range(curbs['x_from'], curbs['x_to'] + 1, curbs['step']):
+        if any(x + 1 > low and x - 1 < high for low, high in curbs['skip_x']):
+            continue
+        for edge in curbs['edges']:
+            yield dict(part=curbs['part'], position=[x, 0, edge['z']], rot_deg=edge['rot_deg'])
+    for instance in scene['instances']:
+        angle = instance.get('rot_deg', 0)
+        for piece in prefab_pieces(scene, instance['prefab']):
+            offset = rotate_y(piece['position'], angle)
+            position = [a + b for a, b in zip(instance['position'], offset)]
+            yield {**piece, 'position': position, 'rot_deg': angle + piece.get('rot_deg', 0)}
+
+
+def chunk_id(scene: dict, position: Vec3) -> str:
+    grid = scene['chunks']
+    column, row = [max(0, min(limit - 1, math.floor((value - origin) / grid['size_m'])))
+                   for value, origin, limit in zip(position[::2], grid['origin'], (grid['cols'], grid['rows']))]
+    return f'{column}_{row}'
+
+
+def center(part: dict) -> Vec3:
+    if 'center' in part:
+        return part['center']
+    return [(lo + hi) / 2 for lo, hi in zip(part['min'], part['max'])]
+
+
+def build_static(scene: dict, materials: dict, meshes: dict) -> list[bpy.types.Object]:
+    builders = {}
+
+    def builder_for(part: dict, position: Vec3, degrees: float) -> MeshBuilder:
+        point = [a + b for a, b in zip(position, rotate_y(center(part), degrees))]
+        key = (part['material'], chunk_id(scene, point))
+        if key not in builders:
+            builders[key] = MeshBuilder(tile_size(scene, part['material']))
+        return builders[key]
 
     for block in scene['blocks']:
-        builder = builder_for(block['material'])
+        if not block.get('visual', True):
+            continue
+        builder = builder_for(block, [0, 0, 0], 0)
         if block.get('type') == 'plane':
             builder.add_plane(block['min'], block['max'], 0)
         else:
-            builder.add_box(block['min'], block['max'], 0,
-                            has_top=block.get('top', True), has_bottom=block.get('bottom', False))
+            add_part(builder, block, 0, [0, 0, 0], 0)
     for instance in scene['instances']:
-        prefab = scene['prefabs'][instance['prefab']]
         degrees = instance.get('rot_deg', 0)
-        for part in prefab['parts']:
-            add_part(builder_for(part['material']), part, 0, instance['position'], degrees)
+        for part in scene['prefabs'][instance['prefab']].get('parts', []):
+            builder = builder_for(part, instance['position'], degrees)
+            add_part(builder, part, 0, instance['position'], degrees)
 
-    static_objects = []
-    for material_name in sorted(builders):
-        static_objects.append(builders[material_name].build(material_name, [materials[material_name]]))
-    return static_objects
+    objects = {f'{material}__{tile}': builder.build(f'{material}__{tile}', [materials[material]])
+               for (material, tile), builder in builders.items()}
+    chunks = {}
+    for piece in world_pieces(scene):
+        position = piece['position']
+        obj = place_kit_part(meshes, piece['part'], position, piece.get('rot_deg', 0), piece.get('scale', [1, 1, 1]))
+        chunks.setdefault(chunk_id(scene, position), []).append(obj)
+    for tile, group in chunks.items():
+        join_objects(group)
+        bpy.ops.mesh.separate(type='MATERIAL')
+        for obj in list(bpy.context.selected_objects):
+            select_objects([obj])
+            bpy.ops.object.material_slot_remove_unused()
+            key = f'{obj.data.materials[0].name}__{tile}'
+            if key in objects:
+                obj = join_objects([objects[key], obj])
+            obj.name = obj.data.name = key
+            objects[key] = obj
+    return [objects[key] for key in sorted(objects)]
 
 
-def build_dynamic(scene: dict, materials: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
+def build_dynamic(scene: dict, materials: dict, meshes: dict) -> list[bpy.types.Object]:
     dynamic_objects = []
     platform = scene['moving_platform']
     half = [size / 2 for size in platform['size']]
@@ -319,13 +472,11 @@ def build_dynamic(scene: dict, materials: dict[str, bpy.types.Material]) -> list
         dynamic_objects.append(orb)
 
     ghost = scene['ghost_prefab']
-    prefab = scene['prefabs'][ghost['prefab']]
-    used_materials = sorted({part['material'] for part in prefab['parts']})
-    ghost_builder = MeshBuilder(tile_size(scene, used_materials[0]))
-    for part in prefab['parts']:
-        ghost_builder.tile_width_m, ghost_builder.tile_height_m = tile_size(scene, part['material'])
-        add_part(ghost_builder, part, used_materials.index(part['material']), [0, 0, 0], 0)
-    ghost_object = ghost_builder.build(ghost['object_name'], [materials[name] for name in used_materials])
+    ghost_object = join_objects([
+        place_kit_part(meshes, piece['part'], piece['position'], piece.get('rot_deg', 0), piece.get('scale', [1, 1, 1]))
+        for piece in prefab_pieces(scene, ghost['prefab'])
+    ])
+    ghost_object.name = ghost_object.data.name = ghost['object_name']
     ghost_object.location = to_blender([0, GHOST_PARK_Y, 0])
     dynamic_objects.append(ghost_object)
     return dynamic_objects
@@ -340,26 +491,28 @@ def pack_lightmap_uvs(static_objects: list[bpy.types.Object]) -> None:
     bpy.context.view_layer.objects.active = static_objects[0]
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.lightmap_pack(PREF_CONTEXT='ALL_FACES', PREF_PACK_IN_ONE=True, PREF_NEW_UVLAYER=False,
-                             PREF_BOX_DIV=12, PREF_MARGIN_DIV=0.3)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, area_weight=0.0,
+                             correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=0.002)
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def setup_lighting(scene: dict) -> None:
-    world = bpy.data.worlds.new('World')
-    ensure_node_tree(world)
-    bpy.context.scene.world = world
-    nodes = world.node_tree.nodes
-    links = world.node_tree.links
-    background = nodes.get('Background') or nodes.new('ShaderNodeBackground')
-    output = nodes.get('World Output') or nodes.new('ShaderNodeOutputWorld')
-    environment = nodes.new('ShaderNodeTexEnvironment')
-    environment.image = bpy.data.images.load(str(PACKAGE_DIR / scene['environment']['hdri']))
-    background.inputs['Strength'].default_value = scene['environment']['strength']
-    links.new(environment.outputs['Color'], background.inputs['Color'])
-    links.new(background.outputs['Background'], output.inputs['Surface'])
-
+def setup_lighting(scene: dict) -> tuple[bpy.types.Object, list[bpy.types.Object]]:
+    lanterns = []
+    for instance in scene['instances']:
+        for part in scene['prefabs'][instance['prefab']].get('parts', []):
+            if part['material'] != 'lamp_glow':
+                continue
+            light = bpy.data.lights.new(instance['id'], type='POINT')
+            light.energy = scene['bake']['lantern_light_w']
+            light.shadow_soft_size = scene['bake']['lantern_light_radius_m']
+            light.color = scene['materials']['lamp_glow']['emission']
+            obj = bpy.data.objects.new(instance['id'], light)
+            obj.location = to_blender([a + b for a, b in zip(instance['position'], center(part))])
+            bpy.context.scene.collection.objects.link(obj)
+            lanterns.append(obj)
     sun_data = bpy.data.lights.new('sun', type='SUN')
+    sun_data.color = scene['sun']['color']
     sun_data.energy = scene['sun']['intensity']
     sun_object = bpy.data.objects.new('sun', sun_data)
     bpy.context.scene.collection.objects.link(sun_object)
@@ -367,6 +520,7 @@ def setup_lighting(scene: dict) -> None:
     length = math.sqrt(sum(component * component for component in direction))
     # Eine Sonne strahlt entlang ihrer lokalen −Z-Achse; die Achse auf die Lichtrichtung drehen.
     sun_object.rotation_euler = (-Vector(direction) / length).to_track_quat('Z', 'Y').to_euler()
+    return sun_object, lanterns
 
 
 def enable_gpu() -> str:
@@ -408,48 +562,83 @@ def bake_lightmap(scene: dict, static_objects: list[bpy.types.Object], dynamic_o
                   samples: int) -> None:
     bake = scene['bake']
     size = bake['size_px']
-    render = bpy.context.scene.render
-    render.engine = 'CYCLES'
-    print(f'[bake] Gerät {enable_gpu()}, {samples} Samples, {size} px', flush=True)
-    bpy.context.scene.cycles.samples = samples
-    bpy.context.scene.cycles.seed = 0
-    render.bake.use_pass_direct = False
-    render.bake.use_pass_indirect = True
-    render.bake.use_pass_color = False
-    render.bake.margin = bake['margin_px']
+    current = bpy.context.scene
+    current.cycles.samples = samples
+    current.cycles.seed = 0
+    sun, lanterns = setup_lighting(scene)
+    for obj in dynamic_objects:
+        obj.hide_render = True
+    # Cycles initialisiert pro Zielobjekt den gesamten Bake. Kopien teilen sich den fertigen UV-Atlas.
+    # Die geschlossenen Leuchtkörper bleiben separat, damit sie ihre Punktlichter nicht verdecken.
+    groups = {False: [], True: []}
+    for obj in static_objects:
+        copy = obj.copy()
+        copy.data = obj.data.copy()
+        current.collection.objects.link(copy)
+        groups[obj.data.materials[0].name == 'lamp_glow'].append(copy)
+        obj.hide_render = True
+    receivers = []
+    for glow, group in groups.items():
+        if group:
+            receiver = join_objects(group)
+            receiver.visible_shadow = not glow
+            receiver.data.uv_layers.active = receiver.data.uv_layers[UV_LIGHTMAP]
+            receivers.append(receiver)
+    materials = {mat for obj in static_objects for mat in obj.data.materials}
 
-    image = bpy.data.images.new('lightmap_bake', size, size, alpha=False, float_buffer=True)
-    image.colorspace_settings.name = 'Non-Color'
-    for dynamic_object in dynamic_objects:
-        dynamic_object.hide_render = True
-    bake_nodes = []
-    for mesh_object in static_objects:
-        node_tree = mesh_object.data.materials[0].node_tree
-        node = node_tree.nodes.new('ShaderNodeTexImage')
-        node.image = image
-        node_tree.nodes.active = node
-        bake_nodes.append((node_tree, node))
+    def bake_pass(filters: set[str]) -> numpy.ndarray:
+        image = bpy.data.images.new('lightmap_bake', size, size, alpha=False, float_buffer=True)
+        image.colorspace_settings.name = 'Non-Color'
+        targets = []
+        for material in materials:
+            nodes = material.node_tree.nodes
+            node = nodes.new('ShaderNodeTexImage')
+            node.image = image
+            nodes.active = node
+            targets.append((nodes, node))
+        select_objects(receivers)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter=filters, margin=bake['margin_px'],
+                            margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES')
+        pixels = numpy.empty((size, size, 4), dtype=numpy.float32)
+        image.pixels.foreach_get(pixels.ravel())
+        for nodes, node in targets:
+            nodes.remove(node)
+        bpy.data.images.remove(image)
+        return pixels[:, :, :3]
 
-    bpy.ops.object.select_all(action='DESELECT')
-    for mesh_object in static_objects:
-        mesh_object.select_set(True)
-    bpy.context.view_layer.objects.active = static_objects[0]
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, margin=bake['margin_px'],
-                        margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES')
-
-    pixels = numpy.empty(size * size * 4, dtype=numpy.float32)
-    image.pixels.foreach_get(pixels)
-    rgb = pixels.reshape(size, size, 4)[:, :, :3] / bake['intensity']
-    clipped_share = float(numpy.mean(rgb > 1.0))
-    print(f'[bake] Maximum {float(rgb.max()) * bake["intensity"]:.3f}, '
-          f'99,9-Perzentil {float(numpy.percentile(rgb, 99.9)) * bake["intensity"]:.3f}, '
-          f'abgeschnitten {clipped_share:.4%} bei intensity {bake["intensity"]}', flush=True)
-    write_png_rgb8(OUTPUT_DIR / LIGHTMAP_FILE, numpy.clip(numpy.round(rgb * 255), 0, 255).astype(numpy.uint8))
-
-    for node_tree, node in bake_nodes:
-        node_tree.nodes.remove(node)
-    for dynamic_object in dynamic_objects:
-        dynamic_object.hide_render = False
+    sun.hide_render = True
+    print(f'[4/7] Himmel und Laternen, {samples} Samples', flush=True)
+    rgb = bake_pass({'DIRECT', 'INDIRECT'})
+    sun.hide_render = False
+    background = current.world.node_tree.nodes['Background'].inputs['Strength']
+    background.default_value = 0
+    for light in lanterns:
+        light.hide_render = True
+    emissions = {}
+    for material in materials:
+        if 'emission' in scene['materials'].get(material.name, {}):
+            socket = material.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']
+            emissions[socket] = socket.default_value
+            socket.default_value = 0
+    print('[5/7] Rückstrahlung der Sonne', flush=True)
+    rgb += bake_pass({'INDIRECT'})
+    for socket, value in emissions.items():
+        socket.default_value = value
+    background.default_value = scene['sky']['strength']
+    for light in lanterns:
+        bpy.data.objects.remove(light, do_unlink=True)
+    for obj in dynamic_objects:
+        obj.hide_render = False
+    for obj in receivers:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for obj in static_objects:
+        obj.hide_render = False
+    intensity = bake['intensity']
+    print(f'[bake] Maximum {rgb.max():.4f}, 99,9-Perzentil {numpy.percentile(rgb, 99.9):.5f}, '
+          f'abgeschnitten {numpy.mean(rgb > intensity):.4%} bei intensity {intensity}', flush=True)
+    v = numpy.clip(rgb / intensity, 0, 1)
+    srgb = numpy.where(v <= 0.0031308, 12.92 * v, 1.055 * v ** (1 / 2.4) - 0.055)
+    write_png_rgb8(OUTPUT_DIR / LIGHTMAP_FILE, numpy.round(srgb * 255).astype(numpy.uint8))
 
 
 def export_glb(static_objects: list[bpy.types.Object]) -> None:
@@ -464,10 +653,10 @@ def export_glb(static_objects: list[bpy.types.Object]) -> None:
         'export_apply': False,
         'export_texcoords': True,
         'export_normals': True,
-        'export_tangents': True,
+        'export_tangents': False,
         'export_materials': 'EXPORT',
-        'export_image_format': 'JPEG',
-        'export_jpeg_quality': 88,
+        'export_image_format': 'WEBP',
+        'export_image_quality': 85,
         'export_lights': False,
         'export_cameras': False,
         'export_animations': False,
@@ -543,7 +732,9 @@ def build_meta(scene: dict, static_names: list[str]) -> dict:
         'moving_platform': {key: platform[key] for key in ('id', 'mesh_name', 'size', 'from', 'to', 'period_s')},
         'character': scene['character'],
         'sun': scene['sun'],
-        'lightmap': {'file': f'fixture/{LIGHTMAP_FILE}', 'uv_set': 1, 'color_space': 'linear',
+        'environment': scene['environment'],
+        'atmosphere': scene['atmosphere'],
+        'lightmap': {'file': f'fixture/{LIGHTMAP_FILE}', 'uv_set': 1, 'color_space': 'srgb',
                      'intensity': scene['bake']['intensity']},
         'prefabs': {ghost['prefab']: ghost['object_name']},
         'iso': {
@@ -563,18 +754,32 @@ def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     reset_scene()
+    bpy.context.scene.render.engine = 'CYCLES'
+    print(f'[1/7] Himmel auf {enable_gpu()}', flush=True)
+    render_sky(scene, PACKAGE_DIR / 'public' / scene['environment']['file'])
+    print('[2/7] Bausatz platzieren', flush=True)
+    meshes = load_kit_parts(scene)
     materials = {name: make_material(name, spec) for name, spec in scene['materials'].items()}
-    static_objects = build_static(scene, materials)
-    dynamic_objects = build_dynamic(scene, materials)
+    static_objects = build_static(scene, materials, meshes)
+    dynamic_objects = build_dynamic(scene, materials, meshes)
     print(f'[geometrie] {len(static_objects)} statische Meshes, {len(dynamic_objects)} eigene Objekte', flush=True)
 
+    print(f'[3/7] UV-Atlas für {sum(len(o.data.loop_triangles) for o in static_objects)} Dreiecke', flush=True)
     pack_lightmap_uvs(static_objects)
-    setup_lighting(scene)
     if args.skip_bake and (OUTPUT_DIR / LIGHTMAP_FILE).exists():
+        _, lanterns = setup_lighting(scene)
+        for light in lanterns:
+            bpy.data.objects.remove(light, do_unlink=True)
         print('[bake] übersprungen, vorhandene Lightmap bleibt', flush=True)
     else:
         bake_lightmap(scene, static_objects, dynamic_objects, args.samples or scene['bake']['samples'])
+    print('[6/7] GLB exportieren', flush=True)
     export_glb(static_objects)
+    if not args.skip_compress:
+        subprocess.run(['node', 'scripts/compress-fixture.mjs'], cwd=PACKAGE_DIR, check=True)
+    print('[7/7] Metadaten und optionale Vorschau', flush=True)
+    if args.preview:
+        render_previews(PACKAGE_DIR / 'concept')
 
     static_names = [mesh_object.name for mesh_object in static_objects]
     meta = build_meta(scene, static_names)
