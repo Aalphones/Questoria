@@ -21,24 +21,27 @@ export interface HubMap {
   routes: RoutePair[];
 }
 
-export interface InstalledTheme {
-  id: string;
+export interface WorldRelease {
+  readonly world_id: string;
+  readonly release_id: string;
+}
+
+export interface InstalledTheme extends WorldRelease {
   title: string;
-  /** Dateiname unter dem Welt-Ordner */
-  cover: string;
-  /** welche Kachel der Planetenkarte diesen Knoten trägt */
-  tile_id: string;
-  /** horizontale Position, in % der Kachelbreite (bezogen auf `tile_id`) */
-  x: number;
-  /** vertikale Position, in % der Kachelhöhe (bezogen auf `tile_id`) */
-  y: number;
-  /** Durchmesser des Weltknotens, in % der Kartenbreite */
-  size: number;
+  cover?: string;
 }
 
 export interface MainHub {
-  hub_map: HubMap;
   installed_themes: InstalledTheme[];
+}
+
+export interface WorldContext extends WorldConfig, WorldRelease {
+  readonly releaseNotice?: string;
+}
+
+export interface ReleaseManifest extends WorldRelease {
+  readonly schema_version: number;
+  readonly minimum_engine_version: number;
 }
 
 export interface DifficultyLevel {

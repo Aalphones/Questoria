@@ -74,6 +74,17 @@
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
             },
+            "preview": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/services/content-endpoints.ts",
+                  "with": "src/app/services/content-endpoints.preview.ts"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -93,6 +104,10 @@
             },
             "development": {
               "buildTarget": "frontend:build:development"
+            },
+            "preview": {
+              "buildTarget": "frontend:build:preview",
+              "proxyConfig": "proxy.preview.conf.json"
             }
           },
           "defaultConfiguration": "development"

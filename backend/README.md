@@ -2,13 +2,15 @@
 
 ## Geschützte Auslieferung
 
-Die lokale Spielvorschau erfordert zusätzlich zur unten beschriebenen isolierten Konfiguration `$env:PLAYER_PREVIEW='1'` vor dem Start über `.\serve.cmd` in PowerShell im Backend-Ordner. Ohne Freischaltung bleibt der Katalog leer. Die Spieleranmeldung setzt das Sitzungscookie. Der Katalog unter `GET /api/content/themes` liefert `installed_themes` mit world_id und release_id. Welt, manifest, episodes und events benötigen den Queryparameter release_id. Bilder und Ton liegen unter `/content/worlds/{world_id}/{release_id}/{asset_id}`. Auch ältere Releases prüfen das aktuelle Spielrecht. Der Server bestätigt Cachetreffer und Teilabrufe erst nach der Prüfung.
+Der Katalog unter `GET /api/content/themes` liefert `installed_themes` mit `world_id` und `release_id`. Welt, Manifest, Episoden und Events benötigen den Queryparameter `release_id`. Bilder und Ton liegen unter `/content/worlds/{world_id}/{release_id}/{asset_id}`. Auch ältere Releases prüfen das aktuelle Spielrecht. Der Server bestätigt Cachetreffer und Teilabrufe erst nach der Prüfung.
 
 Der Standardlauf von deploy.cmd überträgt Backend und Frontend. storage/ bleibt lokal. Vor einer späteren Umstellung muss das Webroot die Regel aus frontend/public/.htaccess mit mod_rewrite und dem API-Segment api verwenden. Alte öffentliche Content-Verzeichnisse separat außer Betrieb nehmen. Profilbilder mit `REMOTE_AVATAR_PATH=/avatars/` neben /backend/ und /public/ einrichten und aus dem Projektstamm in PowerShell separat mit `.\deploy.cmd avatars` übertragen. Nur PNG-Dateien aus data/avatars werden kopiert. Die URL /content/avatars/ bleibt erhalten. Engine-Ansagen kommen mit dem Backend.
 
 ## Lokale Entwicklervorschau
 
 Nur im separaten Entwicklungskatalog questoria_m1_local mit gleichnamigem Datenbanknutzer, 127.0.0.1 auf Port 3306, lokalem MCP_ISSUER, APP_ENV=local und Migration 025 arbeiten. Die Vorschau verwendet die Release-Tabellen dieser Datenbank und backend/storage/preview. Die CLI prüft das Passwort des lokalen Kontos a oder b aus QUESTORIA_LOCAL_A bzw. QUESTORIA_LOCAL_B. Zugangsdaten nur im Prozess bereitstellen. MCP bietet lokal den Export über export_draft(draft_id, revision, hash) mit content:read und preview:read an.
+
+Für die Spielvorschau im Backend-Ordner in PowerShell `$env:PLAYER_PREVIEW='1'` setzen und `.\serve.cmd` starten. In einem zweiten PowerShell-Fenster im Frontend-Ordner `npm.cmd start -- --configuration preview` ausführen und sich mit dem lokalen Spieleraccount anmelden. Der lokale Router akzeptiert für den Vorschaukatalog und seine Medien ausschließlich die zusätzlichen Routen unter `/preview`. Die normale Konfiguration verwendet den Katalog ohne Präfix. Zurück zum normalen Katalog den Frontend-Server beenden und `npm.cmd start` ausführen. Zum vollständigen Abschalten der Vorschau das Backend beenden, `Remove-Item Env:PLAYER_PREVIEW` ausführen und das Backend neu starten.
 
 PowerShell im Backend-Ordner mit der Entwurfsantwort in `$draft`. Für die erste Aktivierung ist `$basis` gleich `'none'`, danach die aktive Release-ID aus der vorherigen Importantwort. Für Folgeänderungen mit begin_draft auf dieser Basis starten.
 

@@ -8,9 +8,9 @@
 
 **Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
 
-**Phase:** 7/10 — Katalog und Dateien geschützt ausliefern (complete). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-7-auslieferung.md)
+**Phase:** 8/10 — Karte und Mission an Releases binden (complete). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-8-client.md)
 
-**Nächster Schritt:** Phase 8 bindet Karte und Mission an die Release-ID. Lokale Spielvorschau erfordert PLAYER_PREVIEW=1. C hat nach der Prüfung keine Freigabe. Apache, WinSCP und Strato bleiben ungeprüft. Prozessabbruch zwischen Umbenennen und Commit, Codex oder Claude Code und große Zahlenbereiche bleiben offen.
+**Nächster Schritt:** Phase 9 bindet den gespeicherten Fortschritt und die Fortsetzung an Release und Revision. Die Vorschau läuft mit der lokalen Angular-Konfiguration `preview` und `PLAYER_PREVIEW=1`. C hat nach Phase 7 keine Freigabe. Der Zeigerwechsel im laufenden Spiel und die Sichtprüfung folgen in Phase 10. Apache, WinSCP und Strato bleiben ungeprüft. Prozessabbruch zwischen Umbenennen und Commit, Codex oder Claude Code und große Zahlenbereiche bleiben offen.
 
 ---
 

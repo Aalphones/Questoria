@@ -190,6 +190,7 @@ export class GalaxyCanvas {
     this.isReady.set(true);
 
     this.destroyRef.onDestroy(() => {
+      this.covers.retain(new Set());
       cancelAnimationFrame(this.frameHandle);
       resizeObserver.disconnect();
       detachGestures();
@@ -216,6 +217,7 @@ export class GalaxyCanvas {
     const worlds = this.worlds();
     const positions = placeInstalledWorlds(worlds.length);
 
+    this.covers.retain(new Set(worlds.map((world) => world.coverUrl)));
     this.chunks.setInstalledWorlds(positions);
     this.installedViews = worlds.map((world: GalaxyWorld, index: number): InstalledWorldView => {
       this.covers.request(world.coverUrl);

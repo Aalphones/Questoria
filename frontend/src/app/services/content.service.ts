@@ -1,92 +1,170 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { Observable, shareReplay } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, defer, forkJoin, map, of, switchMap, takeUntil, tap } from 'rxjs';
 
-import { Episode, EventFile, MainHub, WorldConfig } from '../models/content.types';
+import type {
+  Episode,
+  EventFile,
+  MainHub,
+  ReleaseManifest,
+  WorldConfig,
+  WorldContext,
+  WorldRelease,
+} from '../models/content.types';
+import { AuthService } from './auth.service';
+import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
 
-/**
- * Liest den Content über die Backend-Schnittstelle ([ADR-005](../../../../docs/decisions/005-content-auslieferung-ab-meilenstein-2.md)).
- * Einzige Ladestelle für Content im Frontend — dort hängt später der
- * Offline-Cache (Meilenstein 6).
- */
 @Service()
 export class ContentService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly bindings = new Map<string, WorldContext>();
+  private session = Symbol();
 
-  private readonly worldConfigCache = new Map<string, Observable<WorldConfig>>();
-
-  private readonly eventFileCache = new Map<string, Observable<EventFile>>();
+  constructor() {
+    this.auth.sessionChanged$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.session = Symbol();
+      this.bindings.clear();
+    });
+  }
 
   getInstalledThemes(): Observable<MainHub> {
-    return this.http.get<MainHub>('/api/content/themes');
+    return this.inSession(this.http.get<MainHub>(CONTENT_API));
   }
 
-  /**
-   * Zwischengespeichert pro Welt-ID — der Resolver (Phase 5) fragt sonst bei
-   * jedem Screenwechsel neu an.
-   */
-  getWorldConfig(themeId: string): Observable<WorldConfig> {
-    const cached = this.worldConfigCache.get(themeId);
+  getWorldConfig(release: WorldRelease): Observable<WorldContext> {
+    const { world_id, release_id } = release;
 
-    if (cached !== undefined) {
-      return cached;
+    return forkJoin({
+      config: this.get<WorldConfig>(release),
+      manifest: this.get<ReleaseManifest>(release, '/manifest'),
+    }).pipe(
+      map(({ config, manifest }): WorldContext => {
+        if (
+          manifest.world_id !== world_id ||
+          manifest.release_id !== release_id ||
+          manifest.schema_version !== 1 ||
+          manifest.minimum_engine_version > 1
+        ) {
+          throw new Error('Diese Welt benötigt eine andere Spielversion.');
+        }
+
+        return { ...config, world_id, release_id };
+      }),
+    );
+  }
+
+  openWorld(
+    worldId: string,
+    profileId: number | null,
+    atMap: boolean,
+    hasUnfinishedRun: boolean,
+  ): Observable<WorldContext | null> {
+    const key = JSON.stringify([profileId, worldId]);
+    const bound = this.bindings.get(key);
+
+    if (bound !== undefined && !atMap) {
+      return this.getWorldConfig(bound);
     }
 
-    const request$ = this.http
-      .get<WorldConfig>(`/api/content/themes/${themeId}`)
-      .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    return this.getInstalledThemes().pipe(
+      switchMap((catalog) => {
+        const entry = catalog.installed_themes.find((item) => item.world_id === worldId);
 
-    this.worldConfigCache.set(themeId, request$);
+        return entry === undefined ? of(null) : this.getWorldConfig(entry);
+      }),
+      switchMap((candidate) => {
+        if (
+          candidate === null ||
+          bound === undefined ||
+          bound.release_id === candidate.release_id ||
+          (!hasUnfinishedRun && keepsProgressIds(bound, candidate))
+        ) {
+          return of(candidate);
+        }
 
-    return request$;
+        return this.getWorldConfig(bound).pipe(
+          map((world): WorldContext => ({
+            ...world,
+            releaseNotice: hasUnfinishedRun
+              ? 'Auf der bisherigen Karte kannst du deine angefangene Mission fortsetzen.'
+              : 'Die neue Weltversion passt nicht zu deinem bisherigen Stand. Du spielst auf der bisherigen Karte weiter.',
+          })),
+        );
+      }),
+      tap((world) => {
+        if (world !== null) {
+          this.bindings.set(key, world);
+        }
+      }),
+    );
   }
 
-  getEpisode(themeId: string, episodeId: string): Observable<Episode> {
-    return this.http.get<Episode>(`/api/content/themes/${themeId}/episodes/${episodeId}`);
+  getEpisode(release: WorldRelease, episodeId: string): Observable<Episode> {
+    return this.get<Episode>(release, `/episodes/${encodeURIComponent(episodeId)}`);
   }
 
-  /**
-   * Eine ausgelagerte Event-Datei, zwischengespeichert pro Welt und Event —
-   * dieselbe Aufgabe in zwei Episoden wird einmal geladen.
-   */
-  getEvent(themeId: string, eventId: string): Observable<EventFile> {
-    const cacheKey = `${themeId}/${eventId}`;
-    const cached = this.eventFileCache.get(cacheKey);
-
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    const request$ = this.http
-      .get<EventFile>(`/api/content/themes/${themeId}/events/${eventId}`)
-      .pipe(shareReplay({ bufferSize: 1, refCount: false }));
-
-    this.eventFileCache.set(cacheKey, request$);
-
-    return request$;
+  getEvent(release: WorldRelease, eventId: string): Observable<EventFile> {
+    return this.get<EventFile>(release, `/events/${encodeURIComponent(eventId)}`);
   }
 
-  /** Datei in einem Asset-Unterordner der Welt, z. B. `sprites/luffy_wuetend.png`. */
-  assetUrl(themeId: string, folder: string, file: string): string {
-    return `/content/themes/${themeId}/${folder}/${file}`;
+  assetUrl(release: WorldRelease, assetId: string): string {
+    const segments = [release.world_id, release.release_id, assetId].map(encodeURIComponent);
+
+    return `${WORLD_MEDIA}/${segments.join('/')}`;
   }
 
-  /** Datei direkt im Welt-Ordner, z. B. das Cover. */
-  themeAssetUrl(themeId: string, file: string): string {
-    return `/content/themes/${themeId}/${file}`;
-  }
-
-  /** Feste Engine-Ansage, unabhängig von jeder Welt (Phase 8). */
   engineAudioUrl(file: string): string {
     return `/content/audio/engine/${file}`;
   }
 
-  hubAssetUrl(file: string): string {
-    return `/content/hub/${file}`;
-  }
-
-  /** Profil-Avatar aus der festen Auswahl (`AVAILABLE_AVATARS`), nicht an eine Welt gebunden. */
   avatarUrl(file: string): string {
     return `/content/avatars/${file}`;
   }
+
+  private get<T>(release: WorldRelease, suffix = ''): Observable<T> {
+    const url = `${CONTENT_API}/${encodeURIComponent(release.world_id)}${suffix}`;
+
+    return this.inSession(this.http.get<T>(url, { params: { release_id: release.release_id } }));
+  }
+
+  private inSession<T>(request: Observable<T>): Observable<T> {
+    const session = this.session;
+
+    return defer(() =>
+      session === this.session
+        ? request.pipe(takeUntil(this.auth.sessionChanged$))
+        : EMPTY,
+    );
+  }
+}
+
+/** Bestehende Spielstands-IDs behalten ihre Bedeutung, neue dürfen hinzukommen. */
+function keepsProgressIds(previous: WorldConfig, next: WorldConfig): boolean {
+  return (
+    previous.difficulty_levels.every(({ id }) =>
+      next.difficulty_levels.some((level) => level.id === id),
+    ) &&
+    previous.arc_overview.stages.every(({ map_id }) =>
+      next.arc_overview.stages.some((stage) => stage.map_id === map_id),
+    ) &&
+    previous.arc_overview.tiles.every(({ id }) =>
+      next.arc_overview.tiles.some((tile) => tile.id === id),
+    ) &&
+    (previous.achievements ?? []).every(({ key }) =>
+      next.achievements?.some((achievement) => achievement.key === key),
+    ) &&
+    previous.maps.every((mapEntry) => {
+      const replacement = next.maps.find(({ id }) => id === mapEntry.id);
+
+      return (
+        replacement !== undefined &&
+        mapEntry.tiles.every(({ id }) => replacement.tiles.some((tile) => tile.id === id)) &&
+        mapEntry.nodes.every((node) =>
+          replacement.nodes.some(({ id, episode_ref }) => id === node.id && episode_ref === node.episode_ref),
+        )
+      );
+    })
+  );
 }

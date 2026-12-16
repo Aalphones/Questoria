@@ -28,7 +28,7 @@ export class ThemeCard {
   readonly active = input<boolean>(false);
   readonly chosen = output<string>();
 
-  coverUrl(theme: InstalledTheme): string {
-    return this.content.themeAssetUrl(theme.id, theme.cover);
+  coverUrl(theme: InstalledTheme): string | null {
+    return theme.cover === undefined ? null : this.content.assetUrl(theme, theme.cover);
   }
 }

@@ -23,6 +23,7 @@ import {
   EventFile,
   EventType,
   WorldConfig,
+  WorldContext,
 } from '../../models/content.types';
 import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
@@ -76,7 +77,7 @@ export class EpisodeScreen {
 
   readonly themeId = input.required<string>();
   readonly episodeId = input.required<string>();
-  readonly world = input<WorldConfig | null>(null);
+  readonly world = input<WorldContext | null>(null);
 
   /** Zurück führt auf die Ortskarte, aus der die Episode gestartet wurde (Design: `dialog→map`). */
   protected readonly mapBackLink = computed<readonly string[]>(() => {
@@ -112,25 +113,35 @@ export class EpisodeScreen {
   /** `themeId`/`episodeId` sind Pflicht-Inputs, erst zur Laufzeit gesetzt — der HTTP-Aufruf
    * muss also reagieren, statt sie im Feld-Initialisierer direkt zu lesen. */
   private readonly episodeRequest = computed(() => ({
-    themeId: this.themeId(),
+    world: this.world(),
     episodeId: this.episodeId(),
   }));
 
-  protected readonly episodeState = toSignal(
+  private readonly episodeResponse = toSignal(
     toObservable(this.episodeRequest).pipe(
-      switchMap(({ themeId, episodeId }: { themeId: string; episodeId: string }) =>
-        asLoadState(this.content.getEpisode(themeId, episodeId)),
+      switchMap((request) =>
+        (request.world === null
+          ? of<LoadState<Episode>>({ status: 'error', message: 'Diese Welt ist nicht verfügbar.' })
+          : asLoadState(this.content.getEpisode(request.world, request.episodeId))
+        ).pipe(map((state) => ({ request, state }))),
       ),
     ),
-    { initialValue: { status: 'loading' } as LoadState<Episode> },
   );
+
+  protected readonly episodeState = computed<LoadState<Episode>>(() => {
+    const response = this.episodeResponse();
+
+    return response?.request === this.episodeRequest() ? response.state : { status: 'loading' };
+  });
 
   protected readonly backgroundUrl = computed<string | null>(() => {
     const episode = this.loadedEpisode();
 
-    return episode === null
+    const world = this.world();
+
+    return episode === null || world === null
       ? null
-      : this.content.assetUrl(this.themeId(), 'backgrounds', episode.background);
+      : this.content.assetUrl(world, episode.background);
   });
 
   protected readonly backgroundLabel = computed<string>(() => this.loadedEpisode()?.background ?? '');
@@ -155,7 +166,7 @@ export class EpisodeScreen {
 
   private readonly eventConfigRequest = computed<EventConfigRequest>(() => ({
     event: this.currentEvent(),
-    themeId: this.themeId(),
+    world: this.world(),
     difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
     // `null`, solange der Startwert dieses Laufs noch nicht feststeht (frisch
     // gezogen oder aus einem angefangenen Lauf zurückgeholt) — die Auflösung
@@ -171,12 +182,19 @@ export class EpisodeScreen {
    * geladen wird oder der Startwert fehlt, zeigt die Bühne denselben
    * Zwischenzustand wie beim Episodenladen.
    */
-  private readonly resolvedEventState = toSignal(
+  private readonly eventConfigResponse = toSignal(
     toObservable(this.eventConfigRequest).pipe(
-      switchMap((request: EventConfigRequest) => this.loadEventConfig(request)),
+      switchMap((request) =>
+        this.loadEventConfig(request).pipe(map((state) => ({ request, state }))),
+      ),
     ),
-    { initialValue: { status: 'loading' } as LoadState<ResolvedEventState> },
   );
+
+  private readonly resolvedEventState = computed<LoadState<ResolvedEventState>>(() => {
+    const response = this.eventConfigResponse();
+
+    return response?.request === this.eventConfigRequest() ? response.state : { status: 'loading' };
+  });
 
   /** Die reine Konfiguration für die Event-Komponente — sie sieht `usedPoolItemId` nie. */
   protected readonly eventConfigState = computed<LoadState<unknown>>(() => {
@@ -224,10 +242,15 @@ export class EpisodeScreen {
   });
 
   /** Ohne gewählte Lernstufe kommt der Screen gar nicht erst zustande — dafür sorgt der Guard. */
-  private readonly eventContext = computed<EventContext>(() => ({
-    themeId: this.themeId(),
-    difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
-  }));
+  private readonly eventContext = computed<EventContext | null>(() => {
+    const world = this.world();
+
+    return world === null ? null : {
+      world_id: world.world_id,
+      release_id: world.release_id,
+      difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
+    };
+  });
 
   /**
    * Wie viele Aufgaben diese Episode hat — die Aufgaben-Karte zeigt daraus ihre
@@ -425,7 +448,7 @@ export class EpisodeScreen {
   private loadEventConfig(request: EventConfigRequest): Observable<LoadState<ResolvedEventState>> {
     const event = request.event;
 
-    if (event === null) {
+    if (event === null || request.world === null) {
       return of({ status: 'loaded', data: { config: null, usedPoolItemId: null, eventId: null } });
     }
 
@@ -449,7 +472,7 @@ export class EpisodeScreen {
     }
 
     return asLoadState(
-      this.content.getEvent(request.themeId, ref).pipe(
+      this.content.getEvent(request.world, ref).pipe(
         map((eventFile: EventFile): ResolvedEventState => {
           const recentPoolItemIds = this.variantHistory.recentIdsFor(eventFile.event_id);
           const resolved = resolveEventConfig(
@@ -517,7 +540,7 @@ export class EpisodeScreen {
 /** Woraus die Konfiguration des laufenden Events entsteht. */
 interface EventConfigRequest {
   readonly event: EpisodeEvent | null;
-  readonly themeId: string;
+  readonly world: WorldContext | null;
   readonly difficultyLevelId: string;
   readonly eventSeed: number | null;
 }

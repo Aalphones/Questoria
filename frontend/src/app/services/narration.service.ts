@@ -1,5 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Service, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { AuthService } from './auth.service';
 
 const STORAGE_KEY = 'questoria.narration.v1';
 
@@ -32,6 +35,12 @@ export class NarrationService {
   private pendingText: string | null = null;
   private pendingAudioUrl: string | undefined;
   private unlockListenerAttached = false;
+
+  constructor() {
+    inject(AuthService).sessionChanged$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.stop();
+    });
+  }
 
   setMode(mode: ReadingMode): void {
     this.mode.set(mode);
@@ -68,8 +77,18 @@ export class NarrationService {
   }
 
   stop(): void {
-    this.currentAudio?.pause();
+    const audio = this.currentAudio;
     this.currentAudio = null;
+    this.pendingText = null;
+    this.pendingAudioUrl = undefined;
+    this.autoplayBlocked.set(false);
+
+    if (audio !== null) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+
     this.window?.speechSynthesis?.cancel();
   }
 
@@ -97,7 +116,9 @@ export class NarrationService {
     const audio = new audioCtor(audioUrl);
     this.currentAudio = audio;
     audio.play().catch(() => {
-      this.markAutoplayBlocked(text, audioUrl);
+      if (this.currentAudio === audio) {
+        this.markAutoplayBlocked(text, audioUrl);
+      }
     });
   }
 

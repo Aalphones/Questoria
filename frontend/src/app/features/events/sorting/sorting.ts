@@ -85,7 +85,7 @@ export class Sorting {
   protected readonly solved = computed<boolean>(() => this.openItems().length === 0);
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
-    questionAudioUrlOf(this.content, this.context().themeId, this.config().question_audio_path),
+    questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
 
   protected readonly questionText = computed<string>(() => {
@@ -202,7 +202,7 @@ export class Sorting {
       return null;
     }
 
-    return this.content.assetUrl(this.context().themeId, 'answers', fileName);
+    return this.content.assetUrl(this.context(), fileName);
   }
 
   private clearWrongFeedback(): void {

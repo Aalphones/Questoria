@@ -28,9 +28,9 @@
             (resumeRun)="resumeStoredRun(stored)"
             (restartRun)="discardStoredRun()"
           />
-        } @else if (isEpisodeFinished()) {
+        } @else if (isEpisodeFinished() && world(); as release) {
           <qst-result
-            [themeId]="themeId()"
+            [release]="release"
             [stars]="resultStars()"
             [correctFirstTry]="resultCorrectFirstTry()"
             [scoredTotal]="resultScoredTotal()"

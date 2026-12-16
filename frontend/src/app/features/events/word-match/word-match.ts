@@ -94,7 +94,7 @@ export class WordMatch {
   );
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
-    questionAudioUrlOf(this.content, this.context().themeId, this.config().question_audio_path),
+    questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
 
   protected readonly questionText = computed<string>(() => {
@@ -113,7 +113,7 @@ export class WordMatch {
 
       return {
         pairIndex,
-        imageUrl: this.content.assetUrl(this.context().themeId, 'answers', pair.image),
+        imageUrl: this.content.assetUrl(this.context(), pair.image),
         placeholderLabel: pair.image,
         state,
         badge,

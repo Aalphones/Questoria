@@ -61,7 +61,7 @@ export class ImageSearch {
   private missMarkerTimeout: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
-    questionAudioUrlOf(this.content, this.context().themeId, this.config().question_audio_path),
+    questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
 
   protected readonly questionText = computed<string>(() => {
@@ -71,7 +71,7 @@ export class ImageSearch {
   });
 
   protected readonly imageUrl = computed<string>(() =>
-    this.content.assetUrl(this.context().themeId, 'backgrounds', this.config().image),
+    this.content.assetUrl(this.context(), this.config().image),
   );
 
   protected readonly targetViews = computed<readonly TargetView[]>(() => {

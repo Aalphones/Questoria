@@ -1,3 +1,5 @@
+import type { WorldRelease } from './content.types';
+
 /**
  * Die Außenfläche zwischen Ablauf-Gerüst und Event-Komponente — verbindlich
  * beschrieben im Plan zu Meilenstein 3 (Abschnitt „Kontrakt"). Eine
@@ -11,7 +13,6 @@ export type EventOutcome =
   | { readonly kind: 'scored'; readonly correctFirstTry: boolean };
 
 /** Was jede Event-Komponente über die Umgebung wissen darf — mehr nicht. */
-export interface EventContext {
-  readonly themeId: string;
+export interface EventContext extends WorldRelease {
   readonly difficultyLevelId: string;
 }

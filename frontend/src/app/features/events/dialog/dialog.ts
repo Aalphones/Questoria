@@ -79,7 +79,7 @@ export class Dialog {
     // nicht existierenden Pfad.
     return audioPath === undefined
       ? undefined
-      : this.content.themeAssetUrl(this.context().themeId, audioPath);
+      : this.content.assetUrl(this.context(), audioPath);
   });
 
   /**
@@ -122,7 +122,7 @@ export class Dialog {
         return {
           name: line.name,
           sprite: line.sprite,
-          spriteUrl: this.content.assetUrl(this.context().themeId, 'sprites', line.sprite),
+          spriteUrl: this.content.assetUrl(this.context(), line.sprite),
         };
       }
     }
