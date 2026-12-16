@@ -1,3 +1,4 @@
+import { SavegameService, resumePath } from '../../services/savegame.service';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -59,9 +60,7 @@ export class MainHub {
   });
 
   private readonly allWorlds = toSignal(
-    toObservable(this.installedThemes).pipe(
-      switchMap((themes) => this.loadWorlds(themes)),
-    ),
+    toObservable(this.installedThemes).pipe(switchMap((themes) => this.loadWorlds(themes))),
     { initialValue: new Map<string, WorldConfig>() },
   );
 
@@ -83,7 +82,8 @@ export class MainHub {
         continue;
       }
 
-      const unlockedKeys = this.achievementService.unlockedByTheme()[theme.world_id] ?? new Set<string>();
+      const unlockedKeys =
+        this.achievementService.unlockedByTheme()[theme.world_id] ?? new Set<string>();
 
       for (const achievement of world.achievements ?? []) {
         entries.push({
@@ -139,7 +139,7 @@ export class MainHub {
   });
 
   /**
-   * Welt des zuletzt geschafften Orts — Ziel von „Weiterspielen" und der Knoten,
+   * Welt des jüngsten Spielstands — Ziel von „Weiterspielen" und der Knoten,
    * der sich bewegt. `null`, solange nichts gespielt wurde oder die Welt nicht
    * mehr installiert ist; der Knopf entfällt dann, statt ins Leere zu führen.
    */
@@ -158,24 +158,18 @@ export class MainHub {
     return isInstalled ? lastPlayed : null;
   });
 
-  private readonly lastPlayedThemeId = computed<string | null>(() => {
-    let latestThemeId: string | null = null;
-    let latestTimestamp = '';
+  private readonly saves = inject(SavegameService);
+  private readonly lastPlayedThemeId = this.saves.latest;
 
-    for (const [themeId, episodes] of Object.entries(this.progressService.store())) {
-      for (const episode of Object.values(episodes)) {
-        // ISO-Zeitstempel lassen sich zeichenweise vergleichen — kein Date-Parsen nötig.
-        if (episode.completedAt > latestTimestamp) {
-          latestTimestamp = episode.completedAt;
-          latestThemeId = themeId;
-        }
-      }
-    }
-
-    return latestThemeId;
-  });
+  protected continuePath(themeId: string): string {
+    return resumePath(themeId, this.saves.positionFor(themeId));
+  }
 
   chooseTheme(themeId: string): void {
+    if (this.saves.stateFor(themeId).settings.difficultyLevel) {
+      void this.router.navigateByUrl(this.continuePath(themeId));
+      return;
+    }
     void this.router.navigate(['theme', themeId, 'level']);
   }
 

@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './routing/auth.guard';
-import { difficultyChosenGuard } from './routing/difficulty-chosen.guard';
 import { profileChosenGuard } from './routing/profile-chosen.guard';
 import { worldConfigResolver } from './routing/world-config.resolver';
 
@@ -26,27 +25,25 @@ export const routes: Routes = [
     canActivate: [authGuard, profileChosenGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () =>
-      import('./features/main-hub/level-select/level-select').then(
-        (module) => module.LevelSelect,
-      ),
+      import('./features/main-hub/level-select/level-select').then((module) => module.LevelSelect),
   },
   {
     path: 'theme/:themeId/timeline',
     data: { checkRelease: true },
-    canActivate: [authGuard, profileChosenGuard, difficultyChosenGuard],
+    canActivate: [authGuard, profileChosenGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/timeline/timeline').then((module) => module.Timeline),
   },
   {
     path: 'theme/:themeId/map/:mapId',
     data: { checkRelease: true },
-    canActivate: [authGuard, profileChosenGuard, difficultyChosenGuard],
+    canActivate: [authGuard, profileChosenGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),
   },
   {
     path: 'theme/:themeId/episode/:episodeId',
-    canActivate: [authGuard, profileChosenGuard, difficultyChosenGuard],
+    canActivate: [authGuard, profileChosenGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () =>
       import('./features/episode/episode').then((module) => module.EpisodeScreen),

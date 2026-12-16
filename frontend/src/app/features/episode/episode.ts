@@ -144,7 +144,9 @@ export class EpisodeScreen {
       : this.content.assetUrl(world, episode.background);
   });
 
-  protected readonly backgroundLabel = computed<string>(() => this.loadedEpisode()?.background ?? '');
+  protected readonly backgroundLabel = computed<string>(
+    () => this.loadedEpisode()?.background ?? '',
+  );
 
   /** Das Event, das gerade läuft — `null`, sobald die Eventliste durch ist. */
   protected readonly currentEvent = computed<EpisodeEvent | null>(
@@ -207,7 +209,11 @@ export class EpisodeScreen {
   private readonly recordVariantUse = effect(() => {
     const state = this.resolvedEventState();
 
-    if (state.status !== 'loaded' || state.data.usedPoolItemId === null || state.data.eventId === null) {
+    if (
+      state.status !== 'loaded' ||
+      state.data.usedPoolItemId === null ||
+      state.data.eventId === null
+    ) {
       return;
     }
 
@@ -245,11 +251,13 @@ export class EpisodeScreen {
   private readonly eventContext = computed<EventContext | null>(() => {
     const world = this.world();
 
-    return world === null ? null : {
-      world_id: world.world_id,
-      release_id: world.release_id,
-      difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
-    };
+    return world === null
+      ? null
+      : {
+          world_id: world.world_id,
+          release_id: world.release_id,
+          difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
+        };
   });
 
   /**
@@ -340,7 +348,10 @@ export class EpisodeScreen {
   protected readonly dialogLineCount = computed<number>(() =>
     (this.loadedEpisode()?.events ?? [])
       .filter((event: EpisodeEvent): boolean => event.type === 'dialog')
-      .reduce((sum: number, event: EpisodeEvent) => sum + (event.config as DialogConfig).lines.length, 0),
+      .reduce(
+        (sum: number, event: EpisodeEvent) => sum + (event.config as DialogConfig).lines.length,
+        0,
+      ),
   );
 
   protected readonly timelineLink = computed<readonly string[]>(() => [
@@ -385,8 +396,6 @@ export class EpisodeScreen {
     const episodeId = this.episodeId();
 
     untracked(() => {
-      // Der angefangene Lauf ist durchgespielt — vor dem Ergebnis-Screen weg (Plan AK 6).
-      this.runStore.clear();
       this.progressService.completeEpisode(themeId, episodeId, stars);
       this.evaluateAchievements(world, themeId);
       this.reportStatistics(themeId);

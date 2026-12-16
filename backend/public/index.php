@@ -110,6 +110,7 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         '/api/profiles/{profileId}/savegames',
         [SavegameController::class, 'index'],
     );
+    $routes->addRoute('GET', '/api/profiles/{profileId}/savegames/{themeId}', [SavegameController::class, 'show']);
     $routes->addRoute(
         'PUT',
         '/api/profiles/{profileId}/savegames/{themeId}',
@@ -199,7 +200,7 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
         JsonResponse::error(401, 'Nicht angemeldet');
     }
 
-    if ($route[1][0] === ContentController::class) {
+    if (in_array($route[1][0], [ContentController::class, SavegameController::class], true)) {
         header('Cache-Control: private, no-store');
         $authenticatedUser = Access::session($sessionToken);
     } else {

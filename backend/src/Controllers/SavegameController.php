@@ -4,65 +4,82 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Authoring\Access;
 use App\Exceptions\ApiException;
+use App\Http\JsonResponse;
 use App\Http\RequestBody;
-use App\Repositories\ProfileRepository;
 use App\Repositories\SavegameRepository;
 use App\Validators\SavegameValidator;
+use DomainException;
 
-final class SavegameController
+final readonly class SavegameController
 {
-    private readonly ProfileRepository $profiles;
+    private SavegameRepository $savegames;
 
-    private readonly SavegameRepository $savegames;
-
-    public function __construct(private readonly array $authenticatedUser)
+    public function __construct(private Access $access)
     {
-        $this->profiles = new ProfileRepository();
         $this->savegames = new SavegameRepository();
     }
 
     public function index(string $profileId): array
     {
-        $id = $this->requireOwnProfile((int) $profileId);
+        $id = $this->authorize($profileId);
+        $rows = [];
+        foreach ($this->savegames->worlds($id) as $world) {
+            try {
+                $this->access->playableWorld($world);
+            } catch (DomainException) {
+                continue;
+            }
+            $row = $this->savegames->findForProfile($id, $world);
+            if ($row !== null) {
+                $rows[] = $this->mapSavegame($row);
+            }
+        }
 
-        return ['savegames' => array_map($this->mapSavegame(...), $this->savegames->allForProfile($id))];
+        return ['savegames' => $rows];
     }
 
-    public function upsert(string $profileId, string $themeId): array
+    public function show(string $profileId, string $themeId): array
     {
-        $id = $this->requireOwnProfile((int) $profileId);
-        $savegame = (new SavegameValidator())->validateUpsert(RequestBody::json(), RequestBody::raw());
-
-        $row = $this->savegames->upsert(
-            $id,
-            $themeId,
-            $savegame['episode_id'],
-            $savegame['node_id'],
-            $savegame['state_json'],
-        );
+        $id = $this->authorize($profileId, $themeId);
+        $row = $this->savegames->findForProfile($id, $themeId) ?? throw new ApiException(404, 'Kein Spielstand');
 
         return ['savegame' => $this->mapSavegame($row)];
     }
 
-    private function requireOwnProfile(int $profileId): int
+    public function upsert(string $profileId, string $themeId): array
     {
-        if ($this->profiles->findForUser($profileId, (int) $this->authenticatedUser['id']) === null) {
-            // Bewusst 404, nicht 403 — ein fremdes Profil soll sich nicht
-            // einmal als existierend verraten (Plan-README, Kontrakt Profile).
-            throw new ApiException(404, 'Profil nicht gefunden');
+        $id = $this->authorize($profileId, $themeId);
+        $save = (new SavegameValidator())->validateUpsert(RequestBody::json(), RequestBody::raw());
+        $row = $this->savegames->compareAndSave($id, $themeId, $save);
+        if ($row === null) {
+            $current = $this->savegames->findForProfile($id, $themeId);
+            JsonResponse::send(409, ['current_revision' => (int) ($current['revision'] ?? 0)]);
         }
 
-        return $profileId;
+        return ['savegame' => $this->mapSavegame($row)];
     }
 
-    /**
-     * @param array<string, mixed> $row
-     */
+    private function authorize(string $profile, ?string $world = null): int
+    {
+        try {
+            $this->access->profile((int) $profile);
+            if ($world !== null) {
+                $this->access->playableWorld($world);
+            }
+        } catch (DomainException) {
+            throw new ApiException(404, 'Spielstand nicht verfügbar');
+        }
+
+        return (int) $profile;
+    }
+
     private function mapSavegame(array $row): array
     {
         return [
-            'theme_id' => (string) $row['theme_id'],
+            'theme_id' => (string) $row['world_id'],
+            'revision' => (int) $row['revision'],
             'episode_id' => $row['episode_id'] === null ? null : (string) $row['episode_id'],
             'node_id' => $row['node_id'] === null ? null : (string) $row['node_id'],
             // Als bereits fertiges JSON wieder eingesetzt: das Backend hat den

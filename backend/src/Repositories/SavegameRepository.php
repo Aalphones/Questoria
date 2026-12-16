@@ -6,75 +6,59 @@ namespace App\Repositories;
 
 use App\Database\Connection;
 use PDO;
+use PDOException;
+use Throwable;
 
 final class SavegameRepository
 {
-    private const SELECT_COLUMNS = 'theme_id, episode_id, node_id, game_state_json, updated_at';
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    public function allForProfile(int $profileId): array
+    public function worlds(int $profile): array
     {
-        $statement = Connection::pdo()->prepare(
-            'SELECT ' . self::SELECT_COLUMNS . ' FROM savegames WHERE profile_id = :profile_id ORDER BY theme_id',
+        $query = Connection::pdo()->prepare(
+            'SELECT world_id FROM savegames_v2 WHERE profile_id = ? ORDER BY updated_at DESC, world_id',
         );
-        $statement->execute(['profile_id' => $profileId]);
+        $query->execute([$profile]);
 
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    /**
-     * Schreibt den Stand einer Welt vollstaendig neu. Der eindeutige Schluessel
-     * (profile_id, theme_id) aus Migration 004 macht daraus ein Update statt
-     * eines zweiten Eintrags — das Backend fuehrt bewusst nichts zusammen
-     * (ADR-009).
-     *
-     * @param string $gameStateJson Bereits kodierter JSON-Text — das Backend
-     *   liest den Inhalt nicht.
-     */
-    public function upsert(
-        int $profileId,
-        string $themeId,
-        ?string $episodeId,
-        ?string $nodeId,
-        string $gameStateJson,
-    ): array {
-        $statement = Connection::pdo()->prepare(
-            'INSERT INTO savegames (profile_id, theme_id, episode_id, node_id, game_state_json)'
-            . ' VALUES (:profile_id, :theme_id, :episode_id, :node_id, :game_state_json)'
-            . ' ON DUPLICATE KEY UPDATE'
-            . ' episode_id = VALUES(episode_id),'
-            . ' node_id = VALUES(node_id),'
-            . ' game_state_json = VALUES(game_state_json)',
-        );
-        $statement->execute([
-            'profile_id' => $profileId,
-            'theme_id' => $themeId,
-            'episode_id' => $episodeId,
-            'node_id' => $nodeId,
-            'game_state_json' => $gameStateJson,
-        ]);
+    public function findForProfile(int $profile, string $world): ?array
+    {
+        $query = Connection::pdo()->prepare('SELECT * FROM savegames_v2 WHERE profile_id = ? AND world_id = ?');
+        $query->execute([$profile, $world]);
 
-        return $this->findForProfile($profileId, $themeId) ?? [
-            'theme_id' => $themeId,
-            'episode_id' => $episodeId,
-            'node_id' => $nodeId,
-            'game_state_json' => $gameStateJson,
-            'updated_at' => null,
-        ];
+        return $query->fetch() ?: null;
     }
 
-    public function findForProfile(int $profileId, string $themeId): ?array
+    public function compareAndSave(int $profile, string $world, array $save): ?array
     {
-        $statement = Connection::pdo()->prepare(
-            'SELECT ' . self::SELECT_COLUMNS
-            . ' FROM savegames WHERE profile_id = :profile_id AND theme_id = :theme_id LIMIT 1',
-        );
-        $statement->execute(['profile_id' => $profileId, 'theme_id' => $themeId]);
+        $db = Connection::pdo();
+        $db->beginTransaction();
 
-        $row = $statement->fetch(PDO::FETCH_ASSOC);
+        try {
+            $values = [$save['episode_id'], $save['node_id'], $save['state_json'], $profile, $world];
+            if ($save['expected_revision'] === 0) {
+                $sql = 'INSERT INTO savegames_v2 (episode_id,node_id,game_state_json,profile_id,world_id,revision)
+                        VALUES (?,?,?,?,?,1)';
+            } else {
+                $sql = 'UPDATE savegames_v2 SET episode_id=?, node_id=?, game_state_json=?, revision=revision+1
+                        WHERE profile_id=? AND world_id=? AND revision=?';
+                $values[] = $save['expected_revision'];
+            }
+            $query = $db->prepare($sql);
+            $query->execute($values);
+            $row = $query->rowCount() === 1 ? $this->findForProfile($profile, $world) : null;
+            $db->commit();
 
-        return $row === false ? null : $row;
+            return $row;
+        } catch (Throwable $failure) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            if ($failure instanceof PDOException && ($failure->errorInfo[1] ?? null) === 1062) {
+                return null;
+            }
+
+            throw $failure;
+        }
     }
 }

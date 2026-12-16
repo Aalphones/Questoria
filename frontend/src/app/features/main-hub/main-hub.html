@@ -20,7 +20,7 @@
       >
         <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" [hint]="panelHint()">
           @if (continueThemeId(); as themeId) {
-            <a class="main-hub__continue" [routerLink]="['/theme', themeId, 'timeline']">Weiterspielen</a>
+            <a class="main-hub__continue" [routerLink]="continuePath(themeId)">Weiterspielen</a>
           }
         </qst-map-panel>
 

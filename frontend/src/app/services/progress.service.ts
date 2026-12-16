@@ -1,6 +1,6 @@
 import { Service, computed, inject } from '@angular/core';
 
-import { ProgressStore, ThemeProgress } from '../models/game-state.types';
+import { ProgressStore } from '../models/game-state.types';
 import { SavegameState } from '../models/savegame.types';
 import { SavegameService } from './savegame.service';
 
@@ -41,18 +41,30 @@ export class ProgressService {
   }
 
   completeEpisode(themeId: string, episodeId: string, stars: number): void {
-    const themeProgress = this.savegame.stateFor(themeId).progress;
-    const existing = themeProgress[episodeId];
-
-    // Ein zweiter, schlechterer Durchlauf darf ein Ergebnis nicht verschlechtern.
-    if (existing !== undefined && existing.stars >= stars) {
-      return;
-    }
-
-    this.writeProgress(themeId, {
-      ...themeProgress,
-      [episodeId]: { stars, completedAt: existing?.completedAt ?? new Date().toISOString() },
-    });
+    const state = this.savegame.stateFor(themeId);
+    const previous = state.progress[episodeId];
+    const world = state.worldProgress;
+    const claim = JSON.stringify([themeId, episodeId, 'completion']);
+    this.savegame.save(
+      themeId,
+      {
+        ...state,
+        run: null,
+        progress: {
+          ...state.progress,
+          [episodeId]: {
+            stars: Math.max(previous?.stars ?? 0, stars),
+            completedAt: previous?.completedAt ?? new Date().toISOString(),
+          },
+        },
+        worldProgress: {
+          ...world,
+          completedMissions: [...new Set([...world.completedMissions, episodeId])],
+          receipts: world.receipts.includes(claim) ? world.receipts : [...world.receipts, claim],
+        },
+      },
+      { episodeId: null, nodeId: this.savegame.positionFor(themeId)?.nodeId ?? null },
+    );
   }
 
   /**
@@ -63,7 +75,13 @@ export class ProgressService {
   resetTheme(themeId: string): void {
     const state = this.savegame.stateFor(themeId);
 
-    this.write(themeId, { ...state, progress: {}, revealedTiles: {} });
+    this.write(themeId, {
+      ...state,
+      progress: {},
+      revealedTiles: {},
+      run: null,
+      worldProgress: { ...state.worldProgress, completedMissions: [] },
+    });
   }
 
   /** Die schon aufgedeckten Kacheln eines Karten-Geltungsbereichs (ADR-020). */
@@ -92,10 +110,6 @@ export class ProgressService {
       ...state,
       revealedTiles: { ...revealedTiles, [scope]: [...merged] },
     });
-  }
-
-  private writeProgress(themeId: string, progress: ThemeProgress): void {
-    this.write(themeId, { ...this.savegame.stateFor(themeId), progress });
   }
 
   private write(themeId: string, state: SavegameState): void {

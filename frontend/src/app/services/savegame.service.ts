@@ -1,364 +1,294 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, shareReplay, tap } from 'rxjs';
+import { Observable, map, shareReplay, tap, firstValueFrom, takeUntil } from 'rxjs';
 
 import {
   EMPTY_SAVEGAME_STATE,
   MirroredSavegame,
-  Savegame,
-  SavegameMirror,
   SavegamePosition,
   SavegameResponse,
   SavegameState,
 } from '../models/savegame.types';
+import { AuthService } from './auth.service';
 import { GameStateService } from './game-state.service';
-import { takeLegacyProgress } from './legacy-progress-import';
 
-const STORAGE_KEY = 'questoria.savegame.v1';
+type Entries = Record<string, MirroredSavegame>;
+interface Reply {
+  savegame: SavegameResponse;
+}
 
-/**
- * Der Spielstand mit einem Puffer davor (Plan Phase 5). Das Spiel wartet nie
- * auf den Server: jede Änderung geht zuerst in den Browser-Speicher, dann auf
- * die Reise. Klappt die Reise nicht, bleibt der Eintrag als offen markiert und
- * wird beim nächsten Anlass erneut geschickt.
- *
- * Seit Phase 6 hängen `ProgressService` und `RunStoreService` hier ein — der
- * Spielstand ist damit die einzige Quelle für Fortschritt und angefangenen
- * Lauf, der Browser-Speicher nur noch der Puffer davor.
- */
 @Service()
 export class SavegameService {
   private readonly http = inject(HttpClient);
-  private readonly gameState = inject(GameStateService);
-  private readonly localStorage = inject(DOCUMENT).defaultView?.localStorage;
+  private readonly auth = inject(AuthService);
+  private readonly game = inject(GameStateService);
+  private readonly window = inject(DOCUMENT).defaultView;
+  private readonly entries = signal<Record<string, Entries>>({});
+  private readonly loads = new Map<string, Observable<void>>();
+  private readonly sending = new Set<string>();
 
-  private readonly mirror = signal<SavegameMirror>(this.readMirror());
-
-  /** Hält einen geglückten Versand davon ab, denselben Durchlauf erneut zu starten. */
-  private flushing = false;
-
-  /** Ein Ladelauf je Profil und Sitzung — der Wächter fragt vor jedem Screen. */
-  private readonly loads = new Map<number, Observable<Savegame[]>>();
-
-  /**
-   * Der Zustand jeder Welt des aktiven Profils — die Datenquelle von
-   * `ProgressService`. Reaktiv: ein eintreffender Serverstand färbt sofort auf
-   * die Planetenkarte durch.
-   */
-  readonly statesByTheme = computed<Record<string, SavegameState>>(() => {
-    const profileId = this.gameState.activeProfileId();
-
-    if (profileId === null) {
-      return {};
-    }
-
-    const states: Record<string, SavegameState> = {};
-
-    for (const [themeId, entry] of Object.entries(this.mirror()[profileId] ?? {})) {
-      states[themeId] = entry.state;
-    }
-
-    return states;
-  });
-
-  /**
-   * Holt den Stand eines Profils genau einmal pro Sitzung und übernimmt danach
-   * einen etwaigen alten Browser-Stand (Plan Phase 6, AK 5). Antwortet der
-   * Server nicht, wird der Versuch vergessen statt gemerkt — beim nächsten
-   * Screenwechsel darf er erneut laufen.
-   */
-  ensureLoaded(profileId: number): Observable<Savegame[]> {
-    const running = this.loads.get(profileId);
-
-    if (running !== undefined) {
-      return running;
-    }
-
-    const load$ = this.loadAll(profileId).pipe(
-      tap({
-        next: () => this.adoptLegacyProgress(profileId),
-        error: () => this.loads.delete(profileId),
-      }),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
-
-    this.loads.set(profileId, load$);
-
-    return load$;
-  }
-
-  /**
-   * Holt den Stand des Profils vom Server und legt ihn über den Spiegel.
-   * **Der Server gewinnt — außer für Welten mit offenem Eintrag**: dort hat das
-   * Kind bei totem Netz gespielt, und dieser Stand wird stattdessen sofort
-   * hochgeschoben (Puffer-Regel 3).
-   */
-  loadAll(profileId: number): Observable<Savegame[]> {
-    return this.http
-      .get<{ savegames: SavegameResponse[] }>(`/api/profiles/${profileId}/savegames`)
-      .pipe(
-        map((response: { savegames: SavegameResponse[] }) => response.savegames.map(toSavegame)),
-        tap((savegames: Savegame[]) => {
-          this.mergeFromServer(profileId, savegames);
-          this.flushPending();
-        }),
-      );
-  }
-
-  /** Der Stand einer Welt aus dem Spiegel — nie ein Netzaufruf. */
-  stateFor(themeId: string): SavegameState {
-    return this.entryFor(themeId)?.state ?? EMPTY_SAVEGAME_STATE;
-  }
-
-  positionFor(themeId: string): SavegamePosition | null {
-    const entry = this.entryFor(themeId);
-
-    if (entry === null) {
-      return null;
-    }
-
-    return { episodeId: entry.episodeId, nodeId: entry.nodeId };
-  }
-
-  /**
-   * Nimmt eine Änderung entgegen — immer erfolgreich. Der Aufrufer wartet auf
-   * nichts und bekommt keinen Fehler zu sehen (Puffer-Regel 1).
-   */
-  save(themeId: string, state: SavegameState, position: SavegamePosition): void {
-    const profileId = this.gameState.activeProfileId();
-
-    if (profileId === null) {
-      // Ohne Profil gibt es keinen Platz im Spiegel. Kann nur passieren, wenn
-      // etwas außerhalb der Profilwahl zu spielen anfängt.
-      console.warn('Spielstand ohne aktives Profil verworfen.');
-      return;
-    }
-
-    this.writeEntry(profileId, themeId, {
-      state,
-      episodeId: position.episodeId,
-      nodeId: position.nodeId,
-      pending: true,
+  constructor() {
+    this.auth.sessionChanged$.subscribe(() => {
+      this.entries.set({});
+      this.loads.clear();
+      this.game.reset();
     });
-    this.push(profileId, themeId);
+    this.window?.addEventListener('online', () => this.flush());
+    this.window?.addEventListener('focus', () => this.flush());
   }
 
-  /** Schickt alle offenen Einträge des aktiven Profils erneut (Puffer-Regel 2). */
-  flushPending(): void {
-    const profileId = this.gameState.activeProfileId();
+  private scope(): string {
+    return JSON.stringify([this.auth.currentUser()?.id, this.game.activeProfileId()]);
+  }
 
-    if (profileId === null || this.flushing) {
-      return;
+  private readonly current = computed<Entries>(() => this.entries()[this.scope()] ?? {});
+  readonly statesByTheme = computed(() =>
+    Object.fromEntries(Object.entries(this.current()).map(([id, entry]) => [id, entry.state])),
+  );
+  readonly latest = computed(
+    () =>
+      Object.entries(this.current()).sort(
+        ([, a], [, b]) =>
+          Number(b.pending) - Number(a.pending) || b.updatedAt.localeCompare(a.updatedAt),
+      )[0]?.[0] ?? null,
+  );
+
+  ensureLoaded(profile: number): Observable<void> {
+    const scope = this.scope();
+    const cached = this.loads.get(scope);
+    if (cached) {
+      this.flush();
+      return cached;
     }
+    const load = this.http
+      .get<{ savegames: SavegameResponse[] }>(`/api/profiles/${profile}/savegames`)
+      .pipe(
+        takeUntil(this.auth.sessionChanged$),
+        map(({ savegames }) => {
+          const entries: Entries = {};
+          for (const row of savegames) entries[row.theme_id] = fromServer(row);
+          const raw = this.window?.sessionStorage.getItem('questoria.save.v2.' + scope);
+          let conflict = false;
+          if (raw) {
+            try {
+              const pending = JSON.parse(raw) as Entries;
+              for (const [world, item] of Object.entries(pending)) {
+                if (
+                  item?.pending &&
+                  item.state?.version === 2 &&
+                  item.state.worldProgress?.version === 1 &&
+                  (entries[world] || item.revision === 0)
+                ) {
+                  const remote = entries[world];
+                  if (remote && remote.revision !== item.revision) {
+                    entries[world] = resolveConflict(remote, item);
+                    conflict = true;
+                  } else {
+                    entries[world] = item;
+                  }
+                }
+              }
+            } catch {
+              this.window?.alert(
+                'Der lokale Spielstand ist beschädigt. Der Serverstand wird verwendet.',
+              );
+            }
+          }
+          this.entries.update((all) => ({ ...all, [scope]: entries }));
+          if (conflict) {
+            this.persist(scope, entries);
+            if (scope === this.scope())
+              this.window?.alert(
+                'Ein anderer Spielstand lag vor. Serverstand und gemeinsame Freischaltungen wurden übernommen.',
+              );
+          }
+          if (scope === this.scope()) this.flush();
+        }),
+        tap({ error: () => this.loads.delete(scope) }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    this.loads.set(scope, load);
+    return load;
+  }
 
-    this.flushing = true;
+  stateFor(world: string): SavegameState {
+    return this.current()[world]?.state ?? EMPTY_SAVEGAME_STATE;
+  }
 
+  positionFor(world: string): SavegamePosition | null {
+    const entry = this.current()[world];
+    return entry ? { episodeId: entry.episodeId, nodeId: entry.nodeId } : null;
+  }
+
+  restore(world: string): void {
+    this.game.setActiveTheme(world);
+    this.game.activeDifficultyLevel.set(this.stateFor(world).settings.difficultyLevel);
+  }
+
+  visit(world: string, release: string, position: SavegamePosition): void {
+    const state = this.stateFor(world);
+    const difficultyLevel = this.game.activeDifficultyLevel();
+    const previous = this.positionFor(world);
+    if (
+      previous?.episodeId === position.episodeId &&
+      previous.nodeId === position.nodeId &&
+      state.settings.difficultyLevel === difficultyLevel &&
+      state.worldProgress.releaseId === release &&
+      this.latest() === world
+    )
+      return;
+    this.save(
+      world,
+      {
+        ...state,
+        settings: { difficultyLevel },
+        worldProgress: { ...state.worldProgress, releaseId: release },
+      },
+      position,
+    );
+  }
+
+  save(world: string, state: SavegameState, position: SavegamePosition): void {
+    const profile = this.game.activeProfileId();
+    if (profile === null || !this.auth.currentUser() || !this.entries()[this.scope()]) return;
+    this.write(this.scope(), world, {
+      ...position,
+      state,
+      revision: this.current()[world]?.revision ?? 0,
+      pending: true,
+      updatedAt: new Date().toISOString(),
+    });
+    void this.push(profile, world);
+  }
+
+  private write(scope: string, world: string, entry: MirroredSavegame): void {
+    const items = { ...this.entries()[scope], [world]: entry };
+    this.entries.update((all) => ({ ...all, [scope]: items }));
+    this.persist(scope, items);
+  }
+
+  private persist(scope: string, items: Entries): void {
+    const pending = Object.fromEntries(Object.entries(items).filter(([, item]) => item.pending));
     try {
-      const themes = this.mirror()[profileId] ?? {};
+      this.window?.sessionStorage.setItem('questoria.save.v2.' + scope, JSON.stringify(pending));
+    } catch {
+      this.window?.alert('Lokales Speichern fehlgeschlagen. Tab geöffnet lassen.');
+    }
+  }
 
-      for (const [themeId, entry] of Object.entries(themes)) {
-        if (entry.pending) {
-          this.push(profileId, themeId);
+  private flush(): void {
+    const profile = this.game.activeProfileId();
+    if (profile !== null)
+      for (const world of Object.keys(this.current())) void this.push(profile, world);
+  }
+
+  private async push(profile: number, world: string): Promise<void> {
+    const scope = this.scope();
+    const key = scope + world;
+    if (this.sending.has(key)) return;
+    this.sending.add(key);
+    const url = `/api/profiles/${profile}/savegames/${encodeURIComponent(world)}`;
+    const session = this.auth.sessionChanged$;
+    try {
+      while (scope === this.scope()) {
+        const sent = this.current()[world];
+        if (!sent?.pending) return;
+        try {
+          const { savegame } = await firstValueFrom(
+            this.http
+              .put<Reply>(url, {
+                expected_revision: sent.revision,
+                episode_id: sent.episodeId,
+                node_id: sent.nodeId,
+                state: sent.state,
+              })
+              .pipe(takeUntil(session)),
+          );
+          const current = this.entries()[scope]?.[world];
+          if (!current) return;
+          this.write(
+            scope,
+            world,
+            current === sent ? fromServer(savegame) : { ...current, revision: savegame.revision },
+          );
+        } catch (error) {
+          if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+            if (error instanceof HttpErrorResponse && error.status !== 0 && scope === this.scope())
+              this.window?.alert('Spielstand konnte nicht gespeichert werden.');
+            return;
+          }
+          const { savegame } = await firstValueFrom(
+            this.http.get<Reply>(url).pipe(takeUntil(session)),
+          );
+          const current = this.entries()[scope]?.[world];
+          if (!current) return;
+          const server = fromServer(savegame);
+          this.write(scope, world, resolveConflict(server, current));
+          if (scope === this.scope()) {
+            this.window?.alert(
+              'Der Spielstand wurde parallel geändert. Du spielst mit dem Serverstand und gemeinsamen Freischaltungen weiter.',
+            );
+            if (this.game.activeThemeId() === world) {
+              this.window?.location.replace(resumePath(world, server));
+              return;
+            }
+          }
         }
       }
-    } finally {
-      this.flushing = false;
-    }
-  }
-
-  /**
-   * Schiebt einen Eintrag hoch. Erst die Antwort des Servers räumt die Marke
-   * `pending` weg — bis dahin gilt der lokale Stand als der wahre.
-   */
-  private push(profileId: number, themeId: string): void {
-    const entry = this.mirror()[profileId]?.[themeId];
-
-    if (entry === undefined) {
-      return;
-    }
-
-    this.http
-      .put<{ savegame: SavegameResponse }>(`/api/profiles/${profileId}/savegames/${themeId}`, {
-        episode_id: entry.episodeId,
-        node_id: entry.nodeId,
-        state: entry.state,
-      })
-      .subscribe({
-        next: () => {
-          // Bewusst der Eintrag von vorhin und nicht der aktuelle: hat das Kind
-          // während des Versands weitergespielt, steht dort schon ein neuerer
-          // Stand, der noch offen bleiben muss.
-          const current = this.mirror()[profileId]?.[themeId];
-
-          if (current === entry) {
-            this.writeEntry(profileId, themeId, { ...entry, pending: false });
-          }
-
-          this.flushPending();
-        },
-        error: () => {
-          // Absicht: kein Aufräumen, keine Meldung. Der Eintrag bleibt offen
-          // und geht beim nächsten Anlass erneut auf die Reise.
-        },
-      });
-  }
-
-  /**
-   * Übernimmt einen vor Meilenstein 4 im Browser gespielten Stand — einmalig,
-   * und nur für Welten, die dieses Profil noch nicht kennt (Plan Phase 6,
-   * AK 5/6). Die alten Schlüssel verschwinden in jedem Fall: ein liegen
-   * gebliebener Rest stünde sonst bei jedem Start erneut zur Debatte.
-   *
-   * Läuft bewusst nur nach einer **geglückten** Antwort des Servers. Bei totem
-   * Netz wüsste niemand, ob das Profil längst einen Stand hat — die Übernahme
-   * würde ihn überschreiben, sobald die Leitung wieder steht.
-   */
-  private adoptLegacyProgress(profileId: number): void {
-    for (const [themeId, progress] of Object.entries(takeLegacyProgress(this.localStorage))) {
-      if (this.mirror()[profileId]?.[themeId] !== undefined) {
-        continue;
-      }
-
-      this.writeEntry(profileId, themeId, {
-        state: { ...EMPTY_SAVEGAME_STATE, progress },
-        episodeId: null,
-        nodeId: null,
-        pending: true,
-      });
-      this.push(profileId, themeId);
-    }
-  }
-
-  private mergeFromServer(profileId: number, savegames: Savegame[]): void {
-    const existing = this.mirror()[profileId] ?? {};
-    const merged: Record<string, MirroredSavegame> = {};
-
-    for (const savegame of savegames) {
-      const local = existing[savegame.themeId];
-
-      if (local !== undefined && local.pending) {
-        // Hier hat das Kind bei totem Netz gespielt — der Server ist älter.
-        merged[savegame.themeId] = local;
-      } else {
-        merged[savegame.themeId] = {
-          state: savegame.state,
-          episodeId: savegame.episodeId,
-          nodeId: savegame.nodeId,
-          pending: false,
-        };
-      }
-    }
-
-    // Welten, die der Server nicht kennt: nur offene Einträge überleben. Ein
-    // bestätigter Eintrag ohne Gegenstück auf dem Server gehört zu einem
-    // gelöschten Stand und würde sonst ewig wieder auftauchen.
-    for (const [themeId, entry] of Object.entries(existing)) {
-      if (merged[themeId] === undefined && entry.pending) {
-        merged[themeId] = entry;
-      }
-    }
-
-    this.mirror.update((mirror: SavegameMirror) => ({ ...mirror, [profileId]: merged }));
-    this.writeMirror(this.mirror());
-  }
-
-  private entryFor(themeId: string): MirroredSavegame | null {
-    const profileId = this.gameState.activeProfileId();
-
-    if (profileId === null) {
-      return null;
-    }
-
-    return this.mirror()[profileId]?.[themeId] ?? null;
-  }
-
-  private writeEntry(profileId: number, themeId: string, entry: MirroredSavegame): void {
-    this.mirror.update((mirror: SavegameMirror) => ({
-      ...mirror,
-      [profileId]: { ...(mirror[profileId] ?? {}), [themeId]: entry },
-    }));
-    this.writeMirror(this.mirror());
-  }
-
-  private readMirror(): SavegameMirror {
-    const raw = this.localStorage?.getItem(STORAGE_KEY);
-
-    if (raw === null || raw === undefined) {
-      return {};
-    }
-
-    try {
-      return parseMirror(JSON.parse(raw));
     } catch {
-      // Ein beschädigter Spiegel wird verworfen statt geworfen — sonst kommt
-      // das Kind nicht mehr ins Spiel. Muster wie `run-store.service.ts`.
-      console.warn('Spielstand im Browser-Speicher ist beschädigt, verwerfe ihn.');
-      this.localStorage?.removeItem(STORAGE_KEY);
-      return {};
+      // Bei Netzverlust während der Konfliktabfrage bleibt die ursprüngliche Basis erhalten.
+    } finally {
+      this.sending.delete(key);
     }
-  }
-
-  private writeMirror(mirror: SavegameMirror): void {
-    this.localStorage?.setItem(STORAGE_KEY, JSON.stringify(mirror));
   }
 }
 
-function toSavegame(response: SavegameResponse): Savegame {
+export function resumePath(world: string, position: SavegamePosition | null): string {
+  const root = '/theme/' + encodeURIComponent(world);
+  if (position?.episodeId) return root + '/episode/' + encodeURIComponent(position.episodeId);
+  return position?.nodeId
+    ? root + '/map/' + encodeURIComponent(position.nodeId)
+    : root + '/timeline';
+}
+
+function fromServer(row: SavegameResponse): MirroredSavegame {
   return {
-    themeId: response.theme_id,
-    episodeId: response.episode_id,
-    nodeId: response.node_id,
-    state: response.state,
-    updatedAt: response.updated_at,
+    state: row.state,
+    episodeId: row.episode_id,
+    nodeId: row.node_id,
+    revision: row.revision,
+    pending: false,
+    updatedAt: row.updated_at,
   };
 }
 
-/**
- * Prüft nur die Form, die der Dienst später auch anfasst. Ein einzelner
- * kaputter Eintrag reißt den ganzen Spiegel mit — das ist gewollt: er ist ein
- * Puffer, kein Archiv, und der bestätigte Stand liegt auf dem Server.
- */
-function parseMirror(value: unknown): SavegameMirror {
-  if (typeof value !== 'object' || value === null) {
-    throw new Error('malformed savegame mirror');
-  }
-
-  const mirror: SavegameMirror = {};
-
-  for (const [profileId, themes] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof themes !== 'object' || themes === null) {
-      throw new Error('malformed savegame mirror');
-    }
-
-    const parsedThemes: Record<string, MirroredSavegame> = {};
-
-    for (const [themeId, entry] of Object.entries(themes as Record<string, unknown>)) {
-      parsedThemes[themeId] = parseEntry(entry);
-    }
-
-    mirror[profileId] = parsedThemes;
-  }
-
-  return mirror;
+function resolveConflict(server: MirroredSavegame, current: MirroredSavegame): MirroredSavegame {
+  const state = mergeSets(server.state, current.state);
+  return { ...server, state, pending: JSON.stringify(state) !== JSON.stringify(server.state) };
 }
 
-function parseEntry(value: unknown): MirroredSavegame {
-  const parsed = value as Partial<MirroredSavegame>;
-
-  if (
-    typeof parsed.pending !== 'boolean' ||
-    typeof parsed.state !== 'object' ||
-    parsed.state === null ||
-    parsed.state.version !== 1
-  ) {
-    throw new Error('malformed savegame entry');
-  }
-
+function mergeSets(server: SavegameState, local: SavegameState): SavegameState {
+  const remote = server.worldProgress;
+  const mine = local.worldProgress;
+  if (remote.releaseId !== mine.releaseId) return server;
+  const union = (a: readonly string[], b: readonly string[]) => [...new Set([...a, ...b])];
+  const tiles = { ...server.revealedTiles };
+  for (const [scope, ids] of Object.entries(local.revealedTiles))
+    tiles[scope] = union(tiles[scope] ?? [], ids);
   return {
-    state: parsed.state,
-    episodeId: typeof parsed.episodeId === 'string' ? parsed.episodeId : null,
-    nodeId: typeof parsed.nodeId === 'string' ? parsed.nodeId : null,
-    pending: parsed.pending,
+    ...server,
+    revealedTiles: tiles,
+    progress: {
+      ...server.progress,
+      ...Object.fromEntries(Object.entries(local.progress).filter(([id]) => !server.progress[id])),
+    },
+    worldProgress: {
+      ...remote,
+      blueprints: union(remote.blueprints, mine.blueprints),
+      medals: union(remote.medals, mine.medals),
+      completedMissions: union(remote.completedMissions, mine.completedMissions),
+      receipts: union(remote.receipts, mine.receipts),
+    },
   };
 }
