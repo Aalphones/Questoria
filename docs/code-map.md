@@ -17,7 +17,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | PHP Controller | `backend/src/Controllers/<Name>Controller.php` | `Controllers/SavegameController.php` |
 | PHP Service | `backend/src/Services/<Name>Service.php` | `Services/ContentService.php` |
 | PHP Repository | `backend/src/Repositories/<Name>Repository.php` | `Repositories/ProfileRepository.php` |
-| Content-Welt | `data/themes/<theme_id>/` | `data/themes/one_piece_sachkunde/` |
+| Content-Welt | `backend/storage/preview/releases/` | Unveränderliche lokale Releases außerhalb des Webroots |
 | Versionierte Content-Schemata | `data/_authoring/schemas/` | JSON Schema, zusammenhängende Beispiele und Referenzregeln für den MCP-Katalog in `backend/src/Mcp/` |
 | Isolierte Miniwelt für M0 | `tools/m0/fixtures/` | Eigene Content-Wurzel mit Hub, Karte und Formenepisode für lokale Karten- und Spielstandprüfungen |
 | 3D-Spielprobe für M0 | `tools/m0/scene/` | Isolierter Wegwerf-Prototyp außerhalb des Spielbuilds. Enthält das Szenen-Fixture „Kanalhof“ mit Blender-Bau (`fixture/` → `public/fixture/`), gemeinsamen Spielkern und Messprogramm (`src/core/`), Babylon- und Three-Adapter, Messanleitung (`MESSEN.md`) sowie Rohdaten, Bilder und Auswertung (`results/`, `scripts/summarize.mjs`). Die spätere Spiel-Integration übernimmt die Renderer-Entscheidung aus ADR-032. |
@@ -108,7 +108,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Controllers/` | HTTP-Endpunkte (Content-API, User-API, Savegame-API) |
 | `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Einwilligung, OAuth-Zugriff und Widerruf, Scopes und Testkonten |
 | `Mcp/` | Streamable HTTP, Werkzeugliste, Engine-Auskunft und Bildprobe in `backend/storage/probe/` |
-| `Services/` | Geschäftslogik. `ContentService` liest `data/` (Wurzel: `CONTENT_PATH` oder `DOCUMENT_ROOT/content`) — Welt, Episode und ausgelagerte Event-Datei; `ContentFileService` liefert aus derselben Wurzel die Dateien selbst aus (Bilder, Töne) samt Pfadprüfung und Zwischenspeicher-Köpfen; `AuthService` prüft Anmeldedaten und Sitzungs-Token. Spielstände und Erfolge brauchen keinen Dienst — sie gehen ungelesen durch Controller und Repository (ADR-009, ADR-010) |
+| `Services/` | `ContentService` prüft Release, Manifest und Hashes, `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
 | `Validators/` | Request-Validierung (respect/validation) |
@@ -118,7 +118,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Database/` | Connection/PDO-Setup |
 | `Exceptions/` | Domänen-Exceptions |
 | `Http/` | Request/Response-Helper |
-| `public/` | Einstiegspunkt `index.php` + `.htaccess`; dazu `content-gate.php`, die Weiche vor `/content/**` (prüft dasselbe Sitzungs-Cookie, ohne Datenbank-Blick — ADR-008). Das ist die Web-Wurzel auf dem Server |
+| `public/` | `index.php` und `content-gate.php` prüfen die Sitzung mit Datenbankzugriff. Weltzugriff über `Authoring/Access.php` |
 
 **Ist-Stand:** gebaut sind `Http/` (`JsonResponse.php`, `RequestBody.php` als
 JSON-Leser für den Anfragekörper, `SessionCookie.php` für das Sitzungs-Cookie
@@ -157,7 +157,7 @@ für spätere Phasen.
 
 | Datei / Ordner | Zweck |
 |---|---|
-| `deploy.cmd` | Bringt Backend, Frontend und Content auf den Server (Ziel wählbar: `backend`, `frontend`, `content`, ohne Angabe alle drei) |
+| `deploy.cmd` | Standardlauf für Backend und Frontend, Profilbilder separat mit `avatars` |
 | `deploy.env.example` | Vorlage für die Zugangsdaten; die echte `deploy.env` liegt nicht im Git |
 | `api-bridge/` | Die Dateien, die im ausgelieferten Bereich stehen und auf das Backend daneben zeigen ([ADR-003](decisions/003-backend-ausserhalb-des-webbereichs.md)): `index.php` (Schnittstelle), `content-gate.php` (Weiche vor den Content-Dateien), `diag.php` (Serverauskunft). Landen auf dem Server unter `public/api/` |
 | `backend/serve.cmd` | Startet den lokalen PHP-Entwicklungsserver auf Port 8000 (`backend/dev-router.php` als Weiche: `/content/` durch `public/content-gate.php` — dieselbe Sitzungsprüfung wie auf dem Server —, alles andere durch `public/index.php`) — nur für die Entwicklung, nie deployen |
@@ -167,11 +167,9 @@ für spätere Phasen.
 
 | Ordner | Zweck |
 |---|---|
-| `data/.htaccess` | Schickt auf dem Server jede Anfrage an `/content/**` durch die Weiche `/api/content-gate.php`. Liegt bewusst neben dem Content, weil `deploy.cmd content` diesen Ordner spiegelt und eine Regel von woanders dabei verloren ginge |
+| `frontend/public/.htaccess` | Leitet `/content/` an die API-Brücke weiter. `data/.htaccess` sperrt direkten Zugriff. |
 | `data/_authoring/` | LLM-Prompt-Toolkit + Schema-Referenz — kein Runtime-Code |
-| `data/main_hub.json` | Installierte Welten für die Planetenkarte — ausgeliefert über `GET /api/content/themes` |
-| `data/hub/` | Bilder der Planetenkarte (Hintergrund), ausgeliefert über `GET /content/hub/<datei>` |
-| `data/audio/engine/` | Die zwei festen Ansagen der Engine (Fortsetzen-Dialog, Erfolgs-Nachricht) — weltunabhängig, deshalb neben `themes/` statt darin. Erzeugt von `voice-tools/generate_engine_lines.py`, geholt über `ContentService.engineAudioUrl()` |
+| `backend/resources/engine/` | Feste Ansagen aus `generate_engine_lines.py` unter `/content/audio/engine/` |
 | `data/avatars/` | Profil-Avatare, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (nicht im öffentlichen Repo), ausgeliefert über `GET /content/avatars/<datei>` — Auswahl in `AVAILABLE_AVATARS` (`frontend/src/app/models/auth.types.ts`) |
 | `data/themes/…` (alle folgenden Zeilen) | **Altbestand, lokal seit 15.12.2026 gelöscht.** Welten kommen ab M1 über MCP; die Zeilen beschreiben das alte Format, das M1 zurückbaut |
 | `data/themes/<theme_id>/world_config.json` | Lernstufen, Etappenkarte, Ortskarten mit Node-Koordinaten, Erfolgs-Katalog (`achievements[]`, ADR-010) |

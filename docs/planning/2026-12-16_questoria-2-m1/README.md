@@ -10,7 +10,7 @@
 | 4 | [Medien registrieren und Entwürfe validieren](phase-4-medien.md) | heikel | complete |
 | 5 | [Autorenwerkzeuge lokal freischalten](phase-5-mcp.md) | heikel | complete |
 | 6 | [Lokale Releases und Entwicklervorschau erzeugen](phase-6-export.md) | heikel | complete |
-| 7 | [Katalog und Dateien geschützt ausliefern](phase-7-auslieferung.md) | heikel | offen |
+| 7 | [Katalog und Dateien geschützt ausliefern](phase-7-auslieferung.md) | heikel | complete |
 | 8 | [Karte und Mission an Releases binden](phase-8-client.md) | standard | offen |
 | 9 | [Spielstände konfliktfest fortsetzen](phase-9-save.md) | heikel | offen |
 | 10 | [Zwei Missionen spielen und M1 abschließen](phase-10-abnahme.md) | standard | offen |

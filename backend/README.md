@@ -1,5 +1,11 @@
 # backend/ — Questoria REST-API und Autoren-MCP
 
+## Geschützte Auslieferung
+
+Die lokale Spielvorschau erfordert zusätzlich zur unten beschriebenen isolierten Konfiguration `$env:PLAYER_PREVIEW='1'` vor dem Start über `.\serve.cmd` in PowerShell im Backend-Ordner. Ohne Freischaltung bleibt der Katalog leer. Die Spieleranmeldung setzt das Sitzungscookie. Der Katalog unter `GET /api/content/themes` liefert `installed_themes` mit world_id und release_id. Welt, manifest, episodes und events benötigen den Queryparameter release_id. Bilder und Ton liegen unter `/content/worlds/{world_id}/{release_id}/{asset_id}`. Auch ältere Releases prüfen das aktuelle Spielrecht. Der Server bestätigt Cachetreffer und Teilabrufe erst nach der Prüfung.
+
+Der Standardlauf von deploy.cmd überträgt Backend und Frontend. storage/ bleibt lokal. Vor einer späteren Umstellung muss das Webroot die Regel aus frontend/public/.htaccess mit mod_rewrite und dem API-Segment api verwenden. Alte öffentliche Content-Verzeichnisse separat außer Betrieb nehmen. Profilbilder mit `REMOTE_AVATAR_PATH=/avatars/` neben /backend/ und /public/ einrichten und aus dem Projektstamm in PowerShell separat mit `.\deploy.cmd avatars` übertragen. Nur PNG-Dateien aus data/avatars werden kopiert. Die URL /content/avatars/ bleibt erhalten. Engine-Ansagen kommen mit dem Backend.
+
 ## Lokale Entwicklervorschau
 
 Nur im separaten Entwicklungskatalog questoria_m1_local mit gleichnamigem Datenbanknutzer, 127.0.0.1 auf Port 3306, lokalem MCP_ISSUER, APP_ENV=local und Migration 025 arbeiten. Die Vorschau verwendet die Release-Tabellen dieser Datenbank und backend/storage/preview. Die CLI prüft das Passwort des lokalen Kontos a oder b aus QUESTORIA_LOCAL_A bzw. QUESTORIA_LOCAL_B. Zugangsdaten nur im Prozess bereitstellen. MCP bietet lokal den Export über export_draft(draft_id, revision, hash) mit content:read und preview:read an.
@@ -46,7 +52,7 @@ Mit dem portablen PHP aus `develop/.tools`:
 ```
 composer install
 copy .env.example .env
-php -S localhost:8000 -t public
+php -d variables_order=EGPCS -S localhost:8000 -t public dev-router.php
 ```
 
 Dann `http://localhost:8000/api/health` aufrufen. Erwartet:

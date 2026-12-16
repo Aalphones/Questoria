@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Authoring\Access;
 use App\Controllers\AchievementController;
 use App\Controllers\AuthController;
 use App\Controllers\ContentController;
@@ -134,6 +135,7 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         '/api/profiles/{profileId}/statistics/{themeId}',
         [StatisticsController::class, 'addDeltas'],
     );
+    $routes->addRoute('GET', '/api/content/themes/{themeId}/manifest', [ContentController::class, 'manifest']);
     $routes->addRoute('GET', '/api/content/themes', [ContentController::class, 'themes']);
     $routes->addRoute('GET', '/api/content/themes/{themeId}', [ContentController::class, 'world']);
     $routes->addRoute(
@@ -197,12 +199,17 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
         JsonResponse::error(401, 'Nicht angemeldet');
     }
 
-    $authenticatedUser = (new AuthService())->userFromToken($sessionToken);
+    if ($route[1][0] === ContentController::class) {
+        header('Cache-Control: private, no-store');
+        $authenticatedUser = Access::session($sessionToken);
+    } else {
+        $authenticatedUser = (new AuthService())->userFromToken($sessionToken);
+    }
 }
 
 [$controllerClass, $controllerMethod] = $route[1];
 
-// Controller ohne Konstruktor-Parameter (Health, Migrate, Content) bekommen den
+// Controller ohne Konstruktor-Parameter (Health, Migrate) bekommen den
 // Benutzer nicht aufgedraengt — sonst traegt jede Klasse ein Feld, das sie nie
 // benutzt.
 $controllerConstructor = (new ReflectionClass($controllerClass))->getConstructor();

@@ -4,100 +4,130 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Auth\Scopes;
+use App\Authoring\Access;
+use App\Database\Connection;
 use App\Exceptions\ApiException;
+use DomainException;
 
-final class ContentService
+final readonly class ContentService
 {
-    private const ID_PATTERN = '/^[a-z0-9_]{1,64}$/';
+    public function __construct(private Access $access)
+    {
+    }
+
+    private function preview(): bool
+    {
+        return ($_ENV['PLAYER_PREVIEW'] ?? '') === '1' && Scopes::local();
+    }
 
     public function themes(): array
     {
-        return $this->readJson($this->rootPath() . '/main_hub.json');
-    }
-
-    public function world(string $themeId): array
-    {
-        $this->assertValidId($themeId);
-
-        return $this->readJson($this->themePath($themeId) . '/world_config.json');
-    }
-
-    public function episode(string $themeId, string $episodeId): array
-    {
-        $this->assertValidId($themeId);
-        $this->assertValidId($episodeId);
-
-        return $this->readJson($this->themePath($themeId) . '/episodes/' . $episodeId . '.json');
-    }
-
-    public function event(string $themeId, string $eventId): array
-    {
-        $this->assertValidId($themeId);
-        $this->assertValidId($eventId);
-
-        return $this->readJson($this->themePath($themeId) . '/events/' . $eventId . '.json');
-    }
-
-    private function rootPath(): string
-    {
-        return $_ENV['CONTENT_PATH'] ?? ($_SERVER['DOCUMENT_ROOT'] . '/content');
-    }
-
-    private function themePath(string $themeId): string
-    {
-        // Anker ist "themes/", nicht die Content-Wurzel: lokal ist "data/themes"
-        // eine NTFS-Junction auf Google Drive (siehe AGENTS.md), und realpath()
-        // loest Junctions auf ihr tatsaechliches Ziel (H:\...) auf - ein Anker
-        // auf der Content-Wurzel wuerde jede echte Welt faelschlich als
-        // Traversal werten, weil das aufgeloeste Ziel nicht mehr mit dem Pfad
-        // von "data" beginnt. "themes/" wird bei jedem Aufruf frisch aufgeloest
-        // und traegt die Junction-Aufloesung damit selbst mit.
-        $themesRoot = $this->rootPath() . '/themes';
-        $realThemesRoot = realpath($themesRoot);
-        $path = $themesRoot . '/' . $themeId;
-        $realPath = realpath($path);
-
-        // Die ID-Pruefung allein reicht formal schon aus, um ../ & Co.
-        // auszuschliessen - der zweite Riegel steht, weil eine spaetere
-        // Aufweichung des Musters (z.B. Punkte fuer Versionsnummern) sonst
-        // still ein Verzeichnis-Traversal-Loch aufreisst.
-        if ($realThemesRoot === false || $realPath === false || !str_starts_with($realPath, $realThemesRoot . DIRECTORY_SEPARATOR)) {
-            // Trennzeichen bewusst mitgeprueft: ohne das wuerde ein Nachbarordner
-            // wie "themes-oeffentlich" faelschlich als "innerhalb von themes"
-            // durchgehen, weil er als String mit "themes" beginnt.
-            throw new ApiException(404, 'Not Found');
+        $items = [];
+        if ($this->preview()) {
+            $query = Connection::pdo()->prepare(
+                "SELECT w.world_id, w.active_release_id AS release_id,
+                 COALESCE(o.definition, JSON_OBJECT('id', w.world_id, 'title', JSON_EXTRACT(root.definition, '$.title'))) AS definition
+                 FROM worlds w JOIN release_objects root ON root.world_id = w.world_id
+                 AND root.release_id = w.active_release_id AND root.kind = 'world' AND root.object_id = w.world_id
+                 LEFT JOIN release_objects o ON o.world_id = w.world_id
+                 AND o.release_id = w.active_release_id AND o.kind = 'galaxy_entry' AND o.object_id = w.world_id
+                 WHERE w.owner_id = ? OR EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
+                 AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active') ORDER BY w.world_id",
+            );
+            $query->execute([$this->access->accountId, $this->access->accountId]);
+            foreach ($query as $row) {
+                try {
+                    $this->access->play($row['world_id'], $row['release_id']);
+                } catch (DomainException) {
+                    continue;
+                }
+                $items[] = ['world_id' => $row['world_id'], 'release_id' => $row['release_id']]
+                    + json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR);
+            }
         }
 
-        return $realPath;
+        return ['installed_themes' => $items];
     }
 
-    private function assertValidId(string $id): void
+    public function manifest(string $world, string $release): array
     {
-        if (preg_match(self::ID_PATTERN, $id) !== 1) {
-            // Eine erfundene ID verhaelt sich wie ein nicht existierender Ort
-            // (404), nicht wie ein Formularfehler (400).
-            throw new ApiException(404, 'Not Found');
+        if (!$this->preview() || !preg_match('/^[a-f0-9]{32}$/D', $release)) {
+            throw new ApiException(404, 'Nicht gefunden');
         }
+        try {
+            $this->access->play($world, $release);
+        } catch (DomainException) {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
+        $query = Connection::pdo()->prepare('SELECT manifest FROM world_releases WHERE world_id = ? AND release_id = ?');
+        $query->execute([$world, $release]);
+        $manifest = json_decode($query->fetchColumn() ?: '{}', true, flags: JSON_THROW_ON_ERROR);
+        if (($manifest['world_id'] ?? null) !== $world || ($manifest['release_id'] ?? null) !== $release) {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
+        unset($manifest['draft_id'], $manifest['revision'], $manifest['validation_hash']);
+
+        return $manifest;
     }
 
-    private function readJson(string $path): array
+    private function objects(string $world, string $release): array
     {
-        if (!is_file($path)) {
-            throw new ApiException(404, 'Not Found');
+        $manifest = $this->manifest($world, $release);
+        $bytes = $this->read($release, 'content.json', $manifest['content_hash']);
+
+        return json_decode($bytes, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function read(string $release, string $file, string $digest): string
+    {
+        $path = __DIR__ . '/../../storage/preview/releases/' . $release . '/' . $file;
+        $data = is_link($path) ? false : @file_get_contents($path);
+        if ($data === false || hash('sha256', $data) !== $digest) {
+            throw new ApiException(404, 'Nicht gefunden');
         }
 
-        $contents = file_get_contents($path);
+        return $data;
+    }
 
-        if ($contents === false) {
-            throw new ApiException(404, 'Not Found');
+    public function asset(string $world, string $release, string $file): string
+    {
+        $manifest = $this->manifest($world, $release);
+        $digest = $manifest['asset_hashes'][$file] ?? throw new ApiException(404, 'Nicht gefunden');
+
+        $query = Connection::pdo()->prepare(
+            "SELECT 1 FROM world_assets WHERE world_id = ? AND asset_id = ? AND status = 'ready' AND sha256 = UNHEX(?)",
+        );
+        $query->execute([$world, $file, $digest]);
+        if (!$query->fetchColumn()) {
+            throw new ApiException(404, 'Nicht gefunden');
         }
 
-        $decoded = json_decode($contents, true);
+        return $this->read($release, $file, $digest);
+    }
 
-        if (!is_array($decoded)) {
-            throw new ApiException(404, 'Not Found');
+    public function world(string $world, string $release): array
+    {
+        $objects = $this->objects($world, $release);
+        $result = $objects["world/$world"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
+        $result['cards'] = $objects["cards/$world"]['definition'] ?? [];
+
+        return $result;
+    }
+
+    public function episode(string $world, string $release, string $id): array
+    {
+        return $this->objects($world, $release)["mission/$id"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
+    }
+
+    public function event(string $world, string $release, string $id): array
+    {
+        foreach ($this->objects($world, $release) as $object) {
+            if ($object['id'] === $id && ($object['definition']['event_id'] ?? null) === $id) {
+                return $object['definition'];
+            }
         }
 
-        return $decoded;
+        throw new ApiException(404, 'Nicht gefunden');
     }
 }

@@ -20,11 +20,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from generate_orpheus import DEFAULT_MODEL_ID, ENGINE_NAME, OrpheusEngine
 from voice_lines import (
     ANNOUNCER_CHARACTER_ID,
-    THEMES_ROOT,
     casting_for,
     convert_to_mp3,
     load_casting,
@@ -32,10 +32,8 @@ from voice_lines import (
     write_wav,
 )
 
-# Weltunabhaengige Toene liegen neben data/themes/, nicht darin — sonst gehoerten
-# sie einer Welt und waeren in jeder anderen nicht da. Das Frontend holt sie
-# ueber ContentService.engineAudioUrl().
-ENGINE_AUDIO_FOLDER = THEMES_ROOT.parent / "audio" / "engine"
+# Feste Ansagen werden mit dem Backend hinter der Sitzungsprüfung ausgeliefert.
+ENGINE_AUDIO_FOLDER = Path(__file__).resolve().parents[3] / "backend" / "resources" / "engine"
 
 # Dateiname (ohne Endung) -> gesprochener Satz.
 ENGINE_ANNOUNCEMENTS: dict[str, str] = {

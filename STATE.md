@@ -8,9 +8,9 @@
 
 **Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
 
-**Phase:** 6/10 — Lokale Releases und Entwicklervorschau erzeugen (complete). A hat zwei lesbare Releases, das erste ist wieder aktiv. B bleibt auf Revision 1. [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-6-export.md)
+**Phase:** 7/10 — Katalog und Dateien geschützt ausliefern (complete). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-7-auslieferung.md)
 
-**Nächster Schritt:** Phase 7 mit getrenntem Avatartransfer und geschützter Auslieferung. Vorschau nur im isolierten lokalen Katalog aktivieren. Prozessabbruch zwischen Umbenennen und Commit ungeprüft. Codex oder Claude Code, große Zahlenbereiche und Strato-Fernprobe bleiben offen.
+**Nächster Schritt:** Phase 8 bindet Karte und Mission an die Release-ID. Lokale Spielvorschau erfordert PLAYER_PREVIEW=1. C hat nach der Prüfung keine Freigabe. Apache, WinSCP und Strato bleiben ungeprüft. Prozessabbruch zwischen Umbenennen und Commit, Codex oder Claude Code und große Zahlenbereiche bleiben offen.
 
 ---
 
@@ -125,7 +125,6 @@ Die geplante Mechanik hat am Bildschirm nicht getragen und wurde am 21.08.2026 e
 
 Stehen dort jeweils unter „Follow-ups", hier nur als Merkposten:
 
-- 🟡 **`data/hub/` ist nicht in `.gitignore`** — anders als `data/themes/` und `data/avatars/` würde die Planetenkarte im Repo landen. Zu entscheiden: mitversionieren oder ausnehmen. Aufs Deployen hat es keinen Einfluss.
 - 🟡 **Der Server-Vorfall vom 19.08.2026 ist nicht aufgeklärt** (30–40 s pro API-Aufruf, Verzögerung vor PHP, am 20.08. von selbst weg). Diagnose-Zeilen liegen in `api-bridge/diag.php` bereit.
 - Aus dem UI-Umbau: das letzte `vh` statt `dvh` in `--size-answer-image`, das zu klein gewordene Größenbudget des Builds. (Der Bühnen-Kontrakt ohne automatischen Wächter ist am 20.08.2026 behoben — `align-content: safe end` in `episode.scss`.)
 - Aus Meilenstein 4: die Smoke-Checkliste der [archivierten README](docs/archive/2026-08/2026-08-17_nutzerverwaltung-und-spielstand/README.md) ist noch nicht abgearbeitet — sieben Punkte, die drei ersten mit 🔴.
@@ -139,5 +138,4 @@ Alle gesammelten Spielideen mit Stand und Bewertung: [docs/knowledge/spielmechan
 - **PHP/Composer** liegen unter `C:\Users\sasch\develop\.tools\` (`php.cmd`/`composer.cmd`), nicht im Suchpfad. Für den PHP-Linter müssen die Entwicklungs-Abhängigkeiten installiert sein (`composer install` ohne `--no-dev`).
 - **Ad-hoc-Testserver nie auf Port 8000 oder 4200** — Sascha nutzt beide selbst parallel (`backend\serve.cmd` / `npm start`).
 - **Python** gibt es nur in den Werkzeug-Umgebungen: `data/_authoring/image-tools/.venv/Scripts/python.exe` für Bilder, `data/_authoring/voice-tools/.venv-orpheus/Scripts/python.exe` für Vertonung. Ein blankes `python` liegt nicht im Suchpfad. Beim Vertonen `PYTHONIOENCODING=utf-8` davorsetzen, sonst bricht die Ausgabe am ersten Umlaut ab. **ImageMagick ist nicht installiert** — das `convert` im Suchpfad ist das Windows-Dateisystem-Werkzeug und richtet bei falschem Aufruf Schaden an.
-- **Der Content unter `data/themes/` liegt außerhalb von Git** (Drive-Verknüpfung). Weltdateien und erzeugte Bilder tauchen in keinem Commit auf; gesichert werden sie über Drive, auf den Server kommen sie mit `deploy.cmd content`.
 - **Bilderzeugung** läuft ferngesteuert über den MCP-Server `comfy` (Comfy Desktop muss laufen). Bedienung, Werte und alle bekannten Fallen: [data/_authoring/image-prompts/GENERATING.md](data/_authoring/image-prompts/GENERATING.md). Handwerk pro Modell: Skills `krea2-bilder` und `flux2-bilder`, Vertonung: Skill `vertonung`.

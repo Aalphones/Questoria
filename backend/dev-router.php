@@ -8,7 +8,7 @@ declare(strict_types=1);
 // Vor allem anderen gesetzt: Dotenv::safeLoad() ueberschreibt bestehende
 // $_ENV-Werte nicht, dieser Wert gewinnt also gegen ein evtl. vorhandenes
 // backend\.env.
-$_ENV['CONTENT_PATH'] = dirname(__DIR__) . '/data';
+$_ENV['AVATAR_PATH'] = dirname(__DIR__) . '/data/avatars';
 
 $requestPath = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 
