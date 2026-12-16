@@ -66,7 +66,7 @@
     <qst-map-panel
       [tag]="loadedWorld.title + ' · ' + loadedWorld.subject"
       [title]="loadedWorld.arc_overview.title"
-      hint="Wähle eine geschaffte oder aktuelle Etappe, um weiterzuspielen."
+      [hint]="loadedWorld.releaseNotice ?? 'Wähle eine geschaffte oder aktuelle Etappe, um weiterzuspielen.'"
       [progressDone]="progress()?.done ?? null"
       [progressTotal]="progress()?.total ?? null"
     >

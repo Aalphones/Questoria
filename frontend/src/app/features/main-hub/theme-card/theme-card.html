@@ -2,10 +2,10 @@
   type="button"
   class="theme-card__button"
   [class.theme-card__button--active]="active()"
-  (click)="chosen.emit(theme().id)"
+  (click)="chosen.emit(theme().world_id)"
 >
   <span class="theme-card__cover">
-    <qst-image-slot [src]="coverUrl(theme())" [label]="theme().cover" />
+    <qst-image-slot [src]="coverUrl(theme())" [label]="theme().title" />
   </span>
   <span class="theme-card__label">
     <span class="theme-card__title">{{ theme().title }}</span>

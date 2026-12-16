@@ -60,7 +60,7 @@ export class NumberLine {
   protected readonly solved = computed<boolean>(() => this.foundValue() !== null);
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
-    questionAudioUrlOf(this.content, this.context().themeId, this.config().question_audio_path),
+    questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
 
   protected readonly questionText = computed<string>(() => {

@@ -1,11 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
-import { DifficultyLevel } from '../../../models/content.types';
+import type { DifficultyLevel, WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
-
-/** Ordner unter der Welt, in dem die Bilder der Lernstufen liegen (ADR-018). */
-const LEVEL_IMAGE_FOLDER = 'levels';
 
 /** Eine Stufe, fertig für die Anzeige — Rohdaten plus Rang, Farbstufe und Bildadresse. */
 interface LevelCard {
@@ -43,7 +40,7 @@ const TIER_COUNT = 3;
 export class DifficultyPicker {
   private readonly content = inject(ContentService);
 
-  readonly themeId = input.required<string>();
+  readonly release = input.required<WorldRelease>();
   readonly levels = input.required<DifficultyLevel[]>();
   readonly selectedLevelId = input<string | null>(null);
   readonly chosen = output<string>();
@@ -54,7 +51,7 @@ export class DifficultyPicker {
 
   protected readonly cards = computed<LevelCard[]>(() => {
     const levels: DifficultyLevel[] = this.levels();
-    const themeId: string = this.themeId();
+    const release = this.release();
     const pips: number[] = levels.map((_level: DifficultyLevel, index: number) => index + 1);
 
     return levels.map((level: DifficultyLevel, index: number) => {
@@ -67,7 +64,7 @@ export class DifficultyPicker {
         imageUrl:
           level.image === undefined
             ? null
-            : this.content.assetUrl(themeId, LEVEL_IMAGE_FOLDER, level.image),
+            : this.content.assetUrl(release, level.image),
         imageLabel: level.image_label ?? '',
         rank,
         pips,

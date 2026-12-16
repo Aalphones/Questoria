@@ -12,6 +12,14 @@ $_ENV['AVATAR_PATH'] = dirname(__DIR__) . '/data/avatars';
 
 $requestPath = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 
+// Nur der ausdrücklich gewählte lokale Frontend-Build nutzt diese Routen.
+if (preg_match('~^/preview/(?:api/content/themes(?:/|$)|content/worlds/)~D', $requestPath)) {
+    $_SERVER['REQUEST_URI'] = substr($_SERVER['REQUEST_URI'], strlen('/preview'));
+    $requestPath = substr($requestPath, strlen('/preview'));
+} elseif (preg_match('~^/(?:api/content/themes(?:/|$)|content/worlds/)~D', $requestPath)) {
+    $_ENV['PLAYER_PREVIEW'] = '0';
+}
+
 // Content laeuft durch dieselbe Weiche wie auf dem Server, samt Sitzungspruefung.
 // Frueher lieferte dieser Router jede Datei ungeprueft aus — dann verhaelt sich
 // lokal genau das anders, was am Ende schuetzen soll.

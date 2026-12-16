@@ -145,11 +145,11 @@ export class PokemonCatch implements OnInit {
   protected readonly targetName = computed<string>(() => this.target().name);
 
   protected readonly targetSpriteUrl = computed<string>(() =>
-    this.content.assetUrl(this.context().themeId, 'sprites', this.target().sprite),
+    this.content.assetUrl(this.context(), this.target().sprite),
   );
 
   protected readonly ballUrl = computed<string>(() =>
-    this.content.assetUrl(this.context().themeId, 'props', this.config().ball),
+    this.content.assetUrl(this.context(), this.config().ball),
   );
 
   protected readonly blinkUrl = computed<string | null>(() => {
@@ -159,7 +159,7 @@ export class PokemonCatch implements OnInit {
       return null;
     }
 
-    return this.content.assetUrl(this.context().themeId, 'props', blink);
+    return this.content.assetUrl(this.context(), blink);
   });
 
   protected readonly intro = computed<string>(() => this.config().intro);
@@ -167,7 +167,7 @@ export class PokemonCatch implements OnInit {
   /**
    * Die Aufnahme zur Ansage, wenn es eine gibt. `intro_audio_path` trägt wie
    * bei Dialogzeilen bereits den vollen Unterpfad („audio/voices/…"), deshalb
-   * `themeAssetUrl` statt `assetUrl` mit Ordner.
+   * `assetUrl` statt `assetUrl` mit Ordner.
    */
   protected readonly introAudioUrl = computed<string | undefined>(() => {
     const audioPath = this.config().intro_audio_path;
@@ -176,7 +176,7 @@ export class PokemonCatch implements OnInit {
       return undefined;
     }
 
-    return this.content.themeAssetUrl(this.context().themeId, audioPath);
+    return this.content.assetUrl(this.context(), audioPath);
   });
 
   /**

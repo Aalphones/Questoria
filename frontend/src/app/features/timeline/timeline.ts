@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { MapEntry, WorldConfig } from '../../models/content.types';
+import { MapEntry, WorldContext } from '../../models/content.types';
 import { ProgressState } from '../../models/game-state.types';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
@@ -49,7 +49,7 @@ export class Timeline {
   private readonly progressService = inject(ProgressService);
 
   readonly themeId = input.required<string>();
-  readonly world = input<WorldConfig | null>(null);
+  readonly world = input<WorldContext | null>(null);
 
   protected readonly tiles = computed<readonly MapCanvasTile[]>(() => {
     const world = this.world();
@@ -62,7 +62,7 @@ export class Timeline {
       id: tile.id,
       row: tile.row,
       col: tile.col,
-      url: this.content.assetUrl(this.themeId(), 'maps', tile.background),
+      url: this.content.assetUrl(world, tile.background),
     }));
   });
 

@@ -1,11 +1,12 @@
 import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, of, tap } from 'rxjs';
 
-import { WorldConfig } from '../models/content.types';
+import { WorldContext } from '../models/content.types';
 import { ContentService } from '../services/content.service';
 import { GameStateService } from '../services/game-state.service';
 import { ProfileService } from '../services/profile.service';
+import { SavegameService } from '../services/savegame.service';
 
 /**
  * Lädt die Welt-Konfiguration für jede `theme/:themeId/…`-Route zentral und
@@ -18,12 +19,13 @@ import { ProfileService } from '../services/profile.service';
  * Gerät überlebt. Ein Fehlschlag dabei blockiert das Spielen nicht — beim
  * nächsten Wechsel wird es erneut versucht.
  */
-export const worldConfigResolver: ResolveFn<WorldConfig | null> = (
+export const worldConfigResolver: ResolveFn<WorldContext | null> = (
   route,
-): Observable<WorldConfig | null> => {
+): Observable<WorldContext | null> => {
   const content = inject(ContentService);
   const gameState = inject(GameStateService);
   const profileService = inject(ProfileService);
+  const savegame = inject(SavegameService);
   const themeId = route.paramMap.get('themeId');
 
   if (themeId === null) {
@@ -32,17 +34,23 @@ export const worldConfigResolver: ResolveFn<WorldConfig | null> = (
 
   const isNewTheme = gameState.activeThemeId() !== themeId;
 
-  gameState.setActiveTheme(themeId);
-
   const activeProfileId = gameState.activeProfileId();
+  const atMap = route.data['checkRelease'] === true;
+  const hasUnfinishedRun = savegame.stateFor(themeId).run !== null;
 
-  if (isNewTheme && activeProfileId !== null) {
-    profileService.update(activeProfileId, { selected_theme: themeId }).subscribe({
-      // Absichtlich leer: ein Fehlschlag ist kein Grund, das Laden der Welt
-      // zu blockieren — beim nächsten Wechsel wird es erneut versucht.
-      error: (): void => undefined,
-    });
-  }
+  return content.openWorld(themeId, activeProfileId, atMap, hasUnfinishedRun).pipe(
+    tap((world) => {
+      if (world === null) {
+        return;
+      }
 
-  return content.getWorldConfig(themeId).pipe(catchError(() => of(null)));
+      gameState.setActiveTheme(themeId);
+      if (isNewTheme && activeProfileId !== null) {
+        profileService.update(activeProfileId, { selected_theme: themeId }).subscribe({
+          error: (): void => undefined,
+        });
+      }
+    }),
+    catchError(() => of(null)),
+  );
 };

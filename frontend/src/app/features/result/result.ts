@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { Achievement } from '../../models/content.types';
+import type { Achievement, WorldRelease } from '../../models/content.types';
 import { ContentService } from '../../services/content.service';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
@@ -27,7 +27,7 @@ const CONFETTI_PIECES = Array.from({ length: 10 }, (_unused: unknown, index: num
 export class Result {
   private readonly content = inject(ContentService);
 
-  readonly themeId = input.required<string>();
+  readonly release = input.required<WorldRelease>();
   readonly stars = input.required<number>();
   readonly correctFirstTry = input.required<number>();
   readonly scoredTotal = input.required<number>();
@@ -48,6 +48,6 @@ export class Result {
   );
 
   protected achievementIconUrl(achievement: Achievement): string {
-    return this.content.assetUrl(this.themeId(), 'achievements', achievement.icon);
+    return this.content.assetUrl(this.release(), achievement.icon);
   }
 }

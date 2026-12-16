@@ -32,12 +32,14 @@ export const routes: Routes = [
   },
   {
     path: 'theme/:themeId/timeline',
+    data: { checkRelease: true },
     canActivate: [authGuard, profileChosenGuard, difficultyChosenGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/timeline/timeline').then((module) => module.Timeline),
   },
   {
     path: 'theme/:themeId/map/:mapId',
+    data: { checkRelease: true },
     canActivate: [authGuard, profileChosenGuard, difficultyChosenGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),

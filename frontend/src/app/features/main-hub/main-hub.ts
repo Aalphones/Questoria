@@ -7,6 +7,7 @@ import { InstalledTheme, MainHub as MainHubContent, WorldConfig } from '../../mo
 import { LoadState } from '../../models/game-state.types';
 import { conditionHint } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
+import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
 import { stageStates } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
@@ -35,47 +36,31 @@ const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächs
 })
 export class MainHub {
   private readonly content = inject(ContentService);
+  private readonly auth = inject(AuthService);
   private readonly progressService = inject(ProgressService);
   private readonly achievementService = inject(AchievementService);
   private readonly router = inject(Router);
 
-  readonly hubState = toSignal(asLoadState(this.content.getInstalledThemes()), {
-    initialValue: { status: 'loading' } as LoadState<MainHubContent>,
-  });
-
-  /** Welten, in denen schon etwas geschafft wurde. */
-  private readonly startedThemeIds = computed<readonly string[]>(() =>
-    Object.keys(this.progressService.store()),
-  );
-
-  /**
-   * Die Status-Pille braucht die Etappenliste der Welt, die nur in deren
-   * Konfigurationsdatei steht. Geladen werden ausschließlich Welten mit
-   * Fortschritt — sonst zöge die Planetenkarte für jede installierte Welt eine
-   * eigene Datei nach, nur um am Ende „Noch nicht gestartet" anzuzeigen.
-   */
-  private readonly startedWorlds = toSignal(
-    toObservable(this.startedThemeIds).pipe(
-      switchMap((themeIds: readonly string[]) => this.loadWorlds(themeIds)),
+  readonly hubState = toSignal(
+    toObservable(this.auth.currentUser).pipe(
+      switchMap((user) =>
+        user === null
+          ? of<LoadState<MainHubContent>>({ status: 'loaded', data: { installed_themes: [] } })
+          : asLoadState(this.content.getInstalledThemes()),
+      ),
     ),
-    { initialValue: new Map<string, WorldConfig>() },
+    { initialValue: { status: 'loading' } as LoadState<MainHubContent> },
   );
 
-  /**
-   * Alle installierten Welten, unabhängig vom Fortschritt — anders als
-   * `startedWorlds` unten (Status-Pille), weil das Erfolge-Panel Erfolge auch
-   * für noch nicht gestartete Welten zeigt (Plan Phase 7, AK 4: "alle Erfolge
-   * der Welten").
-   */
-  private readonly installedThemeIds = computed<readonly string[]>(() => {
+  private readonly installedThemes = computed<readonly InstalledTheme[]>(() => {
     const hub = this.hubState();
 
-    return hub.status === 'loaded' ? hub.data.installed_themes.map((theme) => theme.id) : [];
+    return hub.status === 'loaded' ? hub.data.installed_themes : [];
   });
 
   private readonly allWorlds = toSignal(
-    toObservable(this.installedThemeIds).pipe(
-      switchMap((themeIds: readonly string[]) => this.loadWorlds(themeIds)),
+    toObservable(this.installedThemes).pipe(
+      switchMap((themes) => this.loadWorlds(themes)),
     ),
     { initialValue: new Map<string, WorldConfig>() },
   );
@@ -92,19 +77,19 @@ export class MainHub {
     const entries: AchievementPanelEntry[] = [];
 
     for (const theme of hub.data.installed_themes) {
-      const world = worlds.get(theme.id);
+      const world = worlds.get(theme.world_id);
 
       if (world === undefined) {
         continue;
       }
 
-      const unlockedKeys = this.achievementService.unlockedByTheme()[theme.id] ?? new Set<string>();
+      const unlockedKeys = this.achievementService.unlockedByTheme()[theme.world_id] ?? new Set<string>();
 
       for (const achievement of world.achievements ?? []) {
         entries.push({
-          key: `${theme.id}:${achievement.key}`,
+          key: `${theme.world_id}:${achievement.key}`,
           title: achievement.title,
-          iconUrl: this.content.assetUrl(theme.id, 'achievements', achievement.icon),
+          iconUrl: this.content.assetUrl(theme, achievement.icon),
           unlocked: unlockedKeys.has(achievement.key),
           hint: conditionHint(achievement.condition, world),
         });
@@ -128,11 +113,11 @@ export class MainHub {
     }
 
     return hub.data.installed_themes.map((theme: InstalledTheme): GalaxyWorld => ({
-      id: theme.id,
+      id: theme.world_id,
       name: theme.title,
-      coverUrl: this.content.themeAssetUrl(theme.id, theme.cover),
-      statusLabel: this.statusLabel(theme.id),
-      active: theme.id === this.continueThemeId(),
+      coverUrl: theme.cover === undefined ? null : this.content.assetUrl(theme, theme.cover),
+      statusLabel: this.statusLabel(theme.world_id),
+      active: theme.world_id === this.continueThemeId(),
     }));
   });
 
@@ -140,6 +125,10 @@ export class MainHub {
   protected readonly homeDistance = signal<number | null>(null);
 
   protected readonly panelHint = computed<string>(() => {
+    if (this.installedThemes().length === 0) {
+      return 'Für dieses Konto ist noch keine Welt freigegeben.';
+    }
+
     const distance = this.homeDistance();
 
     if (distance === null) {
@@ -163,7 +152,7 @@ export class MainHub {
     }
 
     const isInstalled = hub.data.installed_themes.some(
-      (theme: InstalledTheme) => theme.id === lastPlayed,
+      (theme: InstalledTheme) => theme.world_id === lastPlayed,
     );
 
     return isInstalled ? lastPlayed : null;
@@ -191,7 +180,7 @@ export class MainHub {
   }
 
   protected statusLabel(themeId: string): string {
-    const world = this.startedWorlds().get(themeId);
+    const world = this.allWorlds().get(themeId);
 
     if (world === undefined) {
       return 'Noch nicht gestartet';
@@ -211,14 +200,14 @@ export class MainHub {
     return `Offen · Etappe ${stageIndex + 1}`;
   }
 
-  private loadWorlds(themeIds: readonly string[]): Observable<Map<string, WorldConfig>> {
-    if (themeIds.length === 0) {
+  private loadWorlds(themes: readonly InstalledTheme[]): Observable<Map<string, WorldConfig>> {
+    if (themes.length === 0) {
       return of(new Map<string, WorldConfig>());
     }
 
-    const requests = themeIds.map((themeId: string) =>
-      this.content.getWorldConfig(themeId).pipe(
-        map((world: WorldConfig): readonly [string, WorldConfig] | null => [themeId, world]),
+    const requests = themes.map((theme) =>
+      this.content.getWorldConfig(theme).pipe(
+        map((world: WorldConfig): readonly [string, WorldConfig] | null => [theme.world_id, world]),
         // Eine Welt, deren Konfiguration fehlt, zeigt „Noch nicht gestartet",
         // statt die ganze Planetenkarte scheitern zu lassen.
         catchError(() => of(null)),

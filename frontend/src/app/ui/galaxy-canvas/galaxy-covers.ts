@@ -24,6 +24,16 @@ export class GalaxyCovers {
     this.images.set(url, image);
   }
 
+  retain(urls: ReadonlySet<string | null>): void {
+    for (const [url, image] of this.images) {
+      if (!urls.has(url)) {
+        image.removeEventListener('load', this.onLoaded);
+        image.removeAttribute('src');
+        this.images.delete(url);
+      }
+    }
+  }
+
   /** Das fertig geladene Bild oder `null`. */
   loaded(url: string | null): HTMLImageElement | null {
     if (url === null) {

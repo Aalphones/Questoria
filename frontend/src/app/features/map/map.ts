@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { MapEntry, MapNode, WorldConfig } from '../../models/content.types';
+import { MapEntry, MapNode, WorldContext } from '../../models/content.types';
 import { ProgressState } from '../../models/game-state.types';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
@@ -41,7 +41,7 @@ export class MapScreen {
 
   readonly themeId = input.required<string>();
   readonly mapId = input.required<string>();
-  readonly world = input<WorldConfig | null>(null);
+  readonly world = input<WorldContext | null>(null);
 
   private readonly isEpisodeCompleted = (episodeId: string): boolean =>
     this.progressService.isEpisodeCompleted(this.themeId(), episodeId);
@@ -115,8 +115,9 @@ export class MapScreen {
 
   protected readonly tiles = computed<readonly MapCanvasTile[]>(() => {
     const map = this.mapEntry();
+    const world = this.world();
 
-    if (map === null) {
+    if (map === null || world === null) {
       return [];
     }
 
@@ -124,7 +125,7 @@ export class MapScreen {
       id: tile.id,
       row: tile.row,
       col: tile.col,
-      url: this.content.assetUrl(this.themeId(), 'maps', tile.background),
+      url: this.content.assetUrl(world, tile.background),
     }));
   });
 
@@ -181,8 +182,8 @@ export class MapScreen {
     return this.revealStateMap().get(nodeId) ?? 'unknown';
   }
 
-  protected nodeImageUrl(illustration: string): string {
-    return this.content.assetUrl(this.themeId(), 'maps', illustration);
+  protected nodeImageUrl(world: WorldContext, illustration: string): string {
+    return this.content.assetUrl(world, illustration);
   }
 
   /** Text im Hinweis-Dialog eines Knotens ohne `episode_ref` (z. B. die Arena). */

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { WorldConfig } from '../../../models/content.types';
+import { WorldContext } from '../../../models/content.types';
 import { GameStateService } from '../../../services/game-state.service';
 import { ProfileService } from '../../../services/profile.service';
 import { ContentError } from '../../../ui/content-error/content-error';
@@ -26,7 +26,7 @@ export class LevelSelect {
   private readonly profileService = inject(ProfileService);
 
   readonly themeId = input.required<string>();
-  readonly world = input<WorldConfig | null>(null);
+  readonly world = input<WorldContext | null>(null);
 
   readonly activeDifficultyLevel = this.gameState.activeDifficultyLevel;
 

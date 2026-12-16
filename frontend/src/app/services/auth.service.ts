@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, Subject, catchError, map, of, shareReplay, tap } from 'rxjs';
 
 import { AuthUser } from '../models/auth.types';
 import { ProfileService } from './profile.service';
@@ -15,7 +15,10 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly profileService = inject(ProfileService);
 
-  readonly currentUser = signal<AuthUser | null>(null);
+  private readonly user = signal<AuthUser | null>(null);
+  private readonly sessionChanges = new Subject<void>();
+  readonly currentUser = this.user.asReadonly();
+  readonly sessionChanged$ = this.sessionChanges.asObservable();
 
   // Merkt sich, ob eine Sitzungsprüfung bereits gelaufen ist (per `GET
   // /api/auth/me`, Login oder Logout) — ohne diese Markierung würde ein
@@ -29,7 +32,7 @@ export class AuthService {
     return this.http.post<{ user: AuthUser }>('/api/auth/login', { email, password }).pipe(
       map((response) => response.user),
       tap((user) => {
-        this.currentUser.set(user);
+        this.setUser(user);
         this.sessionChecked = true;
       }),
     );
@@ -46,7 +49,7 @@ export class AuthService {
    * auszulösen (die Sitzung ist ja bereits nachweislich ungültig).
    */
   markSignedOut(): void {
-    this.currentUser.set(null);
+    this.setUser(null);
     this.sessionChecked = true;
     // Ohne das würde nach einer erneuten Anmeldung mit einem anderen Account
     // noch die Profilliste des vorherigen im Speicher stehen (Plan Phase 4:
@@ -67,9 +70,9 @@ export class AuthService {
     if (this.restoreSession$ === null) {
       this.restoreSession$ = this.http.get<{ user: AuthUser }>('/api/auth/me').pipe(
         map((response) => response.user),
-        tap((user) => this.currentUser.set(user)),
+        tap((user) => this.setUser(user)),
         catchError(() => {
-          this.currentUser.set(null);
+          this.setUser(null);
 
           return of(null);
         }),
@@ -81,5 +84,14 @@ export class AuthService {
     }
 
     return this.restoreSession$;
+  }
+
+  private setUser(user: AuthUser | null): void {
+    const accountChanged = this.currentUser()?.id !== user?.id;
+
+    this.user.set(user);
+    if (accountChanged) {
+      this.sessionChanges.next();
+    }
   }
 }
