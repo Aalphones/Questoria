@@ -37,6 +37,7 @@ data/_authoring/map-canvases/
 
 # OS / editor
 /backend/storage/probe/
+/backend/storage/drafts/
 .DS_Store
 Thumbs.db
 .vscode/

@@ -52,7 +52,7 @@ final readonly class DraftReader
         return $this->page($visible, [$filter, $query], $cursor);
     }
 
-    private function page(array $items, array $context, ?string $cursor): array
+    public function page(array $items, array $context, ?string $cursor): array
     {
         $binding = json_encode([$this->access->accountId, $context], JSON_THROW_ON_ERROR);
         $token = static fn (int $offset) => hash('sha256', $binding . ':' . $offset);
@@ -91,7 +91,7 @@ final readonly class DraftReader
         return $info;
     }
 
-    private function authorize(string $world, array $context): void
+    public function authorize(string $world, array $context): void
     {
         if (array_keys($context) === ['draft_id'] && is_string($context['draft_id'])) {
             $this->access->draft($world, $context['draft_id']);
@@ -100,6 +100,12 @@ final readonly class DraftReader
         } else {
             throw new DraftError('invalid_context', '/context');
         }
+    }
+
+    public function snapshot(string $world, array $context): array
+    {
+        $this->authorize($world, $context);
+        return $this->objects($world, $context);
     }
 
     private function objects(string $world, array $context): array

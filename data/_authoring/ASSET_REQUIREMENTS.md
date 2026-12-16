@@ -1,5 +1,13 @@
 # Asset Requirements
 
+## M1 – lokale Entwürfe
+
+Alle Medienfelder einschließlich Ton enthalten ausschließlich die von der Mediensuche gelieferte Asset-ID mit Endung. Ordnerangaben unten beschreiben den Altbestand. Die Registratur bindet jede ID an eine Welt, einen Besitzer und zulässige Rollen. Die lokale Vorschau liefert nach Kontext- und Rechteprüfung geprüfte Bytes als Base64. Die Dateinamen der Schemabeispiele sind Platzhalter. Vor dem Schreiben durch passende IDs ersetzen.
+
+Für die isolierte lokale Einrichtung aus `backend/bin/local-accounts.php` in PowerShell im Projektordner zuerst die Welt mit `begin_draft` reservieren. Bei gesetztem `QUESTORIA_LOCAL_A` und der zurückgegebenen Welt-ID in `$worldId` führt `php backend/bin/local-media.php fixtures a $worldId` die Registrierung aus. Weitere Aufrufe prüfen die vorhandenen Dateien und liefern dieselben IDs. Für B gelten `b` und `QUESTORIA_LOCAL_B`. Die Prüfung läuft mit `php backend/bin/local-media.php validate a $draftId $revision full` oder `fast`. Nur ein aktuelles `full` ohne Blocker eignet sich für den Export. PHP benötigt GD, fileinfo und Schreibzugriff auf `backend/storage/drafts`.
+
+Die zwölf PNG-Farbflächen und der 440-Hz-PCM-Ton sind lokal erzeugte technische Beispiele ohne Fremdmaterial (CC0-1.0). Sie dienen der Referenzprüfung. Die nachfolgenden Gestaltungsvorgaben gelten für fertige Spielmedien.
+
 Jede Welt braucht fünf Asset-Typen: Hintergründe, Charakter-Sprites, Audio,
 Kartengrafiken und Sammelkarten. Ohne diese Vorgaben generiert dir jedes
 Bildmodell eine andere Auflösung pro Bild — und die Engine positioniert Sprites

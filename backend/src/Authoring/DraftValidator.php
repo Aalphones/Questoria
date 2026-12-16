@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+use App\Auth\Scopes;
+use App\Database\Connection;
+use DomainException;
+
+final readonly class DraftValidator
+{
+    public function __construct(private Access $access)
+    {
+    }
+
+    public function validate(string $draft, int $revision, string $level): array
+    {
+        $this->access->requireScope(Scopes::READ);
+        if (!in_array($level, ['fast', 'full'], true)) {
+            throw new DraftError('invalid_level', '/level');
+        }
+        $query = Connection::pdo()->prepare('SELECT world_id, revision FROM drafts WHERE draft_id = ? AND created_by = ?');
+        $params = [$draft, $this->access->accountId];
+        $query->execute($params);
+        $row = $query->fetch() ?: throw new DomainException('not_found');
+        $world = $row['world_id'];
+        $context = ['draft_id' => $draft];
+        $objects = (new DraftReader($this->access))->snapshot($world, $context);
+        $definitions = $blockers = $warnings = $media = [];
+        foreach ($objects as $key => $object) {
+            try {
+                DefinitionSchema::check($object['kind'], $object['definition'], "/$key");
+                $definitions[$object['kind']][$object['id']] = $object['definition'];
+            } catch (DraftError $error) {
+                $blockers[] = self::issue($error->getMessage(), $error->path);
+            }
+        }
+        $full = $level === 'full';
+        if (!$blockers) {
+            try {
+                $warnings = DraftGraph::check($definitions, $world, $full);
+            } catch (DraftError $error) {
+                $blockers[] = self::issue($error->getMessage(), $error->path);
+            }
+            $assets = new Assets($this->access);
+            foreach ($objects as $key => $object) {
+                foreach (self::media($object['definition'], "/$key", $object['kind']) as [$path, $id, $role]) {
+                    try {
+                        $media[$id][$role] ??= $assets->reference($world, $context, $id, $role, $full);
+                    } catch (DomainException) {
+                        $blockers[] = self::issue('invalid_asset', $path);
+                    }
+                }
+            }
+        }
+        $this->access->draft($world, $draft);
+        $query->execute($params);
+        $current = (int) $query->fetch()['revision'];
+        if ($current !== $revision || (int) $row['revision'] !== $revision) {
+            throw new DraftError('revision_conflict', '/revision', $current);
+        }
+        // Reihenfolge der Varianten ist für die Ersatzstufe relevant. Snapshot ist nach Art und ID sortiert.
+        $hash = hash('sha256', json_encode([1, $world, $draft, $revision, $level, $objects, $media, $blockers], JSON_THROW_ON_ERROR));
+        return compact('revision', 'level', 'blockers', 'warnings', 'hash');
+    }
+
+    private static function issue(string $code, string $path): array
+    {
+        return compact('code', 'path') + [
+            'message' => $code === 'invalid_asset' ? 'Medium für diese Rolle nicht verfügbar.' : 'Ungültige Definition oder Referenz.',
+            'hint' => 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',
+        ];
+    }
+
+    private static function media(array $data, string $path, string $kind): iterable
+    {
+        foreach ($data as $key => $value) {
+            $pointer = "$path/$key";
+            if (is_array($value)) {
+                yield from self::media($value, $pointer, $kind);
+                continue;
+            }
+            $role = match ($key) {
+                'background' => $kind === 'mission' ? 'background' : 'map',
+                'illustration', 'cover', 'sprite' => $key,
+                'audio_path', 'intro_audio_path', 'question_audio_path' => 'voice',
+                'ball', 'ball_blink' => 'prop',
+                'asset' => 'card',
+                'icon' => 'achievement',
+                'image' => match ($kind) {
+                    'world' => 'level',
+                    'image_search' => 'background',
+                    default => 'answer',
+                },
+                default => null,
+            };
+            if ($role !== null) {
+                yield [$pointer, $value, $role];
+            }
+        }
+    }
+}

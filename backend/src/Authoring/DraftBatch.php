@@ -99,13 +99,13 @@ final readonly class DraftBatch
         }
     }
 
-    private function resolve(array &$definition, string $path): void
+    private function resolve(array &$definition, string $path, bool $routes = false): void
     {
         foreach ($definition as $key => &$value) {
             if (is_array($value)) {
-                $this->resolve($value, "$path/$key");
+                $this->resolve($value, "$path/$key", $routes || $key === 'routes');
             } elseif (is_string($value) && str_starts_with($value, '@')
-                && in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref'], true)) {
+                && ($routes || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref'], true))) {
                 $value = $this->aliases[$value] ?? throw new DraftError('unknown_alias', "$path/$key");
             }
         }
