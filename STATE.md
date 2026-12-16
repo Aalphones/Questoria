@@ -6,7 +6,7 @@
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen. Strato-Grenzen, Web-Clients und Aufräumen im Testbereich bleiben bis zur Freigabe eines isolierten Zielordners mit eigener Datenbank offen.
 
-**Nächster Schritt:** M1 planen.
+**Nächster Schritt:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md) ab Phase 1 umsetzen. Die Strato-Fernprobe bleibt getrennt.
 
 ---
 
