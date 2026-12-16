@@ -41,7 +41,7 @@ export default defineConfig({
   server,
   preview: server,
   define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
-  build: { rolldownOptions: { input: ['babylon.html', 'three.html'] } },
+  build: { rolldownOptions: { input: ['index.html', 'babylon.html', 'three.html'] } },
   plugins: [
     {
       name: 'm0-results',

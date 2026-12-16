@@ -2,6 +2,8 @@
 
 ## Vorschau starten
 
+Für den Rechner allein reicht ein Doppelklick auf `kanalhof.cmd` im selben Ordner. Das Fenster beim Spielen offen lassen. Die [Startseite](http://127.0.0.1:5180/) bietet beide Spielversionen an. Vor dem Wechsel zur WLAN-Vorschau diese lokale Vorschau mit Strg+C beenden, damit Port 5180 frei ist.
+
 In Windows PowerShell auf dem Rechner ausführen. Die Vorschau ist im lokalen Netz erreichbar und nimmt Messdateien an. Nur im eigenen WLAN laufen lassen und anschließend mit Strg+C beenden.
 
 ```powershell
