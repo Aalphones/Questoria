@@ -1,7 +1,0 @@
-{
-  "hub_map": {
-    "tiles": [{ "id": "hub_0_0", "row": 0, "col": 0, "background": "map_planetenkarte.webp" }],
-    "routes": []
-  },
-  "installed_themes": []
-}

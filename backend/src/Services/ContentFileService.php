@@ -4,165 +4,66 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Authoring\Access;
 use App\Exceptions\ApiException;
 
-/**
- * Liefert eine Datei aus dem Content-Verzeichnis aus — Bilder, Toene, Videos.
- *
- * Die gesamte Auslieferung liegt bewusst hier und nicht im Einstiegspunkt: Auf
- * dem Server geht der Weg ueber public/content-gate.php, beim lokalen
- * Entwickeln ueber dev-router.php. Zwei Kopien derselben Pfadpruefung waeren
- * genau die Art von Doppelung, bei der eine der beiden irgendwann still
- * schwaecher wird als die andere.
- */
 final class ContentFileService
 {
-    // Zuordnung nach Endung statt ueber mime_content_type(): die Erkennung nach
-    // Dateiinhalt braucht die Erweiterung "fileinfo", die auf geteiltem Hosting
-    // nicht garantiert ist, und antwortet fuer .svg/.json regelmaessig mit
-    // text/plain — der Browser zeigt ein solches Bild dann nicht an.
-    private const MIME_TYPES = [
-        'png' => 'image/png',
-        'jpg' => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'webp' => 'image/webp',
-        'avif' => 'image/avif',
-        'gif' => 'image/gif',
-        'svg' => 'image/svg+xml',
-        'ico' => 'image/x-icon',
-        'mp3' => 'audio/mpeg',
-        'ogg' => 'audio/ogg',
-        'wav' => 'audio/wav',
-        'm4a' => 'audio/mp4',
-        'mp4' => 'video/mp4',
-        'webm' => 'video/webm',
-        'vtt' => 'text/vtt',
-        'json' => 'application/json',
-        'woff2' => 'font/woff2',
-        'woff' => 'font/woff',
-        'ttf' => 'font/ttf',
-        'txt' => 'text/plain',
-    ];
-
-    private const CACHE_SECONDS = 3600;
-
-    public function serve(string $relativePath): never
+    public function serve(Access $access, string $path): never
     {
-        $filePath = $this->resolve($relativePath);
-        $lastModified = filemtime($filePath) ?: time();
+        if (preg_match('~^/content/avatars/([a-z0-9_-]+\.png)$~D', $path, $match)) {
+            $root = $_ENV['AVATAR_PATH'] ?? dirname(__DIR__, 3) . '/avatars';
+            $bytes = $this->file($root . '/' . $match[1]);
+            $mime = 'image/png';
+        } elseif (preg_match('~^/content/audio/engine/(erzaehler_(?:resume_prompt|reward_done)\.mp3)$~D', $path, $match)) {
+            $bytes = $this->file(__DIR__ . '/../../resources/engine/' . $match[1]);
+            $mime = 'audio/mpeg';
+        } elseif (preg_match('~^/content/worlds/([a-f0-9]{32})/([a-f0-9]{32})/([a-f0-9]{32}\.(png|wav))$~D', $path, $match)) {
+            $bytes = (new ContentService($access))->asset($match[1], $match[2], $match[3]);
+            $mime = $match[4] === 'png' ? 'image/png' : 'audio/wav';
+        } else {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
 
-        header('Content-Type: ' . $this->mimeType($filePath));
-        // "private": Das Bild haengt an einer Sitzung und darf niemals in einem
-        // gemeinsam genutzten Zwischenspeicher landen, aus dem es ein
-        // Unangemeldeter bekaeme. Der Browser-Cache des angemeldeten Geraets
-        // ist genau das, was die Weiche schnell genug macht.
-        header('Cache-Control: private, max-age=' . self::CACHE_SECONDS);
-        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $lastModified) . ' GMT');
-
-        if ($this->clientHasCurrentVersion($lastModified)) {
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: ' . $mime);
+        $etag = '"' . hash('sha256', $access->accountId . ':' . $path . ':' . $bytes) . '"';
+        header('ETag: ' . $etag);
+        if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
             http_response_code(304);
-
             exit;
         }
 
-        header('Content-Length: ' . (string) filesize($filePath));
-        readfile($filePath);
-
+        $size = strlen($bytes);
+        header('Accept-Ranges: bytes');
+        $range = $_SERVER['HTTP_RANGE'] ?? '';
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_SERVER['HTTP_IF_RANGE'] ?? $etag) === $etag
+            && preg_match('/^bytes=(\d*)-(\d*)$/D', $range, $parts) && $range !== 'bytes=-') {
+            $start = $parts[1] === '' ? max(0, $size - (int) $parts[2]) : (int) $parts[1];
+            $end = $parts[1] === '' || $parts[2] === '' ? $size - 1 : min($size - 1, (int) $parts[2]);
+            if ($start > $end) {
+                http_response_code(416);
+                header("Content-Range: bytes */$size");
+                exit;
+            }
+            http_response_code(206);
+            header("Content-Range: bytes $start-$end/$size");
+            $bytes = substr($bytes, $start, $end - $start + 1);
+        }
+        header('Content-Length: ' . strlen($bytes));
+        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+            echo $bytes;
+        }
         exit;
     }
 
-    /**
-     * Prueft den angefragten Pfad und gibt den echten Pfad auf der Platte
-     * zurueck. Wirft, bevor irgendein Byte gelesen wird.
-     */
-    private function resolve(string $relativePath): string
+    private function file(string $path): string
     {
-        $segments = $this->segments($relativePath);
-        $contentRoot = $this->rootPath();
-
-        // Anker ist der oberste Ordner des angefragten Pfades, nicht die
-        // Content-Wurzel: lokal ist "data/themes" eine NTFS-Junction auf Google
-        // Drive (siehe AGENTS.md), und realpath() loest sie auf ihr echtes Ziel
-        // (H:\...) auf. Ein Anker auf der Wurzel wuerde jede echte Weltdatei
-        // faelschlich als Ausbruchsversuch werten. Dieselbe Ueberlegung wie in
-        // ContentService::themePath().
-        $anchor = count($segments) === 1
-            ? realpath($contentRoot)
-            : realpath($contentRoot . '/' . $segments[0]);
-
-        $realPath = realpath($contentRoot . '/' . implode('/', $segments));
-
-        if ($anchor === false || $realPath === false || !is_file($realPath)) {
-            throw new ApiException(404, 'Not Found');
+        $bytes = is_link($path) ? false : @file_get_contents($path);
+        if ($bytes === false) {
+            throw new ApiException(404, 'Nicht gefunden');
         }
 
-        // Trennzeichen mitgeprueft: ohne das ginge ein Nachbarordner wie
-        // "themes-oeffentlich" als "innerhalb von themes" durch, weil er als
-        // Zeichenkette mit "themes" beginnt.
-        if (!str_starts_with($realPath, rtrim($anchor, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
-            throw new ApiException(403, 'Kein Zugriff');
-        }
-
-        return $realPath;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function segments(string $relativePath): array
-    {
-        // Erster und schaerfster Riegel: Der Pfad wird in seine Teile zerlegt
-        // und jeder Teil einzeln geprueft. Damit ist ein "..", ein absoluter
-        // Pfad oder ein eingeschmuggeltes Nullbyte schon ausgeschlossen, bevor
-        // das Dateisystem ueberhaupt gefragt wird. Die realpath()-Pruefung
-        // darunter ist der zweite Riegel, kein Ersatz.
-        $segments = array_values(array_filter(explode('/', str_replace('\\', '/', $relativePath))));
-
-        if ($segments === []) {
-            throw new ApiException(404, 'Not Found');
-        }
-
-        foreach ($segments as $segment) {
-            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $segment) !== 1 || str_contains($segment, '..')) {
-                // Faengt in einem Zug: "..", ".htaccess", ".env", Nullbytes und
-                // jedes andere Zeichen, das in einem Dateinamen dieses Projekts
-                // nichts zu suchen hat.
-                throw new ApiException(403, 'Kein Zugriff');
-            }
-        }
-
-        if ($segments[0] === '_authoring') {
-            // Das Authoring-Werkzeug wandert nicht auf den Server, liegt lokal
-            // aber unter demselben Ordner. Ueber die Weiche gehoert es nie
-            // heraus — auch nicht an einen angemeldeten Betrachter.
-            throw new ApiException(403, 'Kein Zugriff');
-        }
-
-        return $segments;
-    }
-
-    private function clientHasCurrentVersion(int $lastModified): bool
-    {
-        $sentHeader = $_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '';
-
-        if (!is_string($sentHeader) || $sentHeader === '') {
-            return false;
-        }
-
-        $knownVersion = strtotime($sentHeader);
-
-        return $knownVersion !== false && $knownVersion >= $lastModified;
-    }
-
-    private function mimeType(string $filePath): string
-    {
-        $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-
-        return self::MIME_TYPES[$extension] ?? 'application/octet-stream';
-    }
-
-    private function rootPath(): string
-    {
-        return $_ENV['CONTENT_PATH'] ?? ($_SERVER['DOCUMENT_ROOT'] . '/content');
+        return $bytes;
     }
 }

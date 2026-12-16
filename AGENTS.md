@@ -58,24 +58,11 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 
 ## Content-Repository
 
-**Stand 15.12.2026: Es gibt keinen Content mehr im Repo-Umfeld.** Die Pokémon-Welt und ihre Drive-Ablage samt Verknüpfung sind gelöscht; `data/themes/` existiert lokal nicht mehr. In Drive liegen nur noch die Avatare (siehe unten). Welten kommen ab M1 über die MCP-Autorenebene als Releases in die Datenbank ([ADR-027](docs/decisions/027-autorenebene-php-mcp-auf-strato.md), [ADR-030](docs/decisions/030-release-schnitt.md)), bis dahin zeigt die Galaxie keine Welt. `data/themes/` ist Altbestand ohne Bestandsschutz ([ADR-026](docs/decisions/026-produktmodell-creator-plattform.md)); `deploy.cmd content` ist kein Weg mehr für Welten. Der Rest dieses Abschnitts beschreibt den Altbestand, den M1 zurückbaut.
+Die Galaxie liest aktive zugängliche Releases über `GET /api/content/themes`. Welt, Manifest, Episode und Event verlangen `release_id`. Medien unter `/content/worlds/{world_id}/{release_id}/{asset_id}` erfordern dieselbe Berechtigung. Lokale Vorschau und Betrieb siehe [Backend](backend/README.md). Kein Deploy synchronisiert Welten.
 
-Content (Welten, Episoden mit ihren Eventlisten, ausgelagerte Event-Konfigurationen, Sammelkarten) lebte als statische JSON unter `data/themes/<theme_id>/`. Das verbindliche Schema + LLM-Copy-Paste-Prompt liegt unter `data/_authoring/`
-(bleibt regulär in Git, ist Werkzeug/Doku, kein generierter Content).
-**Jede Engine-Änderung, die das Content-Format betrifft, zieht das
-Authoring-Toolkit im selben Commit mit** — siehe
-`data/_authoring/README.md` → „Pflegepflicht".
+Profilbilder unter `data/avatars/` bleiben als Drive-Verknüpfung außerhalb von Git. Nur `deploy.cmd avatars` überträgt sie separat. Die sitzungsgeschützte URL `/content/avatars/{datei}` und die Auswahl in `AVAILABLE_AVATARS` bleiben erhalten. Niemals ins öffentliche Frontend legen.
 
-Ab Meilenstein 2 wird der Content über die Schnittstelle gelesen (`GET
-/api/content/themes`, `.../themes/{themeId}`,
-`.../themes/{themeId}/episodes/{episodeId}` — [ADR-005](docs/decisions/005-content-auslieferung-ab-meilenstein-2.md))
-und mit `deploy.cmd content` auf den Server hochgeladen, statt als
-Frontend-Asset gebaut zu werden. Ausgelagerte Event-Konfigurationen kommen über
-denselben Weg (`.../themes/{themeId}/events/{eventId}` —
-[ADR-007](docs/decisions/007-ausgelagerte-events-ueber-die-schnittstelle.md));
-dieser eine Aufruf trägt alle Eventtypen, es kommt keiner pro Typ dazu.
-
-**Profil-Avatare** bleiben bewusst außerhalb des öffentlichen GitHub-Repos: `data/avatars/` ist eine NTFS-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (einziger verbliebener Drive-Inhalt), ausgeliefert über `GET /content/avatars/<datei>` hinter der Session-Weiche und mit `deploy.cmd content` auf den Server gebracht. Die feste Auswahl (`AVAILABLE_AVATARS`, `models/auth.types.ts`) trägt nur Dateinamen; `ContentService.avatarUrl()` baut die Adresse. Neuer Avatar: Datei nach Drive, Dateiname in `AVAILABLE_AVATARS`. Nie nach `frontend/public/` legen — das Repo ist öffentlich. Prompt-Vorlage: `data/_authoring/image-prompts/AVATARS.md`.
+Bei Änderungen am Content-Format das Toolkit unter `data/_authoring/` im selben Commit nachziehen.
 
 ## Bilder kannst du selbst erzeugen
 
