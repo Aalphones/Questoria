@@ -8,9 +8,9 @@
 
 **Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
 
-**Phase:** 5/10 — Autorenwerkzeuge lokal freischalten (complete). A/B/C sind auf isoliertem MySQL eingerichtet. A und B besitzen je eine private Welt mit Slug `m1-insel` und einem Gebiet auf Revision 1. OAuth, Kontentrennung, Ablauf und Widerruf mit dem MCP-SDK geprüft. [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-5-mcp.md)
+**Phase:** 6/10 — Lokale Releases und Entwicklervorschau erzeugen (complete). A hat zwei lesbare Releases, das erste ist wieder aktiv. B bleibt auf Revision 1. [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-6-export.md)
 
-**Nächster Schritt:** Phase 6 mit lokalen Paketen, `export_draft` und Vorschauimport. Vor dem Export die Beispielreferenzen auf eigene Medien und Missionen umstellen. Die Prüfung mit Codex oder Claude Code bleibt für die Endabnahme offen. Große Zahlenbereiche bei generierten Wortpaaren können die Prüfung verlängern. Die Strato-Fernprobe bleibt getrennt.
+**Nächster Schritt:** Phase 7 mit getrenntem Avatartransfer und geschützter Auslieferung. Vorschau nur im isolierten lokalen Katalog aktivieren. Prozessabbruch zwischen Umbenennen und Commit ungeprüft. Codex oder Claude Code, große Zahlenbereiche und Strato-Fernprobe bleiben offen.
 
 ---
 

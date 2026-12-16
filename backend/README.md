@@ -1,5 +1,26 @@
 # backend/ — Questoria REST-API und Autoren-MCP
 
+## Lokale Entwicklervorschau
+
+Nur im separaten Entwicklungskatalog questoria_m1_local mit gleichnamigem Datenbanknutzer, 127.0.0.1 auf Port 3306, lokalem MCP_ISSUER, APP_ENV=local und Migration 025 arbeiten. Die Vorschau verwendet die Release-Tabellen dieser Datenbank und backend/storage/preview. Die CLI prüft das Passwort des lokalen Kontos a oder b aus QUESTORIA_LOCAL_A bzw. QUESTORIA_LOCAL_B. Zugangsdaten nur im Prozess bereitstellen. MCP bietet lokal den Export über export_draft(draft_id, revision, hash) mit content:read und preview:read an.
+
+PowerShell im Backend-Ordner mit der Entwurfsantwort in `$draft`. Für die erste Aktivierung ist `$basis` gleich `'none'`, danach die aktive Release-ID aus der vorherigen Importantwort. Für Folgeänderungen mit begin_draft auf dieser Basis starten.
+
+```powershell
+$v = php -d variables_order=EGPCS bin/authoring.php validate a $draft.draft_id $draft.revision full | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw 'Vollprüfung fehlgeschlagen' }
+$paket = php -d variables_order=EGPCS bin/authoring.php export a $draft.draft_id $draft.revision $v.hash | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw 'Export fehlgeschlagen' }
+$aktiv = php -d variables_order=EGPCS bin/authoring.php preview-import a $paket.package_id $basis | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw 'Import fehlgeschlagen' }
+```
+
+Die Paket-ID jedes Imports aufbewahren. Zum Rücksetzen die Paket-ID des früheren Imports in `$alt` einsetzen und `php -d variables_order=EGPCS bin/authoring.php preview-reset a $alt $aktiv.release_id` aufrufen. Das Ziel muss bereits importiert sein. Der Wechsel prüft den aktuellen Zeiger unter Sperre. Alle Release-Dateien und Paketmanifeste bleiben erhalten.
+
+Zur Bereinigung lokale Importe und Exporte anhalten. Unter storage/preview/pending liegen dann nur abgebrochene Arbeiten. Nach einem Abbruch zwischen Umbenennen und Commit unter packages und releases nur eindeutig verwaiste Ordner nach Abgleich mit preview_packages.package_id bzw. world_releases.release_id entfernen. Bei fehlender Datenbankverbindung nichts löschen.
+
+## Überblick
+
 PHP 8.2, kein Framework. Wegfindung, Anmelde-Token, Konfiguration, Protokoll und
 Eingabeprüfung kommen aus fünf kleinen Bibliotheken; Konventionen und Ziel-Layout
 stehen in [docs/conventions/php.md](../docs/conventions/php.md).

@@ -18,7 +18,7 @@ final class Scopes
     public static function local(): bool
     {
         return ($_ENV['APP_ENV'] ?? '') === 'local'
-            && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+            && (PHP_SAPI === 'cli' || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true))
             && ($_ENV['DB_HOST'] ?? '') === '127.0.0.1'
             && ($_ENV['DB_PORT'] ?? '3306') === '3306'
             && ($_ENV['DB_NAME'] ?? '') === 'questoria_m1_local'
