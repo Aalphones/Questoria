@@ -8,7 +8,7 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | 2 | [Architekturentscheidungen festschreiben](phase-2-architektur.md) | heikel | erledigt |
 | 3 | [Szenen-Fixture, Assets und Licht-Bake](phase-3-szene.md) | heikel | erledigt |
 | 3a | [Fixture aufwerten: Form, Licht, Stimmung](phase-3a-aufwertung.md) | heikel | erledigt |
-| 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | offen |
+| 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | erledigt |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | offen |
 | 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | offen |
 | 7 | [Geräte- und Clientlauf (Sascha)](phase-7-geraetelauf.md) | – | offen |

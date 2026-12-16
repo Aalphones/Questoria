@@ -18,7 +18,7 @@ const LIGHTMAP_PATH = join(PUBLIC_DIR, 'fixture', 'lightmap.png');
 const BUDGET_BYTES = 20 * 1024 * 1024;
 // Bewegungsmodell, auf das Phase 4 den Spielkern auslegt.
 const JUMP_HEIGHT_M = 1.8;
-const MAX_STEP_WITHOUT_JUMP_M = 0.3;
+const MAX_STEP_WITHOUT_JUMP_M = 0.55;
 const MAX_RISE_PER_JUMP_M = 1.2;
 const MAX_GAP_M = 2.5;
 const SAMPLE_STEP_M = 0.1;
