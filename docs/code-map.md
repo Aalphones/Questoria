@@ -105,6 +105,8 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | Ordner | Zweck |
 |---|---|
 | `Controllers/` | HTTP-Endpunkte (Content-API, User-API, Savegame-API) |
+| `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Einwilligung, OAuth-Zugriff und Widerruf, Scopes und Testkonten |
+| `Mcp/` | Streamable HTTP, Werkzeugliste, Engine-Auskunft und Bildprobe in `backend/storage/probe/` |
 | `Services/` | Geschäftslogik. `ContentService` liest `data/` (Wurzel: `CONTENT_PATH` oder `DOCUMENT_ROOT/content`) — Welt, Episode und ausgelagerte Event-Datei; `ContentFileService` liefert aus derselben Wurzel die Dateien selbst aus (Bilder, Töne) samt Pfadprüfung und Zwischenspeicher-Köpfen; `AuthService` prüft Anmeldedaten und Sitzungs-Token. Spielstände und Erfolge brauchen keinen Dienst — sie gehen ungelesen durch Controller und Repository (ADR-009, ADR-010) |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |

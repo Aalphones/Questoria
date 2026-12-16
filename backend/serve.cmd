@@ -8,5 +8,8 @@ rem  Nur fuer die Entwicklung, nie deployen.
 rem ==========================================================================
 cd /d "%~dp0.."
 
-echo Questoria-Backend auf http://localhost:8000 - Strg+C zum Beenden.
-C:\Users\sasch\develop\.tools\php.cmd -S localhost:8000 -t backend/public backend/dev-router.php
+setlocal
+set "PORT=8000"
+if not "%~1"=="" set "PORT=%~1"
+echo Questoria-Backend auf http://localhost:%PORT% - Strg+C zum Beenden.
+C:\Users\sasch\develop\.tools\php.cmd -d variables_order=EGPCS -S localhost:%PORT% -t backend/public backend/dev-router.php

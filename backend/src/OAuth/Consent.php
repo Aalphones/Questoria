@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\OAuth;
+
+use App\Auth\Scopes;
+use App\Exceptions\ApiException;
+use App\Services\AuthService;
+use PDO;
+
+final readonly class Consent
+{
+    private OAuthRepository $repository;
+
+    public function __construct(private PDO $pdo, private string $issuer)
+    {
+        $this->repository = new OAuthRepository($pdo);
+    }
+
+    public function begin(array $query): never
+    {
+        $clientId = $query['client_id'] ?? '';
+        $redirect = $query['redirect_uri'] ?? '';
+        $name = (new ClientRegistry($this->pdo))->validate($clientId, $redirect);
+        $challenge = $query['code_challenge'] ?? '';
+        if (($query['response_type'] ?? '') !== 'code' || ($query['code_challenge_method'] ?? '') !== 'S256'
+            || !preg_match('/^[A-Za-z0-9_-]{43}$/D', $challenge) || strlen($query['state'] ?? '') > 500) {
+            throw new OAuthError('invalid_request', 'Code mit PKCE S256 erforderlich.');
+        }
+        $requested = preg_split('/\s+/', trim($query['scope'] ?? 'content:read'));
+        if (array_diff($requested, [...Scopes::available(), 'offline_access']) || !array_intersect(Scopes::available(), $requested)) {
+            throw new OAuthError('invalid_scope', 'Diese Rechte sind in M0 nicht verfügbar.');
+        }
+        $scope = implode(' ', array_unique($requested));
+        $id = bin2hex(random_bytes(16));
+        $this->repository->deleteStale();
+        $this->repository->insertRequest([
+            'client_id' => $clientId, 'redirect_uri' => $redirect, 'challenge' => $challenge,
+            'request_id' => $id, 'state' => $query['state'] ?? null, 'scope' => $scope,
+            'resource' => $this->issuer . '/mcp', 'expires_seconds' => 600,
+        ]);
+        setcookie('qst_consent', $id, [
+            'path' => '/oauth/authorize', 'secure' => str_starts_with($this->issuer, 'https:'),
+            'httponly' => true, 'samesite' => 'Lax', 'expires' => time() + 600,
+        ]);
+        header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+        header('Content-Type: text/html; charset=utf-8');
+        $name = htmlspecialchars($name);
+        $redirect = htmlspecialchars($redirect);
+        echo <<<HTML
+            <!doctype html><html lang="de"><meta charset="utf-8"><title>Questoria – Verbindung erlauben</title>
+            <h1>Questoria verbinden</h1>
+            <p>Die App „{$name}“ fordert diese Rechte an: <strong>$scope</strong>.</p>
+            <p>Prüfe das Ziel vor der Freigabe: <bdi>$redirect</bdi></p>
+            <form method="post" action="/oauth/authorize">
+            <input type="hidden" name="request_id" value="$id">
+            <p><label>E-Mail <input type="email" name="email" autocomplete="username" required></label></p>
+            <p><label>Passwort <input type="password" name="password" autocomplete="current-password" required></label></p>
+            <button name="decision" value="allow">Zugriff erlauben</button>
+            <button name="decision" value="deny" formnovalidate>Ablehnen</button></form></html>
+            HTML;
+        exit;
+    }
+
+    public function decide(array $form): never
+    {
+        $id = $form['request_id'] ?? '';
+        $row = $this->repository->findRequest($id);
+        if (!$row || !hash_equals($_COOKIE['qst_consent'] ?? '', $id) || $row['request_id'] !== $id
+            || !$row['not_expired'] || $row['status'] !== OAuthRepository::STATUS_PENDING) {
+            throw new OAuthError('invalid_request', 'Anfrage ungültig oder abgelaufen.');
+        }
+        $result = ['state' => $row['state'], 'iss' => $this->issuer];
+        if (($form['decision'] ?? '') === 'allow') {
+            try {
+                $login = (new AuthService())->login($form['email'] ?? '', $form['password'] ?? '');
+            } catch (ApiException) {
+                throw new OAuthError('access_denied', 'Anmeldung fehlgeschlagen.', 401);
+            }
+            $user = $login['user']['id'];
+            $requested = explode(' ', $row['scope']);
+            $granted = Scopes::allowed($user, $requested);
+            if (!$granted) {
+                throw new OAuthError('access_denied', 'Keine Freigabe für diese Rechte.', 403);
+            }
+            if (in_array('offline_access', $requested, true)) {
+                $granted[] = 'offline_access';
+            }
+            $code = bin2hex(random_bytes(32));
+            $success = $this->repository->transition(
+                (int) $row['id'],
+                OAuthRepository::STATUS_PENDING,
+                OAuthRepository::STATUS_APPROVED,
+                hash('sha256', $code),
+                bin2hex(random_bytes(16)),
+                60,
+                implode(' ', $granted),
+                $user,
+            );
+            $result['code'] = $code;
+        } else {
+            $success = $this->repository->transition((int) $row['id'], OAuthRepository::STATUS_PENDING, OAuthRepository::STATUS_DENIED);
+            $result['error'] = 'access_denied';
+        }
+        if (!$success) {
+            throw new OAuthError('invalid_request', 'Anfrage schon beantwortet.');
+        }
+        header('Location: ' . Redirect::with($row['redirect_uri'], $result), true, 303);
+        exit;
+    }
+}
