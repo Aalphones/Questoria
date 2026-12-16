@@ -1,0 +1,86 @@
+{
+  "renderer": "three",
+  "renderer_version": "0.187.0",
+  "device": {
+    "id": "headless-edge-phase5",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "devicePixelRatio": 1,
+    "width": 640,
+    "height": 360,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "build": "2026-12-16T07:43:28.403Z",
+  "lighting": "baked",
+  "view": "game",
+  "quality": "tablet",
+  "stage": "switches",
+  "load_ms": {
+    "cold": 1143.800000011921,
+    "warm": 450.30000001192093
+  },
+  "frame_ms": {
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null
+  },
+  "spikes_over_100ms": 0,
+  "draw_calls": 0,
+  "triangles": 0,
+  "heap_mb": {
+    "start": 25.96919345855713,
+    "end": 110.54379081726074
+  },
+  "scene_switches": {
+    "count": 10,
+    "samples": [
+      {
+        "heap_mb": 43.731961250305176,
+        "load_ms": 540.7000000178814
+      },
+      {
+        "heap_mb": 78.25745487213135,
+        "load_ms": 491.90000000596046
+      },
+      {
+        "heap_mb": 115.69134426116943,
+        "load_ms": 455.60000002384186
+      },
+      {
+        "heap_mb": 48.33907699584961,
+        "load_ms": 508.2000000178814
+      },
+      {
+        "heap_mb": 71.11868190765381,
+        "load_ms": 453
+      },
+      {
+        "heap_mb": 40.93615913391113,
+        "load_ms": 465.90000000596046
+      },
+      {
+        "heap_mb": 62.125184059143066,
+        "load_ms": 483.59999999403954
+      },
+      {
+        "heap_mb": 38.949395179748535,
+        "load_ms": 502.19999998807907
+      },
+      {
+        "heap_mb": 59.7519416809082,
+        "load_ms": 468.09999999403954
+      },
+      {
+        "heap_mb": 110.54379081726074,
+        "load_ms": 450.30000001192093
+      }
+    ]
+  },
+  "duration_s": 4.819500000059604,
+  "run": "replay",
+  "completed": false,
+  "collected": 0,
+  "elapsed_ms": 0,
+  "retries": 0,
+  "notes": "Headless/Emulation – Funktionsprobe"
+}

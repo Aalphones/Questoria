@@ -12,7 +12,7 @@ ipconfig
 npm.cmd run preview
 ```
 
-Am Rechner [Babylon öffnen](http://localhost:5180/babylon.html). Auf dem Tablet im selben WLAN die unter „Network“ angezeigte Adresse mit Port 5180 öffnen und `babylon.html` an den abschließenden Schrägstrich hängen. Bei mehreren Adressen die IPv4-Adresse des WLAN-Adapters aus `ipconfig` nehmen. Bei einer Firewall-Rückfrage nur das private Netz zulassen. Three folgt in Phase 5.
+Am Rechner [Babylon öffnen](http://localhost:5180/babylon.html), nach dem Babylon-Lauf den Browser vollständig beenden und neu starten, dann [Three öffnen](http://localhost:5180/three.html). Auf dem Tablet im selben WLAN die unter „Network“ angezeigte Adresse mit Port 5180 öffnen und je nach Lauf `babylon.html` oder `three.html` an den abschließenden Schrägstrich hängen. Bei mehreren Adressen die IPv4-Adresse des WLAN-Adapters aus `ipconfig` nehmen. Bei einer Firewall-Rückfrage nur das private Netz zulassen.
 
 ## Pro Gerät und Renderer
 
@@ -35,6 +35,6 @@ Unter **Messen → Ansicht → iso** schwenkt Ziehen die Karte. Zwei Finger oder
 
 ## Ergebnisse lesen
 
-Die Dateien liegen auf dem Rechner unter `tools/m0/scene/results/`. Das Feld `stage` unterscheidet `baked`, `dynamic`, `iso`, `switches` und `free`. `elapsed_ms` ist Spielzeit in festen Schritten, `duration_s` die aktive Messdauer. Beim Replay zählt der letzte abgeschlossene Durchlauf. Draw Calls und Dreiecke sind Spitzenwerte. Die Wechseldatei enthält Ladezeit und Heap pro Aufbau, fehlende Browserwerte bleiben `null`. Bildzeiten der Spielrunden schließen das Laden aus. Für das Tablet gelten mindestens stabile 30 FPS und p95 höchstens 33,3 ms. Headless-Läufe und Emulation dienen ausschließlich der Funktionsprobe.
+Die Dateien liegen auf dem Rechner unter `tools/m0/scene/results/`. Das Feld `stage` unterscheidet `baked`, `dynamic`, `iso`, `switches` und `free`. `elapsed_ms` ist Spielzeit in festen Schritten, `duration_s` die aktive Messdauer. Beim Replay zählt der letzte abgeschlossene Durchlauf. Draw Calls und Dreiecke sind Spitzenwerte. Three zählt alle Durchgänge des Composers einschließlich Schatten und Nachbearbeitung. Babylon meldet die Dreiecke aus den aktiven Szenenindizes. Die Wechseldatei enthält Ladezeit und Heap pro Aufbau, fehlende Browserwerte bleiben `null`. Bildzeiten der Spielrunden schließen das Laden aus. Für das Tablet gelten mindestens stabile 30 FPS und p95 höchstens 33,3 ms. Headless-Läufe und Emulation dienen ausschließlich der Funktionsprobe.
 
 Für einen neuen Standardlauf nach Änderungen an Route oder Physik in diesem Ordner in PowerShell `node scripts/record.mjs` ausführen und neu bauen. Beide Renderer verwenden dieselbe Aufzeichnung.
