@@ -16,6 +16,11 @@ final readonly class DraftValidator
 
     public function validate(string $draft, int $revision, string $level): array
     {
+        return $this->inspect($draft, $revision, $level)['report'];
+    }
+
+    public function inspect(string $draft, int $revision, string $level): array
+    {
         $this->access->requireScope(Scopes::READ);
         if (!in_array($level, ['fast', 'full'], true)) {
             throw new DraftError('invalid_level', '/level');
@@ -27,6 +32,21 @@ final readonly class DraftValidator
         $world = $row['world_id'];
         $context = ['draft_id' => $draft];
         $objects = (new DraftReader($this->access))->snapshot($world, $context);
+        // Separate Karten ersetzen die eingebetteten Startwerte auch im exportierten Weltobjekt.
+        if (isset($objects["world/$world"])) {
+            $root = $objects["world/$world"]['definition'];
+            $maps = array_column($root['maps'], null, 'id');
+            if (count($maps) === count($root['maps'])) {
+                foreach ($objects as $item) {
+                    if ($item['kind'] === 'area') {
+                        $maps[$item['id']] = $item['definition'];
+                    }
+                }
+                $root['maps'] = array_values($maps);
+            }
+            $root['arc_overview'] = $objects["arc_overview/$world"]['definition'] ?? $root['arc_overview'];
+            $objects["world/$world"]['definition'] = $root;
+        }
         $definitions = $blockers = $warnings = $media = [];
         foreach ($objects as $key => $object) {
             try {
@@ -62,7 +82,8 @@ final readonly class DraftValidator
         }
         // Reihenfolge der Varianten ist für die Ersatzstufe relevant. Snapshot ist nach Art und ID sortiert.
         $hash = hash('sha256', json_encode([1, $world, $draft, $revision, $level, $objects, $media, $blockers], JSON_THROW_ON_ERROR));
-        return compact('revision', 'level', 'blockers', 'warnings', 'hash');
+        $report = compact('revision', 'level', 'blockers', 'warnings', 'hash');
+        return compact('report', 'objects', 'media', 'world');
     }
 
     private static function issue(string $code, string $path): array

@@ -10,6 +10,7 @@ use App\Authoring\Assets;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
 use App\Authoring\DraftValidator;
+use App\Authoring\LocalPreview;
 use App\Database\Connection;
 use DomainException;
 
@@ -33,6 +34,7 @@ final readonly class AuthorTools
             'get_asset' => 'asset_id metadata roles preview',
             'get_draft_diff' => 'added removed changed open save_risks',
             'validate_draft' => 'revision hash level blockers warnings',
+            'export_draft' => 'package_id manifest',
             'probe_image_transfer', 'probe_upload_url' => '',
             default => 'world_id draft_id revision objects local_ids',
         };
@@ -41,7 +43,7 @@ final readonly class AuthorTools
             $properties[$field] = ['type' => match ($field) {
                 'version', 'revision' => 'integer',
                 'authoring_write_tools' => 'boolean',
-                'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
+                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
                 'local_ids', 'reference_rules' => ['array', 'object'],
                 'next_cursor', 'slug' => ['string', 'null'],
                 'roles', 'scopes', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
@@ -74,6 +76,9 @@ final readonly class AuthorTools
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
         ];
+        if (in_array('preview:read', $this->grant['scopes'], true)) {
+            $specs['export_draft'] = ['draft_id revision hash', 'Vollständig geprüften Stand lokal verpacken'];
+        }
         $tools = [];
         foreach ($specs + $writes as $name => [$fields, $title]) {
             $write = isset($writes[$name]);
@@ -90,7 +95,7 @@ final readonly class AuthorTools
                 $title,
                 $title,
                 $schema,
-                Tool::annotations($title, $write ? ($name === 'begin_draft' ? 'W' : 'WD') : 'R'),
+                Tool::annotations($title, $name === 'export_draft' ? 'W' : ($write ? ($name === 'begin_draft' ? 'W' : 'WD') : 'R')),
                 $write ? 'draft:write' : Scopes::READ,
                 fn (array $args) => $this->run($name, $args),
             );
@@ -177,6 +182,7 @@ final readonly class AuthorTools
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
             'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
+            'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
             'get_draft_diff' => $reader->diff($draft, $a['revision']),
             'begin_draft' => (new Drafts($access))->begin($a['purpose'], $world, $a['base_release'] ?? null),
             default => (new Drafts($access))->apply(
