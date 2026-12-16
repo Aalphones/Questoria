@@ -1,6 +1,6 @@
 # M0-Messbericht · Kanalhof
 
-**Ergebnis vom 16.12.2026:** Babylon.js ist der einzige gewählte 3D-Renderer. Blender/Cycles bleibt für die Lightmap. Die isometrische Ansicht bleibt 3D. Die Wahl ist bis zum Lauf auf einem echten Zieltablet vorläufig. [ADR-032](../../decisions/032-renderer-licht-und-25d.md)
+**Ergebnis vom 16.12.2026:** Babylon.js ist der einzige gewählte 3D-Renderer. Blender/Cycles bleibt für die Lightmap. Die isometrische Ansicht bleibt 3D. Die Rendererwahl wurde nach Abschluss von M0 verbindlich bestätigt. Tablet-Messwerte liegen weiterhin nicht vor. [ADR-032](../../decisions/032-renderer-licht-und-25d.md)
 
 ## Geräte und Messaufbau
 

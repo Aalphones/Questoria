@@ -28,4 +28,6 @@
 
 ## Report-Back
 
+**Nachtrag:** Babylon.js ist verbindlich beschlossen. Tablet-Messwerte fehlen weiterhin. Der Start von M1 ist freigegeben.
+
 **16.12.2026 · Phase 8 umgesetzt.** 16 Geräteprotokolle aus Desktop und Smartphone ausgewertet. Babylon ist vorläufig gewählt, der Bake bleibt und die isometrische Ansicht verwendet 3D. Die Tablet-Freigabe, freie Spielmessung und die Strato-Fernprobe bleiben offen. Für die Entfernung der Strato-Probe fehlt ein bestätigtes Ziel mit Go. [Messbericht](REPORT.md) · [ADR-032](../../decisions/032-renderer-licht-und-25d.md)
