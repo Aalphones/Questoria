@@ -63,7 +63,8 @@ final readonly class Access
     {
         $this->requireScope($write ? 'draft:write' : Scopes::READ);
         $this->check(
-            "SELECT 1 FROM worlds WHERE world_id = ? AND owner_id = ? AND blocked = 0 AND status IN ('reserved','active')",
+            "SELECT 1 FROM worlds WHERE world_id = ? AND owner_id = ? AND blocked = 0 AND status IN ('reserved','active')"
+            . ($write ? ' FOR UPDATE' : ''),
             [$world, $this->accountId],
         );
     }

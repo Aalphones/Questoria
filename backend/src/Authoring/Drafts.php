@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+use App\Database\Connection;
+use DomainException;
+use PDO;
+use PDOException;
+use PDOStatement;
+use Throwable;
+
+final readonly class Drafts
+{
+    private PDO $db;
+
+    public function __construct(private Access $access)
+    {
+        $this->db = Connection::pdo();
+    }
+
+    private function query(string $sql, array $args): PDOStatement
+    {
+        $statement = $this->db->prepare($sql);
+        $statement->execute($args);
+        return $statement;
+    }
+
+    private function write(callable $action): array
+    {
+        $this->access->requireScope('draft:write');
+        $this->db->beginTransaction();
+        try {
+            $result = $action();
+            $this->db->commit();
+            return $result;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function begin(string $purpose, ?string $world = null, ?string $release = null): array
+    {
+        return $this->write(function () use ($purpose, $world, $release) {
+            if (trim($purpose) === '' || strlen($purpose) > 65535) {
+                throw new DraftError('invalid_purpose', '/purpose');
+            }
+            $owner = $this->access->accountId;
+            if ($world === null && $release === null) {
+                $world = bin2hex(random_bytes(16));
+                $this->query('INSERT INTO worlds (world_id, owner_id) VALUES (?, ?)', [$world, $owner]);
+            } elseif ($world !== null && $release !== null) {
+                $this->access->sourceRelease($world, $release, true);
+            } else {
+                throw new DraftError('invalid_base', '/base_release');
+            }
+            $draft = bin2hex(random_bytes(16));
+            $this->query(
+                'INSERT INTO drafts (world_id, draft_id, created_by, base_release_id, purpose) VALUES (?,?,?,?,?)',
+                [$world, $draft, $owner, $release, $purpose],
+            );
+            if ($release !== null) {
+                $copy = $this->query(
+                    'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition)
+                     SELECT world_id, ?, kind, object_id, definition FROM release_objects
+                     WHERE world_id = ? AND release_id = ?',
+                    [$draft, $world, $release],
+                );
+                if (!$copy->rowCount()) {
+                    throw new DraftError('missing_snapshot', '/base_release');
+                }
+            }
+            return ['draft_id' => $draft, 'world_id' => $world, 'revision' => 0];
+        });
+    }
+
+    public function change(string $draft, int $expected, string $key, array $operation): array
+    {
+        return $this->apply($draft, $expected, $key, [$operation]);
+    }
+
+    public function apply(string $draft, int $expected, string $key, array $operations): array
+    {
+        return $this->write(function () use ($draft, $expected, $key, $operations) {
+            // Der erste Lesezugriff muss bereits sperren, sonst sieht ein wartender
+            // Aufruf unter REPEATABLE READ die soeben gespeicherte Antwort nicht.
+            $row = $this->query(
+                'SELECT world_id, revision FROM drafts WHERE draft_id = ? AND created_by = ? FOR UPDATE',
+                [$draft, $this->access->accountId],
+            )->fetch() ?: throw new DomainException('not_found');
+            $world = $row['world_id'];
+            $this->access->draft($world, $draft, true);
+            if (trim($key) === '' || strlen($key) > 255) {
+                throw new DraftError('invalid_key', '/idempotency_key');
+            }
+            $request = [$this->access->accountId, $draft, $key];
+            $hash = hash('sha256', json_encode([$expected, $operations], JSON_THROW_ON_ERROR), true);
+            $previous = $this->query(
+                'SELECT request_hash, response FROM draft_requests WHERE user_id = ? AND draft_id = ? AND idempotency_key = ?',
+                $request,
+            )->fetch();
+            if ($previous) {
+                if ($previous['request_hash'] !== $hash) {
+                    throw new DraftError('key_reused', '/idempotency_key');
+                }
+                return json_decode($previous['response'], true, flags: JSON_THROW_ON_ERROR);
+            }
+            if ((int) $row['revision'] !== $expected) {
+                throw new DraftError('revision_conflict', '/expected_revision', (int) $row['revision']);
+            }
+            $batch = new DraftBatch($world, $operations);
+            $ids = [];
+            foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug]) {
+                $params = [$world, $draft, $kind, $id];
+                $exists = $this->query(
+                    'SELECT 1 FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
+                    $params,
+                )->fetchColumn();
+                if ($exists && $kind === 'world') {
+                    throw new DraftError('world_exists', $path);
+                }
+                if (!$exists && !$create) {
+                    throw new DraftError('not_found', $path);
+                }
+                if ($kind === 'world') {
+                    try {
+                        $updated = $this->query(
+                            "UPDATE worlds SET slug = ? WHERE world_id = ? AND status = 'reserved' AND slug IS NULL",
+                            [$slug ?? $world, $world],
+                        );
+                    } catch (PDOException $error) {
+                        if (($error->errorInfo[1] ?? null) !== 1062) {
+                            throw $error;
+                        }
+                        throw new DraftError('slug_taken', "$path/definition/slug");
+                    }
+                    if (!$updated->rowCount()) {
+                        throw new DraftError('world_exists', $path);
+                    }
+                }
+                $json = json_encode($definition, JSON_THROW_ON_ERROR);
+                if ($exists) {
+                    $this->query(
+                        'UPDATE draft_objects SET definition = ? WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
+                        [$json, ...$params],
+                    );
+                } else {
+                    $this->query(
+                        'INSERT INTO world_objects (world_id, kind, object_id) VALUES (?,?,?)
+                         ON DUPLICATE KEY UPDATE object_id = object_id',
+                        [$world, $kind, $id],
+                    );
+                    $this->query(
+                        'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition) VALUES (?,?,?,?,?)',
+                        [...$params, $json],
+                    );
+                }
+                $ids[] = ['kind' => $kind, 'id' => $id];
+            }
+            $this->query('UPDATE drafts SET revision = revision + 1 WHERE draft_id = ?', [$draft]);
+            $result = [
+                'world_id' => $world, 'draft_id' => $draft, 'revision' => $expected + 1,
+                'objects' => $ids, 'local_ids' => $batch->aliases,
+            ];
+            $this->query(
+                'INSERT INTO draft_requests (user_id, draft_id, idempotency_key, request_hash, response) VALUES (?,?,?,?,?)',
+                [...$request, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
+            );
+            return $result;
+        });
+    }
+}
