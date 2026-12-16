@@ -7,7 +7,7 @@ Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORI
 | 1 | [Spielstand und Karten prüfen](phase-1-bestand.md) | standard | erledigt (Bestand erhoben) |
 | 2 | [Architekturentscheidungen festschreiben](phase-2-architektur.md) | heikel | erledigt |
 | 3 | [Szenen-Fixture, Assets und Licht-Bake](phase-3-szene.md) | heikel | erledigt |
-| 3a | [Fixture aufwerten: Form, Licht, Stimmung](phase-3a-aufwertung.md) | heikel | offen |
+| 3a | [Fixture aufwerten: Form, Licht, Stimmung](phase-3a-aufwertung.md) | heikel | erledigt |
 | 4 | [Spielkern und Babylon-Prototyp](phase-4-babylon.md) | heikel | offen |
 | 5 | [Three-Prototyp gegen denselben Kern](phase-5-three.md) | standard | offen |
 | 6 | [PHP-MCP mit OAuth und Strato-Probe](phase-6-mcp-strato.md) | heikel | offen |
@@ -126,9 +126,9 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 
 ## Wackelstellen
 
-- ✅ Blender-Lightmap im glTF: geprüft in Phase 3 — `npm run check:fixture` findet `TEXCOORD_1` in allen zehn statischen Meshes von `fixture.glb`.
+- ✅ Blender-Lightmap im glTF geprüft. In Phase 3a haben alle 85 statischen Primitive ein zweites UV-Set.
 - ✅ `RobotExpressive.glb`: geprüft in Phase 3 — Lizenz CC0 laut README im three.js-Ordner; die Clips `Idle`, `Running`, `Jump` stehen in der Datei (insgesamt 14 Clips, darunter auch `Walking` und `WalkJump`).
-- 🟡 Bausatz-Ausrichtung und Dreieckszahl (Phase 3a): Eckenausrichtung und Dachhälften sind aus Vertexdaten abgeleitet, nicht gerendert; die Dreieckszahl (Schätzung rund 210.000) hängt an den Ziegelecken der Türme. Prüfung: `--preview`-Bilder und `check:fixture` in Phase 3a.
+- ✅ Phase 3a mit Cycles-Vergleichsbildern und `check:fixture` geprüft. Die 12-m-Kacheln ergeben 211.108 statische Dreiecke und 85 Primitive.
 - 🟡 Babylon-Feinheiten (Phase 4): Drehung der `HDRCubeTexture` gegen die three-Konvention und der Farbraum von `scene.fogColor` sind nicht im Quelltext belegt; Phase 4 prüft per `?shot=sun` und Screenshot.
 - 🟡 Strato-Testbereich: ob ein isoliertes Ziel existiert, ist ungeklärt. Phase 6 schließt lokal ab und benennt die Fernprobe als offen, falls nicht.
 

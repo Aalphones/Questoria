@@ -2,56 +2,177 @@
   "id": "kanalhof",
   "version": 1,
   "coordinate_system": "rh_y_up_meters",
-  "bounds": {"min": [-18, -2, -18], "max": [18, 12, 18]},
+  "bounds": {"min": [-18, -2, -18], "max": [18, 20, 18]},
   "tile_m_default": [2, 2],
   "materials": {
     "paving": {"textures": "PavingStones150", "tile_m": [4, 2]},
     "sandstone": {"textures": "Bricks084", "tile_m": [3, 1.5]},
-    "roof_tiles": {"textures": "RoofingTiles013A"},
     "wood": {"textures": "Planks037A"},
     "metal": {"textures": "Metal009", "metallic_map": true},
     "water": {"base_color": [0.03, 0.32, 0.34], "roughness": 0.06, "metallic": 0.3, "normal": "ripples", "normal_strength": 0.35},
     "foliage": {"base_color": [0.2, 0.42, 0.14], "roughness": 0.85},
-    "lamp_glow": {"base_color": [0, 0, 0], "emission": [1.0, 0.76, 0.42], "emission_strength": 6},
-    "sign_glow": {"base_color": [0, 0, 0], "emission": [0.2, 0.95, 0.85], "emission_strength": 4},
-    "orb_glow": {"base_color": [0, 0, 0], "emission": [0.45, 0.85, 1.0], "emission_strength": 8},
-    "beacon_glow": {"base_color": [0, 0, 0], "emission": [1.0, 0.55, 0.2], "emission_strength": 10}
+    "lamp_glow": {"base_color": [0, 0, 0], "emission": [1.0, 0.76, 0.42], "emission_strength": 3},
+    "sign_glow": {"base_color": [0, 0, 0], "emission": [0.2, 0.95, 0.85], "emission_strength": 2.5},
+    "orb_glow": {"base_color": [0, 0, 0], "emission": [0.45, 0.85, 1.0], "emission_strength": 4},
+    "beacon_glow": {"base_color": [0, 0, 0], "emission": [1.0, 0.55, 0.2], "emission_strength": 5}
   },
+  "kit": {
+    "parts_dir": "fixture/kit/parts",
+    "wall_height_m": 3.12,
+    "wall_outer_z": 0.09,
+    "corner_heights_m": {"Corner_Exterior_Wood": 3, "Corner_Exterior_Brick": 3.02}
+  },
+  "chunks": {"size_m": 12, "origin": [-18, -18], "cols": 3, "rows": 3},
+  "sky": {"model": "MULTIPLE_SCATTERING", "size_px": [1024, 512], "samples": 64, "strength": 0.0313341, "sky_to_sun_ratio": 0.3},
+  "atmosphere": {"fog_density": 0.012, "horizon_color": [0.4012, 0.4475, 0.4337], "bloom": {"threshold": 0.9, "strength": 0.35, "radius": 0.4}},
   "prefabs": {
     "house_a": {
-      "parts": [
-        {"material": "sandstone", "min": [-4, 0, -3], "max": [4, 3.8, 3], "top": false},
-        {"material": "paving", "min": [-4, 3.8, -3], "max": [4, 4, 3]}
-      ],
+      "kit": {
+        "storeys": [{"y": 0, "height": 4}],
+        "facade": {
+          "+z": [
+            [
+              "Wall_Plaster_Door_Round",
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"]
+            ]
+          ],
+          "-z": [
+            [
+              "Wall_Plaster_Straight",
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              "Wall_Plaster_Straight"
+            ]
+          ],
+          "+x": [["Wall_Plaster_Straight", ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"], "Wall_Plaster_Straight"]],
+          "-x": [["Wall_Plaster_Straight", ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"], "Wall_Plaster_Straight"]]
+        },
+        "corners": "Corner_Exterior_Wood",
+        "flat_roof": {"part": "Floor_Brick", "y": 3.99}
+      },
       "colliders": [{"min": [-4, 0, -3], "max": [4, 4, 3]}],
       "iso_block": true
     },
     "house_b": {
-      "parts": [
-        {"material": "sandstone", "min": [-3, 0, -3], "max": [3, 7.8, 3], "top": false},
-        {"material": "paving", "min": [-3, 7.8, -3], "max": [3, 8, 3]}
-      ],
+      "kit": {
+        "storeys": [{"y": 0, "height": 4}, {"y": 4, "height": 4}],
+        "facade": {
+          "+z": [
+            [
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              "Wall_Plaster_Door_Round",
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"]
+            ],
+            [
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"]
+            ]
+          ],
+          "-z": [
+            ["Wall_Plaster_Straight", ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"], "Wall_Plaster_Straight"],
+            [
+              ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"]
+            ]
+          ],
+          "+x": [
+            ["Wall_Plaster_Straight", ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"], "Wall_Plaster_Straight"],
+            [
+              ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"],
+              "Wall_Plaster_Straight",
+              ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"]
+            ]
+          ],
+          "-x": [
+            ["Wall_Plaster_Straight", ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"], "Wall_Plaster_Straight"],
+            [
+              ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"],
+              "Wall_Plaster_Straight",
+              ["Wall_Plaster_Window_Thin_Round", "Window_Thin_Round1"]
+            ]
+          ]
+        },
+        "corners": "Corner_Exterior_Wood",
+        "band": "Wall_BottomCover",
+        "flat_roof": {"part": "Floor_Brick", "y": 7.99}
+      },
       "colliders": [{"min": [-3, 0, -3], "max": [3, 8, 3]}],
       "iso_block": true
     },
     "tower": {
-      "parts": [
-        {"material": "sandstone", "min": [-2, 0, -2], "max": [2, 11.5, 2], "top": false},
-        {"material": "roof_tiles", "min": [-2.3, 11.5, -2.3], "max": [2.3, 12, 2.3], "bottom": true}
-      ],
+      "kit": {
+        "storeys": [{"y": 0, "height": 4}, {"y": 4, "height": 4}, {"y": 8, "height": 4}],
+        "facade": {
+          "+z": [
+            ["Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Straight"],
+            [["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]],
+            [["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"], ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]]
+          ],
+          "-z": [
+            ["Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Straight"],
+            [["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]],
+            [["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"], ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]]
+          ],
+          "+x": [
+            ["Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Straight"],
+            [["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]],
+            [["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"], ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]]
+          ],
+          "-x": [
+            ["Wall_UnevenBrick_Straight", "Wall_UnevenBrick_Straight"],
+            [["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]],
+            [["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"], ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]]
+          ]
+        },
+        "corners": "Corner_Exterior_Brick",
+        "band": "Wall_BottomCover",
+        "pieces": [{"part": "Roof_Tower_RoundTiles", "position": [0, 12, 0], "rot_deg": 0, "scale": [1, 1, 1]}]
+      },
       "colliders": [{"min": [-2, 0, -2], "max": [2, 12, 2]}],
       "iso_block": true
     },
     "arcade": {
-      "parts": [
-        {"material": "sandstone", "min": [-5, 0, -1.5], "max": [5, 2.6, 1.5], "top": false},
-        {"material": "roof_tiles", "min": [-5.2, 2.6, -1.7], "max": [5.2, 3, 1.7], "bottom": true},
-        {"material": "sign_glow", "min": [-4, 1.8, 1.5], "max": [-1.6, 2.3, 1.6], "bottom": true},
-        {"material": "sign_glow", "min": [-1.2, 1.8, 1.5], "max": [1.2, 2.3, 1.6], "bottom": true},
-        {"material": "sign_glow", "min": [1.6, 1.8, 1.5], "max": [4, 2.3, 1.6], "bottom": true}
-      ],
+      "kit": {
+        "storeys": [{"y": 0, "height": 2.6}],
+        "facade": {
+          "+z": [
+            [
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_Plaster_Window_Wide_Round", "Window_Wide_Round1"]
+            ]
+          ],
+          "-z": [["Wall_Plaster_Straight", "Wall_Plaster_Straight", "Wall_Plaster_Straight", "Wall_Plaster_Straight", "Wall_Plaster_Straight"]],
+          "+x": [["Wall_Plaster_Straight", "Wall_Plaster_Straight"]],
+          "-x": [["Wall_Plaster_Straight", "Wall_Plaster_Straight"]]
+        },
+        "corners": "Corner_Exterior_Wood",
+        "pieces": [
+          {"part": "Roof_Wooden_2x1_Center", "position": [-4, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center_Mirror", "position": [-4, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center", "position": [-2, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center_Mirror", "position": [-2, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center", "position": [0, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center_Mirror", "position": [0, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center", "position": [2, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center_Mirror", "position": [2, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center", "position": [4, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]},
+          {"part": "Roof_Wooden_2x1_Center_Mirror", "position": [4, 2.6, 0], "rot_deg": 0, "scale": [1, 1, 1.5]}
+        ]
+      },
       "colliders": [{"min": [-5, 0, -1.5], "max": [5, 3, 1.5]}],
-      "iso_block": true
+      "iso_block": true,
+      "parts": [
+        {"material": "sign_glow", "min": [-4, 2.3, 1.5], "max": [-1.6, 2.5, 1.6], "bottom": true},
+        {"material": "sign_glow", "min": [-1.2, 2.3, 1.5], "max": [1.2, 2.5, 1.6], "bottom": true},
+        {"material": "sign_glow", "min": [1.6, 2.3, 1.5], "max": [4, 2.5, 1.6], "bottom": true}
+      ]
     },
     "lamp": {
       "parts": [
@@ -62,16 +183,16 @@
       "colliders": [{"min": [-0.15, 0, -0.15], "max": [0.15, 3.7, 0.15]}]
     },
     "crate_s": {
-      "parts": [{"material": "wood", "min": [-0.5, 0, -0.5], "max": [0.5, 1.0, 0.5]}],
-      "colliders": [{"min": [-0.5, 0, -0.5], "max": [0.5, 1.0, 0.5]}]
+      "colliders": [{"min": [-0.5, 0, -0.5], "max": [0.5, 1, 0.5]}],
+      "kit": {"pieces": [{"part": "Prop_Crate", "position": [0, 0, 0], "rot_deg": 0, "scale": [0.926, 0.943, 0.926]}]}
     },
     "crate_m": {
-      "parts": [{"material": "wood", "min": [-0.55, 0, -0.55], "max": [0.55, 1.1, 0.55]}],
-      "colliders": [{"min": [-0.55, 0, -0.55], "max": [0.55, 1.1, 0.55]}]
+      "colliders": [{"min": [-0.55, 0, -0.55], "max": [0.55, 1.1, 0.55]}],
+      "kit": {"pieces": [{"part": "Prop_Crate", "position": [0, 0, 0], "rot_deg": 0, "scale": [1.019, 1.038, 1.019]}]}
     },
     "crate_l": {
-      "parts": [{"material": "wood", "min": [-0.6, 0, -0.6], "max": [0.6, 1.2, 0.6]}],
-      "colliders": [{"min": [-0.6, 0, -0.6], "max": [0.6, 1.2, 0.6]}]
+      "colliders": [{"min": [-0.6, 0, -0.6], "max": [0.6, 1.2, 0.6]}],
+      "kit": {"pieces": [{"part": "Prop_Crate", "position": [0, 0, 0], "rot_deg": 0, "scale": [1.111, 1.132, 1.111]}]}
     },
     "tree": {
       "parts": [
@@ -79,7 +200,124 @@
         {"type": "sphere", "material": "foliage", "center": [0, 3.3, 0], "radius": 1.3}
       ],
       "colliders": [{"min": [-0.2, 0, -0.2], "max": [0.2, 2.4, 0.2]}]
+    },
+    "house_a_gable": {
+      "kit": {
+        "storeys": [{"y": 0, "height": 4}],
+        "facade": {
+          "+z": [
+            [
+              "Wall_UnevenBrick_Door_Round",
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]
+            ]
+          ],
+          "-z": [
+            [
+              "Wall_UnevenBrick_Straight",
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              "Wall_UnevenBrick_Straight"
+            ]
+          ],
+          "+x": [["Wall_UnevenBrick_Straight", ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], "Wall_UnevenBrick_Straight"]],
+          "-x": [["Wall_UnevenBrick_Straight", ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], "Wall_UnevenBrick_Straight"]]
+        },
+        "corners": "Corner_Exterior_Wood",
+        "pieces": [
+          {"part": "Roof_RoundTiles_6x8", "position": [0, 4, 0], "rot_deg": 90, "scale": [1, 1, 1]},
+          {"part": "Roof_Front_Brick6", "position": [3.91, 4, 0], "rot_deg": 90, "scale": [1, 1, 1]},
+          {"part": "Roof_Front_Brick6", "position": [-3.91, 4, 0], "rot_deg": 270, "scale": [1, 1, 1]},
+          {"part": "Prop_Chimney2", "position": [2, 6.5, -1], "rot_deg": 0, "scale": [1, 1, 1]}
+        ]
+      },
+      "colliders": [{"min": [-4, 0, -3], "max": [4, 4, 3]}],
+      "iso_block": true
+    },
+    "house_b_gable": {
+      "kit": {
+        "storeys": [{"y": 0, "height": 4}, {"y": 4, "height": 4}],
+        "facade": {
+          "+z": [
+            [
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              "Wall_UnevenBrick_Door_Round",
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]
+            ],
+            [
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"]
+            ]
+          ],
+          "-z": [
+            ["Wall_UnevenBrick_Straight", ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"], "Wall_UnevenBrick_Straight"],
+            [
+              ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"],
+              ["Wall_UnevenBrick_Window_Wide_Round", "Window_Wide_Round1"],
+              ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]
+            ]
+          ],
+          "+x": [
+            ["Wall_UnevenBrick_Straight", ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], "Wall_UnevenBrick_Straight"],
+            [
+              ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"],
+              "Wall_UnevenBrick_Straight",
+              ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]
+            ]
+          ],
+          "-x": [
+            ["Wall_UnevenBrick_Straight", ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"], "Wall_UnevenBrick_Straight"],
+            [
+              ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"],
+              "Wall_UnevenBrick_Straight",
+              ["Wall_UnevenBrick_Window_Thin_Round", "Window_Thin_Round1"]
+            ]
+          ]
+        },
+        "corners": "Corner_Exterior_Wood",
+        "band": "Wall_BottomCover",
+        "pieces": [
+          {"part": "Roof_RoundTiles_6x6", "position": [0, 8, 0], "rot_deg": 0, "scale": [1, 1, 1]},
+          {"part": "Roof_Front_Brick6", "position": [0, 8, 2.91], "rot_deg": 0, "scale": [1, 1, 1]},
+          {"part": "Roof_Front_Brick6", "position": [0, 8, -2.91], "rot_deg": 180, "scale": [1, 1, 1]},
+          {"part": "Prop_Chimney2", "position": [1, 10.5, 1], "rot_deg": 0, "scale": [1, 1, 1]}
+        ]
+      },
+      "colliders": [{"min": [-3, 0, -3], "max": [3, 8, 3]}],
+      "iso_block": true
+    },
+    "wagon": {
+      "kit": {"pieces": [{"part": "Prop_Wagon", "position": [0, 0, 0], "rot_deg": 0, "scale": [1, 1, 1]}]},
+      "colliders": [{"min": [-1, 0, -3.2], "max": [1, 1.5, 0.9]}]
     }
+  },
+  "kit_pieces": [
+    {"part": "Prop_MetalFence_Ornament", "position": [-9.4, 0.1, 6.333], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [-9.4, 0.1, 8], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [-9.4, 0.1, 9.667], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [-6.6, 0.1, 6.333], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [-6.6, 0.1, 8], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [-6.6, 0.1, 9.667], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [6.6, 0.1, 6.333], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [6.6, 0.1, 8], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [6.6, 0.1, 9.667], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [9.4, 0.1, 6.333], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [9.4, 0.1, 8], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_MetalFence_Ornament", "position": [9.4, 0.1, 9.667], "rot_deg": 90, "scale": [0.855, 0.316, 1]},
+    {"part": "Prop_Vine1", "position": [10, 3.6, -10], "rot_deg": 0, "scale": [1, 1, 1]},
+    {"part": "Prop_Vine2", "position": [14.5, 3.6, -10], "rot_deg": 0, "scale": [1, 1, 1]},
+    {"part": "Prop_Vine2", "position": [-4, 3.6, 11], "rot_deg": 180, "scale": [1, 1, 1]},
+    {"part": "Prop_Vine1", "position": [-14.5, 7.6, 11], "rot_deg": 180, "scale": [1, 1, 1]}
+  ],
+  "curbs": {
+    "part": "Prop_ExteriorBorder_Straight1",
+    "edges": [{"z": 6, "rot_deg": 180}, {"z": 10, "rot_deg": 0}],
+    "x_from": -17,
+    "x_to": 17,
+    "step": 2,
+    "skip_x": [[-9.5, -6.5], [6.5, 9.5]]
   },
   "blocks": [
     {"id": "ground_south", "material": "paving", "min": [-18, -1.5, -18], "max": [18, 0, 6], "collider": true},
@@ -91,11 +329,11 @@
     {"id": "wall_s", "material": "sandstone", "min": [-18, 0, -18.5], "max": [18, 3, -18], "collider": true},
     {"id": "wall_n", "material": "sandstone", "min": [-18, 0, 18], "max": [18, 3, 18.5], "collider": true},
     {"id": "bridge_w", "material": "wood", "min": [-9.5, -0.3, 5], "max": [-6.5, 0.1, 11], "collider": true, "bottom": true, "placed": true},
-    {"id": "bridge_w_rail_a", "material": "metal", "min": [-9.5, 0.1, 5.5], "max": [-9.3, 1.0, 10.5], "collider": true},
-    {"id": "bridge_w_rail_b", "material": "metal", "min": [-6.7, 0.1, 5.5], "max": [-6.5, 1.0, 10.5], "collider": true},
+    {"id": "bridge_w_rail_a", "material": "metal", "min": [-9.5, 0.1, 5.5], "max": [-9.3, 1.0, 10.5], "collider": true, "visual": false},
+    {"id": "bridge_w_rail_b", "material": "metal", "min": [-6.7, 0.1, 5.5], "max": [-6.5, 1.0, 10.5], "collider": true, "visual": false},
     {"id": "bridge_e", "material": "wood", "min": [6.5, -0.3, 5], "max": [9.5, 0.1, 11], "collider": true, "bottom": true, "placed": true},
-    {"id": "bridge_e_rail_a", "material": "metal", "min": [6.5, 0.1, 5.5], "max": [6.7, 1.0, 10.5], "collider": true},
-    {"id": "bridge_e_rail_b", "material": "metal", "min": [9.3, 0.1, 5.5], "max": [9.5, 1.0, 10.5], "collider": true},
+    {"id": "bridge_e_rail_a", "material": "metal", "min": [6.5, 0.1, 5.5], "max": [6.7, 1.0, 10.5], "collider": true, "visual": false},
+    {"id": "bridge_e_rail_b", "material": "metal", "min": [9.3, 0.1, 5.5], "max": [9.5, 1.0, 10.5], "collider": true, "visual": false},
     {"id": "stair_1", "material": "paving", "min": [-5.2, 0, -10], "max": [-4.4, 0.5, -8], "collider": true, "iso_block": true, "placed": true},
     {"id": "stair_2", "material": "paving", "min": [-6.0, 0, -10], "max": [-5.2, 1.0, -8], "collider": true, "iso_block": true, "placed": true},
     {"id": "stair_3", "material": "paving", "min": [-6.8, 0, -10], "max": [-6.0, 1.5, -8], "collider": true, "iso_block": true, "placed": true},
@@ -107,11 +345,13 @@
     {"id": "beacon_column", "material": "beacon_glow", "min": [2.8, 8.3, -13.2], "max": [3.2, 10.5, -12.8], "bottom": true}
   ],
   "instances": [
+    {"id": "wagon_1", "prefab": "wagon", "position": [-13.5, 0, -5]},
+    {"id": "wagon_2", "prefab": "wagon", "position": [-8, 0, 15.5]},
     {"id": "house_a_1", "prefab": "house_a", "position": [-8, 0, -13]},
-    {"id": "house_a_2", "prefab": "house_a", "position": [12, 0, -13]},
-    {"id": "house_a_3", "prefab": "house_a", "position": [-2, 0, 14]},
+    {"id": "house_a_2", "prefab": "house_a_gable", "position": [12, 0, -13]},
+    {"id": "house_a_3", "prefab": "house_a_gable", "rot_deg": 180, "position": [-2, 0, 14]},
     {"id": "house_b_1", "prefab": "house_b", "position": [3, 0, -13]},
-    {"id": "house_b_2", "prefab": "house_b", "position": [-13, 0, 14]},
+    {"id": "house_b_2", "prefab": "house_b_gable", "rot_deg": 180, "position": [-13, 0, 14]},
     {"id": "tower_1", "prefab": "tower", "position": [-15, 0, -15]},
     {"id": "tower_2", "prefab": "tower", "position": [15.5, 0, 15]},
     {"id": "arcade_1", "prefab": "arcade", "position": [16, 0, -1], "rot_deg": 270},
@@ -192,8 +432,8 @@
     {"position": [3, 8, -13], "jump": false, "wait_for_lift": false}
   ],
   "character": {"asset": "assets/robot.glb", "height_m": 1.65, "radius_m": 0.3, "scale": 0.37, "clips": {"idle": "Idle", "run": "Running", "jump": "Jump", "land": "Idle"}},
-  "sun": {"direction": [-0.5, -0.6, -0.6], "intensity": 3},
-  "environment": {"hdri": "public/assets/sky.hdr", "strength": 1.0},
+  "sun": {"direction": [-0.58, -0.4226, -0.6957], "intensity": 3, "color": [1.0, 0.78, 0.55]},
+  "environment": {"file": "assets/sky.hdr", "intensity": 1.0, "baked_static_intensity": 0.0, "reflective_materials": ["water", "metal", "kit_glass", "MI_MetalOrnaments"]},
   "iso": {"cell_m": 3, "cols": 12, "rows": 12, "origin": [-18, 0, -18]},
-  "bake": {"size_px": 2048, "margin_px": 4, "samples": 256, "intensity": 0.5}
+  "bake": {"size_px": 2048, "margin_px": 4, "samples": 256, "intensity": 0.7, "lantern_light_w": 100, "lantern_light_radius_m": 0.15}
 }

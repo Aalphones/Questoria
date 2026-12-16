@@ -271,6 +271,32 @@
       ]
     },
     {
+      "id": "wagon_1",
+      "min": [
+        -14.5,
+        0.0,
+        -8.2
+      ],
+      "max": [
+        -12.5,
+        1.5,
+        -4.1
+      ]
+    },
+    {
+      "id": "wagon_2",
+      "min": [
+        -9.0,
+        0.0,
+        12.3
+      ],
+      "max": [
+        -7.0,
+        1.5,
+        16.4
+      ]
+    },
+    {
       "id": "house_a_1",
       "min": [
         -12.0,
@@ -662,16 +688,91 @@
     }
   ],
   "static_mesh_names": [
-    "beacon_glow",
-    "foliage",
-    "lamp_glow",
-    "metal",
-    "paving",
-    "roof_tiles",
-    "sandstone",
-    "sign_glow",
-    "water",
-    "wood"
+    "MI_Brick__0_0",
+    "MI_Brick__0_1",
+    "MI_Brick__1_0",
+    "MI_Brick__1_2",
+    "MI_Brick__2_0",
+    "MI_Brick__2_1",
+    "MI_Brick__2_2",
+    "MI_MetalOrnaments__0_0",
+    "MI_MetalOrnaments__0_2",
+    "MI_MetalOrnaments__2_2",
+    "MI_Plaster__0_0",
+    "MI_Plaster__0_1",
+    "MI_Plaster__0_2",
+    "MI_Plaster__1_0",
+    "MI_Plaster__1_2",
+    "MI_Plaster__2_0",
+    "MI_Plaster__2_1",
+    "MI_Plaster__2_2",
+    "MI_RockTrim__0_0",
+    "MI_RockTrim__0_2",
+    "MI_RockTrim__1_0",
+    "MI_RockTrim__1_2",
+    "MI_RockTrim__2_2",
+    "MI_RoundTiles__0_0",
+    "MI_RoundTiles__0_2",
+    "MI_RoundTiles__1_2",
+    "MI_RoundTiles__2_0",
+    "MI_RoundTiles__2_2",
+    "MI_UnevenBrick__0_0",
+    "MI_UnevenBrick__0_2",
+    "MI_UnevenBrick__1_2",
+    "MI_UnevenBrick__2_0",
+    "MI_UnevenBrick__2_2",
+    "MI_Vine__0_2",
+    "MI_Vine__1_2",
+    "MI_Vine__2_0",
+    "MI_WoodTrim__0_0",
+    "MI_WoodTrim__0_1",
+    "MI_WoodTrim__0_2",
+    "MI_WoodTrim__1_0",
+    "MI_WoodTrim__1_1",
+    "MI_WoodTrim__1_2",
+    "MI_WoodTrim__2_0",
+    "MI_WoodTrim__2_1",
+    "MI_WoodTrim__2_2",
+    "beacon_glow__1_0",
+    "foliage__0_1",
+    "foliage__2_1",
+    "foliage__2_2",
+    "kit_glass__0_0",
+    "kit_glass__0_1",
+    "kit_glass__0_2",
+    "kit_glass__1_0",
+    "kit_glass__1_2",
+    "kit_glass__2_0",
+    "kit_glass__2_1",
+    "kit_glass__2_2",
+    "lamp_glow__0_1",
+    "lamp_glow__0_2",
+    "lamp_glow__1_1",
+    "lamp_glow__2_0",
+    "lamp_glow__2_1",
+    "metal__0_1",
+    "metal__0_2",
+    "metal__1_0",
+    "metal__1_1",
+    "metal__2_0",
+    "metal__2_1",
+    "paving__0_0",
+    "paving__1_0",
+    "paving__1_1",
+    "paving__1_2",
+    "sandstone__0_1",
+    "sandstone__1_0",
+    "sandstone__1_2",
+    "sandstone__2_1",
+    "sign_glow__0_1",
+    "sign_glow__1_2",
+    "sign_glow__2_1",
+    "sign_glow__2_2",
+    "water__1_2",
+    "wood__0_1",
+    "wood__0_2",
+    "wood__2_1",
+    "wood__2_2"
   ],
   "collectibles": [
     {
@@ -1050,17 +1151,46 @@
   },
   "sun": {
     "direction": [
-      -0.5,
-      -0.6,
-      -0.6
+      -0.58,
+      -0.4226,
+      -0.6957
     ],
-    "intensity": 3
+    "intensity": 3,
+    "color": [
+      1.0,
+      0.78,
+      0.55
+    ]
+  },
+  "environment": {
+    "file": "assets/sky.hdr",
+    "intensity": 1.0,
+    "baked_static_intensity": 0.0,
+    "reflective_materials": [
+      "water",
+      "metal",
+      "kit_glass",
+      "MI_MetalOrnaments"
+    ]
+  },
+  "atmosphere": {
+    "fog_density": 0.012,
+    "horizon_color": [
+      0.4012,
+      0.4475,
+      0.4337
+    ],
+    "bloom": {
+      "threshold": 0.9,
+      "strength": 0.35,
+      "radius": 0.4
+    }
   },
   "lightmap": {
     "file": "fixture/lightmap.png",
     "uv_set": 1,
-    "color_space": "linear",
-    "intensity": 0.5
+    "color_space": "srgb",
+    "intensity": 0.7
   },
   "prefabs": {
     "house_a": "prefab_house_a"
