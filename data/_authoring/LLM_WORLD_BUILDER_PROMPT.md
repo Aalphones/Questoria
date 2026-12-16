@@ -3,8 +3,7 @@
 Copy-Paste-Vorlage für Claude, ChatGPT, Gemini & Co. Zweck: aus einer kurzen
 Themenbeschreibung eine vollständige, schema-konforme Content-Welt generieren.
 
-Funktioniert nur zusammen mit `JSON_SCHEMA_REFERENCE.md` — beides im selben
-Prompt einfügen, sonst rät das Modell und erfindet Felder.
+Verwende die [versionierten Schemata](schemas/README.md) und `JSON_SCHEMA_REFERENCE.md` zusammen mit dieser Vorlage. Über MCP liefert `get_schema(type, version)` die Definition, Beispiele und Referenzregeln für den jeweiligen Inhaltstyp.
 
 ---
 
@@ -15,6 +14,8 @@ Du erstellst Content für eine story-basierte Spiel-Engine. Halte dich EXAKT
 an das folgende JSON-Schema. Erfinde keine zusätzlichen Felder, lasse keine
 Pflichtfelder weg, ändere keine Feldnamen. Verwende NUR die Eventtypen aus
 der Tabelle in Abschnitt 5.0 — keine vorgemerkten und keine erfundenen Typen.
+
+Verwende Schemaversion 1. Dialog, Belohnung und Fangspiel stehen inline in `config`. Aufgaben verweisen über `config.ref` auf eine Event-Datei desselben Typs. Verwende pro Lernstufe genau eine Form: eine feste Aufgabe, einen nichtleeren Pool oder eine Zahlenvorlage mit Bereichen und optionalen Vergleichsbedingungen. Prüfe Knoten, Missionen, Event-Dateien, Sammelkarten und Medien gegen ihre Zieldaten. Lege den englischen Stilsatz in `art_style` fest.
 
 Grundprinzip: Eine Episode ist eine Eventliste. Dialog ist ein Event wie
 jedes andere. Die Erzählung folgt dem Muster Dialog → Handlung → Konsequenz
