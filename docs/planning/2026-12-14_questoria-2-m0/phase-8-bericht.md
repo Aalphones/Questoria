@@ -19,11 +19,13 @@
 
 ## Arbeitsschritte
 
-- [ ] Messdateien einlesen (kleines Node-Skript `tools/m0/scene/scripts/summarize.mjs`, Ausgabe Markdown-Tabelle) und `REPORT.md` schreiben.
-- [ ] ADR-032 schreiben, ADR-027 ergänzen.
-- [ ] AGENTS.md, `docs/code-map.md`, STATE.md nachziehen; README-Tabelle dieses Plans auf „erledigt“ setzen und die Abschnitte Summary bis Follow-ups füllen. Follow-up eintragen: Testwelt für M1 über MCP bauen (Entscheidung 15.12.2026).
-- [ ] Offene FINDINGS-Einträge entweder abhaken oder als Follow-up übernehmen.
-- [ ] Plan nach `docs/archive/2026-12/` verschieben, sobald nichts mehr offen ist; sonst im Planungsordner lassen und in STATE.md die offenen Punkte nennen.
-- [ ] Commit direkt auf `master`: `docs(m0): Renderer entscheiden und Bericht`.
+- [x] Messdateien einlesen (kleines Node-Skript `tools/m0/scene/scripts/summarize.mjs`, Ausgabe Markdown-Tabelle) und `REPORT.md` schreiben.
+- [x] ADR-032 schreiben, ADR-027 ergänzen.
+- [x] AGENTS.md, `docs/code-map.md`, STATE.md nachziehen; README-Tabelle dieses Plans auf „erledigt“ setzen und die Abschnitte Summary bis Follow-ups füllen. Follow-up eintragen: Testwelt für M1 über MCP bauen (Entscheidung 15.12.2026).
+- [x] Offene FINDINGS-Einträge entweder abhaken oder als Follow-up übernehmen.
+- [x] Plan bis zur Tablet-Abnahme und Strato-Probe im Planungsordner lassen und offene Punkte in STATE.md nennen.
+- [x] Commit direkt auf `master`: `docs(m0): Renderer entscheiden und Bericht`.
 
 ## Report-Back
+
+**16.12.2026 · Phase 8 umgesetzt.** 16 Geräteprotokolle aus Desktop und Smartphone ausgewertet. Babylon ist vorläufig gewählt, der Bake bleibt und die isometrische Ansicht verwendet 3D. Die Tablet-Freigabe, freie Spielmessung und die Strato-Fernprobe bleiben offen. Für die Entfernung der Strato-Probe fehlt ein bestätigtes Ziel mit Go. [Messbericht](REPORT.md) · [ADR-032](../../decisions/032-renderer-licht-und-25d.md)

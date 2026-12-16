@@ -32,3 +32,9 @@ Ab M1 sollen Agenten Welten über MCP anlegen und ändern. Dafür braucht es ein
 - Es gibt kein offizielles MCP-SDK für PHP in diesem Projekt; der Protokollstand des übernommenen Kerns muss gegen die Clients geprüft werden (Phase 6: `get_capabilities` nach OAuth-Anmeldung aus Claude Code).
 - 🟡 **Offener Punkt vor M2:** Musik hat noch kein Erzeugungswerkzeug (Sprache: Orpheus/Kokoro aus dem Skill `vertonung`). Zu entscheiden: lokales Modell, Bezahl-API mit Budget oder lizenzfreie Bibliothek.
 - **Rückweg:** Trägt Strato die Last oder die Laufzeitgrenzen nicht, zieht der MCP-Kern auf einen eigenen Host um und greift weiter auf dieselbe MySQL-Datenbank zu; Tool-Verträge und Scopes bleiben gleich, nur der Endpunkt wechselt.
+
+## Messergebnis M0 · 16.12.2026
+
+Claude Code 2.1.346 und Codex 0.177.4 riefen lokal nach OAuth `get_capabilities` und beide Werkzeuge zur Bildübertragung auf. Pro Client kam dasselbe 89-Byte-PNG inline und per PUT mit der SHA-256-Prüfsumme der Quelle an. Den binären PUT führte jeweils ein lokales Hilfsskript aus. Lokal wies die Probe 262.145 Byte inline und 5.242.881 Byte per PUT zurück. Diese Prüfungen betreffen die Anwendungsgrenzen von 256 KiB bzw. 5 MiB. [Client- und HTTP-Protokoll](../planning/2026-12-14_questoria-2-m0/phase-6-mcp-strato.md#report-back)
+
+**Strato-Messwerte offen.** Für Uploadgröße, PHP-Laufzeit, Staging außerhalb des Webroots, atomaren Release-Zeiger mit Rückweg und geschützten Abruf fehlt ein freigegebener isolierter Zielordner mit eigener Datenbank. Die lokalen Grenzwerte belegen die Grenzen des Hostings nicht. Die Ergebnisse für OAuth, `get_capabilities` und Bildübertragung aus claude.ai und ChatGPT sind bis zur Fernprobe offen. [Prüfpunkte](../planning/2026-12-14_questoria-2-m0/REPORT.md#mcp-und-strato)

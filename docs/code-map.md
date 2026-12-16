@@ -19,7 +19,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | PHP Repository | `backend/src/Repositories/<Name>Repository.php` | `Repositories/ProfileRepository.php` |
 | Content-Welt | `data/themes/<theme_id>/` | `data/themes/one_piece_sachkunde/` |
 | Isolierte Miniwelt für M0 | `tools/m0/fixtures/` | Eigene Content-Wurzel mit Hub, Karte und Formenepisode für lokale Karten- und Spielstandprüfungen |
-| 3D-Spielprobe für M0 | `tools/m0/scene/` | Eigenes npm-Paket getrennt vom Spielbuild: Szenen-Fixture „Kanalhof“ (`fixture/scene.json` und Quaternius-Auszug `fixture/kit/` → Blender-Bau `fixture/build_fixture.py` → `public/fixture/`), Prüfskript `scripts/check-fixture.mjs`, CC0-Assets mit `assets/LICENSES.md`, Konzeptbild und Cycles-Vergleichsbilder; gemeinsamer Spielkern und Messprogramm in `src/core/`, Renderer-Adapter in `src/babylon/` und `src/three/`, Messanleitung in `MESSEN.md`, lokale Ergebnisablage über `vite.config.ts` |
+| 3D-Spielprobe für M0 | `tools/m0/scene/` | Isolierter Wegwerf-Prototyp außerhalb des Spielbuilds. Enthält das Szenen-Fixture „Kanalhof“ mit Blender-Bau (`fixture/` → `public/fixture/`), gemeinsamen Spielkern und Messprogramm (`src/core/`), Babylon- und Three-Adapter, Messanleitung (`MESSEN.md`) sowie Rohdaten, Bilder und Auswertung (`results/`, `scripts/summarize.mjs`). Die spätere Spiel-Integration übernimmt die Renderer-Entscheidung aus ADR-032. |
 
 ## Frontend (`frontend/src/app/`)
 
