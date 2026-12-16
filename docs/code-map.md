@@ -112,6 +112,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
 | `Validators/` | Request-Validierung (respect/validation) |
+| `Authoring/Assets.php`, `DraftValidator.php`, `DraftGraph.php`, `VariantRules.php` | Weltgebundene Medien und Entwurfsprüfung. Lokale Einrichtung und Prüfung über `backend/bin/local-media.php`. |
 | `Authoring/Access.php` | Prüft MCP-, CLI- und Spielerkontext, Weltbesitz und Spielrechte. Lokale Konten und Grants über `backend/bin/local-accounts.php`. |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |

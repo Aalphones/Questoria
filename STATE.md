@@ -8,9 +8,9 @@
 
 **Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
 
-**Phase:** 3/10 — Entwürfe atomar bearbeiten (complete). Auf einer isolierten MySQL-Instanz sind Konflikt, Wiederholung, Rollback und Kopie belegt. Die lokale A/B/C-Einrichtung aus Phase 2 bleibt offen.
+**Phase:** 4/10 — Medien registrieren und Entwürfe validieren (complete). Zwei Missionen bestehen die Vollprüfung auf isoliertem MySQL. Die dauerhafte lokale A/B/C-Einrichtung bleibt offen.
 
-**Nächster Schritt:** Phase 4 mit Medienregistrierung und Vollprüfung. Die temporäre Datenbankprobe ersetzt keine bestätigte lokale Einrichtung. Die Strato-Fernprobe bleibt getrennt.
+**Nächster Schritt:** Phase 5 mit lokalen MCP-Autorenwerkzeugen. Große Zahlenbereiche bei generierten Wortpaaren können die Prüfung verlängern. Die Strato-Fernprobe bleibt getrennt.
 
 ---
 

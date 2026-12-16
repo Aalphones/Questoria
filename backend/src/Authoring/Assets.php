@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+use App\Database\Connection;
+use DomainException;
+use finfo;
+use RuntimeException;
+
+final readonly class Assets
+{
+    private const ROOT = __DIR__ . '/../../storage/drafts';
+
+    public function __construct(private Access $access)
+    {
+    }
+
+    private function inventory(string $world, ?string $id = null): array
+    {
+        $this->access->ownWorld($world);
+        $query = Connection::pdo()->prepare(
+            "SELECT asset_id, roles, origin, license, metadata, status, LOWER(HEX(sha256)) AS sha256
+             FROM world_assets WHERE world_id = ? AND owner_id = ? AND status = 'ready'"
+             . ($id === null ? '' : ' AND asset_id = ?') . ' ORDER BY asset_id',
+        );
+        $params = [$world, $this->access->accountId];
+        if ($id !== null) {
+            $params[] = $id;
+        }
+        $query->execute($params);
+        $items = [];
+        foreach ($query as $item) {
+            foreach (['roles', 'metadata'] as $field) {
+                $item[$field] = json_decode($item[$field], true, flags: JSON_THROW_ON_ERROR);
+            }
+            if (($item['metadata']['usage'] ?? null) === $world && trim($item['license']) !== ''
+                && trim($item['origin']) !== '' && ($id === null || $id === $item['asset_id'])) {
+                $items[] = $item;
+            }
+        }
+        return $items;
+    }
+
+    public function search(string $world, ?string $role = null, array $tags = [], string $query = '', ?string $cursor = null): array
+    {
+        $items = [];
+        foreach ($this->inventory($world) as $item) {
+            $labels = $item['metadata']['tags'];
+            if (($role === null || in_array($role, $item['roles'], true)) && !array_diff($tags, $labels)
+                && mb_stripos(implode(' ', [...$labels, ...$item['roles']]), $query) !== false) {
+                $items[] = $item;
+            }
+        }
+        return (new DraftReader($this->access))->page($items, ['assets', $world, $role, $tags, $query], $cursor);
+    }
+
+    public function get(string $world, array $context, string $id, bool $preview = false): array
+    {
+        (new DraftReader($this->access))->authorize($world, $context);
+        $item = $this->inventory($world, $id)[0] ?? throw new DomainException('not_found');
+        if ($preview) {
+            $this->access->requireScope('preview:read');
+            if (($_ENV['APP_ENV'] ?? '') !== 'local') {
+                throw new DomainException('forbidden');
+            }
+            $item['preview'] = base64_encode(self::bytes($item));
+        }
+        return $item;
+    }
+
+    private static function bytes(array $item): string
+    {
+        $id = $item['asset_id'];
+        if (!preg_match('/^[a-f0-9]{32}\.(png|wav)$/D', $id)) {
+            throw new DomainException('not_found');
+        }
+        $path = self::ROOT . '/' . $id;
+        $data = is_link($path) ? false : @file_get_contents($path);
+        if (!$data || strlen($data) !== $item['metadata']['size']
+            || hash('sha256', $data) !== $item['sha256']
+            || (new finfo(FILEINFO_MIME_TYPE))->buffer($data) !== $item['metadata']['mime']) {
+            throw new DomainException('not_found');
+        }
+        return $data;
+    }
+
+    public function reference(string $world, array $context, string $id, string $role, bool $full): array
+    {
+        $item = $this->get($world, $context, $id);
+        if (!in_array($role, $item['roles'], true)
+            || ($role === 'voice' ? !in_array($item['metadata']['mime'], ['audio/x-wav', 'audio/wav'], true)
+                : $item['metadata']['mime'] !== 'image/png')) {
+            throw new DomainException('not_found');
+        }
+        if ($full) {
+            self::bytes($item);
+        }
+        return $item;
+    }
+
+    public function fixtures(string $world): array
+    {
+        if (PHP_SAPI !== 'cli' || ($_ENV['APP_ENV'] ?? '') !== 'local') {
+            throw new DomainException('forbidden');
+        }
+        $this->access->ownWorld($world, true);
+        $existing = [];
+        foreach ($this->inventory($world) as $item) {
+            $existing[$item['metadata']['fixture'] ?? ''] = $item;
+        }
+        if (!is_dir(self::ROOT) && !mkdir(self::ROOT, 0700, true)) {
+            throw new RuntimeException('storage');
+        }
+        $result = [];
+        foreach (['map','illustration','cover','sprite','background','answer','answer','answer','card','prop','level','achievement','voice'] as $i => $role) {
+            $tag = "neutral-v1-$i";
+            if (isset($existing[$tag])) {
+                self::bytes($existing[$tag]);
+                $result[$role][] = $existing[$tag]['asset_id'];
+                continue;
+            }
+            if ($role === 'voice') {
+                $pcm = '';
+                for ($n = 0; $n < 4000; ++$n) {
+                    $pcm .= pack('v', (int) (2000 * sin(2 * M_PI * 440 * $n / 16000)));
+                }
+                $data = 'RIFF' . pack('V', 36 + strlen($pcm)) . 'WAVEfmt '
+                    . pack('VvvVVvv', 16, 1, 1, 16000, 32000, 2, 16) . 'data' . pack('V', strlen($pcm)) . $pcm;
+            } else {
+                $image = imagecreatetruecolor(256, 256);
+                imagefill($image, 0, 0, imagecolorallocate($image, 20 * $i, 125, 230 - 15 * $i));
+                ob_start();
+                imagepng($image);
+                $data = ob_get_clean();
+            }
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($data);
+            $id = bin2hex(random_bytes(16)) . match ($mime) {
+                'image/png' => '.png',
+                'audio/x-wav', 'audio/wav' => '.wav',
+                default => throw new RuntimeException('mime'),
+            };
+            $meta = ['fixture' => $tag, 'usage' => $world, 'mime' => $mime, 'size' => strlen($data), 'tags' => ['neutral', $tag]];
+            $path = self::ROOT . '/' . $id;
+            $file = fopen($path, 'xb');
+            if (!$file || fwrite($file, $data) !== strlen($data) || !fclose($file)) {
+                throw new RuntimeException('storage');
+            }
+            $insert = Connection::pdo()->prepare(
+                "INSERT INTO world_assets (asset_id, world_id, owner_id, sha256, roles, origin, license, metadata, status)
+                 VALUES (?,?,?,?,?,'Questoria GD/PCM v1','CC0-1.0',?,'ready')",
+            );
+            $insert->execute([$id, $world, $this->access->accountId, hash('sha256', $data, true),
+                json_encode([$role]), json_encode($meta, JSON_THROW_ON_ERROR)]);
+            $result[$role][] = $id;
+        }
+        return $result;
+    }
+}

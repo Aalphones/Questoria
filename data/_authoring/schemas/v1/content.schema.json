@@ -10,7 +10,7 @@
     },
     "relativeMedia": {
       "type": "string",
-      "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|mp3|ogg|wav|m4a)$"
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|mp3|ogg|wav|m4a)$"
     },
     "range": {
       "type": "object",
@@ -63,7 +63,7 @@
         {
           "type": "dialog",
           "config": {
-            "lines": [{"position":"left","sprite":"lotse/punkt.png","name":"Lotse","text":"Willkommen an der Station."}]
+            "lines": [{"position":"left","sprite":"punkt.png","name":"Lotse","text":"Willkommen an der Station."}]
           }
         }
       ]
@@ -1133,7 +1133,7 @@
         {
           "type": "pokemon_catch",
           "config": {
-            "targets": [{"sprite":"lotse/punkt.png","name":"Lichtpunkt"}],
+            "targets": [{"sprite":"punkt.png","name":"Lichtpunkt"}],
             "ball": "punkt.png",
             "speed": "normal",
             "intro": "Fang den Lichtpunkt."
@@ -1571,7 +1571,7 @@
             {
               "type": "dialog",
               "config": {
-                "lines": [{"position":"left","sprite":"lotse/punkt.png","name":"Lotse","text":"Willkommen an der Station."}]
+                "lines": [{"position":"left","sprite":"punkt.png","name":"Lotse","text":"Willkommen an der Station."}]
               }
             },
             {"type":"multiple_choice","config":{"ref":"multiple_choice"}},
@@ -1584,7 +1584,7 @@
             {
               "type": "pokemon_catch",
               "config": {
-                "targets": [{"sprite":"lotse/punkt.png","name":"Lichtpunkt"}],
+                "targets": [{"sprite":"punkt.png","name":"Lichtpunkt"}],
                 "ball": "punkt.png",
                 "speed": "normal",
                 "intro": "Fang den Lichtpunkt."

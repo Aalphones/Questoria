@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+use App\Mcp\ContentSchemaCatalog;
+
+final class VariantRules
+{
+    public static function unique(array $rows, string $key, string $path, bool $normalize = false): array
+    {
+        $seen = [];
+        foreach ($rows as $i => $row) {
+            $id = $normalize ? mb_strtolower(trim($row[$key])) : $row[$key];
+            if (isset($seen[$id])) {
+                throw new DraftError('duplicate', "$path/$i/$key");
+            }
+            $seen[$id] = $row;
+        }
+        return $seen;
+    }
+
+    public static function check(string $kind, array $variant, string $path): void
+    {
+        if (isset($variant['pool'])) {
+            self::unique($variant['pool'], 'id', "$path/pool");
+            foreach ($variant['pool'] as $i => $config) {
+                self::config($config, "$path/pool/$i");
+            }
+        } elseif (isset($variant['generated'])) {
+            self::generated($kind, $variant['generated'], "$path/generated");
+        } else {
+            self::config($variant, $path);
+        }
+    }
+
+    private static function config(array $c, string $path): void
+    {
+        if (isset($c['correct_index']) && $c['correct_index'] >= count($c['options'])) {
+            throw new DraftError('out_of_bounds', "$path/correct_index");
+        }
+        if (isset($c['find_count']) && $c['find_count'] > count($c['targets'])) {
+            throw new DraftError('out_of_bounds', "$path/find_count");
+        }
+        if (isset($c['pairs'])) {
+            foreach (['word', 'image'] as $key) {
+                self::unique($c['pairs'], $key, "$path/pairs", true);
+            }
+        }
+        if (isset($c['categories'])) {
+            $categories = self::unique($c['categories'], 'id', "$path/categories");
+            self::unique($c['items'], 'id', "$path/items");
+            foreach ($c['items'] as $i => $item) {
+                if (!isset($categories[$item['category']])) {
+                    throw new DraftError('missing_reference', "$path/items/$i/category");
+                }
+            }
+            foreach ($c['categories'] as $i => $category) {
+                if (!in_array($category['id'], array_column($c['items'], 'category'), true)) {
+                    throw new DraftError('empty_category', "$path/categories/$i/id");
+                }
+            }
+            $max = min(8, count($c['items']));
+            $count = $c['show_count'] ?? $max;
+            if ($count < count($categories) || $count > $max) {
+                throw new DraftError('out_of_bounds', "$path/show_count");
+            }
+        }
+        if (isset($c['target'])) {
+            $step = $c['step'] ?? 1;
+            if ($c['max'] <= $c['min'] || floor(($c['max'] - $c['min']) / $step) > 20) {
+                throw new DraftError('out_of_bounds', "$path/max");
+            }
+            if ($c['target'] < $c['min'] || $c['target'] > $c['max'] || ($c['target'] - $c['min']) % $step !== 0) {
+                throw new DraftError('off_grid', "$path/target");
+            }
+        }
+    }
+
+    private static function generated(string $kind, array $g, string $path): void
+    {
+        $ranges = $g['ranges'];
+        foreach ($ranges as $name => $range) {
+            if ($range['min'] > $range['max'] || $range['min'] < -9007199254740991 || $range['max'] > 9007199254740991) {
+                throw new DraftError('invalid_range', "$path/ranges/$name/max");
+            }
+        }
+        foreach ($g['constraints'] ?? [] as $i => $condition) {
+            foreach (['left', 'right'] as $side) {
+                if (is_string($condition[$side]) && !isset($ranges[$condition[$side]])) {
+                    throw new DraftError('missing_variable', "$path/constraints/$i/$side");
+                }
+            }
+        }
+        $used = [];
+        $vary = [];
+        $scan = function (array $data, string $pointer) use (&$scan, &$used, &$vary, $ranges): void {
+            foreach ($data as $key => $value) {
+                if (is_array($value)) {
+                    $scan($value, "$pointer/$key");
+                } elseif (is_string($value)) {
+                    preg_match_all('/\{([A-Za-z0-9_]+)\}/', $value, $matches);
+                    foreach ($matches[1] as $name) {
+                        if (!isset($ranges[$name])) {
+                            throw new DraftError('missing_variable', "$pointer/$key");
+                        }
+                        $used[$name] = $ranges[$name]['min'];
+                        // Eingebettete Zahlen in Freitext ändern weder Typ noch Referenzen.
+                        if ($key === 'word') {
+                            $vary[$name] = true;
+                        } elseif ($value === '{' . $name . '}') {
+                            $vary[$name] ??= false;
+                        }
+                    }
+                }
+            }
+        };
+        $scan($g['template'], "$path/template");
+        $defs = ContentSchemaCatalog::describe($kind, 1)['schema']->{'$defs'};
+        // Für unabhängige numerische Grenzen reichen beide Enden. Auf dem Zahlenstrahl
+        // gibt es höchstens 21 Rasterpunkte. Bei variabler Schrittweite muss jeder
+        // positive Abstand durch den Schritt teilbar sein (Quotient 1 bis 20).
+        $draws = [];
+        foreach ($vary as $name => $words) {
+            $min = $ranges[$name]['min'];
+            $max = $ranges[$name]['max'];
+            if ($words || $min === $max) {
+                continue;
+            }
+            $draws[$name] = [$min, $max];
+            if ($kind === 'number_line' && ($g['template']['step'] ?? null) === '{' . $name . '}') {
+                $draws[$name] = array_values(array_unique([$min, $max, ...range($min, min($max, $min + 20))]));
+            } elseif ($kind === 'number_line' && $min + 1 < $max) {
+                // Zwei aufeinanderfolgende Werte erkennen einen Rasterversatz auch bei passenden Enden.
+                $draws[$name][] = $min + 1;
+            }
+        }
+        $positions = array_fill_keys(array_keys($draws), 0);
+        // Auch die letzte Ziehung nach ausgeschöpften Versuchen kann gespielt werden.
+        do {
+            $config = $g['template'];
+            array_walk_recursive($config, static function (&$value) use ($used): void {
+                if (is_string($value)) {
+                    $value = preg_match('/^\{(\w+)\}$/D', $value, $match)
+                        ? $used[$match[1]]
+                        : preg_replace_callback('/\{(\w+)\}/', static fn ($m) => (string) $used[$m[1]], $value);
+                }
+            });
+            DefinitionSchema::validate($defs, $kind . '_config', $config, "$path/template");
+            self::config($config, "$path/template");
+            if ($kind !== 'number_line' && $kind !== 'word_match') {
+                // Alle Felder sind unabhängig, daher genügt ein gemeinsamer Maximalzug.
+                if (!$draws) {
+                    break;
+                }
+                foreach ($draws as $name => $values) {
+                    $used[$name] = $values[1];
+                }
+                $draws = [];
+                continue;
+            }
+            foreach ($vary as $name => $_) {
+                if (isset($draws[$name])) {
+                    if (isset($draws[$name][++$positions[$name]])) {
+                        $used[$name] = $draws[$name][$positions[$name]];
+                        continue 2;
+                    }
+                    $positions[$name] = 0;
+                    $used[$name] = $ranges[$name]['min'];
+                    continue;
+                }
+                $value = $used[$name];
+                if ($value < $ranges[$name]['max']) {
+                    ++$used[$name];
+                    continue 2;
+                }
+                $used[$name] = $ranges[$name]['min'];
+            }
+            break;
+        } while (true);
+    }
+}

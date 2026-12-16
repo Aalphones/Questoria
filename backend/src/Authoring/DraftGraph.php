@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+final class DraftGraph
+{
+    public static function check(array $objects, string $world, bool $full): array
+    {
+        $root = $objects['world'][$world] ?? throw new DraftError('missing_world', '/world');
+        if ($root['theme_id'] !== $world) {
+            throw new DraftError('wrong_world', "/world/$world/theme_id");
+        }
+        if (isset($objects['galaxy_entry'][$world]) && $objects['galaxy_entry'][$world]['id'] !== $world) {
+            throw new DraftError('wrong_world', "/galaxy_entry/$world/id");
+        }
+        $base = "/world/$world";
+        $levels = VariantRules::unique($root['difficulty_levels'], 'id', "$base/difficulty_levels");
+        $cards = VariantRules::unique($objects['cards'][$world]['cards'] ?? [], 'id', "/cards/$world/cards");
+        $maps = VariantRules::unique($root['maps'], 'id', "$base/maps");
+        $paths = [];
+        foreach ($root['maps'] as $i => $map) {
+            $paths[$map['id']] = "$base/maps/$i";
+        }
+        // create_world ist einmalig. Separate Upserts ersetzen eingebettete Startwerte.
+        foreach ($objects['area'] ?? [] as $id => $map) {
+            $maps[$id] = $map;
+            $paths[$id] = "/area/$id";
+        }
+        $arc = $objects['arc_overview'][$world] ?? $root['arc_overview'];
+        $arcPath = isset($objects['arc_overview'][$world]) ? "/arc_overview/$world" : "$base/arc_overview";
+        $stages = self::map($arc, $arcPath, true, $full);
+        foreach ($arc['stages'] as $i => $stage) {
+            if (!isset($maps[$stage['map_id']])) {
+                throw new DraftError('missing_area', "$arcPath/stages/$i/map_id");
+            }
+        }
+        $missions = $objects['mission'] ?? [];
+        $visited = [];
+        foreach ($maps as $id => $map) {
+            $path = $paths[$id];
+            self::map($map, $path, false, $full);
+            if ($full && !isset($stages[$id])) {
+                throw new DraftError('unreachable_area', "$path/id");
+            }
+            foreach ($map['nodes'] as $i => $node) {
+                if (!isset($node['episode_ref'])) {
+                    continue;
+                }
+                $ref = $node['episode_ref'];
+                $pointer = "$path/nodes/$i/episode_ref";
+                $mission = $missions[$ref] ?? throw new DraftError('missing_mission', $pointer);
+                if (isset($visited[$ref])) {
+                    throw new DraftError('prerequisite_cycle', $pointer);
+                }
+                if ($mission['active_map_id'] !== $map['id']) {
+                    throw new DraftError('wrong_area', "/mission/$ref/active_map_id");
+                }
+                if ($mission['node_id'] !== $node['id']) {
+                    throw new DraftError('wrong_node', "/mission/$ref/node_id");
+                }
+                $visited[$ref] = true;
+            }
+        }
+        foreach ($missions as $id => $mission) {
+            if (!isset($visited[$id])) {
+                $field = isset($maps[$mission['active_map_id']]) ? 'node_id' : 'active_map_id';
+                throw new DraftError('unreachable_mission', "/mission/$id/$field");
+            }
+            foreach ($mission['events'] as $i => $event) {
+                $path = "/mission/$id/events/$i/config";
+                $config = $event['config'];
+                if (isset($config['ref']) && !isset($objects[$event['type']][$config['ref']])) {
+                    throw new DraftError('missing_event', "$path/ref");
+                }
+                if (isset($config['card_id']) && !isset($cards[$config['card_id']])) {
+                    throw new DraftError('missing_card', "$path/card_id");
+                }
+            }
+        }
+        foreach ($objects['reward'] ?? [] as $id => $reward) {
+            $card = $reward['config']['card_id'] ?? null;
+            if ($card !== null && !isset($cards[$card])) {
+                throw new DraftError('missing_card', "/reward/$id/config/card_id");
+            }
+        }
+        VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
+        foreach ($root['achievements'] ?? [] as $i => $achievement) {
+            $condition = $achievement['condition'];
+            $path = "$base/achievements/$i/condition";
+            if (isset($condition['episode_id']) && !isset($missions[$condition['episode_id']])) {
+                throw new DraftError('missing_mission', "$path/episode_id");
+            }
+            if (isset($condition['stage_id']) && !isset($stages[$condition['stage_id']])) {
+                throw new DraftError('missing_stage', "$path/stage_id");
+            }
+        }
+        $warnings = [];
+        foreach ($objects as $kind => $rows) {
+            foreach ($rows as $id => $row) {
+                if (!isset($row['variants'])) {
+                    continue;
+                }
+                $path = "/$kind/$id/variants";
+                foreach ($row['variants'] as $level => $variant) {
+                    if (!isset($levels[$level])) {
+                        throw new DraftError('unknown_level', "$path/$level");
+                    }
+                    if ($full) {
+                        VariantRules::check($kind, $variant, "$path/$level");
+                    }
+                }
+                foreach (array_diff_key($levels, $row['variants']) as $level => $_) {
+                    $warnings[] = ['code' => 'first_variant_fallback', 'path' => "$path/$level"];
+                }
+            }
+        }
+        return $warnings;
+    }
+
+    private static function map(array $map, string $path, bool $overview, bool $full): array
+    {
+        $tiles = VariantRules::unique($map['tiles'], 'id', "$path/tiles");
+        $order = array_flip(array_column($tiles, 'id'));
+        $list = $overview ? 'stages' : 'nodes';
+        $points = VariantRules::unique($map[$list], $overview ? 'map_id' : 'id', "$path/$list");
+        $previous = -1;
+        foreach ($map[$list] as $i => $point) {
+            $pointer = "$path/$list/$i/tile_id";
+            $index = $order[$point['tile_id']] ?? throw new DraftError('missing_tile', $pointer);
+            // Die nächste Kachel wartet auf alle Missionen der vorherigen. Hinweise sind immer erledigt.
+            if ($full && ($overview || isset($point['episode_ref']))) {
+                if ($index < $previous) {
+                    throw new DraftError('prerequisite_cycle', $pointer);
+                }
+                $previous = $index;
+            }
+        }
+        foreach ($map['routes'] ?? [] as $i => $pair) {
+            foreach ($pair as $j => $id) {
+                if (!isset($points[$id])) {
+                    throw new DraftError('missing_point', "$path/routes/$i/$j");
+                }
+            }
+        }
+        return $points;
+    }
+}

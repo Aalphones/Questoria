@@ -21,6 +21,11 @@ final readonly class DefinitionSchema
             throw new DraftError('unknown_kind', $path);
         }
         $defs = $entry['schema']->{'$defs'};
+        self::validate($defs, $kind, $definition, $path);
+    }
+
+    public static function validate(stdClass $defs, string $kind, array $definition, string $path): void
+    {
         $error = (new self($defs))->failure($defs->$kind, $definition, $path);
         if ($error !== null) {
             throw new DraftError('invalid_definition', $error);
