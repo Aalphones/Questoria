@@ -25,6 +25,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Import fehlgeschlagen' }
 
 Die Paket-ID jedes Imports aufbewahren. Zum Rücksetzen die Paket-ID des früheren Imports in `$alt` einsetzen und `php -d variables_order=EGPCS bin/authoring.php preview-reset a $alt $aktiv.release_id` aufrufen. Das Ziel muss bereits importiert sein. Der Wechsel prüft den aktuellen Zeiger unter Sperre. Alle Release-Dateien und Paketmanifeste bleiben erhalten.
 
+Für das lokale Spiel die Angular-Konfiguration `preview` verwenden. Der mitgelieferte Vorschau-Proxy erwartet das PHP-Backend auf Port 8000. Bei gemeinsamem Backend für OAuth und Spiel müssen der lokale `MCP_ISSUER` und die MCP-Verbindung denselben Ursprung verwenden. Der Vorschaukatalog zeigt den frisch importierten Stand. Die Etappenkarte öffnet neue Gebiete nach Abschluss der vorherigen Etappe, die Ortskarte öffnet die nächste Mission nach dem vorigen Missionsabschluss.
+
 Zur Bereinigung lokale Importe und Exporte anhalten. Unter storage/preview/pending liegen dann nur abgebrochene Arbeiten. Nach einem Abbruch zwischen Umbenennen und Commit unter packages und releases nur eindeutig verwaiste Ordner nach Abgleich mit preview_packages.package_id bzw. world_releases.release_id entfernen. Bei fehlender Datenbankverbindung nichts löschen.
 
 ## Überblick

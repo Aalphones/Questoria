@@ -8,9 +8,9 @@
 
 **Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
 
-**Phase:** 9/10 — Spielstände konfliktfest fortsetzen (complete). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-9-save.md)
+**Phase:** 10/10 — Zwei Missionen spielen und M1 abschließen (Teilabnahme). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-10-abnahme.md)
 
-**Nächster Schritt:** Phase 10 prüft zwei Missionen, Reload, Konflikte und Releasewechsel im lokalen Spiel. Die Vorschau läuft mit der lokalen Angular-Konfiguration `preview` und `PLAYER_PREVIEW=1`. C hat nach Phase 7 keine Freigabe. Der Zeigerwechsel im laufenden Spiel und die Sichtprüfung folgen in Phase 10. Apache, WinSCP und Strato bleiben ungeprüft. Prozessabbruch zwischen Umbenennen und Commit, Codex oder Claude Code und große Zahlenbereiche bleiben offen.
+**Nächster Schritt:** Den Autorenlauf für A und B mit einem angemeldeten Codex oder Claude Code wiederholen und die offenen Zugriffsbelege aus Phase 10 vervollständigen. Lokaler Import, zwei gespielte Missionen, Reload, Releasewechsel während der Mission und konkurrierende Saves sind belegt. C hat nach der Probe keine Freigabe. M1 bleibt offen.
 
 ---
 

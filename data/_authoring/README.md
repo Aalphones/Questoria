@@ -1,9 +1,8 @@
 # Content-Authoring-Toolkit
 
-Dieses Verzeichnis lebt im Repo unter `/data/_authoring/`. Es ist das einzige
-Handwerkszeug, das im MVP zur Content-Erstellung existiert — kein Editor,
-keine UI. Stattdessen: Schemas, die ein LLM und ein Mensch gleichermaßen
-verstehen, plus fertige Prompts für Text- und Bildgenerierung.
+Dieses Verzeichnis enthält die Schemata und Vorlagen zum Erstellen von Content. Für M1 bearbeitet der Autor private Welten über MCP. `get_schema` liefert die Definitionen, `apply_changes` übernimmt zusammengehörige Änderungen mit der erwarteten Revision. Vor der lokalen Vorschau folgen `validate_draft` mit `full`, `get_draft_diff` und `export_draft` mit dem Prüfhash. Der Import und der Rückweg stehen in der [Betriebsanleitung](../../backend/README.md#lokale-entwicklervorschau).
+
+`backend/bin/local-media.php fixtures` registriert neutrale Bild- und Tondateien für die isolierten Testwelten von A und B. Diese Dateien dienen dem lokalen Durchlauf.
 
 ## Dateien
 
@@ -26,11 +25,7 @@ Vorwissen bedienen kann: `krea2-bilder` und `flux2-bilder` für die Bilder,
   Erzählung — es gibt genau einen Ablaufmechanismus
   ([ADR-004](../../docs/decisions/004-event-engine.md)). Kein separater
   Dialogordner, keine feste Abfolge „erst reden, dann rätseln".
-- **Leichte Events inline, Aufgaben ausgelagert.** `dialog`, `cutscene`,
-  `choice` und `reward` tragen ihre Konfiguration direkt in der Episode; alles
-  mit Lernstufen-Varianten liegt unter `events/` und wird über `config.ref`
-  referenziert. Die Episode bleibt als Drehbuch lesbar, die Aufgaben bleiben
-  wiederverwendbar.
+- **Story-Events inline, Aufgaben referenziert.** `dialog`, `reward` und `pokemon_catch` tragen ihre Konfiguration direkt in der Mission. Aufgaben mit Lernstufenvarianten werden über `config.ref` referenziert.
 - **Zwei feste Bühnenplätze (`left`/`right`), keine freien Koordinaten.**
   Pro Dialogzeile wird nur Sprite, Name und Text konfiguriert — Position und
   Sprechblasen-Ausrichtung ergeben sich automatisch aus dem gewählten Platz.
