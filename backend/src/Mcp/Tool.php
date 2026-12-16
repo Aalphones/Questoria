@@ -69,6 +69,11 @@ final readonly class Tool
             'description' => $this->description,
             'inputSchema' => $this->inputSchema,
             'annotations' => $this->annotations,
+            'outputSchema' => ['type' => 'object', 'required' => ['ok'], 'properties' => [
+                'ok' => ['type' => 'boolean'], 'code' => ['type' => 'string'], 'path' => ['type' => 'string'],
+                'hint' => ['type' => 'string'], 'message' => ['type' => 'string'], 'current_revision' => ['type' => 'integer'],
+                ...AuthorTools::outputs($this->name),
+            ]],
         ];
         if ($this->meta !== []) {
             $description['_meta'] = $this->meta;

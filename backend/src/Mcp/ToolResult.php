@@ -8,7 +8,7 @@ final class ToolResult
 {
     public static function error(string $code, string $message, string $action, string $path = ''): array
     {
-        return ['ok' => false, 'code' => $code, 'issues' => [[
+        return ['ok' => false, 'code' => $code, 'path' => $path, 'message' => $message, 'hint' => $action, 'issues' => [[
             'severity' => 'error', 'code' => $code, 'path' => $path,
             'message' => $message, 'suggested_action' => $action,
         ]]];

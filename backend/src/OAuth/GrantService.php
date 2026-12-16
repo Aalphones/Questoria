@@ -24,6 +24,9 @@ final readonly class GrantService
                 'refresh_token' => $this->rotate($form),
                 default => throw new OAuthError('unsupported_grant_type', 'Unbekannter Grant.'),
             };
+            if ($grant['resource'] !== rtrim($_ENV['MCP_ISSUER'], '/') . '/mcp') {
+                throw new OAuthError('invalid_target', 'Falsche MCP-Ressource.');
+            }
             $requested = explode(' ', $grant['scope']);
             $scope = implode(' ', Scopes::allowed((int) $grant['user_id'], $requested));
             if (!$scope) {
@@ -70,7 +73,9 @@ final readonly class GrantService
     private function rotate(array $form): array
     {
         $query = $this->pdo->prepare(
-            "SELECT * FROM mcp_tokens WHERE token_hash = ? AND kind = 'refresh' AND expires_at > UTC_TIMESTAMP() FOR UPDATE",
+            "SELECT t.*, c.resource FROM mcp_tokens t JOIN oauth_codes c
+             ON c.family = t.family AND c.user_id = t.user_id AND c.client_id = t.client_id AND c.status = 'used'
+             WHERE t.token_hash = ? AND t.kind = 'refresh' AND t.expires_at > UTC_TIMESTAMP() FOR UPDATE",
         );
         $query->execute([hash('sha256', $form['refresh_token'] ?? '')]);
         $row = $query->fetch();
