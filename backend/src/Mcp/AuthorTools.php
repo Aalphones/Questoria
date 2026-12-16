@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp;
+
+use App\Auth\Scopes;
+use App\Authoring\Access;
+use App\Authoring\Assets;
+use App\Authoring\DraftReader;
+use App\Authoring\Drafts;
+use App\Authoring\DraftValidator;
+use App\Database\Connection;
+use DomainException;
+
+final readonly class AuthorTools
+{
+    private const LIMITS = ['request_bytes' => 524288, 'page_size' => 50, 'key_bytes' => 255, 'purpose_bytes' => 65535];
+
+    public function __construct(private array $grant)
+    {
+    }
+
+    public static function outputs(string $name): array
+    {
+        $fields = match ($name) {
+            'get_identity' => 'account_id roles scopes quotas',
+            'get_schema' => 'type version schema examples reference_rules',
+            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions event_types',
+            'list_worlds', 'list_content', 'search_assets' => 'items next_cursor',
+            'get_content' => 'kind id definition references',
+            'get_world' => 'world_id slug status areas contribution_policy',
+            'get_asset' => 'asset_id metadata roles preview',
+            'get_draft_diff' => 'added removed changed open save_risks',
+            'validate_draft' => 'revision hash level blockers warnings',
+            'probe_image_transfer', 'probe_upload_url' => '',
+            default => 'world_id draft_id revision objects local_ids',
+        };
+        $properties = [];
+        foreach (array_filter(explode(' ', $fields)) as $field) {
+            $properties[$field] = ['type' => match ($field) {
+                'version', 'revision' => 'integer',
+                'authoring_write_tools' => 'boolean',
+                'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
+                'local_ids', 'reference_rules' => ['array', 'object'],
+                'next_cursor', 'slug' => ['string', 'null'],
+                'roles', 'scopes', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
+                'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects' => 'array',
+                default => 'string',
+            }];
+        }
+        return $properties;
+    }
+
+    public function tools(): array
+    {
+        $changes = 'draft_id expected_revision idempotency_key ';
+        $specs = [
+            'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
+            'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
+            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen'],
+            'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten auflisten'],
+            'get_content' => ['context kind id', 'Definition mit Referenzen lesen'],
+            'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
+            'get_asset' => ['asset_id context', 'Medieninformationen und erlaubte Vorschau lesen'],
+            'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen'],
+            'get_draft_diff' => ['draft_id revision', 'Änderungen und Spielstandrisiken lesen'],
+        ];
+        $writes = [
+            'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder eigenes Release kopieren'],
+            'create_world' => [$changes . 'definition', 'Reservierte Welt einmalig füllen'],
+            'upsert_area' => [$changes . 'definition', 'Gebiet anlegen oder ersetzen'],
+            'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
+            'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
+            'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
+        ];
+        $tools = [];
+        foreach ($specs + $writes as $name => [$fields, $title]) {
+            $write = isset($writes[$name]);
+            $schema = Schema::object();
+            foreach (array_filter(explode(' ', $fields)) as $field) {
+                $key = rtrim($field, '?');
+                $schema['properties']->$key = self::property($key, $name);
+                if ($field === $key) {
+                    $schema['required'][] = $key;
+                }
+            }
+            $tools[] = new Tool(
+                $name,
+                $title,
+                $title,
+                $schema,
+                Tool::annotations($title, $write ? ($name === 'begin_draft' ? 'W' : 'WD') : 'R'),
+                $write ? 'draft:write' : Scopes::READ,
+                fn (array $args) => $this->run($name, $args),
+            );
+        }
+        return $tools;
+    }
+
+    private static function property(string $key, string $name): array
+    {
+        $string = ['type' => 'string'];
+        return match ($key) {
+            'revision', 'expected_revision' => ['type' => 'integer', 'minimum' => 0],
+            'level' => $string + ['enum' => ['fast', 'full']],
+            'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable']] : $string,
+            'tags' => ['type' => 'array', 'items' => $string],
+            'context' => ['type' => 'object', 'oneOf' => [
+                Schema::object(['draft_id' => $string]), Schema::object(['release_id' => $string]),
+            ]],
+            'operations' => ['type' => 'array', 'minItems' => 1, 'items' => [
+                'type' => 'object', 'required' => ['op', 'definition'], 'additionalProperties' => false,
+                'properties' => [
+                    'op' => $string + ['enum' => ['create_world', 'upsert_area', 'upsert_mission', 'upsert_content']],
+                    'kind' => $string, 'local_id' => $string, 'definition' => ['type' => 'object'],
+                ],
+            ]],
+            'definition' => ['type' => 'object', 'description' => 'Siehe get_schema mit Version 1. ID bei Neuanlage weglassen.'],
+            default => $string,
+        };
+    }
+
+    public function capabilities(array $args): array
+    {
+        $info = ContentSchemaCatalog::capabilities();
+        if (isset($args['category'])) {
+            $info = array_intersect_key($info, array_flip(match ($args['category']) {
+                'events' => ['event_types'],
+                'schemas' => ['schema_types', 'schema_versions'],
+                default => [],
+            }));
+        }
+        return [
+            'ok' => true, 'engine_version' => '2.0.0-m1', 'limits' => self::LIMITS,
+            'authoring_write_tools' => Scopes::local() && in_array('draft:write', $this->grant['scopes'], true),
+        ] + $info;
+    }
+
+    private function identity(Access $access): array
+    {
+        $query = Connection::pdo()->prepare('SELECT role FROM users WHERE id = ?');
+        $query->execute([$access->accountId]);
+        return [
+            'account_id' => (string) $access->accountId, 'roles' => [$query->fetchColumn()],
+            'scopes' => $this->grant['scopes'], 'quotas' => self::LIMITS,
+        ];
+    }
+
+    private function run(string $name, array $a): array
+    {
+        if (!Scopes::local()) {
+            return ToolResult::denied();
+        }
+        $access = Access::mcp();
+        $reader = new DraftReader($access);
+        $context = $a['context'] ?? [];
+        $world = $a['world_id'] ?? null;
+        if ($context && $world === null) {
+            $sql = isset($context['draft_id'])
+                ? 'SELECT world_id FROM drafts WHERE draft_id = ? AND created_by = ?'
+                : 'SELECT r.world_id FROM world_releases r JOIN worlds w ON w.world_id = r.world_id WHERE release_id = ? AND w.owner_id = ?';
+            $query = Connection::pdo()->prepare($sql);
+            $query->execute([reset($context), $access->accountId]);
+            $world = $query->fetchColumn() ?: throw new DomainException('not_found');
+        }
+        $cursor = $a['cursor'] ?? null;
+        $query = $a['query'] ?? '';
+        $tags = $a['tags'] ?? [];
+        $draft = $a['draft_id'] ?? null;
+        $result = match ($name) {
+            'get_identity' => $this->identity($access),
+            'list_worlds' => $reader->worlds($a['filter'], $query, $cursor, $tags),
+            'get_world' => $reader->world($world, $context),
+            'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor),
+            'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
+            'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
+            'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], in_array('preview:read', $this->grant['scopes'], true)),
+            'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
+            'get_draft_diff' => $reader->diff($draft, $a['revision']),
+            'begin_draft' => (new Drafts($access))->begin($a['purpose'], $world, $a['base_release'] ?? null),
+            default => (new Drafts($access))->apply(
+                $draft,
+                $a['expected_revision'],
+                $a['idempotency_key'],
+                $a['operations'] ?? [['op' => $name] + array_intersect_key($a, ['kind' => true, 'definition' => true])],
+            ),
+        };
+        return ['ok' => true] + $result;
+    }
+}

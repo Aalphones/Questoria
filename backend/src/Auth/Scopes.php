@@ -15,15 +15,34 @@ final class Scopes
         'contribution:merge', 'world:report', self::UPLOAD,
     ];
 
+    public static function local(): bool
+    {
+        return ($_ENV['APP_ENV'] ?? '') === 'local'
+            && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+            && ($_ENV['DB_HOST'] ?? '') === '127.0.0.1'
+            && ($_ENV['DB_PORT'] ?? '3306') === '3306'
+            && ($_ENV['DB_NAME'] ?? '') === 'questoria_m1_local'
+            && ($_ENV['DB_USER'] ?? '') === 'questoria_m1_local'
+            && preg_match('~^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/?$~D', $_ENV['MCP_ISSUER'] ?? '')
+            && \App\Database\Connection::pdo()->query('SELECT DATABASE()')->fetchColumn() === 'questoria_m1_local';
+    }
+
     public static function available(): array
     {
+        if (self::local()) {
+            return [self::READ, 'draft:write', 'preview:read'];
+        }
+
         return empty($_ENV['MCP_PROBE_USER_IDS']) ? [self::READ] : [self::READ, self::UPLOAD];
     }
 
     public static function allowed(int $userId, array $requested): array
     {
         $testers = array_map('trim', explode(',', $_ENV['MCP_PROBE_USER_IDS'] ?? ''));
-        $allowed = in_array((string) $userId, $testers, true) ? self::available() : [self::READ];
+        $allowed = self::available();
+        if (!in_array((string) $userId, $testers, true)) {
+            $allowed = array_diff($allowed, [self::UPLOAD]);
+        }
 
         return array_values(array_intersect($allowed, $requested));
     }

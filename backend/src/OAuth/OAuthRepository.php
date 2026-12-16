@@ -92,6 +92,11 @@ final class OAuthRepository
     /** Räumt Zeilen auf, die seit mehr als einem Tag abgelaufen sind. */
     public function deleteStale(): void
     {
-        $this->pdo->exec('DELETE FROM oauth_codes WHERE expires_at < UTC_TIMESTAMP() - INTERVAL 1 DAY');
+        // Aktive Tokenfamilien brauchen die Ressourcenbindung auch nach Ablauf des Codes.
+        $this->pdo->exec(
+            'DELETE FROM oauth_codes WHERE expires_at < UTC_TIMESTAMP() - INTERVAL 1 DAY
+             AND NOT EXISTS (SELECT 1 FROM mcp_tokens t WHERE t.family = oauth_codes.family
+             AND t.revoked = 0 AND t.expires_at > UTC_TIMESTAMP())',
+        );
     }
 }

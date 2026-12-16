@@ -36,6 +36,16 @@ Dann `http://localhost:8000/api/health` aufrufen. Erwartet:
 
 `db_connected: false` ist bei einem reinen Start ohne lokale Datenbank möglich. Für die MCP-Probe und den Serverbetrieb muss die jeweilige Datenbank erreichbar sein.
 
+## Lokaler Autoren-Zugang für M1
+
+Für den isolierten Durchlauf müssen `APP_ENV=local`, `DB_HOST=127.0.0.1`, Port 3306 und jeweils `questoria_m1_local` als Datenbank und Datenbanknutzer gesetzt sein. Das Backend prüft die ausgewählte Datenbank und verlangt Loopback für Anfragen und Aussteller. Die Einrichtung der drei Testkonten erfolgt über `bin/local-accounts.php`. Die M0-Bildprobe bleibt separat.
+
+1. In PowerShell im Projektstamm für den lokalen Ursprung `MCP_ISSUER=http://127.0.0.1:18435` im Backend konfigurieren. Falls noch kein Server läuft, im Ordner `backend` mit `php -S 127.0.0.1:18435 dev-router.php` starten.
+2. Für Claude Code im Projektstamm `claude mcp add --transport http --scope local questoria-m1 http://127.0.0.1:18435/mcp` und `claude mcp login questoria-m1` verwenden. Für Codex mit installierter CLI `codex mcp add questoria_m1 --url http://127.0.0.1:18435/mcp` und `codex mcp login questoria_m1 --scopes content:read,draft:write,preview:read` verwenden.
+3. Im Browser die angezeigten Rechte und das Ziel prüfen. A und B in getrennten Clientprofilen anmelden. Mit `get_identity` das Konto und mit `get_capabilities` die verfügbaren Funktionen kontrollieren. Für bestehende Lesetokens ist eine neue Zustimmung zum Schreiben erforderlich.
+
+Ein Aufruf darf höchstens 512 KiB umfassen. Listen enthalten bis zu 50 Einträge. Den zurückgegebenen Cursor nur mit demselben Konto, Kontext und Filter verwenden. M1 kennt keine Welt-Tags, daher liefert ein nicht leerer Tagfilter bei Welten keine Treffer. Medien unterstützen Tags. Bei Neuanlage mit `begin_draft` nur `purpose` angeben. Für `apply_changes` die erhaltene Revision verwenden und bei Wiederholung den ursprünglichen Schlüssel und Inhalt beibehalten. In `context` steht ausschließlich die Entwurfs- oder Release-ID. Vorschauen benötigen zusätzlich `preview:read`.
+
 ## Lokaler Autoren-Zugang für M0
 
 Der MCP-Endpunkt ist nur aktiv, wenn `MCP_ISSUER` gesetzt ist. Die Spieler-Routen und der Content-Zugang bleiben getrennt. Für die lokale Probe braucht das Backend PHP 8.5 mit PDO MySQL und GD sowie eine eigene lokale MySQL-Datenbank. Vor dem Start den Datenbankhost prüfen. Die erste passende Anfrage kann Migrationen ausführen.

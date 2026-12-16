@@ -30,7 +30,7 @@ final readonly class Consent
         }
         $requested = preg_split('/\s+/', trim($query['scope'] ?? 'content:read'));
         if (array_diff($requested, [...Scopes::available(), 'offline_access']) || !array_intersect(Scopes::available(), $requested)) {
-            throw new OAuthError('invalid_scope', 'Diese Rechte sind in M0 nicht verfügbar.');
+            throw new OAuthError('invalid_scope', 'Diese Rechte sind hier nicht verfügbar.');
         }
         $scope = implode(' ', array_unique($requested));
         $id = bin2hex(random_bytes(16));
@@ -48,10 +48,18 @@ final readonly class Consent
         header('Content-Type: text/html; charset=utf-8');
         $name = htmlspecialchars($name);
         $redirect = htmlspecialchars($redirect);
+        $rights = implode(' · ', array_map(static fn ($scope) => match ($scope) {
+            'draft:write' => 'Eigene Welten anlegen und Entwürfe ändern',
+            'preview:read' => 'Vorschauen lesen',
+            'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
+            'probe:upload' => 'Testbilder übertragen',
+            default => 'Freigegebene Inhalte und eigene Entwürfe lesen',
+        }, $requested));
         echo <<<HTML
             <!doctype html><html lang="de"><meta charset="utf-8"><title>Questoria – Verbindung erlauben</title>
             <h1>Questoria verbinden</h1>
             <p>Die App „{$name}“ fordert diese Rechte an: <strong>$scope</strong>.</p>
+            <p>$rights</p>
             <p>Prüfe das Ziel vor der Freigabe: <bdi>$redirect</bdi></p>
             <form method="post" action="/oauth/authorize">
             <input type="hidden" name="request_id" value="$id">

@@ -11,7 +11,7 @@ use JsonException;
 
 final class McpController
 {
-    private const INFO = ['name' => 'questoria', 'version' => '2.0.0-m0'];
+    private const INFO = ['name' => 'questoria', 'version' => '2.0.0-m1'];
 
     public static function handle(McpAuth $auth, array $config): never
     {

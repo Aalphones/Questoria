@@ -21,7 +21,7 @@ final readonly class DraftReader
         return $statement->fetchAll();
     }
 
-    public function worlds(string $filter = 'own', string $query = '', ?string $cursor = null): array
+    public function worlds(string $filter = 'own', string $query = '', ?string $cursor = null, array $tags = []): array
     {
         $this->access->requireScope(Scopes::READ);
         $user = $this->access->accountId;
@@ -42,14 +42,17 @@ final readonly class DraftReader
                     'playable' => $this->access->overview($row['world_id'], $row['active_release_id'] ?? ''),
                     default => throw new DraftError('invalid_filter', '/filter'),
                 };
-                $visible[] = $row;
+                // Das M1-Weltschema enthält noch keine Tags.
+                if (!$tags) {
+                    $visible[] = $row;
+                }
             } catch (DomainException $error) {
                 if ($error->getMessage() !== 'not_found') {
                     throw $error;
                 }
             }
         }
-        return $this->page($visible, [$filter, $query], $cursor);
+        return $this->page($visible, [$filter, $query, $tags], $cursor);
     }
 
     public function page(array $items, array $context, ?string $cursor): array
