@@ -121,11 +121,17 @@ final readonly class Access
         $this->visibleRelease($world, $release);
     }
 
-    private function visibleRelease(string $world, string $release): void
+    public function playableWorld(string $world): void
+    {
+        $this->requirePlayer();
+        $this->visibleRelease($world, null);
+    }
+
+    private function visibleRelease(string $world, ?string $release): void
     {
         $this->check(
             "SELECT 1 FROM worlds w JOIN world_releases r ON r.world_id = w.world_id
-             WHERE w.world_id = ? AND r.release_id = ? AND w.blocked = 0 AND w.status = 'active'
+             WHERE w.world_id = ? AND r.release_id = COALESCE(?, w.active_release_id) AND w.blocked = 0 AND w.status = 'active'
              AND w.visibility = 'private' AND w.active_release_id IS NOT NULL
              AND (w.owner_id = ? OR EXISTS (
                  SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?

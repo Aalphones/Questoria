@@ -60,9 +60,16 @@ export class ContentService {
     profileId: number | null,
     atMap: boolean,
     hasUnfinishedRun: boolean,
+    savedRelease: string | null,
   ): Observable<WorldContext | null> {
     const key = JSON.stringify([profileId, worldId]);
     const bound = this.bindings.get(key);
+    if (!bound && savedRelease) {
+      return this.getWorldConfig({ world_id: worldId, release_id: savedRelease }).pipe(
+        tap((world) => this.bindings.set(key, world)),
+        switchMap(() => this.openWorld(worldId, profileId, atMap, hasUnfinishedRun, null)),
+      );
+    }
 
     if (bound !== undefined && !atMap) {
       return this.getWorldConfig(bound);
@@ -133,9 +140,7 @@ export class ContentService {
     const session = this.session;
 
     return defer(() =>
-      session === this.session
-        ? request.pipe(takeUntil(this.auth.sessionChanged$))
-        : EMPTY,
+      session === this.session ? request.pipe(takeUntil(this.auth.sessionChanged$)) : EMPTY,
     );
   }
 }
@@ -162,7 +167,9 @@ function keepsProgressIds(previous: WorldConfig, next: WorldConfig): boolean {
         replacement !== undefined &&
         mapEntry.tiles.every(({ id }) => replacement.tiles.some((tile) => tile.id === id)) &&
         mapEntry.nodes.every((node) =>
-          replacement.nodes.some(({ id, episode_ref }) => id === node.id && episode_ref === node.episode_ref),
+          replacement.nodes.some(
+            ({ id, episode_ref }) => id === node.id && episode_ref === node.episode_ref,
+          ),
         )
       );
     })

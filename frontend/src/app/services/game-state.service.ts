@@ -15,20 +15,22 @@ const ACTIVE_PROFILE_STORAGE_KEY = 'questoria.profile.v1';
  */
 @Service()
 export class GameStateService {
-  private readonly localStorage = inject(DOCUMENT).defaultView?.localStorage;
+  private readonly sessionStorage = inject(DOCUMENT).defaultView?.sessionStorage;
 
   readonly activeThemeId = signal<string | null>(null);
   readonly activeDifficultyLevel = signal<string | null>(null);
   readonly activeProfileId = signal<number | null>(this.readStoredProfileId());
 
   setActiveProfile(profileId: number): void {
+    if (this.activeProfileId() !== profileId) this.reset();
     this.activeProfileId.set(profileId);
-    this.localStorage?.setItem(ACTIVE_PROFILE_STORAGE_KEY, String(profileId));
+    this.sessionStorage?.setItem(ACTIVE_PROFILE_STORAGE_KEY, String(profileId));
   }
 
   clearActiveProfile(): void {
+    this.reset();
     this.activeProfileId.set(null);
-    this.localStorage?.removeItem(ACTIVE_PROFILE_STORAGE_KEY);
+    this.sessionStorage?.removeItem(ACTIVE_PROFILE_STORAGE_KEY);
   }
 
   setActiveTheme(themeId: string): void {
@@ -54,7 +56,7 @@ export class GameStateService {
   }
 
   private readStoredProfileId(): number | null {
-    const raw = this.localStorage?.getItem(ACTIVE_PROFILE_STORAGE_KEY);
+    const raw = this.sessionStorage?.getItem(ACTIVE_PROFILE_STORAGE_KEY);
 
     if (raw === null || raw === undefined) {
       return null;

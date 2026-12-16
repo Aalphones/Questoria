@@ -1,11 +1,23 @@
 import { ProgressStore, StoredRun } from './game-state.types';
 
 /**
- * Was in `game_state_json` einer Welt steht (Kontrakt-Version 1). Das Backend
+ * Was in `game_state_json` einer Welt steht (Kontrakt-Version 2). Das Backend
  * liest den Inhalt nicht — die Form gilt nur hier (ADR-009).
  */
 export interface SavegameState {
-  readonly version: 1;
+  readonly version: 2;
+  readonly worldProgress: {
+    readonly version: 1;
+    readonly releaseId: string | null;
+    readonly base: Record<string, unknown>;
+    readonly resources: Record<string, number>;
+    readonly items: Record<string, number>;
+    readonly production: Record<string, unknown>;
+    readonly blueprints: readonly string[];
+    readonly medals: readonly string[];
+    readonly completedMissions: readonly string[];
+    readonly receipts: readonly string[];
+  };
   /** Fortschritt **dieser** Welt, indiziert über `episode_id`. */
   readonly progress: ProgressStore[string];
   /** Der angefangene Lauf ohne die Welt-Kennung — die steckt schon im Eintrag. */
@@ -45,36 +57,37 @@ export interface SavegamePosition {
 }
 
 /** Ein Spielstand, wie ihn der Server liefert. */
-export interface Savegame extends SavegamePosition {
-  readonly themeId: string;
-  readonly state: SavegameState;
-  readonly updatedAt: string | null;
-}
-
-/** Antwortform des Servers — Schlangenschrift wie im Kontrakt. */
 export interface SavegameResponse {
+  readonly revision: number;
   readonly theme_id: string;
   readonly episode_id: string | null;
   readonly node_id: string | null;
   readonly state: SavegameState;
-  readonly updated_at: string | null;
+  readonly updated_at: string;
 }
 
-/**
- * Ein Eintrag im lokalen Spiegel. `pending` heißt: der Server hat diesen Stand
- * noch nicht bestätigt — beim nächsten Laden gewinnt dann der lokale Stand,
- * nicht der Server (Plan Phase 5, Puffer-Regel 3).
- */
+/** Revision bezeichnet die letzte bestätigte Basis, auch bei offenen Änderungen. */
 export interface MirroredSavegame extends SavegamePosition {
   readonly state: SavegameState;
+  readonly revision: number;
+  readonly updatedAt: string;
   readonly pending: boolean;
 }
 
-/** Aufbau von `questoria.savegame.v1`: Profil → Welt → Eintrag. */
-export type SavegameMirror = Record<string, Record<string, MirroredSavegame>>;
-
 export const EMPTY_SAVEGAME_STATE: SavegameState = {
-  version: 1,
+  version: 2,
+  worldProgress: {
+    version: 1,
+    releaseId: null,
+    base: {},
+    resources: {},
+    items: {},
+    production: {},
+    blueprints: [],
+    medals: [],
+    completedMissions: [],
+    receipts: [],
+  },
   progress: {},
   run: null,
   settings: { difficultyLevel: null },

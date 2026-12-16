@@ -11,7 +11,7 @@ use stdClass;
 
 final class SavegameValidator
 {
-    private const SUPPORTED_STATE_VERSION = 1;
+    private const SUPPORTED_STATE_VERSION = 2;
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
@@ -25,7 +25,7 @@ final class SavegameValidator
     /**
      * @param array<string, mixed> $requestBody Assoziativ dekodierter Koerper — fuer die Formpruefung.
      * @param string $rawBody Derselbe Koerper im Original — daraus kommt der Zustand wortgetreu.
-     * @return array{episode_id: string|null, node_id: string|null, state_json: string}
+     * @return array{expected_revision: int, episode_id: string|null, node_id: string|null, state_json: string}
      */
     public function validateUpsert(array $requestBody, string $rawBody): array
     {
@@ -33,6 +33,7 @@ final class SavegameValidator
 
         $rules = Validator::key('episode_id', $positionRule, false)
             ->key('node_id', $positionRule, false)
+            ->key('expected_revision', Validator::intType()->min(0))
             ->key('state', Validator::arrayType());
 
         try {
@@ -50,6 +51,7 @@ final class SavegameValidator
         }
 
         return [
+            'expected_revision' => $requestBody['expected_revision'],
             'episode_id' => $this->optionalString($requestBody['episode_id'] ?? null),
             'node_id' => $this->optionalString($requestBody['node_id'] ?? null),
             'state_json' => $this->extractStateJson($rawBody),
