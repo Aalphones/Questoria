@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanalhof · Spielversion wählen</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #f7fbff; background: radial-gradient(ellipse at top, #214457, #0b1828 75%); font: 1.06rem/1.5 system-ui, sans-serif }
+    main { max-width: 66rem; margin: auto; padding: clamp(1.5rem, 8vh, 6rem) 1.25rem; min-height: 100svh }
+    small { color: #8fe6d6; font-weight: 700; letter-spacing: .16em }
+    h1 { margin: .25rem 0; font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.15 }
+    p { margin: .8rem 0; color: #d3e2ef }
+    nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; margin: 2rem 0 }
+    a { border-radius: 1rem; border: 1px solid #456077; background: #192f45; color: white; text-decoration: none; overflow: hidden }
+    a:hover, a:focus-visible { outline: 3px solid #8fe6d6; outline-offset: 3px }
+    img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover }
+    strong { display: flex; justify-content: space-between; padding: 1rem 1.25rem; font-size: 1.25rem }
+    span { color: #8fe6d6 }
+  </style>
+</head>
+<body>
+  <main>
+    <small>QUESTORIA · 3D-SPIELPROBE</small>
+    <h1>Kanalhof</h1>
+    <p>Wähle eine Version. Beide spielen im selben Hafenviertel.</p>
+    <nav aria-label="Spielversion">
+      <a href="./babylon.html"><img src="./results/screens/babylon-baked-1.png" alt=""><strong>Babylon starten <span aria-hidden="true">→</span></strong></a>
+      <a href="./three.html"><img src="./results/screens/three-baked-1.png" alt=""><strong>Three starten <span aria-hidden="true">→</span></strong></a>
+    </nav>
+    <p>Am Rechner läufst du mit WASD oder den Pfeiltasten und springst mit der Leertaste. Q und E drehen die Kamera.</p>
+    <p>Auf dem Tablet ziehst du links zum Laufen und rechts zum Drehen. Zum Springen tippst du auf <b>Sprung</b>.</p>
+    <p>Für den Vergleich öffne im Spiel <b>Messen</b> und wähle <b>Messprogramm starten</b>.</p>
+  </main>
+</body>
+</html>
