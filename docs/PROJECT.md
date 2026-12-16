@@ -40,7 +40,7 @@ Bestandswelten, der Content-Deploy per `deploy.cmd content` und alte Spielständ
 
 | Layer | Wahl | Begründung |
 |---|---|---|
-| Frontend | Angular v20+, Standalone Components, Signals | **Trägt die vollständige Spiel-Engine**: Story-Ablauf, Event Engine, Dialogfluss, Quests, Inventar, Auslöser, Story-Merker, Erfolge, Ton, Animation, alle Spielregeln. Babylon.js ist bis zur Tablet-Abnahme der vorläufig gewählte 3D-Renderer ([ADR-032](decisions/032-renderer-licht-und-25d.md)). |
+| Frontend | Angular v20+, Standalone Components, Signals | **Trägt die vollständige Spiel-Engine**: Story-Ablauf, Event Engine, Dialogfluss, Quests, Inventar, Auslöser, Story-Merker, Erfolge, Ton, Animation, alle Spielregeln. Babylon.js ist der 3D-Renderer ([ADR-032](decisions/032-renderer-licht-und-25d.md)). |
 | Backend | PHP 8.5, kein Framework | Shared-Hosting-kompatibel. **Interpretiert kein Gameplay** — liefert Welten, Episoden, Event-Konfigurationen, Assets, speichert Nutzer, Profile, Spielstände und trägt die Autorenebene per MCP mit OAuth ([ADR-027](decisions/027-autorenebene-php-mcp-auf-strato.md)) |
 | Backend-Libs | FastRoute (Routing), firebase/php-jwt (Auth), vlucas/phpdotenv, monolog, respect/validation | Übernommen aus dem Schwesterprojekt promptigofant; der MCP- und OAuth-Kern kommt aus Garage |
 | Datenbank | MySQL/MariaDB | Accounts, Profile, Spielstände, Statistiken und ab M1 die einzige Rechte-Wahrheit: Welten, Owner, Freigaben, Entwürfe, Releases, Aufträge ([ADR-028](decisions/028-besitz-rechte-und-beitraege.md)) |

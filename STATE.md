@@ -1,12 +1,12 @@
 # STATE
 
-**Abgeschlossene Umsetzung:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
+**Freigegebener Plan:** [Questoria 2.0 – M1](docs/planning/2026-12-16_questoria-2-m1.md)
 
-**Stand:** Phase 8 ist umgesetzt (16.12.2026). Babylon.js auf WebGL2 ist vorläufig gewählt. Blender/Cycles bleibt für die Lightmap, die isometrische Ansicht bleibt 3D. [Messbericht](docs/planning/2026-12-14_questoria-2-m0/REPORT.md) · [ADR-032](docs/decisions/032-renderer-licht-und-25d.md)
+**Stand:** M0 ist abgeschlossen. Babylon.js auf WebGL2 ist verbindlich gewählt. Blender/Cycles bleibt für die Lightmap, die isometrische Ansicht bleibt 3D. [Messbericht](docs/planning/2026-12-14_questoria-2-m0/REPORT.md) · [ADR-032](docs/decisions/032-renderer-licht-und-25d.md)
 
-**Offene Abnahme:** Messlauf und freies Spiel auf einem echten Zieltablet. Strato-Grenzen, Web-Clients und Aufräumen im Testbereich bleiben bis zur Freigabe eines isolierten Zielordners mit eigener Datenbank offen. Der M0-Plan bleibt bis dahin im Planungsordner. Die früheren Abnahmen unten sind Archiv.
+**Offen aus M0:** Tablet und freies Spiel blieben ungemessen. Strato-Grenzen, Web-Clients und Aufräumen im Testbereich bleiben bis zur Freigabe eines isolierten Zielordners mit eigener Datenbank offen.
 
-**Nächster Schritt:** M1 planen (eigener Auftrag).
+**Nächster Schritt:** M1 Phase 1, Content-Schemas aus dem vorhandenen Spielvertrag ableiten.
 
 ---
 
