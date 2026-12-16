@@ -1,5 +1,7 @@
 # JSON Schema Reference — Questoria Engine Content
 
+Für M1 steht das maschinenlesbare Format unter [Versionierte Content-Schemata](schemas/README.md). Über MCP liefert `get_schema(type, version)` das passende Schema mit auflösbaren Beispielen und Referenzregeln. Die Abschnitte hier erklären die Felder und die Umsetzung im Spiel.
+
 Verbindliche Struktur für alle Content-Dateien. Jede Abweichung ist ein Bug,
 keine Variante. Ein LLM, das Content generiert, MUSS diese Schemas exakt
 einhalten — keine zusätzlichen Felder, keine fehlenden Pflichtfelder, keine
@@ -377,8 +379,8 @@ Reihenfolge im Spiel.
 
 | Event braucht … | Wo die Konfiguration steht |
 |---|---|
-| **keine** Lernstufen-Varianten (`dialog`, `cutscene`, `choice`, `reward`) | vollständig **inline** in `config` |
-| **eine Variante pro Lernstufe** (alle Lern- und Gameplay-Events) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
+| **keine** Lernstufen-Varianten (`dialog`, `reward`, `pokemon_catch`) | vollständig **inline** in `config` |
+| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
 
 So bleibt die Episode als Drehbuch lesbar, und die Aufgaben-Varianten bleiben
 wiederverwendbar — dieselbe Aufgabe kann in mehreren Episoden auftauchen.
@@ -407,9 +409,7 @@ Wer Auftritts-Varianten pro Episode braucht, plant das als eigenes
 Engine-Feature statt es hier erneut zu versprechen.
 
 **Regeln:**
-- Events werden strikt der Reihe nach abgespielt, keine Verzweigungen. (Ein
-  `choice`-Event darf innerhalb seiner eigenen Konfiguration Folgen abbilden —
-  die Eventliste selbst verzweigt nicht.)
+- Events werden strikt der Reihe nach abgespielt.
 - Jede referenzierte Datei (`sprite`, `audio_path`, `background`) muss
   existieren.
 - `node_id` muss auf der Map liegen, die `active_map_id` nennt — sonst zeigt
@@ -864,10 +864,7 @@ Lesefähigkeit — die Konfiguration ist inline wie bei `dialog` und `reward`.
 
 ### Varianten-Regel (gilt für jede ausgelagerte Datei)
 
-`variants` braucht für **JEDE** `id` aus `world_config.json → difficulty_levels`
-einen Eintrag. Die Engine lädt zur Laufzeit nur die Variante der aktiven
-Lernstufe. Story und Figuren bleiben über alle Stufen gleich — nur die Aufgabe
-skaliert.
+`variants` enthält mindestens eine Variante. Verwende ausschließlich IDs aus `world_config.json → difficulty_levels` und belege beim Erstellen einer Welt jede angebotene Stufe. Die Engine wählt die aktive Stufe. Fehlt diese, warnt sie und spielt die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge.
 
 Innerhalb einer Lernstufen-Variante darf zusätzlich `pool` oder `generated`
 stehen — Abschnitt „`pool` und `generated`" unten. `variants` bleibt dabei die

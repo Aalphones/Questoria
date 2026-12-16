@@ -9,12 +9,6 @@ use App\Auth\Scopes;
 
 final readonly class Registry
 {
-    // Quelle: frontend/src/app/features/episode/event-type-map.ts, EVENT_COMPONENTS
-    private const EVENTS = [
-        'dialog', 'multiple_choice', 'text_input', 'image_search', 'reward',
-        'word_match', 'sorting', 'number_line', 'pokemon_catch',
-    ];
-
     private array $tools;
 
     public function __construct(McpAuth $auth, private array $grant, string $issuer)
@@ -23,14 +17,23 @@ final readonly class Registry
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',
-                'Listet verfügbare Eventtypen in Questoria M0.',
+                'Listet verfügbare Eventtypen und Content-Schemata.',
                 Schema::object(),
                 Tool::annotations('Engine-Funktionen', 'R'),
                 Scopes::READ,
                 static fn () => [
                     'ok' => true, 'engine_version' => '2.0.0-m0', 'authoring_write_tools' => false,
-                    'event_types' => array_fill_keys(self::EVENTS, ['status' => 'available']),
+                    ...ContentSchemaCatalog::capabilities(),
                 ],
+            ),
+            new Tool(
+                'get_schema',
+                'Content-Schema lesen',
+                'Liefert Schema, Beispiele und Referenzregeln für einen Typ und eine Version.',
+                Schema::object(['type' => ['type' => 'string'], 'version' => ['type' => 'integer']]),
+                Tool::annotations('Content-Schema lesen', 'R'),
+                Scopes::READ,
+                static fn (array $args) => ContentSchemaCatalog::describe($args['type'], $args['version']),
             ),
             new Tool(
                 'probe_image_transfer',
@@ -78,9 +81,24 @@ final readonly class Registry
                 return ToolResult::denied();
             }
             $args = $params['arguments'] ?? [];
-            if (!is_array($args) || array_keys($args) !== $tool->inputSchema['required']
-                || ($tool->inputSchema['required'] && !is_string($args['image_base64']))) {
+            if (!is_array($args) || array_diff(array_keys($args), $tool->inputSchema['required']) !== []) {
                 return ToolResult::error('INVALID_ARGUMENT', 'Ungültige Parameter.', 'Schema aus tools/list beachten.', '/arguments');
+            }
+
+            foreach ($tool->inputSchema['properties'] as $name => $property) {
+                $value = $args[$name] ?? null;
+                $valid = match ($property['type']) {
+                    'string' => is_string($value),
+                    'integer' => is_int($value),
+                };
+                if (!$valid) {
+                    return ToolResult::error(
+                        'INVALID_ARGUMENT',
+                        'Fehlender oder ungültiger Parameter.',
+                        'Schema aus tools/list beachten.',
+                        '/arguments/' . $name,
+                    );
+                }
             }
 
             return ($tool->handler)($args);

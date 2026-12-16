@@ -18,6 +18,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | PHP Service | `backend/src/Services/<Name>Service.php` | `Services/ContentService.php` |
 | PHP Repository | `backend/src/Repositories/<Name>Repository.php` | `Repositories/ProfileRepository.php` |
 | Content-Welt | `data/themes/<theme_id>/` | `data/themes/one_piece_sachkunde/` |
+| Versionierte Content-Schemata | `data/_authoring/schemas/` | JSON Schema, zusammenhängende Beispiele und Referenzregeln für den MCP-Katalog in `backend/src/Mcp/` |
 | Isolierte Miniwelt für M0 | `tools/m0/fixtures/` | Eigene Content-Wurzel mit Hub, Karte und Formenepisode für lokale Karten- und Spielstandprüfungen |
 | 3D-Spielprobe für M0 | `tools/m0/scene/` | Isolierter Wegwerf-Prototyp außerhalb des Spielbuilds. Enthält das Szenen-Fixture „Kanalhof“ mit Blender-Bau (`fixture/` → `public/fixture/`), gemeinsamen Spielkern und Messprogramm (`src/core/`), Babylon- und Three-Adapter, Messanleitung (`MESSEN.md`) sowie Rohdaten, Bilder und Auswertung (`results/`, `scripts/summarize.mjs`). Die spätere Spiel-Integration übernimmt die Renderer-Entscheidung aus ADR-032. |
 

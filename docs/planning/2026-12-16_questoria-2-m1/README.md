@@ -4,7 +4,7 @@
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Spielbare Inhalte beschreiben](phase-1-schema.md) | standard | offen |
+| 1 | [Spielbare Inhalte beschreiben](phase-1-schema.md) | standard | complete |
 | 2 | [Accounts und Weltbesitz trennen](phase-2-besitz.md) | heikel | offen |
 | 3 | [Entwürfe atomar bearbeiten](phase-3-kern.md) | heikel | offen |
 | 4 | [Medien registrieren und Entwürfe validieren](phase-4-medien.md) | heikel | offen |
