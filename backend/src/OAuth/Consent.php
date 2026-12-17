@@ -97,7 +97,6 @@ final readonly class Consent
                 'release:publish' => 'Eingereichte Versionen für Spieler veröffentlichen',
                 'release:rollback' => 'Zwischen veröffentlichten Versionen wechseln',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
-                Scopes::UPLOAD => 'Testbilder übertragen',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };
             $checked = in_array($scope, Scopes::PRESELECTED, true) ? ' checked' : '';

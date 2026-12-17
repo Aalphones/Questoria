@@ -38,7 +38,6 @@ final readonly class AuthorTools
             'get_draft_diff' => 'added removed changed open save_risks',
             'validate_draft' => 'revision hash level blockers warnings',
             'export_draft' => 'package_id manifest',
-            'probe_image_transfer', 'probe_upload_url' => '',
             default => 'world_id draft_id revision objects local_ids',
         };
         $properties = [];
