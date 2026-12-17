@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Auth\Scopes;
 use App\Authoring\Access;
+use App\Authoring\Releases;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
 use DomainException;
@@ -81,7 +82,7 @@ final readonly class ContentService
 
     private function read(string $release, string $file, string $digest): string
     {
-        $path = __DIR__ . '/../../storage/preview/releases/' . $release . '/' . $file;
+        $path = Releases::directory('releases', $release) . '/' . $file;
         $data = is_link($path) ? false : @file_get_contents($path);
         if ($data === false || hash('sha256', $data) !== $digest) {
             throw new ApiException(404, 'Nicht gefunden');
