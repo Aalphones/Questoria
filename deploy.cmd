@@ -5,6 +5,7 @@ rem    deploy.cmd            Backend und Frontend
 rem    deploy.cmd backend    nur das Backend (samt Bruecke im Webbereich)
 rem    deploy.cmd frontend   nur das Frontend
 rem    deploy.cmd avatars    nur Profilbilder
+rem    deploy.cmd backup     Datenbank und storage/ vom Server nach BACKUP_DIR holen
 rem ==========================================================================
 setlocal
 chcp 65001 >nul
@@ -18,8 +19,9 @@ if /i "%TARGET%"=="all" goto :targetOk
 if /i "%TARGET%"=="backend" goto :targetOk
 if /i "%TARGET%"=="frontend" goto :targetOk
 if /i "%TARGET%"=="avatars" goto :targetOk
+if /i "%TARGET%"=="backup" goto :targetOk
 echo [FEHLER] Unbekanntes Ziel "%TARGET%".
-echo          Erlaubt sind: backend, frontend, avatars, oder gar keine Angabe.
+echo          Erlaubt sind: backend, frontend, avatars, backup, oder gar keine Angabe.
 goto :fail
 
 :targetOk
@@ -42,6 +44,8 @@ if not defined API_URL_SEGMENT set "API_URL_SEGMENT=api"
 if not defined APP_ENV set "APP_ENV=production"
 if not defined DB_PORT set "DB_PORT=3306"
 if not defined AUTO_MIGRATE set "AUTO_MIGRATE=true"
+
+if /i "!TARGET!"=="backup" goto :backup
 
 set "MISSING="
 call :needValue WINSCP_PATH
@@ -158,6 +162,7 @@ echo [3/5] backend\.env schreiben ...
 >>"backend\.env" echo DIAG_TOKEN='!DIAG_TOKEN!'
 >>"backend\.env" echo MIGRATE_TOKEN='!MIGRATE_TOKEN!'
 >>"backend\.env" echo SETUP_TOKEN='!SETUP_TOKEN!'
+>>"backend\.env" echo BACKUP_TOKEN='!BACKUP_TOKEN!'
 >>"backend\.env" echo AUTO_MIGRATE='!AUTO_MIGRATE!'
 >>"backend\.env" echo CORS_ORIGINS='!CORS_ORIGINS!'
 >>"backend\.env" echo PUBLIC_BASE_URL='!PUBLIC_BASE_URL!'
@@ -230,6 +235,99 @@ exit /b 0
 echo.
 pause
 exit /b 1
+
+rem Sicherung: Datenbank ueber den tokengeschuetzten Endpunkt, storage/ per WinSCP.
+rem Beides landet in BACKUP_DIR\JJJJ-MM-TT_hhmm\ - nie im Repository.
+:backup
+set "MISSING="
+call :needValue WINSCP_PATH
+call :needValue SFTP_PROTOCOL
+call :needValue SFTP_HOST
+call :needValue SFTP_USER
+call :needValue SFTP_PASSWORD
+call :needValue REMOTE_BACKEND_PATH
+call :needValue PUBLIC_BASE_URL
+call :needValue BACKUP_TOKEN
+call :needValue BACKUP_DIR
+if defined MISSING goto :fail
+
+if exist "!WINSCP_PATH!" goto :backupWinscpFound
+echo [FEHLER] WinSCP wurde nicht gefunden:
+echo          !WINSCP_PATH!
+goto :fail
+
+:backupWinscpFound
+if /i not "!SFTP_PROTOCOL!"=="sftp" goto :backupProtocolOk
+if defined SFTP_HOSTKEY goto :backupProtocolOk
+echo [FEHLER] SFTP_HOSTKEY fehlt in deploy.env.
+goto :fail
+
+:backupProtocolOk
+rem BACKUP_DIR darf Umgebungsvariablen wie %USERPROFILE% enthalten.
+call set "BACKUP_DIR=%%BACKUP_DIR%%"
+for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HHmm"') do set "BACKUP_STAMP=%%T"
+set "BACKUP_OUT=!BACKUP_DIR!\!BACKUP_STAMP!"
+if not exist "!BACKUP_OUT!\db.sql.gz" goto :backupFresh
+echo [FEHLER] Diese Sicherung gibt es schon: !BACKUP_OUT!
+echo          Eine Minute warten und neu starten.
+goto :fail
+
+:backupFresh
+mkdir "!BACKUP_OUT!\storage"
+if exist "!BACKUP_OUT!\storage" goto :backupDirReady
+echo [FEHLER] Der Zielordner laesst sich nicht anlegen: !BACKUP_OUT!
+goto :fail
+
+:backupDirReady
+rem Das Token steht in einer Kopfdatei statt in der Befehlszeile, damit es in
+rem keiner Prozessliste auftaucht.
+set "BACKUP_HEADER=%TEMP%\questoria-backup-header-%RANDOM%%RANDOM%.txt"
+> "!BACKUP_HEADER!" echo X-Backup-Token: !BACKUP_TOKEN!
+
+echo [1/2] Datenbank abziehen ...
+curl.exe -f -sS --max-time 900 -H "@!BACKUP_HEADER!" -o "!BACKUP_OUT!\db.sql.gz" "!PUBLIC_BASE_URL!/!API_URL_SEGMENT!/backup/db"
+set "CURL_EXIT=!ERRORLEVEL!"
+del "!BACKUP_HEADER!" >nul 2>&1
+if "!CURL_EXIT!"=="0" goto :backupDumpLoaded
+echo.
+echo [FEHLER] Der Datenbank-Abzug ist fehlgeschlagen, curl-Code !CURL_EXIT!.
+echo          Code 22 heisst: der Server antwortet mit 404 - BACKUP_TOKEN stimmt
+echo          nicht mit dem Server ueberein oder das Backend ist noch nicht
+echo          mit diesem Stand hochgeladen (deploy.cmd backend).
+goto :fail
+
+:backupDumpLoaded
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\backup\verify-backup.ps1" -Dump "!BACKUP_OUT!\db.sql.gz"
+if not errorlevel 1 goto :backupDumpOk
+echo.
+echo [FEHLER] Der Abzug ist unbrauchbar und bleibt zur Ansicht liegen:
+echo          !BACKUP_OUT!\db.sql.gz
+goto :fail
+
+:backupDumpOk
+echo [2/2] storage/ herunterladen ...
+set "BACKUP_SCRIPT=%TEMP%\questoria-backup-%RANDOM%%RANDOM%.txt"
+call :writeSession "!BACKUP_SCRIPT!"
+>>"!BACKUP_SCRIPT!" echo synchronize local "!BACKUP_OUT!\storage" "!REMOTE_BACKEND_PATH!storage"
+>>"!BACKUP_SCRIPT!" echo close
+>>"!BACKUP_SCRIPT!" echo exit
+"!WINSCP_PATH!" /ini=nul /script="!BACKUP_SCRIPT!"
+set "WINSCP_EXIT=!ERRORLEVEL!"
+del "!BACKUP_SCRIPT!" >nul 2>&1
+if "!WINSCP_EXIT!"=="0" goto :backupStorageLoaded
+echo.
+echo [FEHLER] WinSCP hat abgebrochen, Code !WINSCP_EXIT!.
+echo          Der Datenbank-Abzug liegt trotzdem in !BACKUP_OUT!
+goto :fail
+
+:backupStorageLoaded
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\backup\verify-backup.ps1" -Storage "!BACKUP_OUT!\storage"
+echo.
+echo          Sicherung: !BACKUP_OUT!
+echo          Wiederherstellen: docs\operations\backup.md
+echo.
+pause
+exit /b 0
 
 rem Zugangsdaten bewusst als eigene Schalter, nicht in der Adresse: ein # oder /
 rem im Passwort wuerde die Adresse zerschneiden, ein ^| sogar die Skriptzeile.

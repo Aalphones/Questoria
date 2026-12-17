@@ -128,6 +128,8 @@ JSON-Leser für den Anfragekörper, `SessionCookie.php` für das Sitzungs-Cookie
 `Controllers/SetupController.php`, `Controllers/ProfileController.php`,
 `Controllers/SavegameController.php`, `Controllers/AchievementController.php`,
 `Controllers/StatisticsController.php`,
+`Controllers/BackupController.php` (tokengeschützter Datenbank-Abzug) mit
+`Services/DatabaseDump.php`, dazu `tools/backup/` (Prüfung und Restore-Probe),
 `Services/ContentService.php`,
 `Services/ContentFileService.php`, `Services/AuthService.php`,
 `Repositories/UserRepository.php`, `Repositories/ProfileRepository.php`,

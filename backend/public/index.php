@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Authoring\Access;
 use App\Controllers\AchievementController;
 use App\Controllers\AuthController;
+use App\Controllers\BackupController;
 use App\Controllers\ContentController;
 use App\Controllers\HealthController;
 use App\Controllers\MigrateController;
@@ -79,7 +80,7 @@ $requestMethod = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $corsMiddleware = new CorsMiddleware($_ENV['CORS_ORIGINS'] ?? '');
 $corsMiddleware->handle($requestMethod, $_SERVER['HTTP_ORIGIN'] ?? null);
 
-// Alles unter /api/ verlangt eine gueltige Sitzung — bis auf diese vier. Die
+// Alles unter /api/ verlangt eine gueltige Sitzung — bis auf diese fuenf. Die
 // Liste steht bewusst an einer einzigen Stelle: verstreute Ausnahmen im Code
 // sind der Weg, auf dem ein Endpunkt still ungeschuetzt bleibt.
 //
@@ -88,6 +89,7 @@ $corsMiddleware->handle($requestMethod, $_SERVER['HTTP_ORIGIN'] ?? null);
 // ueber ein eigenes Token im Kopf; ohne das antwortet es 404 (SetupController).
 const OPEN_ROUTES = [
     'POST /api/auth/login',
+    'GET /api/backup/db',
     'GET /api/health',
     'POST /api/migrate',
     'POST /api/setup/user',
@@ -95,6 +97,7 @@ const OPEN_ROUTES = [
 
 $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes): void {
     AuthorEndpoint::register($routes);
+    $routes->addRoute('GET', '/api/backup/db', [BackupController::class, 'database']);
     $routes->addRoute('GET', '/api/health', [HealthController::class, 'handle']);
     $routes->addRoute('POST', '/api/migrate', [MigrateController::class, 'handle']);
     $routes->addRoute('POST', '/api/setup/user', [SetupController::class, 'createUser']);
