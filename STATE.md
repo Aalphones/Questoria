@@ -4,7 +4,7 @@
 
 **Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen: Entwurf, Prüfung, Export, lokale Aktivierung, zwei gespielte Missionen, Releasewechsel und konkurrierende Spielstände sind belegt. Auf questoria.info sind die M1-Migrationen angewendet, aber es gibt dort weder MCP noch eine spielbare Welt. Ab M2 wird direkt gegen questoria.info entwickelt und geprüft; die lokale Umgebung bleibt reine Entwicklungsumgebung.
 
-**Umgeplant 17.12.2026:** Erst M1 auf dem Server abschließen und ChatGPT anbinden (M2 Phasen 1, 2, 2a, 2b), dann die übrigen M2-Phasen. Autorenlauf mit Claude Code → Phase 1. Cursor und fremde Spielstände → Phase 2b. Contributor-Rolle → Phase 14. Deploys führt Sascha selbst aus, je Phase als eigene Station.
+**Umgeplant 17.12.2026:** Erst M1 auf dem Server abschließen und ChatGPT anbinden (M2 Phasen 1, 2, 2a, 2b), dann die übrigen M2-Phasen. Autorenlauf mit Claude Code → Phase 1. Cursor und fremde Spielstände → Phase 2b. Contributor-Rolle → Phase 14. Deploys führt Sascha selbst aus. Proben gegen questoria.info laufen gesammelt: für Phase 2 und 2a in der Schlussprobe 2b, für Phase 4 bis 13 in Phase 14; dazwischen nur Commit mit lokal grünem Build.
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
