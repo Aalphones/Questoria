@@ -1,0 +1,64 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { AccountService, ConnectedApp } from '../../services/account.service';
+
+@Component({
+  selector: 'qst-account',
+  imports: [DatePipe, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './account.html',
+  styleUrl: './account.scss',
+})
+export class Account {
+  private readonly service = inject(AccountService);
+  protected readonly apps = signal<ConnectedApp[] | null>(null);
+  protected readonly selected = signal<ConnectedApp | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly notice = signal('');
+  protected readonly labels: Record<string, string> = {
+    'content:read': 'Inhalte und Entwürfe lesen',
+    'draft:write': 'Welten anlegen und Entwürfe ändern',
+    'preview:read': 'Vorschauen lesen',
+    'probe:upload': 'Testbilder übertragen',
+    'moderation:decide': 'Über Meldungen entscheiden',
+  };
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.error.set('');
+    try {
+      this.apps.set(await firstValueFrom(this.service.apps()));
+    } catch {
+      this.error.set('Die Verbindungen konnten nicht geladen werden.');
+    }
+  }
+
+  protected async disconnect(): Promise<void> {
+    const app = this.selected();
+    if (!app || this.busy()) {
+      return;
+    }
+    this.error.set('');
+    this.notice.set('');
+    this.busy.set(true);
+    try {
+      await firstValueFrom(this.service.disconnect(app.family));
+      this.apps.update((apps: ConnectedApp[] | null) =>
+        apps?.filter((item) => item.family !== app.family) ?? null,
+      );
+      this.notice.set(`${app.client_name} wurde getrennt.`);
+    } catch {
+      this.error.set('Trennen fehlgeschlagen. Lade die Verbindungen neu.');
+    } finally {
+      this.busy.set(false);
+      this.selected.set(null);
+    }
+  }
+}

@@ -67,6 +67,18 @@ Dann `http://localhost:8000/api/health` aufrufen. Erwartet:
 
 `db_connected: false` ist bei einem reinen Start ohne lokale Datenbank möglich. Für die MCP-Probe und den Serverbetrieb muss die jeweilige Datenbank erreichbar sein.
 
+## Remote-Zugang und verbundene Apps
+
+Der Gesamtdeploy überträgt Backend, Brücke, Rewrite-Regeln, Schemakatalog und Kontoseite. Für questoria.info in `deploy.env` den Aussteller `MCP_ISSUER=https://questoria.info` und die exakten HTTPS-Rücksprungadressen unter `MCP_HTTPS_REDIRECTS` setzen. Startwert ist `https://claude.ai/api/mcp/auth_callback`. Optional enthält `OPERATOR_USER_IDS` die numerischen IDs der Betreiber, durch Kommas getrennt. Ohne Aussteller sind OAuth und MCP abgeschaltet. Der Schemakatalog liegt auf dem Server unter `backend/resources/v1/` außerhalb des Webroots.
+
+Wegen Migration 027 zuerst in PowerShell im Projektstamm `cmd /c "deploy.cmd backup < NUL"` ausführen. Erst nach erfolgreicher Sicherung mit `cmd /c "deploy.cmd < NUL"` beide Teile ausliefern. Die erste passende Anfrage mit aktivem `AUTO_MIGRATE` ergänzt Zeitstempel, Audit und Minutenzähler. Auch die lokale Entwicklung braucht Migration 027.
+
+Claude Code im Projektstamm über `claude mcp add --transport http questoria https://questoria.info/mcp` verbinden. Im Browser App und Rücksprungziel prüfen, anmelden und Rechte auswählen. Für Entwürfe Lesen und Schreiben erlauben. Die Verlängerung ohne erneute Anmeldung ist optional. Export und Vorschau-Import sind lokal. Der Spielerkatalog auf dem Server bleibt bis Phase 2 leer.
+
+Die Profilauswahl und das Profilmenü führen zu „Verbundene Apps“. Nur eine Spielersitzung öffnet `GET /api/account/apps` und `DELETE /api/account/apps/{family}`. Trennen widerruft auch die Verlängerung. Zustimmung und Trennung stehen in `audit_log` mit Konto und Client-ID.
+
+Pro Verbindung und UTC-Kalenderminute sind 120 authentifizierte MCP-Anfragen erlaubt. Danach liefert der Server HTTP 429 mit `RATE_LIMITED` und `retry_after` in Sekunden. Für die manuelle Probe ein frisches, separates Lesetoken ausschließlich in der Prozessumgebung als `QUESTORIA_MCP_ACCESS` bereitstellen und zu Beginn einer Minute in PowerShell im Projektstamm `node tools/m2/probes/rate-limit.mjs` starten. Danach die Probeverbindung trennen.
+
 ## Lokaler Autoren-Zugang für M1
 
 Für den isolierten Durchlauf müssen `APP_ENV=local`, `DB_HOST=127.0.0.1`, Port 3306 und jeweils `questoria_m1_local` als Datenbank und Datenbanknutzer gesetzt sein. Das Backend prüft die ausgewählte Datenbank und verlangt Loopback für Anfragen und Aussteller. Die Einrichtung der drei Testkonten erfolgt über `bin/local-accounts.php`. Die M0-Bildprobe bleibt separat.
@@ -86,10 +98,10 @@ Der MCP-Endpunkt ist nur aktiv, wenn `MCP_ISSUER` gesetzt ist. Die Spieler-Route
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Lokale Datenbank mit einem bestehenden Questoria-Konto |
 | `APP_ENV`, `JWT_SECRET`, `AUTO_MIGRATE` | Lokaler Betrieb, bestehende Anmeldelogik und automatische Migration |
 | `MCP_ISSUER` | Ursprung des Servers einschließlich Port, ohne Pfad. HTTP nur auf Loopback. Host und Port der Clientadresse müssen übereinstimmen. |
-| `MCP_PROBE_USER_IDS` | Kommagetrennte numerische IDs der Testkonten. Leer lässt nur Lesen zu. |
+| `MCP_PROBE_USER_IDS` | Kommagetrennte numerische IDs der Testkonten. Leer deaktiviert die Bildprobe. |
 | `MCP_HTTPS_REDIRECTS` | Kommagetrennte, vollständig freigegebene HTTPS-Rücksprungadressen für entfernte Clients. Lokal genügen HTTP-Rücksprünge auf Loopback. |
 
-Die Migrationen 012 und 013 ergänzen `mcp_tokens`, `oauth_clients` und `oauth_codes`. Bei abgeschalteter Automatik den vorhandenen Migrationsweg verwenden. Die Spielertabellen bleiben unverändert. `deploy.cmd` erstellt die Umgebung beim Deploy neu und richtet den M0-Zugang nicht ein.
+Die Migrationen 012 und 013 ergänzen `mcp_tokens`, `oauth_clients` und `oauth_codes`. Auch für die Bildprobe ist inzwischen Migration 027 nötig. Bei abgeschalteter Automatik den vorhandenen Migrationsweg verwenden. `deploy.cmd` erstellt die Umgebung beim Deploy neu und richtet die M0-Bildprobe nicht ein.
 
 ### Clients verbinden
 

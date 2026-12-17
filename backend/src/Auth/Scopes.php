@@ -8,11 +8,16 @@ final class Scopes
 {
     public const READ = 'content:read';
     public const UPLOAD = 'probe:upload';
+    private const REMOTE = [self::READ, 'draft:write', 'preview:read'];
+    public const PRESELECTED = [
+        self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
+        'contribution:create', 'contribution:submit', 'world:report',
+    ];
     public const ALL = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
         'release:publish', 'release:rollback', 'world:share', 'world:share:revoke',
         'community:publish', 'contribution:create', 'contribution:submit', 'contribution:review',
-        'contribution:merge', 'world:report', self::UPLOAD,
+        'contribution:merge', 'world:report', 'jobs:work', 'moderation:decide', self::UPLOAD,
     ];
 
     public static function local(): bool
@@ -33,13 +38,25 @@ final class Scopes
             return [self::READ, 'draft:write', 'preview:read'];
         }
 
-        return empty($_ENV['MCP_PROBE_USER_IDS']) ? [self::READ] : [self::READ, self::UPLOAD];
+        $available = self::REMOTE;
+        if (!empty($_ENV['MCP_PROBE_USER_IDS'])) {
+            $available[] = self::UPLOAD;
+        }
+        if (!empty($_ENV['OPERATOR_USER_IDS'])) {
+            $available[] = 'moderation:decide';
+        }
+
+        return $available;
     }
 
     public static function allowed(int $userId, array $requested): array
     {
         $testers = array_map('trim', explode(',', $_ENV['MCP_PROBE_USER_IDS'] ?? ''));
         $allowed = self::available();
+        $operators = array_map('trim', explode(',', $_ENV['OPERATOR_USER_IDS'] ?? ''));
+        if (!in_array((string) $userId, $operators, true)) {
+            $allowed = array_diff($allowed, ['moderation:decide']);
+        }
         if (!in_array((string) $userId, $testers, true)) {
             $allowed = array_diff($allowed, [self::UPLOAD]);
         }

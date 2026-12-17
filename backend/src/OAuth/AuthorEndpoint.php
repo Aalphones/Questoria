@@ -82,6 +82,9 @@ final class AuthorEndpoint
         } catch (OAuthError $error) {
             JsonResponse::send($error->status, ['error' => $error->error, 'error_description' => $error->description]);
         } catch (Throwable $failure) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             error_log('MCP ' . $action . ': ' . $failure::class . ' Zeile ' . $failure->getLine());
             JsonResponse::send(500, ToolResult::error('INTERNAL_ERROR', 'Verarbeitung fehlgeschlagen.', 'Serverkonfiguration prüfen.'));
         }

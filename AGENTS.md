@@ -59,6 +59,8 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 
 ## Content-Repository
 
+Der Gesamtdeploy mit gesetztem `MCP_ISSUER=https://questoria.info` aktiviert die Autorenwerkzeuge unter `https://questoria.info/mcp`. Zugriffe über die Kontoseite „Verbundene Apps“ trennen. Export und Vorschau-Import bleiben lokal. Vor Deploys mit Migrationen zuerst `deploy.cmd backup` ausführen.
+
 Die Galaxie liest aktive zugängliche Releases über `GET /api/content/themes`. Welt, Manifest, Episode und Event verlangen `release_id`. Medien unter `/content/worlds/{world_id}/{release_id}/{asset_id}` erfordern dieselbe Berechtigung. Lokale Vorschau und Betrieb siehe [Backend](backend/README.md). Kein Deploy synchronisiert Welten.
 
 Profilbilder unter `data/avatars/` bleiben als Drive-Verknüpfung außerhalb von Git. Nur `deploy.cmd avatars` überträgt sie separat. Die sitzungsgeschützte URL `/content/avatars/{datei}` und die Auswahl in `AVAILABLE_AVATARS` bleiben erhalten. Niemals ins öffentliche Frontend legen.

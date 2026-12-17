@@ -26,10 +26,12 @@ final readonly class ClientRegistry
             if (!is_string($uri) || strlen($uri) > 500 || !filter_var($uri, FILTER_VALIDATE_URL)
                 || !preg_match('~^http://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:/[^#\\\\]*)?$~D', $uri)
                     && !(str_starts_with($uri, 'https://') && in_array($uri, explode(',', $_ENV['MCP_HTTPS_REDIRECTS'] ?? ''), true))) {
+                self::logRejected($uri);
                 throw new OAuthError('invalid_redirect_uri', 'Rücksprungadresse nicht zugelassen.');
             }
             if (!in_array(parse_url($uri, PHP_URL_SCHEME), ['http', 'https'], true)
                 || str_contains($uri, '#') || parse_url($uri, PHP_URL_USER) !== null) {
+                self::logRejected($uri);
                 throw new OAuthError('invalid_redirect_uri', 'Ungültige Rücksprungadresse.');
             }
         }
@@ -40,6 +42,15 @@ final readonly class ClientRegistry
         return ['client_id' => $id, 'client_name' => $name, 'redirect_uris' => $uris,
             'token_endpoint_auth_method' => 'none', 'grant_types' => ['authorization_code', 'refresh_token'],
             'response_types' => ['code']];
+    }
+
+    private static function logRejected(mixed $uri): void
+    {
+        $parts = is_string($uri) ? parse_url($uri) : false;
+        $host = $parts['host'] ?? '';
+        $origin = isset($parts['scheme']) && preg_match('/^[a-z0-9.\[\]:-]+$/iD', $host)
+            ? $parts['scheme'] . '://' . $host : 'unbekannt';
+        error_log('OAuth: Rücksprung abgelehnt für ' . $origin);
     }
 
     public function validate(string $id, string $redirect): string

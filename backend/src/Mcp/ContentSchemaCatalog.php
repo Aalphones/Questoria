@@ -68,6 +68,9 @@ final readonly class ContentSchemaCatalog
     private static function load(int $version): self
     {
         $directory = dirname(__DIR__, 3) . '/data/_authoring/schemas/v' . $version;
+        if (!is_dir($directory)) {
+            $directory = dirname(__DIR__, 2) . '/resources/v' . $version;
+        }
 
         return new self(
             self::readObject($directory . '/content.schema.json'),

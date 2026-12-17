@@ -17,7 +17,7 @@ final readonly class Registry
         $category = Schema::object(['category' => ['type' => 'string', 'enum' => ['events', 'schemas', 'limits']]]);
         $category['required'] = [];
         $this->tools = [
-            ...(Scopes::local() ? $authors->tools() : []),
+            ...$authors->tools(),
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',

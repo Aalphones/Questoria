@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS audit_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  action VARCHAR(60) NOT NULL,
+  target VARCHAR(200) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS mcp_rate (
+  family CHAR(32) NOT NULL,
+  window_start DATETIME NOT NULL,
+  calls INT UNSIGNED NOT NULL,
+  PRIMARY KEY (family, window_start),
+  INDEX (window_start)
+) ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin;
+
+ALTER TABLE mcp_tokens
+  ADD created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ADD last_used_at DATETIME NULL;

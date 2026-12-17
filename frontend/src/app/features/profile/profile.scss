@@ -94,6 +94,13 @@
     font-size: clamp(3.25rem, 8vw, 6rem);
   }
 
+  &__account {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    color: var(--color-text-accent);
+  }
+
   &__question {
     display: flex;
     align-items: center;
