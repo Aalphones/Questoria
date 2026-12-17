@@ -19,13 +19,33 @@ M1 war lokal abgenommen, aber nie auf dem Server. Diese Phase belegt das M1-Ziel
 
 ## Umsetzung
 
-- [ ] Offene Probe-Zeilen aus `phase-2-release.md` gegen questoria.info abarbeiten, danach `deploy.cmd backup` und `restore-probe.ps1` mit der echten Welt (Report-Back Phase 3). Report-Back in `phase-2-release.md`.
-- [ ] Station 3 aus `phase-2a-chatgpt.md` abarbeiten (ChatGPT-Welt belegen und spielen). Report-Back in `phase-2a-chatgpt.md`.
-- [ ] Accounts B und C über `POST /api/setup/user` anlegen, falls Phase 2 sie nicht schon angelegt hat; Zugangsdaten nur in `deploy.env` bzw. lokal, nie im Repository.
-- [ ] Probe-Skript `tools/m2/probes/m1-access.mjs` (JS-MCP-SDK und `fetch`, Muster wie die Skripte aus Phase 1 und 2) mit Ausgabe je Punkt `[n/m] <Punkt>: ok|FEHLER <Befund>` für jedes Akzeptanzkriterium oben. Tokens für A, B, C über die OAuth-Anmeldung wie in Phase 1.
-- [ ] Probe gegen questoria.info ausführen, Ergebnis mit Datum, Client-Versionen und anonymisierten IDs ins Report-Back.
-- [ ] `phase-14-abnahme.md` prüfen: die hier belegten M1-Punkte stehen dort nicht mehr.
-- [ ] M1-Plan im Archiv: unter dem Report-Back von Phase 10 einen Absatz „Abschluss auf questoria.info“ mit Datum und Verweis auf diese Phase. `STATE.md` entsprechend.
-- [ ] Phasenstand in README und `STATE.md`.
+- [ ] Offene Probe-Zeilen aus `phase-2-release.md` gegen questoria.info abarbeiten, danach `deploy.cmd backup` und `restore-probe.ps1` mit der echten Welt (Report-Back Phase 3). Report-Back in `phase-2-release.md`. — Blockiert bis Phase 4 (keine Medien auf dem Server), nach Phase 14 verschoben.
+- [ ] Station 3 aus `phase-2a-chatgpt.md` abarbeiten (ChatGPT-Welt belegen und spielen). Report-Back in `phase-2a-chatgpt.md`. — Verbindung belegt, Veröffentlichen blockiert bis Phase 4, Rest nach Phase 14 verschoben.
+- [x] Accounts B und C über `POST /api/setup/user` anlegen, falls Phase 2 sie nicht schon angelegt hat; Zugangsdaten nur in `deploy.env` bzw. lokal, nie im Repository.
+- [x] Probe-Skript `tools/m2/probes/m1-access.mjs` (JS-MCP-SDK und `fetch`, Muster wie die Skripte aus Phase 1 und 2) mit Ausgabe je Punkt `[n/m] <Punkt>: ok|FEHLER <Befund>` für jedes Akzeptanzkriterium oben. Tokens für A, B, C über die OAuth-Anmeldung wie in Phase 1.
+- [x] Probe gegen questoria.info ausführen, Ergebnis mit Datum, Client-Versionen und anonymisierten IDs ins Report-Back.
+- [x] `phase-14-abnahme.md` prüfen: die hier belegten M1-Punkte stehen dort nicht mehr.
+- [ ] M1-Plan im Archiv: unter dem Report-Back von Phase 10 einen Absatz „Abschluss auf questoria.info“ mit Datum und Verweis auf diese Phase. `STATE.md` entsprechend. — Stattdessen Absatz „Stand auf questoria.info“; der Abschluss folgt mit Phase 14.
+- [x] Phasenstand in README und `STATE.md`.
 
 ## Report-Back
+
+**17.12.2026 · Teilprobe auf questoria.info, Rest in Phase 14 (Entscheidung Sascha).** M1 ist auf dem Server nicht abgeschlossen.
+
+**Blocker:** Auf dem Server lässt sich vor Phase 4 keine Welt einreichen. Jedes Bild-Pflichtfeld (Kartenkachel, Etappen-Illustration, Missionshintergrund) braucht ein Medium der Welt, sonst meldet `validate_draft` auf beiden Stufen `invalid_asset`. Medien entstehen bisher nur über die lokale Kommandozeile (`Assets::fixtures`, M1). Belegt an einer Testwelt von B: fünf Blocker `invalid_asset`, einer je Bildfeld. Damit fehlen Release, Galaxie, Spiel und Rückrollen. Entscheidung: kein Ersatzweg vor Phase 4, der Rest läuft in der gesammelten Probe von Phase 14.
+
+**Konten:** B und C über `POST /api/setup/user` angelegt (Benutzer 2 und 3, je ein Spielerprofil). Ihre Zugänge stehen in `deploy.env` unter `PROBE_B_*` und `PROBE_C_*`. Tokens holt `tools/m2/probes/login.mjs` per OAuth mit PKCE und Formular-Anmeldung, für A wartet es auf die Anmeldung im Browser. A war für diese Teilprobe nicht nötig: Die IDs von A (Welt `6b28…`, Entwurf `4f79…`, Profil 2, ChatGPT-Familie `b10a…`) stammen aus dem Datenbankabzug.
+
+**Probe `m1-access.mjs`** (Node 26.4.0, MCP-SDK 1.29.0, zweiter Lauf 17.12.2026 gegen questoria.info): 17 von 18 Punkten ok, einer offen.
+
+- ok: B und C mit Profil. Kataloge von B und C ohne Welt von A. Manifest der Welt von A für B 404, Medium ohne Sitzung 403, mit Sitzung von B 404 (beides noch ohne Release von A, nach Phase 4 mit `--a-release` wiederholen).
+- ok: Welt, Entwurf und Release von A ergeben für B dasselbe `not_found` wie zufällige IDs, auch `rollback_release` mit geratener Release-ID. `owner_id` ergibt `INVALID_ARGUMENT` an `/arguments`.
+- ok: Cursor sind an Konto und Liste gebunden. Der eigene Cursor liefert Seite 2. Der Cursor von B wird bei C mit `invalid_cursor` abgelehnt, ebenso in einer zweiten Liste von B. Beide Gegenlisten haben 51 Einträge, die Ablehnung ist also nicht trivial. Abweichung vom Wortlaut: geprüft mit dem Cursor von B bei C statt von A bei B, derselbe Code-Pfad ohne Testdaten im Konto von A.
+- ok: Fremde Profil-ID im Pfad (Liste, Lesen, Schreiben) und fremde Welt mit eigenem Profil ergeben 404. Spielstände und Profile im Datenbankabzug vor und nach den Aufrufen gleich.
+- ok: `DELETE /api/account/apps/{family}` mit der Familie von A und mit einer erfundenen ergibt 404.
+- ok: Abgewähltes Recht fehlt im Token. B meldete sich mit angefordertem `preview:read` an, hakte es nicht an, `get_identity` nennt nur `content:read draft:write`.
+- offen: Zwei parallele Spielstand-Schreibvorgänge 200/409 brauchen eine veröffentlichte Welt.
+
+**Probe-Reste auf dem Server:** B hat sechs Welten im Status `reserved` (drei Cursorlisten, drei Fehlversuche beim Ermitteln des Welt-Formats), C eine Cursorliste. Sie sind privat, unveröffentlicht und nur für ihr Konto sichtbar.
+
+**In Phase 14 nachzuholen:** offene Zeilen aus Phase 2 (Veröffentlichen, Rückrollen, Aktivierung mit vorhandenem Zielordner, Spiel im Browser, lokale CLI), Station 3 aus Phase 2a (ChatGPT-Connector neu anlegen, einreichen, veröffentlichen, spielen), Punkt 16 dieser Probe und Manifest, Medium mit echtem Release, Sicherung und `restore-probe.ps1` mit echter Welt, Entwurf aus Claude Code (Phase 1), danach der Absatz „Abschluss auf questoria.info“ im M1-Archiv.

@@ -4,7 +4,7 @@ Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldu
 
 ## ChatGPT
 
-Stand der Anbieter-Doku: 17.12.2026, beide Seiten nur als Momentaufnahme gelesen. Der Stand ist nicht belegt durch einen eigenen Versuch; Phase 2b trägt nach, was tatsächlich geklappt hat.
+Stand der Anbieter-Doku: 17.12.2026, beide Seiten nur als Momentaufnahme gelesen. Ein eigener Versuch am 17.12.2026 hat Verbinden und Anmelden bestätigt und Werkzeugaufrufe über sieben Minuten; Einreichen und Veröffentlichen aus ChatGPT sind noch nicht belegt (siehe „Was mit Dateien geht“).
 
 ### Voraussetzung: Kontoart
 
@@ -22,11 +22,13 @@ Ob ein privates Plus- oder Pro-Konto Schreibwerkzeuge anlegen darf, steht in kei
 3. Einen eigenen MCP-Server anlegen: Plugins (https://chatgpt.com/plugins) → Plus-Knopf → „Add custom MCP server“. Alternativ der ältere Weg über Workspace-Einstellungen → Apps → Create.
 4. Name frei wählen, zum Beispiel „Questoria“. Server-URL `https://questoria.info/mcp`. Authentifizierung `OAuth`, keine statischen Zugangsdaten eintragen. Den Risikohinweis mit „I understand and want to continue“ bestätigen und anlegen.
 5. Den angelegten Connector installieren beziehungsweise verbinden. ChatGPT öffnet die Zustimmungsseite von Questoria. Mit dem eigenen Spielerkonto anmelden.
-6. Auf der Zustimmungsseite sind die Rechte vorausgewählt, die zum Bauen und Einreichen nötig sind (Inhalte lesen, Entwürfe schreiben, Medien, Vorschau, Einreichen). `release:publish` („Eingereichte Versionen für Spieler veröffentlichen“) ist nie vorausgewählt: für das Veröffentlichen anhaken. `release:rollback` nur anhaken, wenn ChatGPT auch zwischen veröffentlichten Versionen wechseln soll.
-7. Steht auf der Seite „Zugriff ohne erneute Anmeldung verlängern“ (`offline_access`), anhaken. Ohne dieses Recht verliert ChatGPT nach Ablauf der ersten Anmeldung den Zugriff und der Connector muss neu verbunden werden. Die Zeile erscheint nur, wenn ChatGPT das Recht anfordert; Questoria bietet es in der Discovery an.
+6. Auf der Zustimmungsseite sind die Rechte vorausgewählt, die zum Bauen und Einreichen nötig sind (Inhalte lesen, Entwürfe schreiben, Vorschau, Einreichen). `release:publish` („Eingereichte Versionen für Spieler veröffentlichen“) ist nie vorausgewählt: für das Veröffentlichen anhaken. `release:rollback` nur anhaken, wenn ChatGPT auch zwischen veröffentlichten Versionen wechseln soll.
+7. Steht auf der Seite „Zugriff ohne erneute Anmeldung verlängern“ (`offline_access`), anhaken. Ohne dieses Recht verliert ChatGPT nach einer Stunde den Zugriff und der Connector muss neu verbunden werden. Die Zeile erscheint nur, wenn ChatGPT das Recht anfordert. Am 17.12.2026 hat ChatGPT es nicht angefordert; die Zeile fehlte.
 8. „Zugriff erlauben“. Danach im Chat über das Auswahlmenü für Plugins oder Apps den Connector „Questoria“ aktivieren.
 
-Meldet die Anmeldung „Rücksprungadresse nicht zulässig“, steht die Adresse, die ChatGPT verwendet hat, im Fehlerprotokoll des Servers. Sie gehört in `MCP_HTTPS_REDIRECTS` in `deploy.env` und braucht einen Deploy des Backends. Die Anbieter-Doku nennt die Adresse nicht; deshalb ist sie vorab nicht eingetragen.
+ChatGPT meldet sich mit der Rücksprungadresse `https://chatgpt.com/connector_platform_oauth_redirect` an (belegt 17.12.2026); sie steht in `MCP_HTTPS_REDIRECTS` in `deploy.env`. Meldet die Anmeldung trotzdem „Rücksprungadresse nicht zulässig“, steht die verwendete Adresse im Fehlerprotokoll des Servers und gehört dort ergänzt, mit einem Deploy des Backends.
+
+**Neue Rechte erscheinen erst nach Neuanlage.** ChatGPT merkt sich die Rechteliste vom ersten Verbinden und fragt beim erneuten Anmelden nur diese an. Bietet der Server später neue Rechte an (etwa Veröffentlichen ab Phase 2), den Connector in ChatGPT löschen und neu anlegen; erneutes Anmelden allein reicht nicht. Prüfen lässt sich das im Chat mit `get_identity`.
 
 Die Verbindung steht danach auf der Kontoseite „Verbundene Apps“ (Profilmenü) mit Name, Host, Rechten und letztem Zugriff und lässt sich dort trennen. Trennen widerruft auch die Verlängerung.
 
@@ -38,7 +40,7 @@ ChatGPT behandelt Werkzeuge ohne `readOnlyHint` als Schreibwerkzeuge und verlang
 
 - Bilder und Töne aus dem Chat hochladen: noch nicht. Der Weg über `openai/fileParams` kommt erst mit Phase 4; ob ChatGPT ihn nutzt, prüft Phase 13. Die beiden Anbieter-Seiten erwähnen ihn nicht.
 - Die Werkzeuge `probe_image_transfer` und `probe_upload_url` sind Testwerkzeuge, kein Weg für Weltmedien.
-- Eine Mission, die Medien braucht, bekommt sie bis dahin nicht aus ChatGPT. Der Entwurf lässt sich ohne Medien bauen, prüfen, einreichen und veröffentlichen, solange die Welt keine Medien-Pflichtfelder hat; Medien ergänzt der Autor auf dem lokalen Weg.
+- Bis Phase 4 lässt sich auf questoria.info keine Welt einreichen oder veröffentlichen, auch nicht aus ChatGPT. Jede Welt hat Bild-Pflichtfelder (Kartenkacheln, Missionshintergrund, Illustrationen), `validate_draft` verlangt dort Medien der Welt (Blocker `invalid_asset`), und auf dem Server gibt es vor Phase 4 keinen Weg, Medien anzulegen. Entwürfe bauen geht.
 
 ### Beispielauftrag
 

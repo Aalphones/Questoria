@@ -50,3 +50,12 @@ Station 1 (17.12.2026):
 - **Zustimmungsseite:** vorausgewählt sind `content:read`, `draft:write`, `assets:write`, `preview:read`, `release:submit` (plus Beitrags- und Meldungsrechte); `release:publish` ist nie vorausgewählt und muss angehakt werden.
 - **Doku:** `data/_authoring/CLIENTS.md` angelegt (Verbinden, Rechte, Bestätigungen, Dateien, Beispielauftrag), in der Dateitabelle von `data/_authoring/README.md` verlinkt.
 - **Deploy für 2r und 2a:** wegen Migration 028 erst `cmd /c "deploy.cmd backup < NUL"`, nach erfolgreicher Sicherung `cmd /c "deploy.cmd < NUL"` im Projektstamm. Ein Deploy, `deploy.env` unverändert.
+
+Station 3, Teil (17.12.2026, in Phase 2b, Belege aus dem Datenbankabzug von 15:27 UTC):
+
+- **Verbindung:** ChatGPT hat sich als Client „ChatGPT“ registriert, Rücksprungadresse `https://chatgpt.com/connector_platform_oauth_redirect` (stand schon in `MCP_HTTPS_REDIRECTS`). Zwei Zustimmungen von A in `audit_log`, die zweite nach dem Deploy. Das aktive Token wurde bis sieben Minuten nach der Anmeldung genutzt. Kontoart: von Sascha nicht genannt, die Anlage gelang.
+- **Rechte:** Beide Tokens tragen nur `content:read draft:write preview:read`, auch das nach dem Deploy. ChatGPT fragt beim erneuten Anmelden die Rechteliste vom ersten Verbinden an (vor dem Deploy) und bekam deshalb kein `release:submit` und `release:publish`. Die Discovery bietet beides inzwischen an. Abhilfe: Connector löschen und neu anlegen, steht jetzt in `CLIENTS.md`.
+- **`offline_access`:** fehlt, weil ChatGPT es nicht angefordert hat. Vermutete Ursache: ChatGPT übernimmt die Rechte aus der Ressourcen-Discovery, und dort steht `offline_access` nicht, nur in der des Anmeldeservers. Nicht geändert, Befund für Phase 13 in `FINDINGS.md`.
+- **Welten:** Konto A hat zwei reservierte Welten „Die Wächter von Paris“ (Entwürfe `4f79…` und `4ba4…`, je Revision 2, kein Review). Welcher Client sie angelegt hat, speichert der Server nicht; ChatGPT und Codex waren am 17.12. mit A verbunden. Die Entwürfe verweisen auf Dateinamen wie `paris.png` statt auf Medien der Welt und könnten auch mit Rechten nicht eingereicht werden.
+- **`readOnlyHint`:** am Server per `tools/list` bestätigt.
+- **Offen, in Phase 14:** Connector neu anlegen, Welt aus ChatGPT einreichen und veröffentlichen (braucht Medien aus Phase 4), im Browser spielen mit Screenshot, Kontoseite mit der neuen Verbindung.

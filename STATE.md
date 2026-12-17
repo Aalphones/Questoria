@@ -1,8 +1,8 @@
 # STATE
 
-**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (lokal abgenommen 17.12.2026, auf questoria.info offen)
+**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (lokal abgenommen 17.12.2026, auf questoria.info teilweise belegt, Rest in M2 Phase 14)
 
-**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen. Auf questoria.info ist MCP erreichbar. Der Entwurf aus Claude Code und die spielbare Welt sind dort noch offen.
+**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen. Auf questoria.info sind MCP, Veröffentlichungswerkzeuge und die Zugriffsgrenzen belegt (Phase 2b, 17.12.2026). Veröffentlichen und Spielen gehen dort erst mit Medien aus Phase 4; dieser Rest und der Entwurf aus Claude Code laufen in Phase 14.
 
 **Umgeplant 17.12.2026:** Erst M1 auf dem Server abschließen und ChatGPT anbinden (M2 Phasen 1, 2, 2a, 2b), dann die übrigen M2-Phasen. Autorenlauf mit Claude Code → Phase 1. Cursor und fremde Spielstände → Phase 2b. Contributor-Rolle → Phase 14. Deploys führt Sascha selbst aus. Proben gegen questoria.info laufen gesammelt: für Phase 2 und 2a in der Schlussprobe 2b, für Phase 4 bis 13 in Phase 14; dazwischen nur Commit mit lokal grünem Build.
 
@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 2 — Veröffentlichung und Rückrollen lokal umgesetzt. Typecheck, Lint und Build grün. Phase 3 ist fertig. Phase 1 bleibt teilweise abgenommen.
+**Phase:** 2b — Teilprobe auf questoria.info erledigt (17 von 18 Zugriffspunkten ok). Phasen 1, 2, 2a, 2b, 3 ausgeliefert; Serverbelege für Veröffentlichen, ChatGPT-Welt und parallele Spielstände stehen in Phase 14.
 
-**Nächster Schritt:** [Phase 2a – ChatGPT anbinden](docs/planning/2026-12-17_questoria-2-m2/phase-2a-chatgpt.md), Station 1 fertig (`CLIENTS.md` liegt vor). Sascha: `cmd /c "deploy.cmd backup < NUL"`, dann `cmd /c "deploy.cmd < NUL"`, danach ChatGPT nach `data/_authoring/CLIENTS.md` verbinden und den Beispielauftrag geben. In Phase 2b die Veröffentlichung und den Rückweg prüfen, die [Teilabnahme von Phase 1](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md#report-back) ergänzen (Scope-Abwahl, Entwurf, 404, Widerrufs-Audit) und die Sicherung mit echter Welt wiederherstellen.
+**Nächster Schritt:** [Phase 4 – Medien hochladen, importieren und prüfen](docs/planning/2026-12-17_questoria-2-m2/phase-4-assets.md). Sie ist Voraussetzung, damit auf dem Server überhaupt eine Welt eingereicht werden kann. Konten B und C stehen (Zugang in `deploy.env`), Probe-Skripte unter `tools/m2/probes/`.
 
 ---
 
