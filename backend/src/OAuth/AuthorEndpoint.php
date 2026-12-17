@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\OAuth;
 
 use App\Auth\McpAuth;
+use App\Authoring\AssetUploads;
+use App\Authoring\DraftError;
 use App\Database\Connection;
 use App\Http\JsonResponse;
 use App\Mcp\McpController;
@@ -27,6 +29,7 @@ final class AuthorEndpoint
         $routes->addRoute('POST', '/oauth/token', [self::class, 'exchange']);
         $routes->addRoute('POST', '/oauth/revoke', [self::class, 'revoke']);
         $routes->addRoute('POST', '/mcp', [self::class, 'mcp']);
+        $routes->addRoute('PUT', '/upload/{key:[a-f0-9]{64}}', [self::class, 'upload']);
     }
 
     public static function handle(string $action, array $params): never
@@ -48,6 +51,21 @@ final class AuthorEndpoint
             $pdo = Connection::pdo();
             if ($action === 'mcp') {
                 McpController::handle(new McpAuth($pdo), $config);
+            }
+            if ($action === 'upload') {
+                $upload = (new McpAuth($pdo))->consumeUpload($params['key']);
+                if (!$upload) {
+                    JsonResponse::send(401, ToolResult::denied());
+                }
+                try {
+                    AssetUploads::receive($upload);
+                } catch (DraftError $error) {
+                    JsonResponse::send(
+                        $error->getMessage() === 'ASSET_LIMIT_EXCEEDED' ? 413 : 400,
+                        ToolResult::error($error->getMessage(), 'Upload abgelehnt.', 'Upload erneut vorbereiten.', $error->path),
+                    );
+                }
+                JsonResponse::send(200, ['ok' => true, 'upload_id' => $upload['upload_id']]);
             }
             if ($action === 'register') {
                 $body = json_decode(file_get_contents('php://input', false, null, 0, 16385), true, 8);

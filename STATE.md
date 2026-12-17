@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 2b — Teilprobe auf questoria.info erledigt (17 von 18 Zugriffspunkten ok). Phasen 1, 2, 2a, 2b, 3 ausgeliefert; Serverbelege für Veröffentlichen, ChatGPT-Welt und parallele Spielstände stehen in Phase 14.
+**Phase:** 4 — Medienupload und Import lokal umgesetzt. Migration 029 braucht eine Sicherung vor dem gemeinsamen Deploy. Strato-Grenzen, Medienprobe und ausstehende M1-Belege folgen in Phase 14.
 
-**Nächster Schritt:** [Phase 4 – Medien hochladen, importieren und prüfen](docs/planning/2026-12-17_questoria-2-m2/phase-4-assets.md). Sie ist Voraussetzung, damit auf dem Server überhaupt eine Welt eingereicht werden kann. Konten B und C stehen (Zugang in `deploy.env`), Probe-Skripte unter `tools/m2/probes/`.
+**Nächster Schritt:** [Phase 5 – Auftrags-Queue und Desktop-Worker](docs/planning/2026-12-17_questoria-2-m2/phase-5-worker.md). Der Worker kann Medien über die neuen Einmaladressen abliefern.
 
 ---
 

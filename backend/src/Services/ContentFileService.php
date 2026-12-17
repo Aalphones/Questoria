@@ -18,9 +18,11 @@ final class ContentFileService
         } elseif (preg_match('~^/content/audio/engine/(erzaehler_(?:resume_prompt|reward_done)\.mp3)$~D', $path, $match)) {
             $bytes = $this->file(__DIR__ . '/../../resources/engine/' . $match[1]);
             $mime = 'audio/mpeg';
-        } elseif (preg_match('~^/content/worlds/([a-f0-9]{32})/([a-f0-9]{32})/([a-f0-9]{32}\.(png|wav))$~D', $path, $match)) {
-            $bytes = (new ContentService($access))->asset($match[1], $match[2], $match[3]);
-            $mime = $match[4] === 'png' ? 'image/png' : 'audio/wav';
+        } elseif (preg_match('~^/content/worlds/([a-f0-9]{32})/([a-f0-9]{32})/([a-f0-9]{32}\.(png|jpe?g|webp|svg|mp3|ogg|wav|glb))$~D', $path, $match)) {
+            [$bytes, $mime] = (new ContentService($access))->asset($match[1], $match[2], $match[3]);
+            if ($mime === 'image/svg+xml') {
+                header("Content-Security-Policy: default-src 'none'; sandbox");
+            }
         } else {
             throw new ApiException(404, 'Nicht gefunden');
         }

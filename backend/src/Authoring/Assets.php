@@ -11,7 +11,7 @@ use RuntimeException;
 
 final readonly class Assets
 {
-    private const ROOT = __DIR__ . '/../../storage/drafts';
+    public const ROOT = __DIR__ . '/../../storage/drafts';
 
     public function __construct(private Access $access)
     {
@@ -73,27 +73,32 @@ final readonly class Assets
     private static function bytes(array $item): string
     {
         $id = $item['asset_id'];
-        if (!preg_match('/^[a-f0-9]{32}\.(png|wav)$/D', $id)) {
+        if (!preg_match(AssetValidator::ID, $id)) {
             throw new DomainException('not_found');
         }
         $path = self::ROOT . '/' . $id;
         $data = is_link($path) ? false : @file_get_contents($path);
         if (!$data || strlen($data) !== $item['metadata']['size']
             || hash('sha256', $data) !== $item['sha256']
-            || (new finfo(FILEINFO_MIME_TYPE))->buffer($data) !== $item['metadata']['mime']) {
+            || AssetValidator::detect($data) !== self::mime($item)) {
             throw new DomainException('not_found');
         }
         return $data;
     }
 
+    private static function mime(array $item): string
+    {
+        $mime = $item['metadata']['mime'];
+        return $mime === 'audio/x-wav' ? 'audio/wav' : $mime;
+    }
+
     public function reference(string $world, array $context, string $id, string $role, bool $full): array
     {
         $item = $this->get($world, $context, $id);
-        if (!in_array($role, $item['roles'], true)
-            || ($role === 'voice' ? !in_array($item['metadata']['mime'], ['audio/x-wav', 'audio/wav'], true)
-                : $item['metadata']['mime'] !== 'image/png')) {
+        if (!in_array($role, $item['roles'], true)) {
             throw new DomainException('not_found');
         }
+        AssetValidator::limit($role, self::mime($item));
         if ($full) {
             self::bytes($item);
         }
@@ -148,11 +153,11 @@ final readonly class Assets
                 throw new RuntimeException('storage');
             }
             $insert = Connection::pdo()->prepare(
-                "INSERT INTO world_assets (asset_id, world_id, owner_id, sha256, roles, origin, license, metadata, status)
-                 VALUES (?,?,?,?,?,'Questoria GD/PCM v1','CC0-1.0',?,'ready')",
+                "INSERT INTO world_assets (asset_id, world_id, owner_id, sha256, roles, origin, license, metadata, status, mime, bytes)
+                 VALUES (?,?,?,?,?,'Questoria GD/PCM v1','CC0-1.0',?,'ready',?,?)",
             );
             $insert->execute([$id, $world, $this->access->accountId, hash('sha256', $data, true),
-                json_encode([$role]), json_encode($meta, JSON_THROW_ON_ERROR)]);
+                json_encode([$role]), json_encode($meta, JSON_THROW_ON_ERROR), $mime, strlen($data)]);
             $result[$role][] = $id;
         }
         return $result;

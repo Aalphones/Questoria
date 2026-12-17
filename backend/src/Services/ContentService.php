@@ -83,20 +83,21 @@ final readonly class ContentService
         return $data;
     }
 
-    public function asset(string $world, string $release, string $file): string
+    public function asset(string $world, string $release, string $file): array
     {
         $manifest = $this->manifest($world, $release);
         $digest = $manifest['asset_hashes'][$file] ?? throw new ApiException(404, 'Nicht gefunden');
 
         $query = Connection::pdo()->prepare(
-            "SELECT 1 FROM world_assets WHERE world_id = ? AND asset_id = ? AND status = 'ready' AND sha256 = UNHEX(?)",
+            "SELECT mime FROM world_assets WHERE world_id = ? AND asset_id = ? AND status = 'ready' AND sha256 = UNHEX(?)",
         );
         $query->execute([$world, $file, $digest]);
-        if (!$query->fetchColumn()) {
+        $mime = $query->fetchColumn();
+        if (!$mime) {
             throw new ApiException(404, 'Nicht gefunden');
         }
 
-        return $this->read($release, $file, $digest);
+        return [$this->read($release, $file, $digest), $mime === 'audio/x-wav' ? 'audio/wav' : $mime];
     }
 
     public function world(string $world, string $release): array

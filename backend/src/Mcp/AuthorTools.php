@@ -6,7 +6,10 @@ namespace App\Mcp;
 
 use App\Auth\Scopes;
 use App\Authoring\Access;
+use App\Authoring\AssetImport;
 use App\Authoring\Assets;
+use App\Authoring\AssetUploads;
+use App\Authoring\AssetValidator;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
 use App\Authoring\DraftValidator;
@@ -35,6 +38,8 @@ final readonly class AuthorTools
             'get_content' => 'kind id definition references',
             'get_world' => 'world_id slug status areas contribution_policy',
             'get_asset' => 'asset_id metadata roles preview',
+            'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
+            'finalize_asset_upload', 'import_asset' => 'asset_id sha256 metadata',
             'get_draft_diff' => 'added removed changed open save_risks',
             'validate_draft' => 'revision hash level blockers warnings',
             'export_draft' => 'package_id manifest',
@@ -43,7 +48,7 @@ final readonly class AuthorTools
         $properties = [];
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
-                'version', 'revision' => 'integer',
+                'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in' => 'integer',
                 'authoring_write_tools' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
                 'local_ids', 'reference_rules' => ['array', 'object'],
@@ -78,7 +83,15 @@ final readonly class AuthorTools
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
         ];
-        $releaseScopes = [
+        $writes['prepare_asset_upload'] = ['draft_id role mime bytes sha256?', 'Einmaligen Medien-Upload für 600 Sekunden vorbereiten. PUT-Adresse vertraulich behandeln.'];
+        $writes['finalize_asset_upload'] = ['draft_id upload_id metadata idempotency_key content_base64?', 'PUT abschließen oder kleine Datei direkt als Base64 prüfen und speichern'];
+        if (AssetImport::hosts()) {
+            $writes['import_asset'] = ['draft_id source_url role metadata idempotency_key', 'Medium synchron von einem freigegebenen HTTPS-Host importieren'];
+        }
+        $writeScopes = [
+            'prepare_asset_upload' => 'assets:write',
+            'finalize_asset_upload' => 'assets:write',
+            'import_asset' => 'assets:write',
             'submit_for_review' => 'release:submit',
             'publish_release' => 'release:publish',
             'rollback_release' => 'release:rollback',
@@ -103,11 +116,12 @@ final readonly class AuthorTools
                 }
             }
             $flags = match ($name) {
-                'export_draft', 'begin_draft', 'submit_for_review' => 'W',
+                'import_asset' => 'WO',
+                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review' => 'W',
                 default => $write ? 'WD' : 'R',
             };
             $annotations = Tool::annotations($title, $flags);
-            if (in_array($name, ['publish_release', 'rollback_release'], true)) {
+            if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -116,7 +130,7 @@ final readonly class AuthorTools
                 $title,
                 $schema,
                 $annotations,
-                $releaseScopes[$name] ?? ($write ? 'draft:write' : Scopes::READ),
+                $writeScopes[$name] ?? ($write ? 'draft:write' : Scopes::READ),
                 fn (array $args) => $this->run($name, $args),
             );
         }
@@ -126,7 +140,18 @@ final readonly class AuthorTools
     private static function property(string $key, string $name): array
     {
         $string = ['type' => 'string'];
+        if ($key === 'metadata') {
+            $metadata = Schema::object([
+                'asset_id' => $string + ['pattern' => substr(AssetValidator::ID, 1, -2)],
+                'roles' => ['type' => 'array', 'minItems' => 1, 'items' => $string],
+                'tags' => ['type' => 'array', 'items' => $string],
+                'origin' => $string, 'license' => $string, 'style_id' => $string, 'prompt_ref' => $string,
+            ]);
+            $metadata['required'] = ['asset_id', 'roles', 'tags', 'origin', 'license'];
+            return $metadata;
+        }
         return match ($key) {
+            'bytes' => ['type' => 'integer', 'minimum' => 1],
             'revision', 'expected_revision', 'approved_revision' => ['type' => 'integer', 'minimum' => 0],
             'level' => $string + ['enum' => ['fast', 'full']],
             'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable']] : $string,
@@ -157,7 +182,7 @@ final readonly class AuthorTools
             }));
         }
         return [
-            'ok' => true, 'engine_version' => '2.0.0-m1', 'limits' => self::LIMITS,
+            'ok' => true, 'engine_version' => '2.0.0-m1', 'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits(),
             'authoring_write_tools' => in_array('draft:write', $this->grant['scopes'], true),
         ] + $info;
     }
@@ -168,7 +193,7 @@ final readonly class AuthorTools
         $query->execute([$access->accountId]);
         return [
             'account_id' => (string) $access->accountId, 'roles' => [$query->fetchColumn()],
-            'scopes' => $this->grant['scopes'], 'quotas' => self::LIMITS,
+            'scopes' => $this->grant['scopes'], 'quotas' => self::LIMITS + (new AssetUploads($this->grant))->limits(),
         ];
     }
 
@@ -192,6 +217,8 @@ final readonly class AuthorTools
         $draft = $a['draft_id'] ?? null;
         $result = match ($name) {
             'get_identity' => $this->identity($access),
+            'prepare_asset_upload' => (new AssetUploads($this->grant))->prepare($a),
+            'finalize_asset_upload', 'import_asset' => (new AssetUploads($this->grant))->finish($a),
             'list_worlds' => $reader->worlds($a['filter'], $query, $cursor, $tags),
             'get_world' => $reader->world($world, $context),
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor),

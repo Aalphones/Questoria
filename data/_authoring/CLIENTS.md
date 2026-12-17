@@ -38,9 +38,8 @@ ChatGPT behandelt Werkzeuge ohne `readOnlyHint` als Schreibwerkzeuge und verlang
 
 ### Was mit Dateien geht
 
-- Bilder und Töne aus dem Chat hochladen: noch nicht. Der Weg über `openai/fileParams` kommt erst mit Phase 4; ob ChatGPT ihn nutzt, prüft Phase 13. Die beiden Anbieter-Seiten erwähnen ihn nicht.
-- Die Werkzeuge `probe_image_transfer` und `probe_upload_url` sind Testwerkzeuge, kein Weg für Weltmedien.
-- Bis Phase 4 lässt sich auf questoria.info keine Welt einreichen oder veröffentlichen, auch nicht aus ChatGPT. Jede Welt hat Bild-Pflichtfelder (Kartenkacheln, Missionshintergrund, Illustrationen), `validate_draft` verlangt dort Medien der Welt (Blocker `invalid_asset`), und auf dem Server gibt es vor Phase 4 keinen Weg, Medien anzulegen. Entwürfe bauen geht.
+- Ab dem Deploy von Phase 4 lassen sich mit `assets:write` [Medien hochladen oder importieren](ASSET_REQUIREMENTS.md). Bestehende Verbindungen dafür neu autorisieren. Ob ChatGPT Dateien aus dem Chat übergeben kann, bleibt in Phase 13 zu prüfen.
+- Vor dem Einreichen alle Pflichtbilder der Welt registrieren und ihre IDs im Entwurf verwenden. Fehlende Medien meldet `validate_draft` als `invalid_asset`.
 
 ### Beispielauftrag
 

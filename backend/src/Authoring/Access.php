@@ -95,6 +95,18 @@ final readonly class Access
         );
     }
 
+    public function assetDraft(string $draft, bool $lock = false): string
+    {
+        $this->requireScope('assets:write');
+        $query = $this->db->prepare(
+            "SELECT d.world_id FROM drafts d JOIN worlds w ON w.world_id = d.world_id AND w.owner_id = d.created_by
+             WHERE BINARY d.draft_id = ? AND d.created_by = ? AND d.status = 'open' AND w.blocked = 0
+             AND w.status IN ('reserved','active')" . ($lock ? ' FOR UPDATE' : ''),
+        );
+        $query->execute([$draft, $this->accountId]);
+        return $query->fetchColumn() ?: throw new DomainException('not_found');
+    }
+
     public function sourceAsset(string $world, string $asset): void
     {
         $this->ownWorld($world);

@@ -23,7 +23,7 @@ export class Account {
     'content:read': 'Inhalte und Entwürfe lesen',
     'draft:write': 'Welten anlegen und Entwürfe ändern',
     'preview:read': 'Vorschauen lesen',
-    'probe:upload': 'Testbilder übertragen',
+    'assets:write': 'Medien hochladen und importieren',
     'moderation:decide': 'Über Meldungen entscheiden',
   };
 

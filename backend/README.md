@@ -71,7 +71,7 @@ Dann `http://localhost:8000/api/health` aufrufen. Erwartet:
 
 Der Gesamtdeploy überträgt Backend, Brücke, Rewrite-Regeln, Schemakatalog und Kontoseite. Für questoria.info in `deploy.env` den Aussteller `MCP_ISSUER=https://questoria.info` und die exakten HTTPS-Rücksprungadressen unter `MCP_HTTPS_REDIRECTS` setzen. Startwert ist `https://claude.ai/api/mcp/auth_callback`. Optional enthält `OPERATOR_USER_IDS` die numerischen IDs der Betreiber, durch Kommas getrennt. Ohne Aussteller sind OAuth und MCP abgeschaltet. Der Schemakatalog liegt auf dem Server unter `backend/resources/v1/` außerhalb des Webroots.
 
-Wegen Migration 028 zuerst in PowerShell im Projektstamm `cmd /c "deploy.cmd backup < NUL"` ausführen. Erst nach erfolgreicher Sicherung mit `cmd /c "deploy.cmd < NUL"` beide Teile ausliefern. Die erste passende Anfrage mit aktivem `AUTO_MIGRATE` ergänzt `release_reviews`, `release_requests` und `audit_log.reason`. Auch die lokale Entwicklung braucht Migration 028.
+Wegen Migration 029 zuerst in PowerShell im Projektstamm `cmd /c "deploy.cmd backup < NUL"` ausführen. Erst nach erfolgreicher Sicherung mit `cmd /c "deploy.cmd < NUL"` beide Teile ausliefern. Die erste passende Anfrage mit aktivem `AUTO_MIGRATE` ergänzt `asset_uploads` und die Medienfelder für Typ, Größe und Anlagezeit. Auch die lokale Entwicklung braucht Migration 029.
 
 Claude Code im Projektstamm über `claude mcp add --transport http questoria https://questoria.info/mcp` verbinden. Im Browser App und Rücksprungziel prüfen, anmelden und Rechte auswählen. Für Entwürfe Lesen und Schreiben erlauben. Die Verlängerung ohne erneute Anmeldung ist optional. Export und Vorschau-Import sind lokal. Für die [Veröffentlichung](../data/_authoring/README.md#auf-dem-server-veröffentlichen) die Verbindung mit den gewünschten Release-Rechten neu autorisieren. Nur das Einreichen ist davon vorausgewählt.
 
@@ -80,6 +80,10 @@ Geprüfte Pakete liegen unter `backend/storage/packages/`, aktivierbare Versione
 Die Profilauswahl und das Profilmenü führen zu „Verbundene Apps“. Nur eine Spielersitzung öffnet `GET /api/account/apps` und `DELETE /api/account/apps/{family}`. Trennen widerruft auch die Verlängerung. Zustimmung und Trennung stehen in `audit_log` mit Konto und Client-ID.
 
 Pro Verbindung und UTC-Kalenderminute sind 120 authentifizierte MCP-Anfragen erlaubt. Danach liefert der Server HTTP 429 mit `RATE_LIMITED` und `retry_after` in Sekunden. Für die manuelle Probe ein frisches, separates Lesetoken ausschließlich in der Prozessumgebung als `QUESTORIA_MCP_ACCESS` bereitstellen und zu Beginn einer Minute in PowerShell im Projektstamm `node tools/m2/probes/rate-limit.mjs` starten. Danach die Probeverbindung trennen.
+
+## Weltmedien ab Migration 029
+
+Vor dem gemeinsamen Backend- und Frontend-Deploy sichern. Für [Medien](../data/_authoring/ASSET_REQUIREMENTS.md) braucht PHP GD, Fileinfo, DOM und für den Import cURL. Die Rewrite-Regel für `PUT /upload/{key}` gehört zum Frontend. Upload-Adressen und Anfrageinhalte aus Protokollen heraushalten. Die Kontogrenze `QUOTA_ASSET_BYTES` beträgt standardmäßig 524288000 Bytes. `ASSET_IMPORT_HOSTS` enthält exakte, kommagetrennte DNS-Namen ohne Pfad oder Wildcards. Leer bleibt der Import ausgeblendet. Der Server prüft die aufgelösten Adressen vor jedem Abruf und bindet cURL an eine geprüfte Adresse. Das Zeitbudget beträgt 20 Sekunden. Abgelaufene Reservierungen zählen nicht mehr zur Quote. Jeder neue Upload räumt bis zu 50 über einen Tag alte Einträge samt Quarantänedateien auf.
 
 ## Lokaler Autoren-Zugang für M1
 

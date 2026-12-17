@@ -1,5 +1,7 @@
 # JSON Schema Reference — Questoria Engine Content
 
+Medienfelder verweisen auf eine weltgebundene Asset-ID. Die Dateimuster in Version 1 umfassen auch SVG und GLB. Welche Rollen das jeweilige Format nutzen dürfen, prüft die Medienregistrierung. [Upload, Pflichtfelder und Grenzen](ASSET_REQUIREMENTS.md#m2--medien-für-einen-offenen-eigenen-entwurf).
+
 Für M1 steht das maschinenlesbare Format unter [Versionierte Content-Schemata](schemas/README.md). Über MCP liefert `get_schema(type, version)` das passende Schema mit auflösbaren Beispielen und Referenzregeln. Die Abschnitte hier erklären die Felder und die Umsetzung im Spiel.
 
 Verbindliche Struktur für alle Content-Dateien. Jede Abweichung ist ein Bug,
