@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | pending |
 | 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | pending |
-| 3 | [Sichern und wiederherstellen](phase-3-backup.md) | standard | pending |
+| 3 | [Sichern und wiederherstellen](phase-3-backup.md) | standard | complete |
 | 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | pending |
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | pending |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | pending |

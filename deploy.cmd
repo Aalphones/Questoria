@@ -264,7 +264,7 @@ goto :fail
 
 :backupProtocolOk
 rem BACKUP_DIR darf Umgebungsvariablen wie %USERPROFILE% enthalten.
-call set "BACKUP_DIR=%%BACKUP_DIR%%"
+for /f "delims=" %%D in ('powershell -NoProfile -Command "[Environment]::ExpandEnvironmentVariables($env:BACKUP_DIR)"') do set "BACKUP_DIR=%%D"
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HHmm"') do set "BACKUP_STAMP=%%T"
 set "BACKUP_OUT=!BACKUP_DIR!\!BACKUP_STAMP!"
 if not exist "!BACKUP_OUT!\db.sql.gz" goto :backupFresh
