@@ -2,7 +2,7 @@
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (lokal abgenommen 17.12.2026, auf questoria.info offen)
 
-**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen: Entwurf, Prüfung, Export, lokale Aktivierung, zwei gespielte Missionen, Releasewechsel und konkurrierende Spielstände sind belegt. Auf questoria.info sind die M1-Migrationen angewendet, aber es gibt dort weder MCP noch eine spielbare Welt. Ab M2 wird direkt gegen questoria.info entwickelt und geprüft; die lokale Umgebung bleibt reine Entwicklungsumgebung.
+**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen. Auf questoria.info ist MCP erreichbar. Der Entwurf aus Claude Code und die spielbare Welt sind dort noch offen.
 
 **Umgeplant 17.12.2026:** Erst M1 auf dem Server abschließen und ChatGPT anbinden (M2 Phasen 1, 2, 2a, 2b), dann die übrigen M2-Phasen. Autorenlauf mit Claude Code → Phase 1. Cursor und fremde Spielstände → Phase 2b. Contributor-Rolle → Phase 14. Deploys führt Sascha selbst aus. Proben gegen questoria.info laufen gesammelt: für Phase 2 und 2a in der Schlussprobe 2b, für Phase 4 bis 13 in Phase 14; dazwischen nur Commit mit lokal grünem Build.
 
@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 1 — Remote-Zugang und verbundene Apps ausgeliefert. Die Konto-API antwortet, Discovery und MCP liefern Apache-404. [Routing-Korrektur](docs/knowledge/oauth-routing.md) lokal vorbereitet, Serverbeleg offen (Phase 3 fertig).
+**Phase:** 1 — Remote-Zugang ausgeliefert und am 17.12.2026 teilweise abgenommen. Discovery, Anmeldung, Werkzeugliste, Rate-Limit und Widerruf sind belegt. Phase 3 ist fertig.
 
-**Nächster Schritt:** Sascha liefert die korrigierten Regeln mit `cmd /c "deploy.cmd frontend < NUL"` aus. Keine neue Migration. Danach [Phase 1 prüfen](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md) und den M1-Autorenlauf aus Claude Code mit Version und Datum nachweisen. 🟡 Weiterleitung des Authorization-Headers, Migration, OAuth, Widerruf, Audit und Rate-Limit auf Strato sind ungeprüft. Danach Phase 2, anschließend [Sicherung und Restore-Probe](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md) mit echter Welt wiederholen.
+**Nächster Schritt:** [Teilabnahme Phase 1](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md#report-back) fortsetzen. 🟡 Abwahl von Vorschau mit frischer Claude-Verbindung prüfen, Entwurf anlegen, 404 bei unbekannter Verbindung und Audit des Widerrufs belegen. Danach Phase 2 und die [Sicherung und Restore-Probe](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md) mit echter Welt wiederholen.
 
 ---
 
