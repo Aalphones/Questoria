@@ -1,9 +1,11 @@
 Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-    RewriteRule ^(mcp|oauth/.*|\.well-known/oauth-(authorization-server|protected-resource)(/mcp)?)$ /api/index.php [END]
-    RewriteRule ^account/?$ /index.html [END]
+    # Relative Ziele wie in der API-Brücke, damit die Domain im zugewiesenen Webverzeichnis bleibt.
+    RewriteRule ^(mcp|oauth/.*|\.well-known/oauth-(authorization-server|protected-resource)(/mcp)?)$ api/index.php [QSA,L]
+    RewriteRule ^account/?$ index.html [L]
     RewriteRule ^content(?:/|$) /api/content-gate.php [END,NC]
 </IfModule>
 <IfModule !mod_rewrite.c>
