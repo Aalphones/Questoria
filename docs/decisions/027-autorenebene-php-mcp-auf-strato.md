@@ -30,7 +30,7 @@ Ab M1 sollen Agenten Welten über MCP anlegen und ändern. Dafür braucht es ein
 - Accounts, Rechte, Entwürfe, Aufträge und Releases haben genau eine Wahrheit: die MySQL-Datenbank des Backends.
 - PHP-Laufzeitgrenzen gelten auch für MCP: Upload-Größen, Request-Zeitlimits, kein Hintergrundprozess. Phase 6 von M0 misst Upload-Grenzen, Staging außerhalb des Webroots, den atomaren Release-Zeiger und geschützten Abruf auf Strato oder benennt die Fernprobe als offen.
 - Es gibt kein offizielles MCP-SDK für PHP in diesem Projekt; der Protokollstand des übernommenen Kerns muss gegen die Clients geprüft werden (Phase 6: `get_capabilities` nach OAuth-Anmeldung aus Claude Code).
-- 🟡 **Offener Punkt vor M2:** Musik hat noch kein Erzeugungswerkzeug (Sprache: Orpheus/Kokoro aus dem Skill `vertonung`). Zu entscheiden: lokales Modell, Bezahl-API mit Budget oder lizenzfreie Bibliothek.
+- **Musik (entschieden 17.12.2026, [ADR-033](033-desktop-worker-und-scene-compiler.md)):** kein Auftragstyp in M2, Musik kommt als lizenzfreie Datei per Upload. Wer Aufträge abholt, regelt ebenfalls ADR-033.
 - **Rückweg:** Trägt Strato die Last oder die Laufzeitgrenzen nicht, zieht der MCP-Kern auf einen eigenen Host um und greift weiter auf dieselbe MySQL-Datenbank zu; Tool-Verträge und Scopes bleiben gleich, nur der Endpunkt wechselt.
 
 ## Messergebnis M0 · 16.12.2026

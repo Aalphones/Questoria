@@ -10,6 +10,8 @@
 
 **Phase:** 10/10 — Zwei Missionen spielen und M1 abschließen (Teilabnahme). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-10-abnahme.md)
 
+**Geparkter Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 14 Phasen, startet nach dem Abschluss von M1.
+
 **Nächster Schritt:** Den Autorenlauf für A und B mit einem angemeldeten Codex oder Claude Code wiederholen und die offenen Zugriffsbelege aus Phase 10 vervollständigen. Lokaler Import, zwei gespielte Missionen, Reload, Releasewechsel während der Mission und konkurrierende Saves sind belegt. C hat nach der Probe keine Freigabe. M1 bleibt offen.
 
 ---
