@@ -12,7 +12,7 @@
 
 **Phase:** 1/14 — Remote-Zugang und verbundene Apps, nicht begonnen.
 
-**Nächster Schritt:** Phase 1 umsetzen, auf questoria.info deployen und dort mit Claude Code proben. 🟡 Phase 3 (Sichern und wiederherstellen) ist vorgezogen: Code, `deploy.cmd backup` und Restore-Werkzeug sind committet und lokal belegt; offen ist der Lauf gegen questoria.info (Deploy wartet auf Freigabe, Details im Report-Back von `phase-3-backup.md`).
+**Nächster Schritt:** Phase 1 umsetzen, auf questoria.info deployen und dort mit Claude Code proben. 🟡 Phase 3 (Sichern und wiederherstellen) ist vorgezogen und abgeschlossen: `deploy.cmd backup` läuft gegen questoria.info, Restore lokal belegt ([Report-Back](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md)). Phase 1 und 2 sind weiter offen; nach Phase 2 einmal Sicherung und Restore-Probe mit einer echten Welt wiederholen.
 
 ---
 
