@@ -13,6 +13,7 @@ use App\Authoring\AssetValidator;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
 use App\Authoring\DraftValidator;
+use App\Authoring\Jobs;
 use App\Authoring\LocalPreview;
 use App\Authoring\ReleaseWorkflow;
 use App\Database\Connection;
@@ -32,7 +33,9 @@ final readonly class AuthorTools
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions event_types',
-            'list_worlds', 'list_content', 'search_assets', 'list_releases' => 'items next_cursor',
+            'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs' => 'items next_cursor',
+            'request_asset_generation', 'get_job_status', 'claim_job', 'complete_job', 'fail_job' =>
+                'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at',
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
@@ -52,7 +55,10 @@ final readonly class AuthorTools
                 'authoring_write_tools' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
                 'local_ids', 'reference_rules' => ['array', 'object'],
-                'next_cursor', 'slug' => ['string', 'null'],
+                'next_cursor', 'slug', 'job_id', 'lease_until', 'error' => ['string', 'null'],
+                'draft_revision', 'attempts' => 'integer',
+                'input' => 'object',
+                'asset_ids' => 'array',
                 'roles', 'scopes', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
                 'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects' => 'array',
                 default => 'string',
@@ -65,6 +71,8 @@ final readonly class AuthorTools
     {
         $changes = 'draft_id expected_revision idempotency_key ';
         $specs = [
+            'get_job_status' => ['job_id', 'Status, Fehler und fertige Medien eines eigenen Auftrags lesen'],
+            'list_jobs' => ['world_id? status? cursor?', 'Eigene Aufträge nach Welt und Status auflisten'],
             'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
             'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
             'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen'],
@@ -76,6 +84,10 @@ final readonly class AuthorTools
             'get_draft_diff' => ['draft_id revision', 'Änderungen und Spielstandrisiken lesen'],
         ];
         $writes = [
+            'request_asset_generation' => ['draft_id type role prompt voice? references? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen'],
+            'claim_job' => ['types idempotency_key without_references?', 'Ältesten passenden Auftrag für 15 Minuten übernehmen. job_id ist null bei leerer Queue.'],
+            'complete_job' => ['job_id asset_ids idempotency_key', 'Neue Medien mit prompt_ref gleich job_id als Ergebnis bestätigen'],
+            'fail_job' => ['job_id reason retryable', 'Fehler melden und bei vorübergehender Ursache erneut freigeben'],
             'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder eigenes Release kopieren'],
             'create_world' => [$changes . 'definition', 'Reservierte Welt einmalig füllen'],
             'upsert_area' => [$changes . 'definition', 'Gebiet anlegen oder ersetzen'],
@@ -89,6 +101,10 @@ final readonly class AuthorTools
             $writes['import_asset'] = ['draft_id source_url role metadata idempotency_key', 'Medium synchron von einem freigegebenen HTTPS-Host importieren'];
         }
         $writeScopes = [
+            'request_asset_generation' => 'assets:write',
+            'claim_job' => 'jobs:work',
+            'complete_job' => 'jobs:work',
+            'fail_job' => 'jobs:work',
             'prepare_asset_upload' => 'assets:write',
             'finalize_asset_upload' => 'assets:write',
             'import_asset' => 'assets:write',
@@ -116,12 +132,14 @@ final readonly class AuthorTools
                 }
             }
             $flags = match ($name) {
+                'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
                 'import_asset' => 'WO',
                 'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review' => 'W',
                 default => $write ? 'WD' : 'R',
             };
             $annotations = Tool::annotations($title, $flags);
-            if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset'], true)) {
+            if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
+                'request_asset_generation', 'claim_job', 'complete_job'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -151,6 +169,13 @@ final readonly class AuthorTools
             return $metadata;
         }
         return match ($key) {
+            'type' => $string + ['enum' => ['image', 'speech']],
+            'status' => $string + ['enum' => ['pending', 'claimed', 'ready', 'failed', 'cancelled']],
+            'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile']]],
+            'references', 'asset_ids' => ['type' => 'array', 'items' => $string, 'minItems' => $key === 'asset_ids' ? 1 : 0],
+            'retryable', 'without_references' => ['type' => 'boolean'],
+            'role' => $name === 'request_asset_generation'
+                ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice']] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
             'revision', 'expected_revision', 'approved_revision' => ['type' => 'integer', 'minimum' => 0],
             'level' => $string + ['enum' => ['fast', 'full']],
@@ -216,6 +241,8 @@ final readonly class AuthorTools
         $tags = $a['tags'] ?? [];
         $draft = $a['draft_id'] ?? null;
         $result = match ($name) {
+            'request_asset_generation', 'get_job_status', 'list_jobs', 'claim_job', 'complete_job', 'fail_job' =>
+                (new Jobs($this->grant))->run($name, $a),
             'get_identity' => $this->identity($access),
             'prepare_asset_upload' => (new AssetUploads($this->grant))->prepare($a),
             'finalize_asset_upload', 'import_asset' => (new AssetUploads($this->grant))->finish($a),

@@ -140,6 +140,7 @@ final readonly class Registry
                 && array_all($value, static fn ($item) => self::valid($rule['items'], $item)),
             'object' => is_array($value) && !array_is_list($value),
             'string' => is_string($value),
+            'boolean' => is_bool($value),
             'integer' => is_int($value) && $value >= ($rule['minimum'] ?? PHP_INT_MIN),
         };
     }

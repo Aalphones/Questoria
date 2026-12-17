@@ -43,3 +43,6 @@ data/_authoring/map-canvases/
 Thumbs.db
 .vscode/
 *.log
+/tools/worker/.tokens.json*
+/tools/worker/tmp/
+/tools/worker/node_modules/

@@ -1,0 +1,7 @@
+{
+  "name": "questoria-worker",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.26.0" }
+}

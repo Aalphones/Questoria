@@ -160,6 +160,7 @@ für spätere Phasen.
 
 | Datei / Ordner | Zweck |
 |---|---|
+| `tools/worker/` | Lokaler Node-Worker für Bild- und Sprachaufträge. Die sechs MCP-Werkzeuge in `backend/src/Mcp/AuthorTools.php` nutzen die Queue in `backend/src/Authoring/Jobs.php`. Einzeilige Vertonung über `data/_authoring/voice-tools/generate_line.py`. |
 | `deploy.cmd` | Standardlauf für Backend und Frontend, Profilbilder separat mit `avatars` |
 | `deploy.env.example` | Vorlage für die Zugangsdaten; die echte `deploy.env` liegt nicht im Git |
 | `api-bridge/` | Die Dateien, die im ausgelieferten Bereich stehen und auf das Backend daneben zeigen ([ADR-003](decisions/003-backend-ausserhalb-des-webbereichs.md)): `index.php` (Schnittstelle), `content-gate.php` (Weiche vor den Content-Dateien), `diag.php` (Serverauskunft). Landen auf dem Server unter `public/api/` |
