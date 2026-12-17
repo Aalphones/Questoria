@@ -31,15 +31,42 @@ final readonly class McpAuth
         }
         $row['scopes'] = Scopes::allowed((int) $row['user_id'], explode(' ', $row['scope']));
 
-        return $row['scopes'] ? $row : null;
+        if (!$row['scopes']) {
+            return null;
+        }
+        $retry = $this->countCall($row['family']);
+        if ($retry > 0) {
+            return ['retry_after' => $retry];
+        }
+        $this->pdo->prepare(
+            'UPDATE mcp_tokens SET last_used_at = UTC_TIMESTAMP() WHERE token_hash = ?
+             AND (last_used_at IS NULL OR last_used_at < UTC_TIMESTAMP() - INTERVAL 1 MINUTE)',
+        )->execute([hash('sha256', $match[1])]);
+
+        return $row;
+    }
+
+    private function countCall(string $family): int
+    {
+        $this->pdo->exec('DELETE FROM mcp_rate WHERE window_start < UTC_TIMESTAMP() - INTERVAL 1 HOUR');
+        // LAST_INSERT_ID liefert den eigenen Zählerstand auch bei parallelen Zugriffen.
+        $this->pdo->prepare(
+            'INSERT INTO mcp_rate (family, window_start, calls)
+             VALUES (?, UTC_TIMESTAMP() - INTERVAL SECOND(UTC_TIMESTAMP()) SECOND, LAST_INSERT_ID(1))
+             ON DUPLICATE KEY UPDATE calls = LAST_INSERT_ID(calls + 1)',
+        )->execute([$family]);
+
+        return (int) $this->pdo->query(
+            'SELECT IF(LAST_INSERT_ID() > 120, 60 - SECOND(UTC_TIMESTAMP()), 0)',
+        )->fetchColumn();
     }
 
     public function issue(array $grant, string $kind, string $scope, int $seconds): string
     {
         $plain = bin2hex(random_bytes(32));
         $this->pdo->prepare(
-            'INSERT INTO mcp_tokens (token_hash, user_id, client_id, family, kind, scope, expires_at)
-             VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ? SECOND)',
+            'INSERT INTO mcp_tokens (token_hash, user_id, client_id, family, kind, scope, created_at, expires_at)
+             VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP() + INTERVAL ? SECOND)',
         )->execute([hash('sha256', $plain), $grant['user_id'], $grant['client_id'], $grant['family'], $kind, $scope, $seconds]);
 
         return $plain;

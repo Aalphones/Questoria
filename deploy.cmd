@@ -164,6 +164,9 @@ echo [3/5] backend\.env schreiben ...
 >>"backend\.env" echo SETUP_TOKEN='!SETUP_TOKEN!'
 >>"backend\.env" echo BACKUP_TOKEN='!BACKUP_TOKEN!'
 >>"backend\.env" echo AUTO_MIGRATE='!AUTO_MIGRATE!'
+if defined MCP_ISSUER >>"backend\.env" echo MCP_ISSUER='!MCP_ISSUER!'
+if defined MCP_HTTPS_REDIRECTS >>"backend\.env" echo MCP_HTTPS_REDIRECTS='!MCP_HTTPS_REDIRECTS!'
+if defined OPERATOR_USER_IDS >>"backend\.env" echo OPERATOR_USER_IDS='!OPERATOR_USER_IDS!'
 >>"backend\.env" echo CORS_ORIGINS='!CORS_ORIGINS!'
 >>"backend\.env" echo PUBLIC_BASE_URL='!PUBLIC_BASE_URL!'
 
@@ -187,7 +190,8 @@ call :writeSession "!WINSCP_SCRIPT!"
 rem logs/ bleibt ausgespart: dort schreibt der Server, ein -delete wuerde die
 rem Protokolle bei jedem Lauf loeschen. .env.example gehoert nicht auf den Server.
 if defined DO_BACKEND (
-    >>"!WINSCP_SCRIPT!" echo synchronize remote -delete -filemask="|storage/;.env.example;logs/;.php-cs-fixer.php;.php-cs-fixer.cache" "backend" "!REMOTE_BACKEND_PATH!"
+    >>"!WINSCP_SCRIPT!" echo synchronize remote -delete -filemask="|storage/;.env.example;logs/;.php-cs-fixer.php;.php-cs-fixer.cache;resources/v1/" "backend" "!REMOTE_BACKEND_PATH!"
+    >>"!WINSCP_SCRIPT!" echo put "data\_authoring\schemas\v1" "!REMOTE_BACKEND_PATH!resources/"
     >>"!WINSCP_SCRIPT!" echo synchronize remote -delete "api-bridge" "!BRIDGE_PATH!"
     >>"!WINSCP_SCRIPT!" echo put "frontend\public\.htaccess" "!REMOTE_WEB_PATH!"
 )

@@ -21,6 +21,8 @@
         <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" [hint]="panelHint()">
           @if (continueThemeId(); as themeId) {
             <a class="main-hub__continue" [routerLink]="continuePath(themeId)">Weiterspielen</a>
+          } @else if (galaxyWorlds().length === 0) {
+            <a class="main-hub__continue" routerLink="/account">Verbundene Apps</a>
           }
         </qst-map-panel>
 

@@ -5,7 +5,7 @@
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 3 | [Sichern und wiederherstellen](phase-3-backup.md) | standard | complete |
-| 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | pending |
+| 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | umgesetzt, Deploy und Probe offen |
 | 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | pending |
 | 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | pending |
 | 2b | [M1 auf questoria.info abschließen](phase-2b-m1-server.md) | standard | pending |

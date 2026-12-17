@@ -17,6 +17,18 @@ final class OAuthRepository
     {
     }
 
+    public function bindUser(array $row, int $user, string $requestId): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE oauth_codes SET user_id = ?, request_id = ?
+             WHERE id = ? AND request_id = ? AND user_id IS NULL AND status = ? AND expires_at > UTC_TIMESTAMP()',
+        );
+        $statement->execute([$user, $requestId, $row['id'], $row['request_id'], self::STATUS_PENDING]);
+        if ($statement->rowCount() !== 1) {
+            throw new OAuthError('invalid_request', 'Anfrage ungültig oder abgelaufen.');
+        }
+    }
+
     public function insertRequest(array $fields): void
     {
         $statement = $this->pdo->prepare(

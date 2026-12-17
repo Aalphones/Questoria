@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AVAILABLE_AVATARS, PlayerProfile } from '../../models/auth.types';
 import { ContentService } from '../../services/content.service';
@@ -22,7 +22,7 @@ const GENERIC_DELETE_ERROR = 'Das Profil konnte nicht gelöscht werden.';
  */
 @Component({
   selector: 'qst-profile-picker',
-  imports: [ReactiveFormsModule, ImageSlot, ReadAloudButton],
+  imports: [ReactiveFormsModule, ImageSlot, ReadAloudButton, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -34,6 +34,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Event-Komponenten | `features/events/<type>/` | Eine Komponente pro Eventtyp (`features/events/dialog/`, `features/events/multiple-choice/`, ...), dynamisch geladen über `ngComponentOutlet` |
 | Ergebnis | `features/result/` | Sterne, Statistiken, Erfolge, Banner für die neu gewonnene Sammelkarte |
 | Sammelkarten | `features/cards/`, `features/cards/print/` | Trophäenhalle (Gruppen, Filter, Detail, Druckauswahl) und A4-Druckbogen |
+| Verbundene Apps | `features/account/`, `services/account.service.ts` | OAuth-Verbindungen des Kontos anzeigen und einzeln trennen, erreichbar aus Profilauswahl und Profilmenü |
 | Nutzerverwaltung | `features/auth/`, `features/profile/` | Anmeldebildschirm (`features/auth/login.ts`), Profilauswahl mit Anlegen/Löschen (`features/profile/profile.ts`, nach Prototyp-Screen `login`) |
 | Kartenfläche | `ui/map-canvas/` | Gemeinsames Bauteil von Planeten-, Etappen- und Ortskarte: kachelbasierte, fortschrittsgesteuerte Kartenfläche mit offenem Koordinatensystem (1024×1024-Kacheln, nur freigeschaltete werden geladen), Routenlinien, Ziehen und Zoomen ohne Fremdbibliothek ([ADR-019](decisions/019-panzoom-ohne-bibliothek.md)). Bezugsfläche ist die freigeschaltete Fläche **plus ein Kachelrand Nebel**, beschnitten auf die Gesamtkarte; der Maßstab wird direkt geklemmt — herausgezoomt passt die ganze Fläche hinein, der Startzustand füllt randlos, hinein geht es bis zur nativen Kachelgröße ([ADR-022](decisions/022-kartenausschnitt-und-zoomboden.md)). Gesperrte Kacheln zeigen keine eigenen Elemente mehr — der Nebel ist eine SVG-Schicht in Weltkoordinaten mit einer weichgezeichneten Lochmaske über den freigeschalteten Kacheln, zwei Lagen (Kern/Hof), unter den Knoten und über Kacheln/Routen ([ADR-023](decisions/023-nebel-als-eigene-schicht.md)). Darüber liegt die Randschicht: eine Void-Fläche mit weichgezeichnetem Loch über der Bounding-Box aller Kacheln, sodass die Karte am echten Weltrand weich in die Void-Farbe ausläuft (ADR-023, „Weltrand"). `map-point/` setzt ein beliebiges Kind auf eine Weltposition (Pixel) und hält über `--map-inverse-scale` seine Bildschirmgröße gegen den Zoom. Oben rechts eine Minikarte (Kachelform, Knotenpunkte, Ausschnitt-Rechteck aus `translateX/Y`, reine Anzeige mit `aria-live`-Ansage statt Bedienelement), unter den Zoom-Knöpfen ein Legenden-Dialog mit den vier Sichtbarkeits-Zuständen — beide weichen unter `$map-narrow` |
 | Kartenpanel | `ui/map-panel/` | Gemeinsames Info-Panel aller drei Kartenebenen: Tag, Titel, Hinweis, optional Zwischenstand mit Balken (`role="progressbar"`), darunter projizierter Inhalt (z. B. „Weiterspielen"). Aufklapp-Zustand steckt im Bauteil, nicht im Screen; unter `$map-narrow` eine Leiste am unteren statt oberen Rand |
@@ -88,16 +89,14 @@ für spätere Meilensteine.
 |---|---|
 | `login` | Anmeldebildschirm (`features/auth/login.ts`), ohne Wächter |
 | `profiles` | Profilauswahl (`features/profile/profile.ts`), nur `authGuard` |
+| `account` | Verbundene Apps (`features/account/account.ts`), nur `authGuard` |
 | `` (leer) | Planetenkarte (`features/main-hub/`) |
 | `theme/:themeId/level` | Lernstufen-Auswahl (`features/main-hub/level-select/`) |
 | `theme/:themeId/timeline` | Etappenkarte (`features/timeline/`) |
 | `theme/:themeId/map/:mapId` | Ortskarte (`features/map/`) |
 | `theme/:themeId/episode/:episodeId` | Episode, spielt die Eventliste ab (`features/episode/`) |
 
-Alle Routen außer `login` und `profiles` verlangen `authGuard` **und**
-`profileChosenGuard`; die vier `theme/…`-Routen laden zusätzlich die
-Welt-Konfiguration über `worldConfigResolver`, alle außer der
-Lernstufen-Route zusätzlich `difficultyChosenGuard`.
+Alle Routen außer `login`, `profiles` und `account` verlangen `authGuard` und `profileChosenGuard`. Die vier `theme/…`-Routen laden zusätzlich die Welt-Konfiguration über `worldConfigResolver`, alle außer der Lernstufen-Route zusätzlich `difficultyChosenGuard`.
 
 ## Backend (`backend/src/`)
 
@@ -106,8 +105,8 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | Ordner | Zweck |
 |---|---|
 | `Controllers/` | HTTP-Endpunkte (Content-API, User-API, Savegame-API) |
-| `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Einwilligung, OAuth-Zugriff und Widerruf, Scopes und Testkonten |
-| `Mcp/` | Streamable HTTP, Werkzeugliste, Engine-Auskunft und Bildprobe in `backend/storage/probe/` |
+| `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Rechteauswahl, Zugriff, Rate-Limit und Audit. `Controllers/AccountController.php` nutzt `OAuth/Connections.php` für Liste und Widerruf per Spielersitzung. |
+| `Mcp/` | Streamable HTTP, Autorenwerkzeuge, Engine-Auskunft und Bildprobe in `backend/storage/probe/` |
 | `Services/` | `ContentService` prüft Release, Manifest und Hashes, `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |

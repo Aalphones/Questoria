@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Authoring;
 
-use App\Auth\McpAuth;
 use App\Auth\Scopes;
 use App\Database\Connection;
 use App\Services\AuthService;
@@ -21,12 +20,10 @@ final readonly class Access
     ) {
     }
 
-    public static function mcp(): self
+    /** Bereits vom MCP-Controller geprüft und gezählt. */
+    public static function mcp(array $token): self
     {
-        $db = Connection::pdo();
-        $token = (new McpAuth($db))->authenticate() ?? throw new DomainException('unauthorized');
-
-        return new self($db, (int) $token['user_id'], $token['scopes'], false);
+        return new self(Connection::pdo(), (int) $token['user_id'], $token['scopes'], false);
     }
 
     public static function cli(string $email, string $password): self

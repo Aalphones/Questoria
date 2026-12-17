@@ -76,7 +76,7 @@ final readonly class AuthorTools
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
         ];
-        if (in_array('preview:read', $this->grant['scopes'], true)) {
+        if (Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)) {
             $specs['export_draft'] = ['draft_id revision hash', 'Vollständig geprüften Stand lokal verpacken'];
         }
         $tools = [];
@@ -138,7 +138,7 @@ final readonly class AuthorTools
         }
         return [
             'ok' => true, 'engine_version' => '2.0.0-m1', 'limits' => self::LIMITS,
-            'authoring_write_tools' => Scopes::local() && in_array('draft:write', $this->grant['scopes'], true),
+            'authoring_write_tools' => in_array('draft:write', $this->grant['scopes'], true),
         ] + $info;
     }
 
@@ -154,10 +154,7 @@ final readonly class AuthorTools
 
     private function run(string $name, array $a): array
     {
-        if (!Scopes::local()) {
-            return ToolResult::denied();
-        }
-        $access = Access::mcp();
+        $access = Access::mcp($this->grant);
         $reader = new DraftReader($access);
         $context = $a['context'] ?? [];
         $world = $a['world_id'] ?? null;
@@ -180,7 +177,7 @@ final readonly class AuthorTools
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor),
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
-            'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], in_array('preview:read', $this->grant['scopes'], true)),
+            'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
             'get_draft_diff' => $reader->diff($draft, $a['revision']),

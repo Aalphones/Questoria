@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Authoring\Access;
+use App\Controllers\AccountController;
 use App\Controllers\AchievementController;
 use App\Controllers\AuthController;
 use App\Controllers\BackupController;
@@ -104,6 +105,8 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('POST', '/api/auth/login', [AuthController::class, 'login']);
     $routes->addRoute('POST', '/api/auth/logout', [AuthController::class, 'logout']);
     $routes->addRoute('GET', '/api/auth/me', [AuthController::class, 'me']);
+    $routes->addRoute('GET', '/api/account/apps', [AccountController::class, 'apps']);
+    $routes->addRoute('DELETE', '/api/account/apps/{family}', [AccountController::class, 'disconnect']);
     $routes->addRoute('GET', '/api/profiles', [ProfileController::class, 'index']);
     $routes->addRoute('POST', '/api/profiles', [ProfileController::class, 'create']);
     $routes->addRoute('PATCH', '/api/profiles/{profileId}', [ProfileController::class, 'update']);

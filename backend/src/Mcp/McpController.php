@@ -20,6 +20,12 @@ final class McpController
             header('WWW-Authenticate: ' . Discovery::challengeHeader($config, null));
             JsonResponse::send(401, ToolResult::denied());
         }
+        if (isset($grant['retry_after'])) {
+            header('Retry-After: ' . $grant['retry_after']);
+            JsonResponse::send(429, ToolResult::error('RATE_LIMITED', 'Zu viele Anfragen.', 'Wartezeit beachten.') + [
+                'retry_after' => $grant['retry_after'],
+            ]);
+        }
         $registry = new Registry($auth, $grant, Discovery::issuer($config));
         $id = null;
         try {

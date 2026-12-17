@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\OAuth;
 
+use App\Auth\Audit;
 use App\Auth\Scopes;
 use App\Exceptions\ApiException;
 use App\Services\AuthService;
@@ -28,7 +29,7 @@ final readonly class Consent
             || !preg_match('/^[A-Za-z0-9_-]{43}$/D', $challenge) || strlen($query['state'] ?? '') > 500) {
             throw new OAuthError('invalid_request', 'Code mit PKCE S256 erforderlich.');
         }
-        $requested = preg_split('/\s+/', trim($query['scope'] ?? 'content:read'));
+        $requested = preg_split('/\s+/', trim($query['scope'] ?? implode(' ', Scopes::available())));
         if (array_diff($requested, [...Scopes::available(), 'offline_access']) || !array_intersect(Scopes::available(), $requested)) {
             throw new OAuthError('invalid_scope', 'Diese Rechte sind hier nicht verfügbar.');
         }
@@ -40,35 +41,67 @@ final readonly class Consent
             'request_id' => $id, 'state' => $query['state'] ?? null, 'scope' => $scope,
             'resource' => $this->issuer . '/mcp', 'expires_seconds' => 600,
         ]);
+        $this->page($id, $name, $redirect, <<<'HTML'
+            <p><label>E-Mail <input type="email" name="email" autocomplete="username" required></label></p>
+            <p><label>Passwort <input type="password" name="password" autocomplete="current-password" required></label></p>
+            <button name="decision" value="login">Anmelden und Rechte auswählen</button>
+            HTML);
+    }
+
+    private function page(string $id, string $name, string $redirect, string $fields): never
+    {
         setcookie('qst_consent', $id, [
             'path' => '/oauth/authorize', 'secure' => str_starts_with($this->issuer, 'https:'),
             'httponly' => true, 'samesite' => 'Lax', 'expires' => time() + 600,
         ]);
         header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+        header('Referrer-Policy: same-origin');
         header('Content-Type: text/html; charset=utf-8');
         $name = htmlspecialchars($name);
         $redirect = htmlspecialchars($redirect);
-        $rights = implode(' · ', array_map(static fn ($scope) => match ($scope) {
-            'draft:write' => 'Eigene Welten anlegen und Entwürfe ändern',
-            'preview:read' => 'Vorschauen lesen',
-            'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
-            'probe:upload' => 'Testbilder übertragen',
-            default => 'Freigegebene Inhalte und eigene Entwürfe lesen',
-        }, $requested));
         echo <<<HTML
             <!doctype html><html lang="de"><meta charset="utf-8"><title>Questoria – Verbindung erlauben</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
             <h1>Questoria verbinden</h1>
-            <p>Die App „{$name}“ fordert diese Rechte an: <strong>$scope</strong>.</p>
-            <p>$rights</p>
+            <p>App: <strong><bdi>$name</bdi></strong></p>
             <p>Prüfe das Ziel vor der Freigabe: <bdi>$redirect</bdi></p>
             <form method="post" action="/oauth/authorize">
             <input type="hidden" name="request_id" value="$id">
-            <p><label>E-Mail <input type="email" name="email" autocomplete="username" required></label></p>
-            <p><label>Passwort <input type="password" name="password" autocomplete="current-password" required></label></p>
-            <button name="decision" value="allow">Zugriff erlauben</button>
+            $fields
             <button name="decision" value="deny" formnovalidate>Ablehnen</button></form></html>
             HTML;
         exit;
+    }
+
+    private function choose(array $row, int $user): never
+    {
+        $requested = explode(' ', $row['scope']);
+        $available = Scopes::allowed($user, $requested);
+        if (!$available) {
+            throw new OAuthError('access_denied', 'Keine Freigabe für diese Rechte.', 403);
+        }
+        if (in_array('offline_access', $requested, true)) {
+            $available[] = 'offline_access';
+        }
+        // Nach der Anmeldung sind Formular und Cookie des ersten Schritts ungültig.
+        $id = bin2hex(random_bytes(16));
+        $this->repository->bindUser($row, $user, $id);
+        $name = (new ClientRegistry($this->pdo))->validate($row['client_id'], $row['redirect_uri']);
+        $fields = '<fieldset><legend>Welche Rechte erlaubst du?</legend>';
+        foreach ($available as $scope) {
+            $label = match ($scope) {
+                Scopes::READ => 'Freigegebene Inhalte und eigene Entwürfe lesen',
+                'draft:write' => 'Eigene Welten anlegen und Entwürfe ändern',
+                'preview:read' => 'Vorschauen lesen',
+                'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
+                Scopes::UPLOAD => 'Testbilder übertragen',
+                'moderation:decide' => 'Über Meldungen entscheiden',
+            };
+            $checked = in_array($scope, Scopes::PRESELECTED, true) ? ' checked' : '';
+            $fields .= "<p><label><input type=\"checkbox\" name=\"grant:$scope\" value=\"1\"$checked> $label</label></p>";
+        }
+        $fields .= '</fieldset><button name="decision" value="allow">Zugriff erlauben</button>';
+        $this->page($id, $name, $row['redirect_uri'], $fields);
     }
 
     public function decide(array $form): never
@@ -80,22 +113,27 @@ final readonly class Consent
             throw new OAuthError('invalid_request', 'Anfrage ungültig oder abgelaufen.');
         }
         $result = ['state' => $row['state'], 'iss' => $this->issuer];
-        if (($form['decision'] ?? '') === 'allow') {
+        $decision = $form['decision'] ?? '';
+        if ($decision === 'login' && $row['user_id'] === null) {
             try {
                 $login = (new AuthService())->login($form['email'] ?? '', $form['password'] ?? '');
             } catch (ApiException) {
                 throw new OAuthError('access_denied', 'Anmeldung fehlgeschlagen.', 401);
             }
-            $user = $login['user']['id'];
-            $requested = explode(' ', $row['scope']);
+            $this->choose($row, $login['user']['id']);
+        }
+        if ($decision === 'allow' && $row['user_id'] !== null) {
+            $user = (int) $row['user_id'];
+            $requested = array_filter(explode(' ', $row['scope']), static fn (string $scope): bool => ($form['grant:' . $scope] ?? '') === '1');
             $granted = Scopes::allowed($user, $requested);
             if (!$granted) {
-                throw new OAuthError('access_denied', 'Keine Freigabe für diese Rechte.', 403);
+                throw new OAuthError('access_denied', 'Mindestens ein Zugriffsrecht auswählen.', 403);
             }
             if (in_array('offline_access', $requested, true)) {
                 $granted[] = 'offline_access';
             }
             $code = bin2hex(random_bytes(32));
+            $this->pdo->beginTransaction();
             $success = $this->repository->transition(
                 (int) $row['id'],
                 OAuthRepository::STATUS_PENDING,
@@ -106,6 +144,10 @@ final readonly class Consent
                 implode(' ', $granted),
                 $user,
             );
+            if ($success) {
+                (new Audit($this->pdo))->record($user, 'oauth.consent', 'client:' . $row['client_id']);
+            }
+            $this->pdo->commit();
             $result['code'] = $code;
         } else {
             $success = $this->repository->transition((int) $row['id'], OAuthRepository::STATUS_PENDING, OAuthRepository::STATUS_DENIED);
