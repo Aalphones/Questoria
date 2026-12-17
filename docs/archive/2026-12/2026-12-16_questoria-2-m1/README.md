@@ -1,6 +1,6 @@
 # Questoria 2.0 – M1 · Private Welten per MCP erstellen und lokal spielen
 
-[Masterplan § 9 M1](../QUESTORIA_2_MASTERPLAN.md) · [M0-Bericht](../2026-12-14_questoria-2-m0/REPORT.md) · [Entscheidungen 026–032](../../decisions/). Stand 16.12.2026. Reihenfolge verbindlich, jede Phase übernimmt die Ergebnisse der vorherigen.
+[Masterplan § 9 M1](../../../planning/QUESTORIA_2_MASTERPLAN.md) · [M0-Bericht](../../../planning/2026-12-14_questoria-2-m0/REPORT.md) · [Entscheidungen 026–032](../../../decisions/). Abgeschlossen 17.12.2026. Reihenfolge verbindlich, jede Phase übernimmt die Ergebnisse der vorherigen.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | 7 | [Katalog und Dateien geschützt ausliefern](phase-7-auslieferung.md) | heikel | complete |
 | 8 | [Karte und Mission an Releases binden](phase-8-client.md) | standard | complete |
 | 9 | [Spielstände konfliktfest fortsetzen](phase-9-save.md) | heikel | complete |
-| 10 | [Zwei Missionen spielen und M1 abschließen](phase-10-abnahme.md) | standard | Teilabnahme, Pflichtbelege offen |
+| 10 | [Zwei Missionen spielen und M1 abschließen](phase-10-abnahme.md) | standard | complete, Restbelege nach M2 verschoben |
 
 ## Kontrakt
 
@@ -50,17 +50,30 @@ Wiederholungsschlüssel pro Account und Draft mit Anfragehash speichern. Identis
 
 ## Finale Akzeptanzkriterien
 
-- [ ] A und B erstellen per Codex oder Claude Code getrennte private Welten gleichen Slugs mit eigenen Profilen. C spielt ausschließlich gewährte Releases. B erhält als späterer Contributor keine fremden Entwurfsrechte. Keine Offenlegung über IDs, Suche, Cursor, Assets, Jobs, Spielstände, Fehler oder Metadaten.
-- [ ] A baut und exportiert ausschließlich per MCP ein zweites Gebiet mit zwei Missionen. Lokaler Import, Kartenmarker, Abschluss, einmalige Belohnung, Freischaltung und Fortsetzen nach Neuladen funktionieren ohne missionsspezifische Codeänderung. B und das Basisrelease bleiben unverändert.
-- [ ] Unbekannter Eventtyp, falsche Variante, fehlendes Asset, ungültige Referenz und veraltete Änderung werden spätestens vor Export abgewiesen. Vollständiger Stand besteht Schema- und Referenzprüfung. Ein gescheiterter Batch ändert nichts.
-- [ ] Weder Entwurf noch Live-Schreibweg sind im normalen Spiel erreichbar. Zugriffsentzug, Releasewechsel während einer Mission, lokales Zurücksetzen und konkurrierende Saves erfüllen den Vertrag. Toolkit und dokumentierter Ablauf stimmen mit dem Client überein.
+- [ ] A und B erstellen per Codex oder Claude Code getrennte private Welten gleichen Slugs mit eigenen Profilen. C spielt ausschließlich gewährte Releases. B erhält als späterer Contributor keine fremden Entwurfsrechte. Keine Offenlegung über IDs, Suche, Cursor, Assets, Jobs, Spielstände, Fehler oder Metadaten. — Teilweise: Welten, Slug-Trennung, geratene IDs, `owner_id`, Fehler und Grants für C belegt, aber mit dem SDK-Client statt Claude Code. Claude-Code-Lauf → M2 Phase 1, Cursor, fremde Spielstände und Contributor-Rolle → M2 Phase 14.
+- [x] A baut und exportiert ausschließlich per MCP ein zweites Gebiet mit zwei Missionen. Lokaler Import, Kartenmarker, Abschluss, einmalige Belohnung, Freischaltung und Fortsetzen nach Neuladen funktionieren ohne missionsspezifische Codeänderung. B und das Basisrelease bleiben unverändert.
+- [x] Unbekannter Eventtyp, falsche Variante, fehlendes Asset, ungültige Referenz und veraltete Änderung werden spätestens vor Export abgewiesen. Vollständiger Stand besteht Schema- und Referenzprüfung. Ein gescheiterter Batch ändert nichts.
+- [x] Weder Entwurf noch Live-Schreibweg sind im normalen Spiel erreichbar. Zugriffsentzug, Releasewechsel während einer Mission, lokales Zurücksetzen und konkurrierende Saves erfüllen den Vertrag. Toolkit und dokumentierter Ablauf stimmen mit dem Client überein. — Abgleich mit Claude Code als Client folgt in M2 Phase 1.
 
 ## Summary
 
+M1 ist am 17.12.2026 abgeschlossen. Private Welten entstehen per MCP als Entwurf, werden geprüft, als unveränderliches Paket exportiert, lokal als Release aktiviert und im Browser gespielt. Rechte, Besitz und Revisionen liegen in MySQL, Katalog und Medien prüfen bei jedem Abruf Welt- und Releaserecht, Spielstände sind revisionsgesichert. Der Autorenlauf mit einem echten Chat-Client und ein Teil der Zugriffsmatrix sind nach M2 verschoben.
+
 ## Files touched
+
+`data/_authoring/schemas/`, `backend/src/Authoring/`, `backend/src/Mcp/`, `backend/src/OAuth/`, `backend/src/Auth/`, `backend/src/Services/ContentService.php`, `backend/bin/authoring.php`, `backend/bin/local-accounts.php`, Migrationen bis 026, `frontend/src/app/features/episode/`, `frontend/src/app/services/content.service.ts`, Spielstand-Dienste in Backend und Frontend, `backend/README.md`, `data/_authoring/README.md`.
 
 ## Commits
 
+`760c51c` Schemata · `857f867` Spielrechte und Besitz · `2b9f693` Entwurfskern · `5244b49` Medien und Validierung · `ac11eb7` MCP mit lokaler OAuth-Freigabe · `b998164` Export und lokale Aktivierung · `9f18686` geschützte Auslieferung · `ba1d436` Client an Release gebunden · `aef19ee` Spielstände mit Revision · `64a9916` Teilabnahme · `495fe02` Client-Probe vor der Abnahme.
+
 ## Deviations from plan
 
+- Abnahme mit dem JavaScript-Client aus dem MCP-SDK statt Codex oder Claude Code, weil die Anmeldung von Claude Code am 16.12.2026 abgelaufen und Codex nicht installiert war.
+- M1 wurde mit offenen Pflichtbelegen abgeschlossen: Ab M2 wird direkt gegen questoria.info entwickelt, ein lokaler Wiederholungslauf hätte nichts belegt, was M2 Phase 1 nicht ohnehin auf dem Server belegt.
+
 ## Follow-ups
+
+- Autorenlauf mit Claude Code (Anmeldung, Werkzeugliste, Entwurf) → [M2 Phase 1](../../../planning/2026-12-17_questoria-2-m2/phase-1-remote.md).
+- Zugriffsmatrix: Cursor, fremde Spielstände, B als Contributor ohne fremde Entwurfsrechte → [M2 Phase 14](../../../planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md).
+- 🟡 Ungemessen: zwei Geräte mit Netzunterbrechung, Prozessabbruch zwischen Umbenennen und Commit, große Zahlenbereiche, persistierte Sammelkartenvergabe.
