@@ -17,7 +17,7 @@ Ein vollständiger Entwurf besteht full. Entfernte Datei, fremdes Medium oder ge
 
 ## Report-Back
 
-**complete · 16.12.2026.** Isolierte lokale MySQL 8.4.9 mit zwei Besitzern. Pro Welt 13 Medien registriert, Vorschau einer eigenen PNG-Datei mit 780 Bytes gelesen. Fremde Welt, fremder Entwurf und fremde ID ergaben jeweils `not_found`. Bestand unter data/ geprüft. Zwei globale MP3-Ansagen und eine Hub-WebP haben keine belegte Freigabe zur Weltnutzung. Keine Übernahme aus Probe, Hub oder Profilen. Herkunft und Einrichtung in [Asset Requirements](../../../data/_authoring/ASSET_REQUIREMENTS.md).
+**complete · 16.12.2026.** Isolierte lokale MySQL 8.4.9 mit zwei Besitzern. Pro Welt 13 Medien registriert, Vorschau einer eigenen PNG-Datei mit 780 Bytes gelesen. Fremde Welt, fremder Entwurf und fremde ID ergaben jeweils `not_found`. Bestand unter data/ geprüft. Zwei globale MP3-Ansagen und eine Hub-WebP haben keine belegte Freigabe zur Weltnutzung. Keine Übernahme aus Probe, Hub oder Profilen. Herkunft und Einrichtung in [Asset Requirements](../../../../data/_authoring/ASSET_REQUIREMENTS.md).
 
 Alle neun Eventtypen in einer Mission. Zwei Vollprüfungen der Revision 1 ohne Blocker mit identischem Hashpräfix `c3438a2f1e38`, sechs erwartete Warnungen für die fehlende Ersatzstufe. Entfernte und byteveränderte WAV-Datei an `events/0/config/lines/0/audio_path`, fremdes Bild und Rollenfehler an `background`, falscher Rückverweis an `node_id`. Alte Revision abgelehnt. Kachelzyklus an `nodes/1/tile_id`, ungültiger zweiter Zahlenzug am Vorlagenfeld `target`. Nach Korrektur zwei Missionen in Revision 7 ohne Blocker, Hashpräfix `ec605d865333`. PHP-Syntax und PHP-CS-Fixer ohne Befund.
 

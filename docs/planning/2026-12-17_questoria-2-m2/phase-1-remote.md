@@ -9,7 +9,7 @@ Chesterton: `Scopes::local()` sperrt seit M1 alle Autorenwerkzeuge, die Vorschau
 ## Akzeptanzkriterien
 
 - `https://questoria.info/.well-known/oauth-authorization-server` liefert JSON mit `issuer = https://questoria.info`. `POST /mcp` ohne Token liefert 401 als JSON vom Backend, nicht die SPA-Seite.
-- Claude Code meldet sich per OAuth an `https://questoria.info/mcp` an, sieht in `tools/list` die M1-Werkzeuge und legt einen Entwurf an. Ein Scope, der auf der Zustimmungsseite abgewählt wurde, fehlt im Token.
+- Claude Code meldet sich per OAuth an `https://questoria.info/mcp` an, sieht in `tools/list` die M1-Werkzeuge und legt einen Entwurf an. Ein Scope, der auf der Zustimmungsseite abgewählt wurde, fehlt im Token. Dieser Lauf ersetzt den offenen M1-Beleg „Autorenlauf mit Codex oder Claude Code“ und gehört mit Client-Version und Datum ins Report-Back.
 - Die Kontoseite zeigt die Verbindung mit Name, Host, Scopes, Verbindungszeit und letztem Zugriff. „Trennen“ widerruft alle Tokens dieser Verbindung. Der nächste MCP-Aufruf mit dem alten Token ergibt 401. `DELETE /api/account/apps/{family}` mit fremder oder erfundener Familie ergibt 404.
 - Mehr als 120 MCP-Aufrufe je Token und Minute ergeben `RATE_LIMITED` mit `retry_after`. Trennen und Zustimmung stehen in `audit_log`.
 - Lokal funktioniert alles wie in M1.

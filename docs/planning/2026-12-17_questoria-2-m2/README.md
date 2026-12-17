@@ -1,6 +1,6 @@
 # Questoria 2.0 – M2 · Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern
 
-[Masterplan § 9 M2](../QUESTORIA_2_MASTERPLAN.md) · [M1-Plan](../2026-12-16_questoria-2-m1/README.md) · [ADR-026–033](../../decisions/). Stand 17.12.2026. Voraussetzung: M1 ist abgeschlossen und archiviert. Die Reihenfolge ist verbindlich, jede Phase baut auf den Ergebnissen der vorherigen auf. Jede Phase endet mit einem Deploy auf questoria.info und einer Probe dort.
+[Masterplan § 9 M2](../QUESTORIA_2_MASTERPLAN.md) · [M1-Plan](../../archive/2026-12/2026-12-16_questoria-2-m1/README.md) · [ADR-026–033](../../decisions/). Stand 17.12.2026. Voraussetzung: M1 ist abgeschlossen und archiviert (erfüllt 17.12.2026; zwei offene M1-Belege tragen Phase 1 und Phase 14). Die Reihenfolge ist verbindlich, jede Phase baut auf den Ergebnissen der vorherigen auf. Jede Phase endet mit einem Deploy auf questoria.info und einer Probe dort.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|

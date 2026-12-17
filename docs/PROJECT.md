@@ -62,7 +62,7 @@ Bestandswelten, der Content-Deploy per `deploy.cmd content` und alte Spielständ
 
 Fahrplan, Abnahmen und Richtwerte stehen im [Masterplan § 9](planning/QUESTORIA_2_MASTERPLAN.md) (M0 bis M8). Der aktive Detailplan steht in [STATE.md](../STATE.md). Der alte Fahrplan (Meilensteine 1 bis 6 der Story-Engine) ist bis Meilenstein 5 umgesetzt; seine Pläne liegen unter [docs/archive/](archive/).
 
-M1 ist lokal teilabgenommen. Import, zwei Missionen, Fortsetzen nach Neuladen und Releasewechsel im laufenden Spiel sind belegt. Der Autorenlauf mit Codex oder Claude Code und weitere Zugriffsbelege stehen aus. [Phase 10](planning/2026-12-16_questoria-2-m1/phase-10-abnahme.md).
+M1 ist abgeschlossen (17.12.2026). Import, zwei Missionen, Fortsetzen nach Neuladen und Releasewechsel im laufenden Spiel sind belegt. Der Autorenlauf mit Claude Code und weitere Zugriffsbelege werden in M2 direkt auf questoria.info erbracht. [Phase 10](archive/2026-12/2026-12-16_questoria-2-m1/phase-10-abnahme.md).
 
 ## Offene Fragen
 

@@ -1,18 +1,18 @@
 # STATE
 
-**Abgeschlossene Umsetzung:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md)
+**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (abgeschlossen 17.12.2026)
 
-**Stand:** M0 ist abgeschlossen. Babylon.js auf WebGL2 ist verbindlich gewählt. Blender/Cycles bleibt für die Lightmap, die isometrische Ansicht bleibt 3D. [Messbericht](docs/planning/2026-12-14_questoria-2-m0/REPORT.md) · [ADR-032](docs/decisions/032-renderer-licht-und-25d.md)
+**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist abgeschlossen: Entwurf, Prüfung, Export, lokale Aktivierung, zwei gespielte Missionen, Releasewechsel und konkurrierende Spielstände sind belegt. Ab M2 wird direkt gegen questoria.info entwickelt und geprüft; die lokale Umgebung bleibt reine Entwicklungsumgebung.
 
-**Offen aus M0:** Tablet und freies Spiel blieben ungemessen. Strato-Grenzen, Web-Clients und Aufräumen im Testbereich bleiben bis zur Freigabe eines isolierten Zielordners mit eigener Datenbank offen.
+**Aus M1 nach M2 verschoben:** Autorenlauf mit Claude Code als echtem Client → M2 Phase 1. Cursor, fremde Spielstände und Contributor-Rolle → M2 Phase 14.
 
-**Aktiver Plan:** [M1 – Private Welten per MCP erstellen und lokal spielen](docs/planning/2026-12-16_questoria-2-m1/README.md)
+**Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
-**Phase:** 10/10 — Zwei Missionen spielen und M1 abschließen (Teilabnahme). [Nachweis](docs/planning/2026-12-16_questoria-2-m1/phase-10-abnahme.md)
+**Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 14 Phasen.
 
-**Geparkter Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 14 Phasen, startet nach dem Abschluss von M1.
+**Phase:** 1/14 — Remote-Zugang und verbundene Apps, nicht begonnen.
 
-**Nächster Schritt:** Den Autorenlauf für A und B mit einem angemeldeten Codex oder Claude Code wiederholen und die offenen Zugriffsbelege aus Phase 10 vervollständigen. Lokaler Import, zwei gespielte Missionen, Reload, Releasewechsel während der Mission und konkurrierende Saves sind belegt. C hat nach der Probe keine Freigabe. M1 bleibt offen.
+**Nächster Schritt:** Phase 1 umsetzen, auf questoria.info deployen und dort mit Claude Code proben. 🟡 Im Arbeitsbaum liegen unkommittierte Backup-Dateien (`BackupController.php`, `DatabaseDump.php`, Änderungen an `deploy.cmd` und `backend/public/index.php`) aus einer vorzeitig gestarteten Phase-2-Station; vor Phase 1 klären, ob sie bleiben.
 
 ---
 
