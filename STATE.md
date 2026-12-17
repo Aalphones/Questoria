@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 1 — Remote-Zugang und verbundene Apps umgesetzt. Deployment und Serverbelege offen (Phase 3 fertig).
+**Phase:** 1 — Remote-Zugang und verbundene Apps ausgeliefert. Die Konto-API antwortet, Discovery und MCP liefern Apache-404. [Routing-Korrektur](docs/knowledge/oauth-routing.md) lokal vorbereitet, Serverbeleg offen (Phase 3 fertig).
 
-**Nächster Schritt:** Sascha sichert vor Migration 027 mit `cmd /c "deploy.cmd backup < NUL"` und deployt bei Erfolg mit `cmd /c "deploy.cmd < NUL"`. Danach [Phase 1 prüfen](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md) und den M1-Autorenlauf aus Claude Code mit Version und Datum nachweisen. 🟡 Weiterleitung des Authorization-Headers, Migration, OAuth, Widerruf, Audit und Rate-Limit auf Strato sind ungeprüft. Danach Phase 2, anschließend [Sicherung und Restore-Probe](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md) mit echter Welt wiederholen.
+**Nächster Schritt:** Sascha liefert die korrigierten Regeln mit `cmd /c "deploy.cmd frontend < NUL"` aus. Keine neue Migration. Danach [Phase 1 prüfen](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md) und den M1-Autorenlauf aus Claude Code mit Version und Datum nachweisen. 🟡 Weiterleitung des Authorization-Headers, Migration, OAuth, Widerruf, Audit und Rate-Limit auf Strato sind ungeprüft. Danach Phase 2, anschließend [Sicherung und Restore-Probe](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md) mit echter Welt wiederholen.
 
 ---
 
