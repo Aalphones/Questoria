@@ -17,7 +17,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | PHP Controller | `backend/src/Controllers/<Name>Controller.php` | `Controllers/SavegameController.php` |
 | PHP Service | `backend/src/Services/<Name>Service.php` | `Services/ContentService.php` |
 | PHP Repository | `backend/src/Repositories/<Name>Repository.php` | `Repositories/ProfileRepository.php` |
-| Content-Welt | `backend/storage/preview/releases/` | Unveränderliche lokale Releases außerhalb des Webroots |
+| Content-Welt | `backend/storage/packages/`, `backend/storage/releases/` | Geprüfte Pakete und unveränderliche Releases außerhalb des Webroots |
 | Versionierte Content-Schemata | `data/_authoring/schemas/` | JSON Schema, zusammenhängende Beispiele und Referenzregeln für den MCP-Katalog in `backend/src/Mcp/` |
 | Isolierte Miniwelt für M0 | `tools/m0/fixtures/` | Eigene Content-Wurzel mit Hub, Karte und Formenepisode für lokale Karten- und Spielstandprüfungen |
 | 3D-Spielprobe für M0 | `tools/m0/scene/` | Isolierter Wegwerf-Prototyp außerhalb des Spielbuilds. Enthält das Szenen-Fixture „Kanalhof“ mit Blender-Bau (`fixture/` → `public/fixture/`), gemeinsamen Spielkern und Messprogramm (`src/core/`), Babylon- und Three-Adapter, Messanleitung (`MESSEN.md`) sowie Rohdaten, Bilder und Auswertung (`results/`, `scripts/summarize.mjs`). Die spätere Spiel-Integration übernimmt die Renderer-Entscheidung aus ADR-032. |
@@ -113,6 +113,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Validators/` | Request-Validierung (respect/validation) |
 | `Authoring/Assets.php`, `DraftValidator.php`, `DraftGraph.php`, `VariantRules.php` | Weltgebundene Medien und Entwurfsprüfung. Lokale Einrichtung und Prüfung über `backend/bin/local-media.php`. |
 | `Authoring/Access.php` | Prüft MCP-, CLI- und Spielerkontext, Weltbesitz und Spielrechte. Lokale Konten und Grants über `backend/bin/local-accounts.php`. |
+| `Authoring/Releases.php`, `ReleaseWorkflow.php`, `LocalPreview.php` | Paketbau und Aktivierung für lokale Vorschau und Server, Einreichung, Veröffentlichung, Versionsliste und Rückrollen per MCP |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |
 | `Exceptions/` | Domänen-Exceptions |
