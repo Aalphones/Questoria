@@ -10,6 +10,7 @@ Ein echter Client kann nach OAuth die Fähigkeiten erfragen und nur eigene Entw�
 
 ## Umsetzung
 
+- [ ] Zu Beginn Codex oder Claude Code starten und mit einem kurzen Modellaufruf die aktive Client-Anmeldung prüfen. Sobald die lokalen Autorenwerkzeuge verfügbar sind, im selben Client nach Questoria-OAuth die Werkzeugliste abrufen. Client und Ergebnis dokumentieren. Schlägt die Probe fehl, den Nachweis im echten Client als offen führen.
 - [x] Bestehenden Streamable-HTTP-Endpunkt und OAuth-Flow erweitern. Zustimmungsanzeige und Tokenprüfung auf die M1-Scopes abstimmen. Alte Tokens bleiben lesend. Ablauf, Widerruf und Ressourcenbindung berücksichtigen. Schreibwerkzeuge nur in explizit lokaler Umgebung mit Staging-Datenbank registrieren und ausführen.
 - [x] Alle Werkzeuge aus dem README an die Dienste binden. Ein- und Ausgabeschemas, Annotationen, Seitennavigation, Fehlerausgabe und Limits aus dem Vertrag liefern. M0-Bildprobe von regulären Werkzeugen trennen. Lokale Einrichtung für Codex und Claude Code ohne Zugangsdaten dokumentieren.
 - [x] Mit getrennten OAuth-Kontexten zwei private Testwelten gleichen Slugs mit erstem Gebiet ausschließlich per MCP anlegen. IDs und Revisionen lokal für den weiteren Durchlauf festhalten. Keine Produktionsinhalte importieren.
