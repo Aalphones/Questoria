@@ -5,10 +5,10 @@
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 3 | [Sichern und wiederherstellen](phase-3-backup.md) | standard | complete |
-| 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | ausgeliefert, Teilabnahme 17.12.2026, Autorenlauf offen |
-| 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | complete (lokal), Serverprobe in 2b |
-| 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | pending |
-| 2b | [Schlussprobe M1 auf questoria.info](phase-2b-m1-server.md) | heikel | pending |
+| 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | ausgeliefert, Reste in 2b belegt, Entwurf aus Claude Code in 14 |
+| 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | ausgeliefert, Serverprobe in 14 (braucht Medien aus 4) |
+| 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | verbunden, Veröffentlichen in 14 |
+| 2b | [Schlussprobe M1 auf questoria.info](phase-2b-m1-server.md) | heikel | Teilprobe 17.12.2026, Rest in 14 |
 | 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | pending |
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | pending |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | pending |
@@ -21,7 +21,7 @@
 | 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | pending |
 | 14 | [Schlussprobe und Abnahme auf questoria.info](phase-14-abnahme.md) | heikel | pending |
 
-Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 2a baut ChatGPT Welten (ohne eigene Bilder bis Phase 4). Nach Phase 2b ist M1 auf dem Server abgeschlossen. Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
+Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 2a baut ChatGPT Welten (ohne eigene Bilder bis Phase 4). Phase 2b hat die Zugriffsgrenzen belegt; Veröffentlichen geht auf dem Server erst mit Medien aus Phase 4, deshalb schließt M1 auf dem Server erst mit Phase 14 ab (Entscheidung 17.12.2026). Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
 
 ## Kontrakt
 
@@ -29,7 +29,7 @@ Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nac
 
 - Ziel ist direkt questoria.info mit der Produktivdatenbank. Es gibt keinen Bestandsschutz (ADR-026). Vor jedem Deploy, der eine Migration mitbringt, wird gesichert (ab Phase 3 mit `deploy.cmd backup`, davor per phpMyAdmin-Export im Strato-Kundenmenü).
 - Deploy: `cmd /c "deploy.cmd backend < NUL"` bzw. `frontend` oder ohne Angabe. Migrationen laufen über `AUTO_MIGRATE` beim ersten API-Aufruf. Deploys führt Sascha selbst aus, kein Agent startet `deploy.cmd` außer `deploy.cmd backup` (Entscheidung 17.12.2026).
-- Proben gesammelt am Schluss (Entscheidung 17.12.2026): Eine Umsetzungsphase endet mit Commit und lokal grünem Build und Lint. Die Zeilen „Deploy …“ und „Probe …/Proben aus den Akzeptanzkriterien“ in den Phasen-Dateien bleiben dort offen und werden gesammelt abgearbeitet: Phase 2 und 2a in Phase 2b, Phasen 4 bis 13 in Phase 14. Es gibt genau drei Deploys: nach 2a (für 2 und 2a), vor 13 (für 4 bis 12, mit Sicherung davor) und nach Fixes der Schlussproben. Die Akzeptanzkriterien jeder Phase gelten unverändert, sie werden nur später belegt.
+- Proben gesammelt am Schluss (Entscheidung 17.12.2026): Eine Umsetzungsphase endet mit Commit und lokal grünem Build und Lint. Die Zeilen „Deploy …“ und „Probe …/Proben aus den Akzeptanzkriterien“ in den Phasen-Dateien bleiben dort offen und werden gesammelt abgearbeitet: Phase 2 und 2a in Phase 2b, Phasen 4 bis 13 in Phase 14. Was in 2b ohne veröffentlichte Welt nicht ging, läuft ebenfalls in Phase 14. Es gibt genau drei Deploys: nach 2a (für 2 und 2a), vor 13 (für 4 bis 12, mit Sicherung davor) und nach Fixes der Schlussproben. Die Akzeptanzkriterien jeder Phase gelten unverändert, sie werden nur später belegt.
 - Accounts legt der Betreiber über `POST /api/setup/user` mit `X-Setup-Token` an (`backend/src/Controllers/SetupController.php`). Die Abnahme-Accounts A, B und C (ADR-028) entstehen so auf dem Server, mit je einem Spielerprofil.
 - Betreiber-Accounts stehen in `OPERATOR_USER_IDS` (kommagetrennte `users.id`). Nur sie bekommen `moderation:decide` angeboten.
 - Die lokale Umgebung (`questoria_m1_local`, `Scopes::local()`) bleibt Entwicklungsumgebung. Es gibt keinen zweiten produktiven Schreibweg. Lokale M1-Welten werden nicht auf den Server übertragen.
