@@ -26,7 +26,7 @@ final class McpController
                 'retry_after' => $grant['retry_after'],
             ]);
         }
-        $registry = new Registry($auth, $grant, Discovery::issuer($config));
+        $registry = new Registry($grant);
         $id = null;
         try {
             $body = file_get_contents('php://input', false, null, 0, 524289);

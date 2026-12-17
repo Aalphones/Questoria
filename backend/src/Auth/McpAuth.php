@@ -71,4 +71,27 @@ final readonly class McpAuth
 
         return $plain;
     }
+
+    public function consumeUpload(string $key): ?array
+    {
+        $hash = hash('sha256', $key);
+        $consume = $this->pdo->prepare(
+            "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND kind = 'upload'
+             AND scope = 'assets:write' AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
+        );
+        $consume->execute([$hash]);
+        if (!$consume->rowCount()) {
+            return null;
+        }
+        $query = $this->pdo->prepare(
+            "SELECT u.upload_id, u.bytes FROM asset_uploads u
+             JOIN mcp_tokens t ON t.token_hash = u.token_hash AND t.user_id = u.user_id
+             JOIN drafts d ON d.draft_id = u.draft_id AND d.created_by = u.user_id
+             JOIN worlds w ON w.world_id = u.world_id AND w.owner_id = u.user_id
+             WHERE u.token_hash = ? AND u.status = 'prepared' AND u.expires_at > UTC_TIMESTAMP()
+             AND d.status = 'open' AND w.blocked = 0 AND w.status IN ('reserved','active')",
+        );
+        $query->execute([$hash]);
+        return $query->fetch() ?: null;
+    }
 }

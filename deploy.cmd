@@ -165,6 +165,9 @@ echo [3/5] backend\.env schreiben ...
 >>"backend\.env" echo BACKUP_TOKEN='!BACKUP_TOKEN!'
 >>"backend\.env" echo AUTO_MIGRATE='!AUTO_MIGRATE!'
 if defined MCP_ISSUER >>"backend\.env" echo MCP_ISSUER='!MCP_ISSUER!'
+if not defined QUOTA_ASSET_BYTES set "QUOTA_ASSET_BYTES=524288000"
+>>"backend\.env" echo QUOTA_ASSET_BYTES='!QUOTA_ASSET_BYTES!'
+if defined ASSET_IMPORT_HOSTS >>"backend\.env" echo ASSET_IMPORT_HOSTS='!ASSET_IMPORT_HOSTS!'
 if defined MCP_HTTPS_REDIRECTS >>"backend\.env" echo MCP_HTTPS_REDIRECTS='!MCP_HTTPS_REDIRECTS!'
 if defined OPERATOR_USER_IDS >>"backend\.env" echo OPERATOR_USER_IDS='!OPERATOR_USER_IDS!'
 >>"backend\.env" echo CORS_ORIGINS='!CORS_ORIGINS!'

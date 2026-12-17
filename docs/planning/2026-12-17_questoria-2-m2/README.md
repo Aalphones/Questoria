@@ -9,7 +9,7 @@
 | 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | ausgeliefert, Serverprobe in 14 (braucht Medien aus 4) |
 | 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | verbunden, Veröffentlichen in 14 |
 | 2b | [Schlussprobe M1 auf questoria.info](phase-2b-m1-server.md) | heikel | Teilprobe 17.12.2026, Rest in 14 |
-| 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | pending |
+| 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | complete, Messung und Serverprobe in 14 |
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | pending |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | pending |
 | 7 | [Entwurfsvorschau](phase-7-vorschau.md) | standard | pending |
@@ -108,7 +108,7 @@ Ein Auftrag hat `job_id`, Account, Welt, Entwurf mit Revision, `type` (`image`, 
 ## Risiken und Konfidenz
 
 - 🟡 Strato reicht den `Authorization`-Kopf hinter einer Umschreibung nicht immer durch. Prüfung in Phase 1: `curl -H "Authorization: Bearer x" https://questoria.info/mcp` muss 401 mit JSON vom Backend liefern, nicht die SPA-Seite.
-- 🟡 Strato-Grenzen für Uploadgröße und Laufzeit sind ungemessen (M0 REPORT). Prüfung in Phase 4: Upload mit 5 MiB und 20 MiB gegen `prepare_asset_upload`, gemessene Grenzen in `get_capabilities` eintragen.
+- 🟡 Strato-Grenzen für Uploadgröße und Laufzeit sind ungemessen (M0 REPORT). Prüfung in Phase 14: Upload mit 5, 10 und 20 MiB gegen `prepare_asset_upload`, gemessene Grenzen in `get_capabilities` eintragen.
 - 🟡 Ob ChatGPT mit deinem Abo einen eigenen Remote-MCP-Server mit Schreibwerkzeugen anbinden darf, ist nicht belegt; die Anbieter-Doku widerspricht sich (Stand 17.12.2026, Quellen in Phase 2a). Prüfung in Phase 2a an deinem Konto. claude.ai ist laut derselben Quelle für persönliche Pläne möglich.
 - 🟡 Die OAuth-Zustimmung bei claude.ai und ChatGPT braucht deine Anmeldung im Browser. Phase 13 ist die einzige Phase, in der du einmal mitklicken musst.
 

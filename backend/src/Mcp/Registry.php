@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
-use App\Auth\McpAuth;
 use App\Auth\Scopes;
 
 final readonly class Registry
 {
     private array $tools;
 
-    public function __construct(McpAuth $auth, private array $grant, string $issuer)
+    public function __construct(private array $grant)
     {
         $authors = new AuthorTools($grant);
         $category = Schema::object(['category' => ['type' => 'string', 'enum' => ['events', 'schemas', 'limits']]]);

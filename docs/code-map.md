@@ -106,7 +106,8 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 |---|---|
 | `Controllers/` | HTTP-Endpunkte (Content-API, User-API, Savegame-API) |
 | `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Rechteauswahl, Zugriff, Rate-Limit und Audit. `Controllers/AccountController.php` nutzt `OAuth/Connections.php` für Liste und Widerruf per Spielersitzung. |
-| `Mcp/` | Streamable HTTP, Autorenwerkzeuge, Engine-Auskunft und Bildprobe in `backend/storage/probe/` |
+| `Mcp/` | Streamable HTTP, Autorenwerkzeuge und Engine-Auskunft einschließlich Mediengrenzen |
+| `Authoring/AssetUploads.php`, `AssetImport.php`, `AssetValidator.php`, `SvgGeometry.php`, `GlbStats.php` | Einmal-Upload, HTTPS-Import, Kontoquote und Medienprüfung zwischen `storage/quarantine/` und `storage/drafts/` |
 | `Services/` | `ContentService` prüft Release, Manifest und Hashes, `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |

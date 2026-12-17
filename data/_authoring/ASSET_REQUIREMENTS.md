@@ -1,5 +1,25 @@
 # Asset Requirements
 
+## M2 – Medien für einen offenen eigenen Entwurf
+
+Die Verbindung braucht `assets:write`. Für `get_capabilities(category: "limits")`, `search_assets` und `get_asset` zusätzlich `content:read` wählen. Unter `limits.asset_roles` stehen die zulässigen MIME-Typen und Bytegrenzen je Rolle. `remaining_asset_bytes` berücksichtigt laufende Reservierungen des Kontos. Die folgenden Grenzen sind Vorgaben bis zur Messung in Phase 14.
+
+| Medium | Eingabe | Höchstgröße |
+|---|---|---|
+| Bild | PNG, JPEG, WebP bis 4096 × 4096 Pixel oder statisches SVG | 8 MiB |
+| Ton | MP3 (`audio/mpeg`), Ogg (`audio/ogg`), WAV (`audio/wav`) | 10 MiB |
+| Modell | GLB 2 (`model/gltf-binary`) mit eingebetteten Daten | 20 MiB |
+
+1. `prepare_asset_upload(draft_id, role, mime, bytes, sha256?)` mit der exakten Länge und optional dem SHA-256 der Eingabe in Hex aufrufen. Die Antwort enthält `upload_id` und eine vertrauliche Einmaladresse. Die Frist von 600 Sekunden gilt bis zum Abschluss.
+2. Entweder die unveränderten Bytes einmal per PUT an `url` senden oder bei höchstens 256 KiB den PUT auslassen und reines Base64 bei Schritt 3 mitgeben. Auch ein fehlgeschlagener PUT verbraucht die Adresse.
+3. `finalize_asset_upload(draft_id, upload_id, metadata, idempotency_key, content_base64?)` aufrufen. Wiederholungen mit identischen Argumenten und demselben Schlüssel liefern das gespeicherte Ergebnis. Die zurückgegebene `asset_id` in den Entwurf eintragen.
+
+Für `metadata.asset_id` 16 zufällige Bytes in 32 kleinen Hexzeichen und die Endung der Eingabe wählen (`.png`, `.jpg`, `.jpeg`, `.webp`, `.svg`, `.mp3`, `.ogg`, `.wav`, `.glb`). `roles` enthält mindestens die angemeldete Rolle, `tags` ist eine Liste, `origin` und `license` sind Pflichttexte. Optional sind `style_id` und `prompt_ref`. Für alle Rollen muss derselbe Dateityp zulässig sein. Der Server kodiert Rasterbilder ohne Metadaten nach WebP oder bei fehlendem WebP-Encoder nach PNG. Die ID bleibt gleich. SHA-256, Größe und ausgelieferter MIME-Typ beziehen sich auf die gespeicherten Bytes.
+
+SVG erlaubt nur `svg g path rect circle ellipse line polyline polygon defs linearGradient radialGradient stop title desc` und statische Geometrie- und Farbattribute. Verweise nur als `#id` bzw. `url(#id)`. Skripte, Eventhandler, CSS, externe Quellen, DTD und `foreignObject` sind ausgeschlossen. GLB darf in Puffern und Bildern keine `uri` enthalten. Die Prüfung zählt unter anderem Dreiecke, Meshes, Materialien und Animationen.
+
+Bei konfigurierten Importhosts ersetzt `import_asset(draft_id, source_url, role, metadata, idempotency_key)` alle drei Schritte. Der Import liefert synchron die ID. Nur öffentliche HTTPS-Quellen auf Port 443 verwenden. Höchstens drei Weiterleitungen innerhalb desselben Hosts sind erlaubt. Bei `ASSET_LIMIT_EXCEEDED` Dateigröße und verbleibende Quote prüfen.
+
 ## M1 – lokale Entwürfe
 
 Alle Medienfelder einschließlich Ton enthalten ausschließlich die von der Mediensuche gelieferte Asset-ID mit Endung. Ordnerangaben unten beschreiben den Altbestand. Die Registratur bindet jede ID an eine Welt, einen Besitzer und zulässige Rollen. Die lokale Vorschau liefert nach Kontext- und Rechteprüfung geprüfte Bytes als Base64. Die Dateinamen der Schemabeispiele sind Platzhalter. Vor dem Schreiben durch passende IDs ersetzen.

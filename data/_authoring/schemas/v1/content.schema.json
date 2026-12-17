@@ -6,11 +6,11 @@
     "id": {"type":"string","pattern":"^[a-zA-Z0-9_][a-zA-Z0-9_-]*$"},
     "file": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|mp3|ogg|wav|m4a)$"
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$"
     },
     "relativeMedia": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|mp3|ogg|wav|m4a)$"
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$"
     },
     "range": {
       "type": "object",

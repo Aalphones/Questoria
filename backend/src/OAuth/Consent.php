@@ -92,6 +92,7 @@ final readonly class Consent
             $label = match ($scope) {
                 Scopes::READ => 'Freigegebene Inhalte und eigene Entwürfe lesen',
                 'draft:write' => 'Eigene Welten anlegen und Entwürfe ändern',
+                'assets:write' => 'Medien für eigene Entwürfe hochladen und importieren',
                 'preview:read' => 'Vorschauen lesen',
                 'release:submit' => 'Eigene Entwürfe zur Prüfung einreichen',
                 'release:publish' => 'Eingereichte Versionen für Spieler veröffentlichen',
