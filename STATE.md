@@ -1,18 +1,18 @@
 # STATE
 
-**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (abgeschlossen 17.12.2026)
+**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (lokal abgenommen 17.12.2026, auf questoria.info offen)
 
-**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist abgeschlossen: Entwurf, Prüfung, Export, lokale Aktivierung, zwei gespielte Missionen, Releasewechsel und konkurrierende Spielstände sind belegt. Ab M2 wird direkt gegen questoria.info entwickelt und geprüft; die lokale Umgebung bleibt reine Entwicklungsumgebung.
+**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen: Entwurf, Prüfung, Export, lokale Aktivierung, zwei gespielte Missionen, Releasewechsel und konkurrierende Spielstände sind belegt. Auf questoria.info sind die M1-Migrationen angewendet, aber es gibt dort weder MCP noch eine spielbare Welt. Ab M2 wird direkt gegen questoria.info entwickelt und geprüft; die lokale Umgebung bleibt reine Entwicklungsumgebung.
 
-**Aus M1 nach M2 verschoben:** Autorenlauf mit Claude Code als echtem Client → M2 Phase 1. Cursor, fremde Spielstände und Contributor-Rolle → M2 Phase 14.
+**Umgeplant 17.12.2026:** Erst M1 auf dem Server abschließen und ChatGPT anbinden (M2 Phasen 1, 2, 2a, 2b), dann die übrigen M2-Phasen. Autorenlauf mit Claude Code → Phase 1. Cursor und fremde Spielstände → Phase 2b. Contributor-Rolle → Phase 14. Deploys führt Sascha selbst aus, je Phase als eigene Station.
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
-**Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 14 Phasen.
+**Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 1/14 — Remote-Zugang und verbundene Apps, nicht begonnen.
+**Phase:** 1 — Remote-Zugang und verbundene Apps, nicht begonnen (Phase 3 fertig).
 
-**Nächster Schritt:** Phase 1 umsetzen, auf questoria.info deployen und dort mit Claude Code proben. 🟡 Phase 3 (Sichern und wiederherstellen) ist vorgezogen und abgeschlossen: `deploy.cmd backup` läuft gegen questoria.info, Restore lokal belegt ([Report-Back](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md)). Phase 1 und 2 sind weiter offen; nach Phase 2 einmal Sicherung und Restore-Probe mit einer echten Welt wiederholen.
+**Nächster Schritt:** Phase 1 umsetzen und committen, Sascha deployt, danach Probe mit Claude Code gegen questoria.info. 🟡 Phase 3 (Sichern und wiederherstellen) ist vorgezogen und abgeschlossen: `deploy.cmd backup` läuft gegen questoria.info, Restore lokal belegt ([Report-Back](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md)). Phase 1 und 2 sind weiter offen; nach Phase 2 einmal Sicherung und Restore-Probe mit einer echten Welt wiederholen.
 
 ---
 
