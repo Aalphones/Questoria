@@ -1,12 +1,14 @@
 # Questoria 2.0 – M2 · Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern
 
-[Masterplan § 9 M2](../QUESTORIA_2_MASTERPLAN.md) · [M1-Plan](../../archive/2026-12/2026-12-16_questoria-2-m1/README.md) · [ADR-026–033](../../decisions/). Stand 17.12.2026. Voraussetzung: M1 ist abgeschlossen und archiviert (erfüllt 17.12.2026; zwei offene M1-Belege tragen Phase 1 und Phase 14). Die Reihenfolge ist verbindlich, jede Phase baut auf den Ergebnissen der vorherigen auf. Jede Phase endet mit einem Deploy auf questoria.info und einer Probe dort.
+[Masterplan § 9 M2](../QUESTORIA_2_MASTERPLAN.md) · [M1-Plan](../../archive/2026-12/2026-12-16_questoria-2-m1/README.md) · [ADR-026–033](../../decisions/). Stand 17.12.2026. Umgeplant 17.12.2026: M1 ist lokal abgenommen, auf questoria.info aber noch nicht spielbar. Zuerst schließen die Phasen 1, 2, 2a und 2b M1 auf dem Server ab und binden ChatGPT an; erst danach folgen die Phasen 4 bis 14. Die Reihenfolge der Tabelle ist verbindlich, jede Phase baut auf den Ergebnissen der vorherigen auf. Jede Phase endet mit einem Deploy auf questoria.info und einer Probe dort.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
+| 3 | [Sichern und wiederherstellen](phase-3-backup.md) | standard | complete |
 | 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | pending |
 | 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | pending |
-| 3 | [Sichern und wiederherstellen](phase-3-backup.md) | standard | complete |
+| 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | pending |
+| 2b | [M1 auf questoria.info abschließen](phase-2b-m1-server.md) | standard | pending |
 | 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | pending |
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | pending |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | pending |
@@ -19,14 +21,14 @@
 | 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | pending |
 | 14 | [Abnahme auf questoria.info](phase-14-abnahme.md) | standard | pending |
 
-Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
+Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 2a baut ChatGPT Welten (ohne eigene Bilder bis Phase 4). Nach Phase 2b ist M1 auf dem Server abgeschlossen. Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
 
 ## Kontrakt
 
 ### Betrieb
 
 - Ziel ist direkt questoria.info mit der Produktivdatenbank. Es gibt keinen Bestandsschutz (ADR-026). Vor jedem Deploy, der eine Migration mitbringt, wird gesichert (ab Phase 3 mit `deploy.cmd backup`, davor per phpMyAdmin-Export im Strato-Kundenmenü).
-- Deploy: `cmd /c "deploy.cmd backend < NUL"` bzw. `frontend` oder ohne Angabe. Die Freigabe dieses Plans deckt die Deploys am Ende jeder Phase ab. Migrationen laufen über `AUTO_MIGRATE` beim ersten API-Aufruf.
+- Deploy: `cmd /c "deploy.cmd backend < NUL"` bzw. `frontend` oder ohne Angabe. Migrationen laufen über `AUTO_MIGRATE` beim ersten API-Aufruf. Deploys führt Sascha selbst aus (Entscheidung 17.12.2026): Jede Phase hat drei Stationen — Umsetzung bis zum Commit, die endet mit dem genauen Deploy-Befehl und ob vorher `deploy.cmd backup` nötig ist; Saschas Deploy; danach Probe und Report-Back. Kein Agent startet `deploy.cmd` außer `deploy.cmd backup`.
 - Accounts legt der Betreiber über `POST /api/setup/user` mit `X-Setup-Token` an (`backend/src/Controllers/SetupController.php`). Die Abnahme-Accounts A, B und C (ADR-028) entstehen so auf dem Server, mit je einem Spielerprofil.
 - Betreiber-Accounts stehen in `OPERATOR_USER_IDS` (kommagetrennte `users.id`). Nur sie bekommen `moderation:decide` angeboten.
 - Die lokale Umgebung (`questoria_m1_local`, `Scopes::local()`) bleibt Entwicklungsumgebung. Es gibt keinen zweiten produktiven Schreibweg. Lokale M1-Welten werden nicht auf den Server übertragen.
@@ -87,6 +89,7 @@ Ein Auftrag hat `job_id`, Account, Welt, Entwurf mit Revision, `type` (`image`, 
 - Scene Compiler und Worker laufen lokal in Node mit `@gltf-transform/core`, kein Blender in M2 (kein Bake-Muss). Festgehalten in ADR-033.
 - Beitragsentwürfe nutzen dieselben Tabellen wie Owner-Entwürfe. Die Fremdschlüssel, die heute nur Owner-Entwürfe und Owner-Assets zulassen, ersetzt Phase 9 durch die Prüfungen in `Access`. Grund: ein Kern für Validierung, Diff und Paket.
 - Backup: Datenbank über einen tokengeschützten Endpunkt als gzip-SQL, `storage/` per WinSCP, beides über `deploy.cmd backup`. Restore wird lokal gegen eine frische Datenbank geprüft. Grund: Strato hat keine Kommandozeile, und ein Export von Hand im Kundenmenü würde vergessen.
+- ChatGPT in Phase 2a baut Welten nur aus Text und vorhandenen Medien. Braucht eine Mission vor Phase 4 Medien, ergänzt die Probe sie auf dem Weg aus Phase 2. Grund: Upload aus dem Chat gibt es erst mit Phase 4, und das Ziel war „verbinden und Welt bauen“, nicht Bilder.
 - Die Pokémon-Welt kehrt nicht zurück (Entscheidung 17.12.2026). Die erste Welt auf questoria.info entsteht per MCP.
 - Musik gibt es in M2 nur als Upload mit Lizenz und Herkunft, nicht als Auftrag (ADR-033).
 - `import_asset` arbeitet synchron in PHP und liefert direkt eine `asset_id` statt einer Job-ID. Grund: Ein Import braucht keine Grafikkarte, und Strato hat keine Hintergrundprozesse.
@@ -105,7 +108,7 @@ Ein Auftrag hat `job_id`, Account, Welt, Entwurf mit Revision, `type` (`image`, 
 
 - 🟡 Strato reicht den `Authorization`-Kopf hinter einer Umschreibung nicht immer durch. Prüfung in Phase 1: `curl -H "Authorization: Bearer x" https://questoria.info/mcp` muss 401 mit JSON vom Backend liefern, nicht die SPA-Seite.
 - 🟡 Strato-Grenzen für Uploadgröße und Laufzeit sind ungemessen (M0 REPORT). Prüfung in Phase 4: Upload mit 5 MiB und 20 MiB gegen `prepare_asset_upload`, gemessene Grenzen in `get_capabilities` eintragen.
-- 🟡 Ob ChatGPT mit deinem Abo einen eigenen Remote-MCP-Server anbinden darf, ist nicht belegt (Masterplan § 5.7, Stand 14.12.2026: volle Einbindung für Business/Enterprise/Edu). Prüfung in Phase 13 an deinem Konto. claude.ai ist laut derselben Quelle für persönliche Pläne möglich.
+- 🟡 Ob ChatGPT mit deinem Abo einen eigenen Remote-MCP-Server mit Schreibwerkzeugen anbinden darf, ist nicht belegt; die Anbieter-Doku widerspricht sich (Stand 17.12.2026, Quellen in Phase 2a). Prüfung in Phase 2a an deinem Konto. claude.ai ist laut derselben Quelle für persönliche Pläne möglich.
 - 🟡 Die OAuth-Zustimmung bei claude.ai und ChatGPT braucht deine Anmeldung im Browser. Phase 13 ist die einzige Phase, in der du einmal mitklicken musst.
 
 ## Summary
