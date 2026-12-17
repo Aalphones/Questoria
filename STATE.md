@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 1 — Remote-Zugang ausgeliefert und am 17.12.2026 teilweise abgenommen. Discovery, Anmeldung, Werkzeugliste, Rate-Limit und Widerruf sind belegt. Phase 3 ist fertig.
+**Phase:** 2 — Veröffentlichung und Rückrollen lokal umgesetzt. Typecheck, Lint und Build grün. Phase 3 ist fertig. Phase 1 bleibt teilweise abgenommen.
 
-**Nächster Schritt:** [Teilabnahme Phase 1](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md#report-back) fortsetzen. 🟡 Abwahl von Vorschau mit frischer Claude-Verbindung prüfen, Entwurf anlegen, 404 bei unbekannter Verbindung und Audit des Widerrufs belegen. Danach Phase 2 und die [Sicherung und Restore-Probe](docs/planning/2026-12-17_questoria-2-m2/phase-3-backup.md) mit echter Welt wiederholen.
+**Nächster Schritt:** [Phase 2a – ChatGPT anbinden](docs/planning/2026-12-17_questoria-2-m2/phase-2a-chatgpt.md). Wegen Migration 028 vor dem gemeinsamen Deploy sichern. In Phase 2b die Veröffentlichung und den Rückweg prüfen, die [Teilabnahme von Phase 1](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md#report-back) ergänzen (Scope-Abwahl, Entwurf, 404, Widerrufs-Audit) und die Sicherung mit echter Welt wiederherstellen.
 
 ---
 

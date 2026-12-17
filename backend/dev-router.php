@@ -16,8 +16,6 @@ $requestPath = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PA
 if (preg_match('~^/preview/(?:api/content/themes(?:/|$)|content/worlds/)~D', $requestPath)) {
     $_SERVER['REQUEST_URI'] = substr($_SERVER['REQUEST_URI'], strlen('/preview'));
     $requestPath = substr($requestPath, strlen('/preview'));
-} elseif (preg_match('~^/(?:api/content/themes(?:/|$)|content/worlds/)~D', $requestPath)) {
-    $_ENV['PLAYER_PREVIEW'] = '0';
 }
 
 // Content laeuft durch dieselbe Weiche wie auf dem Server, samt Sitzungspruefung.

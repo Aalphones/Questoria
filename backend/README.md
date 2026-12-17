@@ -8,9 +8,9 @@ Der Standardlauf von deploy.cmd überträgt Backend und Frontend. storage/ bleib
 
 ## Lokale Entwicklervorschau
 
-Nur im separaten Entwicklungskatalog questoria_m1_local mit gleichnamigem Datenbanknutzer, 127.0.0.1 auf Port 3306, lokalem MCP_ISSUER, APP_ENV=local und Migration 026 arbeiten. Vor dem Umstieg lokale Schreibzugriffe stoppen und die Datenbank sichern. Version 2 nutzt ausschließlich savegames_v2. Version 1 bleibt in savegames inaktiv. Rückkehr nur mit passender Sicherung und zugehörigem Programmstand. Die Vorschau verwendet die Release-Tabellen dieser Datenbank und backend/storage/preview. Die CLI prüft das Passwort des lokalen Kontos a oder b aus QUESTORIA_LOCAL_A bzw. QUESTORIA_LOCAL_B. Zugangsdaten nur im Prozess bereitstellen. MCP bietet lokal den Export über export_draft(draft_id, revision, hash) mit content:read und preview:read an.
+Nur im separaten Entwicklungskatalog questoria_m1_local mit gleichnamigem Datenbanknutzer, 127.0.0.1 auf Port 3306, lokalem MCP_ISSUER, APP_ENV=local und Migration 028 arbeiten. Vor dem Umstieg lokale Schreibzugriffe stoppen und die Datenbank sichern. Version 2 nutzt ausschließlich savegames_v2. Version 1 bleibt in savegames inaktiv. Rückkehr nur mit passender Sicherung und zugehörigem Programmstand. Die Vorschau verwendet die Release-Tabellen dieser Datenbank und liest ältere lokale Pakete und Releases weiterhin aus `backend/storage/preview/`. Die CLI prüft das Passwort des lokalen Kontos a oder b aus QUESTORIA_LOCAL_A bzw. QUESTORIA_LOCAL_B. Zugangsdaten nur im Prozess bereitstellen. MCP bietet lokal den Export über export_draft(draft_id, revision, hash) mit content:read und preview:read an.
 
-Für die Spielvorschau im Backend-Ordner in PowerShell `$env:PLAYER_PREVIEW='1'` setzen und `.\serve.cmd` starten. In einem zweiten PowerShell-Fenster im Frontend-Ordner `npm.cmd start -- --configuration preview` ausführen und sich mit dem lokalen Spieleraccount anmelden. Der lokale Router akzeptiert für den Vorschaukatalog und seine Medien ausschließlich die zusätzlichen Routen unter `/preview`. Die normale Konfiguration verwendet den Katalog ohne Präfix. Zurück zum normalen Katalog den Frontend-Server beenden und `npm.cmd start` ausführen. Zum vollständigen Abschalten der Vorschau das Backend beenden, `Remove-Item Env:PLAYER_PREVIEW` ausführen und das Backend neu starten.
+Für die Spielvorschau im Backend-Ordner in PowerShell `.\serve.cmd` starten. In einem zweiten PowerShell-Fenster im Frontend-Ordner `npm.cmd start -- --configuration preview` ausführen und sich mit dem lokalen Spieleraccount anmelden. Der lokale Router akzeptiert zusätzlich das Präfix `/preview`. Beide Routen prüfen dieselben Spielrechte. `PLAYER_PREVIEW` ist entfallen.
 
 PowerShell im Backend-Ordner mit der Entwurfsantwort in `$draft`. Für die erste Aktivierung ist `$basis` gleich `'none'`, danach die aktive Release-ID aus der vorherigen Importantwort. Für Folgeänderungen mit begin_draft auf dieser Basis starten.
 
@@ -27,7 +27,7 @@ Die Paket-ID jedes Imports aufbewahren. Zum Rücksetzen die Paket-ID des früher
 
 Für das lokale Spiel die Angular-Konfiguration `preview` verwenden. Der mitgelieferte Vorschau-Proxy erwartet das PHP-Backend auf Port 8000. Bei gemeinsamem Backend für OAuth und Spiel müssen der lokale `MCP_ISSUER` und die MCP-Verbindung denselben Ursprung verwenden. Der Vorschaukatalog zeigt den frisch importierten Stand. Die Etappenkarte öffnet neue Gebiete nach Abschluss der vorherigen Etappe, die Ortskarte öffnet die nächste Mission nach dem vorigen Missionsabschluss.
 
-Zur Bereinigung lokale Importe und Exporte anhalten. Unter storage/preview/pending liegen dann nur abgebrochene Arbeiten. Nach einem Abbruch zwischen Umbenennen und Commit unter packages und releases nur eindeutig verwaiste Ordner nach Abgleich mit preview_packages.package_id bzw. world_releases.release_id entfernen. Bei fehlender Datenbankverbindung nichts löschen.
+Zur Bereinigung lokale Importe und Exporte anhalten. Unter `storage/pending/` liegen dann nur abgebrochene Arbeiten. Nach einem Abbruch zwischen Umbenennen und Commit unter packages und releases nur eindeutig verwaiste Ordner nach Abgleich mit preview_packages.package_id bzw. world_releases.release_id entfernen. Bei fehlender Datenbankverbindung nichts löschen.
 
 ## Überblick
 
@@ -71,9 +71,11 @@ Dann `http://localhost:8000/api/health` aufrufen. Erwartet:
 
 Der Gesamtdeploy überträgt Backend, Brücke, Rewrite-Regeln, Schemakatalog und Kontoseite. Für questoria.info in `deploy.env` den Aussteller `MCP_ISSUER=https://questoria.info` und die exakten HTTPS-Rücksprungadressen unter `MCP_HTTPS_REDIRECTS` setzen. Startwert ist `https://claude.ai/api/mcp/auth_callback`. Optional enthält `OPERATOR_USER_IDS` die numerischen IDs der Betreiber, durch Kommas getrennt. Ohne Aussteller sind OAuth und MCP abgeschaltet. Der Schemakatalog liegt auf dem Server unter `backend/resources/v1/` außerhalb des Webroots.
 
-Wegen Migration 027 zuerst in PowerShell im Projektstamm `cmd /c "deploy.cmd backup < NUL"` ausführen. Erst nach erfolgreicher Sicherung mit `cmd /c "deploy.cmd < NUL"` beide Teile ausliefern. Die erste passende Anfrage mit aktivem `AUTO_MIGRATE` ergänzt Zeitstempel, Audit und Minutenzähler. Auch die lokale Entwicklung braucht Migration 027.
+Wegen Migration 028 zuerst in PowerShell im Projektstamm `cmd /c "deploy.cmd backup < NUL"` ausführen. Erst nach erfolgreicher Sicherung mit `cmd /c "deploy.cmd < NUL"` beide Teile ausliefern. Die erste passende Anfrage mit aktivem `AUTO_MIGRATE` ergänzt `release_reviews`, `release_requests` und `audit_log.reason`. Auch die lokale Entwicklung braucht Migration 028.
 
-Claude Code im Projektstamm über `claude mcp add --transport http questoria https://questoria.info/mcp` verbinden. Im Browser App und Rücksprungziel prüfen, anmelden und Rechte auswählen. Für Entwürfe Lesen und Schreiben erlauben. Die Verlängerung ohne erneute Anmeldung ist optional. Export und Vorschau-Import sind lokal. Der Spielerkatalog auf dem Server bleibt bis Phase 2 leer.
+Claude Code im Projektstamm über `claude mcp add --transport http questoria https://questoria.info/mcp` verbinden. Im Browser App und Rücksprungziel prüfen, anmelden und Rechte auswählen. Für Entwürfe Lesen und Schreiben erlauben. Die Verlängerung ohne erneute Anmeldung ist optional. Export und Vorschau-Import sind lokal. Für die [Veröffentlichung](../data/_authoring/README.md#auf-dem-server-veröffentlichen) die Verbindung mit den gewünschten Release-Rechten neu autorisieren. Nur das Einreichen ist davon vorausgewählt.
+
+Geprüfte Pakete liegen unter `backend/storage/packages/`, aktivierbare Versionen unter `backend/storage/releases/`. Der Server verschiebt das vollständige Verzeichnis vor dem Datenbank-Commit. Ein vorhandenes Ziel bricht den Vorgang ab. Der aktive Release, die Review- und Entwurfszustände, das Audit und die Wiederholungsantwort wechseln gemeinsam. Bei einem Abbruch nach dem Verschieben kann ein vollständiger, unreferenzierter Ordner bleiben. Vor dem Bereinigen alle Schreibzugriffe stoppen und die Datenbank wie bei lokalen Importen abgleichen.
 
 Die Profilauswahl und das Profilmenü führen zu „Verbundene Apps“. Nur eine Spielersitzung öffnet `GET /api/account/apps` und `DELETE /api/account/apps/{family}`. Trennen widerruft auch die Verlängerung. Zustimmung und Trennung stehen in `audit_log` mit Konto und Client-ID.
 
@@ -101,7 +103,7 @@ Der MCP-Endpunkt ist nur aktiv, wenn `MCP_ISSUER` gesetzt ist. Die Spieler-Route
 | `MCP_PROBE_USER_IDS` | Kommagetrennte numerische IDs der Testkonten. Leer deaktiviert die Bildprobe. |
 | `MCP_HTTPS_REDIRECTS` | Kommagetrennte, vollständig freigegebene HTTPS-Rücksprungadressen für entfernte Clients. Lokal genügen HTTP-Rücksprünge auf Loopback. |
 
-Die Migrationen 012 und 013 ergänzen `mcp_tokens`, `oauth_clients` und `oauth_codes`. Auch für die Bildprobe ist inzwischen Migration 027 nötig. Bei abgeschalteter Automatik den vorhandenen Migrationsweg verwenden. `deploy.cmd` erstellt die Umgebung beim Deploy neu und richtet die M0-Bildprobe nicht ein.
+Die Migrationen 012 und 013 ergänzen `mcp_tokens`, `oauth_clients` und `oauth_codes`. Auch für die Bildprobe ist inzwischen Migration 028 nötig. Bei abgeschalteter Automatik den vorhandenen Migrationsweg verwenden. `deploy.cmd` erstellt die Umgebung beim Deploy neu und richtet die M0-Bildprobe nicht ein.
 
 ### Clients verbinden
 

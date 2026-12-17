@@ -11,12 +11,15 @@ use PDO;
 use PDOStatement;
 use Throwable;
 
-final readonly class Releases
+final class Releases
 {
     private const ROOT = __DIR__ . '/../../storage';
-    private PDO $db;
+    private readonly PDO $db;
+    private ?string $pending = null;
+    private ?string $destination = null;
+    private bool $running = false;
 
-    public function __construct(private Access $access)
+    public function __construct(private readonly Access $access)
     {
         $this->db = Connection::pdo();
     }
@@ -35,11 +38,19 @@ final readonly class Releases
         return $statement;
     }
 
-    private function transaction(callable $action): array
+    // Review, Zeiger, Audit und Wiederholungsantwort gehören zum selben Commit.
+    public function transaction(callable $action): array
     {
+        if ($this->running) {
+            return $action();
+        }
         $this->db->beginTransaction();
+        $this->running = true;
         try {
             $result = $action();
+            if ($this->pending !== null) {
+                self::finish($this->pending, $this->destination);
+            }
             $this->db->commit();
             return $result;
         } catch (Throwable $error) {
@@ -47,10 +58,20 @@ final readonly class Releases
                 $this->db->rollBack();
             }
             throw $error;
+        } finally {
+            $this->running = false;
+            // Nur das eigene flache Arbeitsverzeichnis entfernen, nie ein vorhandenes Ziel.
+            if ($this->pending !== null && is_dir($this->pending)) {
+                foreach (glob($this->pending . '/*') ?: [] as $file) {
+                    unlink($file);
+                }
+                rmdir($this->pending);
+            }
+            $this->pending = $this->destination = null;
         }
     }
 
-    private function active(string $world): ?string
+    public function lockWorld(string $world): ?string
     {
         $row = $this->query(
             "SELECT active_release_id FROM worlds WHERE world_id = ? AND owner_id = ? AND blocked = 0
@@ -60,13 +81,17 @@ final readonly class Releases
         return $row['active_release_id'];
     }
 
-    private static function stage(): string
+    private function stage(string $destination): string
     {
+        if ($this->pending !== null || file_exists($destination)) {
+            throw new DomainException('storage_error');
+        }
         $dir = self::ROOT . '/pending/' . bin2hex(random_bytes(16));
         if (!mkdir($dir, 0700, true)) {
             throw new DomainException('storage_error');
         }
-        return $dir;
+        $this->destination = $destination;
+        return $this->pending = $dir;
     }
 
     private static function finish(string $dir, string $target): void
@@ -100,19 +125,26 @@ final readonly class Releases
         return $this->transaction(function () use ($draft, $revision, $hash) {
             $owner = $this->access->accountId;
             $row = $this->query(
-                'SELECT world_id, base_release_id FROM drafts WHERE draft_id = ? AND created_by = ? FOR UPDATE',
+                'SELECT world_id, base_release_id, status FROM drafts WHERE draft_id = ? AND created_by = ? FOR UPDATE',
                 [$draft, $owner],
             )->fetch() ?: throw new DomainException('not_found');
             $world = $row['world_id'];
-            $base = $this->active($world);
+            $base = $this->lockWorld($world);
+            if ($row['status'] !== 'open') {
+                throw new DomainException('not_found');
+            }
             if ($base !== $row['base_release_id']) {
                 throw new DraftError('base_conflict', '/draft_id');
             }
-            $snapshot = (new DraftValidator($this->access))->inspect($draft, $revision, 'full');
+            $local = Scopes::local();
+            $snapshot = $local
+                ? (new DraftValidator($this->access))->inspect($draft, $revision, 'full')
+                : $this->access->submissionSnapshot($draft, $revision);
             if ($snapshot['report']['blockers'] || !hash_equals($snapshot['report']['hash'], $hash)) {
-                throw new DraftError('validation_failed', '/hash');
+                throw new DraftError('validation_failed', $local ? '/hash' : '/validation_hash');
             }
-            $dir = self::stage();
+            $package = bin2hex(random_bytes(16));
+            $dir = $this->stage(self::ROOT . "/packages/$package");
             $assets = [];
             foreach ($snapshot['media'] as $id => $roles) {
                 $item = reset($roles);
@@ -128,23 +160,23 @@ final readonly class Releases
                 'asset_hashes' => $assets,
             ];
             $digest = self::put("$dir/manifest.json", json_encode($manifest, JSON_THROW_ON_ERROR));
-            $package = bin2hex(random_bytes(16));
             $this->query(
                 'INSERT INTO preview_packages (package_id, draft_id, created_by, manifest_hash) VALUES (?, ?, ?, ?)',
                 [$package, $draft, $owner, $digest],
             );
-            self::finish($dir, self::ROOT . "/packages/$package");
             return ['package_id' => $package, 'manifest' => $manifest];
         });
     }
 
     public function activate(string $package, ?string $expectedActive, bool $reset = false): array
     {
-        $expected = $expectedActive;
+        if (!Scopes::local()) {
+            $this->access->requireScope($reset ? 'release:rollback' : 'release:publish');
+        }
         if (!preg_match('/^[a-f0-9]{32}$/D', $package)) {
             throw new DomainException('not_found');
         }
-        return $this->transaction(function () use ($package, $expected, $reset) {
+        return $this->transaction(function () use ($package, $expectedActive, $reset) {
             $owner = $this->access->accountId;
             $row = $this->query(
                 'SELECT p.manifest_hash, d.world_id, d.base_release_id, d.draft_id FROM preview_packages p
@@ -152,7 +184,7 @@ final readonly class Releases
                 [$package, $owner],
             )->fetch() ?: throw new DomainException('not_found');
             $world = $row['world_id'];
-            if ($this->active($world) !== $expected) {
+            if ($this->lockWorld($world) !== $expectedActive) {
                 throw new DraftError('base_conflict', '/expected_active_release');
             }
             $source = self::directory('packages', $package);
@@ -163,7 +195,7 @@ final readonly class Releases
             if ($manifest['world_id'] !== $world || $manifest['created_by'] !== $owner
                 || $manifest['draft_id'] !== $row['draft_id'] || $base !== $row['base_release_id']
                 || $manifest['schema_version'] !== 1 || $manifest['minimum_engine_version'] !== 1
-                || (!$reset && $base !== $expected)) {
+                || (!$reset && $base !== $expectedActive)) {
                 throw new DraftError('incompatible_package', '/package_id');
             }
             $target = self::directory('releases', $release);
@@ -173,7 +205,7 @@ final readonly class Releases
                 self::read("$source/manifest.json", $row['manifest_hash']);
             }
             $content = self::read("$source/content.json", $manifest['content_hash']);
-            $dir = $reset ? null : self::stage();
+            $dir = $reset ? null : $this->stage($target);
             foreach ($manifest['asset_hashes'] as $id => $digest) {
                 $data = self::read("$source/$id", $digest);
                 if (!$reset) {
@@ -193,7 +225,6 @@ final readonly class Releases
                         [$world, $release, $object['kind'], $object['id'], json_encode($object['definition'], JSON_THROW_ON_ERROR)],
                     );
                 }
-                self::finish($dir, $target);
             }
             $sql = $reset ? 'UPDATE worlds SET active_release_id = ? WHERE world_id = ?'
                 : "UPDATE worlds SET active_release_id = ?, status = 'active' WHERE world_id = ?";

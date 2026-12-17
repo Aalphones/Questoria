@@ -11,6 +11,7 @@ use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
 use App\Authoring\DraftValidator;
 use App\Authoring\LocalPreview;
+use App\Authoring\ReleaseWorkflow;
 use App\Database\Connection;
 use DomainException;
 
@@ -28,7 +29,9 @@ final readonly class AuthorTools
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions event_types',
-            'list_worlds', 'list_content', 'search_assets' => 'items next_cursor',
+            'list_worlds', 'list_content', 'search_assets', 'list_releases' => 'items next_cursor',
+            'submit_for_review' => 'review_id manifest',
+            'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
             'get_world' => 'world_id slug status areas contribution_policy',
             'get_asset' => 'asset_id metadata roles preview',
@@ -76,7 +79,17 @@ final readonly class AuthorTools
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
         ];
-        if (Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)) {
+        $releaseScopes = [
+            'submit_for_review' => 'release:submit',
+            'publish_release' => 'release:publish',
+            'rollback_release' => 'release:rollback',
+        ];
+        if (!Scopes::local()) {
+            $specs['list_releases'] = ['world_id cursor?', 'Veröffentlichte Versionen der eigenen Welt auflisten'];
+            $writes['submit_for_review'] = ['draft_id revision validation_hash summary', 'Vollständig geprüften Entwurf zur Veröffentlichung einreichen'];
+            $writes['publish_release'] = ['review_id approved_revision idempotency_key', 'Geprüfte Revision für Spieler aktivieren und Entwurf schließen'];
+            $writes['rollback_release'] = ['world_id release_id reason idempotency_key', 'Eine veröffentlichte Version der eigenen Welt wieder aktivieren'];
+        } elseif (in_array('preview:read', $this->grant['scopes'], true)) {
             $specs['export_draft'] = ['draft_id revision hash', 'Vollständig geprüften Stand lokal verpacken'];
         }
         $tools = [];
@@ -90,13 +103,21 @@ final readonly class AuthorTools
                     $schema['required'][] = $key;
                 }
             }
+            $flags = match ($name) {
+                'export_draft', 'begin_draft', 'submit_for_review' => 'W',
+                default => $write ? 'WD' : 'R',
+            };
+            $annotations = Tool::annotations($title, $flags);
+            if (in_array($name, ['publish_release', 'rollback_release'], true)) {
+                $annotations['idempotentHint'] = true;
+            }
             $tools[] = new Tool(
                 $name,
                 $title,
                 $title,
                 $schema,
-                Tool::annotations($title, $name === 'export_draft' ? 'W' : ($write ? ($name === 'begin_draft' ? 'W' : 'WD') : 'R')),
-                $write ? 'draft:write' : Scopes::READ,
+                $annotations,
+                $releaseScopes[$name] ?? ($write ? 'draft:write' : Scopes::READ),
                 fn (array $args) => $this->run($name, $args),
             );
         }
@@ -107,7 +128,7 @@ final readonly class AuthorTools
     {
         $string = ['type' => 'string'];
         return match ($key) {
-            'revision', 'expected_revision' => ['type' => 'integer', 'minimum' => 0],
+            'revision', 'expected_revision', 'approved_revision' => ['type' => 'integer', 'minimum' => 0],
             'level' => $string + ['enum' => ['fast', 'full']],
             'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable']] : $string,
             'tags' => ['type' => 'array', 'items' => $string],
@@ -180,6 +201,10 @@ final readonly class AuthorTools
             'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
+            'submit_for_review' => (new ReleaseWorkflow($access))->submit($draft, $a['revision'], $a['validation_hash'], $a['summary']),
+            'publish_release' => (new ReleaseWorkflow($access))->publish($a['review_id'], $a['approved_revision'], $a['idempotency_key']),
+            'list_releases' => (new ReleaseWorkflow($access))->history($world, $cursor),
+            'rollback_release' => (new ReleaseWorkflow($access))->rollback($world, $a['release_id'], $a['reason'], $a['idempotency_key']),
             'get_draft_diff' => $reader->diff($draft, $a['revision']),
             'begin_draft' => (new Drafts($access))->begin($a['purpose'], $world, $a['base_release'] ?? null),
             default => (new Drafts($access))->apply(

@@ -162,6 +162,7 @@ final readonly class Drafts
                 $ids[] = ['kind' => $kind, 'id' => $id];
             }
             $this->query('UPDATE drafts SET revision = revision + 1 WHERE draft_id = ?', [$draft]);
+            $this->query("UPDATE release_reviews SET status = 'invalid' WHERE draft_id = ? AND status = 'pending'", [$draft]);
             $result = [
                 'world_id' => $world, 'draft_id' => $draft, 'revision' => $expected + 1,
                 'objects' => $ids, 'local_ids' => $batch->aliases,

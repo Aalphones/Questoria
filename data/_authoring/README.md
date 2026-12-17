@@ -4,6 +4,15 @@ Dieses Verzeichnis enthält die Schemata und Vorlagen zum Erstellen von Content.
 
 `backend/bin/local-media.php fixtures` registriert neutrale Bild- und Tondateien für die isolierten Testwelten von A und B. Diese Dateien dienen dem lokalen Durchlauf.
 
+## Auf dem Server veröffentlichen
+
+1. Als Eigentümer mit `content:read` den Stand über `get_draft_diff` prüfen und `validate_draft(draft_id, revision, level="full")` aufrufen. Erst ohne Blocker fortfahren.
+2. Mit `release:submit` den zurückgegebenen `hash` als `validation_hash` an `submit_for_review(draft_id, revision, validation_hash, summary)` übergeben. Die Antwort enthält `review_id` und Manifest. Die Revision für die Freigabe aufbewahren. Jede Änderung entwertet die Einreichung.
+3. Mit ausdrücklich erteiltem `release:publish` über `publish_release(review_id, approved_revision, idempotency_key)` genau diese Revision aktivieren. Der Entwurf wird geschlossen. Bei `REVISION_CONFLICT` den aktuellen Stand prüfen und neu einreichen. Bei geänderter Basis einen neuen Entwurf auf der aktiven Version beginnen.
+4. Mit `content:read` über `list_releases(world_id, cursor?)` die eigenen Versionen und ihren Aktivstatus lesen. Mit ausdrücklich erteiltem `release:rollback` über `rollback_release(world_id, release_id, reason, idempotency_key)` eine ältere oder neuere Version derselben Welt aktivieren. Der Grund steht im Audit. Laufende Missionen behalten ihre Version bis zum sicheren Kartenwechsel.
+
+Pro Welt und Wechsel einen neuen Schlüssel verwenden. Nach einem Verbindungsabbruch denselben Aufruf mit identischem Schlüssel wiederholen. Er liefert das gespeicherte Ergebnis auch dann, wenn inzwischen eine andere Version aktiv ist.
+
 ## Dateien
 
 | Datei | Zweck |

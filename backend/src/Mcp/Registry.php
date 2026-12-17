@@ -110,7 +110,7 @@ final readonly class Registry
             } catch (\DomainException $error) {
                 $code = $error->getMessage();
                 $hint = match ($code) {
-                    'revision_conflict' => 'Entwurf neu lesen und Änderungen abgleichen.',
+                    'revision_conflict', 'REVISION_CONFLICT' => 'Entwurf neu lesen und Änderungen abgleichen.',
                     'not_found' => 'Eigene IDs und Kontext prüfen.',
                     default => 'Eingaben und Berechtigungen prüfen.',
                 };

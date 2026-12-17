@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Auth\Scopes;
 use App\Authoring\Access;
 use App\Authoring\Releases;
 use App\Database\Connection;
@@ -17,35 +16,28 @@ final readonly class ContentService
     {
     }
 
-    private function preview(): bool
-    {
-        return ($_ENV['PLAYER_PREVIEW'] ?? '') === '1' && Scopes::local();
-    }
-
     public function themes(): array
     {
         $items = [];
-        if ($this->preview()) {
-            $query = Connection::pdo()->prepare(
-                "SELECT w.world_id, w.active_release_id AS release_id,
-                 COALESCE(o.definition, JSON_OBJECT('id', w.world_id, 'title', JSON_EXTRACT(root.definition, '$.title'))) AS definition
-                 FROM worlds w JOIN release_objects root ON root.world_id = w.world_id
-                 AND root.release_id = w.active_release_id AND root.kind = 'world' AND root.object_id = w.world_id
-                 LEFT JOIN release_objects o ON o.world_id = w.world_id
-                 AND o.release_id = w.active_release_id AND o.kind = 'galaxy_entry' AND o.object_id = w.world_id
-                 WHERE w.owner_id = ? OR EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
-                 AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active') ORDER BY w.world_id",
-            );
-            $query->execute([$this->access->accountId, $this->access->accountId]);
-            foreach ($query as $row) {
-                try {
-                    $this->access->play($row['world_id'], $row['release_id']);
-                } catch (DomainException) {
-                    continue;
-                }
-                $items[] = ['world_id' => $row['world_id'], 'release_id' => $row['release_id']]
-                    + json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR);
+        $query = Connection::pdo()->prepare(
+            "SELECT w.world_id, w.active_release_id AS release_id,
+             COALESCE(o.definition, JSON_OBJECT('id', w.world_id, 'title', JSON_EXTRACT(root.definition, '$.title'))) AS definition
+             FROM worlds w JOIN release_objects root ON root.world_id = w.world_id
+             AND root.release_id = w.active_release_id AND root.kind = 'world' AND root.object_id = w.world_id
+             LEFT JOIN release_objects o ON o.world_id = w.world_id
+             AND o.release_id = w.active_release_id AND o.kind = 'galaxy_entry' AND o.object_id = w.world_id
+             WHERE w.owner_id = ? OR EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
+             AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active') ORDER BY w.world_id",
+        );
+        $query->execute([$this->access->accountId, $this->access->accountId]);
+        foreach ($query as $row) {
+            try {
+                $this->access->play($row['world_id'], $row['release_id']);
+            } catch (DomainException) {
+                continue;
             }
+            $items[] = ['world_id' => $row['world_id'], 'release_id' => $row['release_id']]
+                + json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR);
         }
 
         return ['installed_themes' => $items];
@@ -53,7 +45,7 @@ final readonly class ContentService
 
     public function manifest(string $world, string $release): array
     {
-        if (!$this->preview() || !preg_match('/^[a-f0-9]{32}$/D', $release)) {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $release)) {
             throw new ApiException(404, 'Nicht gefunden');
         }
         try {
