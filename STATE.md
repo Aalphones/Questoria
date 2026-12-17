@@ -12,7 +12,7 @@
 
 **Phase:** 1/14 — Remote-Zugang und verbundene Apps, nicht begonnen.
 
-**Nächster Schritt:** Phase 1 umsetzen, auf questoria.info deployen und dort mit Claude Code proben. 🟡 Im Arbeitsbaum liegen unkommittierte Backup-Dateien (`BackupController.php`, `DatabaseDump.php`, Änderungen an `deploy.cmd` und `backend/public/index.php`) aus einer vorzeitig gestarteten Phase-2-Station; vor Phase 1 klären, ob sie bleiben.
+**Nächster Schritt:** Phase 1 umsetzen, auf questoria.info deployen und dort mit Claude Code proben. 🟡 Phase 3 (Sichern und wiederherstellen) ist vorgezogen: Code, `deploy.cmd backup` und Restore-Werkzeug sind committet und lokal belegt; offen ist der Lauf gegen questoria.info (Deploy wartet auf Freigabe, Details im Report-Back von `phase-3-backup.md`).
 
 ---
 
