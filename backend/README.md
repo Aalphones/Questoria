@@ -123,7 +123,11 @@ Aus dem Projektstamm, nicht von hier:
 deploy.cmd            Backend und Frontend
 deploy.cmd backend    nur das Backend
 deploy.cmd frontend   nur das Frontend
+deploy.cmd backup     Datenbank und storage/ vom Server nach BACKUP_DIR holen
 ```
+
+Vor jedem Deploy mit Migration sichern. Ablauf, Restore-Probe und
+Wiederherstellung auf dem Server: [docs/operations/backup.md](../docs/operations/backup.md).
 
 Beim ersten Mal `deploy.env.example` nach `deploy.env` kopieren und die
 Zugangsdaten eintragen. Die Datei liegt nicht im Git und ist die einzige Stelle,

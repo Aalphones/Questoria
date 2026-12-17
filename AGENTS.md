@@ -54,6 +54,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 | [docs/planning/](docs/planning/) | Aktive Pläne (Git-Dateien, kein Manager-Tracker für dieses Solo-Projekt) |
 | [docs/archive/](docs/archive/) | Abgeschlossene Pläne + Ursprungskonzept |
 | [docs/knowledge/INDEX.md](docs/knowledge/INDEX.md) | Projekt-Wissenskatalog |
+| [docs/operations/backup.md](docs/operations/backup.md) | Sichern (`deploy.cmd backup`) und Wiederherstellen von Datenbank und `storage/` |
 | `data/_authoring/README.md` | Content-Authoring-Toolkit: JSON-Schema, LLM-Prompt, Asset-Vorgaben, Bild-Prompts |
 
 ## Content-Repository
