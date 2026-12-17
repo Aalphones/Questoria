@@ -22,16 +22,16 @@ Station 1 (Agent, vor Saschas Schritt):
 - [ ] Beide Quellen oben erneut lesen, Stand und Wortlaut zur Kontoberechtigung im Report-Back festhalten.
 - [ ] Die Rücksprungadresse, die ChatGPT laut Doku verwendet, in `deploy.env` an `MCP_HTTPS_REDIRECTS` anhängen (kommagetrennt, keine anderen Werte ändern). Steht sie in keiner Quelle, nichts eintragen; dann liefert das Protokoll aus Phase 1 sie beim ersten Versuch.
 - [ ] Prüfen, dass `tools/list` auf dem Server für jedes Schreibwerkzeug `readOnlyHint: false` und für jedes Lesewerkzeug `readOnlyHint: true` liefert (ChatGPT behandelt Werkzeuge ohne Kennzeichen als Schreibwerkzeug).
-- [ ] `data/_authoring/CLIENTS.md` mit dem ChatGPT-Abschnitt anlegen: Developer Mode einschalten (Einstellungen → Apps → Erweitert), Connector mit `https://questoria.info/mcp` und OAuth anlegen, auf der Zustimmungsseite die vorausgewählten Scopes plus `release:publish` anhaken, im Chat den Connector auswählen. Danach Sascha den genauen Deploy-Befehl nennen, falls `deploy.env` geändert wurde.
+- [ ] `data/_authoring/CLIENTS.md` mit dem ChatGPT-Abschnitt anlegen: Developer Mode einschalten (Einstellungen → Apps → Erweitert), Connector mit `https://questoria.info/mcp` und OAuth anlegen, auf der Zustimmungsseite die vorausgewählten Scopes plus `release:publish` anhaken, im Chat den Connector auswählen.
+- [ ] Sascha den einen Deploy-Befehl für Phase 2 und 2a nennen (Phase 2 ist bis dahin nur committet, nicht deployt), mit `deploy.cmd backup` davor, wenn Phase 2 eine Migration bringt.
 
 Station 2 (Sascha):
 
-- [ ] Falls Station 1 `deploy.env` geändert hat: `cmd /c "deploy.cmd backend < NUL"`.
+- [ ] Den genannten Deploy ausführen.
 - [ ] Connector in ChatGPT nach `CLIENTS.md` anlegen, Anmeldung als A bestätigen.
-- [ ] Im Chat den Auftrag aus `CLIENTS.md` („Beispielauftrag“) geben: Welt mit Stilsatz, einem Gebiet, einer Mission anlegen, prüfen, zur Prüfung einreichen, veröffentlichen. Schreibbestätigungen in ChatGPT zulassen.
-- [ ] Scheitert die Anmeldung an der Rücksprungadresse: Station 3 starten, sie liest die Adresse aus dem Protokoll, trägt sie ein und nennt den Deploy-Befehl; danach Connector erneut anlegen.
+- [ ] Im Chat den Auftrag aus `CLIENTS.md` („Beispielauftrag“) geben: Welt mit Stilsatz, einem Gebiet, einer Mission anlegen, prüfen, zur Prüfung einreichen, veröffentlichen. Schreibbestätigungen in ChatGPT zulassen. Scheitert etwas, Fehlermeldung kopieren.
 
-Station 3 (Agent, danach):
+Station 3 (Agent) läuft als Teil der Schlussprobe in [Phase 2b](phase-2b-m1-server.md). Scheiterte die Anmeldung an der Rücksprungadresse, liest sie die Adresse aus dem Protokoll, trägt sie ein, nennt den Deploy-Befehl und hält an:
 
 - [ ] Auf dem Server belegen: Verbindung in `GET /api/account/apps`, Scopes des Tokens, Entwurfsrevision, Prüfbericht, Release-ID. Welt im Browser bis zum Missionsabschluss spielen, Screenshot.
 - [ ] Braucht die Mission Medien und ChatGPT kann vor Phase 4 keine liefern: Medien auf demselben Weg ergänzen, den die Probe-Welt in Phase 2 genutzt hat, und das im Report-Back als Restgrenze nennen.

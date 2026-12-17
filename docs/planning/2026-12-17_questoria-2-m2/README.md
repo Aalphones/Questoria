@@ -1,6 +1,6 @@
 # Questoria 2.0 – M2 · Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern
 
-[Masterplan § 9 M2](../QUESTORIA_2_MASTERPLAN.md) · [M1-Plan](../../archive/2026-12/2026-12-16_questoria-2-m1/README.md) · [ADR-026–033](../../decisions/). Stand 17.12.2026. Umgeplant 17.12.2026: M1 ist lokal abgenommen, auf questoria.info aber noch nicht spielbar. Zuerst schließen die Phasen 1, 2, 2a und 2b M1 auf dem Server ab und binden ChatGPT an; erst danach folgen die Phasen 4 bis 14. Die Reihenfolge der Tabelle ist verbindlich, jede Phase baut auf den Ergebnissen der vorherigen auf. Jede Phase endet mit einem Deploy auf questoria.info und einer Probe dort.
+[Masterplan § 9 M2](../QUESTORIA_2_MASTERPLAN.md) · [M1-Plan](../../archive/2026-12/2026-12-16_questoria-2-m1/README.md) · [ADR-026–033](../../decisions/). Stand 17.12.2026. Umgeplant 17.12.2026: M1 ist lokal abgenommen, auf questoria.info aber noch nicht spielbar. Zuerst schließen die Phasen 1, 2, 2a und 2b M1 auf dem Server ab und binden ChatGPT an; erst danach folgen die Phasen 4 bis 14. Die Reihenfolge der Tabelle ist verbindlich, jede Phase baut auf den Ergebnissen der vorherigen auf. Gegen questoria.info wird gesammelt geprobt, nicht je Phase: einmal in Phase 2b für M1, einmal in Phase 14 für den Rest (siehe Betrieb).
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -8,7 +8,7 @@
 | 1 | [Remote-Zugang und verbundene Apps](phase-1-remote.md) | heikel | umgesetzt, Deploy und Probe offen |
 | 2 | [Veröffentlichen und zurückrollen auf dem Server](phase-2-release.md) | heikel | pending |
 | 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | pending |
-| 2b | [M1 auf questoria.info abschließen](phase-2b-m1-server.md) | standard | pending |
+| 2b | [Schlussprobe M1 auf questoria.info](phase-2b-m1-server.md) | heikel | pending |
 | 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | pending |
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | pending |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | pending |
@@ -19,7 +19,7 @@
 | 11 | [Melden, Moderation und Quoten](phase-11-moderation.md) | heikel | pending |
 | 12 | [Gebäudegenerator als Scene-Compiler-Probe](phase-12-scene.md) | heikel | pending |
 | 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | pending |
-| 14 | [Abnahme auf questoria.info](phase-14-abnahme.md) | standard | pending |
+| 14 | [Schlussprobe und Abnahme auf questoria.info](phase-14-abnahme.md) | heikel | pending |
 
 Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 2a baut ChatGPT Welten (ohne eigene Bilder bis Phase 4). Nach Phase 2b ist M1 auf dem Server abgeschlossen. Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
 
@@ -28,7 +28,8 @@ Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nac
 ### Betrieb
 
 - Ziel ist direkt questoria.info mit der Produktivdatenbank. Es gibt keinen Bestandsschutz (ADR-026). Vor jedem Deploy, der eine Migration mitbringt, wird gesichert (ab Phase 3 mit `deploy.cmd backup`, davor per phpMyAdmin-Export im Strato-Kundenmenü).
-- Deploy: `cmd /c "deploy.cmd backend < NUL"` bzw. `frontend` oder ohne Angabe. Migrationen laufen über `AUTO_MIGRATE` beim ersten API-Aufruf. Deploys führt Sascha selbst aus (Entscheidung 17.12.2026): Jede Phase hat drei Stationen — Umsetzung bis zum Commit, die endet mit dem genauen Deploy-Befehl und ob vorher `deploy.cmd backup` nötig ist; Saschas Deploy; danach Probe und Report-Back. Kein Agent startet `deploy.cmd` außer `deploy.cmd backup`.
+- Deploy: `cmd /c "deploy.cmd backend < NUL"` bzw. `frontend` oder ohne Angabe. Migrationen laufen über `AUTO_MIGRATE` beim ersten API-Aufruf. Deploys führt Sascha selbst aus, kein Agent startet `deploy.cmd` außer `deploy.cmd backup` (Entscheidung 17.12.2026).
+- Proben gesammelt am Schluss (Entscheidung 17.12.2026): Eine Umsetzungsphase endet mit Commit und lokal grünem Build und Lint. Die Zeilen „Deploy …“ und „Probe …/Proben aus den Akzeptanzkriterien“ in den Phasen-Dateien bleiben dort offen und werden gesammelt abgearbeitet: Phase 2 und 2a in Phase 2b, Phasen 4 bis 13 in Phase 14. Es gibt genau drei Deploys: nach 2a (für 2 und 2a), vor 13 (für 4 bis 12, mit Sicherung davor) und nach Fixes der Schlussproben. Die Akzeptanzkriterien jeder Phase gelten unverändert, sie werden nur später belegt.
 - Accounts legt der Betreiber über `POST /api/setup/user` mit `X-Setup-Token` an (`backend/src/Controllers/SetupController.php`). Die Abnahme-Accounts A, B und C (ADR-028) entstehen so auf dem Server, mit je einem Spielerprofil.
 - Betreiber-Accounts stehen in `OPERATOR_USER_IDS` (kommagetrennte `users.id`). Nur sie bekommen `moderation:decide` angeboten.
 - Die lokale Umgebung (`questoria_m1_local`, `Scopes::local()`) bleibt Entwicklungsumgebung. Es gibt keinen zweiten produktiven Schreibweg. Lokale M1-Welten werden nicht auf den Server übertragen.
@@ -93,7 +94,7 @@ Ein Auftrag hat `job_id`, Account, Welt, Entwurf mit Revision, `type` (`image`, 
 - Die Pokémon-Welt kehrt nicht zurück (Entscheidung 17.12.2026). Die erste Welt auf questoria.info entsteht per MCP.
 - Musik gibt es in M2 nur als Upload mit Lizenz und Herkunft, nicht als Auftrag (ADR-033).
 - `import_asset` arbeitet synchron in PHP und liefert direkt eine `asset_id` statt einer Job-ID. Grund: Ein Import braucht keine Grafikkarte, und Strato hat keine Hintergrundprozesse.
-- Ohne automatisierte Tests: jede Phase belegt ihre Kriterien mit Proben gegen questoria.info (Skripte unter `tools/m2/probes/` mit dem JS-MCP-SDK, wie in M1 Phase 10) und hält die Ergebnisse im Report-Back fest.
+- Ohne automatisierte Tests: die Kriterien jeder Phase werden mit Proben gegen questoria.info belegt (Skripte unter `tools/m2/probes/` mit dem JS-MCP-SDK, wie in M1 Phase 10), gesammelt in Phase 2b bzw. 14, Ergebnis im Report-Back der jeweiligen Phase.
 
 ## Finale Akzeptanzkriterien
 
