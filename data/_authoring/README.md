@@ -19,6 +19,7 @@ Pro Welt und Wechsel einen neuen Schlüssel verwenden. Nach einem Verbindungsabb
 |---|---|
 | `JSON_SCHEMA_REFERENCE.md` | Vollständige, verbindliche Struktur aller Content-JSON-Dateien |
 | `LLM_WORLD_BUILDER_PROMPT.md` | Copy-Paste-Prompt für Claude/ChatGPT/Gemini, der eine komplette Welt erzeugt |
+| `CLIENTS.md` | Chat-Clients verbinden (ChatGPT: Kontoart, Schritte, Rechte, Dateien, Beispielauftrag) |
 | `ASSET_REQUIREMENTS.md` | Welche Dateien (Bilder, Audio) in welchem Format wo liegen müssen |
 | `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, Karten, Sammelkarten und Bildantworten |
 | `voice-tools/` | Sprach-Werkstatt: Skripte, die aus den Dialogtexten lokal Sprachdateien erzeugen |

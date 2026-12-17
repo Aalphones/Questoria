@@ -1,0 +1,62 @@
+# Chat-Clients mit Questoria verbinden
+
+Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldung und Rechte laufen über OAuth mit Zustimmungsseite; es gibt keinen Schlüssel zum Einfügen. Dieses Dokument beschreibt, wie ein Chat-Client angebunden wird und was er danach kann. Der Ablauf Entwurf → Prüfung → Veröffentlichung steht in [README.md](README.md#auf-dem-server-veröffentlichen), das Verhalten der Werkzeuge in `get_capabilities`.
+
+## ChatGPT
+
+Stand der Anbieter-Doku: 17.12.2026, beide Seiten nur als Momentaufnahme gelesen. Der Stand ist nicht belegt durch einen eigenen Versuch; Phase 2b trägt nach, was tatsächlich geklappt hat.
+
+### Voraussetzung: Kontoart
+
+Die Anbieter-Seiten widersprechen sich nicht ausdrücklich, sind aber unvollständig:
+
+- Hilfeartikel (https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt): „full MCP support are available for ChatGPT Business and Enterprise/Edu customers on ChatGPT web“. Plus, Pro und Free nennt er nicht, auch nicht als ausgeschlossen. Bei Business können nur Administratoren und Eigentümer eigene MCP-Server anlegen.
+- Developer-Leitfaden (https://developers.openai.com/api/docs/guides/developer-mode): nennt keine Kontoarten und verweist darauf, dass Workspace-Berechtigungen und Sicherheitsbeschränkungen gelten.
+
+Ob ein privates Plus- oder Pro-Konto Schreibwerkzeuge anlegen darf, steht in keiner Quelle. Scheitert das Anlegen, die Fehlermeldung wörtlich festhalten und mit Kontoart und Datum melden.
+
+### Verbinden
+
+1. ChatGPT im Browser öffnen (die Anbieter-Doku nennt nur die Webversion).
+2. Developer Mode einschalten, falls ChatGPT ihn verlangt (Einstellungen → Apps → Erweitert). Der Hilfeartikel sagt, dass man ihn nicht zuerst einschalten muss; der Menüpfad steht in keiner der beiden Quellen und kann abweichen.
+3. Einen eigenen MCP-Server anlegen: Plugins (https://chatgpt.com/plugins) → Plus-Knopf → „Add custom MCP server“. Alternativ der ältere Weg über Workspace-Einstellungen → Apps → Create.
+4. Name frei wählen, zum Beispiel „Questoria“. Server-URL `https://questoria.info/mcp`. Authentifizierung `OAuth`, keine statischen Zugangsdaten eintragen. Den Risikohinweis mit „I understand and want to continue“ bestätigen und anlegen.
+5. Den angelegten Connector installieren beziehungsweise verbinden. ChatGPT öffnet die Zustimmungsseite von Questoria. Mit dem eigenen Spielerkonto anmelden.
+6. Auf der Zustimmungsseite sind die Rechte vorausgewählt, die zum Bauen und Einreichen nötig sind (Inhalte lesen, Entwürfe schreiben, Medien, Vorschau, Einreichen). `release:publish` („Eingereichte Versionen für Spieler veröffentlichen“) ist nie vorausgewählt: für das Veröffentlichen anhaken. `release:rollback` nur anhaken, wenn ChatGPT auch zwischen veröffentlichten Versionen wechseln soll.
+7. Steht auf der Seite „Zugriff ohne erneute Anmeldung verlängern“ (`offline_access`), anhaken. Ohne dieses Recht verliert ChatGPT nach Ablauf der ersten Anmeldung den Zugriff und der Connector muss neu verbunden werden. Die Zeile erscheint nur, wenn ChatGPT das Recht anfordert; Questoria bietet es in der Discovery an.
+8. „Zugriff erlauben“. Danach im Chat über das Auswahlmenü für Plugins oder Apps den Connector „Questoria“ aktivieren.
+
+Meldet die Anmeldung „Rücksprungadresse nicht zulässig“, steht die Adresse, die ChatGPT verwendet hat, im Fehlerprotokoll des Servers. Sie gehört in `MCP_HTTPS_REDIRECTS` in `deploy.env` und braucht einen Deploy des Backends. Die Anbieter-Doku nennt die Adresse nicht; deshalb ist sie vorab nicht eingetragen.
+
+Die Verbindung steht danach auf der Kontoseite „Verbundene Apps“ (Profilmenü) mit Name, Host, Rechten und letztem Zugriff und lässt sich dort trennen. Trennen widerruft auch die Verlängerung.
+
+### Bestätigungen in ChatGPT
+
+ChatGPT behandelt Werkzeuge ohne `readOnlyHint` als Schreibwerkzeuge und verlangt dafür standardmäßig eine Bestätigung im Chat; „Auswahl merken“ gilt nur für diese Unterhaltung. Questoria kennzeichnet alle lesenden Werkzeuge mit `readOnlyHint: true` und alle übrigen mit `readOnlyHint: false`. Beim Bauen einer Welt kommen daher viele Bestätigungen. Zulassen, das ist der gewollte Schutz.
+
+### Was mit Dateien geht
+
+- Bilder und Töne aus dem Chat hochladen: noch nicht. Der Weg über `openai/fileParams` kommt erst mit Phase 4; ob ChatGPT ihn nutzt, prüft Phase 13. Die beiden Anbieter-Seiten erwähnen ihn nicht.
+- Die Werkzeuge `probe_image_transfer` und `probe_upload_url` sind Testwerkzeuge, kein Weg für Weltmedien.
+- Eine Mission, die Medien braucht, bekommt sie bis dahin nicht aus ChatGPT. Der Entwurf lässt sich ohne Medien bauen, prüfen, einreichen und veröffentlichen, solange die Welt keine Medien-Pflichtfelder hat; Medien ergänzt der Autor auf dem lokalen Weg.
+
+### Beispielauftrag
+
+Diesen Auftrag in einem neuen Chat mit aktiviertem Connector geben:
+
+```
+Baue mit dem Connector „Questoria“ eine kleine Welt und veröffentliche sie.
+
+1. Rufe get_identity und get_capabilities auf und nenne mir meine erteilten Rechte. Fehlt draft:write oder release:submit, brich ab und sage es.
+2. Rufe get_schema für Welt, Gebiet und Mission ab und halte dich genau an die Felder.
+3. Lege mit begin_draft eine neue Welt an. Thema: ein kleiner Leuchtturm auf einer Insel, Leseniveau Klasse 1. Gib der Welt einen art_style: ein englischer Satz, der den Bildstil festlegt (zum Beispiel „soft watercolor children's book illustration, warm pastel colors, gentle light“).
+4. Fülle sie mit create_world, lege ein Gebiet („Der Leuchtturm“) mit upsert_area an und eine Mission mit zwei, drei kurzen Ereignissen mit upsert_mission. Bündele zusammengehörige Änderungen mit apply_changes und gib die erwartete Revision immer mit.
+5. Rufe validate_draft mit level „full“ auf. Behebe jeden Blocker und wiederhole, bis es null Blocker gibt. Zeig mir die Warnungen.
+6. Rufe get_draft_diff auf und fasse die Änderungen kurz zusammen.
+7. Reiche mit submit_for_review ein (validation_hash aus der letzten Prüfung, kurze Zusammenfassung). Nenne mir review_id und Revision.
+8. Warte auf mein „Ja“, dann rufe publish_release mit review_id, approved_revision und einem neuen idempotency_key auf. Nenne mir die release_id.
+
+Erfinde keine Werte. Meldet ein Werkzeug einen Fehler, gib mir die Meldung wörtlich wieder.
+```
+
+Medien (Hintergründe, Figurenbilder) fehlen in dieser Welt. Der Auftrag prüft den Weg Bauen → Prüfen → Einreichen → Veröffentlichen, nicht die Optik.

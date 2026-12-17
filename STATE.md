@@ -12,7 +12,7 @@
 
 **Phase:** 2 — Veröffentlichung und Rückrollen lokal umgesetzt. Typecheck, Lint und Build grün. Phase 3 ist fertig. Phase 1 bleibt teilweise abgenommen.
 
-**Nächster Schritt:** [Phase 2a – ChatGPT anbinden](docs/planning/2026-12-17_questoria-2-m2/phase-2a-chatgpt.md). Wegen Migration 028 vor dem gemeinsamen Deploy sichern. In Phase 2b die Veröffentlichung und den Rückweg prüfen, die [Teilabnahme von Phase 1](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md#report-back) ergänzen (Scope-Abwahl, Entwurf, 404, Widerrufs-Audit) und die Sicherung mit echter Welt wiederherstellen.
+**Nächster Schritt:** [Phase 2a – ChatGPT anbinden](docs/planning/2026-12-17_questoria-2-m2/phase-2a-chatgpt.md), Station 1 fertig (`CLIENTS.md` liegt vor). Sascha: `cmd /c "deploy.cmd backup < NUL"`, dann `cmd /c "deploy.cmd < NUL"`, danach ChatGPT nach `data/_authoring/CLIENTS.md` verbinden und den Beispielauftrag geben. In Phase 2b die Veröffentlichung und den Rückweg prüfen, die [Teilabnahme von Phase 1](docs/planning/2026-12-17_questoria-2-m2/phase-1-remote.md#report-back) ergänzen (Scope-Abwahl, Entwurf, 404, Widerrufs-Audit) und die Sicherung mit echter Welt wiederherstellen.
 
 ---
 
