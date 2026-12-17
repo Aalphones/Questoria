@@ -36,29 +36,6 @@ final readonly class Registry
                 Scopes::READ,
                 static fn (array $args) => ContentSchemaCatalog::describe($args['type'], $args['version']),
             ),
-            ...(in_array(Scopes::UPLOAD, $grant['scopes'], true) ? [
-                new Tool(
-                    'probe_image_transfer',
-                    'Bild prüfen',
-                    'Überträgt ein Testbild bis 256 KiB ohne Content-Änderung.',
-                    Schema::object(['image_base64' => ['type' => 'string', 'description' => 'Reines Base64 ohne Daten-URL']]),
-                    Tool::annotations('Bild prüfen', ''),
-                    Scopes::UPLOAD,
-                    static fn (array $args) => ImageProbe::inline($args['image_base64']),
-                ),
-                new Tool(
-                    'probe_upload_url',
-                    'Testupload vorbereiten',
-                    'Einmaliges PUT eines Testbildes bis 5 MiB. URL vertraulich behandeln.',
-                    Schema::object(),
-                    Tool::annotations('Testupload vorbereiten', ''),
-                    Scopes::UPLOAD,
-                    static fn () => [
-                        'ok' => true, 'method' => 'PUT', 'expires_in' => 600, 'max_bytes' => ImageProbe::PUT_LIMIT,
-                        'url' => $issuer . '/probe/' . $auth->issue($grant, 'upload', Scopes::UPLOAD, 600),
-                    ],
-                ),
-            ] : []),
         ];
     }
 

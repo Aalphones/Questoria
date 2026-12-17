@@ -83,44 +83,13 @@ Pro Verbindung und UTC-Kalenderminute sind 120 authentifizierte MCP-Anfragen erl
 
 ## Lokaler Autoren-Zugang für M1
 
-Für den isolierten Durchlauf müssen `APP_ENV=local`, `DB_HOST=127.0.0.1`, Port 3306 und jeweils `questoria_m1_local` als Datenbank und Datenbanknutzer gesetzt sein. Das Backend prüft die ausgewählte Datenbank und verlangt Loopback für Anfragen und Aussteller. Die Einrichtung der drei Testkonten erfolgt über `bin/local-accounts.php`. Die M0-Bildprobe bleibt separat.
+Für den isolierten Durchlauf müssen `APP_ENV=local`, `DB_HOST=127.0.0.1`, Port 3306 und jeweils `questoria_m1_local` als Datenbank und Datenbanknutzer gesetzt sein. Das Backend prüft die ausgewählte Datenbank und verlangt Loopback für Anfragen und Aussteller. Die Einrichtung der drei Testkonten erfolgt über `bin/local-accounts.php`.
 
 1. In PowerShell im Projektstamm für den lokalen Ursprung `MCP_ISSUER=http://127.0.0.1:18435` im Backend konfigurieren. Falls noch kein Server läuft, im Ordner `backend` mit `php -S 127.0.0.1:18435 dev-router.php` starten.
 2. Für Claude Code im Projektstamm `claude mcp add --transport http --scope local questoria-m1 http://127.0.0.1:18435/mcp` und `claude mcp login questoria-m1` verwenden. Für Codex mit installierter CLI `codex mcp add questoria_m1 --url http://127.0.0.1:18435/mcp` und `codex mcp login questoria_m1 --scopes content:read,draft:write,preview:read` verwenden.
 3. Im Browser die angezeigten Rechte und das Ziel prüfen. A und B in getrennten Clientprofilen anmelden. Mit `get_identity` das Konto und mit `get_capabilities` die verfügbaren Funktionen kontrollieren. Für bestehende Lesetokens ist eine neue Zustimmung zum Schreiben erforderlich.
 
 Ein Aufruf darf höchstens 512 KiB umfassen. Listen enthalten bis zu 50 Einträge. Den zurückgegebenen Cursor nur mit demselben Konto, Kontext und Filter verwenden. M1 kennt keine Welt-Tags, daher liefert ein nicht leerer Tagfilter bei Welten keine Treffer. Medien unterstützen Tags. Bei Neuanlage mit `begin_draft` nur `purpose` angeben. Für `apply_changes` die erhaltene Revision verwenden und bei Wiederholung den ursprünglichen Schlüssel und Inhalt beibehalten. In `context` steht ausschließlich die Entwurfs- oder Release-ID. Vorschauen benötigen zusätzlich `preview:read`.
-
-## Lokaler Autoren-Zugang für M0
-
-Der MCP-Endpunkt ist nur aktiv, wenn `MCP_ISSUER` gesetzt ist. Die Spieler-Routen und der Content-Zugang bleiben getrennt. Für die lokale Probe braucht das Backend PHP 8.5 mit PDO MySQL und GD sowie eine eigene lokale MySQL-Datenbank. Vor dem Start den Datenbankhost prüfen. Die erste passende Anfrage kann Migrationen ausführen.
-
-| Einstellung | Zweck |
-|---|---|
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Lokale Datenbank mit einem bestehenden Questoria-Konto |
-| `APP_ENV`, `JWT_SECRET`, `AUTO_MIGRATE` | Lokaler Betrieb, bestehende Anmeldelogik und automatische Migration |
-| `MCP_ISSUER` | Ursprung des Servers einschließlich Port, ohne Pfad. HTTP nur auf Loopback. Host und Port der Clientadresse müssen übereinstimmen. |
-| `MCP_PROBE_USER_IDS` | Kommagetrennte numerische IDs der Testkonten. Leer deaktiviert die Bildprobe. |
-| `MCP_HTTPS_REDIRECTS` | Kommagetrennte, vollständig freigegebene HTTPS-Rücksprungadressen für entfernte Clients. Lokal genügen HTTP-Rücksprünge auf Loopback. |
-
-Die Migrationen 012 und 013 ergänzen `mcp_tokens`, `oauth_clients` und `oauth_codes`. Auch für die Bildprobe ist inzwischen Migration 028 nötig. Bei abgeschalteter Automatik den vorhandenen Migrationsweg verwenden. `deploy.cmd` erstellt die Umgebung beim Deploy neu und richtet die M0-Bildprobe nicht ein.
-
-### Clients verbinden
-
-1. In PowerShell im Projektstamm `.\backend\serve.cmd 18761` starten. Für den folgenden Lauf muss der konfigurierte Ursprung zur Adresse `http://localhost:18761` passen. Der Aufruf ohne Port behält den bisherigen Standard.
-2. Claude Code in PowerShell mit `claude mcp add --transport http --scope local questoria-m0 http://localhost:18761/mcp` registrieren und mit `claude mcp login questoria-m0` anmelden. Bei Windows auf den verwendeten Projektschlüssel in der lokalen Claude-Konfiguration achten.
-3. Codex mit `codex mcp add questoria_m0 --url http://localhost:18761/mcp` registrieren und mit `codex mcp login questoria_m0 --scopes content:read,probe:upload` anmelden. Dafür muss die Codex-CLI im Suchpfad liegen.
-4. Im Anmeldeformular Ziel und Rechte prüfen und mit dem Questoria-Konto zustimmen. Nur `content:read` schaltet `get_capabilities` frei. `probe:upload` setzt zusätzlich eine freigegebene Konto-ID voraus. Die Sitzung des Spiels genügt nicht. Mit `offline_access` kann der Client den einstündigen Zugriff erneuern. Der Widerruf über `POST /oauth/revoke` beendet die gesamte Verbindung einschließlich offener Upload-Adressen.
-
-Die dynamische Registrierung unter `/oauth/register` nimmt öffentliche Clients an. Discovery liegt unter `/.well-known/oauth-authorization-server` und `/.well-known/oauth-protected-resource`. Der Code-Austausch nutzt PKCE mit S256 ([OAuth-Sicherheit, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html)). `POST /mcp` spricht Streamable HTTP mit JSON-Antworten.
-
-`probe_image_transfer` nimmt reines Base64 im Feld `image_base64` bis 256 KiB dekodiert an. `probe_upload_url` liefert eine vertrauliche Adresse für genau einen PUT innerhalb von zehn Minuten bis 5 MiB. Bereits ein fehlgeschlagener PUT verbraucht sie. Nur PNG, JPEG und WebP bis 16 Megapixel werden dekodiert. Beide Wege speichern die Originalbytes unter `backend/storage/probe/` außerhalb von `public/` und liefern SHA-256, Bytezahl, Breite, Höhe und MIME-Typ. Der Ordner gehört weder zum Content noch in den Webroot.
-
-### Entfernte Clients in Phase 7
-
-Erst nach Freigabe eines isolierten HTTPS-Ursprungs mit eigener Datenbank dort die Pfade `/.well-known/`, `/oauth/`, `/mcp` und `/probe/` an den Frontcontroller leiten. Authorization-Header durchreichen und die Protokollierung von Upload-Adressen, Rücksprungcodes und Anfragedaten ausschließen. Die bestehende Brücke unter `/api/` allein deckt diese Pfade nicht ab.
-
-In claude.ai einen Custom Connector und in ChatGPT im Entwicklermodus eine App mit dem HTTPS-Endpunkt `/mcp` und OAuth einrichten. Die jeweilige Rücksprungadresse vorab exakt zulassen, dann anmelden und die Werkzeuge prüfen. Beide Dienste brauchen eine öffentlich erreichbare HTTPS-Adresse. Die Kompatibilität der Registrierung ist noch offen.
 
 ## Nachsehen, was der Server kann
 

@@ -71,21 +71,4 @@ final readonly class McpAuth
 
         return $plain;
     }
-
-    public function consumeUpload(string $key): bool
-    {
-        $hash = hash('sha256', $key);
-        $query = $this->pdo->prepare("SELECT user_id FROM mcp_tokens WHERE token_hash = ? AND kind = 'upload'");
-        $query->execute([$hash]);
-        $user = $query->fetchColumn();
-        if (!$user || !Scopes::allowed((int) $user, [Scopes::UPLOAD])) {
-            return false;
-        }
-        $consume = $this->pdo->prepare(
-            "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND kind = 'upload' AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
-        );
-        $consume->execute([$hash]);
-
-        return $consume->rowCount() === 1;
-    }
 }
