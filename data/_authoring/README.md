@@ -4,6 +4,15 @@ Dieses Verzeichnis enthält die Schemata und Vorlagen zum Erstellen von Content.
 
 `backend/bin/local-media.php fixtures` registriert neutrale Bild- und Tondateien für die isolierten Testwelten von A und B. Diese Dateien dienen dem lokalen Durchlauf.
 
+## Bilder und Sprachzeilen beauftragen
+
+Mit `assets:write` erstellt `request_asset_generation(draft_id, type, role, prompt, voice?, references?, idempotency_key)` einen Auftrag für den eigenen offenen Entwurf. Die Antwort enthält `job_id` und `status`. Pro neuem Auftrag einen neuen Schlüssel verwenden, bei einer Wiederholung denselben. Das Tageslimit je Konto steht in `get_identity.quotas.quota_jobs_per_day` und beträgt standardmäßig 50 ab Mitternacht UTC (`QUOTA_JOBS_PER_DAY`, bei Überschreitung `BUDGET_EXCEEDED`).
+
+- Bei `image` eine der Rollen `background`, `map`, `card`, `answer_image`, `icon` oder `sprite` wählen. Der Abholer stellt den Stilsatz aus der Weltdefinition wörtlich vor die Motivbeschreibung. Fehlt er, folgt `STYLE_REQUIRED`. Für Antwortbilder und Icons heißen die fertigen Asset-Rollen `answer` und `achievement`. Eigene fertige Asset-IDs derselben Welt können als `references` mitgegeben werden. Diese Aufträge übernimmt Claude Code mit Zugriff auf die Originale.
+- Bei `speech` die Rolle `voice`, den zu sprechenden Text als `prompt` und einen Stimmennamen als `voice` setzen. Beispiele sind `Sophie` für Orpheus, `martin` für den deutschen Kokoro-Server und `af_heart` für [Kokoro mit Torch](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md). Musik als fertige Datei mit Herkunft und Lizenz hochladen.
+
+Mit `content:read` zeigen `get_job_status(job_id)` und `list_jobs(world_id?, status?, cursor?)` eigene Aufträge. Ohne Abholer bleibt der Auftrag `pending`. Bei `ready` die gelieferten `asset_ids` prüfen und im Entwurf referenzieren. Bei `failed` den Grund unter `error` prüfen. [Desktop-Worker](../../tools/worker/README.md) und Claude Code verwenden denselben Vertrag.
+
 ## Auf dem Server veröffentlichen
 
 1. Als Eigentümer mit `content:read` den Stand über `get_draft_diff` prüfen und `validate_draft(draft_id, revision, level="full")` aufrufen. Erst ohne Blocker fortfahren.

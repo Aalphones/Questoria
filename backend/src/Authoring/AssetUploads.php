@@ -52,6 +52,7 @@ final readonly class AssetUploads
         return [
             'asset_roles' => AssetValidator::limits(), 'inline_limit' => AssetValidator::INLINE,
             'quota_asset_bytes' => self::quota(), 'remaining_asset_bytes' => $this->remaining(),
+            'quota_jobs_per_day' => Jobs::quota(),
         ];
     }
 
@@ -307,8 +308,8 @@ final readonly class AssetUploads
         ] + array_intersect_key($meta, array_flip(['tags', 'style_id', 'prompt_ref']));
         try {
             $this->query(
-                "INSERT INTO world_assets (asset_id, world_id, owner_id, sha256, roles, origin, license, metadata, status, mime, bytes)
-                 VALUES (?,?,?,UNHEX(?),?,?,?,?,'ready',?,?)",
+                "INSERT INTO world_assets (asset_id, world_id, owner_id, sha256, roles, origin, license, metadata, status, mime, bytes, created_at)
+                 VALUES (?,?,?,UNHEX(?),?,?,?,?,'ready',?,?,UTC_TIMESTAMP(6))",
                 [$id, $world, $this->access->accountId, $sha, json_encode($meta['roles'], JSON_THROW_ON_ERROR),
                     $meta['origin'], $meta['license'], json_encode($details, JSON_THROW_ON_ERROR), $mime, $size],
             );

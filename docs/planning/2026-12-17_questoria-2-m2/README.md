@@ -10,7 +10,7 @@
 | 2a | [ChatGPT anbinden und eine Welt bauen lassen](phase-2a-chatgpt.md) | standard | verbunden, Veröffentlichen in 14 |
 | 2b | [Schlussprobe M1 auf questoria.info](phase-2b-m1-server.md) | heikel | Teilprobe 17.12.2026, Rest in 14 |
 | 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | complete, Messung und Serverprobe in 14 |
-| 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | pending |
+| 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | complete, Serverprobe in 14 |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | pending |
 | 7 | [Entwurfsvorschau](phase-7-vorschau.md) | standard | pending |
 | 8 | [Weltkanon und Beitragsrichtlinie](phase-8-kanon.md) | standard | pending |
@@ -79,6 +79,8 @@ Die Signaturen folgen Masterplan § 5.2. Fehlervertrag und Idempotenz gelten wie
 - Neue Angular-Oberflächen ohne Entwurf, nach den vorhandenen Design-Tokens (`docs/design/`): Kontoseite `features/account/` mit verbundenen Apps (Phase 1), Filter und Suche in der Galaxie (Phase 6), Melden-Knopf im Weltpanel (Phase 11). Beitragsprüfung und Moderation laufen nur über MCP.
 
 ### Aufträge (ADR-033)
+
+Der Desktop-Worker setzt bei `claim_job` optional `without_references=true`. So bleiben Aufträge mit eigenen Referenzmedien für Claude Code verfügbar. Eine leere Abholung liefert `job_id: null`. Abholen und Abschließen erfolgen in derselben OAuth-Verbindung. Der Upload trägt die Auftrags-ID in `metadata.prompt_ref`. `get_job_status` liefert die fertigen IDs als `asset_ids`.
 
 Ein Auftrag hat `job_id`, Account, Welt, Entwurf mit Revision, `type` (`image`, `speech`, `scene_compile`), Eingabe, Status `pending → claimed → ready | failed | cancelled`, eine Leihfrist (`lease_until`, 15 Minuten) und höchstens drei Versuche. Abholen darf nur ein Token desselben Accounts mit `jobs:work`. Abgeliefert wird über `prepare_asset_upload`/`finalize_asset_upload` und danach `complete_job(job_id, asset_ids[])`. Ein Auftrag, dessen Leihfrist abläuft, wird wieder `pending`. Musik ist kein Auftragstyp, Musik kommt nur als Upload mit Lizenz und Herkunft.
 
