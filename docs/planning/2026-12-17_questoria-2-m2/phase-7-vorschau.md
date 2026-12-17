@@ -1,0 +1,26 @@
+# Phase 7 – Entwurfsvorschau
+
+## Kontext
+
+[Kontrakt](README.md) · ADR-029 („Entwürfe werden nie über die Spieler-Auslieferung ausgeliefert. Vorschauen laufen über einen eigenen, kurzlebigen Weg“) · Masterplan § 5.2 (`preview_draft`, `get_preview_report`), M2-Arbeitspaket „Draft Preview isolieren“ · `backend/src/Authoring/Releases.php` (`package`), `backend/src/Services/ContentService.php`, `backend/src/Controllers/ContentController.php`, `api-bridge/content-gate.php`, `backend/public/index.php` · Frontend: `app.routes.ts`, `services/content.service.ts`, `services/content-endpoints.ts`, `services/savegame.service.ts`, `services/progress.service.ts`, `features/episode/`, `features/map/`.
+
+Der lokale Vorschau-Build aus M1 (`content-endpoints.preview.ts`, Konfiguration `preview` in `angular.json`) ist ein Entwicklungswerkzeug und bleibt unberührt. Diese Phase baut die Vorschau für Entwürfe auf dem Server; sie heißt im Code `draft-preview`, um Verwechslungen zu vermeiden.
+
+## Akzeptanzkriterien
+
+- `preview_draft` liefert für einen eigenen Entwurf einen Link `https://questoria.info/draft-preview/<token>`, gültig 60 Minuten. A öffnet ihn angemeldet und spielt die Mission des Entwurfs. Ein Banner zeigt „Vorschau – nichts wird gespeichert“.
+- Kein Spielstand, keine Erfolge, keine Statistik werden geschrieben (Netzwerkprotokoll ohne `PUT`/`POST` auf diese Routen).
+- B öffnet denselben Link und bekommt 404. Ohne Sitzung 401. Nach Ablauf 404. Die Medien der Vorschau sind nur über den Vorschauweg abrufbar, nicht über `/content/worlds/…`.
+- Fehler im Vorschau-Client (fehlendes Medium, Ladefehler eines Events) landen per `get_preview_report` beim Agenten.
+
+## Umsetzung
+
+- [ ] Migration `032_preview_links.sql`: `preview_links (token_hash CHAR(64) PK, user_id, world_id, draft_id, revision INT UNSIGNED, package_id CHAR(32), expires_at, created_at)`, `preview_reports (id BIGINT AUTO_INCREMENT PK, token_hash, kind VARCHAR(40), detail VARCHAR(500), created_at)`, höchstens 200 Berichte je Token.
+- [ ] Werkzeuge: `preview_draft(draft_id, revision, mission_id?)` (Scope `preview:read`, eigener Entwurf; Vollprüfung ohne Blocker, `Releases::package`, Token 32 Byte zufällig, nur Hash gespeichert) → `preview_id` (= erste 16 Zeichen des Hashes), `url`, `expires_in`. `get_preview_report(preview_id)` (Scope `preview:read`, nur eigene) → Validierungsbericht und gesammelte Client-Fehler.
+- [ ] Backend-Routen unter `/api/draft-preview/{token}/…` spiegeln die Content-Routen (`themes/{themeId}`, `manifest`, `episodes/{id}`, `events/{id}`) und `GET /api/draft-preview/{token}/media/{asset_id}`. Sie lesen das Paket unter `storage/packages/<package_id>` statt eines Releases. Prüfung: Sitzung des Accounts, der den Link erzeugt hat (in Phase 10 zusätzlich der Owner bei eingereichten Beiträgen), Token nicht abgelaufen. `Cache-Control: private, no-store`. `POST /api/draft-preview/{token}/report` nimmt `{kind, detail}` an.
+- [ ] `ContentService` bekommt eine Quelle-Abstraktion (Release oder Paket), damit die Auflösung von Welt, Mission, Event und Medien nicht doppelt existiert.
+- [ ] Frontend: Route `draft-preview/:token` (mit Login-Wächter) setzt einen Vorschau-Modus in `ContentService` (Endpunkte mit Token) und schaltet `SavegameService`, `ProgressService`-Schreiben, Erfolge und Statistik auf Nur-Speicher. Banner oben, nicht schließbar. Ladefehler und fehlende Medien schickt ein `ErrorHandler`-Zusatz im Vorschau-Modus an die Report-Route (gedrosselt, höchstens ein Bericht je Fehlerart und Minute). Einstieg: Karte der Welt bzw. direkt die Mission bei `mission_id`.
+- [ ] Deploy backend und frontend. Proben aus den Akzeptanzkriterien, Spiel der Vorschau im Browser mit Netzwerkprotokoll.
+- [ ] Doku: `data/_authoring/README.md` (Vorschau vor Veröffentlichen), `docs/code-map.md`. Phasenstand in README und `STATE.md`.
+
+## Report-Back
