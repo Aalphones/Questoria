@@ -19,11 +19,11 @@ Diese Phase zieht den ChatGPT-Teil aus [Phase 13](phase-13-clients.md) nach vorn
 
 Station 1 (Agent, vor Saschas Schritt):
 
-- [ ] Beide Quellen oben erneut lesen, Stand und Wortlaut zur Kontoberechtigung im Report-Back festhalten.
-- [ ] Die Rücksprungadresse, die ChatGPT laut Doku verwendet, in `deploy.env` an `MCP_HTTPS_REDIRECTS` anhängen (kommagetrennt, keine anderen Werte ändern). Steht sie in keiner Quelle, nichts eintragen; dann liefert das Protokoll aus Phase 1 sie beim ersten Versuch.
-- [ ] Prüfen, dass `tools/list` auf dem Server für jedes Schreibwerkzeug `readOnlyHint: false` und für jedes Lesewerkzeug `readOnlyHint: true` liefert (ChatGPT behandelt Werkzeuge ohne Kennzeichen als Schreibwerkzeug).
-- [ ] `data/_authoring/CLIENTS.md` mit dem ChatGPT-Abschnitt anlegen: Developer Mode einschalten (Einstellungen → Apps → Erweitert), Connector mit `https://questoria.info/mcp` und OAuth anlegen, auf der Zustimmungsseite die vorausgewählten Scopes plus `release:publish` anhaken, im Chat den Connector auswählen.
-- [ ] Sascha den einen Deploy-Befehl für Phase 2 und 2a nennen (Phase 2 ist bis dahin nur committet, nicht deployt), mit `deploy.cmd backup` davor, wenn Phase 2 eine Migration bringt.
+- [x] Beide Quellen oben erneut lesen, Stand und Wortlaut zur Kontoberechtigung im Report-Back festhalten.
+- [x] Die Rücksprungadresse, die ChatGPT laut Doku verwendet, in `deploy.env` an `MCP_HTTPS_REDIRECTS` anhängen (kommagetrennt, keine anderen Werte ändern). Steht sie in keiner Quelle, nichts eintragen; dann liefert das Protokoll aus Phase 1 sie beim ersten Versuch. — Steht in keiner der beiden Quellen, nichts eingetragen.
+- [x] Prüfen, dass `tools/list` auf dem Server für jedes Schreibwerkzeug `readOnlyHint: false` und für jedes Lesewerkzeug `readOnlyHint: true` liefert (ChatGPT behandelt Werkzeuge ohne Kennzeichen als Schreibwerkzeug). — Am Code geprüft, nicht am Server (Probe gesammelt in 2b).
+- [x] `data/_authoring/CLIENTS.md` mit dem ChatGPT-Abschnitt anlegen: Developer Mode einschalten (Einstellungen → Apps → Erweitert), Connector mit `https://questoria.info/mcp` und OAuth anlegen, auf der Zustimmungsseite die vorausgewählten Scopes plus `release:publish` anhaken, im Chat den Connector auswählen.
+- [x] Sascha den einen Deploy-Befehl für Phase 2 und 2a nennen (Phase 2 ist bis dahin nur committet, nicht deployt), mit `deploy.cmd backup` davor, wenn Phase 2 eine Migration bringt. — Migration 028: `cmd /c "deploy.cmd backup < NUL"`, danach `cmd /c "deploy.cmd < NUL"` (Gesamtdeploy).
 
 Station 2 (Sascha):
 
@@ -38,3 +38,15 @@ Station 3 (Agent) läuft als Teil der Schlussprobe in [Phase 2b](phase-2b-m1-ser
 - [ ] Report-Back: ChatGPT-Konto-Art, Datum, Rücksprungadresse, Scopes, IDs, Screenshot-Pfad, offene Grenzen. `CLIENTS.md` an den tatsächlichen Ablauf anpassen. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
+
+Station 1 (17.12.2026):
+
+- **Kontoart:** Die beiden Seiten stimmen anders als oben vermutet nicht gegeneinander, sondern sind unvollständig. Hilfeartikel: „full MCP support are available for ChatGPT Business and Enterprise/Edu customers on ChatGPT web“, bei Business nur Admins und Owner. Developer-Leitfaden: nennt keine Kontoarten. Plus, Pro, Free stehen in keiner Quelle, weder erlaubt noch ausgeschlossen. Ob Saschas Konto Schreibwerkzeuge anlegen darf, ist offen.
+- **Menüpfad:** Die Quellen nennen Plugins → „Add custom MCP server“ (Leitfaden) beziehungsweise Workspace-Einstellungen → Apps → Create (Hilfeartikel, älterer Weg). „Einstellungen → Apps → Erweitert“ steht in keiner. Hilfeartikel: Developer Mode muss nicht zuerst eingeschaltet werden. `CLIENTS.md` nennt beide Wege.
+- **Rücksprungadresse:** in keiner Quelle, nichts in `deploy.env` eingetragen. Scheitert die Anmeldung, liefert das Fehlerprotokoll (Phase 1) die Adresse in 2b.
+- **`offline_access`:** laut Hilfeartikel nötig, sonst „ChatGPT may lose access after the original authorization expires“. Questoria bietet es in der Discovery an (`Discovery.php:50`) und zeigt die Zeile auf der Zustimmungsseite, wenn der Client es anfordert (`Consent.php:83`).
+- **`readOnlyHint`:** am Code geprüft (`Tool.php:50-61`, `AuthorTools.php:106-110`): lesende Werkzeuge `true`, `begin_draft`, `export_draft`, `submit_for_review` und alle übrigen Schreibwerkzeuge `false`. Die beiden Testwerkzeuge in `Registry.php` stehen ebenfalls auf `false`. Leitfaden: „Tools without this hint are treated as write actions“, Schreibaktionen verlangen standardmäßig Bestätigung. Serverseitig nicht abgefragt.
+- **Dateien:** `openai/fileParams` steht in keiner der beiden Seiten.
+- **Zustimmungsseite:** vorausgewählt sind `content:read`, `draft:write`, `assets:write`, `preview:read`, `release:submit` (plus Beitrags- und Meldungsrechte); `release:publish` ist nie vorausgewählt und muss angehakt werden.
+- **Doku:** `data/_authoring/CLIENTS.md` angelegt (Verbinden, Rechte, Bestätigungen, Dateien, Beispielauftrag), in der Dateitabelle von `data/_authoring/README.md` verlinkt.
+- **Deploy für 2r und 2a:** wegen Migration 028 erst `cmd /c "deploy.cmd backup < NUL"`, nach erfolgreicher Sicherung `cmd /c "deploy.cmd < NUL"` im Projektstamm. Ein Deploy, `deploy.env` unverändert.
