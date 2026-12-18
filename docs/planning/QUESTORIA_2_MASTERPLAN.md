@@ -849,7 +849,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M0 — Cinematic-3D-Spike & Baseline | Alte Welt stabil; steuerbare 3D-Szene mit Spielziel, identischer Renderer-Test, ACL-/Hosting-ADR | 6–12 Tage |
 | M1 — MCP Content Authoring & Ownership | Zwei getrennte Creator-Accounts erstellen private Missionen mit vorhandenen Mechaniken, lokal spielbar; Beitragsmodell vorbereitet | 12–24 Tage |
 | M2 — Asset Factory, Scene-Compiler-Proof, Community & Contributions | Community-Planet veröffentlichen, fremden Beitrag prüfen, übernehmen und als neues Release spielen; erste generierte GLB-Szene im Preview | 30–55 Tage |
-| M3 — Economy, Base & Story Progression | Mission → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage |
+| M3 — Wirtschaft, Basis, Story und [dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
 | M4 — Living 3D Worlds & Exploration | Lebendige isometrische Basis, animierte Gebiete, erster begehbarer 3D-Abschnitt | 18–35 Tage |
 | M5 — 3D Traversal/Runner | Hochwertiger Dachparcours, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage |
 | M6 — Schwingen & Flug | Superhelden-Schwingmission und Flugmission mit echtem Steuerungsgefühl | 15–30 Tage |
@@ -930,12 +930,15 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 ### M3 — Spielkreislauf: Ressourcen, Belohnungen und persönliche Basis
 
+**Reihenfolge:** Zuerst Spielstandrevisionen und den gemeinsamen Vertrag für Missionsergebnisse und Belohnungen umsetzen. Darauf baut der [Teilplan für dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) auf. Er nutzt die Autoren- und Medienwege aus M2. Die bisherige Gesamtschätzung in § 9 enthält den Zusatzaufwand noch nicht.
+
 **Ziel:** Erstmals ist Questoria mehr als eine Story mit Eventliste: Missionen finanzieren den eigenen, dauerhaft gespeicherten Ausbau.
 
 **Arbeitspakete**
 
 - [ ] Optionale `worldProgress`-Erweiterung mit Defaults für alte Saves; `SavegameService` serialisieren und Serverrevisionen/CAS einführen. Alte Client-Kompatibilität/Upgrade-Strategie testen. Größenbudget festlegen.
 - [ ] `MissionResult`, First-clear/Repeat-Rewards, Medaillen, Sammelobjekte, Baupläne, Ressourcen und konsistente Transaktionen. Alte Lernsterne und `reward`-Events als Legacy-Capabilities beibehalten; keine Doppelvergütung. Story-Fortschritt und Basislevel als getrennte, kombinierbare Voraussetzungen modellieren.
+- [ ] Dynamische Missionen über MCP aus wiederverwendbaren Datenpools, typisierten Ergebnissen, Auswahl, Kombination, vorhandenen Interaktionen, Enthüllung und wiederaufnehmbaren Runden erstellen. Nach der Pflichtabnahme dynamische Vergaben und transparente Bildebenen ergänzen.
 - [ ] Basis-Route über Weltkarte/HUD, einfache aber spielbare Rasteransicht mit dem in M0 gewählten 3D-Renderer oder einer kleinen Übergangsansicht, wenn M4 den endgültigen Scene Host liefert. Zustand/Regeln nicht an Grafik koppeln. Gebäude platzieren, upgraden, bewegen; Ressourcen/Kosten anzeigen.
 - [ ] Produktionsregel mit `settle(now)`, Kapazität, Offline-Ertrag und definierter Zeitbasis. Basislevel über Hauptquartier, Gebiet-/Mission-Freischaltung.
 - [ ] MCP-Registry für `resource`, `item`, `medal`, `reward`, `blueprint`, `building`, `base`, `progression` und passende Asset-Rollen; Beispiele und Validation.
@@ -949,6 +952,8 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 **Nicht enthalten:** komplexe NPC-KI, Handelsnetze, RTS, Echtzeitkampf oder umfangreiche Civ-Mechaniken.
 
 **Story-/Progressions-Abnahme M3:** Referenzwelt mit mindestens zwei Gebieten, vier aufeinander bezogenen Missionen, einem persistenten Story-Fortschritt, zwei Ausbaustufen und einer Produktionsquelle. Erst Mission abschließen → Material/Bauplan erhalten → Basis ausbauen → nächstes Gebiet und neue Mission freischalten. Award/Medaille inklusive Asset sichtbar. Zweiter Spieler startet mit eigener Basis. Contributor ergänzt Anschlussmission mit erreichbaren Voraussetzungen; unerreichbare Belohnungs-/Bauplan-Kreisläufe werden blockiert. Neue Community-Welten erfüllen den Basis-/Story-Vertrag; Legacy-Welten bleiben spielbar. Kein erzwungener Lern- oder Altersstufenfilter.
+
+**Zusätzliche Abnahme M3:** Fantasienamen lesen, Rechenschatz und Farbenlabor sind allein durch Content spielbar. Ein laufender Versuch übersteht Neuladen ohne erneute Auswahl oder Doppelvergütung. Die drei Beispiele ergänzen die Story- und Basisabnahme. Andere Welten brauchen keine Lernaufgaben.
 
 ### M4 — Living 3D Worlds, Scene Compiler und Exploration
 

@@ -1,0 +1,37 @@
+# M3 · Dynamische Spielmechaniken
+
+Teilplan zum [Masterplan § 9, M3](../QUESTORIA_2_MASTERPLAN.md). Stand 18.12.2026. Start nach M2 und der gemeinsamen M3-Grundlage für Spielstandrevisionen, stabile Laufkennungen, MissionResult und Belohnungsquittungen. Abschluss vor der M3-Gesamtabnahme. Die Basis und der Story-Fortschritt bleiben eigene M3-Arbeitspakete. Lerninhalte sind optionale Beispiele.
+
+| Nr. | Phase | Komplexität | Stand |
+|---|---|---|---|
+| 1 | [Kontext, Datenpools und sichere Referenzen](phase-1-kontext.md) | heikel | pending |
+| 2 | [Auswahl, Kombination und bestehende Interaktionen](phase-2-auswahl.md) | heikel | pending |
+| 3 | [Runden, Darstellung, Enthüllung und Fortsetzen](phase-3-runden.md) | heikel | pending |
+| 4 | [MCP, Validierung und sichere Vergabe](phase-4-autoren.md) | heikel | pending |
+| 5 | [Drei Referenzmissionen und Pflichtabnahme](phase-5-missionen.md) | standard | pending |
+| 6 | [Dynamische Belohnungen, Bildebenen und Abschluss](phase-6-erweiterungen.md) | standard | pending |
+
+## Kontrakt
+
+- Eine Mission läuft als Episode. Eine optionale Rundenbeschreibung wiederholt einen flachen Abschnitt ihrer Eventliste. Einträge außerhalb laufen einmal. Die Eventkomponenten und die Auswertung bleiben im Browser. Keine zweite Ablaufsteuerung, keine neuen Gameplay-Endpunkte.
+- Datenquelle, Auswahl, Kombination, Interaktion, fachliche Prüfung, Präsentation und Vergabe haben getrennte Konfigurationen. Ein weltgebundener `data_pool` liefert Elemente. `generate` und `compose` schreiben typisierte Ergebnisse. Bestehende Komponenten lesen diese vor der Konfigurationsprüfung. `reveal` zeigt ein feststehendes Ergebnis. Neue Typen erst mit verfügbarer Komponente in die Typentabelle aufnehmen. Keine Fachbegriffe oder thematischen Regeln in der Engine.
+- Nur explizit deklarierte dynamische Felder der neuen Schemaversion auflösen. Beispiel: `${round.parts}` liefert eine Liste, `Dein Ergebnis ist ${round.result}` einen Text. Der Missionskontext endet mit dem Lauf. Nur die Wiederaufnahme desselben Laufs stellt ihn wieder her. Dauerhafte Ergebnisse laufen über den bestehenden Spielstand und die M3-Quittungen.
+- Autorenzugriff ausschließlich über MCP. Entwurf, Vorschau, Release, Spielerprofil und Welt strikt trennen. Schema, Katalog, Beispiele und Toolkit unter `data/_authoring/` mit jeder Formatänderung im selben Commit pflegen. Bestehende Inhalte, alte Spielstände und statische Varianten ohne manuelle Migration laden.
+- Je Phase nach [Projektstandard](../../conventions/testing.md) Lint, Typprüfung, Build und betroffene Abläufe lokal manuell prüfen, mit Ergebnis und reproduzierbaren Eingaben im Report-Back belegen. Keine automatisierten Tests oder Testinfrastruktur. Keine Veröffentlichung, kein Produktivdeploy. Keine Sprachaufzeichnung, zusätzlichen Personendaten, KI-Dienste, Multiplayer-, Diagnose-, Editor-, Konto- oder Inventarneuentwicklung.
+
+## Finale Abnahmekriterien
+
+- [ ] Ein Agent erstellt alle drei spielbaren Missionen aus MCP-Beschreibungen und Content allein. Der Wechsel zwischen Welten erfordert keine Codeänderung. Fehler benennen Feldpfad und Abhilfe.
+- [ ] Neuladen, Wiederholung, parallele Schreibversuche und Doppelklick ändern weder Auslosung noch bereits bestätigte Vergaben. Selbstbestätigung zählt nie als richtige Antwort.
+- [ ] Bestehende Welten und Spielstände bleiben nutzbar. Neue Abläufe funktionieren auf Telefon, Tablet und Desktop, mit Tastatur, Maus, Touch und reduzierter Bewegung.
+- [ ] Alle Pflichtphasen sind belegt. Beide Erweiterungen folgen danach. Technisch blockierte Erweiterungen mit Ursache und Auswirkung einzeln ausweisen. Abschlussbericht und vollständige Beispieldefinitionen liegen vor.
+
+## Summary
+
+## Files touched
+
+## Commits
+
+## Deviations from plan
+
+## Follow-ups
