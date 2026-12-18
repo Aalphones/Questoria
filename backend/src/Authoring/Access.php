@@ -144,13 +144,37 @@ final readonly class Access
         $this->visibleRelease($world, null);
     }
 
+    /** Rolle für `get_world_access`: Besitz vor Freigabe vor Community. */
+    public function role(string $world): string
+    {
+        try {
+            $this->ownWorld($world);
+            return 'owner';
+        } catch (DomainException $error) {
+            if ($error->getMessage() !== 'not_found') {
+                throw $error;
+            }
+        }
+        $this->visibleRelease($world, null);
+        try {
+            $this->check(
+                "SELECT 1 FROM world_grants WHERE world_id = ? AND user_id = ? AND permission = 'play' AND status = 'active'",
+                [$world, $this->accountId],
+            );
+            return 'shared';
+        } catch (DomainException) {
+            return 'community';
+        }
+    }
+
+    // Gesperrte und zurückgezogene Welten sind für niemanden spielbar, auch nicht über eine Freigabe.
     private function visibleRelease(string $world, ?string $release): void
     {
         $this->check(
             "SELECT 1 FROM worlds w JOIN world_releases r ON r.world_id = w.world_id
              WHERE w.world_id = ? AND r.release_id = COALESCE(?, w.active_release_id) AND w.blocked = 0 AND w.status = 'active'
-             AND w.visibility = 'private' AND w.active_release_id IS NOT NULL
-             AND (w.owner_id = ? OR EXISTS (
+             AND w.active_release_id IS NOT NULL
+             AND (w.owner_id = ? OR w.visibility = 'community' OR EXISTS (
                  SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
                  AND g.permission = 'play' AND g.status = 'active'
              ))",

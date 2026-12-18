@@ -81,6 +81,22 @@ final class Releases
         return $row['active_release_id'];
     }
 
+    // Der Platz bleibt fest, damit Sichtbarkeitswechsel anderer Welten keinen Planeten verschieben.
+    private function placeInGalaxy(string $world): void
+    {
+        $placed = $this->query('SELECT galaxy_slot FROM worlds WHERE world_id = ?', [$world])->fetchColumn();
+        if ($placed !== null) {
+            return;
+        }
+        // Gesperrte Zeile statt MAX(), dessen Indexabkürzung nicht verlässlich sperrt. Der UNIQUE-Index bleibt die letzte Sicherung.
+        $top = $this->query(
+            'SELECT galaxy_slot FROM worlds WHERE galaxy_slot IS NOT NULL ORDER BY galaxy_slot DESC LIMIT 1 FOR UPDATE',
+            [],
+        )->fetchColumn();
+        $next = $top === false ? 0 : (int) $top + 1;
+        $this->query('UPDATE worlds SET galaxy_slot = ? WHERE world_id = ? AND galaxy_slot IS NULL', [$next, $world]);
+    }
+
     private function stage(string $destination): string
     {
         if ($this->pending !== null || file_exists($destination)) {
@@ -229,6 +245,9 @@ final class Releases
             $sql = $reset ? 'UPDATE worlds SET active_release_id = ? WHERE world_id = ?'
                 : "UPDATE worlds SET active_release_id = ?, status = 'active' WHERE world_id = ?";
             $this->query($sql, [$release, $world]);
+            if (!$reset) {
+                $this->placeInGalaxy($world);
+            }
             return ['world_id' => $world, 'release_id' => $release];
         });
     }

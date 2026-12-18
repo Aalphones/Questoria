@@ -26,13 +26,28 @@ export interface WorldRelease {
   readonly release_id: string;
 }
 
+export type WorldVisibility = 'private' | 'community';
+
+/** Beziehung des Kontos zur Welt, in dieser Rangfolge: eigene vor geteilter vor Community-Welt. */
+export type WorldRelation = 'own' | 'shared' | 'community';
+
 export interface InstalledTheme extends WorldRelease {
   title: string;
   cover?: string;
+  /** Fester Platz in der Galaxie; `null` nur bei einer Welt, die nie aktiviert wurde. */
+  galaxy_slot: number | null;
+  visibility: WorldVisibility;
+  owner_name: string;
+  relation: WorldRelation;
 }
 
 export interface MainHub {
   installed_themes: InstalledTheme[];
+}
+
+/** Eine Seite des Katalogs; `next_cursor` ist leer auf der letzten Seite. */
+export interface CatalogPage extends MainHub {
+  next_cursor?: string | null;
 }
 
 export interface WorldContext extends WorldConfig, WorldRelease {

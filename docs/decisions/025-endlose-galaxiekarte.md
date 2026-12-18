@@ -87,3 +87,7 @@ Kamera zur Welt springen und zeichnet einen Fokusring.
 - 🟡 Rechenaufwand auf dem Tablet ist am Gerät zu prüfen. Auswege, falls es
   ruckelt: Nebel nur bei Stillstand zeichnen, Vordergrundstaub streichen,
   Gerätepixel auf 1,5 begrenzen.
+
+## Nachtrag 18.12.2026: Platz je Welt statt Listenindex
+
+Bisher saß Welt `n` der Katalogliste auf Punkt `n` der Spirale. Mit geteilten und Community-Welten (M2 Phase 6) würde jeder Sichtbarkeitswechsel fremder Welten und jeder Filter die eigenen Planeten verschieben. Deshalb vergibt der Server bei der ersten Aktivierung einer Welt einen festen Platz `worlds.galaxy_slot` (höchster vergebener plus eins) und verwendet ihn nie neu. Der Katalog liefert ihn als `galaxy_slot`, `placeInstalledWorlds(slots)` setzt die Welt auf Spiralpunkt `slot`, und die Platzhalterfarbe hängt ebenfalls am Platz. Ausgeblendete Welten (Filter „Alle / Meine / Geteilt / Community“, Titelsuche) hinterlassen einen leeren Platz: das Canvas bekommt ihre Plätze als `reservedSlots`, damit dort keine erzeugte Welt erscheint. Folge: Platz 0 ist die zuerst aktivierte Welt der ganzen Installation, nicht die erste des Kontos — die Heimat eines neuen Kontos kann leer bleiben.

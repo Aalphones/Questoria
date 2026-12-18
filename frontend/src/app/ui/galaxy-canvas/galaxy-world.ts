@@ -99,21 +99,18 @@ function generateName(cellX: number, cellY: number): string {
 }
 
 /**
- * Position der installierten Welten (E5): Welt `n` der Liste sitzt auf einer
- * Goldwinkel-Spirale, Welt 0 im Ursprung. Eine neu installierte Welt erscheint
- * so ohne Content-Änderung an einer vorhersehbaren Stelle.
+ * Position der installierten Welten (E5): eine Welt mit Platz `n` sitzt auf
+ * Punkt `n` einer Goldwinkel-Spirale, Platz 0 im Ursprung. Den Platz vergibt
+ * der Server einmal je Welt, deshalb verschiebt kein Filter und kein
+ * Sichtbarkeitswechsel anderer Welten einen Planeten.
  */
-export function placeInstalledWorlds(count: number): readonly WorldPoint[] {
-  const placements: WorldPoint[] = [];
+export function placeInstalledWorlds(slots: readonly number[]): readonly WorldPoint[] {
+  return slots.map((slot: number): WorldPoint => {
+    const angle = slot * GOLDEN_ANGLE;
+    const radius = CHUNK_SIZE * Math.sqrt(slot);
 
-  for (let index = 0; index < count; index++) {
-    const angle = index * GOLDEN_ANGLE;
-    const radius = CHUNK_SIZE * Math.sqrt(index);
-
-    placements.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
-  }
-
-  return placements;
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+  });
 }
 
 /** Entfernung in Weltpixeln → Anzeige „x,x Lj" mit Komma. */

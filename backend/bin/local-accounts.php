@@ -88,8 +88,8 @@ try {
         $status = $action === 'grant' ? 'active' : 'revoked';
         $db->prepare(
             "INSERT INTO world_grants (world_id, user_id, permission, status) VALUES (?, ?, 'play', ?)
-             ON DUPLICATE KEY UPDATE status = ?",
-        )->execute([$argv[3], $ids['c'], $status, $status]);
+             ON DUPLICATE KEY UPDATE status = ?, revoked_at = IF(? = 'revoked', CURRENT_TIMESTAMP, NULL)",
+        )->execute([$argv[3], $ids['c'], $status, $status, $status]);
     }
     $db->commit();
     echo "Lokaler Auftrag abgeschlossen. A und B verwenden denselben Wunschslug m1-insel.\n";

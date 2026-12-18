@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 5 — Auftrags-Queue und Desktop-Worker lokal umgesetzt. Vor dem gemeinsamen Deploy mit Migrationen 029 und 030 sichern. Strato-Grenzen, Medien- und Auftragsprobe sowie ausstehende M1-Belege folgen in Phase 14.
+**Phase:** 6 — Teilen, Community-Sichtbarkeit und Galaxie-Filter mit festen Plätzen lokal umgesetzt. Vor dem gemeinsamen Deploy mit Migrationen 029 bis 031 sichern. Strato-Grenzen, Medien-, Auftrags- und Teilen-Probe sowie ausstehende M1-Belege folgen in Phase 14.
 
-**Nächster Schritt:** [Phase 6 – Teilen, Community und Galaxie-Suche](docs/planning/2026-12-17_questoria-2-m2/phase-6-community.md).
+**Nächster Schritt:** [Phase 7 – Entwurfsvorschau](docs/planning/2026-12-17_questoria-2-m2/phase-7-vorschau.md).
 
 ---
 

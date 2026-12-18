@@ -2,7 +2,7 @@
 
 ## Geschützte Auslieferung
 
-Der Katalog unter `GET /api/content/themes` liefert `installed_themes` mit `world_id` und `release_id`. Welt, Manifest, Episoden und Events benötigen den Queryparameter `release_id`. Bilder und Ton liegen unter `/content/worlds/{world_id}/{release_id}/{asset_id}`. Auch ältere Releases prüfen das aktuelle Spielrecht. Der Server bestätigt Cachetreffer und Teilabrufe erst nach der Prüfung.
+Der Katalog unter `GET /api/content/themes?scope=all|own|shared|community&q=&cursor=` liefert eigene, geteilte und Community-Welten als `installed_themes` mit `world_id`, `release_id`, `galaxy_slot`, `visibility`, `owner_name` und `relation`, sortiert nach festem Galaxie-Platz, je Seite 50 Einträge und `next_cursor`. `q` sucht bis 60 Zeichen im Titel, der Cursor gilt nur für dasselbe Konto, denselben Filter und dieselbe Suche. Welt, Manifest, Episoden und Events benötigen den Queryparameter `release_id`. Bilder und Ton liegen unter `/content/worlds/{world_id}/{release_id}/{asset_id}`. Auch ältere Releases prüfen das aktuelle Spielrecht. Der Server bestätigt Cachetreffer und Teilabrufe erst nach der Prüfung.
 
 Der Standardlauf von deploy.cmd überträgt Backend und Frontend. storage/ bleibt lokal. Vor einer späteren Umstellung muss das Webroot die Regel aus frontend/public/.htaccess mit mod_rewrite und dem API-Segment api verwenden. Alte öffentliche Content-Verzeichnisse separat außer Betrieb nehmen. Profilbilder mit `REMOTE_AVATAR_PATH=/avatars/` neben /backend/ und /public/ einrichten und aus dem Projektstamm in PowerShell separat mit `.\deploy.cmd avatars` übertragen. Nur PNG-Dateien aus data/avatars werden kopiert. Die URL /content/avatars/ bleibt erhalten. Engine-Ansagen kommen mit dem Backend.
 

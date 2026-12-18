@@ -17,6 +17,8 @@ import { GalaxyCanvas } from '../../ui/galaxy-canvas/galaxy-canvas';
 import { GalaxyWorld } from '../../ui/galaxy-canvas/galaxy-canvas.types';
 import { formatLightYears } from '../../ui/galaxy-canvas/galaxy-world';
 import { MapPanel } from '../../ui/map-panel/map-panel';
+import { GalaxyFilter } from './galaxy-filter/galaxy-filter';
+import { GalaxyFilterId } from './galaxy-filter/galaxy-filter.types';
 
 const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächste.';
 
@@ -30,7 +32,7 @@ const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächs
  */
 @Component({
   selector: 'qst-main-hub',
-  imports: [RouterLink, GalaxyCanvas, MapPanel, ImageSlot],
+  imports: [RouterLink, GalaxyCanvas, MapPanel, ImageSlot, GalaxyFilter],
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,34 +101,71 @@ export class MainHub {
     return entries;
   });
 
+  protected readonly filter = signal<GalaxyFilterId>('all');
+  protected readonly search = signal<string>('');
+
+  /**
+   * Jede Welt mit ihrem festen Platz. Eine Welt ohne Platz (nie aktiviert, sollte
+   * im Katalog nicht vorkommen) kommt hinter den höchsten vergebenen.
+   */
+  private readonly placedThemes = computed<readonly PlacedTheme[]>(() => {
+    const themes = this.installedThemes();
+    let nextFreeSlot = Math.max(-1, ...themes.map((theme: InstalledTheme) => theme.galaxy_slot ?? -1)) + 1;
+
+    return themes.map((theme: InstalledTheme): PlacedTheme => {
+      if (theme.galaxy_slot !== null) {
+        return { theme, slot: theme.galaxy_slot };
+      }
+
+      return { theme, slot: nextFreeSlot++ };
+    });
+  });
+
+  private readonly visibleThemes = computed<readonly PlacedTheme[]>(() => {
+    const filter = this.filter();
+    const search = this.search().trim().toLocaleLowerCase('de');
+
+    return this.placedThemes().filter(({ theme }: PlacedTheme) => matchesFilter(theme, filter, search));
+  });
+
+  /** Plätze ausgeblendeter Welten bleiben leer, statt sich mit erzeugten Welten zu füllen. */
+  protected readonly reservedSlots = computed<readonly number[]>(() => {
+    const visible = new Set(this.visibleThemes());
+
+    return this.placedThemes()
+      .filter((placed: PlacedTheme) => !visible.has(placed))
+      .map((placed: PlacedTheme) => placed.slot);
+  });
+
   /**
    * Die Planetenkarte kennt keine Freischaltung: eine installierte Welt ist
    * sofort sichtbar, ohne dass man sich vorher irgendwo durchspielen muss
-   * (Plan AK 9). Ihre Lage bestimmt die Galaxiekarte selbst (ADR-025) — die
+   * (Plan AK 9). Ihre Lage ist der feste Platz vom Server (ADR-025) — die
    * Felder `tile_id`/`x`/`y`/`size` im Content werden hier nicht gelesen.
    */
-  protected readonly galaxyWorlds = computed<readonly GalaxyWorld[]>(() => {
-    const hub = this.hubState();
-
-    if (hub.status !== 'loaded') {
-      return [];
-    }
-
-    return hub.data.installed_themes.map((theme: InstalledTheme): GalaxyWorld => ({
+  protected readonly galaxyWorlds = computed<readonly GalaxyWorld[]>(() =>
+    this.visibleThemes().map(({ theme, slot }: PlacedTheme): GalaxyWorld => ({
       id: theme.world_id,
+      slot,
       name: theme.title,
       coverUrl: theme.cover === undefined ? null : this.content.assetUrl(theme, theme.cover),
-      statusLabel: this.statusLabel(theme.world_id),
+      statusLabel: this.worldLabel(theme),
       active: theme.world_id === this.continueThemeId(),
-    }));
-  });
+    })),
+  );
+
+  protected readonly hasNoWorlds = computed<boolean>(() => this.installedThemes().length === 0);
 
   /** Entfernung der Bildmitte zur Heimatwelt in Weltpixeln — `null`, solange die Heimat nah ist. */
   protected readonly homeDistance = signal<number | null>(null);
 
   protected readonly panelHint = computed<string>(() => {
-    if (this.installedThemes().length === 0) {
+    if (this.hasNoWorlds()) {
       return 'Für dieses Konto ist noch keine Welt freigegeben.';
+    }
+
+    if (this.galaxyWorlds().length === 0) {
+      return emptyFilterHint(this.filter(), this.search().trim());
     }
 
     const distance = this.homeDistance();
@@ -171,6 +210,17 @@ export class MainHub {
       return;
     }
     void this.router.navigate(['theme', themeId, 'level']);
+  }
+
+  /** Fremde Welten nennen ihren Owner, damit man Community-Welten auseinanderhält. */
+  private worldLabel(theme: InstalledTheme): string {
+    const status = this.statusLabel(theme.world_id);
+
+    if (theme.relation === 'own') {
+      return status;
+    }
+
+    return `von ${theme.owner_name} · ${status}`;
   }
 
   protected statusLabel(themeId: string): string {
@@ -227,6 +277,38 @@ interface AchievementPanelEntry {
   readonly unlocked: boolean;
   /** Nur für offene Erfolge gedacht — ein Kind soll wissen, was zu tun ist. */
   readonly hint: string;
+}
+
+interface PlacedTheme {
+  readonly theme: InstalledTheme;
+  readonly slot: number;
+}
+
+/** `search` kommt bereits getrimmt und kleingeschrieben an. */
+function matchesFilter(theme: InstalledTheme, filter: GalaxyFilterId, search: string): boolean {
+  const isInFilter =
+    filter === 'all' ||
+    (filter === 'community' && theme.visibility === 'community') ||
+    (filter !== 'community' && theme.relation === filter);
+
+  return isInFilter && theme.title.toLocaleLowerCase('de').includes(search);
+}
+
+function emptyFilterHint(filter: GalaxyFilterId, search: string): string {
+  if (search !== '') {
+    return `Keine Welt in dieser Auswahl heißt wie „${search}“.`;
+  }
+
+  switch (filter) {
+    case 'own':
+      return 'Du hast noch keine eigene Welt veröffentlicht.';
+    case 'shared':
+      return 'Mit dir ist noch keine Welt geteilt.';
+    case 'community':
+      return 'Noch hat niemand eine Welt für die Community freigegeben.';
+    case 'all':
+      return 'Für dieses Konto ist noch keine Welt freigegeben.';
+  }
 }
 
 /** Verpackt einen HTTP-Aufruf in den Ladezustand, den die Templates lesen. */

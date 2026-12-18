@@ -98,6 +98,9 @@ final readonly class Consent
                 'release:submit' => 'Eigene Entwürfe zur Prüfung einreichen',
                 'release:publish' => 'Eingereichte Versionen für Spieler veröffentlichen',
                 'release:rollback' => 'Zwischen veröffentlichten Versionen wechseln',
+                'world:share' => 'Eigene Welten mit anderen Konten teilen und Freigaben ansehen',
+                'world:share:revoke' => 'Freigaben eigener Welten widerrufen',
+                'community:publish' => 'Eigene Welten für alle angemeldeten Konten sichtbar oder wieder privat stellen',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };

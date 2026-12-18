@@ -7,7 +7,10 @@ namespace App\Auth;
 final class Scopes
 {
     public const READ = 'content:read';
-    private const REMOTE = [self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback', 'jobs:work'];
+    private const REMOTE = [
+        self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
+        'jobs:work', 'world:share', 'world:share:revoke', 'community:publish',
+    ];
     public const PRESELECTED = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
         'contribution:create', 'contribution:submit', 'world:report',
