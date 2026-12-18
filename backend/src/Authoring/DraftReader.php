@@ -26,20 +26,32 @@ final readonly class DraftReader
         $this->access->requireScope(Scopes::READ);
         $user = $this->access->accountId;
         $rows = $this->rows(
-            "SELECT w.world_id, w.slug, w.status, w.active_release_id FROM worlds w
-             WHERE w.blocked = 0 AND w.status IN ('reserved','active') AND
-             (w.owner_id = ? OR (w.status = 'active' AND w.visibility = 'private'
-             AND w.active_release_id IS NOT NULL AND EXISTS (SELECT 1 FROM world_grants g
-             WHERE g.world_id = w.world_id AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active')))
+            "SELECT w.world_id, w.slug, w.status, w.active_release_id, w.visibility, w.owner_id = ? AS is_own,
+             EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
+             AND g.permission = 'play' AND g.status = 'active') AS is_shared
+             FROM worlds w WHERE w.blocked = 0 AND w.status IN ('reserved','active')
+             AND (w.owner_id = ? OR (w.status = 'active' AND w.active_release_id IS NOT NULL
+             AND (w.visibility = 'community' OR EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
+             AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active'))))
              AND LOCATE(?, COALESCE(w.slug, '')) > 0 ORDER BY w.world_id",
-            [$user, $user, $query],
+            [$user, $user, $user, $user, $query],
         );
         $visible = [];
         foreach ($rows as $row) {
+            $isOwn = (bool) $row['is_own'];
+            $isShared = (bool) $row['is_shared'];
+            $isCommunity = $row['visibility'] === 'community';
+            unset($row['is_own'], $row['is_shared']);
             try {
                 match ($filter) {
                     'own' => $this->access->ownWorld($row['world_id']),
                     'playable' => $this->access->overview($row['world_id'], $row['active_release_id'] ?? ''),
+                    'shared' => $isShared && !$isOwn
+                        ? $this->access->overview($row['world_id'], $row['active_release_id'] ?? '')
+                        : throw new DomainException('not_found'),
+                    'community' => $isCommunity
+                        ? $this->access->overview($row['world_id'], $row['active_release_id'] ?? '')
+                        : throw new DomainException('not_found'),
                     default => throw new DraftError('invalid_filter', '/filter'),
                 };
                 // Das M1-Weltschema enthält noch keine Tags.

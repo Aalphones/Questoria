@@ -4,8 +4,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, defer, forkJoin, map, of, switchMap, takeUntil, tap } from 'rxjs';
 
 import type {
+  CatalogPage,
   Episode,
   EventFile,
+  InstalledTheme,
   MainHub,
   ReleaseManifest,
   WorldConfig,
@@ -14,6 +16,9 @@ import type {
 } from '../models/content.types';
 import { AuthService } from './auth.service';
 import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
+
+/** Obergrenze der Katalogseiten zu je 50 Welten — schützt vor einem Cursor, der nie endet. */
+const MAX_CATALOG_PAGES = 10;
 
 @Service()
 export class ContentService {
@@ -29,8 +34,31 @@ export class ContentService {
     });
   }
 
+  /** Der ganze Katalog — Filter und Suche der Galaxie laufen auf dieser Liste, damit Plätze fest bleiben. */
   getInstalledThemes(): Observable<MainHub> {
-    return this.inSession(this.http.get<MainHub>(CONTENT_API));
+    return this.inSession(
+      this.catalogFrom(null, 1).pipe(
+        map((themes: InstalledTheme[]): MainHub => ({ installed_themes: themes })),
+      ),
+    );
+  }
+
+  private catalogFrom(cursor: string | null, page: number): Observable<InstalledTheme[]> {
+    const params: Record<string, string> = cursor === null ? {} : { cursor };
+
+    return this.http.get<CatalogPage>(CONTENT_API, { params }).pipe(
+      switchMap((result: CatalogPage): Observable<InstalledTheme[]> => {
+        const next = result.next_cursor ?? null;
+
+        if (next === null || page >= MAX_CATALOG_PAGES) {
+          return of(result.installed_themes);
+        }
+
+        return this.catalogFrom(next, page + 1).pipe(
+          map((rest: InstalledTheme[]) => [...result.installed_themes, ...rest]),
+        );
+      }),
+    );
   }
 
   getWorldConfig(release: WorldRelease): Observable<WorldContext> {

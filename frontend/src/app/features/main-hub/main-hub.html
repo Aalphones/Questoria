@@ -14,14 +14,18 @@
       <qst-galaxy-canvas
         class="main-hub__canvas"
         [worlds]="galaxyWorlds()"
+        [reservedSlots]="reservedSlots()"
         [focusWorldId]="continueThemeId()"
         (worldChosen)="chooseTheme($event)"
         (homeDistanceChange)="homeDistance.set($event)"
       >
         <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" [hint]="panelHint()">
+          @if (!hasNoWorlds()) {
+            <qst-galaxy-filter [(filter)]="filter" [(search)]="search" />
+          }
           @if (continueThemeId(); as themeId) {
             <a class="main-hub__continue" [routerLink]="continuePath(themeId)">Weiterspielen</a>
-          } @else if (galaxyWorlds().length === 0) {
+          } @else if (hasNoWorlds()) {
             <a class="main-hub__continue" routerLink="/account">Verbundene Apps</a>
           }
         </qst-map-panel>

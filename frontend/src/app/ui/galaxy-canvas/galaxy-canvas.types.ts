@@ -1,6 +1,8 @@
 /** Eine installierte Welt, so wie die Galaxiekarte sie braucht: Anzeigeform ohne Content-Typen. */
 export interface GalaxyWorld {
   readonly id: string;
+  /** Fester Platz auf der Spirale, vom Server einmal je Welt vergeben. */
+  readonly slot: number;
   readonly name: string;
   /** Aufgelöste Bild-URL des Weltbilds — `null`, solange keines existiert (Platzhalterkugel). */
   readonly coverUrl: string | null;

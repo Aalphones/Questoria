@@ -22,6 +22,15 @@ Mit `content:read` zeigen `get_job_status(job_id)` und `list_jobs(world_id?, sta
 
 Pro Welt und Wechsel einen neuen Schlüssel verwenden. Nach einem Verbindungsabbruch denselben Aufruf mit identischem Schlüssel wiederholen. Er liefert das gespeicherte Ergebnis auch dann, wenn inzwischen eine andere Version aktiv ist.
 
+## Teilen und Sichtbarkeit
+
+Eine veröffentlichte Welt ist zunächst privat: nur der Eigentümer spielt sie. Mit `content:read` zeigt `get_world_access(world_id)` die eigene Rolle (`owner`, `shared` oder `community`) und die Sichtbarkeit, dem Eigentümer zusätzlich `share_count` und `policy_revision`.
+
+- **Mit einzelnen Konten teilen:** mit ausdrücklich erteiltem `world:share` über `share_world(world_id, username, idempotency_key)` per Benutzername. Ein unbekannter Name ergibt `not_found`, der eigene `self_share`. `list_world_shares(world_id, cursor?)` nennt Benutzernamen und Datum der Freigabe und ist nur für den Eigentümer sichtbar. Mit `world:share:revoke` nimmt `revoke_world_share(world_id, username)` die Freigabe sofort zurück: jede neue Anfrage dieses Kontos an Katalog, Inhalte und Medien endet mit 404. Wer eine geteilte Welt nicht mehr sehen will, entfernt sie mit `leave_shared_world(world_id)` aus der eigenen Galaxie.
+- **Für alle angemeldeten Konten zeigen:** mit ausdrücklich erteiltem `community:publish` über `set_world_visibility(world_id, expected_policy_revision, visibility, confirm_title)` auf `community` stellen. `confirm_title` muss genau dem Welttitel des aktiven Release entsprechen, `expected_policy_revision` dem Wert aus `get_world_access`. Zurück auf `private` nimmt die Welt aus dem Katalog der anderen; Freigaben bleiben davon unberührt.
+
+`list_worlds` filtert mit `own`, `playable`, `shared` (mit dir geteilt) und `community` (für alle sichtbar). In der Galaxie behält jede Welt ihren festen Platz; Filter und Suche blenden nur aus.
+
 ## Dateien
 
 | Datei | Zweck |

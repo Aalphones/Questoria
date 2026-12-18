@@ -34,7 +34,14 @@ final class ContentController
 
     public function themes(): array
     {
-        return $this->content->themes();
+        $scope = $_GET['scope'] ?? 'all';
+        $search = $_GET['q'] ?? '';
+        $cursor = $_GET['cursor'] ?? null;
+        if (!is_string($scope) || !is_string($search) || ($cursor !== null && !is_string($cursor))) {
+            throw new ApiException(400, 'Ungültiger Filter');
+        }
+
+        return $this->content->themes($scope, $search, $cursor);
     }
 
     public function world(string $themeId): array

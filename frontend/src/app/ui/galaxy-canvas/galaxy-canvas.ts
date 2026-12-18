@@ -70,6 +70,11 @@ export class GalaxyCanvas {
   private readonly homeButtonRef = viewChild.required<ElementRef<HTMLButtonElement>>('homeButton');
 
   readonly worlds = input<readonly GalaxyWorld[]>([]);
+  /**
+   * Plätze ausgeblendeter Welten (Filter, Suche): sie bleiben leer, statt dass
+   * dort eine erzeugte Welt auftaucht.
+   */
+  readonly reservedSlots = input<readonly number[]>([]);
   /** Welt, auf die beim Öffnen einmalig zentriert wird — `null` heißt Heimatwelt. */
   readonly focusWorldId = input<string | null>(null);
   readonly startZoom = input<number>(HOME_ZOOM);
@@ -215,18 +220,19 @@ export class GalaxyCanvas {
   /** Baut aus den Eingängen die Anzeigeliste: Spiralposition, Platzhalterfarbe, Weltbild. */
   private rebuildInstalledViews(): void {
     const worlds = this.worlds();
-    const positions = placeInstalledWorlds(worlds.length);
+    const slots = worlds.map((world: GalaxyWorld) => world.slot);
+    const positions = placeInstalledWorlds(slots);
 
-    this.covers.retain(new Set(worlds.map((world) => world.coverUrl)));
-    this.chunks.setInstalledWorlds(positions);
+    this.covers.retain(new Set(worlds.map((world: GalaxyWorld) => world.coverUrl)));
+    this.chunks.setInstalledWorlds(placeInstalledWorlds([...slots, ...this.reservedSlots()]));
     this.installedViews = worlds.map((world: GalaxyWorld, index: number): InstalledWorldView => {
       this.covers.request(world.coverUrl);
 
       return {
         world,
         position: positions[index] ?? HOME_POSITION,
-        // Rechenwert für die Platzhalterkugel, keine Design-Farbe.
-        hue: Math.floor(hash(index, 0, 77) * 360),
+        // Rechenwert für die Platzhalterkugel, keine Design-Farbe — am Platz, damit sie beim Filtern bleibt.
+        hue: Math.floor(hash(world.slot, 0, 77) * 360),
         image: this.covers.loaded(world.coverUrl),
       };
     });
@@ -245,9 +251,9 @@ export class GalaxyCanvas {
       return;
     }
 
-    const positions = placeInstalledWorlds(worlds.length);
-    const index = worlds.findIndex((world: GalaxyWorld) => world.id === focusWorldId);
-    const target: WorldPoint = positions[index] ?? HOME_POSITION;
+    const focusWorld = worlds.find((world: GalaxyWorld) => world.id === focusWorldId);
+    const target: WorldPoint =
+      focusWorld === undefined ? HOME_POSITION : (placeInstalledWorlds([focusWorld.slot])[0] ?? HOME_POSITION);
 
     this.camera.stop();
     this.camera.x = target.x;

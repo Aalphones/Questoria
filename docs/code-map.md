@@ -27,7 +27,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Feature | Ordner | Zweck |
 |---|---|---|
 | App-Hülle (Bühne) | `app.html`, `app.scss` | Das `<main class="stage">` um den `<router-outlet />`: die einzige Stelle der App, die eine Bildschirmhöhe kennt (`--size-stage-block`, `100dvh`). Die Seite selbst rollt nie; jeder Screen erbt die Höhe mit `100%` und teilt sie selbst in Kopfleiste + Spielfläche ([ADR-017](decisions/017-vollbild-doktrin.md)). **Falle:** Angular hängt den Screen als Geschwister **nach** dem `<router-outlet>` ein — das Outlet-Element bleibt im DOM und wäre sonst selbst ein Grid-Element, deshalb `display: none` darauf |
-| Main-Hub | `features/main-hub/` | Zwei Screens: Planetenkarte (Welten auf der endlosen Galaxiekarte `ui/galaxy-canvas/`, `ui/map-panel/` mit „Weiterspielen" und Entfernung zur Heimat, Erfolge-Panel mit allen Erfolgen aller installierten Welten; `theme-card/` wird dort nicht mehr benutzt) und `level-select/` mit der Lernstufen-Auswahl (`difficulty-picker/`) |
+| Main-Hub | `features/main-hub/` | Zwei Screens: Planetenkarte (Welten auf festem Platz `galaxy_slot` der endlosen Galaxiekarte `ui/galaxy-canvas/`, `ui/map-panel/` mit „Weiterspielen", Filter „Alle / Meine / Geteilt / Community" und Titelsuche aus `galaxy-filter/` sowie Entfernung zur Heimat, Erfolge-Panel mit allen Erfolgen aller installierten Welten; `theme-card/` wird dort nicht mehr benutzt) und `level-select/` mit der Lernstufen-Auswahl (`difficulty-picker/`) |
 | Timeline | `features/timeline/` | Etappenkarte pro Welt, Fortschrittsmarkierung mit Sternen, `ui/map-panel/` mit „Fortschritt zurücksetzen". Vier Sichtbarkeits-Zustände pro Etappe (erkundet/aktuell/entdeckt/unbekannt, ADR-024) — unabhängig von `ProgressState` |
 | Map | `features/map/` | Interaktive Ortskarte pro Arc — Orte als Punkte, Routen, Kompassrose, `ui/map-panel/` mit dem Zwischenstand der Karte. Dieselben vier Sichtbarkeits-Zustände wie die Timeline (ADR-024) |
 | Event Engine | `features/episode/` | Spielt die Eventliste einer Episode ab: Ablauf-Gerüst (`episode.ts`), Laufzustand inkl. Lauf-Startwert (`episode-run.ts`), Event Loader + Typ-Prüfungen (`event-type-map.ts`), Auflösung ausgelagerter Konfigurationen inkl. Pool-/Generator-Fassungen (`resolve-event-config.ts`, ADR-016), Ergebnis-Einsammlung, Wiedereinstiegs-Frage nach Abbruch (`resume-prompt/`). Kein `@switch` über Eventtypen |
@@ -114,7 +114,8 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Validators/` | Request-Validierung (respect/validation) |
 | `Authoring/Assets.php`, `DraftValidator.php`, `DraftGraph.php`, `VariantRules.php` | Weltgebundene Medien und Entwurfsprüfung. Lokale Einrichtung und Prüfung über `backend/bin/local-media.php`. |
 | `Authoring/Access.php` | Prüft MCP-, CLI- und Spielerkontext, Weltbesitz und Spielrechte. Lokale Konten und Grants über `backend/bin/local-accounts.php`. |
-| `Authoring/Releases.php`, `ReleaseWorkflow.php`, `LocalPreview.php` | Paketbau und Aktivierung für lokale Vorschau und Server, Einreichung, Veröffentlichung, Versionsliste und Rückrollen per MCP |
+| `Authoring/Releases.php`, `ReleaseWorkflow.php`, `LocalPreview.php`, `OwnerRequests.php` | Paketbau und Aktivierung (mit fester Galaxie-Platzvergabe) für lokale Vorschau und Server, Einreichung, Veröffentlichung, Versionsliste und Rückrollen per MCP, gemeinsamer Wiederholungsschutz der Owner-Aktionen |
+| `Authoring/Sharing.php` | Teilen per Benutzername, Freigabeliste, Widerruf, Verlassen und Sichtbarkeit `private`/`community` per MCP |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |
 | `Exceptions/` | Domänen-Exceptions |

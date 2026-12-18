@@ -16,6 +16,7 @@ use App\Authoring\DraftValidator;
 use App\Authoring\Jobs;
 use App\Authoring\LocalPreview;
 use App\Authoring\ReleaseWorkflow;
+use App\Authoring\Sharing;
 use App\Database\Connection;
 use DomainException;
 
@@ -33,7 +34,12 @@ final readonly class AuthorTools
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions event_types',
-            'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs' => 'items next_cursor',
+            'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares' => 'items next_cursor',
+            'get_world_access' => 'world_id role visibility policy_revision share_count',
+            'share_world' => 'world_id username since',
+            'revoke_world_share' => 'world_id username status',
+            'leave_shared_world' => 'world_id status',
+            'set_world_visibility' => 'world_id visibility policy_revision',
             'request_asset_generation', 'get_job_status', 'claim_job', 'complete_job', 'fail_job' =>
                 'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at',
             'submit_for_review' => 'review_id manifest',
@@ -51,7 +57,7 @@ final readonly class AuthorTools
         $properties = [];
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
-                'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in' => 'integer',
+                'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
                 'authoring_write_tools' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
                 'local_ids', 'reference_rules' => ['array', 'object'],
@@ -82,6 +88,8 @@ final readonly class AuthorTools
             'get_asset' => ['asset_id context', 'Medieninformationen und erlaubte Vorschau lesen'],
             'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen'],
             'get_draft_diff' => ['draft_id revision', 'Änderungen und Spielstandrisiken lesen'],
+            'get_world_access' => ['world_id', 'Eigene Rolle und Sichtbarkeit einer Welt lesen, als Owner mit Zahl der Freigaben und policy_revision'],
+            'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
             'request_asset_generation' => ['draft_id type role prompt voice? references? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen'],
@@ -94,6 +102,10 @@ final readonly class AuthorTools
             'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
+            'share_world' => ['world_id username idempotency_key', 'Eigene Welt per Benutzername mit einem Konto zum Spielen teilen'],
+            'revoke_world_share' => ['world_id username', 'Freigabe der eigenen Welt für ein Konto sofort widerrufen'],
+            'leave_shared_world' => ['world_id', 'Eine mit dir geteilte Welt aus der eigenen Galaxie entfernen'],
+            'set_world_visibility' => ['world_id expected_policy_revision visibility confirm_title', 'Eigene veröffentlichte Welt für alle angemeldeten Konten zeigen (community) oder wieder privat stellen. confirm_title ist der Welttitel des aktiven Release.'],
         ];
         $writes['prepare_asset_upload'] = ['draft_id role mime bytes sha256?', 'Einmaligen Medien-Upload für 600 Sekunden vorbereiten. PUT-Adresse vertraulich behandeln.'];
         $writes['finalize_asset_upload'] = ['draft_id upload_id metadata idempotency_key content_base64?', 'PUT abschließen oder kleine Datei direkt als Base64 prüfen und speichern'];
@@ -111,6 +123,11 @@ final readonly class AuthorTools
             'submit_for_review' => 'release:submit',
             'publish_release' => 'release:publish',
             'rollback_release' => 'release:rollback',
+            'list_world_shares' => 'world:share',
+            'share_world' => 'world:share',
+            'revoke_world_share' => 'world:share:revoke',
+            'leave_shared_world' => Scopes::READ,
+            'set_world_visibility' => 'community:publish',
         ];
         if (!Scopes::local()) {
             $specs['list_releases'] = ['world_id cursor?', 'Veröffentlichte Versionen der eigenen Welt auflisten'];
@@ -134,12 +151,12 @@ final readonly class AuthorTools
             $flags = match ($name) {
                 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
                 'import_asset' => 'WO',
-                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review' => 'W',
+                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world' => 'W',
                 default => $write ? 'WD' : 'R',
             };
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
-                'request_asset_generation', 'claim_job', 'complete_job'], true)) {
+                'request_asset_generation', 'claim_job', 'complete_job', 'share_world', 'revoke_world_share'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -177,9 +194,10 @@ final readonly class AuthorTools
             'role' => $name === 'request_asset_generation'
                 ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice']] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
-            'revision', 'expected_revision', 'approved_revision' => ['type' => 'integer', 'minimum' => 0],
+            'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision' => ['type' => 'integer', 'minimum' => 0],
             'level' => $string + ['enum' => ['fast', 'full']],
-            'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable']] : $string,
+            'visibility' => $string + ['enum' => ['private', 'community']],
+            'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable', 'shared', 'community']] : $string,
             'tags' => ['type' => 'array', 'items' => $string],
             'context' => ['type' => 'object', 'oneOf' => [
                 Schema::object(['draft_id' => $string]), Schema::object(['release_id' => $string]),
@@ -259,6 +277,17 @@ final readonly class AuthorTools
             'list_releases' => (new ReleaseWorkflow($access))->history($world, $cursor),
             'rollback_release' => (new ReleaseWorkflow($access))->rollback($world, $a['release_id'], $a['reason'], $a['idempotency_key']),
             'get_draft_diff' => $reader->diff($draft, $a['revision']),
+            'get_world_access' => (new Sharing($access))->describe($world),
+            'share_world' => (new Sharing($access))->share($world, $a['username'], $a['idempotency_key']),
+            'list_world_shares' => (new Sharing($access))->shares($world, $cursor),
+            'revoke_world_share' => (new Sharing($access))->revoke($world, $a['username']),
+            'leave_shared_world' => (new Sharing($access))->leave($world),
+            'set_world_visibility' => (new Sharing($access))->visibility(
+                $world,
+                $a['expected_policy_revision'],
+                $a['visibility'],
+                $a['confirm_title'],
+            ),
             'begin_draft' => (new Drafts($access))->begin($a['purpose'], $world, $a['base_release'] ?? null),
             default => (new Drafts($access))->apply(
                 $draft,
