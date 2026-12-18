@@ -10,6 +10,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((module) => module.Login),
   },
   {
+    path: 'draft-preview/:token',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/draft-preview/draft-preview').then((module) => module.DraftPreviewEntry),
+  },
+  {
     path: 'account',
     canActivate: [authGuard],
     loadComponent: () => import('./features/account/account').then((module) => module.Account),

@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, shareReplay, tap } from 'rxjs';
+import { Observable, map, of, shareReplay, tap } from 'rxjs';
 
 import {
   EMPTY_STATISTICS_TOTALS,
@@ -11,6 +11,7 @@ import {
   StatisticsResponse,
   StatisticsTotals,
 } from '../models/statistics.types';
+import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 
 const STORAGE_KEY = 'questoria.statistics.v1';
@@ -30,6 +31,7 @@ const STORAGE_KEY = 'questoria.statistics.v1';
 export class StatisticsService {
   private readonly http = inject(HttpClient);
   private readonly gameState = inject(GameStateService);
+  private readonly preview = inject(DraftPreviewService);
   private readonly localStorage = inject(DOCUMENT).defaultView?.localStorage;
 
   private readonly mirror = signal<StatisticsMirror>(this.readMirror());
@@ -45,7 +47,7 @@ export class StatisticsService {
 
   /** Bestätigter Stand plus offene Zuwächse — das zeigt der Ergebnis-Screen. */
   readonly totalsByTheme = computed<Record<string, StatisticsTotals>>(() => {
-    const profileId = this.gameState.activeProfileId();
+    const profileId = this.gameState.playerKey();
 
     if (profileId === null) {
       return {};
@@ -62,6 +64,10 @@ export class StatisticsService {
 
   /** Holt den Stand eines Profils genau einmal pro Sitzung. */
   ensureLoaded(profileId: number): Observable<StatisticsResponse[]> {
+    if (this.preview.active()) {
+      return of([]);
+    }
+
     const running = this.loads.get(profileId);
 
     if (running !== undefined) {
@@ -96,7 +102,7 @@ export class StatisticsService {
    * `runId` landet nie zweimal in der Warteschlange.
    */
   add(themeId: string, delta: StatisticsDelta): void {
-    const profileId = this.gameState.activeProfileId();
+    const profileId = this.gameState.playerKey();
 
     if (profileId === null) {
       console.warn('Statistik-Zuwachs ohne aktives Profil verworfen.');
@@ -122,6 +128,7 @@ export class StatisticsService {
       };
     });
     this.writeMirror(this.mirror());
+    // Vorschau: der Zuwachs steht im Ergebnis-Screen, geht aber nie an den Server.
     this.flushPending();
   }
 
@@ -129,7 +136,7 @@ export class StatisticsService {
   flushPending(): void {
     const profileId = this.gameState.activeProfileId();
 
-    if (profileId === null || this.flushing) {
+    if (profileId === null || this.flushing || this.preview.active()) {
       return;
     }
 
@@ -245,6 +252,10 @@ export class StatisticsService {
   }
 
   private writeMirror(mirror: StatisticsMirror): void {
+    if (this.preview.active()) {
+      return;
+    }
+
     this.localStorage?.setItem(STORAGE_KEY, JSON.stringify(mirror));
   }
 }

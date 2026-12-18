@@ -136,7 +136,8 @@ final class Releases
         return $bytes;
     }
 
-    public function package(string $draft, int $revision, string $hash): array
+    /** Ohne `$hash` (nur Entwurfsvorschau, Scope `preview:read`) gilt der Stand der Vollprüfung selbst. */
+    public function package(string $draft, int $revision, ?string $hash): array
     {
         return $this->transaction(function () use ($draft, $revision, $hash) {
             $owner = $this->access->accountId;
@@ -155,10 +156,11 @@ final class Releases
             $local = Scopes::local();
             $snapshot = $local
                 ? (new DraftValidator($this->access))->inspect($draft, $revision, 'full')
-                : $this->access->submissionSnapshot($draft, $revision);
-            if ($snapshot['report']['blockers'] || !hash_equals($snapshot['report']['hash'], $hash)) {
+                : $this->access->submissionSnapshot($draft, $revision, $hash === null ? 'preview:read' : 'release:submit');
+            if ($snapshot['report']['blockers'] || ($hash !== null && !hash_equals($snapshot['report']['hash'], $hash))) {
                 throw new DraftError('validation_failed', $local ? '/hash' : '/validation_hash');
             }
+            $hash ??= $snapshot['report']['hash'];
             $package = bin2hex(random_bytes(16));
             $dir = $this->stage(self::ROOT . "/packages/$package");
             $assets = [];
@@ -180,7 +182,13 @@ final class Releases
                 'INSERT INTO preview_packages (package_id, draft_id, created_by, manifest_hash) VALUES (?, ?, ?, ?)',
                 [$package, $draft, $owner, $digest],
             );
-            return ['package_id' => $package, 'manifest' => $manifest];
+            return [
+                'package_id' => $package, 'manifest' => $manifest, 'report' => $snapshot['report'],
+                'mission_ids' => array_values(array_column(
+                    array_filter($snapshot['objects'], static fn (array $object) => $object['kind'] === 'mission'),
+                    'id',
+                )),
+            ];
         });
     }
 

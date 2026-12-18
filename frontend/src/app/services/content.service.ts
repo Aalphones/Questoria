@@ -16,6 +16,7 @@ import type {
 } from '../models/content.types';
 import { AuthService } from './auth.service';
 import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
+import { DraftPreviewService } from './draft-preview.service';
 
 /** Obergrenze der Katalogseiten zu je 50 Welten — schützt vor einem Cursor, der nie endet. */
 const MAX_CATALOG_PAGES = 10;
@@ -24,6 +25,7 @@ const MAX_CATALOG_PAGES = 10;
 export class ContentService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly preview = inject(DraftPreviewService);
   private readonly bindings = new Map<string, WorldContext>();
   private session = Symbol();
 
@@ -36,6 +38,11 @@ export class ContentService {
 
   /** Der ganze Katalog — Filter und Suche der Galaxie laufen auf dieser Liste, damit Plätze fest bleiben. */
   getInstalledThemes(): Observable<MainHub> {
+    if (this.preview.active()) {
+      // Eine Entwurfsvorschau zeigt nur ihre eine Welt, nie die Galaxie.
+      return of({ installed_themes: [] });
+    }
+
     return this.inSession(
       this.catalogFrom(null, 1).pipe(
         map((themes: InstalledTheme[]): MainHub => ({ installed_themes: themes })),
@@ -90,6 +97,13 @@ export class ContentService {
     hasUnfinishedRun: boolean,
     savedRelease: string | null,
   ): Observable<WorldContext | null> {
+    const session = this.preview.session();
+    if (session !== null) {
+      return worldId === session.world_id
+        ? this.getWorldConfig({ world_id: worldId, release_id: session.release_id })
+        : of(null);
+    }
+
     const key = JSON.stringify([profileId, worldId]);
     const bound = this.bindings.get(key);
     if (!bound && savedRelease) {
@@ -145,6 +159,10 @@ export class ContentService {
   }
 
   assetUrl(release: WorldRelease, assetId: string): string {
+    if (this.preview.active()) {
+      return this.preview.mediaUrl(assetId);
+    }
+
     const segments = [release.world_id, release.release_id, assetId].map(encodeURIComponent);
 
     return `${WORLD_MEDIA}/${segments.join('/')}`;
@@ -159,7 +177,8 @@ export class ContentService {
   }
 
   private get<T>(release: WorldRelease, suffix = ''): Observable<T> {
-    const url = `${CONTENT_API}/${encodeURIComponent(release.world_id)}${suffix}`;
+    const api = this.preview.active() ? this.preview.contentApi() : CONTENT_API;
+    const url = `${api}/${encodeURIComponent(release.world_id)}${suffix}`;
 
     return this.inSession(this.http.get<T>(url, { params: { release_id: release.release_id } }));
   }

@@ -1,5 +1,7 @@
 import { DOCUMENT } from '@angular/common';
-import { Service, inject, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
+
+import { DraftPreviewService, PREVIEW_PROFILE_ID } from './draft-preview.service';
 
 const ACTIVE_PROFILE_STORAGE_KEY = 'questoria.profile.v1';
 
@@ -16,10 +18,19 @@ const ACTIVE_PROFILE_STORAGE_KEY = 'questoria.profile.v1';
 @Service()
 export class GameStateService {
   private readonly sessionStorage = inject(DOCUMENT).defaultView?.sessionStorage;
+  private readonly preview = inject(DraftPreviewService);
 
   readonly activeThemeId = signal<string | null>(null);
   readonly activeDifficultyLevel = signal<string | null>(null);
   readonly activeProfileId = signal<number | null>(this.readStoredProfileId());
+
+  /**
+   * Unter diesem Schlüssel liegen Spielstand, Erfolge, Statistik und Laufstart. In einer Entwurfsvorschau
+   * ist das nie ein echtes Profil, damit dessen Stand unberührt bleibt.
+   */
+  readonly playerKey = computed(() =>
+    this.preview.active() ? PREVIEW_PROFILE_ID : this.activeProfileId(),
+  );
 
   setActiveProfile(profileId: number): void {
     if (this.activeProfileId() !== profileId) this.reset();

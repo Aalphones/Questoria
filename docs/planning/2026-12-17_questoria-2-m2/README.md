@@ -12,7 +12,7 @@
 | 4 | [Medien hochladen, importieren und prüfen](phase-4-assets.md) | heikel | complete, Messung und Serverprobe in 14 |
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | complete, Serverprobe in 14 |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | complete, Serverprobe in 14 |
-| 7 | [Entwurfsvorschau](phase-7-vorschau.md) | standard | pending |
+| 7 | [Entwurfsvorschau](phase-7-vorschau.md) | standard | complete, Serverprobe in 14 |
 | 8 | [Weltkanon und Beitragsrichtlinie](phase-8-kanon.md) | standard | pending |
 | 9 | [Beiträge anlegen und einreichen](phase-9-beitraege.md) | heikel | pending |
 | 10 | [Beiträge prüfen, übernehmen und veröffentlichen](phase-10-review.md) | heikel | pending |
@@ -75,7 +75,7 @@ Die Signaturen folgen Masterplan § 5.2. Fehlervertrag und Idempotenz gelten wie
 - `GET /api/account/apps` → `{apps: [{family, client_name, client_host, scopes[], connected_at, last_used_at}]}`, `DELETE /api/account/apps/{family}` → 204, fremd oder unbekannt 404 (Phase 1).
 - `GET /api/content/themes?scope=all|own|shared|community&q=&cursor=` → `{installed_themes: [...], next_cursor}`, je Eintrag zusätzlich `galaxy_slot`, `visibility`, `owner_name` und `relation` (`own`, `shared`, `community`) (Phase 6). `get_world_access` liefert dem Owner zusätzlich `policy_revision` für `set_world_visibility`.
 - `POST /api/reports` mit `{world_id, release_id, category, reason}` → 201 (Phase 11).
-- Vorschau: `GET /preview/{token}` lädt das Spiel mit Vorschau-Endpunkten unter `/api/preview/{token}/…`, ohne Spielstand (Phase 7).
+- Vorschau: `/draft-preview/{token}` lädt das Spiel mit Vorschau-Endpunkten unter `/api/draft-preview/{token}/…` (Info, `themes/{id}`, `manifest`, `episodes/{id}`, `events/{id}`, `media/{asset_id}`, `POST report`), ohne Spielstand (Phase 7). Der Name `draft-preview` vermeidet Verwechslung mit der lokalen Vorschau aus M1.
 - Neue Angular-Oberflächen ohne Entwurf, nach den vorhandenen Design-Tokens (`docs/design/`): Kontoseite `features/account/` mit verbundenen Apps (Phase 1), Filter und Suche in der Galaxie (Phase 6), Melden-Knopf im Weltpanel (Phase 11). Beitragsprüfung und Moderation laufen nur über MCP.
 
 ### Aufträge (ADR-033)

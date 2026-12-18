@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, shareReplay, tap, firstValueFrom, takeUntil } from 'rxjs';
+import { Observable, map, of, shareReplay, tap, firstValueFrom, takeUntil } from 'rxjs';
 
 import {
   EMPTY_SAVEGAME_STATE,
@@ -11,6 +11,7 @@ import {
   SavegameState,
 } from '../models/savegame.types';
 import { AuthService } from './auth.service';
+import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 
 type Entries = Record<string, MirroredSavegame>;
@@ -23,6 +24,7 @@ export class SavegameService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly game = inject(GameStateService);
+  private readonly preview = inject(DraftPreviewService);
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly entries = signal<Record<string, Entries>>({});
   private readonly loads = new Map<string, Observable<void>>();
@@ -39,7 +41,7 @@ export class SavegameService {
   }
 
   private scope(): string {
-    return JSON.stringify([this.auth.currentUser()?.id, this.game.activeProfileId()]);
+    return JSON.stringify([this.auth.currentUser()?.id, this.game.playerKey()]);
   }
 
   private readonly current = computed<Entries>(() => this.entries()[this.scope()] ?? {});
@@ -56,6 +58,11 @@ export class SavegameService {
 
   ensureLoaded(profile: number): Observable<void> {
     const scope = this.scope();
+    if (this.preview.active()) {
+      // Die Entwurfsvorschau startet leer und fragt den Server nie nach einem Spielstand.
+      this.entries.update((all) => ({ ...all, [scope]: all[scope] ?? {} }));
+      return of(undefined);
+    }
     const cached = this.loads.get(scope);
     if (cached) {
       this.flush();
@@ -150,22 +157,24 @@ export class SavegameService {
   }
 
   save(world: string, state: SavegameState, position: SavegamePosition): void {
-    const profile = this.game.activeProfileId();
+    const profile = this.game.playerKey();
     if (profile === null || !this.auth.currentUser() || !this.entries()[this.scope()]) return;
+    const preview = this.preview.active();
     this.write(this.scope(), world, {
       ...position,
       state,
       revision: this.current()[world]?.revision ?? 0,
-      pending: true,
+      // Vorschau: nur im Speicher, nie als offener Eintrag auf dem Weg zum Server.
+      pending: !preview,
       updatedAt: new Date().toISOString(),
     });
-    void this.push(profile, world);
+    if (!preview) void this.push(profile, world);
   }
 
   private write(scope: string, world: string, entry: MirroredSavegame): void {
     const items = { ...this.entries()[scope], [world]: entry };
     this.entries.update((all) => ({ ...all, [scope]: items }));
-    this.persist(scope, items);
+    if (!this.preview.active()) this.persist(scope, items);
   }
 
   private persist(scope: string, items: Entries): void {
@@ -179,11 +188,12 @@ export class SavegameService {
 
   private flush(): void {
     const profile = this.game.activeProfileId();
-    if (profile !== null)
+    if (profile !== null && !this.preview.active())
       for (const world of Object.keys(this.current())) void this.push(profile, world);
   }
 
   private async push(profile: number, world: string): Promise<void> {
+    if (this.preview.active()) return;
     const scope = this.scope();
     const key = scope + world;
     if (this.sending.has(key)) return;

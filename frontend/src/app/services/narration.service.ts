@@ -3,6 +3,7 @@ import { Service, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService } from './auth.service';
+import { DraftPreviewService } from './draft-preview.service';
 
 const STORAGE_KEY = 'questoria.narration.v1';
 
@@ -25,6 +26,7 @@ export class NarrationService {
   private readonly document = inject(DOCUMENT);
   private readonly window = this.document.defaultView;
   private readonly localStorage = this.window?.localStorage;
+  private readonly preview = inject(DraftPreviewService);
 
   private readonly initialSettings = this.readSettings();
   readonly mode = signal<ReadingMode>(this.initialSettings.mode);
@@ -115,6 +117,11 @@ export class NarrationService {
 
     const audio = new audioCtor(audioUrl);
     this.currentAudio = audio;
+    audio.addEventListener('error', () => {
+      if (this.currentAudio === audio) {
+        this.preview.report('media_missing', this.preview.assetOf(audioUrl));
+      }
+    });
     audio.play().catch(() => {
       if (this.currentAudio === audio) {
         this.markAutoplayBlocked(text, audioUrl);

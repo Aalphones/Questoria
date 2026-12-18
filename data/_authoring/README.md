@@ -13,6 +13,12 @@ Mit `assets:write` erstellt `request_asset_generation(draft_id, type, role, prom
 
 Mit `content:read` zeigen `get_job_status(job_id)` und `list_jobs(world_id?, status?, cursor?)` eigene Aufträge. Ohne Abholer bleibt der Auftrag `pending`. Bei `ready` die gelieferten `asset_ids` prüfen und im Entwurf referenzieren. Bei `failed` den Grund unter `error` prüfen. [Desktop-Worker](../../tools/worker/README.md) und Claude Code verwenden denselben Vertrag.
 
+## Vorschau vor dem Veröffentlichen
+
+Mit `preview:read` stellt `preview_draft(draft_id, revision, mission_id?)` den Stand des eigenen offenen Entwurfs als Link `https://questoria.info/draft-preview/<token>` bereit. Der Stand wird dafür wie vor dem Einreichen voll geprüft; bei Blockern folgt `validation_failed`, dann zuerst `validate_draft` lesen. Mit `mission_id` öffnet der Link direkt diese Mission, sonst die Karte der Welt. Die Antwort enthält `preview_id`, `url` und `expires_in` (3600 Sekunden). Pro Konto gelten höchstens zehn gültige Links gleichzeitig (`quota_exceeded`). Den Link nur dem Eigentümer geben; er funktioniert nur in dessen angemeldeter Sitzung.
+
+Die Vorschau speichert weder Spielstand noch Erfolge oder Statistik, ein Banner „Vorschau – nichts wird gespeichert“ steht dauerhaft oben. Fehlende Medien, nicht ladbare Inhalte und Fehler des Spiels meldet sie automatisch zurück; `get_preview_report(preview_id)` liefert sie zusammen mit dem Prüfbericht (`validation`, mit `warnings`) und dem Ablaufzeitpunkt. Nach Änderungen am Entwurf einen neuen Link erzeugen; der alte zeigt weiter den geprüften Stand.
+
 ## Auf dem Server veröffentlichen
 
 1. Als Eigentümer mit `content:read` den Stand über `get_draft_diff` prüfen und `validate_draft(draft_id, revision, level="full")` aufrufen. Erst ohne Blocker fortfahren.

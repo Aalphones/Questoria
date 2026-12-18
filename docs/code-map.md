@@ -35,6 +35,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Ergebnis | `features/result/` | Sterne, Statistiken, Erfolge, Banner für die neu gewonnene Sammelkarte |
 | Sammelkarten | `features/cards/`, `features/cards/print/` | Trophäenhalle (Gruppen, Filter, Detail, Druckauswahl) und A4-Druckbogen |
 | Verbundene Apps | `features/account/`, `services/account.service.ts` | OAuth-Verbindungen des Kontos anzeigen und einzeln trennen, erreichbar aus Profilauswahl und Profilmenü |
+| Entwurfsvorschau | `features/draft-preview/`, `services/draft-preview.service.ts`, `ui/draft-preview-banner/`, `routing/draft-preview.interceptor.ts` | Einstieg über den Link des Agenten, Vorschau-Modus ohne Spielstand (Spielstand, Erfolge und Statistik nur im Speicher, `GameStateService.playerKey`), dauerhaftes Banner, Fehlermeldung an den Agenten über Abruffehler, fehlende Medien und unbehandelte Fehler |
 | Nutzerverwaltung | `features/auth/`, `features/profile/` | Anmeldebildschirm (`features/auth/login.ts`), Profilauswahl mit Anlegen/Löschen (`features/profile/profile.ts`, nach Prototyp-Screen `login`) |
 | Kartenfläche | `ui/map-canvas/` | Gemeinsames Bauteil von Planeten-, Etappen- und Ortskarte: kachelbasierte, fortschrittsgesteuerte Kartenfläche mit offenem Koordinatensystem (1024×1024-Kacheln, nur freigeschaltete werden geladen), Routenlinien, Ziehen und Zoomen ohne Fremdbibliothek ([ADR-019](decisions/019-panzoom-ohne-bibliothek.md)). Bezugsfläche ist die freigeschaltete Fläche **plus ein Kachelrand Nebel**, beschnitten auf die Gesamtkarte; der Maßstab wird direkt geklemmt — herausgezoomt passt die ganze Fläche hinein, der Startzustand füllt randlos, hinein geht es bis zur nativen Kachelgröße ([ADR-022](decisions/022-kartenausschnitt-und-zoomboden.md)). Gesperrte Kacheln zeigen keine eigenen Elemente mehr — der Nebel ist eine SVG-Schicht in Weltkoordinaten mit einer weichgezeichneten Lochmaske über den freigeschalteten Kacheln, zwei Lagen (Kern/Hof), unter den Knoten und über Kacheln/Routen ([ADR-023](decisions/023-nebel-als-eigene-schicht.md)). Darüber liegt die Randschicht: eine Void-Fläche mit weichgezeichnetem Loch über der Bounding-Box aller Kacheln, sodass die Karte am echten Weltrand weich in die Void-Farbe ausläuft (ADR-023, „Weltrand"). `map-point/` setzt ein beliebiges Kind auf eine Weltposition (Pixel) und hält über `--map-inverse-scale` seine Bildschirmgröße gegen den Zoom. Oben rechts eine Minikarte (Kachelform, Knotenpunkte, Ausschnitt-Rechteck aus `translateX/Y`, reine Anzeige mit `aria-live`-Ansage statt Bedienelement), unter den Zoom-Knöpfen ein Legenden-Dialog mit den vier Sichtbarkeits-Zuständen — beide weichen unter `$map-narrow` |
 | Kartenpanel | `ui/map-panel/` | Gemeinsames Info-Panel aller drei Kartenebenen: Tag, Titel, Hinweis, optional Zwischenstand mit Balken (`role="progressbar"`), darunter projizierter Inhalt (z. B. „Weiterspielen"). Aufklapp-Zustand steckt im Bauteil, nicht im Screen; unter `$map-narrow` eine Leiste am unteren statt oberen Rand |
@@ -90,13 +91,14 @@ für spätere Meilensteine.
 | `login` | Anmeldebildschirm (`features/auth/login.ts`), ohne Wächter |
 | `profiles` | Profilauswahl (`features/profile/profile.ts`), nur `authGuard` |
 | `account` | Verbundene Apps (`features/account/account.ts`), nur `authGuard` |
+| `draft-preview/:token` | Einstieg der Entwurfsvorschau (`features/draft-preview/`), nur `authGuard`; setzt den Vorschau-Modus (`services/draft-preview.service.ts`) und springt auf Karte oder Mission |
 | `` (leer) | Planetenkarte (`features/main-hub/`) |
 | `theme/:themeId/level` | Lernstufen-Auswahl (`features/main-hub/level-select/`) |
 | `theme/:themeId/timeline` | Etappenkarte (`features/timeline/`) |
 | `theme/:themeId/map/:mapId` | Ortskarte (`features/map/`) |
 | `theme/:themeId/episode/:episodeId` | Episode, spielt die Eventliste ab (`features/episode/`) |
 
-Alle Routen außer `login`, `profiles` und `account` verlangen `authGuard` und `profileChosenGuard`. Die vier `theme/…`-Routen laden zusätzlich die Welt-Konfiguration über `worldConfigResolver`, alle außer der Lernstufen-Route zusätzlich `difficultyChosenGuard`.
+Alle Routen außer `login`, `profiles`, `account` und `draft-preview/:token` verlangen `authGuard` und `profileChosenGuard`. Die vier `theme/…`-Routen laden zusätzlich die Welt-Konfiguration über `worldConfigResolver`, alle außer der Lernstufen-Route zusätzlich `difficultyChosenGuard`.
 
 ## Backend (`backend/src/`)
 
@@ -108,13 +110,14 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Rechteauswahl, Zugriff, Rate-Limit und Audit. `Controllers/AccountController.php` nutzt `OAuth/Connections.php` für Liste und Widerruf per Spielersitzung. |
 | `Mcp/` | Streamable HTTP, Autorenwerkzeuge und Engine-Auskunft einschließlich Mediengrenzen |
 | `Authoring/AssetUploads.php`, `AssetImport.php`, `AssetValidator.php`, `SvgGeometry.php`, `GlbStats.php` | Einmal-Upload, HTTPS-Import, Kontoquote und Medienprüfung zwischen `storage/quarantine/` und `storage/drafts/` |
-| `Services/` | `ContentService` prüft Release, Manifest und Hashes, `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
+| `Services/` | `ContentService` prüft den Zugriff auf Release und Katalog, `ContentReader` löst Manifest, Welt, Mission, Event und Medium einmalig aus einer `ContentSource` auf (`ReleaseSource` für Releases, `PackageSource` für Vorschaupakete), `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
 | `Validators/` | Request-Validierung (respect/validation) |
 | `Authoring/Assets.php`, `DraftValidator.php`, `DraftGraph.php`, `VariantRules.php` | Weltgebundene Medien und Entwurfsprüfung. Lokale Einrichtung und Prüfung über `backend/bin/local-media.php`. |
 | `Authoring/Access.php` | Prüft MCP-, CLI- und Spielerkontext, Weltbesitz und Spielrechte. Lokale Konten und Grants über `backend/bin/local-accounts.php`. |
 | `Authoring/Releases.php`, `ReleaseWorkflow.php`, `LocalPreview.php`, `OwnerRequests.php` | Paketbau und Aktivierung (mit fester Galaxie-Platzvergabe) für lokale Vorschau und Server, Einreichung, Veröffentlichung, Versionsliste und Rückrollen per MCP, gemeinsamer Wiederholungsschutz der Owner-Aktionen |
+| `Authoring/DraftPreview.php`, `Controllers/DraftPreviewController.php` | Entwurfsvorschau: kurzlebiger Link (60 Minuten, nur Token-Hash gespeichert), Routen `/api/draft-preview/{token}/…` mit Welt, Manifest, Mission, Event, Medien und Fehlerbericht, MCP `preview_draft` und `get_preview_report` |
 | `Authoring/Sharing.php` | Teilen per Benutzername, Freigabeliste, Widerruf, Verlassen und Sichtbarkeit `private`/`community` per MCP |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |

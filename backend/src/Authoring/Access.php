@@ -50,10 +50,10 @@ final readonly class Access
         }
     }
 
-    // Die Vollprüfung liest intern den Entwurf. Einreichen allein erlaubt keine MCP-Lesewerkzeuge.
-    public function submissionSnapshot(string $draft, int $revision): array
+    // Die Vollprüfung liest intern den Entwurf. Einreichen oder Vorschau allein erlauben keine MCP-Lesewerkzeuge.
+    public function submissionSnapshot(string $draft, int $revision, string $scope = 'release:submit'): array
     {
-        $this->requireScope('release:submit');
+        $this->requireScope($scope);
         $reader = new self($this->db, $this->accountId, [Scopes::READ], false);
         return (new DraftValidator($reader))->inspect($draft, $revision, 'full');
     }
