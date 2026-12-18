@@ -21,6 +21,7 @@
       >
         <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" [hint]="panelHint()">
           @if (!hasNoWorlds()) {
+            <qst-report-world [worlds]="installedThemes()" />
             <qst-galaxy-filter [(filter)]="filter" [(search)]="search" />
           }
           @if (continueThemeId(); as themeId) {

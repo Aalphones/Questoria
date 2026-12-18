@@ -1,0 +1,46 @@
+<button type="button" class="report-world__open" (click)="open(dialog, form)">Melden</button>
+
+<dialog #dialog class="report-world__dialog" aria-labelledby="report-title"
+  (cancel)="sending() && $event.preventDefault()">
+  <h2 id="report-title">Welt melden</h2>
+  <p role="status">{{ sent() ? 'Danke, deine Meldung wurde gesendet.' : '' }}</p>
+  <form #form [hidden]="sent()" (submit)="$event.preventDefault(); send(world.value, category.value, reason.value)">
+    <fieldset class="report-world__fields" [disabled]="sending()">
+      <label>Welt
+        <select #world required>
+          <option value="">Welt auswählen</option>
+          @for (item of worlds(); track item.world_id) {
+            <option [value]="item.world_id">{{ item.title }} · von {{ item.owner_name }}</option>
+          }
+        </select>
+      </label>
+      <label>Kategorie
+        <select #category required>
+          <option value="">Kategorie auswählen</option>
+          <option value="rights">Rechte verletzt</option>
+          <option value="inappropriate">Unangemessene Inhalte</option>
+          <option value="broken">Etwas funktioniert nicht</option>
+          <option value="spam">Spam oder Werbung</option>
+          <option value="other">Sonstiges</option>
+        </select>
+      </label>
+      <label>Grund (höchstens 1000 Zeichen)
+        <textarea #reason required maxlength="1000" rows="4"></textarea>
+      </label>
+      <button type="button" class="report-world__help" aria-label="Wer sieht meine Meldung?"
+        [attr.aria-expanded]="help()" (click)="help.set(!help())">?</button>
+      @if (help()) {
+        <p>Der Betreiber prüft die Meldung. Der Creator erfährt nicht, wer gemeldet hat.</p>
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      <button type="submit" class="report-world__send">
+        {{ sending() ? 'Wird gesendet …' : 'Meldung senden' }}
+      </button>
+    </fieldset>
+  </form>
+  <button type="button" [disabled]="sending()" (click)="dialog.close()">
+    {{ sent() ? 'Schließen' : 'Abbrechen' }}
+  </button>
+</dialog>

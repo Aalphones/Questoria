@@ -51,15 +51,39 @@ final readonly class Jobs
         return max(0, (int) ($_ENV['QUOTA_JOBS_PER_DAY'] ?? 50));
     }
 
+    public static function globalQuota(): int
+    {
+        return max(0, (int) ($_ENV['QUOTA_JOBS_GLOBAL_PER_DAY'] ?? 300));
+    }
+
+    public function usage(): array
+    {
+        $row = $this->query(
+            'SELECT COUNT(*) AS total, COUNT(CASE WHEN user_id = ? THEN 1 END) AS personal,
+             UTC_TIMESTAMP(6) AS measured_at FROM jobs WHERE created_at >= UTC_DATE()',
+            [$this->user],
+        )->fetch();
+        return [
+            'used_jobs_today' => (int) $row['personal'],
+            'used_jobs_global_today' => (int) $row['total'],
+            'measured_at' => $row['measured_at'],
+        ];
+    }
+
     public function run(string $tool, array $args): array
     {
-        $this->access->requireScope(match ($tool) {
-            'request_asset_generation' => 'assets:write',
-            'get_job_status', 'list_jobs' => 'content:read',
+        $createsJob = in_array($tool, ['request_asset_generation', 'compile_scene'], true);
+        $this->access->requireScope(match (true) {
+            $createsJob => 'assets:write',
+            in_array($tool, ['get_job_status', 'list_jobs'], true) => 'content:read',
             default => 'jobs:work',
         });
         $this->db->beginTransaction();
         try {
+            // Vor dem ersten konsistenten Lesen sperren, damit der Snapshot alle vorherigen Aufträge enthält.
+            if ($createsJob && !$this->db->query('SELECT id FROM job_quota_lock WHERE id = 1 FOR UPDATE')->fetchColumn()) {
+                throw new DraftError('BUDGET_EXCEEDED', '/draft_id');
+            }
             // Dieselbe Kontosperre wie beim Upload serialisiert Quote, Leihe und Ablieferung.
             $this->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$this->user]);
             $this->query(
@@ -166,15 +190,21 @@ final readonly class Jobs
             }
             $input['voice'] = $voice;
         }
-        $used = $this->query('SELECT COUNT(*) FROM jobs WHERE user_id = ? AND created_at >= UTC_DATE()', [$this->user]);
-        if ((int) $used->fetchColumn() >= self::quota()) {
+        return $this->enqueue($world, $draft, (int) $revision, $args['type'], $input);
+    }
+
+    private function enqueue(string $world, string $draft, int $revision, string $type, array $input): array
+    {
+        $usage = $this->usage();
+        if ($usage['used_jobs_today'] >= self::quota() || $usage['used_jobs_global_today'] >= self::globalQuota()) {
             throw new DraftError('BUDGET_EXCEEDED', '/draft_id');
         }
         $id = bin2hex(random_bytes(16));
+        $now = $usage['measured_at'];
         $this->query(
             'INSERT INTO jobs (job_id,user_id,world_id,draft_id,draft_revision,type,input,created_at,updated_at)
-             VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))',
-            [$id, $this->user, $world, $draft, $revision, $args['type'], json_encode($input, JSON_THROW_ON_ERROR)],
+             VALUES (?,?,?,?,?,?,?,?,?)',
+            [$id, $this->user, $world, $draft, $revision, $type, json_encode($input, JSON_THROW_ON_ERROR), $now, $now],
         );
         return ['job_id' => $id, 'status' => 'pending'];
     }

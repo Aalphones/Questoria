@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 10 — Beiträge prüfen und übernehmen lokal umgesetzt (`review_contribution`, `merge_contribution` mit dreiseitigem Abgleich und Lizenzprüfung, `rebase_contribution`, Beitragsvorschau für den Owner, Credits im Manifest, Migration 035). Vor dem gemeinsamen Deploy mit Migrationen 029 bis 035 sichern. Strato-Grenzen, Medien-, Auftrags-, Teilen-, Vorschau-, Kanon- und Beitragsproben sowie ausstehende M1-Belege folgen in Phase 14.
+**Phase:** 11 — Meldungen im Weltpanel und per MCP, Betreiberentscheidungen, Sperren, Audit und Tagesquoten lokal umgesetzt. Vor dem gemeinsamen Deploy mit Migrationen 029 bis 036 sichern. Browser- und Serverproben einschließlich der offenen M1-Belege folgen in Phase 14.
 
-**Nächster Schritt:** [Phase 11 – Melden, Moderation und Quoten](docs/planning/2026-12-17_questoria-2-m2/phase-11-moderation.md).
+**Nächster Schritt:** [Phase 12 – Gebäudegenerator als Scene-Compiler-Probe](docs/planning/2026-12-17_questoria-2-m2/phase-12-scene.md). Szenenaufträge über die gemeinsame Quotenprüfung in `Jobs` anlegen.
 
 ---
 

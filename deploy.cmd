@@ -167,6 +167,10 @@ echo [3/5] backend\.env schreiben ...
 if defined MCP_ISSUER >>"backend\.env" echo MCP_ISSUER='!MCP_ISSUER!'
 if not defined QUOTA_ASSET_BYTES set "QUOTA_ASSET_BYTES=524288000"
 >>"backend\.env" echo QUOTA_ASSET_BYTES='!QUOTA_ASSET_BYTES!'
+if not defined QUOTA_JOBS_PER_DAY set "QUOTA_JOBS_PER_DAY=50"
+>>"backend\.env" echo QUOTA_JOBS_PER_DAY='!QUOTA_JOBS_PER_DAY!'
+if not defined QUOTA_JOBS_GLOBAL_PER_DAY set "QUOTA_JOBS_GLOBAL_PER_DAY=300"
+>>"backend\.env" echo QUOTA_JOBS_GLOBAL_PER_DAY='!QUOTA_JOBS_GLOBAL_PER_DAY!'
 if defined ASSET_IMPORT_HOSTS >>"backend\.env" echo ASSET_IMPORT_HOSTS='!ASSET_IMPORT_HOSTS!'
 if defined MCP_HTTPS_REDIRECTS >>"backend\.env" echo MCP_HTTPS_REDIRECTS='!MCP_HTTPS_REDIRECTS!'
 if defined OPERATOR_USER_IDS >>"backend\.env" echo OPERATOR_USER_IDS='!OPERATOR_USER_IDS!'

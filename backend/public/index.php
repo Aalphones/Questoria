@@ -12,6 +12,7 @@ use App\Controllers\DraftPreviewController;
 use App\Controllers\HealthController;
 use App\Controllers\MigrateController;
 use App\Controllers\ProfileController;
+use App\Controllers\ReportController;
 use App\Controllers\SavegameController;
 use App\Controllers\SetupController;
 use App\Controllers\StatisticsController;
@@ -163,6 +164,7 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('GET', '/api/draft-preview/{token}/media/{assetId}', [DraftPreviewController::class, 'media']);
     $routes->addRoute('POST', '/api/draft-preview/{token}/report', [DraftPreviewController::class, 'report']);
     $routes->addRoute('GET', '/api/content/themes/{themeId}/manifest', [ContentController::class, 'manifest']);
+    $routes->addRoute('POST', '/api/reports', [ReportController::class, 'create']);
     $routes->addRoute('GET', '/api/content/themes', [ContentController::class, 'themes']);
     $routes->addRoute('GET', '/api/content/themes/{themeId}', [ContentController::class, 'world']);
     $routes->addRoute(
@@ -226,7 +228,9 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
         JsonResponse::error(401, 'Nicht angemeldet');
     }
 
-    if (in_array($route[1][0], [ContentController::class, DraftPreviewController::class, SavegameController::class], true)) {
+    if (in_array($route[1][0], [
+        ContentController::class, DraftPreviewController::class, ReportController::class, SavegameController::class,
+    ], true)) {
         header('Cache-Control: private, no-store');
         $authenticatedUser = Access::session($sessionToken);
     } else {

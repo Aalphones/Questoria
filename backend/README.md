@@ -81,6 +81,12 @@ Die Profilauswahl und das Profilmenü führen zu „Verbundene Apps“. Nur eine
 
 Pro Verbindung und UTC-Kalenderminute sind 120 authentifizierte MCP-Anfragen erlaubt. Danach liefert der Server HTTP 429 mit `RATE_LIMITED` und `retry_after` in Sekunden. Für die manuelle Probe ein frisches, separates Lesetoken ausschließlich in der Prozessumgebung als `QUESTORIA_MCP_ACCESS` bereitstellen und zu Beginn einer Minute in PowerShell im Projektstamm `node tools/m2/probes/rate-limit.mjs` starten. Danach die Probeverbindung trennen.
 
+## Meldungen und Quoten ab Migration 036
+
+Im Weltpanel öffnet „Melden“ die Auswahl der betroffenen Welt. `POST /api/reports` erwartet mit Spielersitzung `world_id`, `release_id`, `category` und `reason` als JSON und liefert bei Erfolg HTTP 201 mit `report_id` und `status`. Die fünf Meldungen je Konto und UTC-Tag gelten zusammen mit `report_world`. Bei fehlendem Spielrecht folgt HTTP 404, bei ausgeschöpftem Kontingent HTTP 429 mit `RATE_LIMITED`. [Moderation und Entsperren](../docs/operations/moderation.md) laufen über MCP.
+
+`get_identity.quotas` zeigt Speicher inklusive laufender Reservierungen, Aufträge je Konto und insgesamt, Meldungen sowie MCP-Aufrufe der Verbindung. `deploy.cmd` übernimmt `QUOTA_JOBS_PER_DAY` (50) und `QUOTA_JOBS_GLOBAL_PER_DAY` (300) aus `deploy.env`. Beide Grenzen gelten pro UTC-Tag. Alle Auftragszustände zählen. Ein erneuter Abruf mit identischem Wiederholungsschlüssel verbraucht keinen weiteren Auftrag.
+
 ## Weltmedien ab Migration 029
 
 Vor dem gemeinsamen Backend- und Frontend-Deploy sichern. Für [Medien](../data/_authoring/ASSET_REQUIREMENTS.md) braucht PHP GD, Fileinfo, DOM und für den Import cURL. Die Rewrite-Regel für `PUT /upload/{key}` gehört zum Frontend. Upload-Adressen und Anfrageinhalte aus Protokollen heraushalten. Die Kontogrenze `QUOTA_ASSET_BYTES` beträgt standardmäßig 524288000 Bytes. `ASSET_IMPORT_HOSTS` enthält exakte, kommagetrennte DNS-Namen ohne Pfad oder Wildcards. Leer bleibt der Import ausgeblendet. Der Server prüft die aufgelösten Adressen vor jedem Abruf und bindet cURL an eine geprüfte Adresse. Das Zeitbudget beträgt 20 Sekunden. Abgelaufene Reservierungen zählen nicht mehr zur Quote. Jeder neue Upload räumt bis zu 50 über einen Tag alte Einträge samt Quarantänedateien auf.

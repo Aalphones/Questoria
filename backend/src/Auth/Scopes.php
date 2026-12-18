@@ -10,7 +10,7 @@ final class Scopes
     private const REMOTE = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
         'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
-        'contribution:review', 'contribution:merge',
+        'contribution:review', 'contribution:merge', 'world:report', 'moderation:decide',
     ];
     public const PRESELECTED = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
@@ -41,19 +41,20 @@ final class Scopes
             return [self::READ, 'draft:write', 'assets:write', 'preview:read', 'jobs:work'];
         }
 
-        $available = self::REMOTE;
-        if (!empty($_ENV['OPERATOR_USER_IDS'])) {
-            $available[] = 'moderation:decide';
-        }
+        return empty($_ENV['OPERATOR_USER_IDS'])
+            ? array_values(array_diff(self::REMOTE, ['moderation:decide']))
+            : self::REMOTE;
+    }
 
-        return $available;
+    public static function isOperator(int $userId): bool
+    {
+        return in_array((string) $userId, array_map('trim', explode(',', $_ENV['OPERATOR_USER_IDS'] ?? '')), true);
     }
 
     public static function allowed(int $userId, array $requested): array
     {
         $allowed = self::available();
-        $operators = array_map('trim', explode(',', $_ENV['OPERATOR_USER_IDS'] ?? ''));
-        if (!in_array((string) $userId, $operators, true)) {
+        if (!self::isOperator($userId)) {
             $allowed = array_diff($allowed, ['moderation:decide']);
         }
 
