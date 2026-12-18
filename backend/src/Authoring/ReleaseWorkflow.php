@@ -121,30 +121,9 @@ final readonly class ReleaseWorkflow
         });
     }
 
-    // Die Welt ist bereits gesperrt. Wiederholungen dürfen auch nach einem weiteren Wechsel nichts umstellen.
     private function once(string $world, string $key, array $input, callable $action): array
     {
-        if (trim($key) === '' || strlen($key) > 255) {
-            throw new DraftError('invalid_key', '/idempotency_key');
-        }
-        $request = [$this->access->accountId, $world, $key];
-        $hash = hash('sha256', json_encode($input, JSON_THROW_ON_ERROR), true);
-        $previous = $this->query(
-            'SELECT request_hash, response FROM release_requests WHERE user_id = ? AND world_id = ? AND idempotency_key = ?',
-            $request,
-        )->fetch();
-        if ($previous) {
-            if ($previous['request_hash'] !== $hash) {
-                throw new DraftError('key_reused', '/idempotency_key');
-            }
-            return json_decode($previous['response'], true, flags: JSON_THROW_ON_ERROR);
-        }
-        $result = $action();
-        $this->query(
-            'INSERT INTO release_requests (user_id, world_id, idempotency_key, request_hash, response) VALUES (?, ?, ?, ?, ?)',
-            [...$request, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
-        );
-        return $result;
+        return OwnerRequests::once($this->access->accountId, $world, $key, $input, $action);
     }
 
     public function history(string $world, ?string $cursor): array
