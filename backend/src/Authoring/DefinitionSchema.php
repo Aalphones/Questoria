@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Authoring;
 
 use App\Mcp\ContentSchemaCatalog;
+use App\Scene\Generators;
 use stdClass;
 
 // Nur die Schlüsselwörter des lokalen v1-Katalogs. Keine externen $ref auflösen.
@@ -22,6 +23,9 @@ final readonly class DefinitionSchema
         }
         $defs = $entry['schema']->{'$defs'};
         self::validate($defs, $kind, $definition, $path);
+        if ($kind === 'generator_preset') {
+            Generators::validate($definition['params'], "$path/params");
+        }
     }
 
     public static function validate(stdClass $defs, string $kind, array $definition, string $path): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Authoring;
 
 use App\Database\Connection;
+use App\Scene\Generators;
 use PDO;
 use PDOStatement;
 
@@ -75,7 +76,7 @@ final readonly class Jobs
         $createsJob = in_array($tool, ['request_asset_generation', 'compile_scene'], true);
         $this->access->requireScope(match (true) {
             $createsJob => 'assets:write',
-            in_array($tool, ['get_job_status', 'list_jobs'], true) => 'content:read',
+            in_array($tool, ['get_job_status', 'list_jobs', 'get_scene_build'], true) => 'content:read',
             default => 'jobs:work',
         });
         $this->db->beginTransaction();
@@ -86,13 +87,20 @@ final readonly class Jobs
             }
             // Dieselbe Kontosperre wie beim Upload serialisiert Quote, Leihe und Ablieferung.
             $this->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$this->user]);
-            $this->query(
+            $expired = $this->query(
                 "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
                  error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
                  lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
                  WHERE user_id = ? AND status = 'claimed' AND lease_until <= UTC_TIMESTAMP(6)",
                 [$this->user],
             );
+            if ($expired->rowCount()) {
+                $this->query(
+                    "UPDATE jobs j JOIN scene_builds b ON b.job_id = j.job_id SET b.status = 'failed'
+                     WHERE j.user_id = ? AND j.status = 'failed' AND b.status = 'pending'",
+                    [$this->user],
+                );
+            }
             $result = $this->dispatch($tool, $args);
             $this->db->commit();
             return $result;
@@ -126,6 +134,8 @@ final readonly class Jobs
         }
         $result = match ($tool) {
             'request_asset_generation' => $this->request($args),
+            'compile_scene' => $this->compile($args),
+            'get_scene_build' => $this->build($args['build_id']),
             'get_job_status' => self::describe($this->get($args['job_id'])),
             'list_jobs' => $this->page($args),
             'claim_job' => $this->claim($args),
@@ -147,6 +157,90 @@ final readonly class Jobs
             }
         }
         return $result;
+    }
+
+    private function compile(array $args): array
+    {
+        $draft = $args['draft_id'];
+        $world = $this->access->assetDraft($draft, true);
+        $row = $this->query(
+            "SELECT d.revision, d.contribution_id, o.definition FROM drafts d JOIN draft_objects o ON o.draft_id = d.draft_id
+             WHERE d.draft_id = ? AND o.kind = 'generator_preset' AND o.object_id = ? FOR UPDATE",
+            [$draft, $args['scene_id']],
+        )->fetch() ?: throw new DraftError('not_found', '/scene_id');
+        $revision = (int) $row['revision'];
+        if ($args['revision'] !== $revision) {
+            throw new DraftError('revision_conflict', '/revision', $revision);
+        }
+        $preset = json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR);
+        DefinitionSchema::check('generator_preset', $preset, '/scene_id');
+        $params = $preset['params'];
+        if (Generators::estimate($params) > Generators::LIMIT) {
+            throw new DraftError('BUDGET_EXCEEDED', '/scene_id/params');
+        }
+        ksort($params);
+        ksort($params['materials']);
+        $hashes = [];
+        foreach ($params['materials'] as $slot => $id) {
+            $asset = $this->asset($world, $id);
+            if (!$asset || $asset['contribution_id'] !== $row['contribution_id']
+                || !in_array($asset['mime'], ['image/png', 'image/jpeg', 'image/webp'], true)
+                || !in_array('texture', json_decode($asset['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
+                throw new DraftError('invalid_asset', "/scene_id/params/materials/$slot");
+            }
+            $hashes[$slot] = $asset['sha256'];
+        }
+        $hash = hash('sha256', json_encode([Generators::ID, Generators::VERSION, $params, $hashes], JSON_THROW_ON_ERROR));
+        $existing = $this->query(
+            'SELECT build_id, status FROM scene_builds WHERE world_id = ? AND input_hash = ? AND user_id = ? FOR UPDATE',
+            [$world, $hash, $this->user],
+        )->fetch();
+        if ($existing && $existing['status'] !== 'failed') {
+            return $this->build($existing['build_id']) + ['cache_hit' => $existing['status'] === 'ready'];
+        }
+        $build = $existing['build_id'] ?? bin2hex(random_bytes(16));
+        $job = $this->enqueue($world, $draft, $revision, 'scene_compile', [
+            'role' => 'model', 'generator_id' => Generators::ID, 'generator_version' => Generators::VERSION,
+            'build_id' => $build, 'input_hash' => $hash, 'params' => $params, 'material_hashes' => $hashes,
+        ]);
+        if ($existing) {
+            $this->query(
+                "UPDATE scene_builds SET status = 'pending', job_id = ?, draft_id = ?, draft_revision = ?,
+                 preset_id = ?, created_at = UTC_TIMESTAMP(6) WHERE build_id = ?",
+                [$job['job_id'], $draft, $revision, $args['scene_id'], $build],
+            );
+        } else {
+            $this->query(
+                'INSERT INTO scene_builds (build_id, job_id, user_id, world_id, draft_id, draft_revision,
+                 preset_id, generator_id, generator_version, input_hash, created_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6))',
+                [$build, $job['job_id'], $this->user, $world, $draft, $revision, $args['scene_id'],
+                    Generators::ID, Generators::VERSION, $hash],
+            );
+        }
+        return $this->build($build) + ['cache_hit' => false];
+    }
+
+    private function build(string $id): array
+    {
+        $row = $this->query(
+            "SELECT b.*, d.revision, LOWER(HEX(a.sha256)) AS output_hash FROM scene_builds b
+             JOIN drafts d ON d.draft_id = b.draft_id JOIN worlds w ON w.world_id = b.world_id
+             LEFT JOIN world_assets a ON a.world_id = b.world_id AND a.asset_id = b.output_asset_id AND a.status = 'ready'
+             WHERE b.build_id = ? AND b.user_id = ? AND w.blocked = 0 AND w.status IN ('reserved','active')",
+            [$id, $this->user],
+        )->fetch() ?: throw new DraftError('not_found', '/build_id');
+        if ($row['status'] === 'ready' && !$row['output_hash']) {
+            throw new DraftError('not_found', '/build_id');
+        }
+        $row['stale'] = $row['revision'] !== $row['draft_revision'];
+        unset($row['user_id'], $row['revision']);
+        if ($row['manifest'] !== null) {
+            $row['manifest'] = json_decode($row['manifest'], true, flags: JSON_THROW_ON_ERROR);
+        } else {
+            unset($row['manifest']);
+        }
+        return $row;
     }
 
     private function request(array $args): array
@@ -278,7 +372,8 @@ final readonly class Jobs
     private function asset(string $world, string $asset, ?string $after = null): array|false
     {
         return $this->query(
-            "SELECT metadata, roles FROM world_assets WHERE world_id = ? AND owner_id = ? AND asset_id = ?
+            "SELECT metadata, roles, contribution_id, mime, LOWER(HEX(sha256)) AS sha256, origin, license
+             FROM world_assets WHERE world_id = ? AND owner_id = ? AND asset_id = ?
              AND status = 'ready' AND created_at > ? FOR UPDATE",
             [$world, $this->user, $asset, $after ?? '1000-01-01'],
         )->fetch();
@@ -303,6 +398,13 @@ final readonly class Jobs
                     throw new DraftError('not_found', '/asset_ids');
                 }
             }
+            if ($job['type'] === 'scene_compile') {
+                if (count($args['asset_ids']) !== 1 || $row['mime'] !== 'model/gltf-binary'
+                    || $row['origin'] !== 'generated:' . Generators::ID . '@' . Generators::VERSION || $row['license'] !== 'own') {
+                    throw new DraftError('invalid_asset', '/asset_ids');
+                }
+                $manifest = Generators::manifest($input, $args['result'] ?? [], $meta['triangles'] ?? 0);
+            }
             $status = 'ready';
             $result = json_encode($args['asset_ids'], JSON_THROW_ON_ERROR);
         } else {
@@ -319,6 +421,12 @@ final readonly class Jobs
         );
         if (!$updated->rowCount()) {
             throw new DraftError('lease_expired', '/job_id');
+        }
+        if ($job['type'] === 'scene_compile') {
+            $this->query(
+                'UPDATE scene_builds SET status = ?, output_asset_id = ?, manifest = ? WHERE job_id = ?',
+                [$status, $args['asset_ids'][0] ?? null, $manifest ?? null, $job['job_id']],
+            );
         }
         return self::describe($this->get($job['job_id']));
     }

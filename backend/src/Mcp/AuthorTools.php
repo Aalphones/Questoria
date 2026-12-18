@@ -24,6 +24,7 @@ use App\Authoring\Moderation;
 use App\Authoring\ReleaseWorkflow;
 use App\Authoring\Sharing;
 use App\Database\Connection;
+use App\Scene\Generators;
 use DomainException;
 
 final readonly class AuthorTools
@@ -37,6 +38,10 @@ final readonly class AuthorTools
     public static function outputs(string $name): array
     {
         $fields = match ($name) {
+            'list_scene_generators' => 'items next_cursor',
+            'get_generator_schema' => 'generator_id version category schema example budget',
+            'compile_scene', 'get_scene_build' => 'build_id job_id world_id draft_id draft_revision preset_id generator_id '
+                . 'generator_version input_hash output_hash status output_asset_id manifest created_at stale cache_hit',
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions event_types',
@@ -82,7 +87,10 @@ final readonly class AuthorTools
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
                 'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
-                'blocked' => 'boolean',
+                'blocked', 'stale', 'cache_hit' => 'boolean',
+                'example', 'budget' => 'object',
+                'output_hash', 'output_asset_id' => ['string', 'null'],
+                'generator_version' => 'integer',
                 'block_reason' => ['string', 'null'],
                 'submission' => ['object', 'null'],
                 'local_ids', 'reference_rules' => ['array', 'object'],
@@ -111,7 +119,10 @@ final readonly class AuthorTools
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen'],
             'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
-            'get_asset' => ['asset_id context', 'Medieninformationen und erlaubte Vorschau lesen'],
+            'get_asset' => ['asset_id context job_id?', 'Medieninformationen lesen. Mit job_id nur Texturen des selbst übernommenen Szenenauftrags als Base64-Vorschau.'],
+            'list_scene_generators' => ['category? cursor?', 'Geprüfte Generatoren mit Parametergrenzen und Budget auflisten'],
+            'get_generator_schema' => ['generator_id version', 'Parameterschema und Beispiel für einen Generator lesen'],
+            'get_scene_build' => ['build_id', 'Eigenen Build mit Revision, Hashes und Manifest lesen. stale zeigt spätere Änderungen am Entwurf.'],
             'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen'],
             'get_draft_diff' => ['draft_id revision', 'Änderungen, Spielstandrisiken und Story-Auswirkungen (Fakten, Bögen, Kanten im Missionsgraphen) lesen'],
             'get_world_access' => ['world_id', 'Eigene Rolle und Sichtbarkeit einer Welt lesen, als Owner auch Sperrstatus, Sperrgrund, Zahl der Freigaben und policy_revision'],
@@ -120,7 +131,8 @@ final readonly class AuthorTools
         $writes = [
             'request_asset_generation' => ['draft_id type role prompt voice? references? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen'],
             'claim_job' => ['types idempotency_key without_references?', 'Ältesten passenden Auftrag für 15 Minuten übernehmen. job_id ist null bei leerer Queue.'],
-            'complete_job' => ['job_id asset_ids idempotency_key', 'Neue Medien mit prompt_ref gleich job_id als Ergebnis bestätigen'],
+            'compile_scene' => ['draft_id revision scene_id quality_target idempotency_key', 'generator_preset mit ID scene_id als Vorschau bauen oder vorhandenen Build laden'],
+            'complete_job' => ['job_id asset_ids idempotency_key result?', 'Neue Medien mit prompt_ref gleich job_id bestätigen. Für scene_compile das Manifest in result mitgeben.'],
             'fail_job' => ['job_id reason retryable', 'Fehler melden und bei vorübergehender Ursache erneut freigeben'],
             'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder eigenes Release kopieren'],
             'create_world' => [$changes . 'definition', 'Reservierte Welt einmalig füllen'],
@@ -141,6 +153,7 @@ final readonly class AuthorTools
             $writes['import_asset'] = ['draft_id source_url role metadata idempotency_key', 'Medium synchron von einem freigegebenen HTTPS-Host importieren'];
         }
         $writeScopes = [
+            'compile_scene' => 'assets:write',
             'request_asset_generation' => 'assets:write',
             'claim_job' => 'jobs:work',
             'complete_job' => 'jobs:work',
@@ -201,7 +214,7 @@ final readonly class AuthorTools
                 }
             }
             $flags = match ($name) {
-                'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
+                'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
                 'report_world' => 'W',
                 'import_asset' => 'WO',
                 'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft',
@@ -210,7 +223,7 @@ final readonly class AuthorTools
             };
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
-                'request_asset_generation', 'claim_job', 'complete_job', 'share_world', 'revoke_world_share',
+                'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'share_world', 'revoke_world_share',
                 'review_contribution', 'merge_contribution'], true)) {
                 $annotations['idempotentHint'] = true;
             }
@@ -250,6 +263,9 @@ final readonly class AuthorTools
             return $string + ['minLength' => 1, 'maxLength' => 1000];
         }
         return match ($key) {
+            'version' => ['type' => 'integer', 'minimum' => 1],
+            'quality_target' => $string + ['enum' => ['preview']],
+            'result' => ['type' => 'object', 'description' => 'input_hash, compiler_version, triangles, bounds {min,max}, anchors {door,roof_top}. Punkte als [x,y,z] in Metern.'],
             'action' => $string + ['enum' => Moderation::ACTIONS],
             'type' => $string + ['enum' => ['image', 'speech']],
             'status' => $string + ['enum' => $name === 'list_contributions'
@@ -341,6 +357,9 @@ final readonly class AuthorTools
         $tags = $a['tags'] ?? [];
         $draft = $a['draft_id'] ?? null;
         $result = match ($name) {
+            'list_scene_generators' => Generators::listing($a['category'] ?? null, $cursor),
+            'get_generator_schema' => Generators::describe($a['generator_id'], $a['version']),
+            'compile_scene', 'get_scene_build',
             'request_asset_generation', 'get_job_status', 'list_jobs', 'claim_job', 'complete_job', 'fail_job' =>
                 (new Jobs($this->grant))->run($name, $a),
             'report_world' => (new Moderation($access))->report($world, $a['release_id'] ?? null, $a['category'], $a['reason']),
@@ -359,7 +378,9 @@ final readonly class AuthorTools
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor),
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
-            'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
+            'get_asset' => isset($a['job_id'])
+                ? (new Assets($access))->jobTexture($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family'])
+                : (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
             'preview_draft' => (new DraftPreview($access))->create($draft, $a['contribution_id'] ?? null, $a['revision'], $a['mission_id'] ?? null),

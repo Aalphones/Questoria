@@ -1703,6 +1703,18 @@
         }
       ]
     },
+    "generator_preset": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref":"#/$defs/id"},
+        "generator_id": {"const":"building_modular_v1"},
+        "generator_version": {"const":1},
+        "params": {"type":"object","description":"Siehe get_generator_schema für diese Generatorversion."}
+      },
+      "required": ["id","generator_id","generator_version","params"],
+      "additionalProperties": false,
+      "examples": [{"id":"haus","generator_id":"building_modular_v1","generator_version":1,"params":{"floors":2,"bays_x":2,"bays_z":1,"bay_width_m":3,"floor_height_m":3,"roof":"gable","window_style":"arched","materials":{"wall":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp","roof":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png","trim":"cccccccccccccccccccccccccccccccc.webp"}}}]
+    },
     "story_fact": {
       "type": "object",
       "properties": {

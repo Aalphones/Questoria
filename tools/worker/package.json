@@ -2,6 +2,12 @@
   "name": "questoria-worker",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.26.0" }
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@modelcontextprotocol/sdk": "^1.26.0"
+  }
 }

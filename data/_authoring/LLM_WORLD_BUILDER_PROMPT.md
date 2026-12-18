@@ -5,6 +5,8 @@ Themenbeschreibung eine vollständige, schema-konforme Content-Welt generieren.
 
 Verwende die [versionierten Schemata](schemas/README.md) und `JSON_SCHEMA_REFERENCE.md` zusammen mit dieser Vorlage. Über MCP liefert `get_schema(type, version)` die Definition, Beispiele und Referenzregeln für den jeweiligen Inhaltstyp. Für private M1-Welten den Entwurf mit `begin_draft` anlegen oder auf dem aktiven Basisrelease beginnen. Vorhandene Medien über `search_assets` auswählen und per Asset-ID referenzieren. Den Weltkanon zuerst anlegen (`world_bible`, danach `story_arc` und `story_fact` über `upsert_content`, siehe Abschnitt 10 der Schema-Referenz), dann Gebiete, Missionen und Aufgaben zusammen mit `apply_changes` übernehmen. Anschließend die bestätigte Revision mit `validate_draft` voll prüfen, den Diff abrufen und mit dem Prüfhash lokal exportieren.
 
+Nur auf Wunsch eine Gebäudevorschau über [Generatoren](README.md#gebäude-erzeugen) erstellen. Das Preset getrennt von Missionen halten. Keine ausführbaren Skripte oder eigenen Generatoren liefern.
+
 ---
 
 ## Prompt-Vorlage
