@@ -1,10 +1,10 @@
 # Desktop-Worker für Questoria
 
-Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet höchstens eine Sprachzeile und ein Bild nacheinander. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Aufträge mit Referenzen bleiben für Claude Code liegen.
+Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile und ein Bild. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Bild- und Sprachaufträge mit Referenzen bleiben für Claude Code liegen.
 
 ## Einrichtung unter Windows
 
-- Node.js ab 22 und ein Backend mit Migration 030. In der Entwicklung müssen `MCP_ISSUER` und der hier verwendete Ursprung übereinstimmen. Standard ist `http://localhost:8000`. Alternativ lässt sich in PowerShell `$env:QUESTORIA_ISSUER = 'http://127.0.0.1:8000'` setzen. Der Serverbetrieb mit `https://questoria.info` erfordert eine ausdrückliche Umstellung nach dem Deploy.
+- Node.js ab 22 und ein Backend mit Migration 037. In der Entwicklung müssen `MCP_ISSUER` und der hier verwendete Ursprung übereinstimmen. Standard ist `http://localhost:8000`. Alternativ lässt sich in PowerShell `$env:QUESTORIA_ISSUER = 'http://127.0.0.1:8000'` setzen. Der Serverbetrieb mit `https://questoria.info` erfordert eine ausdrückliche Umstellung nach dem Deploy.
 - Für Bilder werden ComfyUI Desktop auf 127.0.0.1:8188, `comfy` im Suchpfad, [beide gespeicherten Abläufe](../../data/_authoring/image-prompts/GENERATING.md) und die [Bildumgebung](../../data/_authoring/image-tools/README.md) für Zuschnitt und Freistellung benötigt.
 - Für Sprache werden FFmpeg im Suchpfad und die [Sprachumgebungen](../../data/_authoring/voice-tools/SETUP.md) benötigt. Orpheus und der HTTP-Client für `martin` verwenden `.venv-orpheus`. Für Martin muss der deutsche Kokoro-Server auf localhost:8880 laufen. Andere Kokoro-Stimmen verwenden `.venv-kokoro` mit Torch.
 
@@ -16,6 +16,12 @@ node worker.mjs
 ```
 
 Den ausgegebenen Link im Browser öffnen und am selben Konto anmelden, das die Aufträge erstellt. Alle vier Rechte erlauben, insbesondere `jobs:work` und `offline_access` zusätzlich zu `content:read` und `assets:write`. Der Rücksprung an `http://127.0.0.1:8765/callback` wartet zehn Minuten. Nur eine Instanz je Arbeitsverzeichnis starten. Die Anmeldung erneuert sich über die lokale Datei `.tokens.json`. Nur dem eigenen Windows-Konto Zugriff gewähren, niemals teilen. Vor einem Kontowechsel oder bei abgelaufener Verbindung den Worker stoppen, die Verbindung unter „Verbundene Apps“ trennen und die lokale Tokendatei entfernen.
+
+## Gebäudemodelle
+
+Für `scene_compile` genügt Node mit den Abhängigkeiten aus dem Lockfile. Der Worker liest die drei Texturen über `get_asset` mit Entwurf und `job_id`. Nur die Verbindung mit der aktiven Leihe erhält dafür die Bytes. Die SHA-256-Werte müssen dem Auftrag entsprechen. Die 60 Sekunden Laufzeit gelten für die Erzeugung im eigenen Thread. Bei Zeitüberschreitung beendet der Worker den Thread und meldet `generation_scene_timeout` über `fail_job`.
+
+Die Kopie in `out/<build_id>.glb` enthält die eingebetteten Texturen. Sie bleibt auch nach einem fehlgeschlagenen Upload lokal liegen. Ein erfolgreicher Upload hat Rolle `model`, Herkunft `generated:building_modular_v1@1` und Lizenz `own`. Erst `complete_job` verknüpft das Modell und das Manifest mit dem Build. [Lokale Ansicht in Babylon](../m0/scene/README.md#gebäudevorschau).
 
 ## Betrieb und Fehler
 

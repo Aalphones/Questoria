@@ -45,4 +45,6 @@ Thumbs.db
 *.log
 /tools/worker/.tokens.json*
 /tools/worker/tmp/
+/tools/worker/out/
+/tools/m0/scene/public/generated/
 /tools/worker/node_modules/

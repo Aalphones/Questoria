@@ -113,6 +113,7 @@ final readonly class DraftValidator
                 'audio_path', 'intro_audio_path', 'question_audio_path' => 'voice',
                 'ball', 'ball_blink' => 'prop',
                 'asset' => 'card',
+                'wall', 'trim', 'roof' => $kind === 'generator_preset' && str_ends_with($path, '/materials') ? 'texture' : null,
                 'icon' => 'achievement',
                 'image' => match ($kind) {
                     'world' => 'level',

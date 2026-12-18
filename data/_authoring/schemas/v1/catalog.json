@@ -1,6 +1,12 @@
 {
   "version": 1,
   "kinds": {
+    "generator_preset": {
+      "reference_rules": {
+        "/params/materials/*": "Eigene fertige Textur aus derselben Welt (texture).",
+        "/params": "Parameter gemäß get_generator_schema(generator_id, version)."
+      }
+    },
     "dialog": {
       "reference_rules": {
         "/lines/*/sprite": "Asset-ID (sprite).",

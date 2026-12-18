@@ -4,6 +4,13 @@ Dieses Verzeichnis enthält die Schemata und Vorlagen zum Erstellen von Content.
 
 `backend/bin/local-media.php fixtures` registriert neutrale Bild- und Tondateien für die isolierten Testwelten von A und B. Diese Dateien dienen dem lokalen Durchlauf.
 
+## Gebäude erzeugen
+
+1. Mit `content:read` über `list_scene_generators` und `get_generator_schema` die Version und das Beispiel abrufen. Für Wand, Dach und Rahmen eigene Rasterbilder mit Rolle `texture` in derselben Welt bereitstellen.
+2. Mit `draft:write` über `upsert_content` ein [generator_preset](JSON_SCHEMA_REFERENCE.md#gebäudevorschau-mit-generator_preset) anlegen. Die zurückgegebene Objekt-ID ist die `scene_id`.
+3. Mit `assets:write` über `compile_scene` die `draft_id`, bestätigte `revision`, `scene_id`, `quality_target` gleich `preview` und einen `idempotency_key` senden. Den Schlüssel nur für die Wiederholung desselben Aufrufs verwenden.
+4. Über `get_scene_build(build_id)` Status und Revision lesen. Bei `ready` stehen `output_asset_id`, `output_hash` und das Manifest mit Grenzen, Dreiecken und Ankern bereit. Bei geändertem Entwurf zeigt `stale` auf die ältere Build-Revision. Gleiche Generatorversion, Parameter und Material-Hashes innerhalb der Welt liefern mit neuem Aufrufschlüssel den fertigen Build direkt zurück (`cache_hit`). Eine laufende Berechnung wird ebenfalls nur einmal eingereiht.
+
 ## Bilder und Sprachzeilen beauftragen
 
 Mit `assets:write` erstellt `request_asset_generation(draft_id, type, role, prompt, voice?, references?, idempotency_key)` einen Auftrag für den eigenen offenen Entwurf. Die Antwort enthält `job_id` und `status`. Pro neuem Auftrag einen neuen Schlüssel verwenden, bei einer Wiederholung denselben. Das Tageslimit je Konto steht in `get_identity.quotas.quota_jobs_per_day` und beträgt standardmäßig 50 ab Mitternacht UTC (`QUOTA_JOBS_PER_DAY`, bei Überschreitung `BUDGET_EXCEEDED`).

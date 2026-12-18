@@ -4,6 +4,12 @@ Für den spielbaren Babylon-Prototyp siehe [Bedienung und Messablauf](MESSEN.md)
 
 Gemeinsame Testszene „Kanalhof“ für den Renderer-Vergleich von Meilenstein 0 (Plan `docs/planning/2026-12-14_questoria-2-m0/`). Babylon und Three laden dieselben Dateien aus `public/`; der Spielkern liest nur `public/fixture/meta.json`. Dieses Paket ist vom Spielbuild unter `frontend/` getrennt und wird nie ausgeliefert.
 
+## Gebäudevorschau
+
+Die gewünschte GLB-Kopie aus `tools/worker/out/` unter `tools/m0/scene/public/generated/haus.glb` ablegen. Im Viewer-Verzeichnis in PowerShell `.\node_modules\.bin\vite.cmd --host 127.0.0.1 --port 5180 --strictPort` starten. [Babylon mit Gebäude](http://127.0.0.1:5180/babylon.html?building=haus.glb) öffnen und unter **Messen → Ansicht → iso** auf die Karte zeigen. Der Ghost zeigt die Gebäudeteile ohne Kollisionsbox, grün auf freier Fläche und rot auf gesperrten Feldern. Das Belegungsraster bleibt das des M0-Beispiels. Ohne Parameter erscheint das ursprüngliche Haus.
+
+Nur lokale Dateinamen aus Buchstaben, Ziffern, Bindestrich und Unterstrich mit Endung `.glb` verwenden. Der Vite-Server liefert den Ordner ohne Login aus. Private Modelle vor einem LAN-Start oder Viewer-Build wieder aus `public/generated/` entfernen.
+
 ## Voraussetzungen
 
 - Blender **5.2.5 LTS** als entpacktes ZIP unter `C:\Users\sasch\develop\.tools\blender\` (nicht im Repo). Der Bau läuft headless mit Cycles; eine NVIDIA-Karte wird per OPTIX genutzt, sonst CUDA, HIP, oneAPI oder die CPU.

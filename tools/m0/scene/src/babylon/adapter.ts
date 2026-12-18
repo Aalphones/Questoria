@@ -175,10 +175,19 @@ function create(canvas: HTMLCanvasElement, meta: Meta, opts: Options) {
     }
     lift = node(meta.moving_platform.mesh_name);
     for (const item of meta.collectibles) orbs.set(item.id, node(item.id));
-    const prefab = node(meta.prefabs.house_a);
+    const building = new URLSearchParams(location.search).get('building');
+    let prefab = node(meta.prefabs.house_a);
+    if (building !== null) {
+      if (!/^[a-zA-Z0-9_-]+\.glb$/.test(building)) throw new Error('Ungültiger Gebäudedateiname');
+      prefab.setEnabled(false);
+      const generated = await ImportMeshAsync('generated/' + building, scene);
+      const root = generated.meshes[0];
+      if (!root) throw new Error('Gebäude fehlt');
+      prefab = root;
+    }
     prefab.setEnabled(false);
     for (const mesh of parts(prefab))
-      if (mesh instanceof Mesh) {
+      if (mesh instanceof Mesh && mesh.name !== 'collider' && mesh.getTotalVertices() > 0) {
         templates.push(mesh);
         const copy = mesh.clone('preview', ghost, true);
         copy.position.setAll(0);

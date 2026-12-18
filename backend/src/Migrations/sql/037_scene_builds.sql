@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS scene_builds (
+  build_id CHAR(32) PRIMARY KEY,
+  job_id CHAR(32) NULL UNIQUE,
+  user_id INT UNSIGNED NOT NULL,
+  world_id VARCHAR(100) NOT NULL,
+  draft_id VARCHAR(100) NOT NULL,
+  draft_revision INT UNSIGNED NOT NULL,
+  preset_id VARCHAR(100) NOT NULL,
+  generator_id VARCHAR(100) NOT NULL,
+  generator_version INT UNSIGNED NOT NULL,
+  input_hash CHAR(64) NOT NULL,
+  status ENUM('pending','ready','failed') NOT NULL DEFAULT 'pending',
+  output_asset_id VARCHAR(100) NULL,
+  manifest LONGTEXT NULL CHECK (JSON_VALID(manifest)),
+  created_at DATETIME(6) NOT NULL,
+  UNIQUE (world_id, input_hash),
+  FOREIGN KEY (job_id) REFERENCES jobs(job_id),
+  FOREIGN KEY (world_id, draft_id) REFERENCES drafts(world_id, draft_id),
+  FOREIGN KEY (draft_id, user_id) REFERENCES drafts(draft_id, created_by)
+) ENGINE=InnoDB DEFAULT CHARSET=ascii COLLATE=ascii_bin;

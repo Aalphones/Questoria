@@ -11,7 +11,7 @@ final readonly class ContentReader
     // Alles im Paket, was kein Event ist. Ein Event hat immer `event_id`, diese Arten tragen es nie.
     private const NOT_EVENTS = [
         'world', 'galaxy_entry', 'arc_overview', 'area', 'mission', 'cards',
-        'world_bible', 'story_arc', 'story_fact',
+        'world_bible', 'story_arc', 'story_fact', 'generator_preset',
     ];
 
     public function __construct(private ContentSource $source)

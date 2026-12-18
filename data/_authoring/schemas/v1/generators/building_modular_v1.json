@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["floors","bays_x","bays_z","bay_width_m","floor_height_m","roof","window_style","materials"],
+  "properties": {
+    "floors": {"type":"integer","minimum":1,"maximum":6},
+    "bays_x": {"type":"integer","minimum":1,"maximum":4},
+    "bays_z": {"type":"integer","minimum":1,"maximum":3},
+    "bay_width_m": {"type":"number","minimum":2,"maximum":5},
+    "floor_height_m": {"type":"number","minimum":2.5,"maximum":4},
+    "roof": {"type":"string","enum":["flat","gable"]},
+    "window_style": {"type":"string","enum":["none","square","arched"]},
+    "materials": {
+      "type":"object","additionalProperties":false,"required":["wall","roof","trim"],
+      "properties": {
+        "wall": {"$ref":"#/$defs/texture"},
+        "roof": {"$ref":"#/$defs/texture"},
+        "trim": {"$ref":"#/$defs/texture"}
+      }
+    }
+  },
+  "$defs": {"texture":{"type":"string","pattern":"^[a-f0-9]{32}\\.(png|jpe?g|webp)$"}},
+  "examples": [{"floors":2,"bays_x":2,"bays_z":1,"bay_width_m":3,"floor_height_m":3,"roof":"gable","window_style":"arched","materials":{"wall":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp","roof":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png","trim":"cccccccccccccccccccccccccccccccc.webp"}}]
+}

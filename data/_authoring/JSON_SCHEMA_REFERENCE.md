@@ -24,6 +24,19 @@ der Prototyp dort nutzt eine flachere Beispielstruktur, verbindlich ist diese Da
 
 ---
 
+## Gebäudevorschau mit `generator_preset`
+
+Ein Preset ist ein eigenständiges Entwurfsobjekt. `id` vergibt der Server beim Anlegen. `generator_id` ist `building_modular_v1`, `generator_version` die Zahl 1. Das [Parameterschema mit Beispiel](schemas/v1/generators/building_modular_v1.json) definiert alle Pflichtfelder von `params`. Die Beispiel-IDs durch echte eigene Textur-IDs ersetzen.
+
+| Feld | Zulässige Werte |
+|---|---|
+| `floors`, `bays_x`, `bays_z` | 1–6 Geschosse, 1–4 Felder in X, 1–3 in Z, jeweils ganzzahlig |
+| `bay_width_m`, `floor_height_m` | 2–5 m pro Feld, 2,5–4 m pro Geschoss |
+| `roof`, `window_style` | `flat` oder `gable`, dazu `none`, `square` oder `arched` |
+| `materials` | `wall`, `roof`, `trim` als Asset-IDs für Wand, Dach und Rahmen, jeweils `ready` mit Rolle `texture` |
+
+Das Budget schätzt konservativ 64 Dreiecke plus je Fassadenfeld und Etage 0, 64 oder 640 für keine, eckige oder gewölbte Fenster. Über 50.000 lehnt der Server den Auftrag vor dem Einreihen ab. Geometrie, Kollisionsbox und Anker verwenden Meter mit Y nach oben. Der Ursprung liegt mittig am Boden. Das Modell dient der isolierten Vorschau und ist kein Missionsevent.
+
 ## Dateien pro Welt — Überblick
 
 | Datei | Inhalt |

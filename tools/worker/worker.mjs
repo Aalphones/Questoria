@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
+import { scene } from './scene.mjs';
 import { configure, workflows } from './workflows.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
@@ -60,7 +61,7 @@ async function speech(input, dir) {
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: input.engine };
 }
 
-async function deliver(call, job, { bytes, role, mime, extension, model }) {
+async function deliver(call, job, { bytes, role, mime, extension, model, result }) {
   const { draft_id, job_id } = job;
   const upload = await call('prepare_asset_upload', {
     draft_id, role, mime, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -73,18 +74,19 @@ async function deliver(call, job, { bytes, role, mime, extension, model }) {
   if (bytes.length <= upload.inline_limit) args.content_base64 = bytes.toString('base64');
   else await put(upload.url, bytes, mime);
   const asset = await call('finalize_asset_upload', args);
-  await call('complete_job', { job_id, asset_ids: [asset.asset_id], idempotency_key: randomUUID() });
+  await call('complete_job', { job_id, asset_ids: [asset.asset_id], result, idempotency_key: randomUUID() });
 }
 
 async function processNext(call, type) {
-  const job = await call('claim_job', { types: [type], without_references: true, idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: type !== 'scene_compile', idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
   try {
     console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
     dir = await mkdtemp(join(tmp, 'job-'));
-    const media = await (type === 'image' ? image : speech)(job.input, dir);
+    const media = type === 'scene_compile' ? await scene(call, job)
+      : await (type === 'image' ? image : speech)(job.input, dir);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
     await deliver(call, job, media);
@@ -104,7 +106,7 @@ async function main() {
   const call = await connect();
   await mkdir(tmp, { recursive: true });
   for (;;) {
-    for (const type of ['speech', 'image']) {
+    for (const type of ['scene_compile', 'speech', 'image']) {
       if (type === 'image' && !await comfy('system_stats').then(() => true, () => false)) continue;
       try {
         await processNext(call, type);
