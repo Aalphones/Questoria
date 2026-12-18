@@ -85,33 +85,7 @@ final readonly class Drafts
 
     public function apply(string $draft, int $expected, string $key, array $operations): array
     {
-        return $this->write(function () use ($draft, $expected, $key, $operations) {
-            // Der erste Lesezugriff muss bereits sperren, sonst sieht ein wartender
-            // Aufruf unter REPEATABLE READ die soeben gespeicherte Antwort nicht.
-            $row = $this->query(
-                'SELECT world_id, revision FROM drafts WHERE draft_id = ? AND created_by = ? FOR UPDATE',
-                [$draft, $this->access->accountId],
-            )->fetch() ?: throw new DomainException('not_found');
-            $world = $row['world_id'];
-            $this->access->draft($world, $draft, true);
-            if (trim($key) === '' || strlen($key) > 255) {
-                throw new DraftError('invalid_key', '/idempotency_key');
-            }
-            $request = [$this->access->accountId, $draft, $key];
-            $hash = hash('sha256', json_encode([$expected, $operations], JSON_THROW_ON_ERROR), true);
-            $previous = $this->query(
-                'SELECT request_hash, response FROM draft_requests WHERE user_id = ? AND draft_id = ? AND idempotency_key = ?',
-                $request,
-            )->fetch();
-            if ($previous) {
-                if ($previous['request_hash'] !== $hash) {
-                    throw new DraftError('key_reused', '/idempotency_key');
-                }
-                return json_decode($previous['response'], true, flags: JSON_THROW_ON_ERROR);
-            }
-            if ((int) $row['revision'] !== $expected) {
-                throw new DraftError('revision_conflict', '/expected_revision', (int) $row['revision']);
-            }
+        return $this->revise($draft, $expected, $key, $operations, function (string $world, string $draft) use ($operations) {
             $batch = new DraftBatch($world, $operations);
             $ids = [];
             foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug]) {
@@ -161,15 +135,50 @@ final readonly class Drafts
                 }
                 $ids[] = ['kind' => $kind, 'id' => $id];
             }
+            return ['objects' => $ids, 'local_ids' => $batch->aliases];
+        });
+    }
+
+    /**
+     * Gemeinsamer Rahmen aller Entwurfsänderungen: Sperre, Idempotenz, Revisionsprüfung, Revisionssprung und
+     * Ablage der Antwort. `$mutate` ändert die Objekte und liefert die Zusatzfelder der Antwort.
+     */
+    private function revise(string $draft, int $expected, string $key, array $request, callable $mutate): array
+    {
+        return $this->write(function () use ($draft, $expected, $key, $request, $mutate) {
+            // Der erste Lesezugriff muss bereits sperren, sonst sieht ein wartender
+            // Aufruf unter REPEATABLE READ die soeben gespeicherte Antwort nicht.
+            $row = $this->query(
+                'SELECT world_id, revision FROM drafts WHERE draft_id = ? AND created_by = ? FOR UPDATE',
+                [$draft, $this->access->accountId],
+            )->fetch() ?: throw new DomainException('not_found');
+            $world = $row['world_id'];
+            $this->access->draft($world, $draft, true);
+            if (trim($key) === '' || strlen($key) > 255) {
+                throw new DraftError('invalid_key', '/idempotency_key');
+            }
+            $identity = [$this->access->accountId, $draft, $key];
+            $hash = hash('sha256', json_encode([$expected, $request], JSON_THROW_ON_ERROR), true);
+            $previous = $this->query(
+                'SELECT request_hash, response FROM draft_requests WHERE user_id = ? AND draft_id = ? AND idempotency_key = ?',
+                $identity,
+            )->fetch();
+            if ($previous) {
+                if ($previous['request_hash'] !== $hash) {
+                    throw new DraftError('key_reused', '/idempotency_key');
+                }
+                return json_decode($previous['response'], true, flags: JSON_THROW_ON_ERROR);
+            }
+            if ((int) $row['revision'] !== $expected) {
+                throw new DraftError('revision_conflict', '/expected_revision', (int) $row['revision']);
+            }
+            $changes = $mutate($world, $draft);
             $this->query('UPDATE drafts SET revision = revision + 1 WHERE draft_id = ?', [$draft]);
             $this->query("UPDATE release_reviews SET status = 'invalid' WHERE draft_id = ? AND status = 'pending'", [$draft]);
-            $result = [
-                'world_id' => $world, 'draft_id' => $draft, 'revision' => $expected + 1,
-                'objects' => $ids, 'local_ids' => $batch->aliases,
-            ];
+            $result = ['world_id' => $world, 'draft_id' => $draft, 'revision' => $expected + 1] + $changes;
             $this->query(
                 'INSERT INTO draft_requests (user_id, draft_id, idempotency_key, request_hash, response) VALUES (?,?,?,?,?)',
-                [...$request, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
+                [...$identity, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
             );
             return $result;
         });
