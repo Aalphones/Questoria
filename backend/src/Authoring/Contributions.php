@@ -228,6 +228,7 @@ final readonly class Contributions
             'allowed_kinds' => json_decode($row['allowed_kinds'], true, flags: JSON_THROW_ON_ERROR),
             'submission' => $submission, 'diff' => $diff, 'objects' => $objects,
             'assets' => $this->assets($row),
+            'decisions' => $this->decisions($row['contribution_id']),
             'conflicts' => $this->conflicts($reader, $world, $base, $active ?: null, [...$diff['added'], ...$diff['changed'], ...$diff['removed']]),
         ];
     }
@@ -247,7 +248,20 @@ final readonly class Contributions
         return [$this->access->reviewContribution($id), 'owner'];
     }
 
-    /** Neue Medien des Beitrags. Der Owner sieht sie nur hier, nie in seinem eigenen Archiv. */
+    /** Entscheidungen des Owners, älteste zuerst, damit der Mitwirkende Begründungen und angeforderte Änderungen liest. */
+    private function decisions(string $id): array
+    {
+        $items = $this->query(
+            'SELECT decision, revision, reason, created_at FROM contribution_decisions WHERE contribution_id = ? ORDER BY id',
+            [$id],
+        )->fetchAll();
+        foreach ($items as $index => $item) {
+            $items[$index]['revision'] = (int) $item['revision'];
+        }
+        return $items;
+    }
+
+    /** Neue Medien des Beitrags. Der Owner sieht sie erst nach der Übernahme in seinem eigenen Archiv. */
     private function assets(array $row): array
     {
         $rights = $row['asset_rights'] === null ? [] : json_decode($row['asset_rights'], true, flags: JSON_THROW_ON_ERROR);
@@ -291,6 +305,71 @@ final readonly class Contributions
             }];
         }
         return $conflicts;
+    }
+
+    /**
+     * Hebt den eigenen Beitrag auf den aktiven Release: Objekte, die der Beitrag nicht ändert, kommen aus dem neuen
+     * Release, seine eigenen Änderungen bleiben. Ändert der neue Release dieselben Objekte anders, bleibt alles
+     * unverändert und die Konflikte kommen zurück. Danach ist der Beitrag wieder `draft`; eine Zustimmung verfällt.
+     */
+    public function rebase(string $id, int $expected, string $release): array
+    {
+        $this->access->requireScope('contribution:create');
+        $row = $this->access->contribution($id);
+        return $this->transaction(function () use ($row, $expected, $release) {
+            $id = $row['contribution_id'];
+            $draft = $row['draft_id'];
+            $world = $row['world_id'];
+            $locked = $this->query(
+                "SELECT revision FROM drafts WHERE draft_id = ? AND created_by = ? AND status = 'open' FOR UPDATE",
+                [$draft, $this->access->accountId],
+            )->fetchColumn();
+            $current = $this->query('SELECT status, base_release_id FROM contributions WHERE contribution_id = ? FOR UPDATE', [$id])->fetch();
+            if ($locked === false || in_array($current['status'], self::FINAL, true)) {
+                throw new DraftError('contribution_closed', '/contribution_id');
+            }
+            $revision = (int) $locked;
+            $this->access->contributionBase($world, $release);
+            if ($revision !== $expected) {
+                throw new DraftError('revision_conflict', '/expected_revision', $revision);
+            }
+            if ($release === $current['base_release_id']) {
+                throw new DraftError('base_unchanged', '/new_base_release');
+            }
+            $objects = MergePlan::load('release', $world, $release);
+            $plan = MergePlan::compute(MergePlan::load('release', $world, $current['base_release_id']), MergePlan::load('draft', $world, $draft), $objects);
+            if ($plan['conflicts']) {
+                throw new DraftError(
+                    'MERGE_CONFLICT',
+                    '/new_base_release',
+                    hint: 'Die genannten Objekte hat der Owner seit der Basis geändert. Beitrag neu auf dem aktiven Release beginnen oder Änderungen angleichen.',
+                    details: ['conflicts' => $plan['conflicts']],
+                );
+            }
+            foreach ($plan['writes'] as $key => $json) {
+                if ($json === null) {
+                    unset($objects[$key]);
+                } else {
+                    $objects[$key] = $json;
+                }
+            }
+            $this->query('DELETE FROM draft_objects WHERE world_id = ? AND draft_id = ?', [$world, $draft]);
+            foreach ($objects as $key => $json) {
+                [$kind, $object] = explode('/', (string) $key, 2);
+                $this->query(
+                    'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition) VALUES (?,?,?,?,?)',
+                    [$world, $draft, $kind, $object, $json],
+                );
+            }
+            $this->query('UPDATE drafts SET revision = revision + 1, base_release_id = ? WHERE draft_id = ?', [$release, $draft]);
+            $this->query(
+                "UPDATE contributions SET status = 'draft', base_release_id = ?, submitted_revision = NULL, diff_hash = NULL,
+                 validation_hash = NULL, updated_at = UTC_TIMESTAMP() WHERE contribution_id = ?",
+                [$release, $id],
+            );
+            (new Audit($this->db))->record($this->access->accountId, 'contribution.rebase', $id, "base $release");
+            return ['contribution_id' => $id, 'status' => 'draft', 'base_release_id' => $release, 'revision' => $revision + 1];
+        });
     }
 
     /** Zieht einen eigenen, noch nicht übernommenen Beitrag zurück. Der Live-Stand bleibt unberührt. */

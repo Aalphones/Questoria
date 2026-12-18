@@ -103,6 +103,8 @@ final readonly class Consent
                 'community:publish' => 'Eigene Welten für alle angemeldeten Konten sichtbar oder wieder privat stellen',
                 'contribution:create' => 'Beiträge zu fremden Welten anlegen, die Beiträge erlauben',
                 'contribution:submit' => 'Eigene Beiträge beim Owner einreichen und zurückziehen',
+                'contribution:review' => 'Beiträge zu eigenen Welten ansehen und annehmen, ablehnen oder Änderungen anfordern',
+                'contribution:merge' => 'Angenommene Beiträge in Entwürfe eigener Welten übernehmen',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };

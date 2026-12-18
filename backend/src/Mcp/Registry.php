@@ -90,9 +90,16 @@ final readonly class Registry
                     'not_found' => 'Eigene IDs und Kontext prüfen.',
                     default => 'Eingaben und Berechtigungen prüfen.',
                 };
+                $isDraftError = $error instanceof \App\Authoring\DraftError;
+                if ($isDraftError && $error->hint !== null) {
+                    $hint = $error->hint;
+                }
                 $result = ToolResult::error($code, 'Auftrag abgelehnt.', $hint, $error->path ?? '');
                 if (isset($error->currentRevision)) {
                     $result['current_revision'] = $error->currentRevision;
+                }
+                if ($isDraftError) {
+                    $result += $error->details;
                 }
                 return $result;
             }
