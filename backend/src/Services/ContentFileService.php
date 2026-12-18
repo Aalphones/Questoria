@@ -20,16 +20,22 @@ final class ContentFileService
             $mime = 'audio/mpeg';
         } elseif (preg_match('~^/content/worlds/([a-f0-9]{32})/([a-f0-9]{32})/([a-f0-9]{32}\.(png|jpe?g|webp|svg|mp3|ogg|wav|glb))$~D', $path, $match)) {
             [$bytes, $mime] = (new ContentService($access))->asset($match[1], $match[2], $match[3]);
-            if ($mime === 'image/svg+xml') {
-                header("Content-Security-Policy: default-src 'none'; sandbox");
-            }
         } else {
             throw new ApiException(404, 'Nicht gefunden');
         }
 
+        $this->deliver($access->accountId . ':' . $path, $bytes, $mime);
+    }
+
+    /** Antwort mit Typkopf, ETag und Bereichsabruf; `$key` trennt die Zwischenspeicher von Konten und Pfaden. */
+    public function deliver(string $key, string $bytes, string $mime): never
+    {
+        if ($mime === 'image/svg+xml') {
+            header("Content-Security-Policy: default-src 'none'; sandbox");
+        }
         header('X-Content-Type-Options: nosniff');
         header('Content-Type: ' . $mime);
-        $etag = '"' . hash('sha256', $access->accountId . ':' . $path . ':' . $bytes) . '"';
+        $etag = '"' . hash('sha256', $key . ':' . $bytes) . '"';
         header('ETag: ' . $etag);
         if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
             http_response_code(304);
