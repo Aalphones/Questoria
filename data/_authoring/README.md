@@ -37,6 +37,14 @@ Eine veröffentlichte Welt ist zunächst privat: nur der Eigentümer spielt sie.
 
 `list_worlds` filtert mit `own`, `playable`, `shared` (mit dir geteilt) und `community` (für alle sichtbar). In der Galaxie behält jede Welt ihren festen Platz; Filter und Suche blenden nur aus.
 
+## Weltkanon, Story und Beitragsrichtlinie
+
+Eine Welt hat eine zusammenhängende Geschichte, die für Autoren und spätere Mitwirkende festgehalten wird, nicht für Spieler. Mit `draft:write` legst du sie über `upsert_content` an: `world_bible` (genau eines je Welt: `premise`, `tone`, `art_direction`, `facts`, `open_threads`), `story_arc` (Titel, Zusammenfassung, `area_ids`, `mission_ids`) und `story_fact` (`text`, optional `revealed_by_mission`). Lege den Kanon zuerst an, dann Gebiete und Missionen; `get_schema` nennt Beispiele und Bezugsregeln. Ein Bezug auf ein unbekanntes Gebiet oder eine unbekannte Mission blockiert die Vollprüfung. Die Spieler-API liefert Kanon, Bögen und Fakten nie aus.
+
+- **Lesen:** `get_world(world_id, context)` liefert dem Eigentümer zusätzlich den Abschnitt `story` mit `bible`, `arcs`, `facts` und `graph`. `graph.edges` zeigen die Freischaltung der Engine: Jede Mission wartet auf die vorherige derselben Karte, die erste einer Etappe auf die letzte der vorigen. `get_draft_diff` nennt unter `story_impact` neue, geänderte und entfernte Fakten, Bögen und Kanten.
+- **Ablösen:** `deprecate_content(draft_id, expected_revision, kind, id, replacement_id?, idempotency_key)` markiert ein Objekt des Entwurfs als ersetzt. Ein nicht abgelöstes Objekt, das darauf verweist, blockiert die Vollprüfung; der Hinweis nennt `replacement_id`. Der Ersatz muss dieselbe Art haben und selbst aktuell sein. Abgelöste Missionen und Gebiete müssen nicht mehr erreichbar sein. Die ID bleibt für immer reserviert. Nicht ablösbar sind `world`, `galaxy_entry`, `arc_overview`, `cards` und `world_bible`.
+- **Beitragsrichtlinie:** `set_contribution_policy(world_id, expected_policy_revision, enabled, allowed_kinds)` schaltet Beiträge an oder aus und legt fest, für welche Arten sie erlaubt sind. `expected_policy_revision` stammt aus `get_world_access`, derselbe Zähler wie bei der Sichtbarkeit. Die Antwort enthält immer `requires_owner_review: true`: Jeder Beitrag geht durch die Prüfung des Eigentümers, das lässt sich nicht abschalten.
+
 ## Dateien
 
 | Datei | Zweck |

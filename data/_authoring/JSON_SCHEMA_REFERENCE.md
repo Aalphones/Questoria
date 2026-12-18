@@ -1163,3 +1163,20 @@ nicht Dialog → Quiz → Ende.
 - [ ] Kein `status`, `stars` oder `earned` im Content — das ist Spielstand (Abschnitt 7)
 - [ ] Alle Koordinaten sind Prozentwerte zwischen 0 und 100, keine Pixel
 - [ ] JSON ist valide (kein Trailing Comma, korrekte Anführungszeichen) — im Zweifel durch `jq .` jagen
+- [ ] Welten per MCP: `world_bible` steht vor Gebieten und Missionen, und jede `area_ids`-/`mission_ids`-/`revealed_by_mission`-Angabe trifft ein vorhandenes, nicht abgelöstes Ziel (Abschnitt 10)
+
+---
+
+## 10. Weltkanon, Story-Bögen und Fakten (nur über MCP)
+
+Diese drei Arten halten die Geschichte einer Welt für Autoren und Mitwirkende fest. Sie sind **kein Spielinhalt**: Die Spieler-API liefert sie nie aus, und die Engine kennt sie nicht. Sie entstehen mit `upsert_content` im Entwurf, `get_schema(type, 1)` nennt Beispiele und Bezugsregeln. Die Typ-Tabelle aus Abschnitt 5.0 gilt nur für Events; diese Arten haben keine Angular-Komponente.
+
+| Art | ID | Pflichtfelder | Bezüge |
+|---|---|---|---|
+| `world_bible` | Welt-ID, genau eines je Welt | `premise`, `tone`, `art_direction`, `facts[{id, text}]`, `open_threads[{id, summary}]` | `facts[].id` und `open_threads[].id` jeweils eindeutig |
+| `story_arc` | bei Neuanlage weglassen | `title`, `summary`, `area_ids[]`, `mission_ids[]` | jede ID einmal, Gebiete aus `maps`, Missionen vorhanden |
+| `story_fact` | bei Neuanlage weglassen | `text`; optional `revealed_by_mission` | Mission vorhanden |
+
+Der Kanon ist das, woran sich Beiträge anderer Autoren messen lassen: Was steht fest (`facts`), was ist noch offen (`open_threads`), in welchem Ton und Bildstil wird erzählt. Trage ihn **zuerst** ein, bevor Gebiete und Missionen entstehen, und führe ihn bei jeder Änderung der Geschichte nach.
+
+**Ablösen statt löschen.** Nichts in einer Welt wird gelöscht; eine ID wird nie neu vergeben. Wird ein Objekt durch ein anderes ersetzt, markiert `deprecate_content` es als abgelöst. Danach darf kein aktuelles Objekt mehr darauf verweisen, die Vollprüfung nennt die Stelle und den Ersatz. Nicht ablösbar sind `world`, `galaxy_entry`, `arc_overview`, `cards` und `world_bible`.

@@ -10,6 +10,7 @@ use App\Authoring\AssetImport;
 use App\Authoring\Assets;
 use App\Authoring\AssetUploads;
 use App\Authoring\AssetValidator;
+use App\Authoring\ContributionPolicy;
 use App\Authoring\DraftPreview;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
@@ -46,11 +47,12 @@ final readonly class AuthorTools
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
-            'get_world' => 'world_id slug status areas contribution_policy',
+            'get_world' => 'world_id slug status areas contribution_policy policy_revision story',
+            'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
             'get_asset' => 'asset_id metadata roles preview',
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
             'finalize_asset_upload', 'import_asset' => 'asset_id sha256 metadata',
-            'get_draft_diff' => 'added removed changed open save_risks',
+            'get_draft_diff' => 'added removed changed open save_risks story_impact',
             'validate_draft' => 'revision hash level blockers warnings',
             'export_draft' => 'package_id manifest',
             'preview_draft' => 'preview_id url expires_in',
@@ -61,14 +63,15 @@ final readonly class AuthorTools
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
                 'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
-                'authoring_write_tools', 'expired' => 'boolean',
-                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation' => 'object',
+                'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
+                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
+                'contribution_policy', 'story', 'story_impact' => 'object',
                 'local_ids', 'reference_rules' => ['array', 'object'],
                 'next_cursor', 'slug', 'job_id', 'lease_until', 'error' => ['string', 'null'],
                 'draft_revision', 'attempts' => 'integer',
                 'input' => 'object',
                 'asset_ids', 'client_errors' => 'array',
-                'roles', 'scopes', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
+                'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
                 'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects' => 'array',
                 default => 'string',
             }];
@@ -84,13 +87,13 @@ final readonly class AuthorTools
             'list_jobs' => ['world_id? status? cursor?', 'Eigene Aufträge nach Welt und Status auflisten'],
             'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
             'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
-            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen'],
+            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten auflisten'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen'],
             'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
             'get_asset' => ['asset_id context', 'Medieninformationen und erlaubte Vorschau lesen'],
             'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen'],
-            'get_draft_diff' => ['draft_id revision', 'Änderungen und Spielstandrisiken lesen'],
+            'get_draft_diff' => ['draft_id revision', 'Änderungen, Spielstandrisiken und Story-Auswirkungen (Fakten, Bögen, Kanten im Missionsgraphen) lesen'],
             'get_world_access' => ['world_id', 'Eigene Rolle und Sichtbarkeit einer Welt lesen, als Owner mit Zahl der Freigaben und policy_revision'],
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
@@ -105,6 +108,8 @@ final readonly class AuthorTools
             'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
+            'deprecate_content' => [$changes . 'kind id replacement_id?', 'Objekt des Entwurfs als ersetzt markieren. Verweise darauf blockieren die Vollprüfung. Die ID bleibt reserviert.'],
+            'set_contribution_policy' => ['world_id expected_policy_revision enabled allowed_kinds', 'Beiträge zur eigenen Welt an- oder ausschalten und erlaubte Arten festlegen. Jeder Beitrag geht weiter durch die Prüfung des Owners.'],
             'share_world' => ['world_id username idempotency_key', 'Eigene Welt per Benutzername mit einem Konto zum Spielen teilen'],
             'revoke_world_share' => ['world_id username', 'Freigabe der eigenen Welt für ein Konto sofort widerrufen'],
             'leave_shared_world' => ['world_id', 'Eine mit dir geteilte Welt aus der eigenen Galaxie entfernen'],
@@ -197,7 +202,8 @@ final readonly class AuthorTools
             'status' => $string + ['enum' => ['pending', 'claimed', 'ready', 'failed', 'cancelled']],
             'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile']]],
             'references', 'asset_ids' => ['type' => 'array', 'items' => $string, 'minItems' => $key === 'asset_ids' ? 1 : 0],
-            'retryable', 'without_references' => ['type' => 'boolean'],
+            'retryable', 'without_references', 'enabled' => ['type' => 'boolean'],
+            'allowed_kinds' => ['type' => 'array', 'items' => $string],
             'role' => $name === 'request_asset_generation'
                 ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice']] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
@@ -286,6 +292,20 @@ final readonly class AuthorTools
             'list_releases' => (new ReleaseWorkflow($access))->history($world, $cursor),
             'rollback_release' => (new ReleaseWorkflow($access))->rollback($world, $a['release_id'], $a['reason'], $a['idempotency_key']),
             'get_draft_diff' => $reader->diff($draft, $a['revision']),
+            'deprecate_content' => (new Drafts($access))->deprecate(
+                $draft,
+                $a['expected_revision'],
+                $a['idempotency_key'],
+                $a['kind'],
+                $a['id'],
+                $a['replacement_id'] ?? null,
+            ),
+            'set_contribution_policy' => (new ContributionPolicy($access))->set(
+                $world,
+                $a['expected_policy_revision'],
+                $a['enabled'],
+                $a['allowed_kinds'],
+            ),
             'get_world_access' => (new Sharing($access))->describe($world),
             'share_world' => (new Sharing($access))->share($world, $a['username'], $a['idempotency_key']),
             'list_world_shares' => (new Sharing($access))->shares($world, $cursor),

@@ -13,7 +13,7 @@
 | 5 | [Auftrags-Queue und Desktop-Worker](phase-5-worker.md) | heikel | complete, Serverprobe in 14 |
 | 6 | [Teilen, Community und Galaxie-Suche](phase-6-community.md) | heikel | complete, Serverprobe in 14 |
 | 7 | [Entwurfsvorschau](phase-7-vorschau.md) | standard | complete, Serverprobe in 14 |
-| 8 | [Weltkanon und Beitragsrichtlinie](phase-8-kanon.md) | standard | pending |
+| 8 | [Weltkanon und Beitragsrichtlinie](phase-8-kanon.md) | standard | complete, Serverprobe in 14 |
 | 9 | [Beiträge anlegen und einreichen](phase-9-beitraege.md) | heikel | pending |
 | 10 | [Beiträge prüfen, übernehmen und veröffentlichen](phase-10-review.md) | heikel | pending |
 | 11 | [Melden, Moderation und Quoten](phase-11-moderation.md) | heikel | pending |

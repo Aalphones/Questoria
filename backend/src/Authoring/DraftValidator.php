@@ -50,7 +50,11 @@ final readonly class DraftValidator
         $definitions = $blockers = $warnings = $media = [];
         foreach ($objects as $key => $object) {
             try {
-                DefinitionSchema::check($object['kind'], $object['definition'], "/$key");
+                DefinitionSchema::check(
+                    $object['kind'],
+                    StoryCanon::withoutMarker($object['definition'], "/$key"),
+                    "/$key",
+                );
                 $definitions[$object['kind']][$object['id']] = $object['definition'];
             } catch (DraftError $error) {
                 $blockers[] = self::issue($error->getMessage(), $error->path);
@@ -60,8 +64,9 @@ final readonly class DraftValidator
         if (!$blockers) {
             try {
                 $warnings = DraftGraph::check($definitions, $world, $full);
+                StoryCanon::deprecatedReferences($objects);
             } catch (DraftError $error) {
-                $blockers[] = self::issue($error->getMessage(), $error->path);
+                $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
             }
             $assets = new Assets($this->access);
             foreach ($objects as $key => $object) {
@@ -86,11 +91,11 @@ final readonly class DraftValidator
         return compact('report', 'objects', 'media', 'world');
     }
 
-    private static function issue(string $code, string $path): array
+    private static function issue(string $code, string $path, ?string $hint = null): array
     {
         return compact('code', 'path') + [
             'message' => $code === 'invalid_asset' ? 'Medium für diese Rolle nicht verfügbar.' : 'Ungültige Definition oder Referenz.',
-            'hint' => 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',
+            'hint' => $hint ?? 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',
         ];
     }
 

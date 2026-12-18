@@ -97,13 +97,33 @@ final readonly class DraftReader
             'SELECT world_id, slug, status, contribution_policy, policy_revision FROM worlds WHERE world_id = ?',
             [$world],
         )[0];
+        $info['contribution_policy'] = ContributionPolicy::read($info['contribution_policy']);
         $info['areas'] = [];
-        foreach ($this->objects($world, $context) as $object) {
+        $objects = $this->objects($world, $context);
+        foreach ($objects as $object) {
             if ($object['kind'] === 'area') {
                 $info['areas'][] = ['id' => $object['id'], 'name' => $object['definition']['name']];
             }
         }
+        if ($this->owns($world)) {
+            $info['story'] = StoryCanon::section($objects);
+        } else {
+            unset($info['policy_revision']);
+        }
         return $info;
+    }
+
+    private function owns(string $world): bool
+    {
+        try {
+            $this->access->ownWorld($world);
+            return true;
+        } catch (DomainException $error) {
+            if ($error->getMessage() !== 'not_found') {
+                throw $error;
+            }
+            return false;
+        }
     }
 
     public function authorize(string $world, array $context): void
@@ -161,22 +181,27 @@ final readonly class DraftReader
         return $item + ['references' => self::references($item['definition'], $objects)];
     }
 
-    private static function references(array $data, array $objects, string $path = '', ?string $type = null): array
+    /** @param string $list Name der umgebenden Liste, damit Listeneinträge wie `area_ids/0` ihre Art kennen */
+    public static function references(array $data, array $objects, string $path = '', ?string $type = null, string $list = ''): array
     {
         $refs = [];
         foreach ($data as $key => $value) {
             $pointer = $path . '/' . strtr((string) $key, ['~' => '~0', '/' => '~1']);
             if (is_array($value)) {
-                array_push($refs, ...self::references($value, $objects, $pointer, $data['type'] ?? $type));
+                array_push($refs, ...self::references($value, $objects, $pointer, $data['type'] ?? $type, (string) $key));
                 continue;
             }
-            $kind = match ($key) {
-                'map_id', 'active_map_id', 'stage_id' => 'area',
-                'episode_ref' => 'mission',
-                'episode_id' => $path === '' ? null : 'mission',
-                'ref' => $type,
-                'card_id' => 'card',
-                default => null,
+            $kind = match (true) {
+                $list === 'area_ids' => 'area',
+                $list === 'mission_ids' => 'mission',
+                default => match ($key) {
+                    'map_id', 'active_map_id', 'stage_id' => 'area',
+                    'episode_ref', 'revealed_by_mission' => 'mission',
+                    'episode_id' => $path === '' ? null : 'mission',
+                    'ref' => $type,
+                    'card_id' => 'card',
+                    default => null,
+                },
             };
             if ($kind !== null) {
                 $found = isset($objects["$kind/$value"]);
@@ -223,6 +248,9 @@ final readonly class DraftReader
                 }
             }
         }
-        return compact('added', 'removed', 'changed', 'open') + ['save_risks' => [...$removed, ...$changed]];
+        return compact('added', 'removed', 'changed', 'open') + [
+            'save_risks' => [...$removed, ...$changed],
+            'story_impact' => StoryCanon::impact($before, $after),
+        ];
     }
 }

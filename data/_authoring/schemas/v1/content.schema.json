@@ -1634,6 +1634,91 @@
           ]
         }
       ]
+    },
+    "world_bible": {
+      "type": "object",
+      "properties": {
+        "premise": {"type":"string","minLength":1},
+        "tone": {"type":"string","minLength":1},
+        "art_direction": {"type":"string","minLength":1},
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"$ref":"#/$defs/id"},
+              "text": {"type":"string","minLength":1}
+            },
+            "required": ["id","text"],
+            "additionalProperties": false
+          }
+        },
+        "open_threads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"$ref":"#/$defs/id"},
+              "summary": {"type":"string","minLength":1}
+            },
+            "required": ["id","summary"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["premise","tone","art_direction","facts","open_threads"],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "premise": "Eine Station am Rand der Galaxie hilft verirrten Reisenden, ihren Kurs wiederzufinden.",
+          "tone": "Ruhig, neugierig und freundlich.",
+          "art_direction": "Warmes Bernsteinlicht, klare Silhouetten, gemalte Science-Fiction.",
+          "facts": [
+            {"id": "kompass_zeigt_heimat", "text": "Der Kompass der Station zeigt immer in Richtung Heimat."}
+          ],
+          "open_threads": [
+            {"id": "wer_baute_die_station", "summary": "Wer die Station gebaut hat, ist noch unbekannt."}
+          ]
+        }
+      ]
+    },
+    "story_arc": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref":"#/$defs/id"},
+        "title": {"type":"string","minLength":1},
+        "summary": {"type":"string","minLength":1},
+        "area_ids": {"type":"array","items":{"$ref":"#/$defs/id"}},
+        "mission_ids": {"type":"array","items":{"$ref":"#/$defs/id"}}
+      },
+      "required": ["id","title","summary","area_ids","mission_ids"],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "ankunft",
+          "title": "Ankunft an der Station",
+          "summary": "Die Reisenden finden das Dock und lernen den Kompass kennen.",
+          "area_ids": ["dock"],
+          "mission_ids": ["erste_runde"]
+        }
+      ]
+    },
+    "story_fact": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref":"#/$defs/id"},
+        "text": {"type":"string","minLength":1},
+        "revealed_by_mission": {"$ref":"#/$defs/id"}
+      },
+      "required": ["id","text"],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "kompass_schluessel",
+          "text": "Der Kompass ist zugleich der Schlüssel zum Dock.",
+          "revealed_by_mission": "erste_runde"
+        }
+      ]
     }
   }
 }
