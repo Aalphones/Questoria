@@ -17,14 +17,17 @@ final readonly class Assets
     {
     }
 
-    /** Ohne Entwurfskontext immer das eigene Archiv der Welt, ohne Medien aus Beiträgen. */
+    /**
+     * Ohne Entwurfskontext und im Owner-Entwurf das eigene Archiv der Welt. Medien aus Beiträgen zählen erst dazu,
+     * wenn der Owner den Beitrag übernommen hat (`world_use`).
+     */
     private function inventory(string $world, ?string $id = null, array $context = []): array
     {
         $scope = isset($context['draft_id']) ? $this->access->draftAssets($world, $context['draft_id']) : null;
         $params = [$world, $this->access->accountId];
         if ($scope === null) {
             $this->access->ownWorld($world);
-            $owned = 'owner_id = ? AND contribution_id IS NULL';
+            $owned = 'owner_id = ? AND contribution_id IS NULL OR world_use = 1';
         } else {
             $released = $scope['release_assets'];
             $owned = '(owner_id = ? AND contribution_id = ?'

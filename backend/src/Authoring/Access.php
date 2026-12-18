@@ -66,6 +66,25 @@ final readonly class Access
         return new self($this->db, $this->accountId, [Scopes::READ], false);
     }
 
+    /** Schreibzugriff auf eigene Entwürfe nur innerhalb eines Vorgangs mit anderem Recht (Übernahme eines Beitrags). */
+    public function writerFor(string $scope): self
+    {
+        $this->requireScope($scope);
+        return new self($this->db, $this->accountId, [Scopes::READ, 'draft:write'], false);
+    }
+
+    /**
+     * Eingereichter Beitrag zur eigenen Welt samt Lesesicht des Mitwirkenden auf dessen Entwurf. Nur so prüft und
+     * verpackt der Owner den Beitrag mit genau den Medien, die der Beitragsentwurf selbst verwenden darf.
+     *
+     * @return array{0: array, 1: self}
+     */
+    public function reviewerView(string $id): array
+    {
+        $row = $this->reviewContribution($id);
+        return [$row, new self($this->db, (int) $row['contributor_id'], [Scopes::READ], false)];
+    }
+
     public function profile(int $profileId): void
     {
         $this->requirePlayer();

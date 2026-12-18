@@ -11,6 +11,7 @@ use App\Authoring\Assets;
 use App\Authoring\AssetUploads;
 use App\Authoring\AssetValidator;
 use App\Authoring\ContributionPolicy;
+use App\Authoring\ContributionReview;
 use App\Authoring\Contributions;
 use App\Authoring\DraftPreview;
 use App\Authoring\DraftReader;
@@ -52,9 +53,12 @@ final readonly class AuthorTools
             'begin_contribution' => 'contribution_id status world_id draft_id revision allowed_kinds',
             'submit_contribution' => 'contribution_id status revision diff_hash',
             'withdraw_contribution' => 'contribution_id status revision',
+            'review_contribution' => 'contribution_id status revision decision',
+            'merge_contribution' => 'contribution_id status world_id draft_id revision',
+            'rebase_contribution' => 'contribution_id status base_release_id revision',
             'list_contributions' => 'items next_cursor',
             'get_contribution' => 'contribution_id world_id status role contributor base_release_id active_release_id revision '
-                . 'allowed_kinds submission diff objects assets conflicts',
+                . 'allowed_kinds submission diff objects assets decisions conflicts',
             'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
             'get_asset' => 'asset_id metadata roles preview',
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
@@ -80,7 +84,8 @@ final readonly class AuthorTools
                 'input' => 'object',
                 'asset_ids', 'client_errors' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
-                'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects', 'assets', 'conflicts' => 'array',
+                'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects', 'assets', 'conflicts',
+                'decisions' => 'array',
                 default => 'string',
             }];
         }
@@ -149,11 +154,14 @@ final readonly class AuthorTools
             'begin_contribution' => 'contribution:create',
             'submit_contribution' => 'contribution:submit',
             'withdraw_contribution' => 'contribution:submit',
+            'review_contribution' => 'contribution:review',
+            'merge_contribution' => 'contribution:merge',
+            'rebase_contribution' => 'contribution:create',
         ];
         if (!Scopes::local()) {
             $specs['list_releases'] = ['world_id cursor?', 'Veröffentlichte Versionen der eigenen Welt auflisten'];
             $specs['get_preview_report'] = ['preview_id', 'Prüfbericht und vom Vorschau-Spiel gemeldete Fehler eines eigenen Vorschau-Links lesen'];
-            $writes['preview_draft'] = ['draft_id revision mission_id?', 'Vollständig geprüften Stand des eigenen Entwurfs als Vorschau-Link für 60 Minuten bereitstellen. Spielstand und Erfolge werden dabei nicht gespeichert. Link vertraulich behandeln.'];
+            $writes['preview_draft'] = ['draft_id? contribution_id? revision mission_id?', 'Vollständig geprüften Stand des eigenen Entwurfs als Vorschau-Link für 60 Minuten bereitstellen. Mit contribution_id statt draft_id die eingereichte Revision eines Beitrags zur eigenen Welt ansehen (zusätzlich Recht contribution:review). Spielstand und Erfolge werden dabei nicht gespeichert. Link vertraulich behandeln.'];
             $writes['submit_for_review'] = ['draft_id revision validation_hash summary', 'Vollständig geprüften Entwurf zur Veröffentlichung einreichen'];
             $writes['publish_release'] = ['review_id approved_revision idempotency_key', 'Geprüfte Revision für Spieler aktivieren und Entwurf schließen'];
             $writes['rollback_release'] = ['world_id release_id reason idempotency_key', 'Eine veröffentlichte Version der eigenen Welt wieder aktivieren'];
@@ -162,6 +170,9 @@ final readonly class AuthorTools
             $writes['begin_contribution'] = ['world_id base_release purpose', 'Eigenen Beitragsentwurf zum aktiven Release einer fremden Welt mit eingeschalteter Beitragsrichtlinie anlegen. Danach mit draft_id wie einen Entwurf bearbeiten (upsert_*, apply_changes, validate_draft, get_draft_diff, Medien-Upload); erlaubt sind nur die Arten aus allowed_kinds.'];
             $writes['submit_contribution'] = ['contribution_id revision validation_hash summary story_impact asset_rights', 'Vollständig geprüfte Revision des eigenen Beitrags dem Owner zur Prüfung vorlegen. asset_rights gibt jedes neue Medium mit Lizenz für diese Welt frei. Jede spätere Änderung setzt den Beitrag zurück auf draft.'];
             $writes['withdraw_contribution'] = ['contribution_id expected_revision', 'Eigenen, noch nicht übernommenen Beitrag zurückziehen. Der veröffentlichte Stand bleibt unverändert.'];
+            $writes['rebase_contribution'] = ['contribution_id expected_revision new_base_release', 'Eigenen Beitrag auf den aktiven Release der Welt heben. Bei Konflikten bleibt alles unverändert und conflicts nennt die Objekte; sonst neue Revision mit Status draft, eine Zustimmung verfällt. Danach neu prüfen und einreichen.'];
+            $writes['review_contribution'] = ['contribution_id expected_revision diff_hash decision reason', 'Über die eingereichte Revision eines Beitrags zur eigenen Welt entscheiden: approve, request_changes oder reject, mit Begründung. expected_revision und diff_hash aus get_contribution. Zustimmen ändert noch nichts am Spiel.'];
+            $writes['merge_contribution'] = ['contribution_id approved_revision expected_target_revision target_draft_id? idempotency_key', 'Zugestimmte Revision eines Beitrags in einen eigenen offenen Entwurf übernehmen, ohne target_draft_id in einen neuen Entwurf auf dem aktiven Release (dann expected_target_revision 0). Konflikte, nicht zugelassene Lizenzen oder Blocker ändern nichts. Spielbar erst nach submit_for_review und publish_release.'];
         } elseif (in_array('preview:read', $this->grant['scopes'], true)) {
             $specs['export_draft'] = ['draft_id revision hash', 'Vollständig geprüften Stand lokal verpacken'];
         }
@@ -180,12 +191,13 @@ final readonly class AuthorTools
                 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
                 'import_asset' => 'WO',
                 'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft',
-                'begin_contribution', 'submit_contribution' => 'W',
+                'begin_contribution', 'submit_contribution', 'review_contribution', 'merge_contribution' => 'W',
                 default => $write ? 'WD' : 'R',
             };
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
-                'request_asset_generation', 'claim_job', 'complete_job', 'share_world', 'revoke_world_share'], true)) {
+                'request_asset_generation', 'claim_job', 'complete_job', 'share_world', 'revoke_world_share',
+                'review_contribution', 'merge_contribution'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -229,7 +241,9 @@ final readonly class AuthorTools
             'role' => $name === 'request_asset_generation'
                 ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice']] : $string,
             'bytes' => ['type' => 'integer', 'minimum' => 1],
-            'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision' => ['type' => 'integer', 'minimum' => 0],
+            'revision', 'expected_revision', 'approved_revision', 'expected_policy_revision', 'expected_target_revision' =>
+                ['type' => 'integer', 'minimum' => 0],
+            'decision' => $string + ['enum' => array_keys(ContributionReview::DECISIONS)],
             'level' => $string + ['enum' => ['fast', 'full']],
             'visibility' => $string + ['enum' => ['private', 'community']],
             'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable', 'shared', 'community']] : $string,
@@ -310,7 +324,7 @@ final readonly class AuthorTools
             'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
-            'preview_draft' => (new DraftPreview($access))->create($draft, $a['revision'], $a['mission_id'] ?? null),
+            'preview_draft' => (new DraftPreview($access))->create($draft, $a['contribution_id'] ?? null, $a['revision'], $a['mission_id'] ?? null),
             'get_preview_report' => (new DraftPreview($access))->report($a['preview_id']),
             'submit_for_review' => (new ReleaseWorkflow($access))->submit($draft, $a['revision'], $a['validation_hash'], $a['summary']),
             'publish_release' => (new ReleaseWorkflow($access))->publish($a['review_id'], $a['approved_revision'], $a['idempotency_key']),
@@ -355,6 +369,25 @@ final readonly class AuthorTools
             'list_contributions' => (new Contributions($access))->list($world, $a['status'] ?? null, $cursor),
             'get_contribution' => (new Contributions($access))->get($a['contribution_id']),
             'withdraw_contribution' => (new Contributions($access))->withdraw($a['contribution_id'], $a['expected_revision']),
+            'rebase_contribution' => (new Contributions($access))->rebase(
+                $a['contribution_id'],
+                $a['expected_revision'],
+                $a['new_base_release'],
+            ),
+            'review_contribution' => (new ContributionReview($access))->review(
+                $a['contribution_id'],
+                $a['expected_revision'],
+                $a['diff_hash'],
+                $a['decision'],
+                $a['reason'],
+            ),
+            'merge_contribution' => (new ContributionReview($access))->merge(
+                $a['contribution_id'],
+                $a['approved_revision'],
+                $a['expected_target_revision'],
+                $a['target_draft_id'] ?? null,
+                $a['idempotency_key'],
+            ),
             default => (new Drafts($access))->apply(
                 $draft,
                 $a['expected_revision'],

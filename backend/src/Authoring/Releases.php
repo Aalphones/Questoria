@@ -160,36 +160,107 @@ final class Releases
             if ($snapshot['report']['blockers'] || ($hash !== null && !hash_equals($snapshot['report']['hash'], $hash))) {
                 throw new DraftError('validation_failed', $local ? '/hash' : '/validation_hash');
             }
-            $hash ??= $snapshot['report']['hash'];
-            $package = bin2hex(random_bytes(16));
-            $dir = $this->stage(self::ROOT . "/packages/$package");
-            $assets = [];
-            foreach ($snapshot['media'] as $id => $roles) {
-                $item = reset($roles);
-                $data = self::read(__DIR__ . '/../../storage/drafts/' . $id, $item['sha256']);
-                $assets[$id] = self::put("$dir/$id", $data);
-            }
-            $manifest = [
-                'release_id' => bin2hex(random_bytes(16)), 'world_id' => $world,
-                'schema_version' => 1, 'minimum_engine_version' => 1,
-                'predecessor_id' => $base, 'created_by' => $owner, 'created_at' => gmdate(DATE_ATOM),
-                'draft_id' => $draft, 'revision' => $revision, 'validation_hash' => $hash,
-                'content_hash' => self::put("$dir/content.json", json_encode($snapshot['objects'], JSON_THROW_ON_ERROR)),
-                'asset_hashes' => $assets,
-            ];
-            $digest = self::put("$dir/manifest.json", json_encode($manifest, JSON_THROW_ON_ERROR));
-            $this->query(
-                'INSERT INTO preview_packages (package_id, draft_id, created_by, manifest_hash) VALUES (?, ?, ?, ?)',
-                [$package, $draft, $owner, $digest],
-            );
-            return [
-                'package_id' => $package, 'manifest' => $manifest, 'report' => $snapshot['report'],
-                'mission_ids' => array_values(array_column(
-                    array_filter($snapshot['objects'], static fn (array $object) => $object['kind'] === 'mission'),
-                    'id',
-                )),
-            ];
+            return $this->store($snapshot, $base, $draft, $revision, $hash ?? $snapshot['report']['hash'], $owner);
         });
+    }
+
+    /**
+     * Vorschau-Paket eines eingereichten Beitrags für den Owner. Geprüft wird mit der Lesesicht des Mitwirkenden,
+     * das Paket gehört wie sein Entwurf dem Mitwirkenden. Aktivierbar ist es nie: Veröffentlichen geht nur über
+     * einen Release-Review des Owners, und der zeigt immer auf ein Paket eines Owner-Entwurfs.
+     */
+    public function packageContribution(array $contribution, Access $contributor, int $revision): array
+    {
+        return $this->transaction(function () use ($contribution, $contributor, $revision) {
+            $snapshot = (new DraftValidator($contributor))->inspect($contribution['draft_id'], $revision, 'full');
+            if ($snapshot['report']['blockers']) {
+                throw new DraftError('validation_failed', '/contribution_id');
+            }
+            return $this->store(
+                $snapshot,
+                $contribution['base_release_id'],
+                $contribution['draft_id'],
+                $revision,
+                $snapshot['report']['hash'],
+                (int) $contribution['contributor_id'],
+            );
+        });
+    }
+
+    private function store(array $snapshot, ?string $base, string $draft, int $revision, string $hash, int $creator): array
+    {
+        $world = $snapshot['world'];
+        $package = bin2hex(random_bytes(16));
+        $dir = $this->stage(self::ROOT . "/packages/$package");
+        $assets = [];
+        foreach ($snapshot['media'] as $id => $roles) {
+            $item = reset($roles);
+            $data = self::read(__DIR__ . '/../../storage/drafts/' . $id, $item['sha256']);
+            $assets[$id] = self::put("$dir/$id", $data);
+        }
+        $manifest = [
+            'release_id' => bin2hex(random_bytes(16)), 'world_id' => $world,
+            'schema_version' => 1, 'minimum_engine_version' => 1,
+            'predecessor_id' => $base, 'created_by' => $creator, 'created_at' => gmdate(DATE_ATOM),
+            'draft_id' => $draft, 'revision' => $revision, 'validation_hash' => $hash,
+            'content_hash' => self::put("$dir/content.json", json_encode($snapshot['objects'], JSON_THROW_ON_ERROR)),
+            'asset_hashes' => $assets,
+            'contributions' => $this->contributions($draft),
+            'asset_credits' => $this->credits($world, array_map('strval', array_keys($assets))),
+        ];
+        $digest = self::put("$dir/manifest.json", json_encode($manifest, JSON_THROW_ON_ERROR));
+        $this->query(
+            'INSERT INTO preview_packages (package_id, draft_id, created_by, manifest_hash) VALUES (?, ?, ?, ?)',
+            [$package, $draft, $creator, $digest],
+        );
+        return [
+            'package_id' => $package, 'manifest' => $manifest, 'report' => $snapshot['report'],
+            'mission_ids' => array_values(array_column(
+                array_filter($snapshot['objects'], static fn (array $object) => $object['kind'] === 'mission'),
+                'id',
+            )),
+        ];
+    }
+
+    /** Beiträge, die in diesen Entwurf übernommen wurden, also seit seinem Basisrelease. */
+    private function contributions(string $draft): array
+    {
+        return $this->query(
+            "SELECT c.contribution_id, u.username AS contributor, c.summary FROM contribution_decisions d
+             JOIN contributions c ON c.contribution_id = d.contribution_id JOIN users u ON u.id = c.contributor_id
+             WHERE d.target_draft_id = ? AND c.status = 'merged' ORDER BY d.id",
+            [$draft],
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Herkunft, Lizenz und Besitzer jedes ausgelieferten Mediums. Für Medien aus Beiträgen gilt die Lizenz der
+     * Nutzungsfreigabe, mit der der Mitwirkende sie der Welt überlassen hat.
+     *
+     * @param list<string> $assets
+     */
+    private function credits(string $world, array $assets): array
+    {
+        if ($assets === []) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($assets), '?'));
+        $rows = $this->query(
+            "SELECT a.asset_id, a.origin, a.license, u.username AS owner, c.asset_rights FROM world_assets a
+             JOIN users u ON u.id = a.owner_id
+             LEFT JOIN contributions c ON c.contribution_id = a.contribution_id AND c.status = 'merged'
+             WHERE a.world_id = ? AND a.asset_id IN ($marks) ORDER BY a.asset_id",
+            [$world, ...$assets],
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $credits = [];
+        foreach ($rows as $row) {
+            $rights = $row['asset_rights'] === null ? [] : json_decode($row['asset_rights'], true, flags: JSON_THROW_ON_ERROR);
+            $credits[] = [
+                'asset_id' => $row['asset_id'], 'origin' => $row['origin'],
+                'license' => $rights[$row['asset_id']]['license'] ?? $row['license'], 'owner' => $row['owner'],
+            ];
+        }
+        return $credits;
     }
 
     public function activate(string $package, ?string $expectedActive, bool $reset = false): array

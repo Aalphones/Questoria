@@ -120,7 +120,8 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Authoring/DraftPreview.php`, `Controllers/DraftPreviewController.php` | Entwurfsvorschau: kurzlebiger Link (60 Minuten, nur Token-Hash gespeichert), Routen `/api/draft-preview/{token}/…` mit Welt, Manifest, Mission, Event, Medien und Fehlerbericht, MCP `preview_draft` und `get_preview_report` |
 | `Authoring/Sharing.php` | Teilen per Benutzername, Freigabeliste, Widerruf, Verlassen und Sichtbarkeit `private`/`community` per MCP |
 | `Authoring/StoryCanon.php`, `ContributionPolicy.php` | Weltkanon (`world_bible`, `story_arc`, `story_fact`): Bezugsprüfung, Ablösemarker, Story-Abschnitt in `get_world`, Story-Auswirkungen im Diff, Missionsgraph. Beitragsrichtlinie je Welt per `set_contribution_policy` (Migration 033) |
-| `Authoring/Contributions.php` | Beiträge zu fremden Welten: Einreichen mit Diff-Hash und Medienfreigabe, Liste, Ansicht mit Diff und Konflikten, Zurückziehen (Migration 034). Anlegen über `Drafts::beginContribution`, Rechte in `Access` |
+| `Authoring/Contributions.php` | Beiträge zu fremden Welten: Einreichen mit Diff-Hash und Medienfreigabe, Liste, Ansicht mit Diff, Entscheidungen und Konflikten, Rebase, Zurückziehen (Migration 034). Anlegen über `Drafts::beginContribution`, Rechte in `Access` |
+| `Authoring/ContributionReview.php`, `MergePlan.php` | Seite des Owners: Entscheidung über eine eingereichte Revision, Übernahme in einen Owner-Entwurf mit Lizenzprüfung und Vollprüfung (Migration 035). `MergePlan` ist der dreiseitige Abgleich je Objekt für Übernahme und Rebase. Credits im Manifest baut `Releases` |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |
 | `Exceptions/` | Domänen-Exceptions |

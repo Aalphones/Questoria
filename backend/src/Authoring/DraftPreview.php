@@ -40,17 +40,34 @@ final readonly class DraftPreview
         return hash('sha256', $token);
     }
 
-    public function create(string $draft, int $revision, ?string $mission): array
+    /**
+     * Vorschau des eigenen Entwurfs (`$draft`) oder, mit `$contribution`, der eingereichten Revision eines Beitrags
+     * zur eigenen Welt. Der Link gehört immer dem Aufrufer; der Mitwirkende sieht die Vorschau des Owners nicht.
+     */
+    public function create(?string $draft, ?string $contribution, int $revision, ?string $mission): array
     {
         $this->access->requireScope('preview:read');
+        if (($draft === null) === ($contribution === null)) {
+            throw new DraftError('invalid_context', '/draft_id', hint: 'Genau eines von draft_id und contribution_id angeben.');
+        }
         if ($mission !== null && ($mission === '' || rtrim($mission) !== $mission)) {
             throw new DraftError('not_found', '/mission_id');
         }
         $owner = $this->access->accountId;
         self::purge();
         $releases = new Releases($this->access);
+        if ($contribution === null) {
+            $packager = static fn () => $releases->package($draft, $revision, null);
+        } else {
+            $this->access->requireScope('contribution:review');
+            [$row, $view] = $this->access->reviewerView($contribution);
+            if (!in_array($row['status'], ['submitted', 'approved'], true) || (int) $row['submitted_revision'] !== $revision) {
+                throw new DraftError('revision_conflict', '/revision', $row['submitted_revision'] === null ? null : (int) $row['submitted_revision']);
+            }
+            $packager = static fn () => $releases->packageContribution($row, $view, $revision);
+        }
 
-        return $releases->transaction(function () use ($releases, $draft, $revision, $mission, $owner) {
+        return $releases->transaction(function () use ($packager, $revision, $mission, $owner) {
             // Gleiche Kontosperre für Quote und Anlage, damit zwei Aufrufe das Limit nicht gemeinsam überschreiten.
             self::query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$owner]);
             $active = (int) self::query(
@@ -60,7 +77,7 @@ final readonly class DraftPreview
             if ($active >= self::ACTIVE_LIMIT) {
                 throw new DraftError('quota_exceeded', '/draft_id');
             }
-            $package = $releases->package($draft, $revision, null);
+            $package = $packager();
             if ($mission !== null && !in_array($mission, $package['mission_ids'], true)) {
                 throw new DraftError('not_found', '/mission_id');
             }
@@ -71,7 +88,7 @@ final readonly class DraftPreview
                 'INSERT INTO preview_links (token_hash, user_id, world_id, draft_id, revision, package_id, mission_id, validation, expires_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ' . self::MINUTES . ' MINUTE)',
                 [
-                    $hash, $owner, $manifest['world_id'], $draft, $revision, $package['package_id'], $mission,
+                    $hash, $owner, $manifest['world_id'], $manifest['draft_id'], $revision, $package['package_id'], $mission,
                     json_encode($package['report'], JSON_THROW_ON_ERROR),
                 ],
             );
@@ -113,8 +130,8 @@ final readonly class DraftPreview
     }
 
     /**
-     * Gültiger Link des angemeldeten Accounts. Fremd, unbekannt und abgelaufen ergeben dasselbe 404.
-     * Phase 10 erweitert den Zugriff um den Owner bei eingereichten Beiträgen.
+     * Gültiger Link des angemeldeten Accounts. Fremd, unbekannt und abgelaufen ergeben dasselbe 404. Den Link
+     * zur Vorschau eines Beitrags besitzt der Owner, der ihn angelegt hat.
      */
     public static function open(string $token, int $user): array
     {

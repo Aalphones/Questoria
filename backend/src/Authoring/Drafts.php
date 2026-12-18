@@ -33,6 +33,10 @@ final readonly class Drafts
     private function write(callable $action, string $scope = 'draft:write'): array
     {
         $this->access->requireScope($scope);
+        // Teil einer Übernahme: deren Transaktion schließt Entwurfsanlage, Revision und Prüfung gemeinsam ab.
+        if ($this->db->inTransaction()) {
+            return $action();
+        }
         $this->db->beginTransaction();
         try {
             $result = $action();
@@ -203,6 +207,36 @@ final readonly class Drafts
                 throw new DraftError('not_found', '/id');
             }
             return ['objects' => [['kind' => $kind, 'id' => $id]], 'local_ids' => []];
+        });
+    }
+
+    /**
+     * Schreibt die Objekte eines übernommenen Beitrags als eine Revision in einen Owner-Entwurf; null entfernt ein
+     * Objekt. Das JSON kommt unverändert aus dem Beitragsentwurf, samt Ablösungsmarker.
+     *
+     * @param array<string, string|null> $writes Schlüssel `kind/id` → Definition
+     */
+    public function merge(string $draft, int $expected, string $key, array $writes): array
+    {
+        return $this->revise($draft, $expected, $key, ['merge', $writes], function (string $world, string $draft) use ($writes) {
+            if ($this->contributionKinds($draft) !== null) {
+                throw new DomainException('not_found');
+            }
+            $objects = [];
+            foreach ($writes as $object => $json) {
+                [$kind, $id] = explode('/', (string) $object, 2);
+                $params = [$world, $draft, $kind, $id];
+                $this->query('DELETE FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?', $params);
+                if ($json !== null) {
+                    $this->reserve($world, $kind, $id, false, '/contribution_id');
+                    $this->query(
+                        'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition) VALUES (?,?,?,?,?)',
+                        [...$params, $json],
+                    );
+                }
+                $objects[] = ['kind' => $kind, 'id' => $id];
+            }
+            return ['objects' => $objects, 'local_ids' => []];
         });
     }
 
