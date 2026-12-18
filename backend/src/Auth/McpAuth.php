@@ -8,6 +8,8 @@ use PDO;
 
 final readonly class McpAuth
 {
+    public const CALLS_PER_MINUTE = 120;
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -46,6 +48,15 @@ final readonly class McpAuth
         return $row;
     }
 
+    public function callsThisMinute(string $family): int
+    {
+        $query = $this->pdo->prepare(
+            'SELECT calls FROM mcp_rate WHERE family = ? AND window_start = UTC_TIMESTAMP() - INTERVAL SECOND(UTC_TIMESTAMP()) SECOND',
+        );
+        $query->execute([$family]);
+        return (int) $query->fetchColumn();
+    }
+
     private function countCall(string $family): int
     {
         $this->pdo->exec('DELETE FROM mcp_rate WHERE window_start < UTC_TIMESTAMP() - INTERVAL 1 HOUR');
@@ -57,7 +68,7 @@ final readonly class McpAuth
         )->execute([$family]);
 
         return (int) $this->pdo->query(
-            'SELECT IF(LAST_INSERT_ID() > 120, 60 - SECOND(UTC_TIMESTAMP()), 0)',
+            'SELECT IF(LAST_INSERT_ID() > ' . self::CALLS_PER_MINUTE . ', 60 - SECOND(UTC_TIMESTAMP()), 0)',
         )->fetchColumn();
     }
 

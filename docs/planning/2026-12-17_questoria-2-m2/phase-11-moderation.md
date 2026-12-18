@@ -13,15 +13,22 @@
 
 ## Umsetzung
 
-- [ ] Migration `036_moderation.sql`: `reports (report_id CHAR(32) PK, reporter_id, world_id, release_id NULL, category ENUM('rights','inappropriate','broken','spam','other'), reason VARCHAR(1000), status ENUM('open','actioned','dismissed'), created_at, INDEX(status, created_at))`, `moderation_actions (id BIGINT AUTO_INCREMENT PK, operator_id, report_id NULL, action ENUM('block_world','unblock_world','block_asset','unblock_asset','dismiss'), world_id, asset_id NULL, reason VARCHAR(1000), created_at)`.
-- [ ] `backend/src/Authoring/Moderation.php`: `report(...)` (Zugriff auf die Welt nötig, sonst `not_found`; Rate fünf je Tag), `list(...)`, `decide(...)` (Transaktion: Aktion schreiben, `worlds.blocked` bzw. `world_assets.status = 'blocked'` setzen, Meldung schließen, `audit_log`).
-- [ ] Werkzeuge: `report_world(world_id, release_id?, category, reason)` (Scope `world:report`). `list_reports(status?, cursor?)` und `decide_report(report_id, action, reason, asset_id?)` (Scope `moderation:decide`, zusätzlich zur Laufzeit `OPERATOR_USER_IDS` prüfen).
-- [ ] Route `POST /api/reports` (Spieler-Sitzung) mit denselben Regeln.
-- [ ] Frontend: im Weltpanel Knopf „Melden“ (dezent, nicht neben „Spielen“). Dialog mit Kategorie als Auswahl mit Klartext je Kategorie, Freitext höchstens 1000 Zeichen, Erklärung per ?-Symbol („Der Betreiber prüft die Meldung. Der Creator erfährt nicht, wer gemeldet hat.“), Bestätigung nach dem Senden.
-- [ ] `get_world_access` zeigt dem Owner `blocked` und den Grund aus der letzten Aktion.
-- [ ] Quote `QUOTA_JOBS_GLOBAL_PER_DAY` (Vorgabe 300) in `request_asset_generation` und `compile_scene` prüfen. `get_identity` nennt Quoten und Verbrauch.
-- [ ] `Scopes::REMOTE` um `world:report` und `moderation:decide` (nur Betreiber) erweitern.
+- [x] Migration `036_moderation.sql`: `reports (report_id CHAR(32) PK, reporter_id, world_id, release_id NULL, category ENUM('rights','inappropriate','broken','spam','other'), reason VARCHAR(1000), status ENUM('open','actioned','dismissed'), created_at, INDEX(status, created_at))`, `moderation_actions (id BIGINT AUTO_INCREMENT PK, operator_id, report_id NULL, action ENUM('block_world','unblock_world','block_asset','unblock_asset','dismiss'), world_id, asset_id NULL, reason VARCHAR(1000), created_at)`.
+- [x] `backend/src/Authoring/Moderation.php`: `report(...)` (Zugriff auf die Welt nötig, sonst `not_found`; Rate fünf je Tag), `list(...)`, `decide(...)` (Transaktion: Aktion schreiben, `worlds.blocked` bzw. `world_assets.status = 'blocked'` setzen, Meldung schließen, `audit_log`).
+- [x] Werkzeuge: `report_world(world_id, release_id?, category, reason)` (Scope `world:report`). `list_reports(status?, cursor?)` und `decide_report(report_id, action, reason, asset_id?)` (Scope `moderation:decide`, zusätzlich zur Laufzeit `OPERATOR_USER_IDS` prüfen).
+- [x] Route `POST /api/reports` (Spieler-Sitzung) mit denselben Regeln.
+- [x] Frontend: im Weltpanel Knopf „Melden“ (dezent, nicht neben „Spielen“). Dialog mit Kategorie als Auswahl mit Klartext je Kategorie, Freitext höchstens 1000 Zeichen, Erklärung per ?-Symbol („Der Betreiber prüft die Meldung. Der Creator erfährt nicht, wer gemeldet hat.“), Bestätigung nach dem Senden.
+- [x] `get_world_access` zeigt dem Owner `blocked` und den Grund aus der letzten Aktion.
+- [x] Quote `QUOTA_JOBS_GLOBAL_PER_DAY` (Vorgabe 300) in der gemeinsamen Warteschlange für `request_asset_generation` und `compile_scene` prüfen. `get_identity` nennt Quoten und Verbrauch.
+- [ ] Phase 12 bindet das neue Werkzeug `compile_scene` an diese Warteschlange an. Siehe FINDINGS.
+- [x] `Scopes::REMOTE` um `world:report` und `moderation:decide` (nur Betreiber) erweitern.
 - [ ] Deploy backend und frontend. Proben aus den Akzeptanzkriterien.
-- [ ] Doku: `docs/operations/moderation.md` (Ablauf für den Betreiber), `backend/README.md`. Phasenstand in README und `STATE.md`.
+- [x] Doku: `docs/operations/moderation.md` (Ablauf für den Betreiber), `backend/README.md`. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
+
+Lokal umgesetzt. Das Panel der Planetenkarte umfasst alle Welten, deshalb zeigt die Auswahl im Dialog Titel und Ersteller an. Die Meldung nennt den Release aus dem Katalog. Entsperren verwendet die Meldung, mit der die aktuelle Sperre ausgesprochen wurde. Der Owner sieht nur den Sperrgrund des Betreibers.
+
+Migration 036 erweitert beide OAuth-Spalten von 200 auf 512 Zeichen. Alle Rechte zusammen belegen 267 Zeichen vor der optionalen Verlängerung. Vor dem gemeinsamen Deploy sichern.
+
+Typecheck, Angular-Lint, PHP-Lint und Build erfolgreich. Bestehende SCSS-Budgetwarnungen. Isoliert mit MySQL 8.4 bis 036 migriert und MCP-Aufrufe lokal geprüft. Fünf Meldungen angenommen, sechste abgewiesen, unbekannter Release abgewiesen, Betreiberrecht zur Laufzeit entzogen, Welt und Medium gesperrt und entsperrt, Meldung verworfen, fünf Audit-Einträge. Eine globale Testgrenze von einem Auftrag erlaubte die Wiederholung mit identischem Schlüssel und lehnte den zweiten Auftrag ab. Browser, Spieler-HTTP und Serverprobe folgen in Phase 14.

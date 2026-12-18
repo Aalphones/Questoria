@@ -106,6 +106,7 @@ final readonly class Consent
                 'contribution:review' => 'Beiträge zu eigenen Welten ansehen und annehmen, ablehnen oder Änderungen anfordern',
                 'contribution:merge' => 'Angenommene Beiträge in Entwürfe eigener Welten übernehmen',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
+                'world:report' => 'Spielbare Welten dem Betreiber melden',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };
             $checked = in_array($scope, Scopes::PRESELECTED, true) ? ' checked' : '';

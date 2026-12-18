@@ -84,10 +84,19 @@ final readonly class Sharing
     {
         self::checkName($world);
         $role = $this->access->role($world);
-        $row = $this->query('SELECT visibility, policy_revision FROM worlds WHERE world_id = ?', [$world])->fetch();
+        $row = $this->query('SELECT visibility, policy_revision, blocked FROM worlds WHERE world_id = ?', [$world])->fetch();
         $result = ['world_id' => $world, 'role' => $role, 'visibility' => $row['visibility']];
         if ($role !== 'owner') {
             return $result;
+        }
+        $result['blocked'] = (bool) $row['blocked'];
+        if ($result['blocked']) {
+            $reason = $this->query(
+                "SELECT reason FROM moderation_actions WHERE world_id = ? AND asset_id IS NULL
+                 AND action = 'block_world' ORDER BY id DESC LIMIT 1",
+                [$world],
+            )->fetchColumn();
+            $result['block_reason'] = $reason === false ? null : $reason;
         }
         $count = $this->query(
             "SELECT COUNT(*) FROM world_grants WHERE world_id = ? AND permission = 'play' AND status = 'active'",

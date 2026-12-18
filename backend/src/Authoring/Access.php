@@ -287,16 +287,24 @@ final readonly class Access
         $this->visibleRelease($world, null);
     }
 
+    public function reportable(string $world, ?string $release): void
+    {
+        if (!$this->player) {
+            $this->requireScope('world:report');
+        }
+        $this->visibleRelease($world, $release);
+    }
+
     /** Rolle für `get_world_access`: Besitz vor Freigabe vor Community. */
     public function role(string $world): string
     {
-        try {
-            $this->ownWorld($world);
+        $this->requireScope(Scopes::READ);
+        // Nur die Auskunft über die eigene Sperre bleibt auch nach einer Sperre lesbar.
+        if ($this->fetch(
+            "SELECT 1 FROM worlds WHERE world_id = ? AND owner_id = ? AND status IN ('reserved','active')",
+            [$world, $this->accountId],
+        )) {
             return 'owner';
-        } catch (DomainException $error) {
-            if ($error->getMessage() !== 'not_found') {
-                throw $error;
-            }
         }
         $this->visibleRelease($world, null);
         try {

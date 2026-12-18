@@ -28,6 +28,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 |---|---|---|
 | App-Hülle (Bühne) | `app.html`, `app.scss` | Das `<main class="stage">` um den `<router-outlet />`: die einzige Stelle der App, die eine Bildschirmhöhe kennt (`--size-stage-block`, `100dvh`). Die Seite selbst rollt nie; jeder Screen erbt die Höhe mit `100%` und teilt sie selbst in Kopfleiste + Spielfläche ([ADR-017](decisions/017-vollbild-doktrin.md)). **Falle:** Angular hängt den Screen als Geschwister **nach** dem `<router-outlet>` ein — das Outlet-Element bleibt im DOM und wäre sonst selbst ein Grid-Element, deshalb `display: none` darauf |
 | Main-Hub | `features/main-hub/` | Zwei Screens: Planetenkarte (Welten auf festem Platz `galaxy_slot` der endlosen Galaxiekarte `ui/galaxy-canvas/`, `ui/map-panel/` mit „Weiterspielen", Filter „Alle / Meine / Geteilt / Community" und Titelsuche aus `galaxy-filter/` sowie Entfernung zur Heimat, Erfolge-Panel mit allen Erfolgen aller installierten Welten; `theme-card/` wird dort nicht mehr benutzt) und `level-select/` mit der Lernstufen-Auswahl (`difficulty-picker/`) |
+| Welt melden | `features/main-hub/report-world/` | Dialog im Weltpanel und `services/report.service.ts` für die Spielersitzung |
 | Timeline | `features/timeline/` | Etappenkarte pro Welt, Fortschrittsmarkierung mit Sternen, `ui/map-panel/` mit „Fortschritt zurücksetzen". Vier Sichtbarkeits-Zustände pro Etappe (erkundet/aktuell/entdeckt/unbekannt, ADR-024) — unabhängig von `ProgressState` |
 | Map | `features/map/` | Interaktive Ortskarte pro Arc — Orte als Punkte, Routen, Kompassrose, `ui/map-panel/` mit dem Zwischenstand der Karte. Dieselben vier Sichtbarkeits-Zustände wie die Timeline (ADR-024) |
 | Event Engine | `features/episode/` | Spielt die Eventliste einer Episode ab: Ablauf-Gerüst (`episode.ts`), Laufzustand inkl. Lauf-Startwert (`episode-run.ts`), Event Loader + Typ-Prüfungen (`event-type-map.ts`), Auflösung ausgelagerter Konfigurationen inkl. Pool-/Generator-Fassungen (`resolve-event-config.ts`, ADR-016), Ergebnis-Einsammlung, Wiedereinstiegs-Frage nach Abbruch (`resume-prompt/`). Kein `@switch` über Eventtypen |
@@ -127,6 +128,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Exceptions/` | Domänen-Exceptions |
 | `Http/` | Request/Response-Helper |
 | `public/` | `index.php` und `content-gate.php` prüfen die Sitzung mit Datenbankzugriff. Weltzugriff über `Authoring/Access.php` |
+| `src/Authoring/Moderation.php` | Meldungen aus `Controllers/ReportController.php` und `Mcp/AuthorTools.php`, Betreiberentscheidungen und Audit. [Betrieb](operations/moderation.md) |
 
 **Ist-Stand:** gebaut sind `Http/` (`JsonResponse.php`, `RequestBody.php` als
 JSON-Leser für den Anfragekörper, `SessionCookie.php` für das Sitzungs-Cookie

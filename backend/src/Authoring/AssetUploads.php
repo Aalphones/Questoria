@@ -31,7 +31,7 @@ final readonly class AssetUploads
         return $query;
     }
 
-    private function remaining(?string $exclude = null): int
+    private function usage(?string $exclude = null): int
     {
         $used = $this->query('SELECT SUM(bytes) FROM world_assets WHERE owner_id = ?', [$this->access->accountId])->fetchColumn();
         $reserved = $this->query(
@@ -39,7 +39,12 @@ final readonly class AssetUploads
              AND status IN ('prepared','received') AND expires_at > UTC_TIMESTAMP()",
             [$this->access->accountId, $exclude ?? ''],
         )->fetchColumn();
-        return max(0, self::quota() - (int) $used - (int) $reserved);
+        return (int) $used + (int) $reserved;
+    }
+
+    private function remaining(?string $exclude = null): int
+    {
+        return max(0, self::quota() - $this->usage($exclude));
     }
 
     private static function quota(): int
@@ -49,10 +54,12 @@ final readonly class AssetUploads
 
     public function limits(): array
     {
+        $used = $this->usage();
         return [
             'asset_roles' => AssetValidator::limits(), 'inline_limit' => AssetValidator::INLINE,
-            'quota_asset_bytes' => self::quota(), 'remaining_asset_bytes' => $this->remaining(),
-            'quota_jobs_per_day' => Jobs::quota(),
+            'quota_asset_bytes' => self::quota(), 'remaining_asset_bytes' => max(0, self::quota() - $used),
+            'used_asset_bytes' => $used, 'quota_jobs_per_day' => Jobs::quota(),
+            'quota_jobs_global_per_day' => Jobs::globalQuota(),
         ];
     }
 

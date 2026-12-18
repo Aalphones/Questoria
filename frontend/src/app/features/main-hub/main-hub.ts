@@ -18,6 +18,7 @@ import { GalaxyWorld } from '../../ui/galaxy-canvas/galaxy-canvas.types';
 import { formatLightYears } from '../../ui/galaxy-canvas/galaxy-world';
 import { MapPanel } from '../../ui/map-panel/map-panel';
 import { GalaxyFilter } from './galaxy-filter/galaxy-filter';
+import { ReportWorld } from './report-world/report-world';
 import { GalaxyFilterId } from './galaxy-filter/galaxy-filter.types';
 
 const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächste.';
@@ -32,7 +33,7 @@ const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächs
  */
 @Component({
   selector: 'qst-main-hub',
-  imports: [RouterLink, GalaxyCanvas, MapPanel, ImageSlot, GalaxyFilter],
+  imports: [RouterLink, GalaxyCanvas, MapPanel, ImageSlot, GalaxyFilter, ReportWorld],
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +56,7 @@ export class MainHub {
     { initialValue: { status: 'loading' } as LoadState<MainHubContent> },
   );
 
-  private readonly installedThemes = computed<readonly InstalledTheme[]>(() => {
+  protected readonly installedThemes = computed<readonly InstalledTheme[]>(() => {
     const hub = this.hubState();
 
     return hub.status === 'loaded' ? hub.data.installed_themes : [];
