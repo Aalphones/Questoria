@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Authoring;
 
+use App\Auth\Audit;
 use App\Database\Connection;
 use DomainException;
 use PDO;
@@ -29,9 +30,9 @@ final readonly class Drafts
         return $statement;
     }
 
-    private function write(callable $action): array
+    private function write(callable $action, string $scope = 'draft:write'): array
     {
-        $this->access->requireScope('draft:write');
+        $this->access->requireScope($scope);
         $this->db->beginTransaction();
         try {
             $result = $action();
@@ -48,36 +49,67 @@ final readonly class Drafts
     public function begin(string $purpose, ?string $world = null, ?string $release = null): array
     {
         return $this->write(function () use ($purpose, $world, $release) {
-            if (trim($purpose) === '' || strlen($purpose) > 65535) {
-                throw new DraftError('invalid_purpose', '/purpose');
-            }
-            $owner = $this->access->accountId;
+            self::checkPurpose($purpose);
             if ($world === null && $release === null) {
                 $world = bin2hex(random_bytes(16));
-                $this->query('INSERT INTO worlds (world_id, owner_id) VALUES (?, ?)', [$world, $owner]);
+                $this->query('INSERT INTO worlds (world_id, owner_id) VALUES (?, ?)', [$world, $this->access->accountId]);
             } elseif ($world !== null && $release !== null) {
                 $this->access->sourceRelease($world, $release, true);
             } else {
                 throw new DraftError('invalid_base', '/base_release');
             }
-            $draft = bin2hex(random_bytes(16));
-            $this->query(
-                'INSERT INTO drafts (world_id, draft_id, created_by, base_release_id, purpose) VALUES (?,?,?,?,?)',
-                [$world, $draft, $owner, $release, $purpose],
-            );
-            if ($release !== null) {
-                $copy = $this->query(
-                    'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition)
-                     SELECT world_id, ?, kind, object_id, definition FROM release_objects
-                     WHERE world_id = ? AND release_id = ?',
-                    [$draft, $world, $release],
-                );
-                if (!$copy->rowCount()) {
-                    throw new DraftError('missing_snapshot', '/base_release');
-                }
-            }
-            return ['draft_id' => $draft, 'world_id' => $world, 'revision' => 0];
+            return $this->open($world, $release, $purpose, null);
         });
+    }
+
+    /**
+     * Eigener Beitragsentwurf zu einer fremden Welt mit dem Stand ihres aktiven Release. Die erlaubten Arten der
+     * Richtlinie werden mit dem Beitrag gespeichert und gelten für ihn, auch wenn der Owner sie später ändert.
+     */
+    public function beginContribution(string $world, string $release, string $purpose): array
+    {
+        return $this->write(function () use ($world, $release, $purpose) {
+            self::checkPurpose($purpose);
+            $policy = $this->access->contributionBase($world, $release);
+            $contribution = bin2hex(random_bytes(16));
+            $result = $this->open($world, $release, $purpose, $contribution);
+            $this->query(
+                'INSERT INTO contributions (contribution_id, world_id, contributor_id, base_release_id, draft_id, allowed_kinds)
+                 VALUES (?,?,?,?,?,?)',
+                [$contribution, $world, $this->access->accountId, $release, $result['draft_id'],
+                    json_encode($policy['allowed_kinds'], JSON_THROW_ON_ERROR)],
+            );
+            (new Audit($this->db))->record($this->access->accountId, 'contribution.begin', $contribution);
+            return ['contribution_id' => $contribution, 'status' => 'draft', 'allowed_kinds' => $policy['allowed_kinds']] + $result;
+        }, 'contribution:create');
+    }
+
+    private static function checkPurpose(string $purpose): void
+    {
+        if (trim($purpose) === '' || strlen($purpose) > 65535) {
+            throw new DraftError('invalid_purpose', '/purpose');
+        }
+    }
+
+    private function open(string $world, ?string $release, string $purpose, ?string $contribution): array
+    {
+        $draft = bin2hex(random_bytes(16));
+        $this->query(
+            'INSERT INTO drafts (world_id, draft_id, created_by, base_release_id, purpose, contribution_id) VALUES (?,?,?,?,?,?)',
+            [$world, $draft, $this->access->accountId, $release, $purpose, $contribution],
+        );
+        if ($release !== null) {
+            $copy = $this->query(
+                'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition)
+                 SELECT world_id, ?, kind, object_id, definition FROM release_objects
+                 WHERE world_id = ? AND release_id = ?',
+                [$draft, $world, $release],
+            );
+            if (!$copy->rowCount()) {
+                throw new DraftError('missing_snapshot', '/base_release');
+            }
+        }
+        return ['draft_id' => $draft, 'world_id' => $world, 'revision' => 0];
     }
 
     public function change(string $draft, int $expected, string $key, array $operation): array
@@ -89,8 +121,10 @@ final readonly class Drafts
     {
         return $this->revise($draft, $expected, $key, $operations, function (string $world, string $draft) use ($operations) {
             $batch = new DraftBatch($world, $operations);
+            $allowed = $this->contributionKinds($draft);
             $ids = [];
             foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug]) {
+                self::requireKind($allowed, $kind, $path);
                 $params = [$world, $draft, $kind, $id];
                 $stored = $this->query(
                     'SELECT definition FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
@@ -131,11 +165,7 @@ final readonly class Drafts
                         [$json, ...$params],
                     );
                 } else {
-                    $this->query(
-                        'INSERT INTO world_objects (world_id, kind, object_id) VALUES (?,?,?)
-                         ON DUPLICATE KEY UPDATE object_id = object_id',
-                        [$world, $kind, $id],
-                    );
+                    $this->reserve($world, $kind, $id, $allowed !== null, $path);
                     $this->query(
                         'INSERT INTO draft_objects (world_id, draft_id, kind, object_id, definition) VALUES (?,?,?,?,?)',
                         [...$params, $json],
@@ -155,6 +185,7 @@ final readonly class Drafts
             if ($kind === 'world' || in_array($kind, DraftBatch::SINGLETONS, true)) {
                 throw new DraftError('not_deprecatable', '/kind');
             }
+            self::requireKind($this->contributionKinds($draft), $kind, '/kind');
             if ($replacement !== null) {
                 $this->requireReplacement($world, $draft, $kind, $id, $replacement);
             }
@@ -173,6 +204,47 @@ final readonly class Drafts
             }
             return ['objects' => [['kind' => $kind, 'id' => $id]], 'local_ids' => []];
         });
+    }
+
+    /** Erlaubte Arten eines Beitragsentwurfs; null bei einem Owner-Entwurf. */
+    private function contributionKinds(string $draft): ?array
+    {
+        $stored = $this->query(
+            'SELECT c.allowed_kinds FROM drafts d JOIN contributions c ON c.contribution_id = d.contribution_id
+             WHERE d.draft_id = ?',
+            [$draft],
+        )->fetchColumn();
+        return $stored === false ? null : json_decode($stored, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private static function requireKind(?array $allowed, string $kind, string $path): void
+    {
+        if ($allowed !== null && !in_array($kind, $allowed, true)) {
+            throw new DraftError('kind_not_allowed', $path);
+        }
+    }
+
+    /**
+     * Reserviert eine neue ID der Welt für immer. Ein Beitrag darf keine bereits vergebene ID übernehmen, auch
+     * keine aus einem Entwurf des Owners; der Owner bekommt eine eigene vergebene ID zurück.
+     */
+    private function reserve(string $world, string $kind, string $id, bool $contribution, string $path): void
+    {
+        if (!$contribution) {
+            $this->query(
+                'INSERT INTO world_objects (world_id, kind, object_id) VALUES (?,?,?) ON DUPLICATE KEY UPDATE object_id = object_id',
+                [$world, $kind, $id],
+            );
+            return;
+        }
+        try {
+            $this->query('INSERT INTO world_objects (world_id, kind, object_id) VALUES (?,?,?)', [$world, $kind, $id]);
+        } catch (PDOException $error) {
+            if (($error->errorInfo[1] ?? null) !== 1062) {
+                throw $error;
+            }
+            throw new DraftError('id_taken', "$path/definition");
+        }
     }
 
     // Ein Ersatz gleicher Art, der selbst nicht abgelöst ist, verhindert Ketten und Kreise.
@@ -224,6 +296,13 @@ final readonly class Drafts
             $changes = $mutate($world, $draft);
             $this->query('UPDATE drafts SET revision = revision + 1 WHERE draft_id = ?', [$draft]);
             $this->query("UPDATE release_reviews SET status = 'invalid' WHERE draft_id = ? AND status = 'pending'", [$draft]);
+            // Eine Änderung nach dem Einreichen macht den eingereichten Stand ungültig; neu einreichen.
+            $this->query(
+                "UPDATE contributions SET status = IF(status = 'submitted', 'draft', status), submitted_revision = NULL,
+                 diff_hash = NULL, validation_hash = NULL, updated_at = UTC_TIMESTAMP()
+                 WHERE draft_id = ? AND status IN ('submitted','changes_requested')",
+                [$draft],
+            );
             $result = ['world_id' => $world, 'draft_id' => $draft, 'revision' => $expected + 1] + $changes;
             $this->query(
                 'INSERT INTO draft_requests (user_id, draft_id, idempotency_key, request_hash, response) VALUES (?,?,?,?,?)',

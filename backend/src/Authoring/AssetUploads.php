@@ -306,11 +306,13 @@ final readonly class AssetUploads
         $details = $checked['metadata'] + [
             'mime' => $mime, 'size' => $size, 'usage' => $world, 'draft_id' => $draft,
         ] + array_intersect_key($meta, array_flip(['tags', 'style_id', 'prompt_ref']));
+        // Medien eines Beitragsentwurfs bleiben beim Mitwirkenden und gehören nur zu diesem Beitrag.
+        $contribution = $this->query('SELECT contribution_id FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         try {
             $this->query(
-                "INSERT INTO world_assets (asset_id, world_id, owner_id, sha256, roles, origin, license, metadata, status, mime, bytes, created_at)
-                 VALUES (?,?,?,UNHEX(?),?,?,?,?,'ready',?,?,UTC_TIMESTAMP(6))",
-                [$id, $world, $this->access->accountId, $sha, json_encode($meta['roles'], JSON_THROW_ON_ERROR),
+                "INSERT INTO world_assets (asset_id, world_id, owner_id, contribution_id, sha256, roles, origin, license, metadata, status, mime, bytes, created_at)
+                 VALUES (?,?,?,?,UNHEX(?),?,?,?,?,'ready',?,?,UTC_TIMESTAMP(6))",
+                [$id, $world, $this->access->accountId, $contribution ?: null, $sha, json_encode($meta['roles'], JSON_THROW_ON_ERROR),
                     $meta['origin'], $meta['license'], json_encode($details, JSON_THROW_ON_ERROR), $mime, $size],
             );
         } catch (PDOException $error) {
