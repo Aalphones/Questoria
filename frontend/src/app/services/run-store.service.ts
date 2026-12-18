@@ -59,7 +59,7 @@ export class RunStoreService {
    */
   startSeedFor(episodeId: string): number {
     const themeId = this.gameState.activeThemeId();
-    const profileId = this.gameState.activeProfileId();
+    const profileId = this.gameState.playerKey();
 
     if (themeId === null || profileId === null) {
       // Kann nur passieren, wenn eine Episode außerhalb der Profil-/Weltwahl

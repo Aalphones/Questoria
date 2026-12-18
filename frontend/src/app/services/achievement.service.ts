@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, shareReplay, tap } from 'rxjs';
+import { Observable, map, of, shareReplay, tap } from 'rxjs';
 
 import {
   AchievementMirror,
@@ -9,6 +9,7 @@ import {
   MirroredAchievement,
   UnlockedAchievement,
 } from '../models/achievement.types';
+import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 
 const STORAGE_KEY = 'questoria.achievements.v1';
@@ -26,6 +27,7 @@ const STORAGE_KEY = 'questoria.achievements.v1';
 export class AchievementService {
   private readonly http = inject(HttpClient);
   private readonly gameState = inject(GameStateService);
+  private readonly preview = inject(DraftPreviewService);
   private readonly localStorage = inject(DOCUMENT).defaultView?.localStorage;
 
   private readonly mirror = signal<AchievementMirror>(this.readMirror());
@@ -38,7 +40,7 @@ export class AchievementService {
 
   /** Erreichte Erfolgs-Schlüssel des aktiven Profils, gruppiert nach Welt. */
   readonly unlockedByTheme = computed<Record<string, ReadonlySet<string>>>(() => {
-    const profileId = this.gameState.activeProfileId();
+    const profileId = this.gameState.playerKey();
 
     if (profileId === null) {
       return {};
@@ -55,6 +57,10 @@ export class AchievementService {
 
   /** Holt den Stand eines Profils genau einmal pro Sitzung. */
   ensureLoaded(profileId: number): Observable<UnlockedAchievement[]> {
+    if (this.preview.active()) {
+      return of([]);
+    }
+
     const running = this.loads.get(profileId);
 
     if (running !== undefined) {
@@ -95,7 +101,7 @@ export class AchievementService {
    * nicht erneut angestoßen (AK 3: kein zweites "neu").
    */
   unlock(themeId: string, achievementKey: string): void {
-    const profileId = this.gameState.activeProfileId();
+    const profileId = this.gameState.playerKey();
 
     if (profileId === null) {
       console.warn('Erfolg ohne aktives Profil verworfen.');
@@ -106,18 +112,24 @@ export class AchievementService {
       return;
     }
 
+    // Vorschau: der Erfolg erscheint im Spiel, wird aber weder gespeichert noch gesendet.
+    const preview = this.preview.active();
+
     this.writeEntry(profileId, themeId, achievementKey, {
       unlockedAt: new Date().toISOString(),
-      pending: true,
+      pending: !preview,
     });
-    this.push(profileId, themeId, achievementKey);
+
+    if (!preview) {
+      this.push(profileId, themeId, achievementKey);
+    }
   }
 
   /** Schickt alle offenen Einträge des aktiven Profils erneut (Puffer-Regel 2). */
   flushPending(): void {
     const profileId = this.gameState.activeProfileId();
 
-    if (profileId === null || this.flushing) {
+    if (profileId === null || this.flushing || this.preview.active()) {
       return;
     }
 
@@ -225,6 +237,10 @@ export class AchievementService {
   }
 
   private writeMirror(mirror: AchievementMirror): void {
+    if (this.preview.active()) {
+      return;
+    }
+
     this.localStorage?.setItem(STORAGE_KEY, JSON.stringify(mirror));
   }
 }

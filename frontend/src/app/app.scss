@@ -6,6 +6,13 @@
   overflow: clip;
 }
 
+// Läuft eine Entwurfsvorschau, sitzt der Hinweis in einer eigenen Zeile über der Bühne;
+// die Bühne behält ihre Höhe und schrumpft nur um den Hinweis.
+:host(.app--preview) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
 // Genau eine Zeile für den Screen. `minmax(0, 1fr)` statt `1fr`: ein Screen mit
 // zu viel Inhalt drückt die Zeile sonst auf und schiebt die Seite ins Rollen,
 // statt selbst zu rollen.

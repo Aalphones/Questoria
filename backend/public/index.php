@@ -8,6 +8,7 @@ use App\Controllers\AchievementController;
 use App\Controllers\AuthController;
 use App\Controllers\BackupController;
 use App\Controllers\ContentController;
+use App\Controllers\DraftPreviewController;
 use App\Controllers\HealthController;
 use App\Controllers\MigrateController;
 use App\Controllers\ProfileController;
@@ -142,6 +143,25 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         '/api/profiles/{profileId}/statistics/{themeId}',
         [StatisticsController::class, 'addDeltas'],
     );
+    $routes->addRoute('GET', '/api/draft-preview/{token}', [DraftPreviewController::class, 'info']);
+    $routes->addRoute('GET', '/api/draft-preview/{token}/themes/{themeId}', [DraftPreviewController::class, 'world']);
+    $routes->addRoute(
+        'GET',
+        '/api/draft-preview/{token}/themes/{themeId}/manifest',
+        [DraftPreviewController::class, 'manifest'],
+    );
+    $routes->addRoute(
+        'GET',
+        '/api/draft-preview/{token}/themes/{themeId}/episodes/{episodeId}',
+        [DraftPreviewController::class, 'episode'],
+    );
+    $routes->addRoute(
+        'GET',
+        '/api/draft-preview/{token}/themes/{themeId}/events/{eventId}',
+        [DraftPreviewController::class, 'event'],
+    );
+    $routes->addRoute('GET', '/api/draft-preview/{token}/media/{assetId}', [DraftPreviewController::class, 'media']);
+    $routes->addRoute('POST', '/api/draft-preview/{token}/report', [DraftPreviewController::class, 'report']);
     $routes->addRoute('GET', '/api/content/themes/{themeId}/manifest', [ContentController::class, 'manifest']);
     $routes->addRoute('GET', '/api/content/themes', [ContentController::class, 'themes']);
     $routes->addRoute('GET', '/api/content/themes/{themeId}', [ContentController::class, 'world']);
@@ -206,7 +226,7 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
         JsonResponse::error(401, 'Nicht angemeldet');
     }
 
-    if (in_array($route[1][0], [ContentController::class, SavegameController::class], true)) {
+    if (in_array($route[1][0], [ContentController::class, DraftPreviewController::class, SavegameController::class], true)) {
         header('Cache-Control: private, no-store');
         $authenticatedUser = Access::session($sessionToken);
     } else {

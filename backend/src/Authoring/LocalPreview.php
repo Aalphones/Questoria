@@ -23,7 +23,7 @@ final readonly class LocalPreview
 
     public function export(string $draft, int $revision, string $hash): array
     {
-        return $this->releases->package($draft, $revision, $hash);
+        return array_intersect_key($this->releases->package($draft, $revision, $hash), ['package_id' => 1, 'manifest' => 1]);
     }
 
     public function activate(string $package, ?string $expected, bool $reset = false): array

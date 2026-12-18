@@ -10,6 +10,7 @@ use App\Authoring\AssetImport;
 use App\Authoring\Assets;
 use App\Authoring\AssetUploads;
 use App\Authoring\AssetValidator;
+use App\Authoring\DraftPreview;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
 use App\Authoring\DraftValidator;
@@ -52,19 +53,21 @@ final readonly class AuthorTools
             'get_draft_diff' => 'added removed changed open save_risks',
             'validate_draft' => 'revision hash level blockers warnings',
             'export_draft' => 'package_id manifest',
+            'preview_draft' => 'preview_id url expires_in',
+            'get_preview_report' => 'preview_id draft_id revision mission_id expires_at expired validation client_errors',
             default => 'world_id draft_id revision objects local_ids',
         };
         $properties = [];
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
                 'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
-                'authoring_write_tools' => 'boolean',
-                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types' => 'object',
+                'authoring_write_tools', 'expired' => 'boolean',
+                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation' => 'object',
                 'local_ids', 'reference_rules' => ['array', 'object'],
                 'next_cursor', 'slug', 'job_id', 'lease_until', 'error' => ['string', 'null'],
                 'draft_revision', 'attempts' => 'integer',
                 'input' => 'object',
-                'asset_ids' => 'array',
+                'asset_ids', 'client_errors' => 'array',
                 'roles', 'scopes', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
                 'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects' => 'array',
                 default => 'string',
@@ -123,6 +126,8 @@ final readonly class AuthorTools
             'submit_for_review' => 'release:submit',
             'publish_release' => 'release:publish',
             'rollback_release' => 'release:rollback',
+            'preview_draft' => 'preview:read',
+            'get_preview_report' => 'preview:read',
             'list_world_shares' => 'world:share',
             'share_world' => 'world:share',
             'revoke_world_share' => 'world:share:revoke',
@@ -131,6 +136,8 @@ final readonly class AuthorTools
         ];
         if (!Scopes::local()) {
             $specs['list_releases'] = ['world_id cursor?', 'Veröffentlichte Versionen der eigenen Welt auflisten'];
+            $specs['get_preview_report'] = ['preview_id', 'Prüfbericht und vom Vorschau-Spiel gemeldete Fehler eines eigenen Vorschau-Links lesen'];
+            $writes['preview_draft'] = ['draft_id revision mission_id?', 'Vollständig geprüften Stand des eigenen Entwurfs als Vorschau-Link für 60 Minuten bereitstellen. Spielstand und Erfolge werden dabei nicht gespeichert. Link vertraulich behandeln.'];
             $writes['submit_for_review'] = ['draft_id revision validation_hash summary', 'Vollständig geprüften Entwurf zur Veröffentlichung einreichen'];
             $writes['publish_release'] = ['review_id approved_revision idempotency_key', 'Geprüfte Revision für Spieler aktivieren und Entwurf schließen'];
             $writes['rollback_release'] = ['world_id release_id reason idempotency_key', 'Eine veröffentlichte Version der eigenen Welt wieder aktivieren'];
@@ -151,7 +158,7 @@ final readonly class AuthorTools
             $flags = match ($name) {
                 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
                 'import_asset' => 'WO',
-                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world' => 'W',
+                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft' => 'W',
                 default => $write ? 'WD' : 'R',
             };
             $annotations = Tool::annotations($title, $flags);
@@ -272,6 +279,8 @@ final readonly class AuthorTools
             'get_asset' => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
+            'preview_draft' => (new DraftPreview($access))->create($draft, $a['revision'], $a['mission_id'] ?? null),
+            'get_preview_report' => (new DraftPreview($access))->report($a['preview_id']),
             'submit_for_review' => (new ReleaseWorkflow($access))->submit($draft, $a['revision'], $a['validation_hash'], $a['summary']),
             'publish_release' => (new ReleaseWorkflow($access))->publish($a['review_id'], $a['approved_revision'], $a['idempotency_key']),
             'list_releases' => (new ReleaseWorkflow($access))->history($world, $cursor),

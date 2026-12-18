@@ -19,7 +19,7 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
     return of(null);
   }
 
-  const activeProfileId = gameState.activeProfileId();
+  const activeProfileId = gameState.playerKey();
   const atMap = route.data['checkRelease'] === true;
   const hasUnfinishedRun = savegame.stateFor(themeId).run !== null;
 
