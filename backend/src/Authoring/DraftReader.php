@@ -105,12 +105,32 @@ final readonly class DraftReader
                 $info['areas'][] = ['id' => $object['id'], 'name' => $object['definition']['name']];
             }
         }
-        if ($this->owns($world)) {
+        $owner = $this->owns($world);
+        if ($owner || $this->contributes($world, $context)) {
             $info['story'] = StoryCanon::section($objects);
-        } else {
+        }
+        if (!$owner) {
             unset($info['policy_revision']);
         }
         return $info;
+    }
+
+    // Mitwirkende lesen den Kanon ihres Beitragsentwurfs bzw. des veröffentlichten Stands, solange sie beitragen dürfen.
+    private function contributes(string $world, array $context): bool
+    {
+        try {
+            if (isset($context['draft_id'])) {
+                $this->access->contributionDraft($world, $context['draft_id']);
+            } else {
+                $this->access->contributionSource($world, $context['release_id']);
+            }
+            return true;
+        } catch (DomainException $error) {
+            if ($error->getMessage() !== 'not_found') {
+                throw $error;
+            }
+            return false;
+        }
     }
 
     private function owns(string $world): bool
@@ -131,7 +151,11 @@ final readonly class DraftReader
         if (array_keys($context) === ['draft_id'] && is_string($context['draft_id'])) {
             $this->access->draft($world, $context['draft_id']);
         } elseif (array_keys($context) === ['release_id'] && is_string($context['release_id'])) {
-            $this->access->sourceRelease($world, $context['release_id']);
+            if ($this->owns($world)) {
+                $this->access->sourceRelease($world, $context['release_id']);
+            } else {
+                $this->access->contributionSource($world, $context['release_id']);
+            }
         } else {
             throw new DraftError('invalid_context', '/context');
         }
@@ -233,7 +257,29 @@ final readonly class DraftReader
         if ($current !== $revision || (int) $row['revision'] !== $revision) {
             throw new DraftError('revision_conflict', '/revision', $current);
         }
-        $base = $row['base_release_id'];
+        return $this->compare($world, $row['base_release_id'], $after);
+    }
+
+    /**
+     * Stand eines Beitragsentwurfs mit Diff gegen seinen Basisrelease. Ohne eigene Zugriffsprüfung: nur nach
+     * `Access::contributionDraft` oder `Access::reviewContribution` aufrufen.
+     *
+     * @return array{objects: array, diff: array}
+     */
+    public function contributionState(string $world, string $draft, string $base): array
+    {
+        $after = $this->objects($world, ['draft_id' => $draft]);
+        return ['objects' => $after, 'diff' => $this->compare($world, $base, $after)];
+    }
+
+    /** Objekte eines Release ohne Zugriffsprüfung, etwa für Konflikte eines bereits geprüften Beitrags. */
+    public function releaseObjects(string $world, string $release): array
+    {
+        return $this->objects($world, ['release_id' => $release]);
+    }
+
+    private function compare(string $world, ?string $base, array $after): array
+    {
         $before = $base === null ? [] : $this->objects($world, ['release_id' => $base]);
         $added = array_keys(array_diff_key($after, $before));
         $removed = array_keys(array_diff_key($before, $after));

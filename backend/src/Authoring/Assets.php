@@ -17,15 +17,25 @@ final readonly class Assets
     {
     }
 
-    private function inventory(string $world, ?string $id = null): array
+    /** Ohne Entwurfskontext immer das eigene Archiv der Welt, ohne Medien aus Beiträgen. */
+    private function inventory(string $world, ?string $id = null, array $context = []): array
     {
-        $this->access->ownWorld($world);
+        $scope = isset($context['draft_id']) ? $this->access->draftAssets($world, $context['draft_id']) : null;
+        $params = [$world, $this->access->accountId];
+        if ($scope === null) {
+            $this->access->ownWorld($world);
+            $owned = 'owner_id = ? AND contribution_id IS NULL';
+        } else {
+            $released = $scope['release_assets'];
+            $owned = '(owner_id = ? AND contribution_id = ?'
+                . ($released ? ') OR asset_id IN (' . implode(',', array_fill(0, count($released), '?')) . ')' : ')');
+            array_push($params, $scope['contribution_id'], ...$released);
+        }
         $query = Connection::pdo()->prepare(
             "SELECT asset_id, roles, origin, license, metadata, status, LOWER(HEX(sha256)) AS sha256
-             FROM world_assets WHERE world_id = ? AND owner_id = ? AND status = 'ready'"
+             FROM world_assets WHERE world_id = ? AND ($owned) AND status = 'ready'"
              . ($id === null ? '' : ' AND asset_id = ?') . ' ORDER BY asset_id',
         );
-        $params = [$world, $this->access->accountId];
         if ($id !== null) {
             $params[] = $id;
         }
@@ -59,7 +69,7 @@ final readonly class Assets
     public function get(string $world, array $context, string $id, bool $preview = false): array
     {
         (new DraftReader($this->access))->authorize($world, $context);
-        $item = $this->inventory($world, $id)[0] ?? throw new DomainException('not_found');
+        $item = $this->inventory($world, $id, $context)[0] ?? throw new DomainException('not_found');
         if ($preview) {
             $this->access->requireScope('preview:read');
             if (($_ENV['APP_ENV'] ?? '') !== 'local') {

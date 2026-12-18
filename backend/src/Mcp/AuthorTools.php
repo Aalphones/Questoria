@@ -11,6 +11,7 @@ use App\Authoring\Assets;
 use App\Authoring\AssetUploads;
 use App\Authoring\AssetValidator;
 use App\Authoring\ContributionPolicy;
+use App\Authoring\Contributions;
 use App\Authoring\DraftPreview;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
@@ -48,6 +49,12 @@ final readonly class AuthorTools
             'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
             'get_world' => 'world_id slug status areas contribution_policy policy_revision story',
+            'begin_contribution' => 'contribution_id status world_id draft_id revision allowed_kinds',
+            'submit_contribution' => 'contribution_id status revision diff_hash',
+            'withdraw_contribution' => 'contribution_id status revision',
+            'list_contributions' => 'items next_cursor',
+            'get_contribution' => 'contribution_id world_id status role contributor base_release_id active_release_id revision '
+                . 'allowed_kinds submission diff objects assets conflicts',
             'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
             'get_asset' => 'asset_id metadata roles preview',
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
@@ -65,14 +72,15 @@ final readonly class AuthorTools
                 'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
-                'contribution_policy', 'story', 'story_impact' => 'object',
+                'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
+                'submission' => ['object', 'null'],
                 'local_ids', 'reference_rules' => ['array', 'object'],
-                'next_cursor', 'slug', 'job_id', 'lease_until', 'error' => ['string', 'null'],
+                'next_cursor', 'slug', 'job_id', 'lease_until', 'error', 'active_release_id' => ['string', 'null'],
                 'draft_revision', 'attempts' => 'integer',
                 'input' => 'object',
                 'asset_ids', 'client_errors' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
-                'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects' => 'array',
+                'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects', 'assets', 'conflicts' => 'array',
                 default => 'string',
             }];
         }
@@ -87,8 +95,8 @@ final readonly class AuthorTools
             'list_jobs' => ['world_id? status? cursor?', 'Eigene Aufträge nach Welt und Status auflisten'],
             'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
             'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
-            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
-            'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten auflisten'],
+            'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
+            'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen'],
             'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
             'get_asset' => ['asset_id context', 'Medieninformationen und erlaubte Vorschau lesen'],
@@ -138,6 +146,9 @@ final readonly class AuthorTools
             'revoke_world_share' => 'world:share:revoke',
             'leave_shared_world' => Scopes::READ,
             'set_world_visibility' => 'community:publish',
+            'begin_contribution' => 'contribution:create',
+            'submit_contribution' => 'contribution:submit',
+            'withdraw_contribution' => 'contribution:submit',
         ];
         if (!Scopes::local()) {
             $specs['list_releases'] = ['world_id cursor?', 'Veröffentlichte Versionen der eigenen Welt auflisten'];
@@ -146,6 +157,11 @@ final readonly class AuthorTools
             $writes['submit_for_review'] = ['draft_id revision validation_hash summary', 'Vollständig geprüften Entwurf zur Veröffentlichung einreichen'];
             $writes['publish_release'] = ['review_id approved_revision idempotency_key', 'Geprüfte Revision für Spieler aktivieren und Entwurf schließen'];
             $writes['rollback_release'] = ['world_id release_id reason idempotency_key', 'Eine veröffentlichte Version der eigenen Welt wieder aktivieren'];
+            $specs['list_contributions'] = ['world_id? status? cursor?', 'Eigene Beiträge und eingereichte Beiträge zu eigenen Welten auflisten'];
+            $specs['get_contribution'] = ['contribution_id', 'Beitrag mit Basis, Revision, Diff samt Story-Auswirkungen, Prüfbericht, neuen Medien mit Lizenz und Konflikten gegen den aktiven Release lesen'];
+            $writes['begin_contribution'] = ['world_id base_release purpose', 'Eigenen Beitragsentwurf zum aktiven Release einer fremden Welt mit eingeschalteter Beitragsrichtlinie anlegen. Danach mit draft_id wie einen Entwurf bearbeiten (upsert_*, apply_changes, validate_draft, get_draft_diff, Medien-Upload); erlaubt sind nur die Arten aus allowed_kinds.'];
+            $writes['submit_contribution'] = ['contribution_id revision validation_hash summary story_impact asset_rights', 'Vollständig geprüfte Revision des eigenen Beitrags dem Owner zur Prüfung vorlegen. asset_rights gibt jedes neue Medium mit Lizenz für diese Welt frei. Jede spätere Änderung setzt den Beitrag zurück auf draft.'];
+            $writes['withdraw_contribution'] = ['contribution_id expected_revision', 'Eigenen, noch nicht übernommenen Beitrag zurückziehen. Der veröffentlichte Stand bleibt unverändert.'];
         } elseif (in_array('preview:read', $this->grant['scopes'], true)) {
             $specs['export_draft'] = ['draft_id revision hash', 'Vollständig geprüften Stand lokal verpacken'];
         }
@@ -163,7 +179,8 @@ final readonly class AuthorTools
             $flags = match ($name) {
                 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
                 'import_asset' => 'WO',
-                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft' => 'W',
+                'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft',
+                'begin_contribution', 'submit_contribution' => 'W',
                 default => $write ? 'WD' : 'R',
             };
             $annotations = Tool::annotations($title, $flags);
@@ -199,7 +216,12 @@ final readonly class AuthorTools
         }
         return match ($key) {
             'type' => $string + ['enum' => ['image', 'speech']],
-            'status' => $string + ['enum' => ['pending', 'claimed', 'ready', 'failed', 'cancelled']],
+            'status' => $string + ['enum' => $name === 'list_contributions'
+                ? Contributions::STATUSES : ['pending', 'claimed', 'ready', 'failed', 'cancelled']],
+            'asset_rights' => ['type' => 'array', 'items' => [
+                'type' => 'object', 'required' => ['asset_id', 'license', 'grants_world_use'], 'additionalProperties' => false,
+                'properties' => ['asset_id' => $string, 'license' => $string, 'grants_world_use' => ['type' => 'boolean']],
+            ]],
             'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile']]],
             'references', 'asset_ids' => ['type' => 'array', 'items' => $string, 'minItems' => $key === 'asset_ids' ? 1 : 0],
             'retryable', 'without_references', 'enabled' => ['type' => 'boolean'],
@@ -259,12 +281,15 @@ final readonly class AuthorTools
         $reader = new DraftReader($access);
         $context = $a['context'] ?? [];
         $world = $a['world_id'] ?? null;
+        // Nur die Zuordnung zur Welt; ob der Account den Kontext lesen darf, prüft danach Access.
         if ($context && $world === null) {
-            $sql = isset($context['draft_id'])
-                ? 'SELECT world_id FROM drafts WHERE draft_id = ? AND created_by = ?'
-                : 'SELECT r.world_id FROM world_releases r JOIN worlds w ON w.world_id = r.world_id WHERE release_id = ? AND w.owner_id = ?';
-            $query = Connection::pdo()->prepare($sql);
-            $query->execute([reset($context), $access->accountId]);
+            if (isset($context['draft_id'])) {
+                $query = Connection::pdo()->prepare('SELECT world_id FROM drafts WHERE draft_id = ? AND created_by = ?');
+                $query->execute([reset($context), $access->accountId]);
+            } else {
+                $query = Connection::pdo()->prepare('SELECT world_id FROM world_releases WHERE release_id = ?');
+                $query->execute([reset($context)]);
+            }
             $world = $query->fetchColumn() ?: throw new DomainException('not_found');
         }
         $cursor = $a['cursor'] ?? null;
@@ -318,6 +343,18 @@ final readonly class AuthorTools
                 $a['confirm_title'],
             ),
             'begin_draft' => (new Drafts($access))->begin($a['purpose'], $world, $a['base_release'] ?? null),
+            'begin_contribution' => (new Drafts($access))->beginContribution($world, $a['base_release'], $a['purpose']),
+            'submit_contribution' => (new Contributions($access))->submit(
+                $a['contribution_id'],
+                $a['revision'],
+                $a['validation_hash'],
+                $a['summary'],
+                $a['story_impact'],
+                $a['asset_rights'],
+            ),
+            'list_contributions' => (new Contributions($access))->list($world, $a['status'] ?? null, $cursor),
+            'get_contribution' => (new Contributions($access))->get($a['contribution_id']),
+            'withdraw_contribution' => (new Contributions($access))->withdraw($a['contribution_id'], $a['expected_revision']),
             default => (new Drafts($access))->apply(
                 $draft,
                 $a['expected_revision'],

@@ -9,7 +9,7 @@ final class Scopes
     public const READ = 'content:read';
     private const REMOTE = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
-        'jobs:work', 'world:share', 'world:share:revoke', 'community:publish',
+        'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
     ];
     public const PRESELECTED = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',

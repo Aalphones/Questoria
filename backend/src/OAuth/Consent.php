@@ -101,6 +101,8 @@ final readonly class Consent
                 'world:share' => 'Eigene Welten mit anderen Konten teilen und Freigaben ansehen',
                 'world:share:revoke' => 'Freigaben eigener Welten widerrufen',
                 'community:publish' => 'Eigene Welten für alle angemeldeten Konten sichtbar oder wieder privat stellen',
+                'contribution:create' => 'Beiträge zu fremden Welten anlegen, die Beiträge erlauben',
+                'contribution:submit' => 'Eigene Beiträge beim Owner einreichen und zurückziehen',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };

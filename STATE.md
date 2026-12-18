@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 8 — Weltkanon und Beitragsrichtlinie lokal umgesetzt (`world_bible`, `story_arc`, `story_fact`, Story im `get_world` und im Diff, `deprecate_content`, `set_contribution_policy`). Vor dem gemeinsamen Deploy mit Migrationen 029 bis 033 sichern. Strato-Grenzen, Medien-, Auftrags-, Teilen-, Vorschau- und Kanon-Probe sowie ausstehende M1-Belege folgen in Phase 14.
+**Phase:** 9 — Beiträge lokal umgesetzt (`begin_contribution`, `submit_contribution`, `list_contributions`, `get_contribution`, `withdraw_contribution`, Rechte in `Access`, Migration 034). Vor dem gemeinsamen Deploy mit Migrationen 029 bis 034 sichern. Strato-Grenzen, Medien-, Auftrags-, Teilen-, Vorschau-, Kanon- und Beitragsprobe sowie ausstehende M1-Belege folgen in Phase 14.
 
-**Nächster Schritt:** [Phase 9 – Beiträge anlegen und einreichen](docs/planning/2026-12-17_questoria-2-m2/phase-9-beitraege.md).
+**Nächster Schritt:** [Phase 10 – Beiträge prüfen, übernehmen und veröffentlichen](docs/planning/2026-12-17_questoria-2-m2/phase-10-review.md).
 
 ---
 

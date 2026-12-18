@@ -12,6 +12,9 @@ use PDO;
 
 final readonly class Access
 {
+    /** Status, in denen der Mitwirkende seinen Beitragsentwurf noch ändern darf. */
+    public const EDITABLE = ['draft', 'submitted', 'changes_requested'];
+
     private function __construct(
         private PDO $db,
         public int $accountId,
@@ -53,9 +56,14 @@ final readonly class Access
     // Die Vollprüfung liest intern den Entwurf. Einreichen oder Vorschau allein erlauben keine MCP-Lesewerkzeuge.
     public function submissionSnapshot(string $draft, int $revision, string $scope = 'release:submit'): array
     {
+        return (new DraftValidator($this->readerFor($scope)))->inspect($draft, $revision, 'full');
+    }
+
+    /** Lesezugriff nur innerhalb eines Vorgangs, dessen Recht ein anderer Scope ist (etwa Einreichen). */
+    public function readerFor(string $scope): self
+    {
         $this->requireScope($scope);
-        $reader = new self($this->db, $this->accountId, [Scopes::READ], false);
-        return (new DraftValidator($reader))->inspect($draft, $revision, 'full');
+        return new self($this->db, $this->accountId, [Scopes::READ], false);
     }
 
     public function profile(int $profileId): void
@@ -74,16 +82,111 @@ final readonly class Access
         );
     }
 
+    /** Owner-Entwurf der eigenen Welt oder Entwurf eines eigenen Beitrags. */
     public function draft(string $world, string $draft, bool $write = false): void
     {
         $this->requireScope($write ? 'draft:write' : Scopes::READ);
-        $this->check(
+        $owned = $this->fetch(
             "SELECT 1 FROM drafts d JOIN worlds w ON w.world_id = d.world_id AND w.owner_id = d.created_by
-             WHERE w.world_id = ? AND d.draft_id = ? AND w.owner_id = ? AND w.blocked = 0
+             WHERE w.world_id = ? AND d.draft_id = ? AND w.owner_id = ? AND d.contribution_id IS NULL AND w.blocked = 0
              AND w.status IN ('reserved','active') AND d.status IN ('open','closed')"
             . ($write ? " AND d.status = 'open' FOR UPDATE" : ''),
             [$world, $draft, $this->accountId],
         );
+        if (!$owned) {
+            $this->contributionDraft($world, $draft, $write);
+        }
+    }
+
+    /**
+     * Entwurf eines eigenen Beitrags zu einer fremden Welt. Solange die Richtlinie an ist und der Account den
+     * aktiven Release spielen darf; Schreiben verlangt zusätzlich einen offenen Entwurf und einen bearbeitbaren
+     * Beitrag. Owner-Entwürfe sind für den Mitwirkenden unbekannt.
+     *
+     * @return array{contribution_id: string, status: string, base_release_id: string, allowed_kinds: list<string>}
+     */
+    public function contributionDraft(string $world, string $draft, bool $write = false): array
+    {
+        $row = $this->check(
+            "SELECT c.contribution_id, c.status, c.base_release_id, c.allowed_kinds, w.contribution_policy FROM drafts d
+             JOIN contributions c ON c.contribution_id = d.contribution_id AND c.draft_id = d.draft_id
+             AND c.contributor_id = d.created_by
+             JOIN worlds w ON w.world_id = d.world_id
+             WHERE d.world_id = ? AND d.draft_id = ? AND d.created_by = ? AND w.owner_id <> d.created_by
+             AND w.blocked = 0 AND w.status = 'active' AND d.status IN ('open','closed')"
+            . ($write ? " AND d.status = 'open' FOR UPDATE" : ''),
+            [$world, $draft, $this->accountId],
+        );
+        if (!ContributionPolicy::read($row['contribution_policy'])['enabled']) {
+            throw new DomainException('not_found');
+        }
+        $this->visibleRelease($world, null);
+        if ($write && !in_array($row['status'], self::EDITABLE, true)) {
+            throw new DraftError('contribution_closed', '/draft_id');
+        }
+        unset($row['contribution_policy']);
+        $row['allowed_kinds'] = json_decode($row['allowed_kinds'], true, flags: JSON_THROW_ON_ERROR);
+        return $row;
+    }
+
+    /** Eigener Beitrag in jedem Status, ohne Prüfung von Richtlinie und Spielrecht (Liste, Zurückziehen). */
+    public function contribution(string $id): array
+    {
+        return $this->check(
+            'SELECT c.*, d.revision FROM contributions c
+             JOIN drafts d ON d.draft_id = c.draft_id AND d.contribution_id = c.contribution_id
+             WHERE c.contribution_id = ? AND c.contributor_id = ?',
+            [$id, $this->accountId],
+        );
+    }
+
+    /** Eingereichter Beitrag zur eigenen Welt. Unfertige und zurückgezogene Beiträge sieht der Owner nicht. */
+    public function reviewContribution(string $id): array
+    {
+        return $this->check(
+            "SELECT c.*, d.revision FROM contributions c
+             JOIN drafts d ON d.draft_id = c.draft_id AND d.contribution_id = c.contribution_id
+             JOIN worlds w ON w.world_id = c.world_id
+             WHERE c.contribution_id = ? AND w.owner_id = ? AND w.owner_id <> c.contributor_id AND w.blocked = 0
+             AND c.status NOT IN ('draft','withdrawn')",
+            [$id, $this->accountId],
+        );
+    }
+
+    /**
+     * Grundlage für `begin_contribution`: fremde Welt mit eingeschalteter Richtlinie, Spielrecht und der Release
+     * ist der aktive. Liefert die Richtlinie, deren Arten der Beitrag behält.
+     */
+    public function contributionBase(string $world, string $release): array
+    {
+        $this->requireScope('contribution:create');
+        $policy = $this->contributable($world, $release);
+        $active = $this->check('SELECT active_release_id FROM worlds WHERE world_id = ?', [$world])['active_release_id'];
+        if ($active !== $release) {
+            throw new DraftError('base_conflict', '/base_release');
+        }
+        return $policy;
+    }
+
+    /** Veröffentlichter Stand einer fremden Welt als Beitragsbasis lesen. Keine Entwürfe, keine privaten Medien. */
+    public function contributionSource(string $world, string $release): void
+    {
+        $this->requireScope(Scopes::READ);
+        $this->contributable($world, $release);
+    }
+
+    private function contributable(string $world, string $release): array
+    {
+        $row = $this->check(
+            "SELECT contribution_policy FROM worlds WHERE world_id = ? AND owner_id <> ? AND blocked = 0 AND status = 'active'",
+            [$world, $this->accountId],
+        );
+        $policy = ContributionPolicy::read($row['contribution_policy']);
+        if (!$policy['enabled']) {
+            throw new DomainException('not_found');
+        }
+        $this->visibleRelease($world, $release);
+        return $policy;
     }
 
     public function draftObject(string $world, string $draft, string $kind, string $id): void
@@ -95,25 +198,46 @@ final readonly class Access
         );
     }
 
+    /** Offener eigener Entwurf, in den Medien hochgeladen oder beauftragt werden dürfen; liefert die Welt. */
     public function assetDraft(string $draft, bool $lock = false): string
     {
         $this->requireScope('assets:write');
         $query = $this->db->prepare(
-            "SELECT d.world_id FROM drafts d JOIN worlds w ON w.world_id = d.world_id AND w.owner_id = d.created_by
+            "SELECT d.world_id, d.contribution_id FROM drafts d JOIN worlds w ON w.world_id = d.world_id
              WHERE BINARY d.draft_id = ? AND d.created_by = ? AND d.status = 'open' AND w.blocked = 0
-             AND w.status IN ('reserved','active')" . ($lock ? ' FOR UPDATE' : ''),
+             AND (w.owner_id = d.created_by AND d.contribution_id IS NULL AND w.status IN ('reserved','active')
+                  OR d.contribution_id IS NOT NULL)" . ($lock ? ' FOR UPDATE' : ''),
         );
         $query->execute([$draft, $this->accountId]);
-        return $query->fetchColumn() ?: throw new DomainException('not_found');
+        $row = $query->fetch() ?: throw new DomainException('not_found');
+        if ($row['contribution_id'] !== null) {
+            $this->contributionDraft($row['world_id'], $draft, true);
+        }
+        return $row['world_id'];
     }
 
-    public function sourceAsset(string $world, string $asset): void
+    /**
+     * Medien, die ein Entwurf verwenden darf. Null heißt: Owner-Entwurf, alle eigenen Medien der Welt. Ein
+     * Beitragsentwurf sieht nur Medien seines Beitrags und die des Basisreleases, nie das Archiv des Owners.
+     *
+     * @return array{contribution_id: string, release_assets: list<string>}|null
+     */
+    public function draftAssets(string $world, string $draft): ?array
     {
-        $this->ownWorld($world);
-        $this->check(
-            "SELECT 1 FROM world_assets WHERE world_id = ? AND asset_id = ? AND owner_id = ? AND status <> 'blocked'",
-            [$world, $asset, $this->accountId],
-        );
+        $contribution = $this->check(
+            'SELECT contribution_id FROM drafts WHERE world_id = ? AND draft_id = ? AND created_by = ?',
+            [$world, $draft, $this->accountId],
+        )['contribution_id'];
+        if ($contribution === null) {
+            return null;
+        }
+        $base = $this->contributionDraft($world, $draft)['base_release_id'];
+        $manifest = $this->check(
+            'SELECT manifest FROM world_releases WHERE world_id = ? AND release_id = ?',
+            [$world, $base],
+        )['manifest'];
+        $assets = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR)['asset_hashes'] ?? [];
+        return ['contribution_id' => $contribution, 'release_assets' => array_map('strval', array_keys($assets))];
     }
 
     public function sourceRelease(string $world, string $release, bool $write = false): void
@@ -189,18 +313,21 @@ final readonly class Access
         }
     }
 
-    private function check(string $sql, array $params): void
+    private function check(string $sql, array $params): array
+    {
+        return $this->fetch($sql, $params) ?: throw new DomainException('not_found');
+    }
+
+    private function fetch(string $sql, array $params): array|false
     {
         // MySQL ignoriert bei ascii_bin nachgestellte Leerzeichen.
         foreach ($params as $value) {
             if (is_string($value) && ($value === '' || rtrim($value) !== $value)) {
-                throw new DomainException('not_found');
+                return false;
             }
         }
         $query = $this->db->prepare($sql);
         $query->execute($params);
-        if (!$query->fetchColumn()) {
-            throw new DomainException('not_found');
-        }
+        return $query->fetch(PDO::FETCH_ASSOC);
     }
 }
