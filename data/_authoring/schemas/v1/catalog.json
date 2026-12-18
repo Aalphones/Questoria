@@ -130,6 +130,26 @@
         "/cards/*/id": "Eindeutig innerhalb der Welt.",
         "/cards/*/asset": "Asset-ID (card)."
       }
+    },
+    "world_bible": {
+      "reference_rules": {
+        "/": "Genau eines je Welt, die ID ist die Welt-ID. Gehört zum Autorenwissen und wird Spielern nie ausgeliefert.",
+        "/facts/*/id": "Eindeutig innerhalb des Kanons.",
+        "/open_threads/*/id": "Eindeutig innerhalb des Kanons."
+      }
+    },
+    "story_arc": {
+      "reference_rules": {
+        "/id": "Bei Neuanlage weglassen. Gehört zum Autorenwissen und wird Spielern nie ausgeliefert.",
+        "/area_ids/*": "ID eines Gebiets (world.maps[].id). Jede ID höchstens einmal.",
+        "/mission_ids/*": "ID einer Mission. Jede ID höchstens einmal."
+      }
+    },
+    "story_fact": {
+      "reference_rules": {
+        "/id": "Bei Neuanlage weglassen. Gehört zum Autorenwissen und wird Spielern nie ausgeliefert.",
+        "/revealed_by_mission": "ID einer Mission."
+      }
     }
   },
   "example_media": {

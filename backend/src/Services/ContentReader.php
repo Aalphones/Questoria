@@ -8,6 +8,12 @@ use App\Exceptions\ApiException;
 
 final readonly class ContentReader
 {
+    // Alles im Paket, was kein Event ist. Ein Event hat immer `event_id`, diese Arten tragen es nie.
+    private const NOT_EVENTS = [
+        'world', 'galaxy_entry', 'arc_overview', 'area', 'mission', 'cards',
+        'world_bible', 'story_arc', 'story_fact',
+    ];
+
     public function __construct(private ContentSource $source)
     {
     }
@@ -49,17 +55,28 @@ final readonly class ContentReader
 
     public function episode(string $id): array
     {
-        return $this->objects()["mission/$id"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
+        $mission = $this->objects()["mission/$id"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
+
+        return self::forPlayers($mission);
     }
 
     public function event(string $id): array
     {
         foreach ($this->objects() as $object) {
-            if ($object['id'] === $id && ($object['definition']['event_id'] ?? null) === $id) {
-                return $object['definition'];
+            if (!in_array($object['kind'], self::NOT_EVENTS, true)
+                && $object['id'] === $id && ($object['definition']['event_id'] ?? null) === $id) {
+                return self::forPlayers($object['definition']);
             }
         }
 
         throw new ApiException(404, 'Nicht gefunden');
+    }
+
+    // Autorenwissen (Kanon, Story-Bögen, Fakten) und der Ablösemarker verlassen das Paket nie.
+    private static function forPlayers(array $definition): array
+    {
+        unset($definition['deprecated']);
+
+        return $definition;
     }
 }

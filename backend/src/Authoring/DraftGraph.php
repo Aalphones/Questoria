@@ -41,7 +41,8 @@ final class DraftGraph
         foreach ($maps as $id => $map) {
             $path = $paths[$id];
             self::map($map, $path, false, $full);
-            if ($full && !isset($stages[$id])) {
+            // Abgelöste Gebiete stehen bewusst außerhalb der Etappenübersicht.
+            if ($full && !isset($stages[$id]) && !isset($map[StoryCanon::DEPRECATED])) {
                 throw new DraftError('unreachable_area', "$path/id");
             }
             foreach ($map['nodes'] as $i => $node) {
@@ -64,7 +65,7 @@ final class DraftGraph
             }
         }
         foreach ($missions as $id => $mission) {
-            if (!isset($visited[$id])) {
+            if (!isset($visited[$id]) && !isset($mission[StoryCanon::DEPRECATED])) {
                 $field = isset($maps[$mission['active_map_id']]) ? 'node_id' : 'active_map_id';
                 throw new DraftError('unreachable_mission', "/mission/$id/$field");
             }
@@ -85,6 +86,7 @@ final class DraftGraph
                 throw new DraftError('missing_card', "/reward/$id/config/card_id");
             }
         }
+        StoryCanon::check($objects, $world, $maps, $missions);
         VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
         foreach ($root['achievements'] ?? [] as $i => $achievement) {
             $condition = $achievement['condition'];

@@ -119,6 +119,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Authoring/Releases.php`, `ReleaseWorkflow.php`, `LocalPreview.php`, `OwnerRequests.php` | Paketbau und Aktivierung (mit fester Galaxie-Platzvergabe) für lokale Vorschau und Server, Einreichung, Veröffentlichung, Versionsliste und Rückrollen per MCP, gemeinsamer Wiederholungsschutz der Owner-Aktionen |
 | `Authoring/DraftPreview.php`, `Controllers/DraftPreviewController.php` | Entwurfsvorschau: kurzlebiger Link (60 Minuten, nur Token-Hash gespeichert), Routen `/api/draft-preview/{token}/…` mit Welt, Manifest, Mission, Event, Medien und Fehlerbericht, MCP `preview_draft` und `get_preview_report` |
 | `Authoring/Sharing.php` | Teilen per Benutzername, Freigabeliste, Widerruf, Verlassen und Sichtbarkeit `private`/`community` per MCP |
+| `Authoring/StoryCanon.php`, `ContributionPolicy.php` | Weltkanon (`world_bible`, `story_arc`, `story_fact`): Bezugsprüfung, Ablösemarker, Story-Abschnitt in `get_world`, Story-Auswirkungen im Diff, Missionsgraph. Beitragsrichtlinie je Welt per `set_contribution_policy` (Migration 033) |
 | `Migrations/` | MySQL-Schema-Migrationen |
 | `Database/` | Connection/PDO-Setup |
 | `Exceptions/` | Domänen-Exceptions |

@@ -3,7 +3,7 @@
 Copy-Paste-Vorlage für Claude, ChatGPT, Gemini & Co. Zweck: aus einer kurzen
 Themenbeschreibung eine vollständige, schema-konforme Content-Welt generieren.
 
-Verwende die [versionierten Schemata](schemas/README.md) und `JSON_SCHEMA_REFERENCE.md` zusammen mit dieser Vorlage. Über MCP liefert `get_schema(type, version)` die Definition, Beispiele und Referenzregeln für den jeweiligen Inhaltstyp. Für private M1-Welten den Entwurf mit `begin_draft` anlegen oder auf dem aktiven Basisrelease beginnen. Vorhandene Medien über `search_assets` auswählen und per Asset-ID referenzieren. Gebiete, Missionen und Aufgaben zusammen mit `apply_changes` übernehmen. Anschließend die bestätigte Revision mit `validate_draft` voll prüfen, den Diff abrufen und mit dem Prüfhash lokal exportieren.
+Verwende die [versionierten Schemata](schemas/README.md) und `JSON_SCHEMA_REFERENCE.md` zusammen mit dieser Vorlage. Über MCP liefert `get_schema(type, version)` die Definition, Beispiele und Referenzregeln für den jeweiligen Inhaltstyp. Für private M1-Welten den Entwurf mit `begin_draft` anlegen oder auf dem aktiven Basisrelease beginnen. Vorhandene Medien über `search_assets` auswählen und per Asset-ID referenzieren. Den Weltkanon zuerst anlegen (`world_bible`, danach `story_arc` und `story_fact` über `upsert_content`, siehe Abschnitt 10 der Schema-Referenz), dann Gebiete, Missionen und Aufgaben zusammen mit `apply_changes` übernehmen. Anschließend die bestätigte Revision mit `validate_draft` voll prüfen, den Diff abrufen und mit dem Prüfhash lokal exportieren.
 
 ---
 
@@ -16,6 +16,13 @@ Pflichtfelder weg, ändere keine Feldnamen. Verwende NUR die Eventtypen aus
 der Tabelle in Abschnitt 5.0 — keine vorgemerkten und keine erfundenen Typen.
 
 Verwende Schemaversion 1. Dialog, Belohnung und Fangspiel stehen inline in `config`. Aufgaben verweisen über `config.ref` auf eine Event-Datei desselben Typs. Verwende pro Lernstufe genau eine Form: eine feste Aufgabe, einen nichtleeren Pool oder eine Zahlenvorlage mit Bereichen und optionalen Vergleichsbedingungen. Prüfe Knoten, Missionen, Event-Dateien, Sammelkarten und Medien gegen ihre Zieldaten. Lege den englischen Stilsatz in `art_style` fest.
+
+Arbeitest du über MCP, lege vor Gebieten und Missionen den Weltkanon an:
+ein `world_bible` mit Prämisse, Ton, Bildhaltung, den feststehenden Fakten
+und den offenen Fäden, danach je Etappe ein `story_arc` und für jede
+Enthüllung einen `story_fact` mit der Mission, die ihn zeigt. Das ist
+Autorenwissen, kein Spielinhalt. Ersetzt eine Änderung ein Objekt, löse das
+alte mit `deprecate_content` ab, statt es zu überschreiben.
 
 Grundprinzip: Eine Episode ist eine Eventliste. Dialog ist ein Event wie
 jedes andere. Die Erzählung folgt dem Muster Dialog → Handlung → Konsequenz

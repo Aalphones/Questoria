@@ -8,6 +8,9 @@ use Generator;
 
 final readonly class DraftBatch
 {
+    // Objekte, die es je Welt genau einmal gibt. Ihre ID ist die Welt-ID.
+    public const SINGLETONS = ['cards', 'galaxy_entry', 'arc_overview', 'world_bible'];
+
     public array $aliases;
 
     public function __construct(private string $world, private array $operations)
@@ -27,7 +30,7 @@ final readonly class DraftBatch
                     throw new DraftError('invalid_alias', "/operations/$i/local_id");
                 }
                 $aliases[$alias] = ($operation['op'] ?? '') === 'create_world'
-                    || in_array($operation['kind'] ?? '', ['cards', 'galaxy_entry', 'arc_overview'], true)
+                    || in_array($operation['kind'] ?? '', self::SINGLETONS, true)
                     ? $world : bin2hex(random_bytes(16));
             }
         }
@@ -51,13 +54,13 @@ final readonly class DraftBatch
             }
             $field = match ($kind) {
                 'world' => 'theme_id',
-                'area', 'galaxy_entry' => 'id',
+                'area', 'galaxy_entry', 'story_arc', 'story_fact' => 'id',
                 'mission' => 'episode_id',
-                'cards', 'arc_overview', 'dialog', 'reward', 'pokemon_catch' => null,
+                'cards', 'arc_overview', 'world_bible', 'dialog', 'reward', 'pokemon_catch' => null,
                 default => 'event_id',
             };
             $definition = $operation['definition'];
-            $fixed = in_array($kind, ['world', 'galaxy_entry', 'cards', 'arc_overview'], true);
+            $fixed = $kind === 'world' || in_array($kind, self::SINGLETONS, true);
             $alias = $operation['local_id'] ?? null;
             $existing = $field === null ? ($definition['object_id'] ?? null) : ($definition[$field] ?? null);
             if ($field === null) {
@@ -99,13 +102,14 @@ final readonly class DraftBatch
         }
     }
 
-    private function resolve(array &$definition, string $path, bool $routes = false): void
+    private function resolve(array &$definition, string $path, bool $routes = false, string $list = ''): void
     {
         foreach ($definition as $key => &$value) {
             if (is_array($value)) {
-                $this->resolve($value, "$path/$key", $routes || $key === 'routes');
+                $this->resolve($value, "$path/$key", $routes || $key === 'routes', (string) $key);
             } elseif (is_string($value) && str_starts_with($value, '@')
-                && ($routes || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref'], true))) {
+                && ($routes || in_array($list, ['area_ids', 'mission_ids'], true)
+                    || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref', 'revealed_by_mission'], true))) {
                 $value = $this->aliases[$value] ?? throw new DraftError('unknown_alias', "$path/$key");
             }
         }

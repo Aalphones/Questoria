@@ -13,6 +13,8 @@ use Throwable;
 
 final readonly class Drafts
 {
+    private const DEPRECATED = StoryCanon::DEPRECATED;
+
     private PDO $db;
 
     public function __construct(private Access $access)
@@ -90,10 +92,11 @@ final readonly class Drafts
             $ids = [];
             foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug]) {
                 $params = [$world, $draft, $kind, $id];
-                $exists = $this->query(
-                    'SELECT 1 FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
+                $stored = $this->query(
+                    'SELECT definition FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
                     $params,
                 )->fetchColumn();
+                $exists = $stored !== false;
                 if ($exists && $kind === 'world') {
                     throw new DraftError('world_exists', $path);
                 }
@@ -116,6 +119,11 @@ final readonly class Drafts
                         throw new DraftError('world_exists', $path);
                     }
                 }
+                // Ersetzen hebt eine Ablösung nicht auf; nur deprecate_content setzt sie.
+                $marker = $exists ? (json_decode($stored, true, flags: JSON_THROW_ON_ERROR)[self::DEPRECATED] ?? null) : null;
+                if ($marker !== null) {
+                    $definition[self::DEPRECATED] = $marker;
+                }
                 $json = json_encode($definition, JSON_THROW_ON_ERROR);
                 if ($exists) {
                     $this->query(
@@ -137,6 +145,47 @@ final readonly class Drafts
             }
             return ['objects' => $ids, 'local_ids' => $batch->aliases];
         });
+    }
+
+    /** Markiert ein Objekt des Entwurfs als ersetzt. Die ID bleibt in `world_objects` für immer reserviert. */
+    public function deprecate(string $draft, int $expected, string $key, string $kind, string $id, ?string $replacement): array
+    {
+        $request = ['deprecate_content', $kind, $id, $replacement];
+        return $this->revise($draft, $expected, $key, $request, function (string $world, string $draft) use ($kind, $id, $replacement) {
+            if ($kind === 'world' || in_array($kind, DraftBatch::SINGLETONS, true)) {
+                throw new DraftError('not_deprecatable', '/kind');
+            }
+            if ($replacement !== null) {
+                $this->requireReplacement($world, $draft, $kind, $id, $replacement);
+            }
+            // JSON_SET statt Lesen und Schreiben: leere Objekte der Definition bleiben unangetastet.
+            $this->query(
+                "UPDATE draft_objects SET definition = JSON_SET(definition, '$.deprecated', JSON_OBJECT('replacement_id', ?))
+                 WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?",
+                [$replacement, $world, $draft, $kind, $id],
+            );
+            $exists = $this->query(
+                'SELECT 1 FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
+                [$world, $draft, $kind, $id],
+            )->fetchColumn();
+            if (!$exists) {
+                throw new DraftError('not_found', '/id');
+            }
+            return ['objects' => [['kind' => $kind, 'id' => $id]], 'local_ids' => []];
+        });
+    }
+
+    // Ein Ersatz gleicher Art, der selbst nicht abgelöst ist, verhindert Ketten und Kreise.
+    private function requireReplacement(string $world, string $draft, string $kind, string $id, string $replacement): void
+    {
+        $stored = $this->query(
+            'SELECT definition FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = ? AND object_id = ?',
+            [$world, $draft, $kind, $replacement],
+        )->fetchColumn();
+        $definition = $stored ? json_decode($stored, true, flags: JSON_THROW_ON_ERROR) : null;
+        if ($replacement === $id || $definition === null || array_key_exists(self::DEPRECATED, $definition)) {
+            throw new DraftError('invalid_replacement', '/replacement_id');
+        }
     }
 
     /**

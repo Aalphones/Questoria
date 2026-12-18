@@ -12,6 +12,7 @@ final class DraftError extends DomainException
         string $reason,
         public readonly string $path,
         public readonly ?int $currentRevision = null,
+        public readonly ?string $hint = null,
     ) {
         parent::__construct($reason);
     }
