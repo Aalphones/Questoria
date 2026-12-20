@@ -2,7 +2,7 @@
 
 **Datum:** 17.12.2026 · **Status:** angenommen
 
-**Vorgänger:** konkretisiert die Auftrags-Queue aus [ADR-027](027-autorenebene-php-mcp-auf-strato.md) und schließt dessen offenen Punkt zur Musik. Ergänzt [ADR-032](032-renderer-licht-und-25d.md). Quelle: Masterplan §§ 5.5, 7.4, [M2-Plan](../planning/2026-12-17_questoria-2-m2/README.md).
+**Vorgänger:** konkretisiert die Auftrags-Queue aus [ADR-027](027-autorenebene-php-mcp-auf-strato.md) und schließt dessen offenen Punkt zur Musik. Ergänzt [ADR-032](032-renderer-licht-und-25d.md). Quelle: Masterplan §§ 5.5, 7.4, [M2-Plan](../archive/2026-12/2026-12-17_questoria-2-m2/README.md).
 
 ## Kontext
 

@@ -74,6 +74,6 @@ M1 ist am 17.12.2026 abgeschlossen. Private Welten entstehen per MCP als Entwurf
 
 ## Follow-ups
 
-- Autorenlauf mit Claude Code (Anmeldung, Werkzeugliste, Entwurf) → [M2 Phase 1](../../../planning/2026-12-17_questoria-2-m2/phase-1-remote.md).
-- Zugriffsmatrix: Cursor, fremde Spielstände, B als Contributor ohne fremde Entwurfsrechte → [M2 Phase 14](../../../planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md).
+- Autorenlauf mit Claude Code (Anmeldung, Werkzeugliste, Entwurf) → [M2 Phase 1](../2026-12-17_questoria-2-m2/phase-1-remote.md).
+- Zugriffsmatrix: Cursor, fremde Spielstände, B als Contributor ohne fremde Entwurfsrechte → [M2 Phase 14](../2026-12-17_questoria-2-m2/phase-14-abnahme.md).
 - 🟡 Ungemessen: zwei Geräte mit Netzunterbrechung, Prozessabbruch zwischen Umbenennen und Commit, große Zahlenbereiche, persistierte Sammelkartenvergabe.

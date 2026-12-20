@@ -20,7 +20,7 @@ Der lokale Vorschau-Build aus M1 (`content-endpoints.preview.ts`, Konfiguration 
 - [x] Backend-Routen unter `/api/draft-preview/{token}/…` spiegeln die Content-Routen (`themes/{themeId}`, `manifest`, `episodes/{id}`, `events/{id}`) und `GET /api/draft-preview/{token}/media/{asset_id}`. Sie lesen das Paket unter `storage/packages/<package_id>` statt eines Releases. Prüfung: Sitzung des Accounts, der den Link erzeugt hat (in Phase 10 zusätzlich der Owner bei eingereichten Beiträgen), Token nicht abgelaufen. `Cache-Control: private, no-store`. `POST /api/draft-preview/{token}/report` nimmt `{kind, detail}` an.
 - [x] `ContentService` bekommt eine Quelle-Abstraktion (Release oder Paket), damit die Auflösung von Welt, Mission, Event und Medien nicht doppelt existiert.
 - [x] Frontend: Route `draft-preview/:token` (mit Login-Wächter) setzt einen Vorschau-Modus in `ContentService` (Endpunkte mit Token) und schaltet `SavegameService`, `ProgressService`-Schreiben, Erfolge und Statistik auf Nur-Speicher. Banner oben, nicht schließbar. Ladefehler und fehlende Medien schickt ein `ErrorHandler`-Zusatz im Vorschau-Modus an die Report-Route (gedrosselt, höchstens ein Bericht je Fehlerart und Minute). Einstieg: Karte der Welt bzw. direkt die Mission bei `mission_id`.
-- [ ] Deploy backend und frontend. Proben aus den Akzeptanzkriterien, Spiel der Vorschau im Browser mit Netzwerkprotokoll.
+- [x] Deploy backend und frontend. Proben aus den Akzeptanzkriterien, Spiel der Vorschau im Browser mit Netzwerkprotokoll. — 20.12.2026 per Skript. Spiel der Vorschau im Browser offen: Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
 - [x] Doku: `data/_authoring/README.md` (Vorschau vor Veröffentlichen), `docs/code-map.md`. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
@@ -37,3 +37,5 @@ Abweichungen und Ergänzungen:
 - Fehlerberichte: Abruffehler (Interceptor), unbehandelte Fehler (`ErrorHandler`), Bild-/Tonelemente (`error` im Capture) und Aufnahmen der Vorlesefunktion; je Art und Ziel höchstens einmal pro Minute, serverseitig höchstens 200 je Link.
 
 Für Phase 10: Zugriff auf Vorschaulinks eingereichter Beiträge liegt als Hinweis in `DraftPreview::open`.
+
+**20.12.2026 · Serverprobe.** `tools/m2/probes/acceptance.mjs` Punkt 59: Vorschau für den Owner abrufbar, fremde Sitzung und geratenes Token ergeben 404. Punkt 60: erratene Beitragsvorschau 404. Das Spiel der Vorschau im Browser mit Netzwerkprotokoll ist nicht belegt.

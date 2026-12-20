@@ -20,7 +20,7 @@
 - [x] `get_draft_diff`: Feld `story_impact` mit `facts`, `arcs`, `graph_edges` jeweils `added`, `changed`, `removed`.
 - [x] `deprecate_content(draft_id, expected_revision, kind, id, replacement_id?, idempotency_key)` (Scope `draft:write`): setzt im Entwurf `deprecated: {replacement_id}` am Objekt. Validierung: Verweise auf ersetzte Objekte sind Blocker mit Hinweis auf `replacement_id`. `world_objects` behält die ID, ein neues Objekt mit derselben ID wird abgelehnt.
 - [x] Migration `033_contribution_policy.sql`: `worlds.contribution_policy` von `ENUM('disabled')` auf `LONGTEXT NULL CHECK (JSON_VALID(contribution_policy))` umstellen, bestehende Zeilen per `UPDATE` auf `{"enabled":false,"allowed_kinds":[]}` setzen (kein Standardwert in der Spalte, weil ältere MySQL-Fassungen ihn bei `TEXT` ablehnen; `NULL` liest der Code als „aus“). `set_contribution_policy(world_id, expected_policy_revision, enabled, allowed_kinds[])` (Scope `draft:write`, nur Owner, Kinds nur aus den implementierten Kinds, `policy_revision` erhöhen, `audit_log`). Antwort enthält `requires_owner_review: true`.
-- [ ] Deploy backend. Proben aus den Akzeptanzkriterien. (gesammelt in Phase 14, siehe README → Betrieb)
+- [x] Deploy backend. Proben aus den Akzeptanzkriterien. (gesammelt in Phase 14, siehe README → Betrieb) — 20.12.2026, `tools/m2/probes/acceptance.mjs` Punkte 44–46.
 - [x] Doku: `JSON_SCHEMA_REFERENCE.md` (neue Kinds), `LLM_WORLD_BUILDER_PROMPT.md` (Kanon zuerst anlegen), `data/_authoring/schemas/README.md`. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
@@ -54,3 +54,5 @@
 
 - Alle fünf Akzeptanzkriterien mit echten Medien: Kanon per MCP anlegen, `get_world` als Owner und als Fremder (ohne `story`), `get_draft_diff`, `deprecate_content` samt Blocker, `set_contribution_policy`. Probe der Spieler-Routen mit einer Welt, die einen Kanon enthält.
 - Migration 033 läuft beim ersten API-Aufruf nach dem Deploy; Sicherung vorher.
+
+**20.12.2026 · Serverprobe.** `tools/m2/probes/acceptance.mjs`: Kanon anlegen, `story` nur für den Owner sichtbar (44), `deprecate_content` mit Verweisblocker (45), Beitragsrichtlinie setzen (46). MariaDB hat `JSON_SET`/`JSON_OBJECT` in `Drafts::deprecate` ohne Fehler ausgeführt.

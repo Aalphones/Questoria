@@ -18,11 +18,11 @@ In dieser Phase muss Sascha einmal je Chat-Client die Anmeldung im Browser best�
 ## Umsetzung
 
 - [x] claude.ai: Sascha fügt unter Einstellungen → Connectors einen eigenen Connector mit `https://questoria.info/mcp` hinzu und bestätigt die Anmeldung. Schlägt die Registrierung wegen der Rücksprungadresse fehl, Adresse aus dem Fehlerprotokoll (Phase 1) in `MCP_HTTPS_REDIRECTS` übernehmen, Deploy backend, erneut.
-- [ ] Probe in claude.ai: `get_capabilities`, kleines Bild per `finalize_asset_upload` mit `content_base64`, `request_asset_generation`, Worker läuft, `get_job_status` bis `ready`. Ergebnis mit Asset-IDs im Report-Back.
-- [ ] ChatGPT: Verbindung aus Phase 2a weiterverwenden (bei abgelaufener Anmeldung neu verbinden nach `CLIENTS.md`). Dieselbe Probe wie bei claude.ai; zusätzlich prüfen, ob ein im Chat erzeugtes Bild über `_meta["openai/fileParams"]` ohne Zwischenschritt ankommt. Bei Misserfolg Ursache dokumentieren, nichts zusagen.
+- [ ] Probe in claude.ai: `get_capabilities`, kleines Bild per `finalize_asset_upload` mit `content_base64`, `request_asset_generation`, Worker läuft, `get_job_status` bis `ready`. Ergebnis mit Asset-IDs im Report-Back. — Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
+- [ ] ChatGPT: Verbindung aus Phase 2a weiterverwenden (bei abgelaufener Anmeldung neu verbinden nach `CLIENTS.md`). Dieselbe Probe wie bei claude.ai; zusätzlich prüfen, ob ein im Chat erzeugtes Bild über `_meta["openai/fileParams"]` ohne Zwischenschritt ankommt. Bei Misserfolg Ursache dokumentieren, nichts zusagen. — Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
 - [x] Codex CLI remote verbinden. Vorhandener Eintrag `questoria` ist aktiv und die CLI meldet OAuth für `https://questoria.info/mcp`.
-- [ ] Claude Code remote verbinden (Sascha klärt den Zugang separat). Der direkte Eintrag `questoria` ist für `https://questoria.info/mcp` vorhanden.
-- [ ] Probe in Codex CLI und Claude Code: `get_identity` in Phase 14.
+- [x] Claude Code remote verbinden (Sascha klärt den Zugang separat). Der direkte Eintrag `questoria` ist für `https://questoria.info/mcp` vorhanden. — 20.12.2026 verbunden (Konto A).
+- [ ] Probe in Codex CLI und Claude Code: `get_identity` in Phase 14. — Claude Code 20.12.2026 belegt (`get_identity`, Entwurf angelegt), Codex CLI offen: Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
 - [x] `data/_authoring/CLIENTS.md` um die übrigen Clients ergänzen. `data/_authoring/README.md`: Gesamtablauf remote (Welt anlegen, Kanon, Gebiete, Missionen, Medien hochladen oder beauftragen, Vorschau, Review, Veröffentlichen, Teilen, Beiträge). `LLM_WORLD_BUILDER_PROMPT.md` auf die Remote-Werkzeuge umstellen. `AGENTS.md`, `docs/code-map.md` und Glossar nachziehen.
 - [x] Phasenstand in README und `STATE.md`.
 
@@ -31,3 +31,5 @@ In dieser Phase muss Sascha einmal je Chat-Client die Anmeldung im Browser best�
 - ChatGPT bleibt seit Phase 2a verbunden. claude.ai wurde per Browser-OAuth bestätigt. Codex CLI meldet `o_auth` für den bestehenden Remote-Eintrag. `claude mcp list` meldete nach dem Neustart für den direkten Eintrag weiterhin `Needs authentication`. `claude mcp login questoria` endete mit `Authentication timeout`. Sascha klärt den Zugang separat und hat den Abschluss der Station freigegeben.
 - In dieser Phase wurden nur Verbindungen eingerichtet bzw. geprüft und die Dokumentation aktualisiert. Upload, Bildauftrag, ChatGPT-Dateiübergabe und beide `get_identity`-Aufrufe werden in Phase 14 belegt.
 - Typecheck, Frontend- und PHP-Lint sowie Frontend-Build bestanden. Der Build meldet Warnungen zu bestehenden CSS-Budgets. Neue lokale Doku-Links und `git diff --check` geprüft.
+
+**20.12.2026 · Werkzeugproben.** Claude Code: `get_identity` liefert Konto A, `begin_draft` und `apply_changes` legen einen Entwurf an. claude.ai, ChatGPT und Codex CLI wurden nicht geprobt; Sascha hat entschieden, M2 ohne Slice aus einem Chat-Client abzuschließen (Follow-up).

@@ -23,7 +23,7 @@
 - [x] `Releases::package`: Manifest um `contributions: [{contribution_id, contributor: <username>, summary}]` für alle seit dem Basisrelease übernommenen Beiträge und `asset_credits: [{asset_id, origin, license, owner: <username>}]` erweitern.
 - [x] Vorschau-Route aus Phase 7 lässt den Owner eingereichte Beiträge seiner Welt sehen (`preview_draft` mit `contribution_id` statt `draft_id`, Scope `contribution:review`).
 - [x] `Scopes::REMOTE` um `contribution:review`, `contribution:merge` erweitern (nicht vorausgewählt auf der Zustimmungsseite).
-- [ ] Deploy backend. Proben aus den Akzeptanzkriterien und aus der „Zusätzlichen Community-Abnahme“ des Masterplans mit A, B, C; Spiel nach dem Publish im Browser mit C.
+- [x] Deploy backend. Proben aus den Akzeptanzkriterien und aus der „Zusätzlichen Community-Abnahme“ des Masterplans mit A, B, C; Spiel nach dem Publish im Browser mit C. — 20.12.2026 per Skript. Spiel von C im Browser offen: Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
 - [x] Doku: `data/_authoring/README.md` (Prüfen und Übernehmen), `docs/glossary.md`. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
@@ -58,3 +58,5 @@
 - Alle Kriterien mit A, B, C auf questoria.info, auch C spielt nach dem Publish ohne Fortschrittsverlust (lokal nicht prüfbar) und die Vorschau des Beitrags im Browser. A braucht eine neue Verbindung mit `contribution:review` und `contribution:merge` angehakt.
 - 🟡 Migration 035 löscht `preview_links_ibfk_1` per Namen. Lokal stimmt der Name; auf dem Server entsteht die Tabelle erst mit Migration 032 im selben Deploy und bekommt nach der Namensregel denselben Namen.
 - Schaltet der Owner die Beitragsrichtlinie aus oder entzieht dem Mitwirkenden das Spielrecht, scheitert die Vorschau des Beitrags (`not_found`), weil die Lesesicht des Mitwirkenden dann nichts mehr sieht. Prüfen und Übernehmen gehen weiter.
+
+**20.12.2026 · Serverprobe.** `tools/m2/probes/acceptance.mjs` Punkte 49–58: B genehmigt nicht selbst, A fordert Änderungen an und stimmt genau der neuen Revision zu, A lehnt einen Beitrag ab, Lizenzfehler sperrt die Übernahme (`RIGHTS_REVIEW_REQUIRED`), Konflikt nach paralleler Owner-Änderung (`MERGE_CONFLICT`), Übernahme ohne Publish lässt C auf dem alten Release, Publish mit Credits nennt B im Manifest, C spielt die neue Mission ohne Fortschrittsverlust (über die Spielstand-API), Rebase eines alten Beitrags meldet den Konflikt. `audit_log`: `contribution.approve`, `.reject`, `.request_changes`, `.merge` vorhanden.
