@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 13 — Gesamtdeploy für Phasen 4–12 laut Deploy-Station erledigt. Toolkit aktualisiert, claude.ai bestätigt und Codex CLI mit OAuth konfiguriert. Für den direkten Questoria-Eintrag in Claude Code steht die bestätigte Verbindung aus.
+**Phase:** 13 abgeschlossen — Toolkit aktualisiert, claude.ai bestätigt und Codex CLI mit OAuth konfiguriert. Sascha klärt den direkten OAuth-Zugang für Claude Code separat.
 
-**Nächster Schritt:** OAuth-Verbindung für den direkten Claude-Code-Eintrag bestätigen und Phase 13 abschließen. Danach [Phase 14 – Schlussprobe auf questoria.info](docs/planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md).
+**Nächster Schritt:** [Phase 14 – Schlussprobe auf questoria.info](docs/planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md) mit den verbundenen Clients beginnen. Die Claude-Code-Probe setzt den separat geklärten Zugang voraus.
 
 ---
 
