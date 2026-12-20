@@ -27,7 +27,7 @@
 - [x] Ablieferung: Datei bis 256 KiB inline, sonst `prepare_asset_upload` + PUT + `finalize_asset_upload` mit `origin` = `generated:<modell>`, `license` = `own`, `prompt_ref` = job_id, dann `complete_job`. Fehler → `fail_job` mit `retryable` je nach Ursache.
 - [x] `tools/worker/README.md`: Start (`node worker.mjs`), erste Anmeldung, Voraussetzungen (ComfyUI läuft, Python-Umgebung aus `voice-tools/SETUP.md`), Abbruch, wo Fehler stehen.
 - [x] Skills `krea2-bilder`, `flux2-bilder`, `vertonung` je um einen Abschnitt „Aufträge aus der Queue erledigen“ ergänzen: `list_jobs`/`claim_job`, mit dem Skill erzeugen, hochladen, `complete_job`. Damit kann Claude Code einen Auftrag übernehmen, den der Worker nicht schafft.
-- [ ] Deploy backend. Proben aus den Akzeptanzkriterien (zwei Aufträge, Worker aus, Abbruch nach Abholen, fremder Account, Quote, Welt ohne Stilsatz) mit `tools/m2/probes/`.
+- [x] Deploy backend. Proben aus den Akzeptanzkriterien (zwei Aufträge, Worker aus, Abbruch nach Abholen, fremder Account, Quote, Welt ohne Stilsatz) mit `tools/m2/probes/`. — 20.12.2026, siehe Report-Back. Quote an der Grenze nicht ausgereizt.
 - [x] Doku: `data/_authoring/README.md` (Aufträge), `docs/code-map.md` (`tools/worker/`), ADR-027 Abschnitt „Offener Punkt Musik“ auf ADR-033 verweisen. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
@@ -35,3 +35,5 @@
 Migration 030 speichert die Leihe pro OAuth-Verbindung und wiederholbare Antworten in `job_requests`. Die Zeit des Uploads wird in UTC mit Mikrosekunden erfasst. Der Abschluss verlangt die Auftrags-ID in `prompt_ref`, dieselbe Welt, denselben Entwurf und die passende Asset-Rolle. Der Worker lässt Aufträge mit Referenzen für Claude Code liegen.
 
 PHP-Syntax und PHP-CS-Fixer, Node-Syntax, SDK-Import, Python-Einstieg, Typecheck, Frontend-Lint und Build lokal erfolgreich. Bestehende CSS-Budgetwarnungen. Alle sechs Bildrollen mit dem lokalen Comfy-Konverter ohne Rendering geprüft. Lokales Node 26.4.0, Node 22 nicht separat geprüft. Kokoro-Torch-Umgebung auf diesem Rechner nicht eingerichtet. Keine Migration ausgeführt, keine Anmeldung, keine Generierung, kein Deploy. Die Auftragsprobe folgt in Phase 14.
+
+**20.12.2026 · Serverprobe.** Desktop-Worker mit `QUESTORIA_ISSUER=https://questoria.info` und eigener OAuth-Verbindung von A. `tools/m2/probes/jobs.mjs`: Bildauftrag über ComfyUI und Sprachauftrag (Orpheus) bis `ready` mit `asset_ids`, B sieht und holt keine Aufträge von A, ohne Stilsatz `STYLE_REQUIRED`. `tools/m2/probes/acceptance.mjs` Punkt 64 (Abholen, Abliefern, `ready`) im Einzellauf ok, nachdem liegengebliebene Altaufträge per `fail_job` als gescheitert gemeldet wurden; Punkt 65 (Abholen nur im eigenen Konto) ok. Nicht geprüft: Tagesquote an der Grenze, Claude Code als zweiter Abholer, Ablauf der Leihfrist (Follow-up).

@@ -20,9 +20,9 @@
 - [x] Frontend: im Weltpanel Knopf „Melden“ (dezent, nicht neben „Spielen“). Dialog mit Kategorie als Auswahl mit Klartext je Kategorie, Freitext höchstens 1000 Zeichen, Erklärung per ?-Symbol („Der Betreiber prüft die Meldung. Der Creator erfährt nicht, wer gemeldet hat.“), Bestätigung nach dem Senden.
 - [x] `get_world_access` zeigt dem Owner `blocked` und den Grund aus der letzten Aktion.
 - [x] Quote `QUOTA_JOBS_GLOBAL_PER_DAY` (Vorgabe 300) in der gemeinsamen Warteschlange für `request_asset_generation` und `compile_scene` prüfen. `get_identity` nennt Quoten und Verbrauch.
-- [ ] Phase 12 bindet das neue Werkzeug `compile_scene` an diese Warteschlange an. Siehe FINDINGS.
+- [x] Phase 12 bindet das neue Werkzeug `compile_scene` an diese Warteschlange an. Siehe FINDINGS. — in Phase 12 umgesetzt, Auftragstyp `scene_compile`.
 - [x] `Scopes::REMOTE` um `world:report` und `moderation:decide` (nur Betreiber) erweitern.
-- [ ] Deploy backend und frontend. Proben aus den Akzeptanzkriterien.
+- [x] Deploy backend und frontend. Proben aus den Akzeptanzkriterien. — 20.12.2026, `tools/m2/probes/acceptance.mjs` Punkte 61–63. Quoten für Aufträge und Speicher an der Grenze nicht ausgereizt.
 - [x] Doku: `docs/operations/moderation.md` (Ablauf für den Betreiber), `backend/README.md`. Phasenstand in README und `STATE.md`.
 
 ## Report-Back
@@ -32,3 +32,5 @@ Lokal umgesetzt. Das Panel der Planetenkarte umfasst alle Welten, deshalb zeigt 
 Migration 036 erweitert beide OAuth-Spalten von 200 auf 512 Zeichen. Alle Rechte zusammen belegen 267 Zeichen vor der optionalen Verlängerung. Vor dem gemeinsamen Deploy sichern.
 
 Typecheck, Angular-Lint, PHP-Lint und Build erfolgreich. Bestehende SCSS-Budgetwarnungen. Isoliert mit MySQL 8.4 bis 036 migriert und MCP-Aufrufe lokal geprüft. Fünf Meldungen angenommen, sechste abgewiesen, unbekannter Release abgewiesen, Betreiberrecht zur Laufzeit entzogen, Welt und Medium gesperrt und entsperrt, Meldung verworfen, fünf Audit-Einträge. Eine globale Testgrenze von einem Auftrag erlaubte die Wiederholung mit identischem Schlüssel und lehnte den zweiten Auftrag ab. Browser, Spieler-HTTP und Serverprobe folgen in Phase 14.
+
+**20.12.2026 · Serverprobe.** `OPERATOR_USER_IDS=1` gesetzt, nur Konto A bekommt `moderation:decide`. `tools/m2/probes/acceptance.mjs`: Meldung, Sperre der Welt mit direkter Asset-Adresse, Entsperren mit derselben Meldung (61), Tageslimit für Meldungen (62), Nicht-Betreiber ohne Moderationswerkzeuge (63). `audit_log`: 3 × `block_world`, 3 × `unblock_world`. MCP-Rate griff im Lauf (`RATE_LIMITED`). Nicht geprüft: Meldung über das Weltpanel im Browser, Auftrags- und Speicherquote an der Grenze (Follow-up).

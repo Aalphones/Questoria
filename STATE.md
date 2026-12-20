@@ -1,18 +1,14 @@
 # STATE
 
-**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (lokal abgenommen 17.12.2026, auf questoria.info teilweise belegt, Rest in M2 Phase 14)
+**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 
-**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M1 ist lokal abgenommen. Auf questoria.info sind MCP, Veröffentlichungswerkzeuge und die Zugriffsgrenzen belegt (Phase 2b, 17.12.2026). Veröffentlichen und Spielen gehen dort erst mit Medien aus Phase 4; dieser Rest und der Entwurf aus Claude Code laufen in Phase 14.
-
-**Umgeplant 17.12.2026:** Erst M1 auf dem Server abschließen und ChatGPT anbinden (M2 Phasen 1, 2, 2a, 2b), dann die übrigen M2-Phasen. Autorenlauf mit Claude Code → Phase 1. Cursor und fremde Spielstände → Phase 2b. Contributor-Rolle → Phase 14. Deploys führt Sascha selbst aus. Proben gegen questoria.info laufen gesammelt: für Phase 2 und 2a in der Schlussprobe 2b, für Phase 4 bis 13 in Phase 14; dazwischen nur Commit mit lokal grünem Build.
+**Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M2 ist auf questoria.info ausgeliefert und per Skript abgenommen: Medien, Aufträge über den Desktop-Worker, Vorschau, Veröffentlichen und Rückrollen, Teilen und Community, Beiträge, Melden und Sperren, Gebäudegenerator. Sascha hat entschieden, ohne den Slice aus einem Chat-Client abzuschließen. Die offenen Punkte stehen unter „Follow-ups“ in der archivierten M2-README (Slice aus claude.ai mit Browser-Spiel, ChatGPT-Station 3, Codex CLI, CLI `export`/`preview-import`, Quoten an der Grenze, Browser-Belege).
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
-**Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
+**Aktiver Plan:** keiner. Nächster Meilenstein laut [Masterplan](docs/planning/QUESTORIA_2_MASTERPLAN.md) § 9 ist M3, noch ohne Plan.
 
-**Phase:** 13 abgeschlossen — Toolkit aktualisiert, claude.ai bestätigt und Codex CLI mit OAuth konfiguriert. Sascha klärt den direkten OAuth-Zugang für Claude Code separat.
-
-**Nächster Schritt:** [Phase 14 – Schlussprobe auf questoria.info](docs/planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md) ist am 20.12.2026 angehalten. 🔴 Auf dem Server läuft noch das Backend von Phase 2a, die Phasen 4 bis 12 sind nie dort angekommen (Report-Back Phase 14). Zuerst `OPERATOR_USER_IDS` und `ASSET_IMPORT_HOSTS` in `deploy.env` setzen, dann den Gesamtdeploy ausführen. Erst danach laufen die Proben.
+**Nächster Schritt:** Die Probewelten der M2-Abnahme vom Server entfernen. Sascha führt dazu nach `deploy.cmd backup` das Skript `tools/m2/probes/probewelten-loeschen.sql` in phpMyAdmin aus (gegen eine Kopie der Sicherung vom 20.12.2026 geprüft) und löscht die ausgegebenen Dateien unter `backend/storage/`. Danach M3 planen.
 
 ---
 

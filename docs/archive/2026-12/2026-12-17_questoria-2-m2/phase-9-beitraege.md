@@ -22,7 +22,7 @@ Chesterton: In M1 verweisen `drafts(world_id, created_by)` und `world_assets(wor
 - [x] Jede Änderung am Beitragsentwurf nach `submitted` setzt den Status auf `draft` und verwirft `diff_hash`.
 - [x] `get_world` und `get_content` mit Release-Kontext: Mitwirkende mit Spielrecht und eingeschalteter Richtlinie lesen die erlaubten Definitionen des veröffentlichten Releases und den Kanon aus Phase 8. Keine Entwürfe, keine privaten Assets.
 - [x] `Scopes::REMOTE` um `contribution:create`, `contribution:submit` erweitern.
-- [ ] Deploy backend. Proben aus den Akzeptanzkriterien mit A, B, C, auch mit geratenen IDs und mit `owner_id`/Pfad im Aufruf. (gesammelt in Phase 14, siehe README → Betrieb)
+- [x] Deploy backend. Proben aus den Akzeptanzkriterien mit A, B, C, auch mit geratenen IDs und mit `owner_id`/Pfad im Aufruf. (gesammelt in Phase 14, siehe README → Betrieb) — 20.12.2026, `tools/m2/probes/acceptance.mjs` Punkte 47–48.
 - [x] Doku: `data/_authoring/README.md` (Beitragen), `docs/glossary.md` (Beitrag, Mitwirkender). Phasenstand in README und `STATE.md`.
 
 ## Report-Back
@@ -55,3 +55,5 @@ Chesterton: In M1 verweisen `drafts(world_id, created_by)` und `world_assets(wor
 **Offen für Phase 14 (Proben auf questoria.info)**
 
 - Alle Akzeptanzkriterien mit A, B, C auf dem Server, auch mit geratenen IDs und `owner_id`/Pfad im Aufruf. B und C brauchen eine neue Verbindung, damit die zwei neuen Rechte im Token stehen.
+
+**20.12.2026 · Serverprobe.** `tools/m2/probes/acceptance.mjs`: B reicht einen Beitrag mit Mission, Belohnung und eigenem Asset ein (47), geratene Beitrags-ID und `owner_id` im Aufruf werden abgewiesen (48). Migration 034 lief beim Deploy ohne Fehler.

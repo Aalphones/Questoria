@@ -27,15 +27,15 @@ Station 1 (Agent, vor Saschas Schritt):
 
 Station 2 (Sascha):
 
-- [ ] Den genannten Deploy ausführen.
-- [ ] Connector in ChatGPT nach `CLIENTS.md` anlegen, Anmeldung als A bestätigen.
-- [ ] Im Chat den Auftrag aus `CLIENTS.md` („Beispielauftrag“) geben: Welt mit Stilsatz, einem Gebiet, einer Mission anlegen, prüfen, zur Prüfung einreichen, veröffentlichen. Schreibbestätigungen in ChatGPT zulassen. Scheitert etwas, Fehlermeldung kopieren.
+- [x] Den genannten Deploy ausführen. — erledigt (Gesamtdeploy 20.12.2026).
+- [ ] Connector in ChatGPT nach `CLIENTS.md` anlegen, Anmeldung als A bestätigen. — Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
+- [ ] Im Chat den Auftrag aus `CLIENTS.md` („Beispielauftrag“) geben: Welt mit Stilsatz, einem Gebiet, einer Mission anlegen, prüfen, zur Prüfung einreichen, veröffentlichen. Schreibbestätigungen in ChatGPT zulassen. Scheitert etwas, Fehlermeldung kopieren. — Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
 
 Station 3 (Agent) läuft als Teil der Schlussprobe in [Phase 2b](phase-2b-m1-server.md). Scheiterte die Anmeldung an der Rücksprungadresse, liest sie die Adresse aus dem Protokoll, trägt sie ein, nennt den Deploy-Befehl und hält an:
 
-- [ ] Auf dem Server belegen: Verbindung in `GET /api/account/apps`, Scopes des Tokens, Entwurfsrevision, Prüfbericht, Release-ID. Welt im Browser bis zum Missionsabschluss spielen, Screenshot.
-- [ ] Braucht die Mission Medien und ChatGPT kann vor Phase 4 keine liefern: Medien auf demselben Weg ergänzen, den die Probe-Welt in Phase 2 genutzt hat, und das im Report-Back als Restgrenze nennen.
-- [ ] Report-Back: ChatGPT-Konto-Art, Datum, Rücksprungadresse, Scopes, IDs, Screenshot-Pfad, offene Grenzen. `CLIENTS.md` an den tatsächlichen Ablauf anpassen. Phasenstand in README und `STATE.md`.
+- [ ] Auf dem Server belegen: Verbindung in `GET /api/account/apps`, Scopes des Tokens, Entwurfsrevision, Prüfbericht, Release-ID. Welt im Browser bis zum Missionsabschluss spielen, Screenshot. — Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
+- [x] Braucht die Mission Medien und ChatGPT kann vor Phase 4 keine liefern: Medien auf demselben Weg ergänzen, den die Probe-Welt in Phase 2 genutzt hat, und das im Report-Back als Restgrenze nennen. — entfällt: Medien gehen seit Phase 4 über `finalize_asset_upload` mit `content_base64`.
+- [ ] Report-Back: ChatGPT-Konto-Art, Datum, Rücksprungadresse, Scopes, IDs, Screenshot-Pfad, offene Grenzen. `CLIENTS.md` an den tatsächlichen Ablauf anpassen. Phasenstand in README und `STATE.md`. — Follow-up laut Entscheidung vom 20.12.2026 („Abschließen ohne Slice“).
 
 ## Report-Back
 
@@ -59,3 +59,5 @@ Station 3, Teil (17.12.2026, in Phase 2b, Belege aus dem Datenbankabzug von 15:2
 - **Welten:** Konto A hat zwei reservierte Welten „Die Wächter von Paris“ (Entwürfe `4f79…` und `4ba4…`, je Revision 2, kein Review). Welcher Client sie angelegt hat, speichert der Server nicht; ChatGPT und Codex waren am 17.12. mit A verbunden. Die Entwürfe verweisen auf Dateinamen wie `paris.png` statt auf Medien der Welt und könnten auch mit Rechten nicht eingereicht werden.
 - **`readOnlyHint`:** am Server per `tools/list` bestätigt.
 - **Offen, in Phase 14:** Connector neu anlegen, Welt aus ChatGPT einreichen und veröffentlichen (braucht Medien aus Phase 4), im Browser spielen mit Screenshot, Kontoseite mit der neuen Verbindung.
+
+**20.12.2026 · Station 3 nicht durchgeführt.** Sascha hat entschieden, M2 ohne den Slice aus einem Chat-Client abzuschließen. Die ChatGPT-Welten „Die Wächter von Paris“ (Entwürfe von Konto A, eine mit 35 Missionen) bleiben auf dem Server unverändert. Station 3 (Connector neu anlegen, einreichen, veröffentlichen, spielen) und die `offline_access`-Frage aus FINDINGS sind ein Follow-up.
