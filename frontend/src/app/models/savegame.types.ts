@@ -1,23 +1,10 @@
 import { ProgressStore, StoredRun } from './game-state.types';
+import { WorldProgressV2 } from './world-progress.types';
 
-/**
- * Was in `game_state_json` einer Welt steht (Kontrakt-Version 2). Das Backend
- * liest den Inhalt nicht — die Form gilt nur hier (ADR-009).
- */
+/** Normalisierte Lesesicht und Schreibformat ab M3 (ADR-034). */
 export interface SavegameState {
-  readonly version: 2;
-  readonly worldProgress: {
-    readonly version: 1;
-    readonly releaseId: string | null;
-    readonly base: Record<string, unknown>;
-    readonly resources: Record<string, number>;
-    readonly items: Record<string, number>;
-    readonly production: Record<string, unknown>;
-    readonly blueprints: readonly string[];
-    readonly medals: readonly string[];
-    readonly completedMissions: readonly string[];
-    readonly receipts: readonly string[];
-  };
+  readonly version: 3;
+  readonly worldProgress: WorldProgressV2;
   /** Fortschritt **dieser** Welt, indiziert über `episode_id`. */
   readonly progress: ProgressStore[string];
   /** Der angefangene Lauf ohne die Welt-Kennung — die steckt schon im Eintrag. */
@@ -62,7 +49,7 @@ export interface SavegameResponse {
   readonly theme_id: string;
   readonly episode_id: string | null;
   readonly node_id: string | null;
-  readonly state: SavegameState;
+  readonly state: unknown;
   readonly updated_at: string;
 }
 
@@ -75,11 +62,11 @@ export interface MirroredSavegame extends SavegamePosition {
 }
 
 export const EMPTY_SAVEGAME_STATE: SavegameState = {
-  version: 2,
+  version: 3,
   worldProgress: {
-    version: 1,
+    version: 2,
     releaseId: null,
-    base: {},
+    base: { buildings: [] },
     resources: {},
     items: {},
     production: {},
@@ -87,6 +74,8 @@ export const EMPTY_SAVEGAME_STATE: SavegameState = {
     medals: [],
     completedMissions: [],
     receipts: [],
+    unlockedAreas: [],
+    unlockedMissions: [],
   },
   progress: {},
   run: null,

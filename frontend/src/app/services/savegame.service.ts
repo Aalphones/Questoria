@@ -13,6 +13,7 @@ import {
 import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
+import { decodeState, encodeState } from './savegame-codec';
 
 type Entries = Record<string, MirroredSavegame>;
 interface Reply {
@@ -29,11 +30,17 @@ export class SavegameService {
   private readonly entries = signal<Record<string, Entries>>({});
   private readonly loads = new Map<string, Observable<void>>();
   private readonly sending = new Set<string>();
+  private readonly protectedWorlds = new Set<string>();
+  private readonly protectedBuffers = new Set<string>();
+  private readonly originals = new Map<string, unknown>();
 
   constructor() {
     this.auth.sessionChanged$.subscribe(() => {
       this.entries.set({});
       this.loads.clear();
+      this.protectedWorlds.clear();
+      this.protectedBuffers.clear();
+      this.originals.clear();
       this.game.reset();
     });
     this.window?.addEventListener('online', () => this.flush());
@@ -73,43 +80,19 @@ export class SavegameService {
       .pipe(
         takeUntil(this.auth.sessionChanged$),
         map(({ savegames }) => {
-          const entries: Entries = {};
-          for (const row of savegames) entries[row.theme_id] = fromServer(row);
-          const raw = this.window?.sessionStorage.getItem('questoria.save.v2.' + scope);
-          let conflict = false;
-          if (raw) {
+          const entries: Entries = Object.create(null);
+          for (const row of savegames) {
             try {
-              const pending = JSON.parse(raw) as Entries;
-              for (const [world, item] of Object.entries(pending)) {
-                if (
-                  item?.pending &&
-                  item.state?.version === 2 &&
-                  item.state.worldProgress?.version === 1 &&
-                  (entries[world] || item.revision === 0)
-                ) {
-                  const remote = entries[world];
-                  if (remote && remote.revision !== item.revision) {
-                    entries[world] = resolveConflict(remote, item);
-                    conflict = true;
-                  } else {
-                    entries[world] = item;
-                  }
-                }
-              }
+              entries[row.theme_id] = fromServer(row);
             } catch {
-              this.window?.alert(
-                'Der lokale Spielstand ist beschädigt. Der Serverstand wird verwendet.',
-              );
+              this.protect(scope, row.theme_id);
             }
           }
+          const upgraded = new Set(
+            savegames.filter((row) => isV3(row.state)).map((row) => row.theme_id),
+          );
+          this.restorePending(scope, entries, upgraded);
           this.entries.update((all) => ({ ...all, [scope]: entries }));
-          if (conflict) {
-            this.persist(scope, entries);
-            if (scope === this.scope())
-              this.window?.alert(
-                'Ein anderer Spielstand lag vor. Serverstand und gemeinsame Freischaltungen wurden übernommen.',
-              );
-          }
           if (scope === this.scope()) this.flush();
         }),
         tap({ error: () => this.loads.delete(scope) }),
@@ -117,6 +100,76 @@ export class SavegameService {
       );
     this.loads.set(scope, load);
     return load;
+  }
+
+  private protect(scope: string, world: string): void {
+    this.protectedWorlds.add(scopeKey(scope, world));
+    this.window?.alert(
+      'Spielstand für ' +
+        world +
+        ' nicht lesbar. Diese Welt ist schreibgeschützt. Bitte die App aktualisieren.',
+    );
+  }
+
+  private restorePending(scope: string, entries: Entries, upgraded: ReadonlySet<string>): void {
+    let pending: unknown;
+    try {
+      const raw = this.window?.sessionStorage.getItem('questoria.save.v2.' + scope);
+      if (raw === null || raw === undefined) return;
+      pending = JSON.parse(raw);
+      if (!pending || typeof pending !== 'object' || Array.isArray(pending)) throw new Error();
+    } catch {
+      this.protectedBuffers.add(scope);
+      this.window?.alert(
+        'Lokaler Spielstand nicht lesbar. Speichern ist für dieses Profil gesperrt.',
+      );
+      return;
+    }
+
+    let separated = false;
+    for (const [world, original] of Object.entries(pending)) {
+      const key = scopeKey(scope, world);
+      try {
+        const { item, legacy } = readPending(original);
+        // Ein alter Tab könnte die aktuelle Revision kennen, aber die neuen Konten nicht.
+        const downgrade = upgraded.has(world) && legacy;
+        if (
+          !downgrade &&
+          !this.protectedWorlds.has(key) &&
+          item.revision === (entries[world]?.revision ?? 0)
+        ) {
+          entries[world] = item;
+          this.originals.set(key, original);
+          continue;
+        }
+      } catch {
+        this.protect(scope, world);
+      }
+      if (!this.separate(scope, world, original)) return;
+      separated = true;
+    }
+    if (separated) this.persist(scope, entries);
+  }
+
+  private separate(scope: string, world: string, original: unknown): boolean {
+    try {
+      this.window?.sessionStorage.setItem(
+        'questoria.save.conflict.' + scopeKey(scope, world) + '.' + crypto.randomUUID(),
+        JSON.stringify(original),
+      );
+    } catch {
+      this.protectedBuffers.add(scope);
+      this.window?.alert(
+        'Konflikt konnte nicht gesichert werden. Speichern gesperrt. Tab geöffnet lassen.',
+      );
+      return false;
+    }
+    this.window?.alert(
+      'Lokale Änderungen für ' +
+        world +
+        ' passen nicht zum Serverstand. Sie bleiben separat in diesem Tab gesichert.',
+    );
+    return true;
   }
 
   stateFor(world: string): SavegameState {
@@ -159,6 +212,20 @@ export class SavegameService {
   save(world: string, state: SavegameState, position: SavegamePosition): void {
     const profile = this.game.playerKey();
     if (profile === null || !this.auth.currentUser() || !this.entries()[this.scope()]) return;
+    if (
+      this.protectedBuffers.has(this.scope()) ||
+      this.protectedWorlds.has(scopeKey(this.scope(), world))
+    )
+      return;
+    try {
+      state = encodeState(state);
+    } catch (error) {
+      this.window?.alert(
+        (error instanceof Error ? error.message : 'Speichern fehlgeschlagen.') +
+          ' Der letzte gültige Stand bleibt erhalten.',
+      );
+      return;
+    }
     const preview = this.preview.active();
     this.write(this.scope(), world, {
       ...position,
@@ -172,13 +239,19 @@ export class SavegameService {
   }
 
   private write(scope: string, world: string, entry: MirroredSavegame): void {
+    this.originals.delete(scopeKey(scope, world));
     const items = { ...this.entries()[scope], [world]: entry };
     this.entries.update((all) => ({ ...all, [scope]: items }));
     if (!this.preview.active()) this.persist(scope, items);
   }
 
   private persist(scope: string, items: Entries): void {
-    const pending = Object.fromEntries(Object.entries(items).filter(([, item]) => item.pending));
+    if (this.protectedBuffers.has(scope)) return;
+    const pending = Object.fromEntries(
+      Object.entries(items)
+        .filter(([, item]) => item.pending)
+        .map(([world, item]) => [world, this.originals.get(scopeKey(scope, world)) ?? item]),
+    );
     try {
       this.window?.sessionStorage.setItem('questoria.save.v2.' + scope, JSON.stringify(pending));
     } catch {
@@ -195,15 +268,20 @@ export class SavegameService {
   private async push(profile: number, world: string): Promise<void> {
     if (this.preview.active()) return;
     const scope = this.scope();
-    const key = scope + world;
+    const key = scopeKey(scope, world);
     if (this.sending.has(key)) return;
     this.sending.add(key);
     const url = `/api/profiles/${profile}/savegames/${encodeURIComponent(world)}`;
     const session = this.auth.sessionChanged$;
     try {
-      while (scope === this.scope()) {
+      while (
+        scope === this.scope() &&
+        !this.protectedBuffers.has(scope) &&
+        !this.protectedWorlds.has(key)
+      ) {
         const sent = this.current()[world];
-        if (!sent?.pending) return;
+        if (!sent?.pending || (sent.state.run && sent.state.worldProgress.releaseId === null))
+          return;
         try {
           const { savegame } = await firstValueFrom(
             this.http
@@ -217,14 +295,25 @@ export class SavegameService {
           );
           const current = this.entries()[scope]?.[world];
           if (!current) return;
+          const confirmed = fromServer(savegame);
           this.write(
             scope,
             world,
-            current === sent ? fromServer(savegame) : { ...current, revision: savegame.revision },
+            current === sent ? confirmed : { ...current, revision: confirmed.revision },
           );
         } catch (error) {
           if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
-            if (error instanceof HttpErrorResponse && error.status !== 0 && scope === this.scope())
+            if (error instanceof HttpErrorResponse && error.status === 422) {
+              this.protectedWorlds.add(key);
+              this.window?.alert(
+                error.error?.error?.message === 'update_required'
+                  ? 'Bitte die App aktualisieren. Der Spielstand ist schreibgeschützt.'
+                  : 'Spielstand abgelehnt. ' +
+                      (error.error?.error?.message ?? 'Format oder Größe ungültig.'),
+              );
+            } else if (!(error instanceof HttpErrorResponse)) {
+              if (this.entries()[scope]) this.protect(scope, world);
+            } else if (error.status !== 0 && scope === this.scope())
               this.window?.alert('Spielstand konnte nicht gespeichert werden.');
             return;
           }
@@ -233,16 +322,18 @@ export class SavegameService {
           );
           const current = this.entries()[scope]?.[world];
           if (!current) return;
-          const server = fromServer(savegame);
-          this.write(scope, world, resolveConflict(server, current));
-          if (scope === this.scope()) {
-            this.window?.alert(
-              'Der Spielstand wurde parallel geändert. Du spielst mit dem Serverstand und gemeinsamen Freischaltungen weiter.',
-            );
-            if (this.game.activeThemeId() === world) {
-              this.window?.location.replace(resumePath(world, server));
-              return;
-            }
+          let server: MirroredSavegame;
+          try {
+            server = fromServer(savegame);
+          } catch {
+            this.protect(scope, world);
+            return;
+          }
+          if (!this.separate(scope, world, current)) return;
+          this.write(scope, world, server);
+          if (scope === this.scope() && this.game.activeThemeId() === world) {
+            this.window?.location.replace(resumePath(world, server));
+            return;
           }
         }
       }
@@ -264,7 +355,7 @@ export function resumePath(world: string, position: SavegamePosition | null): st
 
 function fromServer(row: SavegameResponse): MirroredSavegame {
   return {
-    state: row.state,
+    state: decodeState(row.state),
     episodeId: row.episode_id,
     nodeId: row.node_id,
     revision: row.revision,
@@ -273,32 +364,33 @@ function fromServer(row: SavegameResponse): MirroredSavegame {
   };
 }
 
-function resolveConflict(server: MirroredSavegame, current: MirroredSavegame): MirroredSavegame {
-  const state = mergeSets(server.state, current.state);
-  return { ...server, state, pending: JSON.stringify(state) !== JSON.stringify(server.state) };
+function isV3(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && 'version' in state && state.version === 3;
 }
 
-function mergeSets(server: SavegameState, local: SavegameState): SavegameState {
-  const remote = server.worldProgress;
-  const mine = local.worldProgress;
-  if (remote.releaseId !== mine.releaseId) return server;
-  const union = (a: readonly string[], b: readonly string[]) => [...new Set([...a, ...b])];
-  const tiles = { ...server.revealedTiles };
-  for (const [scope, ids] of Object.entries(local.revealedTiles))
-    tiles[scope] = union(tiles[scope] ?? [], ids);
+function scopeKey(scope: string, world: string): string {
+  return JSON.stringify([scope, world]);
+}
+
+function readPending(value: unknown): { item: MirroredSavegame; legacy: boolean } {
+  if (!value || typeof value !== 'object') throw new Error();
+  const item = value as Partial<MirroredSavegame>;
+  const { episodeId, nodeId, revision, updatedAt } = item;
+  if (
+    item.pending !== true ||
+    (episodeId !== null && typeof episodeId !== 'string') ||
+    (nodeId !== null && typeof nodeId !== 'string') ||
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 0 ||
+    typeof updatedAt !== 'string'
+  )
+    throw new Error();
+  const state = decodeState(item.state);
+  // Ein alter Lauf ohne Release wartet auf die Bindung im Welt-Resolver.
+  if (!state.run || state.worldProgress.releaseId !== null) encodeState(state);
   return {
-    ...server,
-    revealedTiles: tiles,
-    progress: {
-      ...server.progress,
-      ...Object.fromEntries(Object.entries(local.progress).filter(([id]) => !server.progress[id])),
-    },
-    worldProgress: {
-      ...remote,
-      blueprints: union(remote.blueprints, mine.blueprints),
-      medals: union(remote.medals, mine.medals),
-      completedMissions: union(remote.completedMissions, mine.completedMissions),
-      receipts: union(remote.receipts, mine.receipts),
-    },
+    item: { episodeId, nodeId, revision, updatedAt, pending: true, state },
+    legacy: !isV3(item.state),
   };
 }
