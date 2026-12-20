@@ -1,6 +1,6 @@
 # Phase 13 – Chat-Clients verbinden und Toolkit abgleichen
 
-**Stand:** Toolkit und Betriebsdoku aktualisiert. Der Gesamtdeploy für Phasen 4–12 ist laut Deploy-Station erledigt. Die Werkzeugproben bleiben in Phase 14.
+**Stand:** complete. Toolkit und Betriebsdoku aktualisiert. Der Gesamtdeploy für Phasen 4–12 ist laut Deploy-Station erledigt. Sascha übernimmt den offenen Claude-Code-Zugang separat. Die Werkzeugproben bleiben in Phase 14.
 
 ## Kontext
 
@@ -21,13 +21,13 @@ In dieser Phase muss Sascha einmal je Chat-Client die Anmeldung im Browser best�
 - [ ] Probe in claude.ai: `get_capabilities`, kleines Bild per `finalize_asset_upload` mit `content_base64`, `request_asset_generation`, Worker läuft, `get_job_status` bis `ready`. Ergebnis mit Asset-IDs im Report-Back.
 - [ ] ChatGPT: Verbindung aus Phase 2a weiterverwenden (bei abgelaufener Anmeldung neu verbinden nach `CLIENTS.md`). Dieselbe Probe wie bei claude.ai; zusätzlich prüfen, ob ein im Chat erzeugtes Bild über `_meta["openai/fileParams"]` ohne Zwischenschritt ankommt. Bei Misserfolg Ursache dokumentieren, nichts zusagen.
 - [x] Codex CLI remote verbinden. Vorhandener Eintrag `questoria` ist aktiv und die CLI meldet OAuth für `https://questoria.info/mcp`.
-- [ ] Claude Code remote verbinden. Der direkte Eintrag `questoria` ist für `https://questoria.info/mcp` vorhanden.
+- [ ] Claude Code remote verbinden (Sascha klärt den Zugang separat). Der direkte Eintrag `questoria` ist für `https://questoria.info/mcp` vorhanden.
 - [ ] Probe in Codex CLI und Claude Code: `get_identity` in Phase 14.
 - [x] `data/_authoring/CLIENTS.md` um die übrigen Clients ergänzen. `data/_authoring/README.md`: Gesamtablauf remote (Welt anlegen, Kanon, Gebiete, Missionen, Medien hochladen oder beauftragen, Vorschau, Review, Veröffentlichen, Teilen, Beiträge). `LLM_WORLD_BUILDER_PROMPT.md` auf die Remote-Werkzeuge umstellen. `AGENTS.md`, `docs/code-map.md` und Glossar nachziehen.
 - [x] Phasenstand in README und `STATE.md`.
 
 ## Report-Back
 
-- ChatGPT bleibt seit Phase 2a verbunden. claude.ai wurde per Browser-OAuth bestätigt. Codex CLI meldet `o_auth` für den bestehenden Remote-Eintrag. `claude mcp list` meldete nach dem Neustart für den direkten Eintrag weiterhin `Needs authentication`. Eine neue Anmeldung mit `claude mcp login questoria` wartet auf die Bestätigung im Browser.
+- ChatGPT bleibt seit Phase 2a verbunden. claude.ai wurde per Browser-OAuth bestätigt. Codex CLI meldet `o_auth` für den bestehenden Remote-Eintrag. `claude mcp list` meldete nach dem Neustart für den direkten Eintrag weiterhin `Needs authentication`. `claude mcp login questoria` endete mit `Authentication timeout`. Sascha klärt den Zugang separat und hat den Abschluss der Station freigegeben.
 - In dieser Phase wurden nur Verbindungen eingerichtet bzw. geprüft und die Dokumentation aktualisiert. Upload, Bildauftrag, ChatGPT-Dateiübergabe und beide `get_identity`-Aufrufe werden in Phase 14 belegt.
 - Typecheck, Frontend- und PHP-Lint sowie Frontend-Build bestanden. Der Build meldet Warnungen zu bestehenden CSS-Budgets. Neue lokale Doku-Links und `git diff --check` geprüft.

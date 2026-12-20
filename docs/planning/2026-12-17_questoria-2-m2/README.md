@@ -18,7 +18,7 @@
 | 10 | [Beiträge prüfen, übernehmen und veröffentlichen](phase-10-review.md) | heikel | complete, Serverprobe in 14 |
 | 11 | [Melden, Moderation und Quoten](phase-11-moderation.md) | heikel | complete, Serverprobe in 14 |
 | 12 | [Gebäudegenerator als Scene-Compiler-Probe](phase-12-scene.md) | heikel | complete, Serverprobe in 14 |
-| 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | Toolkit aktualisiert, OAuth-Status in Claude Code offen |
+| 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | complete, Claude-Code-OAuth separat, Werkzeugproben in 14 |
 | 14 | [Schlussprobe und Abnahme auf questoria.info](phase-14-abnahme.md) | heikel | pending |
 
 Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 2a baut ChatGPT Welten (ohne eigene Bilder bis Phase 4). Phase 2b hat die Zugriffsgrenzen belegt; Veröffentlichen geht auf dem Server erst mit Medien aus Phase 4, deshalb schließt M1 auf dem Server erst mit Phase 14 ab (Entscheidung 17.12.2026). Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
