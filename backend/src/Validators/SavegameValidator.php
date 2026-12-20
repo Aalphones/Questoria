@@ -11,7 +11,7 @@ use stdClass;
 
 final class SavegameValidator
 {
-    private const SUPPORTED_STATE_VERSION = 2;
+    public const SUPPORTED_VERSIONS = [2, 3];
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
@@ -25,7 +25,7 @@ final class SavegameValidator
     /**
      * @param array<string, mixed> $requestBody Assoziativ dekodierter Koerper — fuer die Formpruefung.
      * @param string $rawBody Derselbe Koerper im Original — daraus kommt der Zustand wortgetreu.
-     * @return array{expected_revision: int, episode_id: string|null, node_id: string|null, state_json: string}
+     * @return array{expected_revision: int, episode_id: ?string, node_id: ?string, state_json: string, version: int, release_id: ?string}
      */
     public function validateUpsert(array $requestBody, string $rawBody): array
     {
@@ -44,18 +44,34 @@ final class SavegameValidator
 
         $version = $requestBody['state']['version'] ?? null;
 
-        if ($version !== self::SUPPORTED_STATE_VERSION) {
-            // Bewusst hart: ein unbekanntes Format still zu speichern hiesse,
-            // spaeter nicht mehr zu wissen, was in der Spalte steht.
-            throw new ApiException(422, 'Unbekannte Version des Spielstands');
+        if (!in_array($version, self::SUPPORTED_VERSIONS, true)) {
+            throw new ApiException(422, 'update_required');
         }
 
         return [
+            'version' => $version,
+            'release_id' => $version === 3 ? $this->release($requestBody['state']) : null,
             'expected_revision' => $requestBody['expected_revision'],
             'episode_id' => $this->optionalString($requestBody['episode_id'] ?? null),
             'node_id' => $this->optionalString($requestBody['node_id'] ?? null),
             'state_json' => $this->extractStateJson($rawBody),
         ];
+    }
+
+    private function release(array $state): ?string
+    {
+        $progress = $state['worldProgress'] ?? null;
+        if (($progress['version'] ?? null) !== 2) {
+            throw new ApiException(422, 'update_required');
+        }
+        $release = $progress['releaseId'] ?? null;
+        if (!array_key_exists('releaseId', $progress) || !array_key_exists('run', $state)
+            || ($release === null && $state['run'] !== null)
+            || ($release !== null && (!is_string($release) || $release === ''))) {
+            throw new ApiException(422, 'Ungültige Releasebindung des Spielstands');
+        }
+
+        return $release;
     }
 
     /**
@@ -78,7 +94,7 @@ final class SavegameValidator
         }
 
         if (strlen($stateJson) > self::MAXIMUM_STATE_BYTES) {
-            throw new ApiException(422, 'Der Spielstand ist zu gross');
+            throw new ApiException(422, 'Der Spielstand ist zu groß (höchstens 256 KiB).');
         }
 
         return $stateJson;

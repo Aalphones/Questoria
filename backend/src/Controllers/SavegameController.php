@@ -52,6 +52,13 @@ final readonly class SavegameController
     {
         $id = $this->authorize($profileId, $themeId);
         $save = (new SavegameValidator())->validateUpsert(RequestBody::json(), RequestBody::raw());
+        if ($save['release_id'] !== null) {
+            try {
+                $this->access->play($themeId, $save['release_id']);
+            } catch (DomainException) {
+                throw new ApiException(404, 'Spielstand nicht verfügbar');
+            }
+        }
         $row = $this->savegames->compareAndSave($id, $themeId, $save);
         if ($row === null) {
             $current = $this->savegames->findForProfile($id, $themeId);
@@ -82,9 +89,7 @@ final readonly class SavegameController
             'revision' => (int) $row['revision'],
             'episode_id' => $row['episode_id'] === null ? null : (string) $row['episode_id'],
             'node_id' => $row['node_id'] === null ? null : (string) $row['node_id'],
-            // Als bereits fertiges JSON wieder eingesetzt: das Backend hat den
-            // Inhalt nie gelesen und soll ihn auch beim Ausliefern nicht
-            // umformen (ADR-009).
+            // Leere Konten bleiben JSON-Objekte.
             'state' => json_decode((string) $row['game_state_json'], false),
             'updated_at' => $row['updated_at'] === null ? null : (string) $row['updated_at'],
         ];
