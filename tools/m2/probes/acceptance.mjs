@@ -8,7 +8,7 @@ import { request } from 'node:https';
 import { BASE, accessToken, env, loadState, mcp, oauthLogin, player, report, saveState, stateDir } from './lib.mjs';
 import { createWorld, describe, png, publish, upload } from './world.mjs';
 
-const TOTAL = 64;
+const TOTAL = 65;
 const dir = stateDir();
 const state = loadState(dir);
 const config = env();
@@ -544,6 +544,15 @@ await check('Phase 11/Sicherheit: Meldung, Sperre mit direkter Asset-Adresse, En
   const back = await media(world, R3, asset, 'c');
   return [!rep.isError && viaPanel.status === 201 && JSON.stringify(list).includes(rep.report_id) && !block.isError && assetC.status === 404 && manifestC.status === 404 && !listed && contrib.isError && !unblock.isError && back.status === 200,
     `Meldung ${rep.code ?? 'ok'}, Panel ${viaPanel.status}, Sperre ${block.code ?? 'ok'}, Medium ${assetC.status}, Manifest ${manifestC.status}, Katalog ${listed}, Beitrag ${contrib.code}, entsperrt ${back.status}`];
+});
+await check('Phase 11: Tageslimit für Meldungen greift', async () => {
+  const quota = (await b.call('get_identity')).quotas;
+  const codes = [];
+  for (let i = quota.used_reports_today; i <= quota.quota_reports_per_day; i++) {
+    const x = await b.call('report_world', { world_id: world, release_id: R3, category: 'spam', reason: `Schlussprobe: Limit ${i}` });
+    codes.push(x.isError ? x.code : 'ok');
+  }
+  return [codes.at(-1) === 'RATE_LIMITED' && codes.slice(0, -1).every((x) => x === 'ok'), `${quota.quota_reports_per_day} je Tag: ${codes.join(',')}`];
 });
 await check('Phase 11: Nicht-Betreiber bekommt keine Moderationswerkzeuge', async () => {
   const { tools } = await b.client.listTools();
