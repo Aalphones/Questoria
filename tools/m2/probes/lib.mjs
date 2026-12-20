@@ -140,7 +140,18 @@ export async function mcp(token) {
   return {
     client,
     async call(name, args = {}) {
-      const result = await client.callTool({ name, arguments: args });
+      let result;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          result = await client.callTool({ name, arguments: args });
+          break;
+        } catch (error) {
+          // Das Anfragelimit je Token antwortet mit 429 und retry_after; Proben warten und wiederholen.
+          const wait = /RATE_LIMITED.*?"retry_after":\s*(\d+)/s.exec(String(error.message))?.[1];
+          if (wait === undefined || attempt >= 3) throw error;
+          await new Promise((done) => setTimeout(done, (Number(wait) + 1) * 1000));
+        }
+      }
       const data = result.structuredContent ?? JSON.parse(result.content?.[0]?.text ?? '{}');
       return { isError: Boolean(result.isError), ...data };
     },
