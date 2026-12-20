@@ -614,7 +614,7 @@ Keine Grafikdaten, Physics-Objekte, vollständigen Content-Kataloge oder gerende
 
 Kommandos `build`, `upgrade`, `move_building`, `collect`, `complete_mission` auf einem Zustand auswerten. Vorbedingungen und Kosten prüfen, dann atomar neuen Zustand erzeugen. Keine negativen Ressourcen, kein Überlauf, ganzzahlige Einheiten bzw. feste Bruchteile. Kosten, Stufen, Lagercap, Zeit und Produktion kommen aus Content. Gebäudeeffektarten sind geschlossen und versioniert. In M3 erst Raster/Slots, freies Drehen/Verkettung später. Keine Produktionszyklen ohne definierte Kosten/Limit. Produktion nicht in einem `setInterval` für jedes Gebäude.
 
-`settle(now)` rechnet den seit dem letzten Zeitpunkt aufgelaufenen Ertrag mit den damals gültigen Raten, Lagergrenzen und Resten aus. Vor Upgrade/Kapazitäts-/Releaseänderung zuerst alten Zustand abrechnen, danach neue Rate anwenden. Offline-Fenster als begrenzter Content-/Plattformparameter (Start z. B. 24h, Testwert). Negative Zeitdifferenz auf 0 klemmen; keine Rückwirkungsgewinne bei Uhränderungen. Bei clientseitiger, nicht kompetitiver Spielökonomie bleibt Offline-Zeit manipulierbar; serverseitige Zeitanker beim Online-Sync verbessern Robustheit, machen sie aber nicht zu manipulationssicherer Wettbewerbsökonomie. Kein Hintergrundprozess notwendig. Bauzeiten nur als angenehme Option, nicht Fortschrittsblockade.
+`settle(now)` rechnet den seit dem letzten Zeitpunkt aufgelaufenen Ertrag mit den damals gültigen Raten, Lagergrenzen und Resten aus. Vor Upgrade/Kapazitäts-/Releaseänderung zuerst alten Zustand abrechnen, danach neue Rate anwenden. Offline-Ertrag läuft ohne Zeitlimit bis zur Lagergrenze. Negative Zeitdifferenz auf 0 klemmen; keine Rückwirkungsgewinne bei Uhränderungen. Bei clientseitiger, nicht kompetitiver Spielökonomie bleibt Offline-Zeit manipulierbar; serverseitige Zeitanker beim Online-Sync verbessern Robustheit, machen sie aber nicht zu manipulationssicherer Wettbewerbsökonomie. Kein Hintergrundprozess notwendig. Bauzeiten nur als angenehme Option, nicht Fortschrittsblockade.
 
 ### 6.3 MissionResult und Rewards
 
@@ -849,7 +849,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M0 — Cinematic-3D-Spike & Baseline | Alte Welt stabil; steuerbare 3D-Szene mit Spielziel, identischer Renderer-Test, ACL-/Hosting-ADR | 6–12 Tage |
 | M1 — MCP Content Authoring & Ownership | Zwei getrennte Creator-Accounts erstellen private Missionen mit vorhandenen Mechaniken, lokal spielbar; Beitragsmodell vorbereitet | 12–24 Tage |
 | M2 — Asset Factory, Scene-Compiler-Proof, Community & Contributions | Community-Planet veröffentlichen, fremden Beitrag prüfen, übernehmen und als neues Release spielen; erste generierte GLB-Szene im Preview | 30–55 Tage |
-| M3 — Wirtschaft, Basis, Story und [dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
+| M3 — [Wirtschaft, Basis, Story](2026-12-20_questoria-2-m3/README.md) und [dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
 | M4 — Living 3D Worlds & Exploration | Lebendige isometrische Basis, animierte Gebiete, erster begehbarer 3D-Abschnitt | 18–35 Tage |
 | M5 — 3D Traversal/Runner | Hochwertiger Dachparcours, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage |
 | M6 — Schwingen & Flug | Superhelden-Schwingmission und Flugmission mit echtem Steuerungsgefühl | 15–30 Tage |
@@ -932,7 +932,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 ### M3 — Spielkreislauf: Ressourcen, Belohnungen und persönliche Basis
 
-**Reihenfolge:** Zuerst Spielstandrevisionen und den gemeinsamen Vertrag für Missionsergebnisse und Belohnungen umsetzen. Darauf baut der [Teilplan für dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) auf. Er nutzt die Autoren- und Medienwege aus M2. Die bisherige Gesamtschätzung in § 9 enthält den Zusatzaufwand noch nicht.
+**Reihenfolge:** Der [M3-Gesamtplan](2026-12-20_questoria-2-m3/README.md) erweitert den bestehenden Revisionsschutz aus M2 um Konfliktbehandlung, stabile Läufe und gemeinsame Vergaben. Darauf baut der [Teilplan für dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) auf. Er nutzt die Autoren- und Medienwege aus M2. Die bisherige Gesamtschätzung in § 9 enthält den Zusatzaufwand noch nicht.
 
 **Ziel:** Erstmals ist Questoria mehr als eine Story mit Eventliste: Missionen finanzieren den eigenen, dauerhaft gespeicherten Ausbau.
 

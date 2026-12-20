@@ -2,6 +2,8 @@
 
 Teilplan zum [Masterplan § 9, M3](../QUESTORIA_2_MASTERPLAN.md). Stand 18.12.2026. Start nach M2 und der gemeinsamen M3-Grundlage für Spielstandrevisionen, stabile Laufkennungen, MissionResult und Belohnungsquittungen. Abschluss vor der M3-Gesamtabnahme. Die Basis und der Story-Fortschritt bleiben eigene M3-Arbeitspakete. Lerninhalte sind optionale Beispiele.
 
+Die Phasen 1–6 entsprechen den Phasen 6–11 im [M3-Gesamtplan](../2026-12-20_questoria-2-m3/README.md). Dessen Speicher-, Konflikt- und Vergabevertrag gilt auch hier. Die lokale Abnahme bleibt von der späteren Betriebsfreigabe getrennt.
+
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 1 | [Kontext, Datenpools und sichere Referenzen](phase-1-kontext.md) | heikel | pending |
