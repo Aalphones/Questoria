@@ -17,13 +17,19 @@ const config = env();
 if (who === 'a-full' || who === 'a-limited') {
   state[who] = await oauthLogin({
     clientName: `Questoria Schlussprobe (${who})`,
-    scopes: ALL_SCOPES,
+    // A ist Betreiber (OPERATOR_USER_IDS), nur dort bietet der Server moderation:decide an.
+    scopes: [...ALL_SCOPES, 'moderation:decide'],
     onUrl: (url) => console.log(`Im Browser öffnen und als A anmelden:\n${url}`),
   });
   saveState(dir, state);
   console.log(`${who}: Rechte ${state[who].scope}`);
-} else if (who === 'b' || who === 'c') {
-  const key = `PROBE_${who.toUpperCase()}`;
+} else if (['b', 'c', 'b-limited'].includes(who)) {
+  // b-limited: Konto B ohne Veröffentlichen, Teilen und Community, für die Proben „ohne Recht“.
+  const account = who.slice(0, 1);
+  const grant = who === 'b-limited'
+    ? ['content:read', 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'offline_access']
+    : [...ALL_SCOPES, 'offline_access'];
+  const key = `PROBE_${account.toUpperCase()}`;
   let email = config[`${key}_EMAIL`];
   let password = config[`${key}_PASSWORD`];
   if (!email) {
@@ -53,10 +59,10 @@ if (who === 'a-full' || who === 'a-limited') {
     clientName: `Questoria Schlussprobe (${who})`,
     scopes: ALL_SCOPES,
     credentials: { email, password },
-    grant: [...ALL_SCOPES, 'offline_access'],
+    grant,
   });
   saveState(dir, state);
   console.log(`${who}: Rechte ${state[who].scope}`);
 } else {
-  throw new Error('Aufruf: node login.mjs --state <ordner> a-full|a-limited|b|c');
+  throw new Error('Aufruf: node login.mjs --state <ordner> a-full|a-limited|b|b-limited|c');
 }
