@@ -8,7 +8,9 @@
 
 **Aktiver Plan:** keiner. Nächster Meilenstein laut [Masterplan](docs/planning/QUESTORIA_2_MASTERPLAN.md) § 9 ist M3, noch ohne Plan.
 
-**Nächster Schritt:** Die Probewelten der M2-Abnahme vom Server entfernen. Sascha führt dazu nach `deploy.cmd backup` das Skript `tools/m2/probes/probewelten-loeschen.sql` in phpMyAdmin aus (gegen eine Kopie der Sicherung vom 20.12.2026 geprüft) und löscht die ausgegebenen Dateien unter `backend/storage/`. Danach M3 planen.
+**Server aufgeräumt (20.12.2026):** Die Probewelten der M2-Abnahme sind per `tools/m2/probes/probewelten-loeschen.sql` gelöscht, übrig sind nur die beiden „Wächter von Paris“-Welten von aalphones. `backend/storage/` auf dem Server ist leer, die Konten probe_b und probe_c bestehen weiter.
+
+**Nächster Schritt:** M3 planen.
 
 ---
 
