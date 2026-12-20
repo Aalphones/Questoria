@@ -1,16 +1,18 @@
 # STATE
 
+**Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
+
+**Phase:** 1/18 · Spielstand und Versionsschutz lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-20_questoria-2-m3/phase-1-speicher.md#report-back). Konflikte bleiben bis zum Journal nur im jeweiligen Tab. Die Pufferübernahme wurde am Code geprüft, der Browserlauf steht aus.
+
+**Nächster Schritt:** [Phase 2 · Offene Aktionen und Konflikte](docs/planning/2026-12-20_questoria-2-m3/phase-2-konflikte.md) mit dem Journal und der Übernahme beider Sitzungspuffer beginnen. Die Freigabe für den Betrieb erfolgt separat.
+
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 
 **Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M2 ist auf questoria.info ausgeliefert und per Skript abgenommen: Medien, Aufträge über den Desktop-Worker, Vorschau, Veröffentlichen und Rückrollen, Teilen und Community, Beiträge, Melden und Sperren, Gebäudegenerator. Sascha hat entschieden, ohne den Slice aus einem Chat-Client abzuschließen. Die offenen Punkte stehen unter „Follow-ups“ in der archivierten M2-README (Slice aus claude.ai mit Browser-Spiel, ChatGPT-Station 3, Codex CLI, CLI `export`/`preview-import`, Quoten an der Grenze, Browser-Belege).
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
-**Aktiver Plan:** keiner in Umsetzung. Der [M3-Gesamtplan](docs/planning/2026-12-20_questoria-2-m3/README.md) ist freigegeben und umfasst die dynamischen Missionen sowie die Abnahme auf questoria.info.
-
 **Server aufgeräumt (20.12.2026):** Die Probewelten der M2-Abnahme sind per `tools/m2/probes/probewelten-loeschen.sql` gelöscht, übrig sind nur die beiden „Wächter von Paris“-Welten von aalphones. `backend/storage/` auf dem Server ist leer, die Konten probe_b und probe_c bestehen weiter.
-
-**Nächster Schritt:** M3 mit [Phase 1](docs/planning/2026-12-20_questoria-2-m3/phase-1-speicher.md) beginnen. Die Freigabe für den Betrieb auf questoria.info erfolgt separat.
 
 ---
 

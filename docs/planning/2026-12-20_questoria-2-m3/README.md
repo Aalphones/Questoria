@@ -4,7 +4,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 
 | Nr. | Ergebnis in Reihenfolge | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Spielstand und Versionsschutz](phase-1-speicher.md) | heikel | pending |
+| 1 | [Spielstand und Versionsschutz](phase-1-speicher.md) | heikel | complete |
 | 2 | [Offene Aktionen und Konflikte](phase-2-konflikte.md) | heikel | pending |
 | 3 | [Lauf, Abschluss und Vergabe](phase-3-abschluss.md) | heikel | pending |
 | 4 | [Basisregeln und Produktion](phase-4-wirtschaft.md) | heikel | pending |

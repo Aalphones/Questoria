@@ -3,6 +3,10 @@
 Feature → Ordner, grob gehalten (kein Zeilen-Tracking — das veraltet sofort
 und lügt dann). Ziel: „wo ist Feature X" wird ein Read statt N Greps.
 
+## Spielstände
+
+`frontend/src/app/models/{savegame,world-progress}.types.ts` definiert Zustand und Weltfortschritt. `services/savegame-codec.ts` liest v2 und v3 und begrenzt die Schreibgröße. `services/savegame.service.ts` verwaltet den Sitzungspuffer und den Versand. Unter `backend/src/` prüfen `Controllers/SavegameController.php` und `Validators/SavegameValidator.php` den Zugriff und das Format. `Repositories/SavegameRepository.php` schützt Revision und Version in `savegames_v2` ([ADR-034](decisions/034-spielstand-und-konflikte.md)).
+
 ## Namensschema (Layer-übergreifend)
 
 Ein Feature heißt in jedem Layer gleich (snake_case im Content, kebab-case
@@ -114,7 +118,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Authoring/AssetUploads.php`, `AssetImport.php`, `AssetValidator.php`, `SvgGeometry.php`, `GlbStats.php` | Einmal-Upload, HTTPS-Import, Kontoquote und Medienprüfung zwischen `storage/quarantine/` und `storage/drafts/` |
 | `Authoring/Jobs.php`, `Scene/Generators.php` | Auftrags-Queue für Bild, Sprache und Gebäude einschließlich Leihfrist, Konto- und Gesamtquote. Generatoren mit Eingabeprüfung und Cache für GLB-Builds |
 | `Services/` | `ContentService` prüft den Zugriff auf Release und Katalog, `ContentReader` löst Manifest, Welt, Mission, Event und Medium einmalig aus einer `ContentSource` auf (`ReleaseSource` für Releases, `PackageSource` für Vorschaupakete), `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
-| `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
+| `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames_v2, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
 | `Validators/` | Request-Validierung (respect/validation) |
 | `Authoring/Assets.php`, `DraftValidator.php`, `DraftGraph.php`, `VariantRules.php` | Weltgebundene Medien und Entwurfsprüfung. Lokale Einrichtung und Prüfung über `backend/bin/local-media.php`. |
