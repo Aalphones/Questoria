@@ -6,11 +6,11 @@
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
-**Aktiver Plan:** keiner. Nächster Meilenstein laut [Masterplan](docs/planning/QUESTORIA_2_MASTERPLAN.md) § 9 ist M3, noch ohne Plan.
+**Aktiver Plan:** keiner in Umsetzung. Der [M3-Gesamtplan](docs/planning/2026-12-20_questoria-2-m3/README.md) ist freigegeben und umfasst die dynamischen Missionen sowie die Abnahme auf questoria.info.
 
 **Server aufgeräumt (20.12.2026):** Die Probewelten der M2-Abnahme sind per `tools/m2/probes/probewelten-loeschen.sql` gelöscht, übrig sind nur die beiden „Wächter von Paris“-Welten von aalphones. `backend/storage/` auf dem Server ist leer, die Konten probe_b und probe_c bestehen weiter.
 
-**Nächster Schritt:** M3 planen.
+**Nächster Schritt:** M3 mit [Phase 1](docs/planning/2026-12-20_questoria-2-m3/phase-1-speicher.md) beginnen. Die Freigabe für den Betrieb auf questoria.info erfolgt separat.
 
 ---
 
