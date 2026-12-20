@@ -566,7 +566,13 @@ await check('Phase 5: Bildauftrag anlegen, abholen, abliefern, ready mit asset_i
   const job = await a.call('request_asset_generation', { draft_id: J.draft_id, type: 'image', role: 'background', prompt: 'A quiet probe landscape.', idempotency_key: key('j') });
   const again = await a.call('request_asset_generation', { draft_id: J.draft_id, type: 'image', role: 'background', prompt: 'A quiet probe landscape.', idempotency_key: 'fix-' + job.job_id });
   const foreign = await b.call('get_job_status', { job_id: job.job_id });
-  const claimed = await a.call('claim_job', { types: ['image'], idempotency_key: key('cl'), without_references: true });
+  // Abgeholt wird der älteste offene Auftrag; Reste früherer Läufe werden als gescheitert gemeldet.
+  let claimed;
+  for (let i = 0; i < 6; i++) {
+    claimed = await a.call('claim_job', { types: ['image'], idempotency_key: key('cl'), without_references: true });
+    if (!claimed.job_id || claimed.job_id === job.job_id) break;
+    await a.call('fail_job', { job_id: claimed.job_id, reason: 'Schlussprobe: Rest eines früheren Laufs', retryable: false });
+  }
   if (claimed.job_id !== job.job_id) return [false, `abgeholt ${claimed.job_id ?? 'nichts'} statt ${job.job_id}`];
   const p = await a.call('prepare_asset_upload', { draft_id: J.draft_id, role: 'background', mime: 'image/png', bytes: png(64, 36).length });
   const id = `${hex()}.png`;
