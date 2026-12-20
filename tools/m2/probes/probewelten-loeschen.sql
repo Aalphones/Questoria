@@ -2,7 +2,7 @@
 -- Gelöscht werden: alle Welten der Probekonten probe_b und probe_c, dazu bei aalphones
 -- die Welten „Schlussprobe A …", „Claude-Code-Entwurf" und reservierte Welten ohne Titel und ohne Inhalt.
 -- „Die Wächter von Paris …" bleibt unangetastet. Konten bleiben bestehen.
--- In phpMyAdmin als Ganzes ausführen. Vorher deploy.cmd backup. Danach die ausgegebenen Dateien unter backend/storage/ per WinSCP löschen.
+-- In phpMyAdmin als Ganzes ausführen; ein abgebrochener Lauf lässt sich einfach wiederholen. Vorher deploy.cmd backup. Danach die ausgegebenen Dateien unter backend/storage/ per WinSCP löschen.
 
 DROP TABLE IF EXISTS probe_cleanup_worlds; CREATE TABLE probe_cleanup_worlds (world_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY);
 
@@ -33,10 +33,11 @@ UNION ALL SELECT CONCAT('quarantine/', u.upload_id) FROM asset_uploads u WHERE u
 UNION ALL SELECT CONCAT('releases/', r.release_id, '/') FROM world_releases r WHERE r.world_id IN (SELECT world_id FROM probe_cleanup_worlds)
 UNION ALL SELECT CONCAT('packages/', p.package_id, '/') FROM preview_packages p JOIN drafts d ON d.draft_id = p.draft_id WHERE d.world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 
-SET FOREIGN_KEY_CHECKS = 0;
+-- Reihenfolge folgt den Fremdschlüsseln; phpMyAdmin setzt FOREIGN_KEY_CHECKS über sein eigenes Häkchen, die Prüfung bleibt deshalb an.
 START TRANSACTION;
 
 DELETE FROM contribution_decisions WHERE contribution_id IN (SELECT contribution_id FROM contributions WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds));
+DELETE FROM contributions WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM preview_reports WHERE token_hash IN (SELECT token_hash FROM preview_links WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds));
 DELETE FROM preview_links WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM release_reviews WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
@@ -50,7 +51,6 @@ DELETE FROM moderation_actions WHERE world_id IN (SELECT world_id FROM probe_cle
 DELETE FROM reports WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM world_assets WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM drafts WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
-DELETE FROM contributions WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM release_objects WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM release_requests WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM world_grants WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
@@ -59,11 +59,11 @@ DELETE FROM statistics WHERE theme_id IN (SELECT world_id FROM probe_cleanup_wor
 DELETE FROM player_achievements WHERE theme_id IN (SELECT world_id FROM probe_cleanup_worlds);
 UPDATE worlds SET active_release_id = NULL WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM world_objects WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
+UPDATE world_releases SET predecessor_id = NULL WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM world_releases WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 DELETE FROM worlds WHERE world_id IN (SELECT world_id FROM probe_cleanup_worlds);
 
 COMMIT;
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- Kontrolle danach: übrige Welten
 SELECT LEFT(w.world_id, 8) AS welt, u.username AS besitzer, w.status FROM worlds w JOIN users u ON u.id = w.owner_id ORDER BY u.id;
