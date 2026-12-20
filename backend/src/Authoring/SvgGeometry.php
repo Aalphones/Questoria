@@ -15,8 +15,10 @@ final class SvgGeometry
     public static function clean(string $source): string
     {
         $doc = new DOMDocument();
+        // LIBXML_NO_XXE gibt es erst ab libxml 2.13; ohne DOCTYPE gibt es ohnehin keine externen Entitäten.
+        $flags = LIBXML_NONET | (\defined('LIBXML_NO_XXE') ? (int) \constant('LIBXML_NO_XXE') : 0);
         if (str_contains($source, "\0") || stripos($source, '<!DOCTYPE') !== false
-            || !@$doc->loadXML($source, LIBXML_NONET | LIBXML_NO_XXE)
+            || !@$doc->loadXML($source, $flags)
             || $doc->doctype || $doc->documentElement->nodeName !== 'svg') {
             throw new DraftError('invalid_svg', '/bytes');
         }
