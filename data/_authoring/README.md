@@ -1,6 +1,19 @@
 # Content-Authoring-Toolkit
 
-Dieses Verzeichnis enthält die Schemata und Vorlagen zum Erstellen von Content. Für M1 bearbeitet der Autor private Welten über MCP. `get_schema` liefert die Definitionen, `apply_changes` übernimmt zusammengehörige Änderungen mit der erwarteten Revision. Vor der lokalen Vorschau folgen `validate_draft` mit `full`, `get_draft_diff` und `export_draft` mit dem Prüfhash. Der Import und der Rückweg stehen in der [Betriebsanleitung](../../backend/README.md#lokale-entwicklervorschau).
+Dieses Verzeichnis enthält die Schemata und Vorlagen für die Autorenwerkzeuge unter `https://questoria.info/mcp`. [Client verbinden und Rechte wählen](CLIENTS.md).
+
+## Eine Welt auf questoria.info bauen
+
+1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.
+2. Mit `begin_draft` eine neue Welt reservieren oder auf dem aktiven Release der eigenen Welt beginnen. Eine neue Welt mit `create_world` und einem englischen `art_style` füllen. [Weltkanon](#weltkanon-story-und-beitragsrichtlinie), Gebiete, Missionen und Aufgaben mit `upsert_content`, `upsert_area` und `upsert_mission` anlegen. Zusammengehörige Änderungen mit `apply_changes` und der zuletzt bestätigten Revision übernehmen.
+3. Vorhandene Medien über `search_assets` finden. Neue Medien [hochladen oder importieren](ASSET_REQUIREMENTS.md) oder [Bilder und Sprachzeilen beauftragen](#bilder-und-sprachzeilen-beauftragen). Die zurückgegebenen Asset-IDs im Entwurf referenzieren.
+4. Mit `validate_draft(level: "full")` prüfen, Blocker beheben und Warnungen lesen. Den Diff ansehen und die [Vorschau](#vorschau-vor-dem-veröffentlichen) der geprüften Revision öffnen.
+5. Den Entwurf [einreichen und nach Zustimmung veröffentlichen](#auf-dem-server-veröffentlichen). Die veröffentlichte Welt bleibt privat, bis der Eigentümer sie [teilt oder für die Community freigibt](#teilen-und-sichtbarkeit).
+6. Wenn andere die Geschichte fortsetzen sollen, [Beiträge erlauben](#weltkanon-story-und-beitragsrichtlinie), [einreichen lassen](#zu-einer-fremden-welt-beitragen) und [prüfen und übernehmen](#beiträge-zur-eigenen-welt-prüfen-und-übernehmen). Übernommene Beiträge werden mit einem neuen Release spielbar.
+
+## Lokale Entwicklervorschau
+
+In der lokalen Umgebung folgen nach `validate_draft` mit `full` und `get_draft_diff` der Export mit `export_draft` und dem Prüfhash. Der Import und das Rücksetzen der lokalen Vorschau stehen in der [Betriebsanleitung](../../backend/README.md#lokale-entwicklervorschau).
 
 `backend/bin/local-media.php fixtures` registriert neutrale Bild- und Tondateien für die isolierten Testwelten von A und B. Diese Dateien dienen dem lokalen Durchlauf.
 
@@ -79,7 +92,7 @@ Als Eigentümer entscheidest du über jede eingereichte Revision einzeln. Prüfe
 |---|---|
 | `JSON_SCHEMA_REFERENCE.md` | Vollständige, verbindliche Struktur aller Content-JSON-Dateien |
 | `LLM_WORLD_BUILDER_PROMPT.md` | Copy-Paste-Prompt für Claude/ChatGPT/Gemini, der eine komplette Welt erzeugt |
-| `CLIENTS.md` | Chat-Clients verbinden (ChatGPT: Kontoart, Schritte, Rechte, Dateien, Beispielauftrag) |
+| `CLIENTS.md` | ChatGPT, claude.ai, Codex CLI und Claude Code verbinden, Rechte wählen und Medien übertragen |
 | `ASSET_REQUIREMENTS.md` | Welche Dateien (Bilder, Audio) in welchem Format wo liegen müssen |
 | `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, Karten, Sammelkarten und Bildantworten |
 | `voice-tools/` | Sprach-Werkstatt: Skripte, die aus den Dialogtexten lokal Sprachdateien erzeugen |

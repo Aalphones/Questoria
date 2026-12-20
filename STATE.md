@@ -10,9 +10,9 @@
 
 **Aktiver Plan:** [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/planning/2026-12-17_questoria-2-m2/README.md) — 16 Phasen, Reihenfolge laut Tabelle der README.
 
-**Phase:** 12 — Gebäudegenerator, Cache und M0-Vorschau lokal umgesetzt. Byte-Gleichheit und Cache belegt. Server- und Browserproben einschließlich der offenen M1-Belege folgen in Phase 14.
+**Phase:** 13 — Gesamtdeploy für Phasen 4–12 laut Deploy-Station erledigt. Toolkit aktualisiert, claude.ai bestätigt und Codex CLI mit OAuth konfiguriert. Für den direkten Questoria-Eintrag in Claude Code steht die bestätigte Verbindung aus.
 
-**Nächster Schritt:** Sascha sichert mit `deploy.cmd backup` und führt danach den Gesamtdeploy für Phasen 4–12 mit Migrationen 029–037 über `deploy.cmd` aus. Anschließend [Phase 13 – Chat-Clients verbinden und Toolkit abgleichen](docs/planning/2026-12-17_questoria-2-m2/phase-13-clients.md).
+**Nächster Schritt:** OAuth-Verbindung für den direkten Claude-Code-Eintrag bestätigen und Phase 13 abschließen. Danach [Phase 14 – Schlussprobe auf questoria.info](docs/planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md).
 
 ---
 

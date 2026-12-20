@@ -54,12 +54,14 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 | [docs/planning/](docs/planning/) | Aktive Pläne (Git-Dateien, kein Manager-Tracker für dieses Solo-Projekt) |
 | [docs/archive/](docs/archive/) | Abgeschlossene Pläne + Ursprungskonzept |
 | [docs/knowledge/INDEX.md](docs/knowledge/INDEX.md) | Projekt-Wissenskatalog |
-| [docs/operations/backup.md](docs/operations/backup.md) | Sichern (`deploy.cmd backup`) und Wiederherstellen von Datenbank und `storage/` |
+| [docs/operations/](docs/operations/) | Betrieb mit [Sichern und Wiederherstellen](docs/operations/backup.md) sowie [Moderation](docs/operations/moderation.md) |
 | `data/_authoring/README.md` | Content-Authoring-Toolkit: JSON-Schema, LLM-Prompt, Asset-Vorgaben, Bild-Prompts |
+| [data/_authoring/CLIENTS.md](data/_authoring/CLIENTS.md) | OAuth-Verbindung, Rechte und Medienwege für ChatGPT, claude.ai, Codex CLI und Claude Code |
+| [tools/worker/README.md](tools/worker/README.md) | Desktop-Worker für Bild-, Sprach- und Gebäudegenerierung über Aufträge |
 
 ## Content-Repository
 
-Der Gesamtdeploy mit gesetztem `MCP_ISSUER=https://questoria.info` aktiviert die Autorenwerkzeuge unter `https://questoria.info/mcp`. Zugriffe über die Kontoseite „Verbundene Apps“ trennen. Auf dem Server reichen Eigentümer mit `submit_for_review` eine geprüfte Revision ein, veröffentlichen sie mit `publish_release` und wechseln über `list_releases` und `rollback_release` zwischen veröffentlichten Versionen. Veröffentlichung und Rückrollen erfordern getrennte, ausdrücklich erteilte Rechte. Export und Vorschau-Import bleiben lokal. Vor Deploys mit Migrationen zuerst `deploy.cmd backup` ausführen.
+Der Gesamtdeploy mit gesetztem `MCP_ISSUER=https://questoria.info` aktiviert die Autorenwerkzeuge unter `https://questoria.info/mcp`. Autoren legen per MCP Weltkanon, Gebiete und Missionen an, laden Medien hoch oder beauftragen den lokalen [Worker](tools/worker/README.md), prüfen den Entwurf in der Spielvorschau und reichen seine Revision mit `submit_for_review` ein. Mit jeweils ausdrücklich erteilten Rechten können Eigentümer Releases aktivieren, zurückrollen, privat teilen, für die Community freigeben und Beiträge übernehmen. Verbindungen lassen sich auf der Kontoseite „Verbundene Apps“ trennen. Der [Ablauf im Toolkit](data/_authoring/README.md#eine-welt-auf-questoriainfo-bauen) beschreibt die Werkzeuge. Export und Vorschau-Import bleiben lokal. Vor Deploys mit Migrationen zuerst `deploy.cmd backup` ausführen.
 
 Die Galaxie liest aktive zugängliche Releases über `GET /api/content/themes`. Welt, Manifest, Episode und Event verlangen `release_id`. Medien unter `/content/worlds/{world_id}/{release_id}/{asset_id}` erfordern dieselbe Berechtigung. Lokale Vorschau und Betrieb siehe [Backend](backend/README.md). Kein Deploy synchronisiert Welten.
 

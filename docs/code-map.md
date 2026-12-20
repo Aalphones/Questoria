@@ -110,7 +110,9 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Controllers/` | HTTP-Endpunkte (Content-API, User-API, Savegame-API) |
 | `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Rechteauswahl, Zugriff, Rate-Limit und Audit. `Controllers/AccountController.php` nutzt `OAuth/Connections.php` für Liste und Widerruf per Spielersitzung. |
 | `Mcp/` | Streamable HTTP, Autorenwerkzeuge und Engine-Auskunft einschließlich Mediengrenzen |
+| `Authoring/Drafts.php`, `DraftBatch.php`, `DraftReader.php`, `DefinitionSchema.php` | Entwürfe auf leerer oder veröffentlichter Basis, revisionsgebundene Inhaltsänderungen, Leseansicht und Validierung gegen die versionierten Schemata |
 | `Authoring/AssetUploads.php`, `AssetImport.php`, `AssetValidator.php`, `SvgGeometry.php`, `GlbStats.php` | Einmal-Upload, HTTPS-Import, Kontoquote und Medienprüfung zwischen `storage/quarantine/` und `storage/drafts/` |
+| `Authoring/Jobs.php`, `Scene/Generators.php` | Auftrags-Queue für Bild, Sprache und Gebäude einschließlich Leihfrist, Konto- und Gesamtquote. Generatoren mit Eingabeprüfung und Cache für GLB-Builds |
 | `Services/` | `ContentService` prüft den Zugriff auf Release und Katalog, `ContentReader` löst Manifest, Welt, Mission, Event und Medium einmalig aus einer `ContentSource` auf (`ReleaseSource` für Releases, `PackageSource` für Vorschaupakete), `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
@@ -128,7 +130,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Exceptions/` | Domänen-Exceptions |
 | `Http/` | Request/Response-Helper |
 | `public/` | `index.php` und `content-gate.php` prüfen die Sitzung mit Datenbankzugriff. Weltzugriff über `Authoring/Access.php` |
-| `src/Authoring/Moderation.php` | Meldungen aus `Controllers/ReportController.php` und `Mcp/AuthorTools.php`, Betreiberentscheidungen und Audit. [Betrieb](operations/moderation.md) |
+| `Authoring/Moderation.php`, `Controllers/ReportController.php` | Weltmeldungen über Spielersitzung und MCP, Betreiberentscheidungen und Audit. [Betrieb](operations/moderation.md) |
 
 **Ist-Stand:** gebaut sind `Http/` (`JsonResponse.php`, `RequestBody.php` als
 JSON-Leser für den Anfragekörper, `SessionCookie.php` für das Sitzungs-Cookie
@@ -171,6 +173,7 @@ für spätere Phasen.
 |---|---|
 | `tools/worker/` | Lokaler Node-Worker für Bild, Sprache und Gebäude. Gemeinsame Queue in `backend/src/Authoring/Jobs.php`. Einzeilige Vertonung über `data/_authoring/voice-tools/generate_line.py`. |
 | `backend/src/Scene/` | Generatorkatalog, Budget und Manifestprüfung. Parameter in `data/_authoring/schemas/v1/generators/`, GLB-Erzeugung in `tools/worker/generators/`, isolierte Vorschau in `tools/m0/scene/`. |
+| `docs/operations/`, `tools/backup/` | Betriebsanleitungen für Sicherung, Wiederherstellung und Moderation, Werkzeuge zur Wiederherstellung einer Sicherung |
 | `deploy.cmd` | Standardlauf für Backend und Frontend, Profilbilder separat mit `avatars` |
 | `deploy.env.example` | Vorlage für die Zugangsdaten; die echte `deploy.env` liegt nicht im Git |
 | `api-bridge/` | Die Dateien, die im ausgelieferten Bereich stehen und auf das Backend daneben zeigen ([ADR-003](decisions/003-backend-ausserhalb-des-webbereichs.md)): `index.php` (Schnittstelle), `content-gate.php` (Weiche vor den Content-Dateien), `diag.php` (Serverauskunft). Landen auf dem Server unter `public/api/` |
@@ -182,7 +185,9 @@ für spätere Phasen.
 | Ordner | Zweck |
 |---|---|
 | `frontend/public/.htaccess` | Leitet `/content/` an die API-Brücke weiter. `data/.htaccess` sperrt direkten Zugriff. |
-| `data/_authoring/` | LLM-Prompt-Toolkit + Schema-Referenz — kein Runtime-Code |
+| `data/_authoring/` | Autorenablauf, verbindliche Schema- und Medienreferenz, Welt-Bauprompt und versionierte Schemata. [Verbindungsanleitungen für Chat-Clients und CLIs](../data/_authoring/CLIENTS.md) |
+| `backend/storage/drafts/`, `quarantine/` | Registrierte Entwurfsmedien und temporäre Uploads außerhalb des Webroots |
+| `backend/storage/packages/`, `releases/`, `builds/` | Geprüfte Pakete, unveränderliche Releases und zwischengespeicherte GLB-Builds |
 | `backend/resources/engine/` | Feste Ansagen aus `generate_engine_lines.py` unter `/content/audio/engine/` |
 | `data/avatars/` | Profil-Avatare, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (nicht im öffentlichen Repo), ausgeliefert über `GET /content/avatars/<datei>` — Auswahl in `AVAILABLE_AVATARS` (`frontend/src/app/models/auth.types.ts`) |
 | `data/themes/…` (alle folgenden Zeilen) | **Altbestand, lokal seit 15.12.2026 gelöscht.** Welten kommen ab M1 über MCP; die Zeilen beschreiben das alte Format, das M1 zurückbaut |

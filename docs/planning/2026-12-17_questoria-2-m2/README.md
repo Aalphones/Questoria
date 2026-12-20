@@ -18,7 +18,7 @@
 | 10 | [Beiträge prüfen, übernehmen und veröffentlichen](phase-10-review.md) | heikel | complete, Serverprobe in 14 |
 | 11 | [Melden, Moderation und Quoten](phase-11-moderation.md) | heikel | complete, Serverprobe in 14 |
 | 12 | [Gebäudegenerator als Scene-Compiler-Probe](phase-12-scene.md) | heikel | complete, Serverprobe in 14 |
-| 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | pending |
+| 13 | [Chat-Clients verbinden und Toolkit abgleichen](phase-13-clients.md) | standard | Toolkit aktualisiert, OAuth-Status in Claude Code offen |
 | 14 | [Schlussprobe und Abnahme auf questoria.info](phase-14-abnahme.md) | heikel | pending |
 
 Nach Phase 2 ist die erste per MCP gebaute Welt auf questoria.info spielbar. Nach Phase 2a baut ChatGPT Welten (ohne eigene Bilder bis Phase 4). Phase 2b hat die Zugriffsgrenzen belegt; Veröffentlichen geht auf dem Server erst mit Medien aus Phase 4, deshalb schließt M1 auf dem Server erst mit Phase 14 ab (Entscheidung 17.12.2026). Nach Phase 5 liefern Online-Agenten Aufträge, die dein Rechner abarbeitet. Nach Phase 6 gibt es die Community-Galaxie.
@@ -112,7 +112,7 @@ Ein Auftrag hat `job_id`, Account, Welt, Entwurf mit Revision, `type` (`image`, 
 - 🟡 Strato reicht den `Authorization`-Kopf hinter einer Umschreibung nicht immer durch. Prüfung in Phase 1: `curl -H "Authorization: Bearer x" https://questoria.info/mcp` muss 401 mit JSON vom Backend liefern, nicht die SPA-Seite.
 - 🟡 Strato-Grenzen für Uploadgröße und Laufzeit sind ungemessen (M0 REPORT). Prüfung in Phase 14: Upload mit 5, 10 und 20 MiB gegen `prepare_asset_upload`, gemessene Grenzen in `get_capabilities` eintragen.
 - 🟡 Ob ChatGPT mit deinem Abo einen eigenen Remote-MCP-Server mit Schreibwerkzeugen anbinden darf, ist nicht belegt; die Anbieter-Doku widerspricht sich (Stand 17.12.2026, Quellen in Phase 2a). Prüfung in Phase 2a an deinem Konto. claude.ai ist laut derselben Quelle für persönliche Pläne möglich.
-- 🟡 Die OAuth-Zustimmung bei claude.ai und ChatGPT braucht deine Anmeldung im Browser. Phase 13 ist die einzige Phase, in der du einmal mitklicken musst.
+- 🟡 Die OAuth-Zustimmung für neue Verbindungen erfolgt im Browser. ChatGPT wurde in Phase 2a verbunden und claude.ai in Phase 13 bestätigt. Die Werkzeugproben folgen in Phase 14.
 
 ## Summary
 

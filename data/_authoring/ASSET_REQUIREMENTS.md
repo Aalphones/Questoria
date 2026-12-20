@@ -1,8 +1,8 @@
 # Asset Requirements
 
-## M2 – Medien für einen offenen eigenen Entwurf
+## Medien für einen offenen Entwurf
 
-Die Verbindung braucht `assets:write`. Für `get_capabilities(category: "limits")`, `search_assets` und `get_asset` zusätzlich `content:read` wählen. Unter `limits.asset_roles` stehen die zulässigen MIME-Typen und Bytegrenzen je Rolle. `remaining_asset_bytes` berücksichtigt laufende Reservierungen des Kontos. Die folgenden Grenzen sind Vorgaben bis zur Messung in Phase 14.
+Die Verbindung braucht `assets:write` und Schreibzugriff auf den Entwurf. Für `get_capabilities(category: "limits")`, `search_assets` und `get_asset` zusätzlich `content:read` wählen. Unter `limits.asset_roles` stehen die zulässigen MIME-Typen und Bytegrenzen je Rolle. `remaining_asset_bytes` berücksichtigt laufende Reservierungen des Kontos. Die folgenden Grenzen sind Vorgaben bis zur Messung in Phase 14. [Dateizugriff der einzelnen Clients](CLIENTS.md)
 
 | Medium | Eingabe | Höchstgröße |
 |---|---|---|
