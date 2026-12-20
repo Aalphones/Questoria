@@ -2,6 +2,25 @@
 
 Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldung und Rechte laufen über OAuth mit Zustimmungsseite; es gibt keinen Schlüssel zum Einfügen. Dieses Dokument beschreibt, wie ein Chat-Client angebunden wird und was er danach kann. Der Ablauf Entwurf → Prüfung → Veröffentlichung steht in [README.md](README.md#auf-dem-server-veröffentlichen), das Verhalten der Werkzeuge in `get_capabilities`.
 
+## Rechte für alle Clients
+
+Auf der Questoria-Zustimmungsseite mit dem eigenen Konto anmelden und die Rechte für die jeweilige Aufgabe wählen. Auf der Kontoseite „Verbundene Apps“ lassen sich die erteilten Rechte einsehen und die Verbindung widerrufen.
+
+| Aufgabe | Rechte |
+|---|---|
+| Welten, Schemata, Medien und Auftragsstatus lesen | `content:read` |
+| Eigene Entwürfe erstellen und ändern | zusätzlich `draft:write` |
+| Medien hochladen, importieren oder beauftragen | zusätzlich `assets:write` |
+| Entwürfe im Spiel ansehen und Vorschau-Berichte lesen | zusätzlich `preview:read` |
+| Zur Prüfung einreichen und anschließend veröffentlichen | `release:submit` und für die Aktivierung ausdrücklich `release:publish` |
+| Zurückrollen, teilen, Freigaben widerrufen oder Community-Sichtbarkeit ändern | je nach Aktion `release:rollback`, `world:share`, `world:share:revoke` oder `community:publish` |
+| Beiträge anlegen und einreichen | `contribution:create`, `contribution:submit` und für die Bearbeitung die passenden Entwurfs- und Medienrechte |
+| Beiträge zur eigenen Welt prüfen und übernehmen | `contribution:review` bzw. `contribution:merge` |
+| Eigene Aufträge abholen und abliefern | `jobs:work` auf der Verbindung des Abholers |
+| Welten melden oder Meldungen bearbeiten | `world:report` bzw. `moderation:decide` für Betreiber |
+
+Wenn der Client `offline_access` anfordert, kann „Zugriff ohne erneute Anmeldung verlängern“ gewählt werden. Ohne dieses Recht endet der Zugriff mit dem Ablauf des Tokens, regulär nach einer Stunde.
+
 ## ChatGPT
 
 Stand der Anbieter-Doku: 17.12.2026, beide Seiten nur als Momentaufnahme gelesen. Ein eigener Versuch am 17.12.2026 hat Verbinden und Anmelden bestätigt und Werkzeugaufrufe über sieben Minuten; Einreichen und Veröffentlichen aus ChatGPT sind noch nicht belegt (siehe „Was mit Dateien geht“).
@@ -22,7 +41,7 @@ Ob ein privates Plus- oder Pro-Konto Schreibwerkzeuge anlegen darf, steht in kei
 3. Einen eigenen MCP-Server anlegen: Plugins (https://chatgpt.com/plugins) → Plus-Knopf → „Add custom MCP server“. Alternativ der ältere Weg über Workspace-Einstellungen → Apps → Create.
 4. Name frei wählen, zum Beispiel „Questoria“. Server-URL `https://questoria.info/mcp`. Authentifizierung `OAuth`, keine statischen Zugangsdaten eintragen. Den Risikohinweis mit „I understand and want to continue“ bestätigen und anlegen.
 5. Den angelegten Connector installieren beziehungsweise verbinden. ChatGPT öffnet die Zustimmungsseite von Questoria. Mit dem eigenen Spielerkonto anmelden.
-6. Auf der Zustimmungsseite sind die Rechte vorausgewählt, die zum Bauen und Einreichen nötig sind (Inhalte lesen, Entwürfe schreiben, Vorschau, Einreichen). `release:publish` („Eingereichte Versionen für Spieler veröffentlichen“) ist nie vorausgewählt: für das Veröffentlichen anhaken. `release:rollback` nur anhaken, wenn ChatGPT auch zwischen veröffentlichten Versionen wechseln soll. Ebenso nie vorausgewählt: `world:share` und `world:share:revoke` (Welten mit einzelnen Konten teilen bzw. Freigaben widerrufen) sowie `community:publish` (Welt für alle angemeldeten Konten sichtbar machen). Vorausgewählt sind dagegen `contribution:create` und `contribution:submit` (Beiträge zu fremden Welten anlegen, einreichen und zurückziehen); eine ältere Verbindung bekommt sie erst nach erneutem Verbinden. Für Beiträge zu den eigenen Welten nie vorausgewählt: `contribution:review` (ansehen und entscheiden) und `contribution:merge` (angenommene Beiträge in einen eigenen Entwurf übernehmen).
+6. Die Rechte für den geplanten Ablauf gemäß der Tabelle oben auswählen. Die Zustimmungsseite wählt die vom Client angeforderten Standardrechte für Entwurf, Medien, Vorschau und Einreichung vor. Veröffentlichung, Rückrollen, Teilen, Community-Sichtbarkeit und die Übernahme fremder Beiträge erfordern eine ausdrückliche Auswahl.
 7. Steht auf der Seite „Zugriff ohne erneute Anmeldung verlängern“ (`offline_access`), anhaken. Ohne dieses Recht verliert ChatGPT nach einer Stunde den Zugriff und der Connector muss neu verbunden werden. Die Zeile erscheint nur, wenn ChatGPT das Recht anfordert. Am 17.12.2026 hat ChatGPT es nicht angefordert; die Zeile fehlte.
 8. „Zugriff erlauben“. Danach im Chat über das Auswahlmenü für Plugins oder Apps den Connector „Questoria“ aktivieren.
 
@@ -38,7 +57,7 @@ ChatGPT behandelt Werkzeuge ohne `readOnlyHint` als Schreibwerkzeuge und verlang
 
 ### Was mit Dateien geht
 
-- Ab dem Deploy von Phase 4 lassen sich mit `assets:write` [Medien hochladen oder importieren](ASSET_REQUIREMENTS.md). Bestehende Verbindungen dafür neu autorisieren. Ob ChatGPT Dateien aus dem Chat übergeben kann, bleibt in Phase 13 zu prüfen.
+- Der Server unterstützt mit `assets:write` [Upload, HTTPS-Import und Medienaufträge](ASSET_REQUIREMENTS.md). Bestehende Verbindungen für die neuen Rechte gegebenenfalls neu anlegen. Die Questoria-Werkzeuge deklarieren derzeit keinen ChatGPT-Dateiparameter über `_meta["openai/fileParams"]`. Inline-Upload und Medienaufträge mit diesem Konto sind Gegenstand der Probe in Phase 14.
 - Vor dem Einreichen alle Pflichtbilder der Welt registrieren und ihre IDs im Entwurf verwenden. Fehlende Medien meldet `validate_draft` als `invalid_asset`.
 
 ### Beispielauftrag
@@ -60,4 +79,38 @@ Baue mit dem Connector „Questoria“ eine kleine Welt und veröffentliche sie.
 Erfinde keine Werte. Meldet ein Werkzeug einen Fehler, gib mir die Meldung wörtlich wieder.
 ```
 
-Medien (Hintergründe, Figurenbilder) fehlen in dieser Welt. Der Auftrag prüft den Weg Bauen → Prüfen → Einreichen → Veröffentlichen, nicht die Optik.
+Vor Schritt 5 die Pflichtmedien bereitstellen und im Entwurf referenzieren. Für einen reinen Entwurfsdurchlauf nach Schritt 4 aufhören, bis die Medien vorliegen.
+
+## claude.ai
+
+1. In claude.ai „Connectors“ öffnen, „Add“ und dann „Add custom connector“ wählen. Name `Questoria`, URL `https://questoria.info/mcp`. OAuth mit automatischer Registrierung (DCR) verwenden, falls Claude nach der Registrierungsart fragt.
+2. „Connect“ wählen, bei Questoria anmelden, die benötigten Rechte auswählen und „Zugriff erlauben“ bestätigen.
+3. Im Chat über `+` → „Connectors“ Questoria aktivieren. Anbieteranleitung mit den abweichenden Schritten für Team- und Enterprise-Konten. [Claude Help Center](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+
+Ist die Rücksprungadresse abgelehnt worden, protokolliert das Backend den Host und Pfad. Der Betreiber gleicht die registrierte Adresse mit der Anbieter-Doku ab, ergänzt die genaue HTTPS-Adresse in `MCP_HTTPS_REDIRECTS` in `deploy.env` und führt im Projektordner unter Windows `deploy.cmd backend` aus. Anschließend den Connector erneut verbinden.
+
+**Dateien.** Für kleine Bilder unterstützt Questoria `finalize_asset_upload` mit `content_base64`, sofern der Client die exakten Bytes bereitstellen kann. Die Übergabe aus dem claude.ai-Chat und der Bildauftrag sind Gegenstand der Probe in Phase 14. Bei fehlendem Dateizugriff kommt ein [Medienauftrag](README.md#bilder-und-sprachzeilen-beauftragen) oder Upload aus einer CLI infrage.
+
+## Codex CLI
+
+1. In einem Terminal mit installierter Codex CLI den Remote-Server hinzufügen. Ist `questoria` mit dieser Adresse bereits in `codex mcp list` vorhanden, den Eintrag weiterverwenden.
+
+   ```text
+   codex mcp add questoria --url https://questoria.info/mcp
+   ```
+
+2. Falls der Client eine Anmeldung verlangt, `codex mcp login questoria` ausführen und die Questoria-Zustimmung im Browser abschließen. `codex mcp list` zeigt die Konfiguration. In einer laufenden Codex-Sitzung `/mcp` für den Status verwenden. [Codex-Dokumentation](https://developers.openai.com/codex/mcp)
+
+**Dateien.** Eine für Codex lesbare lokale Datei kann per HTTP PUT an die Einmaladresse aus `prepare_asset_upload` übertragen werden, sofern der Shell-Aufruf Netzwerkzugriff hat. Bis 256 KiB unterstützt das Werkzeug alternativ die Inline-Übergabe. Die Serverprobe folgt in Phase 14. [Upload-Ablauf](ASSET_REQUIREMENTS.md)
+
+## Claude Code
+
+1. Mit installierter Claude Code CLI im Projektordner den Remote-Server hinzufügen. Wenn `claude mcp list` bereits `questoria` mit der Remote-Adresse zeigt, den vorhandenen Eintrag weiterverwenden.
+
+   ```text
+   claude mcp add --transport http --scope local questoria https://questoria.info/mcp
+   ```
+
+2. Claude Code im Projektordner öffnen. In `/mcp` `questoria` auswählen, „Authenticate“ wählen und den Zugriff im Questoria-Browserfenster erlauben. `/mcp` zeigt den Verbindungsstatus. In CLI-Versionen mit `claude mcp login` kann die Anmeldung auch mit `claude mcp login questoria` gestartet werden. [Claude Code Docs](https://code.claude.com/docs/en/mcp)
+
+**Dateien.** Für lesbare lokale Dateien stehen dieselben PUT- und Inline-Wege wie bei Codex CLI bereit. Aufträge mit Referenzmedien kann Claude Code übernehmen, wenn es Zugriff auf die Originaldateien und `jobs:work` hat. Ein lokaler Dateipfad ist kein MCP-Upload. [Aufträge](README.md#bilder-und-sprachzeilen-beauftragen)

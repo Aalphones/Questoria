@@ -1,5 +1,7 @@
 # Phase 13 – Chat-Clients verbinden und Toolkit abgleichen
 
+**Stand:** Toolkit und Betriebsdoku aktualisiert. Der Gesamtdeploy für Phasen 4–12 ist laut Deploy-Station erledigt. Die Werkzeugproben bleiben in Phase 14.
+
 ## Kontext
 
 [Kontrakt](README.md) · ADR-027 (Messergebnis M0, offene Web-Clients) · Masterplan § 5.5 (ChatGPT-Dateiparameter `_meta["openai/fileParams"]`, „Vor Zusage … End-to-End-Test mit genau diesem Client“), § 5.7 („Client-Realität“, Stand 14.12.2026) · `backend/src/OAuth/ClientRegistry.php` (Protokoll abgelehnter Rücksprungadressen aus Phase 1), `deploy.env` (`MCP_HTTPS_REDIRECTS`), `data/_authoring/README.md`, `LLM_WORLD_BUILDER_PROMPT.md`, `JSON_SCHEMA_REFERENCE.md`, `ASSET_REQUIREMENTS.md`, `AGENTS.md`, `docs/code-map.md`, `docs/glossary.md`.
@@ -15,11 +17,17 @@ In dieser Phase muss Sascha einmal je Chat-Client die Anmeldung im Browser best�
 
 ## Umsetzung
 
-- [ ] claude.ai: Sascha fügt unter Einstellungen → Connectors einen eigenen Connector mit `https://questoria.info/mcp` hinzu und bestätigt die Anmeldung. Schlägt die Registrierung wegen der Rücksprungadresse fehl, Adresse aus dem Fehlerprotokoll (Phase 1) in `MCP_HTTPS_REDIRECTS` übernehmen, Deploy backend, erneut.
+- [x] claude.ai: Sascha fügt unter Einstellungen → Connectors einen eigenen Connector mit `https://questoria.info/mcp` hinzu und bestätigt die Anmeldung. Schlägt die Registrierung wegen der Rücksprungadresse fehl, Adresse aus dem Fehlerprotokoll (Phase 1) in `MCP_HTTPS_REDIRECTS` übernehmen, Deploy backend, erneut.
 - [ ] Probe in claude.ai: `get_capabilities`, kleines Bild per `finalize_asset_upload` mit `content_base64`, `request_asset_generation`, Worker läuft, `get_job_status` bis `ready`. Ergebnis mit Asset-IDs im Report-Back.
 - [ ] ChatGPT: Verbindung aus Phase 2a weiterverwenden (bei abgelaufener Anmeldung neu verbinden nach `CLIENTS.md`). Dieselbe Probe wie bei claude.ai; zusätzlich prüfen, ob ein im Chat erzeugtes Bild über `_meta["openai/fileParams"]` ohne Zwischenschritt ankommt. Bei Misserfolg Ursache dokumentieren, nichts zusagen.
-- [ ] Codex CLI und Claude Code remote verbinden (`codex mcp add`, `claude mcp add --transport http`), `get_identity`.
-- [ ] `data/_authoring/CLIENTS.md` (seit Phase 2a mit ChatGPT-Abschnitt) um die übrigen Clients ergänzen. `data/_authoring/README.md`: Gesamtablauf remote (Welt anlegen, Kanon, Gebiete, Missionen, Medien hochladen oder beauftragen, Vorschau, Review, Veröffentlichen, Teilen, Beiträge). `LLM_WORLD_BUILDER_PROMPT.md` auf die Remote-Werkzeuge umstellen. `AGENTS.md`: Content-Repository-Absatz, Doc-Index (`docs/operations/`), Hinweis auf `tools/worker/`. `docs/code-map.md` vollständig nachziehen.
-- [ ] Phasenstand in README und `STATE.md`.
+- [x] Codex CLI remote verbinden. Vorhandener Eintrag `questoria` ist aktiv und die CLI meldet OAuth für `https://questoria.info/mcp`.
+- [ ] Claude Code remote verbinden. Der direkte Eintrag `questoria` ist für `https://questoria.info/mcp` vorhanden.
+- [ ] Probe in Codex CLI und Claude Code: `get_identity` in Phase 14.
+- [x] `data/_authoring/CLIENTS.md` um die übrigen Clients ergänzen. `data/_authoring/README.md`: Gesamtablauf remote (Welt anlegen, Kanon, Gebiete, Missionen, Medien hochladen oder beauftragen, Vorschau, Review, Veröffentlichen, Teilen, Beiträge). `LLM_WORLD_BUILDER_PROMPT.md` auf die Remote-Werkzeuge umstellen. `AGENTS.md`, `docs/code-map.md` und Glossar nachziehen.
+- [x] Phasenstand in README und `STATE.md`.
 
 ## Report-Back
+
+- ChatGPT bleibt seit Phase 2a verbunden. claude.ai wurde per Browser-OAuth bestätigt. Codex CLI meldet `o_auth` für den bestehenden Remote-Eintrag. `claude mcp list` meldete nach dem Neustart für den direkten Eintrag weiterhin `Needs authentication`. Eine neue Anmeldung mit `claude mcp login questoria` wartet auf die Bestätigung im Browser.
+- In dieser Phase wurden nur Verbindungen eingerichtet bzw. geprüft und die Dokumentation aktualisiert. Upload, Bildauftrag, ChatGPT-Dateiübergabe und beide `get_identity`-Aufrufe werden in Phase 14 belegt.
+- Typecheck, Frontend- und PHP-Lint sowie Frontend-Build bestanden. Der Build meldet Warnungen zu bestehenden CSS-Budgets. Neue lokale Doku-Links und `git diff --check` geprüft.

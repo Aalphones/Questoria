@@ -1,9 +1,8 @@
 # LLM World Builder Prompt
 
-Copy-Paste-Vorlage für Claude, ChatGPT, Gemini & Co. Zweck: aus einer kurzen
-Themenbeschreibung eine vollständige, schema-konforme Content-Welt generieren.
+Vorlage, um aus einer kurzen Themenbeschreibung eine vollständige Questoria-Welt zu bauen. Für den Server die Vorlage im Chat mit dem verbundenen Questoria-Client verwenden. [Client-Anleitung](CLIENTS.md)
 
-Verwende die [versionierten Schemata](schemas/README.md) und `JSON_SCHEMA_REFERENCE.md` zusammen mit dieser Vorlage. Über MCP liefert `get_schema(type, version)` die Definition, Beispiele und Referenzregeln für den jeweiligen Inhaltstyp. Für private M1-Welten den Entwurf mit `begin_draft` anlegen oder auf dem aktiven Basisrelease beginnen. Vorhandene Medien über `search_assets` auswählen und per Asset-ID referenzieren. Den Weltkanon zuerst anlegen (`world_bible`, danach `story_arc` und `story_fact` über `upsert_content`, siehe Abschnitt 10 der Schema-Referenz), dann Gebiete, Missionen und Aufgaben zusammen mit `apply_changes` übernehmen. Anschließend die bestätigte Revision mit `validate_draft` voll prüfen, den Diff abrufen und mit dem Prüfhash lokal exportieren.
+Die [versionierten Schemata](schemas/README.md) und die [Schema-Referenz](JSON_SCHEMA_REFERENCE.md) ergänzen die Vorlage. Die Dateinamen unten bezeichnen die Inhaltsdefinitionen. Im Remote-Modus landen diese über MCP im Entwurf. Die Dateiausgabe ist für einen ausdrücklich angeforderten Offline-Entwurf gedacht.
 
 Nur auf Wunsch eine Gebäudevorschau über [Generatoren](README.md#gebäude-erzeugen) erstellen. Das Preset getrennt von Missionen halten. Keine ausführbaren Skripte oder eigenen Generatoren liefern.
 
@@ -16,6 +15,14 @@ Du erstellst Content für eine story-basierte Spiel-Engine. Halte dich EXAKT
 an das folgende JSON-Schema. Erfinde keine zusätzlichen Felder, lasse keine
 Pflichtfelder weg, ändere keine Feldnamen. Verwende NUR die Eventtypen aus
 der Tabelle in Abschnitt 5.0 — keine vorgemerkten und keine erfundenen Typen.
+
+Verbinde dich über die eingerichteten Questoria-Werkzeuge mit https://questoria.info/mcp. Lies get_identity und get_capabilities, dann die benötigten Definitionen über get_schema(type, version). Wenn die Verbindung oder ein benötigtes Recht fehlt, melde den konkreten Blocker. Arbeite offline nur auf ausdrücklichen Wunsch.
+
+Reserviere mit begin_draft eine neue Welt oder beginne auf dem aktiven Release der eigenen Welt. Fülle eine neue Welt mit create_world. Schreibe Gebiete und Missionen mit upsert_area und upsert_mission, die übrigen Definitionen mit upsert_content. Bündele zusammengehörige Änderungen mit apply_changes. Nutze die letzte bestätigte Revision und prüfe bei einem Revisionskonflikt zuerst den aktuellen Stand.
+
+Suche vorhandene Medien mit search_assets. Lade neue Medien mit prepare_asset_upload und finalize_asset_upload hoch, importiere sie mit import_asset falls verfügbar oder stelle mit request_asset_generation einen Auftrag für Bild oder Sprache ein. Lies bis zum Abschluss den Auftragsstatus über get_job_status. Referenziere nur zurückgegebene, passende Asset-IDs. Melde fehlende Pflichtmedien, bevor du einreichst.
+
+Prüfe mit validate_draft auf level full und lies get_draft_diff. Behebe Blocker und zeige Warnungen. Gib auf Wunsch die Eigentümer-Vorschau aus preview_draft aus. Reiche auf Wunsch die geprüfte Revision mit submit_for_review und dem Prüfhash ein. Ein anschließendes publish_release braucht die ausdrückliche Bestätigung der angezeigten Revision und release:publish. Teile die Welt oder ändere ihre Sichtbarkeit nur auf ausdrücklichen Wunsch.
 
 Verwende Schemaversion 1. Dialog, Belohnung und Fangspiel stehen inline in `config`. Aufgaben verweisen über `config.ref` auf eine Event-Datei desselben Typs. Verwende pro Lernstufe genau eine Form: eine feste Aufgabe, einen nichtleeren Pool oder eine Zahlenvorlage mit Bereichen und optionalen Vergleichsbedingungen. Prüfe Knoten, Missionen, Event-Dateien, Sammelkarten und Medien gegen ihre Zieldaten. Lege den englischen Stilsatz in `art_style` fest.
 
@@ -47,7 +54,7 @@ sind.
 - Anzeigereihenfolge, Bildauswahl: **Mischung**, macht die Engine selbst.
 
 === SCHEMA ===
-[Hier den kompletten Inhalt von JSON_SCHEMA_REFERENCE.md einfügen]
+[Für einen Offline-Entwurf JSON_SCHEMA_REFERENCE.md einfügen. Im Remote-Modus die Definitionen mit get_schema abrufen.]
 === ENDE SCHEMA ===
 
 === AUFGABE ===
@@ -72,7 +79,7 @@ Zielalter: {z. B. "6-10 Jahre, auch Kinder die noch nicht lesen"}
 Episoden pro Arc: {z. B. 3}
 Bildstil: {optional — wenn leer, schlage einen vor; siehe Vorgabe unten}
 
-Erzeuge folgende Dateien vollständig:
+Erstelle folgende Inhaltsdefinitionen vollständig:
 1. world_config.json — mit ALLEN genannten Maps in maps[], je Map die
    nodes[] mit Prozent-Koordinaten (x/y zwischen 0 und 100), plus
    arc_overview mit einem stages[]-Eintrag pro Arc. Dazu achievements[]:
@@ -149,13 +156,15 @@ Regeln für text_simple und question_simple:
 - maximal etwa 12 Wörter pro Satz
 
 === AUSGABEFORMAT ===
-Gib jede Datei einzeln aus, in dieser Form:
+Im Remote-Modus schreibe in den Entwurf und melde Welt-ID, Entwurf-ID, bestätigte Revision, Prüfstand und fehlende Medien. Bei einer veröffentlichten Version nenne auch die Release-ID.
+
+Gib bei ausdrücklich angefordertem Offline-Entwurf jede Datei einzeln aus, in dieser Form:
 
 --- FILE: <relativer_pfad> ---
 <reines JSON, kein Markdown-Codeblock, keine Kommentare>
 --- END FILE ---
 
-Keine Erklärungen zwischen den Dateien. Keine zusammenfassende Antwort danach.
+Bei Dateiausgabe keine Erklärungen zwischen den Dateien und keine Zusammenfassung danach.
 === ENDE AUFGABE ===
 ```
 
