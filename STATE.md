@@ -12,7 +12,7 @@
 
 **Phase:** 13 abgeschlossen — Toolkit aktualisiert, claude.ai bestätigt und Codex CLI mit OAuth konfiguriert. Sascha klärt den direkten OAuth-Zugang für Claude Code separat.
 
-**Nächster Schritt:** [Phase 14 – Schlussprobe auf questoria.info](docs/planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md) mit den verbundenen Clients beginnen. Die Claude-Code-Probe setzt den separat geklärten Zugang voraus.
+**Nächster Schritt:** [Phase 14 – Schlussprobe auf questoria.info](docs/planning/2026-12-17_questoria-2-m2/phase-14-abnahme.md) ist am 20.12.2026 angehalten. 🔴 Auf dem Server läuft noch das Backend von Phase 2a, die Phasen 4 bis 12 sind nie dort angekommen (Report-Back Phase 14). Zuerst `OPERATOR_USER_IDS` und `ASSET_IMPORT_HOSTS` in `deploy.env` setzen, dann den Gesamtdeploy ausführen. Erst danach laufen die Proben.
 
 ---
 

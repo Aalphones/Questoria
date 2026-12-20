@@ -14,7 +14,12 @@ const { StreamableHTTPClientTransport } = await sdk('client/streamableHttp.js');
 
 export const BASE = 'https://questoria.info';
 export const RESOURCE = `${BASE}/mcp`;
-export const ALL_SCOPES = ['content:read', 'draft:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback'];
+// Alle Rechte, die der Server Nicht-Betreibern anbietet (backend/src/Auth/Scopes.php ohne moderation:decide).
+export const ALL_SCOPES = [
+  'content:read', 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
+  'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
+  'contribution:review', 'contribution:merge', 'world:report',
+];
 
 export function env() {
   const text = readFileSync(join(root, 'deploy.env'), 'utf8');
