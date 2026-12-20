@@ -52,7 +52,8 @@ final class AssetValidator
             str_starts_with($bytes, 'OggS') => 'audio/ogg',
             str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WAVE' => 'audio/wav',
             str_starts_with($bytes, 'ID3') || preg_match('/^\xff[\xe2\xe3\xf2\xf3\xfa\xfb]/', $bytes) => 'audio/mpeg',
-            preg_match('/^(?:\xef\xbb\xbf)?\s*</', $bytes) => 'image/svg+xml',
+            // match (true) vergleicht strikt; preg_match liefert 1, nicht true.
+            preg_match('/^(?:\xef\xbb\xbf)?\s*</', $bytes) === 1 => 'image/svg+xml',
             default => self::rasterMime($bytes),
         };
     }

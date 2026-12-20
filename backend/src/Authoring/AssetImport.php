@@ -54,6 +54,8 @@ final class AssetImport
             $curl = curl_init($url);
             $options = [
                 CURLOPT_PROXY => '',
+                // Bildhosts wie Wikimedia antworten ohne Kennung mit 403.
+                CURLOPT_USERAGENT => 'Questoria-AssetImport/1.0 (+' . rtrim($_ENV['PUBLIC_BASE_URL'] ?? 'https://questoria.info', '/') . ')',
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_RESOLVE => ["$host:443:$address"],
                 CURLOPT_TIMEOUT_MS => $remaining,
