@@ -23,16 +23,19 @@ import {
 import { SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
 import { completeMission } from './reward.rules';
+import { applyBaseCommand, openBase } from './economy.rules';
+import type { Settlement } from './production.rules';
 import { deriveRunSeed } from './variation';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
 const RECENT_LIMIT = 3;
 
-/** Setzen absolute Werte oder vereinigen Mengen. Sie dürfen auch ohne Historie erneut laufen. */
+/** Auch ohne Historie sicher. Eine erneute Abrechnung nutzt den gespeicherten Zeitanker. */
 const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
   'visited',
   'level_chosen',
   'tiles_revealed',
+  'settle',
 ]);
 
 /** Nur ihr Verlust ist einen Hinweis wert, der Rest merkt sich Komfort wie Ort oder Fassung. */
@@ -40,7 +43,11 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'run_started',
   'run_saved',
   'mission_completed',
+  'build',
   'building_constructed',
+  'move_building',
+  'upgrade',
+  'collect',
   'legacy_state',
 ]);
 
@@ -58,7 +65,35 @@ export function tokenOf(run: SavegameRun | null): RunToken | null {
 }
 
 /** Rein und ohne Uhr: Zeit und Kennungen stehen in der Aktion, Beträge in den Regeln. */
-export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules | null): Reduction {
+export function reduce(
+  save: WorldSave,
+  action: WorldAction,
+  rules: WorldRules | null,
+  destination: WorldRules | null = rules,
+): Reduction {
+  const world = save.state.worldProgress;
+  if (!rules && world.releaseId !== null) return reject('release', 'worldProgress.releaseId');
+  if ((world.base.buildings.length || Object.keys(world.production).length) && !rules?.base) {
+    return reject('release', 'base');
+  }
+  let settled: Settlement | undefined;
+  if (rules?.base && world.releaseId !== null) {
+    const result = openBase(world, rules, action.atMs);
+    if ('error' in result) return result;
+    settled = result;
+    if (result.world !== world)
+      save = { ...save, state: { ...save.state, worldProgress: result.world } };
+  }
+  return applyAction(save, action, rules, destination, settled);
+}
+
+function applyAction(
+  save: WorldSave,
+  action: WorldAction,
+  rules: WorldRules | null,
+  destination: WorldRules | null,
+  settled?: Settlement,
+): Reduction {
   const { input } = action;
   const { state } = save;
   const { worldProgress } = state;
@@ -72,8 +107,15 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
         return reject('release', 'worldProgress.releaseId');
       // Laufende Missionen halten ihr Release.
       if (!isSame && bound !== null && state.run) return reject('run', 'run');
+      if (!destination || (settled && !destination.base)) return reject('release', 'base');
+      let next = { ...worldProgress, releaseId };
+      if (!isSame && destination.base) {
+        const opened = openBase(next, destination, action.atMs, settled);
+        if ('error' in opened) return opened;
+        next = { ...opened.world, releaseId };
+      }
       return done({
-        state: { ...state, worldProgress: { ...worldProgress, releaseId } },
+        state: { ...state, worldProgress: next },
         episodeId,
         nodeId,
       });
@@ -179,38 +221,26 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
       if (!isSameStep(state.run, input.expected)) return reject('run', 'run');
       return done({ ...save, state: { ...state, run: null } });
     case 'mission_completed':
-      return completeMission(save, action, rules);
-    case 'building_constructed': {
-      if (rules === null) return reject('release', 'worldProgress.releaseId');
-      const { instanceId, buildingId, x, y } = input;
-      const { buildings } = worldProgress.base;
-      const rule = rules.buildings[buildingId];
-      if (rule === undefined) return reject('unknown', `buildings.${buildingId}`);
-      if (buildings.some((built) => built.id === instanceId || (built.x === x && built.y === y))) {
-        return reject('occupied', `base.buildings.${x},${y}`);
+      return completeMission(save, action, rules, settled?.free);
+    case 'settle':
+      return done(save);
+    case 'building_constructed':
+      return reject('legacy', 'base.buildings');
+    case 'build':
+    case 'upgrade':
+    case 'move_building':
+    case 'collect':
+      if (!rules || !settled || action.releaseId !== worldProgress.releaseId) {
+        return reject('release', 'worldProgress.releaseId');
       }
-      const resources = { ...worldProgress.resources };
-      for (const [resourceId, amount] of Object.entries(rule.cost)) {
-        const remaining = (resources[resourceId] ?? 0) - amount;
-        if (remaining < 0) return reject('funds', `resources.${resourceId}`);
-        resources[resourceId] = remaining;
+      if (
+        input.type === 'upgrade' &&
+        action.expectedLevel !== undefined &&
+        worldProgress.base.buildings.find((b) => b.id === input.id)?.level !== action.expectedLevel
+      ) {
+        return reject('level', 'base.buildings.' + input.id);
       }
-      const built = { id: instanceId, buildingId, level: 1, x, y };
-      return done(
-        {
-          ...save,
-          state: {
-            ...state,
-            worldProgress: {
-              ...worldProgress,
-              resources,
-              base: { buildings: [...buildings, built] },
-            },
-          },
-        },
-        [{ type: 'building_constructed', instanceId }],
-      );
-    }
+      return applyBaseCommand(save, input, action.id, action.atMs, rules, settled);
     case 'legacy_state':
       if (input.save === null) return reject('unreadable', 'state');
       // Die Paketbelege gehören immer zum Serverstand, nie zum alten Puffer.
@@ -235,7 +265,7 @@ function reject(error: RejectReason, path: string): Rejection {
 }
 
 /** Woran spätere Züge hängen. Scheitert der erste, dürfen sie nicht allein gelten. */
-function subjectOf(input: WorldActionInput): string | null {
+function subjectOf({ input, id }: WorldAction): string | null {
   switch (input.type) {
     case 'run_started':
       return `run:${input.runId}`;
@@ -245,8 +275,14 @@ function subjectOf(input: WorldActionInput): string | null {
       return `run:${input.expected.runId}`;
     case 'mission_completed':
       return `run:${input.run.runId}`;
+    case 'build':
+      return `building:${id}`;
     case 'building_constructed':
       return `building:${input.instanceId}`;
+    case 'upgrade':
+    case 'move_building':
+    case 'collect':
+      return `building:${input.id}`;
     default:
       return null;
   }
@@ -275,7 +311,7 @@ export function replay(
 
   for (const action of actions) {
     const { input } = action;
-    const subject = subjectOf(input);
+    const subject = subjectOf(action);
     let outcome: Reduction;
 
     if (action.generation !== base.state.sync.generation) {
@@ -287,7 +323,12 @@ export function replay(
     } else if (input.type === 'legacy_state' && input.save && input.revision !== base.revision) {
       outcome = reject('legacy', 'revision');
     } else {
-      outcome = reduce(local, action, rules(local.state.worldProgress.releaseId));
+      outcome = reduce(
+        local,
+        action,
+        rules(local.state.worldProgress.releaseId),
+        input.type === 'visited' ? rules(input.releaseId) : undefined,
+      );
     }
 
     if ('error' in outcome) {
@@ -318,14 +359,20 @@ export function append(
   entry: JournalEntry,
   inputs: readonly WorldActionInput[],
   rules: RulesFor,
+  nowMs = Date.now(),
 ): { readonly entry: JournalEntry; readonly result: DispatchResult } {
   let local = entry.local;
   const actions: WorldAction[] = [];
   const effects: WorldEffect[] = [];
 
   for (const input of inputs) {
-    const action = envelope(entry, local, input);
-    const outcome = reduce(local, action, rules(action.releaseId));
+    const action = envelope(entry, local, input, nowMs);
+    const outcome = reduce(
+      local,
+      action,
+      rules(action.releaseId),
+      input.type === 'visited' ? rules(input.releaseId) : undefined,
+    );
     if ('error' in outcome) return { entry, result: { ok: false, ...outcome } };
     if (outcome.state === local) continue;
     local = outcome.state;
@@ -352,14 +399,24 @@ export function append(
   };
 }
 
-function envelope(entry: JournalEntry, local: WorldSave, input: WorldActionInput): WorldAction {
+function envelope(
+  entry: JournalEntry,
+  local: WorldSave,
+  input: WorldActionInput,
+  atMs = Date.now(),
+): WorldAction {
+  const expectedLevel =
+    input.type === 'upgrade'
+      ? local.state.worldProgress.base.buildings.find((b) => b.id === input.id)?.level
+      : undefined;
   return {
+    ...(expectedLevel === undefined ? {} : { expectedLevel }),
     id: crypto.randomUUID(),
     worldId: entry.world,
     releaseId: local.state.worldProgress.releaseId,
     generation: entry.base.state.sync.generation,
     baseRevision: entry.base.revision,
-    atMs: Date.now(),
+    atMs,
     input,
   };
 }
@@ -398,6 +455,18 @@ export function adoptLegacy(
 @Service()
 export class WorldActions {
   private readonly journal = inject(SaveJournal);
+  private anchor?: { serverMs: number; tick: number };
+
+  synchronize(date: string | null): void {
+    const serverMs = Date.parse(date ?? '');
+    this.anchor = Number.isFinite(serverMs) ? { serverMs, tick: performance.now() } : undefined;
+  }
+
+  nowMs(): number {
+    return this.anchor && navigator.onLine
+      ? this.anchor.serverMs + Math.floor(performance.now() - this.anchor.tick)
+      : Date.now();
+  }
 
   /** Erfolg heißt: dauerhaft auf diesem Gerät abgelegt. Der Versand folgt getrennt. */
   dispatch(world: string, ...inputs: readonly WorldActionInput[]): Promise<DispatchResult> {
@@ -415,7 +484,7 @@ export class WorldActions {
     let hasChanged = false;
     try {
       await this.journal.update(scope, world, (entry: JournalEntry) => {
-        const appended = append(entry, inputs, rulesFor);
+        const appended = append(entry, inputs, rulesFor, this.nowMs());
         result = appended.result;
         hasChanged = appended.entry !== entry;
         return appended.entry;

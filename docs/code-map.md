@@ -5,6 +5,8 @@ und lügt dann). Ziel: „wo ist Feature X" wird ein Read statt N Greps.
 
 ## Spielstände
 
+`frontend/src/app/models/economy.types.ts` beschreibt die Basisregeln. `services/economy.rules.ts` prüft Raster, HQ, Voraussetzungen und Kosten. `services/production.rules.ts` rechnet Zeit und Lager ab, auch vor einem Rezeptwechsel. `services/reward.rules.ts` berücksichtigt reservierten Platz bei Missionsvergaben ([ADR-036](decisions/036-basis-und-produktion.md)).
+
 `frontend/src/app/models/{savegame,world-progress}.types.ts` definiert Zustand und Weltfortschritt. `services/savegame-codec.ts` liest v2 und v3 und begrenzt die Schreibgröße. `services/world-actions.ts` enthält alle Änderungen als Aktionen (`reduce`, `replay`, `WorldActions.dispatch`), `services/save-journal.ts` das IndexedDB-Journal, `services/save-reconcile.ts` den Abgleich mit dem Serverstand als reine Funktionen, `services/save-sync.service.ts` Versand und Zurücksetzen. `services/savegame.service.ts` lädt und zeigt die Stände, `services/legacy-save-import.ts` übernimmt alte Sitzungspuffer. `ui/hud/save-status/` zeigt Speicherort und Konflikte. Unter `backend/src/` prüfen `Controllers/SavegameController.php` und `Validators/SavegameValidator.php` den Zugriff und das Format. `Repositories/SavegameRepository.php` schützt Revision und Version in `savegames_v2` ([ADR-034](decisions/034-spielstand-und-konflikte.md)).
 
 ## Namensschema (Layer-übergreifend)

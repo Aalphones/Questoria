@@ -36,7 +36,14 @@ export class SavegameService {
   private readonly loads = new Map<string, Observable<void>>();
 
   constructor() {
+    this.window?.document.addEventListener('visibilitychange', () => {
+      const world = this.game.activeThemeId();
+      if (world && this.window?.document.visibilityState === 'visible') {
+        void this.settleOnReturn(world);
+      }
+    });
     this.auth.sessionChanged$.subscribe(() => {
+      this.actions.synchronize(null);
       this.loads.clear();
       this.game.reset();
     });
@@ -80,8 +87,16 @@ export class SavegameService {
       // Zuerst das Journal: Seine Revisionen zeigen, ob die Antwort des Servers veraltet ist.
       switchMap((stored: readonly JournalEntry[]) =>
         this.http
-          .get<{ savegames: SavegameResponse[] }>(`/api/profiles/${profile}/savegames`)
-          .pipe(switchMap(({ savegames }) => from(this.adopt(scope, stored, savegames)))),
+          .get<{ savegames: SavegameResponse[] }>(`/api/profiles/${profile}/savegames`, {
+            observe: 'response',
+          })
+          .pipe(
+            switchMap(({ headers, body }) => {
+              if (!body) throw new Error('Spielstände fehlen');
+              this.actions.synchronize(headers.get('Date'));
+              return from(this.adopt(scope, stored, body.savegames));
+            }),
+          ),
       ),
       takeUntil(this.auth.sessionChanged$),
       map(() => undefined),
@@ -118,13 +133,21 @@ export class SavegameService {
       settings.difficultyLevel === difficultyLevel &&
       worldProgress.releaseId === releaseId &&
       this.latest() === world
-    )
+    ) {
+      await this.settleOnReturn(world);
       return;
+    }
     await this.actions.dispatch(
       world,
       { type: 'level_chosen', difficultyLevel },
       { type: 'visited', releaseId, episodeId, nodeId },
     );
+  }
+
+  private async settleOnReturn(world: string): Promise<void> {
+    const { releaseId } = this.stateFor(world).worldProgress;
+    if (releaseId && rulesFor(releaseId)?.base)
+      await this.actions.dispatch(world, { type: 'settle' });
   }
 
   private async readJournal(scope: SaveScope): Promise<readonly JournalEntry[]> {

@@ -8,6 +8,7 @@ import type {
 import type { WorldProgressV2 } from '../models/world-progress.types';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForRun } from './star.rules';
+import { natural, settle } from './production.rules';
 
 const LABELS = {
   resources: 'Ressource',
@@ -23,6 +24,7 @@ const LABELS = {
 function credit(
   world: WorldProgressV2,
   packages: readonly RewardPackage[],
+  free?: ReadonlyMap<string, number>,
 ): {
   world: WorldProgressV2;
   gains: string[];
@@ -31,17 +33,23 @@ function credit(
   const gains: string[] = [];
   for (const kind of ['resources', 'items'] as const) {
     const balances = { ...world[kind] };
-    const changed = new Set<string>();
+    const totals = new Map<string, number>();
     for (const grant of packages) {
       for (const [id, amount] of Object.entries(grant[kind] ?? {})) {
-        const sum = (balances[id] ?? 0) + amount;
-        if (!Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(sum)) return null;
-        if (amount > 0) changed.add(id);
-        balances[id] = sum;
+        const total = (totals.get(id) ?? 0) + amount;
+        if (!natural(amount) || !natural(total)) return null;
+        totals.set(id, total);
       }
     }
-    for (const id of changed) {
-      gains.push(`${LABELS[kind]} ${id} +${balances[id] - (world[kind][id] ?? 0)}`);
+    for (const [id, total] of totals) {
+      const room = kind === 'resources' && free ? free.get(id) : total;
+      if (room === undefined) return null;
+      const added = Math.min(total, room);
+      const balance = (balances[id] ?? 0) + added;
+      if (!natural(balance)) return null;
+      balances[id] = balance;
+      if (added) gains.push(`${LABELS[kind]} ${id} +${added}`);
+      if (total > added) gains.push(`Lager voll · ${id}: ${total - added} nicht eingelagert`);
     }
     next[kind] = balances;
   }
@@ -70,6 +78,7 @@ export function completeMission(
   save: WorldSave,
   action: WorldAction,
   rules: WorldRules | null,
+  free?: ReadonlyMap<string, number>,
 ): Reduction {
   const { input } = action;
   const { state } = save;
@@ -96,6 +105,9 @@ export function completeMission(
   }
 
   const { episodeId } = run;
+  if (!natural(action.atMs) || !Number.isFinite(new Date(action.atMs).getTime())) {
+    return { error: 'invalid', path: 'atMs' };
+  }
   const mission =
     rules.missions && Object.hasOwn(rules.missions, episodeId)
       ? rules.missions[episodeId]
@@ -131,8 +143,14 @@ export function completeMission(
     if (!grant) return { error: 'unknown', path: 'rewards.' + id };
     grants.push(grant);
   }
-  const payout = credit(world, grants);
+  if (rules.base && !free) return { error: 'invalid', path: 'base' };
+  const payout = credit(world, grants, free);
   if (!payout) return { error: 'unknown', path: 'rewards' };
+  if (rules.base) {
+    const after = settle(payout.world, rules, action.atMs);
+    if ('error' in after) return after;
+    payout.world = after.world;
+  }
   const stars = starsForRun(run.scoredCount, run.correctFirstTryCount);
   return {
     state: {
