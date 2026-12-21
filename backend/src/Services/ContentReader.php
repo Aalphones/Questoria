@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Authoring\EconomyCatalog;
 use App\Exceptions\ApiException;
 
 final readonly class ContentReader
 {
-    // Alles im Paket, was kein Event ist. Ein Event hat immer `event_id`, diese Arten tragen es nie.
+    // Pakete teilen die Art reward mit dem bisherigen Kartenereignis.
     private const NOT_EVENTS = [
         'world', 'galaxy_entry', 'arc_overview', 'area', 'mission', 'cards',
         'world_bible', 'story_arc', 'story_fact', 'generator_preset',
+        ...EconomyCatalog::KINDS,
     ];
 
     public function __construct(private ContentSource $source)
@@ -48,8 +50,52 @@ final readonly class ContentReader
         $world = $this->source->manifest()['world_id'];
         $objects = $this->objects();
         $result = $objects["world/$world"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
-        $result['cards'] = $objects["cards/$world"]['definition'] ?? [];
+        $result = array_intersect_key($result, array_flip([
+            'theme_id', 'title', 'subject', 'difficulty_levels', 'arc_overview', 'maps', 'achievements',
+            'schema_version', 'base_id', 'progression_id',
+        ]));
+        $result['maps'] = array_map(self::forPlayers(...), $result['maps']);
+        $result['cards'] = self::forPlayers($objects["cards/$world"]['definition'] ?? []);
+        if (($result['schema_version'] ?? 1) === 2) {
+            $result['economy'] = self::economy($objects);
+        }
 
+        return $result;
+    }
+
+    private static function economy(array $objects): array
+    {
+        $fields = [
+            'resource' => ['capacity'],
+            'item' => [],
+            'medal' => ['rarity'],
+            'blueprint' => ['building_id'],
+            'building' => ['width', 'height', 'max_count', 'levels'],
+            'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids'],
+            'progression' => ['areas', 'missions'],
+            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids'],
+            'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],
+        ];
+        $result = [];
+        foreach ($objects as ['kind' => $kind, 'id' => $id, 'definition' => $row]) {
+            if (!isset($fields[$kind]) || isset($row['deprecated'])) {
+                continue;
+            }
+            if ($kind === 'reward') {
+                if (!isset($row['package'])) {
+                    continue;
+                }
+                $row = $row['package'];
+            }
+            $allowed = [...$fields[$kind], 'id', 'name', 'names', 'icon_asset_id'];
+            $result[$kind][$id] = array_intersect_key($row, array_flip($allowed));
+            if ($kind === 'mission') {
+                $result[$kind][$id]['eventCount'] = count($row['events']);
+            }
+        }
+        foreach ($fields as $kind => $_) {
+            $result[$kind] = (object) ($result[$kind] ?? []);
+        }
         return $result;
     }
 
@@ -57,13 +103,17 @@ final readonly class ContentReader
     {
         $mission = $this->objects()["mission/$id"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
 
-        return self::forPlayers($mission);
+        return array_intersect_key($mission, array_flip([
+            'episode_id', 'active_map_id', 'node_id', 'background', 'events',
+            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids',
+        ]));
     }
 
     public function event(string $id): array
     {
         foreach ($this->objects() as $object) {
             if (!in_array($object['kind'], self::NOT_EVENTS, true)
+                && ($object['kind'] !== 'reward' || (isset($object['definition']['config']) && !isset($object['definition']['package'])))
                 && $object['id'] === $id && ($object['definition']['event_id'] ?? null) === $id) {
                 return self::forPlayers($object['definition']);
             }

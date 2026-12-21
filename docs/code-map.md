@@ -140,6 +140,10 @@ nicht erreichbar ist; geschützt über den eigenen Kopf `X-Setup-Token`, ohne de
 er sich wie ein nicht existierender Pfad verhält. Die übrigen Repository- und Validator-Klassen sind Soll-Zustand
 für spätere Phasen.
 
+## Basiswelt und Autorenkatalog
+
+`data/_authoring/schemas/v1/` und `v2/` enthalten die Definitionen. `backend/src/Mcp/ContentSchemaCatalog.php` steuert die Freigabe, `backend/src/Authoring/EconomyCatalog.php` prüft die Bezüge und `backend/src/Services/ContentReader.php` liefert die Spieldaten. `frontend/src/app/services/catalog.rules.ts` übersetzt sie für Vergabe, Basis und Journal. Siehe [ADR-037](decisions/037-katalog-und-spielerprojektion.md).
+
 ## Projektstamm
 
 | Datei / Ordner | Zweck |

@@ -1,5 +1,16 @@
 # JSON Schema Reference — Questoria Engine Content
 
+## Basiswelt v2
+
+Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine Basis zusätzlich `base_id` und `progression_id` gemeinsam auf die Welt-ID setzen. Eine reine Storywelt lässt beide weg. Eine Definition hat eine stabile ID, `name` als Standardtext und optional `names` mit Übersetzungen je Sprachcode. Für Ressourcen, Gegenstände, Medaillen, Baupläne und Gebäude ist `icon_asset_id` Pflicht. [Beispiele und Referenzregeln](schemas/v2/catalog.json) und [vollständiges Schema](schemas/v2/content.schema.json).
+
+- `resource.capacity` ist die Grundkapazität ab 0. Materiallisten enthalten je Ressource einen Eintrag mit `resource_id` und positivem `amount`. Gegenstände verwenden `item_id`. Medaillen verwenden dieselben drei Seltenheiten wie Karten. Ein Bauplan verweist mit `building_id` auf das Gebäude.
+- `building` bestimmt Breite, Höhe und Höchstzahl. In `levels` ab Stufe 1 lückenlos Kosten und Sprite angeben. Optional gelten eine Bedingung, ein Lagerbonus und ein Rezept mit `resource_id`, `units` und `period_ms`. `base` gibt Spalten, Zeilen, HQ und Position ab 0 sowie Material und Baupläne beim ersten Aufbau vor.
+- `progression.areas` und `.missions` verbinden `area_id` bzw. `episode_id` mit `requires`. Start ist `true`. Sonst genau ein Schlüssel aus `mission_completed`, `base_level_at_least`, `building_level_at_least`, `blueprint_owned`, `all` oder `any`. `required_path` ist der private Nachweis in Spielreihenfolge. Die Prüfung der Erreichbarkeit folgt separat.
+- Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
+
+## Allgemeine Medienregeln
+
 Medienfelder verweisen auf eine weltgebundene Asset-ID. Die Dateimuster in Version 1 umfassen auch SVG und GLB. Welche Rollen das jeweilige Format nutzen dürfen, prüft die Medienregistrierung. [Upload, Pflichtfelder und Grenzen](ASSET_REQUIREMENTS.md#m2--medien-für-einen-offenen-eigenen-entwurf).
 
 Das aktuelle maschinenlesbare Format steht unter [Versionierte Content-Schemata](schemas/README.md). Über MCP liefert `get_schema(type, version)` das passende Schema mit auflösbaren Beispielen und Referenzregeln. Die Abschnitte hier erklären die Felder und die Umsetzung im Spiel. Serverseitig sind Medienreferenzen geprüfte Asset-IDs. [Autorenablauf](README.md#eine-welt-auf-questoriainfo-bauen)

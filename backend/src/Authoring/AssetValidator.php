@@ -9,6 +9,12 @@ use finfo;
 final class AssetValidator
 {
     public const INLINE = 262144;
+    public const ECONOMY_ROLES = [
+        'icon_asset_id' => 'achievement',
+        'sprite_asset_id' => 'sprite',
+        'image_asset_id' => 'answer',
+        'feedback_asset_id' => 'voice',
+    ];
     public const ID = '/^[a-f0-9]{32}\.(png|jpe?g|webp|svg|mp3|ogg|wav|glb)$/D';
     private const TYPES = [
         'image' => ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'],

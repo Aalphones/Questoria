@@ -86,6 +86,9 @@ final class DraftGraph
                 throw new DraftError('missing_card', "/reward/$id/config/card_id");
             }
         }
+        if (isset($root['schema_version'])) {
+            EconomyCatalog::check($objects, $world, $maps, $cards);
+        }
         StoryCanon::check($objects, $world, $maps, $missions);
         VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
         foreach ($root['achievements'] ?? [] as $i => $achievement) {

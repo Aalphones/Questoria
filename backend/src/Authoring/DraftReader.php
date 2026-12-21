@@ -6,6 +6,7 @@ namespace App\Authoring;
 
 use App\Auth\Scopes;
 use App\Database\Connection;
+use App\Mcp\ContentSchemaCatalog;
 use DomainException;
 
 final readonly class DraftReader
@@ -100,6 +101,7 @@ final readonly class DraftReader
         $info['contribution_policy'] = ContributionPolicy::read($info['contribution_policy']);
         $info['areas'] = [];
         $objects = $this->objects($world, $context);
+        $info['schema_version'] = $objects["world/$world"]['definition']['schema_version'] ?? 1;
         foreach ($objects as $object) {
             if ($object['kind'] === 'area') {
                 $info['areas'][] = ['id' => $object['id'], 'name' => $object['definition']['name']];
@@ -188,10 +190,11 @@ final readonly class DraftReader
     {
         $this->authorize($world, $context);
         $objects = $this->objects($world, $context);
+        self::requireKind($kind, $objects, $world);
         $items = [];
         foreach ($objects as $item) {
             if ($item['kind'] === $kind && str_contains($item['id'], $filter)) {
-                $items[] = $item + ['references' => self::references($item['definition'], $objects)];
+                $items[] = $item + ['references' => $this->links($world, $context, $item, $objects)];
             }
         }
         return $this->page($items, [$world, $context, $kind, $filter], $cursor);
@@ -201,8 +204,38 @@ final readonly class DraftReader
     {
         $this->authorize($world, $context);
         $objects = $this->objects($world, $context);
+        self::requireKind($kind, $objects, $world);
         $item = $objects["$kind/$id"] ?? throw new DomainException('not_found');
-        return $item + ['references' => self::references($item['definition'], $objects)];
+        return $item + ['references' => $this->links($world, $context, $item, $objects)];
+    }
+
+    private static function requireKind(string $kind, array $objects, string $world): void
+    {
+        $version = DefinitionSchema::version($objects["world/$world"]['definition'] ?? [], "/world/$world");
+        if (!isset(ContentSchemaCatalog::describe($kind, $version)['schema'])) {
+            throw new DraftError('unknown_kind', '/kind', hint: 'Art aus get_capabilities für die Weltversion wählen.');
+        }
+    }
+
+    private function links(string $world, array $context, array $item, array $objects): array
+    {
+        $refs = self::references($item['definition'], $objects);
+        if (!isset($objects["world/$world"]['definition']['schema_version'])) {
+            return $refs;
+        }
+        foreach (DraftValidator::media($item['definition'], '', $item['kind']) as [$path, $id, $role]) {
+            // Im unveränderlichen Release sind alle Medien bereits geprüft. Kein Zugriff aufs private Archiv.
+            $open = false;
+            if (isset($context['draft_id'])) {
+                try {
+                    (new Assets($this->access))->reference($world, $context, $id, $role, false);
+                } catch (DomainException) {
+                    $open = true;
+                }
+            }
+            $refs[] = compact('path', 'id', 'role', 'open') + ['kind' => 'asset'];
+        }
+        return $refs;
     }
 
     /** @param string $list Name der umgebenden Liste, damit Listeneinträge wie `area_ids/0` ihre Art kennen */
@@ -211,6 +244,9 @@ final readonly class DraftReader
         $refs = [];
         foreach ($data as $key => $value) {
             $pointer = $path . '/' . strtr((string) $key, ['~' => '~0', '/' => '~1']);
+            if ($key === 'names') {
+                continue;
+            }
             if (is_array($value)) {
                 array_push($refs, ...self::references($value, $objects, $pointer, $data['type'] ?? $type, (string) $key));
                 continue;
@@ -224,11 +260,22 @@ final readonly class DraftReader
                     'episode_id' => $path === '' ? null : 'mission',
                     'ref' => $type,
                     'card_id' => 'card',
-                    default => null,
+                    default => EconomyCatalog::reference($key, $list),
                 },
             };
             if ($kind !== null) {
                 $found = isset($objects["$kind/$value"]);
+                if ($kind === 'reward') {
+                    $found = isset($objects["reward/$value"]['definition']['package']);
+                }
+                if ($kind === 'area' && !$found) {
+                    foreach ($objects as $object) {
+                        if ($object['kind'] === 'world') {
+                            $found = in_array($value, array_column($object['definition']['maps'], 'id'), true);
+                            break;
+                        }
+                    }
+                }
                 if ($kind === 'card') {
                     foreach ($objects as $object) {
                         if ($object['kind'] === 'cards') {
@@ -257,7 +304,7 @@ final readonly class DraftReader
         if ($current !== $revision || (int) $row['revision'] !== $revision) {
             throw new DraftError('revision_conflict', '/revision', $current);
         }
-        return $this->compare($world, $row['base_release_id'], $after);
+        return $this->compare($world, $row['base_release_id'], $after, $context);
     }
 
     /**
@@ -278,7 +325,7 @@ final readonly class DraftReader
         return $this->objects($world, ['release_id' => $release]);
     }
 
-    private function compare(string $world, ?string $base, array $after): array
+    private function compare(string $world, ?string $base, array $after, array $context = []): array
     {
         $before = $base === null ? [] : $this->objects($world, ['release_id' => $base]);
         $added = array_keys(array_diff_key($after, $before));
@@ -288,7 +335,7 @@ final readonly class DraftReader
             if (isset($before[$key]) && $item !== $before[$key]) {
                 $changed[] = $key;
             }
-            foreach (self::references($item['definition'], $after) as $ref) {
+            foreach ($this->links($world, $context, $item, $after) as $ref) {
                 if ($ref['open']) {
                     $open[] = ['source' => $key] + $ref;
                 }

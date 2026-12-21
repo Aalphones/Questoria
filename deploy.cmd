@@ -197,8 +197,9 @@ call :writeSession "!WINSCP_SCRIPT!"
 rem logs/ bleibt ausgespart: dort schreibt der Server, ein -delete wuerde die
 rem Protokolle bei jedem Lauf loeschen. .env.example gehoert nicht auf den Server.
 if defined DO_BACKEND (
-    >>"!WINSCP_SCRIPT!" echo synchronize remote -delete -filemask="|storage/;.env.example;logs/;.php-cs-fixer.php;.php-cs-fixer.cache;resources/v1/" "backend" "!REMOTE_BACKEND_PATH!"
+    >>"!WINSCP_SCRIPT!" echo synchronize remote -delete -filemask="|storage/;.env.example;logs/;.php-cs-fixer.php;.php-cs-fixer.cache;resources/v1/;resources/v2/" "backend" "!REMOTE_BACKEND_PATH!"
     >>"!WINSCP_SCRIPT!" echo put "data\_authoring\schemas\v1" "!REMOTE_BACKEND_PATH!resources/"
+    >>"!WINSCP_SCRIPT!" echo put "data\_authoring\schemas\v2" "!REMOTE_BACKEND_PATH!resources/"
     >>"!WINSCP_SCRIPT!" echo synchronize remote -delete "api-bridge" "!BRIDGE_PATH!"
     >>"!WINSCP_SCRIPT!" echo put "frontend\public\.htaccess" "!REMOTE_WEB_PATH!"
 )

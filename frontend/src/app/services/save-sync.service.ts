@@ -11,6 +11,7 @@ import {
   TransportState,
 } from '../models/save-journal.types';
 import { SavegameResponse } from '../models/savegame.types';
+import type { RulesFor } from '../models/world-actions.types';
 import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { SaveJournal, UNSAVED, entryKey } from './save-journal';
@@ -24,7 +25,6 @@ import {
   separateRelease,
 } from './save-reconcile';
 import { SaveSizeError } from './savegame-codec';
-import { rulesFor } from './world-actions';
 
 interface Reply {
   readonly savegame: SavegameResponse;
@@ -160,12 +160,17 @@ export class SaveSync {
     const outcome = await this.put(scope, world, packet);
 
     switch (outcome.kind) {
-      case 'saved':
-        await this.store(scope, world, (entry) =>
-          confirm(entry, packet.id, outcome.server, rulesFor),
+      case 'saved': {
+        const saved = await this.store(
+          scope,
+          world,
+          (entry, rules) => confirm(entry, packet.id, outcome.server, rules),
+          outcome.server,
         );
+        if (!saved) return false;
         this.mark(scope, world, 'idle');
         return true;
+      }
       case 'conflict':
         return (await this.refresh(scope, world)) !== null;
       case 'missing':
@@ -188,8 +193,8 @@ export class SaveSync {
     packet: SavePacket,
   ): Promise<boolean> {
     if ((await this.refresh(scope, world)) === null) return false;
-    const entry = await this.store(scope, world, (current) =>
-      separateRelease(current, packet, rulesFor),
+    const entry = await this.store(scope, world, (current, rules) =>
+      separateRelease(current, packet, rules),
     );
     const { releaseId } = packet.state.worldProgress;
     if (entry === null || entry.base.state.worldProgress.releaseId !== releaseId) return true;
@@ -224,7 +229,12 @@ export class SaveSync {
       }
       server = UNSAVED;
     }
-    return this.store(scope, world, (entry) => reconcile(entry, server, known, rulesFor));
+    return this.store(
+      scope,
+      world,
+      (entry, rules) => reconcile(entry, server, known, rules),
+      server,
+    );
   }
 
   private async put(scope: SaveScope, world: string, packet: SavePacket): Promise<PutOutcome> {
@@ -268,10 +278,11 @@ export class SaveSync {
   private async store(
     scope: SaveScope,
     world: string,
-    change: (entry: JournalEntry) => JournalEntry,
+    change: (entry: JournalEntry, rules: RulesFor) => JournalEntry,
+    server?: ConfirmedSave,
   ): Promise<JournalEntry | null> {
     try {
-      return await this.journal.update(scope, world, change);
+      return await this.journal.withRules(scope, world, change, server);
     } catch (error) {
       if (error instanceof SaveSizeError) this.journal.failure.set('size');
       this.mark(scope, world, 'unclear');

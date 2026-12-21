@@ -1,7 +1,18 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, defer, forkJoin, map, of, switchMap, takeUntil, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  defer,
+  firstValueFrom,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  takeUntil,
+  tap,
+} from 'rxjs';
 
 import type {
   CatalogPage,
@@ -14,7 +25,9 @@ import type {
   WorldContext,
   WorldRelease,
 } from '../models/content.types';
+import type { WorldRules } from '../models/world-actions.types';
 import { AuthService } from './auth.service';
+import { catalogRules } from './catalog.rules';
 import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
 import { DraftPreviewService } from './draft-preview.service';
 
@@ -27,12 +40,14 @@ export class ContentService {
   private readonly auth = inject(AuthService);
   private readonly preview = inject(DraftPreviewService);
   private readonly bindings = new Map<string, WorldContext>();
+  private readonly rules = new Map<string, WorldRules>();
   private session = Symbol();
 
   constructor() {
     this.auth.sessionChanged$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.session = Symbol();
       this.bindings.clear();
+      this.rules.clear();
     });
   }
 
@@ -79,15 +94,39 @@ export class ContentService {
         if (
           manifest.world_id !== world_id ||
           manifest.release_id !== release_id ||
-          manifest.schema_version !== 1 ||
-          manifest.minimum_engine_version > 1
+          manifest.minimum_engine_version !== manifest.schema_version ||
+          !(
+            (manifest.schema_version === 1 &&
+              config.schema_version === undefined &&
+              config.economy === undefined) ||
+            (manifest.schema_version === 2 && config.schema_version === 2 && config.economy)
+          )
         ) {
           throw new Error('Diese Welt benötigt eine andere Spielversion.');
         }
 
+        this.rules.set(JSON.stringify([world_id, release_id]), catalogRules(config));
         return { ...config, world_id, release_id };
       }),
     );
+  }
+
+  rulesFor(world: string, release: string): WorldRules | undefined {
+    return this.rules.get(JSON.stringify([world, release]));
+  }
+
+  async loadRules(world: string, release: string): Promise<WorldRules | null> {
+    const cached = this.rulesFor(world, release);
+    if (cached) return cached;
+    try {
+      await firstValueFrom(this.getWorldConfig({ world_id: world, release_id: release }));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) return null;
+      throw error;
+    }
+    const rules = this.rulesFor(world, release);
+    if (!rules) throw new Error('Sitzung beendet.');
+    return rules;
   }
 
   openWorld(

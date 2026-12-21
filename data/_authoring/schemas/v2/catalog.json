@@ -1,0 +1,239 @@
+{
+  "version": 2,
+  "kinds": {
+    "generator_preset": {
+      "reference_rules": {
+        "/params/materials/*": "Eigene fertige Textur aus derselben Welt (texture).",
+        "/params": "Parameter gemäß get_generator_schema(generator_id, version)."
+      }
+    },
+    "dialog": {
+      "reference_rules": {
+        "/lines/*/sprite": "Asset-ID (sprite).",
+        "/lines/*/audio_path": "Asset-ID (voice)."
+      }
+    },
+    "multiple_choice": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/correct_index": "0-basierter Index innerhalb options.",
+        "/options/*/image": "Asset-ID (answer)."
+      }
+    },
+    "text_input": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice)."
+      }
+    },
+    "image_search": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/find_count": "Höchstens targets.length. Ohne find_count gilt find_all (alle oder eins).",
+        "/image": "Asset-ID (background)."
+      }
+    },
+    "reward": {
+      "reference_rules": {
+        "/card_id": "ID aus cards.cards[].id. Ohne ID nur Sterne.",
+        "/package": "Objekt-ID beim Anlegen über local_id referenzieren, zum Ersetzen object_id angeben. Kein config ergänzen.",
+        "/package/image_asset_id": "Bild der Rolle answer einsetzen.",
+        "/package/feedback_asset_id": "Gesprochenes Feedback der Rolle voice einsetzen."
+      }
+    },
+    "word_match": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/pairs/*/word": "Eindeutig nach Trimmen und Kleinschreibung.",
+        "/pairs/*/image": "Eindeutig nach Trimmen und Kleinschreibung. Asset-ID (answer)."
+      }
+    },
+    "sorting": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/categories/*/id": "Eindeutig, jeder Korb hat mindestens einen Gegenstand.",
+        "/items/*/id": "Eindeutig.",
+        "/items/*/category": "ID aus categories[].id.",
+        "/show_count": "Zwischen Zahl der Körbe und min(8, Zahl der Gegenstände). Fehlt der Wert, gelten höchstens acht Gegenstände.",
+        "/categories/*/image": "Asset-ID (answer).",
+        "/items/*/image": "Asset-ID (answer)."
+      }
+    },
+    "number_line": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/max": "Größer als min. floor((max − min) / step) + 1 ist höchstens 21.",
+        "/target": "Liegt zwischen min und max auf dem Raster (target − min) % step = 0.",
+        "/step": "Standard 1.",
+        "/label_every": "Standard 1."
+      }
+    },
+    "pokemon_catch": {
+      "reference_rules": {
+        "/targets/*/sprite": "Asset-ID (sprite).",
+        "/ball": "Asset-ID (prop).",
+        "/ball_blink": "Asset-ID (prop).",
+        "/intro_audio_path": "Asset-ID (voice)."
+      }
+    },
+    "galaxy_entry": {
+      "reference_rules": {
+        "/id": "Entspricht world.theme_id.",
+        "/cover": "Asset-ID (cover). tile_id, x, y und size sind Alt-Felder, die die heutige Galaxie ignoriert."
+      }
+    },
+    "arc_overview": {
+      "reference_rules": {
+        "/stages/*/map_id": "ID aus world.maps[].id.",
+        "/stages/*/tile_id": "ID aus tiles[].id.",
+        "/routes/*": "Paar aus map_id dieser Etappenkarte.",
+        "/tiles/*/background": "Asset-ID (map).",
+        "/stages/*/illustration": "Asset-ID (illustration)."
+      }
+    },
+    "area": {
+      "reference_rules": {
+        "/nodes/*/tile_id": "ID aus tiles[].id.",
+        "/nodes/*/episode_ref": "ID einer Mission mit Rückverweis auf diese Karte und diesen Knoten.",
+        "/routes/*": "Paar aus nodes[].id.",
+        "/tiles/*/background": "Asset-ID (map).",
+        "/nodes/*/illustration": "Asset-ID (illustration)."
+      }
+    },
+    "world": {
+      "reference_rules": {
+        "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen.",
+        "/difficulty_levels/*/id": "Eindeutig innerhalb der Welt.",
+        "/difficulty_levels/*/image": "Asset-ID (level).",
+        "/achievements/*/icon": "Asset-ID (achievement).",
+        "/achievements/*/condition": "episode_id verweist auf eine Mission, stage_id auf eine Etappe (map_id).",
+        "/base_id": "Gemeinsam mit progression_id auf die Welt-ID setzen, im Batch @welt verwenden."
+      }
+    },
+    "mission": {
+      "reference_rules": {
+        "/active_map_id": "ID aus world.maps[].id.",
+        "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",
+        "/background": "Asset-ID (background).",
+        "/events/*/config/ref": "ID einer Event-Datei mit identischem type. Reine Erscheinungsfelder werden im heutigen Spiel nicht verwendet.",
+        "/first_clear_reward_ids/*": "Nur Objekt-IDs von Paketen, auch bei repeat_reward_ids.",
+        "/objectives/*/step": "Schritt ab 0 innerhalb der Eventliste wählen."
+      }
+    },
+    "cards": {
+      "reference_rules": {
+        "/cards/*/id": "Eindeutig innerhalb der Welt.",
+        "/cards/*/asset": "Asset-ID (card)."
+      }
+    },
+    "world_bible": {
+      "reference_rules": {
+        "/": "Genau eines je Welt, die ID ist die Welt-ID. Gehört zum Autorenwissen und wird Spielern nie ausgeliefert.",
+        "/facts/*/id": "Eindeutig innerhalb des Kanons.",
+        "/open_threads/*/id": "Eindeutig innerhalb des Kanons."
+      }
+    },
+    "story_arc": {
+      "reference_rules": {
+        "/id": "Bei Neuanlage weglassen. Gehört zum Autorenwissen und wird Spielern nie ausgeliefert.",
+        "/area_ids/*": "ID eines Gebiets (world.maps[].id). Jede ID höchstens einmal.",
+        "/mission_ids/*": "ID einer Mission. Jede ID höchstens einmal."
+      }
+    },
+    "story_fact": {
+      "reference_rules": {
+        "/id": "Bei Neuanlage weglassen. Gehört zum Autorenwissen und wird Spielern nie ausgeliefert.",
+        "/revealed_by_mission": "ID einer Mission."
+      }
+    },
+    "resource": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
+        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
+        "/capacity": "Grundlager in ganzen Einheiten ab 0 angeben."
+      }
+    },
+    "item": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
+        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen."
+      }
+    },
+    "medal": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
+        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
+        "/rarity": "haeufig, selten oder legendaer wählen."
+      }
+    },
+    "blueprint": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
+        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
+        "/building_id": "Ein vorhandenes Gebäude wählen, je Gebäude einen Plan."
+      }
+    },
+    "building": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
+        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
+        "/levels/*/level": "Ab 1 lückenlos nummerieren.",
+        "/levels/*/sprite_asset_id": "Gebäudebild mit Rolle sprite wählen.",
+        "/levels/*/costs/*/resource_id": "Wie bei Lagerbonus und Produktion eine Ressource der Welt wählen."
+      }
+    },
+    "base": {
+      "reference_rules": {
+        "/id": "Welt-ID verwenden.",
+        "/hq_building_id": "Passende Zentrale innerhalb des Rasters platzieren.",
+        "/starting_resources/*/resource_id": "Ressource anlegen und Lager prüfen."
+      }
+    },
+    "progression": {
+      "reference_rules": {
+        "/id": "Welt-ID verwenden.",
+        "/areas/*/area_id": "Gebiet der Welt wählen.",
+        "/missions/*/episode_id": "Mission der Welt wählen.",
+        "/required_path": "Schritte in Spielreihenfolge eintragen. Instanzen vor collect oder upgrade bauen."
+      }
+    }
+  },
+  "example_media": {
+    "cover.png": "cover.png",
+    "maps/karte.png": "maps/karte.png",
+    "maps/punkt.png": "maps/punkt.png",
+    "backgrounds/karte.png": "backgrounds/karte.png",
+    "sprites/punkt.png": "maps/punkt.png",
+    "props/punkt.png": "maps/punkt.png",
+    "answers/karte.png": "maps/karte.png",
+    "answers/punkt.png": "maps/punkt.png",
+    "answers/planet.png": "cover.png",
+    "cards/punkt.png": "maps/punkt.png",
+    "achievements/symbol.png": "maps/punkt.png",
+    "sprites/haus.png": "maps/punkt.png",
+    "answers/preis.png": "cover.png"
+  },
+  "example_roles": {
+    "symbol.png": "achievement",
+    "haus.png": "sprite",
+    "preis.png": "answer",
+    "lob.mp3": "voice"
+  }
+}

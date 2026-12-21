@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
 
-**Phase:** 4/18 · Basisregeln und Produktion lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-20_questoria-2-m3/phase-4-wirtschaft.md#report-back). Rechenbeispiele mit Regeln im Speicher. Serverzeit und Tab-Rückkehr im Browser folgen in Phase 16.
+**Phase:** 5/18 · Autorenkatalog und Auslieferung lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-20_questoria-2-m3/phase-5-katalog.md#report-back). V2 bleibt bis zum spielbaren Basisbildschirm auf die isolierte lokale Umgebung beschränkt.
 
-**Nächster Schritt:** [Phase 5 · Autorenkatalog und Auslieferung](docs/planning/2026-12-20_questoria-2-m3/phase-5-katalog.md) mit den Befunden zur synchronen Regelauflösung und zu den Basisdefinitionen beginnen. Betrieb separat freigeben.
+**Nächster Schritt:** [Phase 6 · Datenpools und Referenzen](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-1-kontext.md) beginnen. Beide Planübersichten synchron halten. Abgleich mit mehreren Tabs in Phase 16, Betrieb separat freigeben.
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 

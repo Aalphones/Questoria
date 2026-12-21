@@ -11,13 +11,14 @@ import {
   SavegameState,
 } from '../models/savegame.types';
 import { AuthService } from './auth.service';
+import { ContentService } from './content.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 import { readLegacyBuffers } from './legacy-save-import';
-import { SaveJournal, entryKey, newEntry } from './save-journal';
+import { RulesUnavailable, SaveJournal, entryKey, newEntry } from './save-journal';
 import { confirmedFrom, reconcile } from './save-reconcile';
 import { SaveSync } from './save-sync.service';
-import { WorldActions, adoptLegacy, rulesFor } from './world-actions';
+import { WorldActions, adoptLegacy } from './world-actions';
 
 /**
  * Lesesicht auf die Spielstände des aktiven Profils. Lädt sie einmal je Sitzung und gleicht dabei
@@ -32,6 +33,7 @@ export class SavegameService {
   private readonly journal = inject(SaveJournal);
   private readonly sync = inject(SaveSync);
   private readonly actions = inject(WorldActions);
+  private readonly content = inject(ContentService);
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly loads = new Map<string, Observable<void>>();
 
@@ -146,7 +148,7 @@ export class SavegameService {
 
   private async settleOnReturn(world: string): Promise<void> {
     const { releaseId } = this.stateFor(world).worldProgress;
-    if (releaseId && rulesFor(releaseId)?.base)
+    if (releaseId && this.content.rulesFor(world, releaseId)?.base)
       await this.actions.dispatch(world, { type: 'settle' });
   }
 
@@ -181,10 +183,14 @@ export class SavegameService {
 
     for (const [world, server] of confirmed) {
       try {
-        await this.journal.update(scope, world, (entry) =>
-          reconcile(entry, server, known.get(world) ?? 0, rulesFor),
+        await this.journal.withRules(
+          scope,
+          world,
+          (entry, rules) => reconcile(entry, server, known.get(world) ?? 0, rules),
+          server,
         );
-      } catch {
+      } catch (error) {
+        if (error instanceof RulesUnavailable) throw error;
         this.journal.failure.set('storage');
         this.journal.show(scope, newEntry(scope, world, server));
       }
@@ -207,7 +213,9 @@ export class SavegameService {
       const buffers = readLegacyBuffers(storage, scope.account, scope.profile, upgraded);
       for (const { storageKey, saves } of buffers) {
         for (const { id, world, input } of saves) {
-          await this.journal.update(scope, world, (entry) => adoptLegacy(entry, id, input));
+          await this.journal.withRules(scope, world, (entry, rules) =>
+            adoptLegacy(entry, id, input, rules),
+          );
         }
         storage.removeItem(storageKey);
       }

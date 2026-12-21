@@ -1,0 +1,4964 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://questoria.info/schemas/v2/content.schema.json",
+  "title": "Questoria M3 Content v2",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*$"
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$"
+    },
+    "relativeMedia": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$"
+    },
+    "range": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "variable": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "placeholder": {
+      "type": "string",
+      "pattern": "^\\{[A-Za-z0-9_]+\\}$"
+    },
+    "constraint": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "$ref": "#/$defs/variable"
+        },
+        "operator": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ]
+        },
+        "right": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/variable"
+            }
+          ]
+        }
+      },
+      "required": [
+        "left",
+        "operator",
+        "right"
+      ],
+      "additionalProperties": false
+    },
+    "dialog_config": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              },
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "text_simple": {
+                "type": "string"
+              },
+              "audio_path": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "position",
+              "sprite",
+              "name",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "dialog": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dialog"
+        },
+        "config": {
+          "$ref": "#/$defs/dialog_config"
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "type": "dialog",
+          "config": {
+            "lines": [
+              {
+                "position": "left",
+                "sprite": "punkt.png",
+                "name": "Lotse",
+                "text": "Willkommen an der Station."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "multiple_choice_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "question_simple": {
+          "type": "string"
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "image": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2
+        },
+        "correct_index": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "question",
+        "options",
+        "correct_index"
+      ],
+      "additionalProperties": false
+    },
+    "multiple_choice_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "question_simple": {
+                  "type": "string"
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "image": {
+                        "$ref": "#/$defs/file"
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2
+                },
+                "correct_index": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "options",
+                "correct_index"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "question_simple": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "not": {
+                              "$ref": "#/$defs/placeholder"
+                            }
+                          },
+                          "image": {
+                            "$ref": "#/$defs/file"
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2
+                    },
+                    "correct_index": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "options",
+                    "correct_index"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/multiple_choice_config"
+        }
+      }
+    },
+    "multiple_choice": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "multiple_choice"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/multiple_choice_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "multiple_choice",
+          "type": "multiple_choice",
+          "variants": {
+            "basis": {
+              "question": "Wohin zeigt der Kompass?",
+              "options": [
+                {
+                  "label": "Norden"
+                },
+                {
+                  "label": "Süden"
+                }
+              ],
+              "correct_index": 0
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "question": "Wohin zeigt der Kompass?",
+                  "options": [
+                    {
+                      "label": "Norden"
+                    },
+                    {
+                      "label": "Süden"
+                    }
+                  ],
+                  "correct_index": 0
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "question": "Runde {runde}: Wohin zeigt der Kompass?",
+                  "options": [
+                    {
+                      "label": "Norden"
+                    },
+                    {
+                      "label": "Süden"
+                    }
+                  ],
+                  "correct_index": 0
+                },
+                "ranges": {
+                  "runde": {
+                    "min": 1,
+                    "max": 4
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "multiple_choice_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "multiple_choice"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "text_input_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "question_simple": {
+          "type": "string"
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "input_type": {
+          "enum": [
+            "text",
+            "number"
+          ]
+        },
+        "accepted_answers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "case_sensitive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question",
+        "input_type",
+        "accepted_answers"
+      ],
+      "additionalProperties": false
+    },
+    "text_input_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "question_simple": {
+                  "type": "string"
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "input_type": {
+                  "enum": [
+                    "text",
+                    "number"
+                  ]
+                },
+                "accepted_answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                },
+                "case_sensitive": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "input_type",
+                "accepted_answers"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "question_simple": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "input_type": {
+                      "enum": [
+                        "text",
+                        "number"
+                      ]
+                    },
+                    "accepted_answers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "not": {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      },
+                      "minItems": 1
+                    },
+                    "case_sensitive": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "input_type",
+                    "accepted_answers"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/text_input_config"
+        }
+      }
+    },
+    "text_input": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "text_input"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/text_input_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "text_input",
+          "type": "text_input",
+          "variants": {
+            "basis": {
+              "question": "Wie heißt der Stern im Zentrum unseres Sonnensystems?",
+              "input_type": "text",
+              "accepted_answers": [
+                "Sonne"
+              ]
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "question": "Wie heißt der Stern im Zentrum unseres Sonnensystems?",
+                  "input_type": "text",
+                  "accepted_answers": [
+                    "Sonne"
+                  ]
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "question": "Runde {runde}: Wie heißt der Stern im Zentrum unseres Sonnensystems?",
+                  "input_type": "text",
+                  "accepted_answers": [
+                    "Sonne"
+                  ]
+                },
+                "ranges": {
+                  "runde": {
+                    "min": 1,
+                    "max": 4
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "text_input_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text_input"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "image_search_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "question_simple": {
+          "type": "string"
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "image": {
+          "$ref": "#/$defs/file"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "label",
+              "x",
+              "y",
+              "radius"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "find_all": {
+          "type": "boolean"
+        },
+        "find_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "question",
+        "image",
+        "targets",
+        "find_all"
+      ],
+      "additionalProperties": false
+    },
+    "image_search_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "question_simple": {
+                  "type": "string"
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "image": {
+                  "$ref": "#/$defs/file"
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "radius": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "x",
+                      "y",
+                      "radius"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1
+                },
+                "find_all": {
+                  "type": "boolean"
+                },
+                "find_count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "image",
+                "targets",
+                "find_all"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "question_simple": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "image": {
+                      "$ref": "#/$defs/file"
+                    },
+                    "targets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "not": {
+                              "$ref": "#/$defs/placeholder"
+                            }
+                          },
+                          "x": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "$ref": "#/$defs/placeholder"
+                              }
+                            ]
+                          },
+                          "y": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              {
+                                "$ref": "#/$defs/placeholder"
+                              }
+                            ]
+                          },
+                          "radius": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "exclusiveMinimum": 0
+                              },
+                              {
+                                "$ref": "#/$defs/placeholder"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "x",
+                          "y",
+                          "radius"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1
+                    },
+                    "find_all": {
+                      "type": "boolean"
+                    },
+                    "find_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "image",
+                    "targets",
+                    "find_all"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/image_search_config"
+        }
+      }
+    },
+    "image_search": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "image_search"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/image_search_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "image_search",
+          "type": "image_search",
+          "variants": {
+            "basis": {
+              "question": "Wo ist die Mitte?",
+              "image": "karte.png",
+              "targets": [
+                {
+                  "label": "Mitte",
+                  "x": 50,
+                  "y": 50,
+                  "radius": 12
+                }
+              ],
+              "find_all": false
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "question": "Wo ist die Mitte?",
+                  "image": "karte.png",
+                  "targets": [
+                    {
+                      "label": "Mitte",
+                      "x": 50,
+                      "y": 50,
+                      "radius": 12
+                    }
+                  ],
+                  "find_all": false
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "question": "Runde {runde}: Wo ist die Mitte?",
+                  "image": "karte.png",
+                  "targets": [
+                    {
+                      "label": "Mitte",
+                      "x": 50,
+                      "y": 50,
+                      "radius": 12
+                    }
+                  ],
+                  "find_all": false
+                },
+                "ranges": {
+                  "runde": {
+                    "min": 1,
+                    "max": 4
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "image_search_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "image_search"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "reward_config": {
+      "type": "object",
+      "properties": {
+        "card_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "reward": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "package": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "names": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "resources": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/material"
+                  },
+                  "minItems": 0
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "item_id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "item_id",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                },
+                "blueprint_ids": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "minItems": 0
+                },
+                "medal_ids": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "minItems": 0
+                },
+                "card_ids": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "minItems": 0
+                },
+                "image_asset_id": {
+                  "$ref": "#/$defs/file"
+                },
+                "feedback_asset_id": {
+                  "$ref": "#/$defs/file"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "package"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "reward"
+            },
+            "config": {
+              "$ref": "#/$defs/reward_config"
+            }
+          },
+          "required": [
+            "type",
+            "config"
+          ],
+          "additionalProperties": false,
+          "examples": [
+            {
+              "type": "reward",
+              "config": {
+                "card_id": "kompass"
+              }
+            },
+            {
+              "type": "reward",
+              "config": {}
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "package": {
+            "name": "Nachschub",
+            "resources": [
+              {
+                "resource_id": "holz",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "package": {
+            "name": "Startpaket",
+            "resources": [
+              {
+                "resource_id": "holz",
+                "amount": 2
+              }
+            ],
+            "items": [
+              {
+                "item_id": "schluessel",
+                "amount": 1
+              }
+            ],
+            "blueprint_ids": [
+              "werkplan"
+            ],
+            "medal_ids": [
+              "gold"
+            ],
+            "card_ids": [
+              "kompass"
+            ],
+            "image_asset_id": "preis.png",
+            "feedback_asset_id": "lob.mp3"
+          }
+        },
+        {
+          "type": "reward",
+          "config": {
+            "card_id": "kompass"
+          }
+        },
+        {
+          "type": "reward",
+          "config": {}
+        }
+      ]
+    },
+    "word_match_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "question_simple": {
+          "type": "string"
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "word": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "image": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "word",
+              "image"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 3,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "question",
+        "pairs"
+      ],
+      "additionalProperties": false
+    },
+    "word_match_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "question_simple": {
+                  "type": "string"
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "pairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "word": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "image": {
+                        "$ref": "#/$defs/file"
+                      }
+                    },
+                    "required": [
+                      "word",
+                      "image"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 3,
+                  "maxItems": 4
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "pairs"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "question_simple": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "pairs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "word": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "not": {
+                              "$ref": "#/$defs/placeholder"
+                            }
+                          },
+                          "image": {
+                            "$ref": "#/$defs/file"
+                          }
+                        },
+                        "required": [
+                          "word",
+                          "image"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 3,
+                      "maxItems": 4
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "pairs"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/word_match_config"
+        }
+      }
+    },
+    "word_match": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "word_match"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/word_match_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "word_match",
+          "type": "word_match",
+          "variants": {
+            "basis": {
+              "question": "Ordne die Karten zu.",
+              "pairs": [
+                {
+                  "word": "Karte",
+                  "image": "karte.png"
+                },
+                {
+                  "word": "Punkt",
+                  "image": "punkt.png"
+                },
+                {
+                  "word": "Planet",
+                  "image": "planet.png"
+                }
+              ]
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "question": "Ordne die Karten zu.",
+                  "pairs": [
+                    {
+                      "word": "Karte",
+                      "image": "karte.png"
+                    },
+                    {
+                      "word": "Punkt",
+                      "image": "punkt.png"
+                    },
+                    {
+                      "word": "Planet",
+                      "image": "planet.png"
+                    }
+                  ]
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "question": "Runde {runde}: Ordne die Karten zu.",
+                  "pairs": [
+                    {
+                      "word": "Karte",
+                      "image": "karte.png"
+                    },
+                    {
+                      "word": "Punkt",
+                      "image": "punkt.png"
+                    },
+                    {
+                      "word": "Planet",
+                      "image": "planet.png"
+                    }
+                  ]
+                },
+                "ranges": {
+                  "runde": {
+                    "min": 1,
+                    "max": 4
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "word_match_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "word_match"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "sorting_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "question_simple": {
+          "type": "string"
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "image": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "category": {
+                "$ref": "#/$defs/id"
+              },
+              "image": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "category"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2
+        },
+        "show_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8
+        }
+      },
+      "required": [
+        "question",
+        "categories",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "sorting_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "question_simple": {
+                  "type": "string"
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "label": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "image": {
+                        "$ref": "#/$defs/file"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2,
+                  "maxItems": 4
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "label": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "category": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "image": {
+                        "$ref": "#/$defs/file"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label",
+                      "category"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2
+                },
+                "show_count": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 8
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "categories",
+                "items"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "question_simple": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/$defs/id"
+                          },
+                          "label": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "not": {
+                              "$ref": "#/$defs/placeholder"
+                            }
+                          },
+                          "image": {
+                            "$ref": "#/$defs/file"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2,
+                      "maxItems": 4
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/$defs/id"
+                          },
+                          "label": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "not": {
+                              "$ref": "#/$defs/placeholder"
+                            }
+                          },
+                          "category": {
+                            "$ref": "#/$defs/id"
+                          },
+                          "image": {
+                            "$ref": "#/$defs/file"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "category"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 2
+                    },
+                    "show_count": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 2,
+                          "maximum": 8
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "categories",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/sorting_config"
+        }
+      }
+    },
+    "sorting": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "sorting"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/sorting_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "sorting",
+          "type": "sorting",
+          "variants": {
+            "basis": {
+              "question": "Sortiere nach Form.",
+              "categories": [
+                {
+                  "id": "rund",
+                  "label": "Rund"
+                },
+                {
+                  "id": "eckig",
+                  "label": "Eckig"
+                }
+              ],
+              "items": [
+                {
+                  "id": "ball",
+                  "label": "Ball",
+                  "category": "rund"
+                },
+                {
+                  "id": "wuerfel",
+                  "label": "Würfel",
+                  "category": "eckig"
+                }
+              ]
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "question": "Sortiere nach Form.",
+                  "categories": [
+                    {
+                      "id": "rund",
+                      "label": "Rund"
+                    },
+                    {
+                      "id": "eckig",
+                      "label": "Eckig"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "ball",
+                      "label": "Ball",
+                      "category": "rund"
+                    },
+                    {
+                      "id": "wuerfel",
+                      "label": "Würfel",
+                      "category": "eckig"
+                    }
+                  ]
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "question": "Runde {runde}: Sortiere nach Form.",
+                  "categories": [
+                    {
+                      "id": "rund",
+                      "label": "Rund"
+                    },
+                    {
+                      "id": "eckig",
+                      "label": "Eckig"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "id": "ball",
+                      "label": "Ball",
+                      "category": "rund"
+                    },
+                    {
+                      "id": "wuerfel",
+                      "label": "Würfel",
+                      "category": "eckig"
+                    }
+                  ]
+                },
+                "ranges": {
+                  "runde": {
+                    "min": 1,
+                    "max": 4
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sorting_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "sorting"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "number_line_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "question_simple": {
+          "type": "string"
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "target": {
+          "type": "integer"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "label_every": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "question",
+        "min",
+        "max",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "number_line_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "question_simple": {
+                  "type": "string"
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "min": {
+                  "type": "integer"
+                },
+                "max": {
+                  "type": "integer"
+                },
+                "target": {
+                  "type": "integer"
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "label_every": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "min",
+                "max",
+                "target"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "question_simple": {
+                      "type": "string",
+                      "not": {
+                        "$ref": "#/$defs/placeholder"
+                      }
+                    },
+                    "min": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    },
+                    "max": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    },
+                    "target": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    },
+                    "step": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    },
+                    "label_every": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "$ref": "#/$defs/placeholder"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "min",
+                    "max",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/number_line_config"
+        }
+      }
+    },
+    "number_line": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "number_line"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/number_line_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "number_line",
+          "type": "number_line",
+          "variants": {
+            "basis": {
+              "question": "Wo liegt die 4?",
+              "min": 0,
+              "max": 10,
+              "target": 4,
+              "step": 2
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "question": "Wo liegt die 4?",
+                  "min": 0,
+                  "max": 10,
+                  "target": 4,
+                  "step": 2
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "question": "Runde {runde}: Wo liegt die 4?",
+                  "min": 0,
+                  "max": 10,
+                  "target": "{ziel}",
+                  "step": 2
+                },
+                "ranges": {
+                  "runde": {
+                    "min": 1,
+                    "max": 4
+                  },
+                  "ziel": {
+                    "min": 4,
+                    "max": 4
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "number_line_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "number_line"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "pokemon_catch_config": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "sprite",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "ball": {
+          "$ref": "#/$defs/file"
+        },
+        "ball_blink": {
+          "$ref": "#/$defs/file"
+        },
+        "speed": {
+          "enum": [
+            "langsam",
+            "normal",
+            "schnell"
+          ]
+        },
+        "intro": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intro_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        }
+      },
+      "required": [
+        "targets",
+        "ball",
+        "speed",
+        "intro"
+      ],
+      "additionalProperties": false
+    },
+    "pokemon_catch": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pokemon_catch"
+        },
+        "config": {
+          "$ref": "#/$defs/pokemon_catch_config"
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "type": "pokemon_catch",
+          "config": {
+            "targets": [
+              {
+                "sprite": "punkt.png",
+                "name": "Lichtpunkt"
+              }
+            ],
+            "ball": "punkt.png",
+            "speed": "normal",
+            "intro": "Fang den Lichtpunkt."
+          }
+        }
+      ]
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "dialog",
+            "multiple_choice",
+            "text_input",
+            "image_search",
+            "reward",
+            "word_match",
+            "sorting",
+            "number_line",
+            "pokemon_catch"
+          ]
+        },
+        "config": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dialog"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/dialog_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "multiple_choice"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text_input"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image_search"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "reward"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/reward_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "word_match"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sorting"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "number_line"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "ref"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "pokemon_catch"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/pokemon_catch_config"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "galaxy_entry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cover": {
+          "$ref": "#/$defs/file"
+        },
+        "tile_id": {
+          "$ref": "#/$defs/id"
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "cover"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "station",
+          "title": "Kompassstation",
+          "cover": "cover.png"
+        }
+      ]
+    },
+    "arc_overview": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "row": {
+                "type": "integer"
+              },
+              "col": {
+                "type": "integer"
+              },
+              "background": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "row",
+              "col",
+              "background"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "map_id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tile_id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "size": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "exclusiveMinimum": 0
+              },
+              "aspect": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "shape": {
+                "type": "string",
+                "pattern": "^(?:[0-9]+(?:\\.[0-9]+)?(?:%|px)?)(?:[ /]+[0-9]+(?:\\.[0-9]+)?(?:%|px)?)*$"
+              },
+              "illustration": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "map_id",
+              "name",
+              "tile_id",
+              "x",
+              "y",
+              "size",
+              "aspect",
+              "shape",
+              "illustration"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/id"
+              },
+              {
+                "$ref": "#/$defs/id"
+              }
+            ],
+            "minItems": 2,
+            "items": false
+          }
+        }
+      },
+      "required": [
+        "title",
+        "tiles",
+        "stages",
+        "routes"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "title": "Station",
+          "tiles": [
+            {
+              "id": "mitte",
+              "row": 0,
+              "col": 0,
+              "background": "karte.png"
+            }
+          ],
+          "stages": [
+            {
+              "map_id": "dock",
+              "name": "Dock",
+              "tile_id": "mitte",
+              "x": 50,
+              "y": 50,
+              "size": 20,
+              "aspect": 1,
+              "shape": "50%",
+              "illustration": "punkt.png"
+            }
+          ],
+          "routes": []
+        }
+      ]
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "row": {
+                "type": "integer"
+              },
+              "col": {
+                "type": "integer"
+              },
+              "background": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "row",
+              "col",
+              "background"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tile_id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "illustration": {
+                "$ref": "#/$defs/file"
+              },
+              "illustration_label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "episode_ref": {
+                "$ref": "#/$defs/id"
+              },
+              "hint_text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "tile_id",
+              "x",
+              "y",
+              "illustration",
+              "illustration_label"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "episode_ref"
+                ],
+                "not": {
+                  "required": [
+                    "hint_text"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "hint_text"
+                ],
+                "not": {
+                  "required": [
+                    "episode_ref"
+                  ]
+                }
+              }
+            ]
+          },
+          "minItems": 1
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/id"
+              },
+              {
+                "$ref": "#/$defs/id"
+              }
+            ],
+            "minItems": 2,
+            "items": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tiles",
+        "nodes",
+        "routes"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "dock",
+          "name": "Dock",
+          "tiles": [
+            {
+              "id": "mitte",
+              "row": 0,
+              "col": 0,
+              "background": "karte.png"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "name": "Start",
+              "tile_id": "mitte",
+              "x": 50,
+              "y": 50,
+              "illustration": "punkt.png",
+              "illustration_label": "Leuchtpunkt",
+              "episode_ref": "erste_runde"
+            },
+            {
+              "id": "fenster",
+              "name": "Fenster",
+              "tile_id": "mitte",
+              "x": 80,
+              "y": 50,
+              "illustration": "punkt.png",
+              "illustration_label": "Fenster",
+              "hint_text": "Hier geht der Blick ins All."
+            }
+          ],
+          "routes": [
+            [
+              "start",
+              "fenster"
+            ]
+          ]
+        }
+      ]
+    },
+    "achievement": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "$ref": "#/$defs/file"
+        },
+        "condition": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "episodes_completed"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "type",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "stars_total"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "type",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "episode_perfect"
+                },
+                "episode_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "type",
+                "episode_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "stage_completed"
+                },
+                "stage_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "type",
+                "stage_id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "description",
+        "icon",
+        "condition"
+      ],
+      "additionalProperties": false
+    },
+    "world": {
+      "type": "object",
+      "properties": {
+        "theme_id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "art_style": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "difficulty_levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "image": {
+                "$ref": "#/$defs/file"
+              },
+              "image_label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false,
+            "dependentRequired": {
+              "image": [
+                "image_label"
+              ]
+            }
+          },
+          "minItems": 1
+        },
+        "arc_overview": {
+          "$ref": "#/$defs/arc_overview"
+        },
+        "maps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/area"
+          },
+          "minItems": 1
+        },
+        "achievements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/achievement"
+          }
+        },
+        "schema_version": {
+          "const": 2
+        },
+        "base_id": {
+          "$ref": "#/$defs/id"
+        },
+        "progression_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "theme_id",
+        "title",
+        "subject",
+        "art_style",
+        "difficulty_levels",
+        "arc_overview",
+        "maps",
+        "schema_version"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "theme_id": "station",
+          "title": "Kompassstation",
+          "subject": "Orientierung",
+          "art_style": "Painted science fiction with soft amber light and clean, readable silhouettes.",
+          "difficulty_levels": [
+            {
+              "id": "basis",
+              "label": "Basis"
+            },
+            {
+              "id": "pool",
+              "label": "Wechsel"
+            },
+            {
+              "id": "zahlen",
+              "label": "Zahlen"
+            },
+            {
+              "id": "fallback",
+              "label": "Ersatz"
+            }
+          ],
+          "arc_overview": {
+            "title": "Station",
+            "tiles": [
+              {
+                "id": "mitte",
+                "row": 0,
+                "col": 0,
+                "background": "karte.png"
+              }
+            ],
+            "stages": [
+              {
+                "map_id": "dock",
+                "name": "Dock",
+                "tile_id": "mitte",
+                "x": 50,
+                "y": 50,
+                "size": 20,
+                "aspect": 1,
+                "shape": "50%",
+                "illustration": "punkt.png"
+              }
+            ],
+            "routes": []
+          },
+          "maps": [
+            {
+              "id": "dock",
+              "name": "Dock",
+              "tiles": [
+                {
+                  "id": "mitte",
+                  "row": 0,
+                  "col": 0,
+                  "background": "karte.png"
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "start",
+                  "name": "Start",
+                  "tile_id": "mitte",
+                  "x": 50,
+                  "y": 50,
+                  "illustration": "punkt.png",
+                  "illustration_label": "Leuchtpunkt",
+                  "episode_ref": "erste_runde"
+                },
+                {
+                  "id": "fenster",
+                  "name": "Fenster",
+                  "tile_id": "mitte",
+                  "x": 80,
+                  "y": 50,
+                  "illustration": "punkt.png",
+                  "illustration_label": "Fenster",
+                  "hint_text": "Hier geht der Blick ins All."
+                }
+              ],
+              "routes": [
+                [
+                  "start",
+                  "fenster"
+                ]
+              ]
+            }
+          ],
+          "schema_version": 2
+        },
+        {
+          "theme_id": "station",
+          "title": "Kompassstation",
+          "subject": "Orientierung",
+          "art_style": "Painted science fiction with soft amber light and clean, readable silhouettes.",
+          "difficulty_levels": [
+            {
+              "id": "basis",
+              "label": "Basis"
+            },
+            {
+              "id": "pool",
+              "label": "Wechsel"
+            },
+            {
+              "id": "zahlen",
+              "label": "Zahlen"
+            },
+            {
+              "id": "fallback",
+              "label": "Ersatz"
+            }
+          ],
+          "arc_overview": {
+            "title": "Station",
+            "tiles": [
+              {
+                "id": "mitte",
+                "row": 0,
+                "col": 0,
+                "background": "karte.png"
+              }
+            ],
+            "stages": [
+              {
+                "map_id": "dock",
+                "name": "Dock",
+                "tile_id": "mitte",
+                "x": 50,
+                "y": 50,
+                "size": 20,
+                "aspect": 1,
+                "shape": "50%",
+                "illustration": "punkt.png"
+              }
+            ],
+            "routes": []
+          },
+          "maps": [
+            {
+              "id": "dock",
+              "name": "Dock",
+              "tiles": [
+                {
+                  "id": "mitte",
+                  "row": 0,
+                  "col": 0,
+                  "background": "karte.png"
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "start",
+                  "name": "Start",
+                  "tile_id": "mitte",
+                  "x": 50,
+                  "y": 50,
+                  "illustration": "punkt.png",
+                  "illustration_label": "Leuchtpunkt",
+                  "episode_ref": "erste_runde"
+                },
+                {
+                  "id": "fenster",
+                  "name": "Fenster",
+                  "tile_id": "mitte",
+                  "x": 80,
+                  "y": 50,
+                  "illustration": "punkt.png",
+                  "illustration_label": "Fenster",
+                  "hint_text": "Hier geht der Blick ins All."
+                }
+              ],
+              "routes": [
+                [
+                  "start",
+                  "fenster"
+                ]
+              ]
+            }
+          ],
+          "schema_version": 2,
+          "base_id": "station",
+          "progression_id": "station"
+        }
+      ],
+      "dependentRequired": {
+        "base_id": [
+          "progression_id"
+        ],
+        "progression_id": [
+          "base_id"
+        ]
+      }
+    },
+    "mission": {
+      "type": "object",
+      "properties": {
+        "episode_id": {
+          "$ref": "#/$defs/id"
+        },
+        "active_map_id": {
+          "$ref": "#/$defs/id"
+        },
+        "node_id": {
+          "$ref": "#/$defs/id"
+        },
+        "background": {
+          "$ref": "#/$defs/file"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          },
+          "minItems": 1
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/objective"
+          },
+          "minItems": 0
+        },
+        "first_clear_reward_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0
+        },
+        "repeat_reward_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "episode_id",
+        "active_map_id",
+        "node_id",
+        "background",
+        "events"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "episode_id": "erste_runde",
+          "active_map_id": "dock",
+          "node_id": "start",
+          "background": "karte.png",
+          "events": [
+            {
+              "type": "dialog",
+              "config": {
+                "lines": [
+                  {
+                    "position": "left",
+                    "sprite": "punkt.png",
+                    "name": "Lotse",
+                    "text": "Willkommen an der Station."
+                  }
+                ]
+              }
+            },
+            {
+              "type": "multiple_choice",
+              "config": {
+                "ref": "multiple_choice"
+              }
+            },
+            {
+              "type": "text_input",
+              "config": {
+                "ref": "text_input"
+              }
+            },
+            {
+              "type": "image_search",
+              "config": {
+                "ref": "image_search"
+              }
+            },
+            {
+              "type": "reward",
+              "config": {
+                "card_id": "kompass"
+              }
+            },
+            {
+              "type": "word_match",
+              "config": {
+                "ref": "word_match"
+              }
+            },
+            {
+              "type": "sorting",
+              "config": {
+                "ref": "sorting"
+              }
+            },
+            {
+              "type": "number_line",
+              "config": {
+                "ref": "number_line"
+              }
+            },
+            {
+              "type": "pokemon_catch",
+              "config": {
+                "targets": [
+                  {
+                    "sprite": "punkt.png",
+                    "name": "Lichtpunkt"
+                  }
+                ],
+                "ball": "punkt.png",
+                "speed": "normal",
+                "intro": "Fang den Lichtpunkt."
+              }
+            }
+          ]
+        },
+        {
+          "episode_id": "erste_runde",
+          "active_map_id": "dock",
+          "node_id": "start",
+          "background": "karte.png",
+          "events": [
+            {
+              "type": "dialog",
+              "config": {
+                "lines": [
+                  {
+                    "position": "left",
+                    "sprite": "punkt.png",
+                    "name": "Lotse",
+                    "text": "Willkommen an der Station."
+                  }
+                ]
+              }
+            }
+          ],
+          "objectives": [
+            {
+              "type": "completed"
+            }
+          ],
+          "first_clear_reward_ids": [
+            "startpaket"
+          ],
+          "repeat_reward_ids": [
+            "nachschub"
+          ]
+        }
+      ]
+    },
+    "cards": {
+      "type": "object",
+      "properties": {
+        "card_format": {
+          "const": {
+            "width_mm": 63,
+            "height_mm": 88,
+            "canvas": [
+              630,
+              880
+            ],
+            "dpi": 300,
+            "sheet": "A4",
+            "grid": [
+              3,
+              3
+            ]
+          }
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "set": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rarity": {
+                "enum": [
+                  "haeufig",
+                  "selten",
+                  "legendaer"
+                ]
+              },
+              "asset": {
+                "$ref": "#/$defs/file"
+              },
+              "flavor": {
+                "type": "string"
+              },
+              "hint": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "set",
+              "rarity",
+              "asset",
+              "flavor",
+              "hint"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "card_format",
+        "cards"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "card_format": {
+            "width_mm": 63,
+            "height_mm": 88,
+            "canvas": [
+              630,
+              880
+            ],
+            "dpi": 300,
+            "sheet": "A4",
+            "grid": [
+              3,
+              3
+            ]
+          },
+          "cards": [
+            {
+              "id": "kompass",
+              "name": "Kompass",
+              "set": "Station",
+              "rarity": "haeufig",
+              "asset": "punkt.png",
+              "flavor": "Zeigt den Weg.",
+              "hint": "Spiele die erste Runde."
+            }
+          ]
+        }
+      ]
+    },
+    "world_bible": {
+      "type": "object",
+      "properties": {
+        "premise": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "art_direction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "open_threads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "summary": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "summary"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "premise",
+        "tone",
+        "art_direction",
+        "facts",
+        "open_threads"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "premise": "Eine Station am Rand der Galaxie hilft verirrten Reisenden, ihren Kurs wiederzufinden.",
+          "tone": "Ruhig, neugierig und freundlich.",
+          "art_direction": "Warmes Bernsteinlicht, klare Silhouetten, gemalte Science-Fiction.",
+          "facts": [
+            {
+              "id": "kompass_zeigt_heimat",
+              "text": "Der Kompass der Station zeigt immer in Richtung Heimat."
+            }
+          ],
+          "open_threads": [
+            {
+              "id": "wer_baute_die_station",
+              "summary": "Wer die Station gebaut hat, ist noch unbekannt."
+            }
+          ]
+        }
+      ]
+    },
+    "story_arc": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "area_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "mission_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "summary",
+        "area_ids",
+        "mission_ids"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "ankunft",
+          "title": "Ankunft an der Station",
+          "summary": "Die Reisenden finden das Dock und lernen den Kompass kennen.",
+          "area_ids": [
+            "dock"
+          ],
+          "mission_ids": [
+            "erste_runde"
+          ]
+        }
+      ]
+    },
+    "generator_preset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "generator_id": {
+          "const": "building_modular_v1"
+        },
+        "generator_version": {
+          "const": 1
+        },
+        "params": {
+          "type": "object",
+          "description": "Siehe get_generator_schema für diese Generatorversion."
+        }
+      },
+      "required": [
+        "id",
+        "generator_id",
+        "generator_version",
+        "params"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "haus",
+          "generator_id": "building_modular_v1",
+          "generator_version": 1,
+          "params": {
+            "floors": 2,
+            "bays_x": 2,
+            "bays_z": 1,
+            "bay_width_m": 3,
+            "floor_height_m": 3,
+            "roof": "gable",
+            "window_style": "arched",
+            "materials": {
+              "wall": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+              "roof": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+              "trim": "cccccccccccccccccccccccccccccccc.webp"
+            }
+          }
+        }
+      ]
+    },
+    "story_fact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revealed_by_mission": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "kompass_schluessel",
+          "text": "Der Kompass ist zugleich der Schlüssel zum Dock.",
+          "revealed_by_mission": "erste_runde"
+        }
+      ]
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "resource_id": {
+          "$ref": "#/$defs/id"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "resource_id",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "requirement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mission_completed": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "mission_completed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "base_level_at_least": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "base_level_at_least"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "building_level_at_least": {
+              "type": "object",
+              "properties": {
+                "building_id": {
+                  "$ref": "#/$defs/id"
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "building_id",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "building_level_at_least"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "blueprint_owned": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "blueprint_owned"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/requirement"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/requirement"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "objective": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "completed"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "correct"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "step"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "collected_at_least"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "elapsed_ms_at_most"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "ms"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "icon_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "icon_asset_id",
+        "capacity"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "stein",
+          "name": "Stein",
+          "icon_asset_id": "symbol.png",
+          "capacity": 0
+        },
+        {
+          "id": "holz",
+          "name": "Holz",
+          "icon_asset_id": "symbol.png",
+          "capacity": 50
+        }
+      ]
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "icon_asset_id": {
+          "$ref": "#/$defs/file"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "icon_asset_id"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "pass",
+          "name": "Pass",
+          "icon_asset_id": "symbol.png"
+        },
+        {
+          "id": "schluessel",
+          "name": "Schlüssel",
+          "icon_asset_id": "symbol.png",
+          "names": {
+            "en": "Key"
+          }
+        }
+      ]
+    },
+    "medal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "icon_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "rarity": {
+          "enum": [
+            "haeufig",
+            "selten",
+            "legendaer"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "icon_asset_id",
+        "rarity"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "bronze",
+          "name": "Bronze",
+          "icon_asset_id": "symbol.png",
+          "rarity": "haeufig"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "icon_asset_id": "symbol.png",
+          "rarity": "selten"
+        }
+      ]
+    },
+    "blueprint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "icon_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "building_id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "icon_asset_id",
+        "building_id"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "plan",
+          "name": "Bauplan",
+          "icon_asset_id": "symbol.png",
+          "building_id": "werk"
+        },
+        {
+          "id": "werkplan",
+          "name": "Werkplan",
+          "icon_asset_id": "symbol.png",
+          "building_id": "werk"
+        }
+      ]
+    },
+    "building": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "icon_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "max_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/material"
+                },
+                "minItems": 0
+              },
+              "requires": {
+                "$ref": "#/$defs/requirement"
+              },
+              "storage_bonus": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/material"
+                },
+                "minItems": 0
+              },
+              "production": {
+                "type": "object",
+                "properties": {
+                  "resource_id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "units": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "period_ms": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "resource_id",
+                  "units",
+                  "period_ms"
+                ],
+                "additionalProperties": false
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "level",
+              "costs",
+              "sprite_asset_id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "icon_asset_id",
+        "width",
+        "height",
+        "max_count",
+        "levels"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "hq",
+          "name": "Zentrale",
+          "icon_asset_id": "symbol.png",
+          "width": 1,
+          "height": 1,
+          "max_count": 1,
+          "levels": [
+            {
+              "level": 1,
+              "costs": [],
+              "sprite_asset_id": "haus.png"
+            }
+          ]
+        },
+        {
+          "id": "werk",
+          "name": "Sägewerk",
+          "icon_asset_id": "symbol.png",
+          "width": 1,
+          "height": 1,
+          "max_count": 1,
+          "levels": [
+            {
+              "level": 1,
+              "costs": [
+                {
+                  "resource_id": "holz",
+                  "amount": 2
+                }
+              ],
+              "sprite_asset_id": "haus.png",
+              "requires": {
+                "mission_completed": "erste_runde"
+              },
+              "storage_bonus": [
+                {
+                  "resource_id": "holz",
+                  "amount": 2
+                }
+              ],
+              "production": {
+                "resource_id": "holz",
+                "units": 1,
+                "period_ms": 60000
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "base": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "hq_building_id": {
+          "$ref": "#/$defs/id"
+        },
+        "hq_x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "hq_y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "starting_resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/material"
+          },
+          "minItems": 0
+        },
+        "starting_blueprint_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "columns",
+        "rows",
+        "hq_building_id",
+        "hq_x",
+        "hq_y",
+        "starting_resources",
+        "starting_blueprint_ids"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "station",
+          "name": "Basis",
+          "columns": 4,
+          "rows": 4,
+          "hq_building_id": "hq",
+          "hq_x": 0,
+          "hq_y": 0,
+          "starting_resources": [],
+          "starting_blueprint_ids": []
+        },
+        {
+          "id": "station",
+          "name": "Basis",
+          "columns": 4,
+          "rows": 4,
+          "hq_building_id": "hq",
+          "hq_x": 0,
+          "hq_y": 0,
+          "starting_resources": [
+            {
+              "resource_id": "holz",
+              "amount": 2
+            }
+          ],
+          "starting_blueprint_ids": [
+            "werkplan"
+          ]
+        }
+      ]
+    },
+    "progression": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "names": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "area_id": {
+                "$ref": "#/$defs/id"
+              },
+              "requires": {
+                "anyOf": [
+                  {
+                    "const": true
+                  },
+                  {
+                    "$ref": "#/$defs/requirement"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "area_id",
+              "requires"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "missions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "episode_id": {
+                "$ref": "#/$defs/id"
+              },
+              "requires": {
+                "anyOf": [
+                  {
+                    "const": true
+                  },
+                  {
+                    "$ref": "#/$defs/requirement"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "episode_id",
+              "requires"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "required_path": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mission": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "mission",
+                  "count"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "build": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "instance": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "build",
+                  "instance",
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "upgrade": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "upgrade"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "wait_ms": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "wait_ms"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "collect": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "collect"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "areas",
+        "missions",
+        "required_path"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "station",
+          "name": "Weg",
+          "areas": [
+            {
+              "area_id": "dock",
+              "requires": true
+            }
+          ],
+          "missions": [
+            {
+              "episode_id": "erste_runde",
+              "requires": true
+            }
+          ],
+          "required_path": [
+            {
+              "mission": "erste_runde",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "station",
+          "name": "Weg",
+          "areas": [
+            {
+              "area_id": "dock",
+              "requires": true
+            }
+          ],
+          "missions": [
+            {
+              "episode_id": "erste_runde",
+              "requires": true
+            }
+          ],
+          "required_path": [
+            {
+              "mission": "erste_runde",
+              "count": 1
+            },
+            {
+              "build": "werk",
+              "instance": "werk1",
+              "x": 1,
+              "y": 0
+            },
+            {
+              "wait_ms": 60000
+            },
+            {
+              "collect": "werk1"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

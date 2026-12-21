@@ -10,7 +10,9 @@ import {
   SaveScope,
 } from '../models/save-journal.types';
 import { EMPTY_SAVEGAME_STATE, WorldSave } from '../models/savegame.types';
+import type { RulesFor, WorldRules } from '../models/world-actions.types';
 import { AuthService } from './auth.service';
+import { ContentService } from './content.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 import { decodeState } from './savegame-codec';
@@ -22,6 +24,14 @@ const CHANNEL = 'questoria.saves';
 
 type Entries = Readonly<Record<string, JournalEntry>>;
 type Change = (entry: JournalEntry) => JournalEntry;
+
+class NeedsRules extends Error {
+  constructor(readonly release: string) {
+    super('Regeln nachladen');
+  }
+}
+
+export class RulesUnavailable extends Error {}
 
 export const UNSAVED: ConfirmedSave = {
   state: EMPTY_SAVEGAME_STATE,
@@ -39,6 +49,7 @@ export const UNSAVED: ConfirmedSave = {
 @Service()
 export class SaveJournal {
   private readonly auth = inject(AuthService);
+  private readonly content = inject(ContentService);
   private readonly game = inject(GameStateService);
   private readonly preview = inject(DraftPreviewService);
   private readonly window = inject(DOCUMENT).defaultView;
@@ -170,6 +181,49 @@ export class SaveJournal {
     return next;
   }
 
+  /** Vor Replay alle beteiligten Releases laden. Bei einem Tabwechsel währenddessen
+   * bricht die Transaktion vor dem Schreiben ab und liest mit den neuen Regeln erneut. */
+  async withRules(
+    scope: SaveScope,
+    world: string,
+    change: (entry: JournalEntry, rules: RulesFor) => JournalEntry,
+    server?: ConfirmedSave,
+  ): Promise<JournalEntry> {
+    const known = new Map<string, WorldRules | null>();
+    const load = async (id: string | null): Promise<void> => {
+      if (!id || known.has(id)) return;
+      try {
+        known.set(id, await this.content.loadRules(world, id));
+      } catch {
+        throw new RulesUnavailable();
+      }
+    };
+    const rules: RulesFor = (id) => {
+      if (id === null) return null;
+      if (known.has(id)) return known.get(id) ?? null;
+      const cached = this.content.rulesFor(world, id);
+      if (!cached) throw new NeedsRules(id);
+      return cached;
+    };
+    const pending = this.entriesOf(scope)?.[world]?.actions ?? [];
+    if (pending.length && server) {
+      await load(server.state.worldProgress.releaseId);
+      for (const { releaseId, input } of pending) {
+        await load(releaseId);
+        if (input.type === 'visited') await load(input.releaseId);
+      }
+    }
+    while (this.isCurrent(scope)) {
+      try {
+        return await this.update(scope, world, (entry) => change(entry, rules));
+      } catch (error) {
+        if (!(error instanceof NeedsRules)) throw error;
+        await load(error.release);
+      }
+    }
+    throw new RulesUnavailable();
+  }
+
   private entriesOf(scope: SaveScope | null): Entries | undefined {
     return scope === null ? undefined : this.profiles()[scopeKey(scope)];
   }
@@ -218,7 +272,9 @@ export class SaveJournal {
   private openChannel(): BroadcastChannel | null {
     if (typeof BroadcastChannel === 'undefined') return null;
     const channel = new BroadcastChannel(CHANNEL);
-    channel.onmessage = ({ data }: MessageEvent<Omit<SaveScope, 'session'> & { world: string }>) => {
+    channel.onmessage = ({
+      data,
+    }: MessageEvent<Omit<SaveScope, 'session'> & { world: string }>) => {
       const scope = this.scope();
       if (scope?.account !== data.account || scope.profile !== data.profile) return;
       this.read(scope, data.world).then(

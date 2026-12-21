@@ -124,7 +124,11 @@ final readonly class Drafts
     public function apply(string $draft, int $expected, string $key, array $operations): array
     {
         return $this->revise($draft, $expected, $key, $operations, function (string $world, string $draft) use ($operations) {
-            $batch = new DraftBatch($world, $operations);
+            $root = $this->query(
+                "SELECT definition FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = 'world' AND object_id = ?",
+                [$world, $draft, $world],
+            )->fetchColumn();
+            $batch = new DraftBatch($world, $operations, $root === false ? [] : json_decode($root, true, flags: JSON_THROW_ON_ERROR));
             $allowed = $this->contributionKinds($draft);
             $ids = [];
             foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug]) {
