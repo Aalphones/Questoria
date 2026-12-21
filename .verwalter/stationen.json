@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "gate": [
+    { "name": "Lint und Build", "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/check.ps1"], "stages": ["Umsetzung"], "timeout_s": 300 }
+  ]
+}
