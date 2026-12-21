@@ -178,6 +178,8 @@ für spätere Phasen.
 | `tools/worker/` | Lokaler Node-Worker für Bild, Sprache und Gebäude. Gemeinsame Queue in `backend/src/Authoring/Jobs.php`. Einzeilige Vertonung über `data/_authoring/voice-tools/generate_line.py`. |
 | `backend/src/Scene/` | Generatorkatalog, Budget und Manifestprüfung. Parameter in `data/_authoring/schemas/v1/generators/`, GLB-Erzeugung in `tools/worker/generators/`, isolierte Vorschau in `tools/m0/scene/`. |
 | `tools/m2/probes/` | Proben gegen questoria.info mit dem JS-MCP-SDK: Anmeldung für die Abnahmekonten (`login.mjs`), Strato-Grenzen, Abnahme- und Sicherheitsliste (`acceptance.mjs`), Aufträge und Gebäude (`jobs.mjs`), Entfernen der Probewelten (`probewelten-loeschen.sql`). Zustand und Tokens liegen in einem Ordner außerhalb des Repos. |
+| `tools/check.ps1`, `.verwalter/stationen.json` | Syntax, Lint und Build in einem Lauf, vom Verwalter vor jeder Fertigmeldung einer Umsetzung gestartet |
+| `tools/testdb/` | Lokale Wegwerf-MySQL für Prüfskripte (`testdb.ps1 start`, `reset`, `stop`). Prüfskripte binden `bootstrap.php` ein und laden nie `backend/.env`, die auf die Produktivdatenbank zeigt. |
 | `docs/operations/`, `tools/backup/` | Betriebsanleitungen für Sicherung, Wiederherstellung und Moderation, Werkzeuge zur Wiederherstellung einer Sicherung |
 | `deploy.cmd` | Standardlauf für Backend und Frontend, Profilbilder separat mit `avatars` |
 | `deploy.env.example` | Vorlage für die Zugangsdaten; die echte `deploy.env` liegt nicht im Git |

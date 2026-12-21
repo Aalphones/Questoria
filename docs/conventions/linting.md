@@ -1,5 +1,11 @@
 # Linting Conventions — Questoria
 
+`tools/check.ps1` prüft PHP-Syntax, PHP-Stil, Angular-Lint und Build in einem Lauf (rund 45 Sekunden) und installiert den PHP-Fixer nach, den `deploy.cmd` entfernt. Der Verwalter startet das Skript vor jeder Fertigmeldung einer Umsetzung (`.verwalter/stationen.json`) und lehnt sie bei Fehlern ab.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/check.ps1
+```
+
 ## Frontend (`frontend/`)
 
 | Tool | Zweck |
