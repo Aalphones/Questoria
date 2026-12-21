@@ -6,7 +6,7 @@ Die Phasen 1–6 entsprechen den Phasen 6–11 im [M3-Gesamtplan](../2026-12-20_
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Kontext, Datenpools und sichere Referenzen](phase-1-kontext.md) | heikel | pending |
+| 1 | [Kontext, Datenpools und sichere Referenzen](phase-1-kontext.md) | heikel | complete |
 | 2 | [Auswahl, Kombination und bestehende Interaktionen](phase-2-auswahl.md) | heikel | pending |
 | 3 | [Runden, Darstellung, Enthüllung und Fortsetzen](phase-3-runden.md) | heikel | pending |
 | 4 | [MCP, Validierung und sichere Vergabe](phase-4-autoren.md) | heikel | pending |

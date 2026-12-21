@@ -161,6 +161,11 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         '/api/draft-preview/{token}/themes/{themeId}/events/{eventId}',
         [DraftPreviewController::class, 'event'],
     );
+    $routes->addRoute(
+        'GET',
+        '/api/draft-preview/{token}/themes/{themeId}/data-pools/{poolId}',
+        [DraftPreviewController::class, 'dataPool'],
+    );
     $routes->addRoute('GET', '/api/draft-preview/{token}/media/{assetId}', [DraftPreviewController::class, 'media']);
     $routes->addRoute('POST', '/api/draft-preview/{token}/report', [DraftPreviewController::class, 'report']);
     $routes->addRoute('GET', '/api/content/themes/{themeId}/manifest', [ContentController::class, 'manifest']);
@@ -176,6 +181,11 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         'GET',
         '/api/content/themes/{themeId}/events/{eventId}',
         [ContentController::class, 'event'],
+    );
+    $routes->addRoute(
+        'GET',
+        '/api/content/themes/{themeId}/data-pools/{poolId}',
+        [ContentController::class, 'dataPool'],
     );
 });
 

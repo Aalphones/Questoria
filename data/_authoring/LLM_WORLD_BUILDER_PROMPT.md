@@ -2,6 +2,8 @@
 
 Bei einer Basiswelt zuerst die angebotenen Versionen prüfen. Nur bei freigeschalteter Version 2 den [Basisvertrag](JSON_SCHEMA_REFERENCE.md#basiswelt-v2) und die [verbundenen Beispiele](schemas/README.md) verwenden. In Version 1 bleibt reward ein Kartenereignis.
 
+Brauchen in Version 2 mehrere Missionen dieselben Begriffe oder Zahlen, einmal einen [Datenpool](JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder) anlegen und in `data_pool_ids` nennen. `outputs` und `$bind` weglassen, solange kein Eventtyp Ausgaben erzeugt.
+
 Vorlage, um aus einer kurzen Themenbeschreibung eine vollständige Questoria-Welt zu bauen. Für den Server die Vorlage im Chat mit dem verbundenen Questoria-Client verwenden. [Client-Anleitung](CLIENTS.md)
 
 Die [versionierten Schemata](schemas/README.md) und die [Schema-Referenz](JSON_SCHEMA_REFERENCE.md) ergänzen die Vorlage. Die Dateinamen unten bezeichnen die Inhaltsdefinitionen. Im Remote-Modus landen diese über MCP im Entwurf. Die Dateiausgabe ist für einen ausdrücklich angeforderten Offline-Entwurf gedacht.

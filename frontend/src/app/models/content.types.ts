@@ -1,3 +1,4 @@
+import type { DataOutput } from './dynamic-data.types';
 import type { Material, Recipe } from './economy.types';
 import type { MissionRule } from './world-actions.types';
 
@@ -396,6 +397,8 @@ export interface EventFile<TVariant = unknown> {
 export interface EpisodeEvent {
   type: EventType;
   config: unknown;
+  /** Werte, die dieses Event nach seinem Abschluss für spätere Schritte ablegt. */
+  outputs?: readonly DataOutput[];
 }
 
 export interface Episode extends Pick<
@@ -410,6 +413,8 @@ export interface Episode extends Pick<
   /** Dateiname unter backgrounds/ */
   background: string;
   events: EpisodeEvent[];
+  /** Pools dieser Mission, geladen über `ContentService.getDataPool`. */
+  data_pool_ids?: readonly string[];
 }
 
 /** Ein Bild-Wort-Paar einer Zuordnungs-Aufgabe (Abschnitt 5.6). */

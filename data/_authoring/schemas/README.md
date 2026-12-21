@@ -4,6 +4,8 @@
 
 [Schema](v2/content.schema.json) und [Katalog](v2/catalog.json) ergänzen die Kompassstation. Für die verbundene Welt jeweils das zweite Beispiel von world, mission, resource, item, medal, blueprint, base und progression nehmen. Beide Gebäude, beide Pakete und das Kartenset hinzufügen. Das erste Gebäude ist die Zentrale, das zweite die Werkstatt. Die ersten beiden reward-Beispiele sind die Pakete `nachschub` und `startpaket`. Weitere Beispiele zeigen Kartenereignisse.
 
+Die zweite Mission nennt den Datenpool `signale`, das zweite Beispiel von `data_pool`. Den Pool im selben Batch mit anlegen und in `data_pool_ids` über seinen Alias `@signale` nennen. Die Karte `kompass` in seinen Metadaten ist eine eingebettete ID und behält ihren Namen. Das erste Beispiel zeigt den kleinsten gültigen Pool. [Feldvertrag](../JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder).
+
 In `apply_changes` jede Neuanlage mit `local_id` versehen, etwa `@holz`. Die eigene `id`, `theme_id` oder `episode_id` weglassen und die Verweise auf neue Objekte auf den jeweiligen Alias umstellen. Die Welt erhält `@station`, Basis und Fortschritt haben als feste ID dieselbe Welt-ID. Eingebettete IDs wie `dock`, `start` und `kompass` behalten ihren Namen. Für die Pakete die Aliase `@nachschub` und `@startpaket` verwenden. Nach dem Batch die dauerhaft vergebenen IDs aus `local_ids` übernehmen.
 
 Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale Bildvorlagen, `example_roles` die Rollen der zusätzlichen Platzhalter. Für `lob.mp3` eine eigene Sprachaufnahme wählen oder das optionale Feld weglassen. Im Diff offene Verweise korrigieren, anschließend dieselbe Revision vollständig validieren und lokal exportieren.

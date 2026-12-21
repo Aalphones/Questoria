@@ -13,6 +13,7 @@ final class AssetValidator
         'icon_asset_id' => 'achievement',
         'sprite_asset_id' => 'sprite',
         'image_asset_id' => 'answer',
+        'audio_asset_id' => 'voice',
         'feedback_asset_id' => 'voice',
     ];
     public const ID = '/^[a-f0-9]{32}\.(png|jpe?g|webp|svg|mp3|ogg|wav|glb)$/D';

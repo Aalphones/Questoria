@@ -88,6 +88,7 @@ final class DraftGraph
         }
         if (isset($root['schema_version'])) {
             EconomyCatalog::check($objects, $world, $maps, $cards);
+            self::dynamics($objects);
         }
         StoryCanon::check($objects, $world, $maps, $missions);
         VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
@@ -122,6 +123,22 @@ final class DraftGraph
             }
         }
         return $warnings;
+    }
+
+    private static function dynamics(array $objects): void
+    {
+        foreach ($objects['mission'] ?? [] as $id => $mission) {
+            DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
+            $steps = [];
+            foreach ($mission['events'] as $index => $event) {
+                $steps["/mission/$id/events/$index"] = $event;
+            }
+            DataFlow::check($steps);
+        }
+        // Eigenständige Dialoge haben keinen Missionskontext, aus dem sie lesen könnten.
+        foreach ($objects['dialog'] ?? [] as $id => $dialog) {
+            DataFlow::check(["/dialog/$id" => $dialog]);
+        }
     }
 
     private static function map(array $map, string $path, bool $overview, bool $full): array

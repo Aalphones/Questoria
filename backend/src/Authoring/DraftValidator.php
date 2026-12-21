@@ -108,6 +108,10 @@ final readonly class DraftValidator
 
     public static function media(array $data, string $path, string $kind): iterable
     {
+        if ($kind === DataPools::KIND) {
+            yield from DataPools::media($data, $path);
+            return;
+        }
         foreach ($data as $key => $value) {
             $pointer = "$path/$key";
             if ($key === 'names') {

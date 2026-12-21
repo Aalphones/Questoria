@@ -94,10 +94,10 @@
                 "type": "string"
               },
               "text": {
-                "type": "string"
+                "$ref": "#/$defs/dynamic_text"
               },
               "text_simple": {
-                "type": "string"
+                "$ref": "#/$defs/dynamic_text"
               },
               "audio_path": {
                 "$ref": "#/$defs/relativeMedia"
@@ -2599,6 +2599,14 @@
         },
         "config": {
           "type": "object"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/data_output"
+          },
+          "minItems": 1,
+          "maxItems": 20
         }
       },
       "required": [
@@ -3634,6 +3642,14 @@
             "$ref": "#/$defs/id"
           },
           "minItems": 0
+        },
+        "data_pool_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 10
         }
       },
       "required": [
@@ -3752,6 +3768,9 @@
           ],
           "repeat_reward_ids": [
             "nachschub"
+          ],
+          "data_pool_ids": [
+            "signale"
           ]
         }
       ]
@@ -4955,6 +4974,464 @@
             },
             {
               "collect": "werk1"
+            }
+          ]
+        }
+      ]
+    },
+    "data_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+      "not": {
+        "enum": [
+          "__proto__",
+          "constructor",
+          "prototype"
+        ]
+      }
+    },
+    "content_kind": {
+      "enum": [
+        "area",
+        "mission",
+        "card",
+        "resource",
+        "item",
+        "medal",
+        "blueprint",
+        "building",
+        "reward"
+      ]
+    },
+    "asset_role": {
+      "enum": [
+        "answer",
+        "sprite",
+        "illustration",
+        "background",
+        "prop",
+        "achievement",
+        "voice"
+      ]
+    },
+    "content_reference": {
+      "type": "object",
+      "properties": {
+        "$content": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/content_kind"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "$content"
+      ],
+      "additionalProperties": false
+    },
+    "asset_reference": {
+      "type": "object",
+      "properties": {
+        "$asset": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/asset_role"
+            },
+            "id": {
+              "$ref": "#/$defs/file"
+            }
+          },
+          "required": [
+            "role",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "$asset"
+      ],
+      "additionalProperties": false
+    },
+    "data_object": {
+      "type": "object",
+      "if": {
+        "required": [
+          "$content"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/content_reference"
+      },
+      "else": {
+        "if": {
+          "required": [
+            "$asset"
+          ]
+        },
+        "then": {
+          "$ref": "#/$defs/asset_reference"
+        },
+        "else": {
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/data_key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/data_value"
+          }
+        }
+      }
+    },
+    "data_value": {
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "if": {
+        "type": "array"
+      },
+      "then": {
+        "items": {
+          "$ref": "#/$defs/data_value"
+        },
+        "minItems": 1
+      },
+      "else": {
+        "if": {
+          "type": "object"
+        },
+        "then": {
+          "$ref": "#/$defs/data_object"
+        }
+      }
+    },
+    "data_type": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "boolean",
+            "content",
+            "asset",
+            "list",
+            "object"
+          ]
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/$defs/content_kind"
+        },
+        "role": {
+          "$ref": "#/$defs/asset_role"
+        },
+        "items": {
+          "$ref": "#/$defs/data_type"
+        },
+        "min_items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/data_key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/data_type"
+          }
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "content"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "kind"
+            ]
+          },
+          "else": {
+            "properties": {
+              "kind": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "asset"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "role"
+            ]
+          },
+          "else": {
+            "properties": {
+              "role": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "items"
+            ]
+          },
+          "else": {
+            "properties": {
+              "items": false,
+              "min_items": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "object"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "fields"
+            ]
+          },
+          "else": {
+            "properties": {
+              "fields": false
+            }
+          }
+        }
+      ]
+    },
+    "data_output": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "round",
+            "mission"
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/data_key"
+        },
+        "type": {
+          "$ref": "#/$defs/data_type"
+        }
+      },
+      "required": [
+        "scope",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "text_binding": {
+      "type": "object",
+      "properties": {
+        "$bind": {
+          "type": "string",
+          "pattern": "\\$\\{"
+        }
+      },
+      "required": [
+        "$bind"
+      ],
+      "additionalProperties": false
+    },
+    "dynamic_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/text_binding"
+        }
+      ]
+    },
+    "data_pool": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "value": {
+                "$ref": "#/$defs/data_value"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "weight": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "image_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "audio_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "metadata": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "$ref": "#/$defs/data_key"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/data_value"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "entries"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "zahlen",
+          "name": "Zahlen",
+          "entries": [
+            {
+              "id": "drei",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "id": "signale",
+          "name": "Signale der Station",
+          "entries": [
+            {
+              "id": "nord",
+              "value": "Nord",
+              "label": "Norden",
+              "tags": [
+                "richtung"
+              ],
+              "weight": 2,
+              "image_asset_id": "karte.png",
+              "audio_asset_id": "lob.mp3",
+              "metadata": {
+                "grad": 0,
+                "nachbarn": [
+                  "west",
+                  "ost"
+                ],
+                "preis": {
+                  "$content": {
+                    "kind": "card",
+                    "id": "kompass"
+                  }
+                }
+              }
+            },
+            {
+              "id": "ost",
+              "value": "Ost",
+              "tags": [
+                "richtung"
+              ],
+              "metadata": {
+                "grad": 90,
+                "nachbarn": [
+                  "nord"
+                ],
+                "preis": null
+              }
+            },
+            {
+              "id": "stern",
+              "value": {
+                "farbe": "gold",
+                "bild": {
+                  "$asset": {
+                    "role": "answer",
+                    "id": "punkt.png"
+                  }
+                }
+              }
             }
           ]
         }

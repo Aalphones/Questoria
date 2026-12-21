@@ -58,4 +58,9 @@ final class ContentController
     {
         return $this->content->event($themeId, $this->release(), $eventId);
     }
+
+    public function dataPool(string $themeId, string $poolId): array
+    {
+        return $this->content->dataPool($themeId, $this->release(), $poolId);
+    }
 }
