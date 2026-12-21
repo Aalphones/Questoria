@@ -8,7 +8,7 @@ Der Standardlauf von deploy.cmd überträgt Backend und Frontend. storage/ bleib
 
 ## Spielstände ab M3
 
-Zuerst das Backend mit Versionsschutz ausliefern und die Annahme von v2 sowie die Ablehnung unbekannter Versionen prüfen. Erst danach das Frontend mit v3 aktivieren. Vorhandene Stände wechseln beim Speichern einzeln. Es gibt keine Tabellenmigration. Bei 422 mit `update_required` die App aktualisieren. Offene Tabs mit lokalen Konflikten bis zur Klärung geöffnet lassen. Nach dem ersten v3-Schreibvorgang muss der Versionsschutz auch bei einem Frontend-Rückweg aktiv bleiben. Ältere Clients dürfen diese Stände nicht bearbeiten. Ein vollständiger Rückweg braucht einen kompatiblen Programmstand und eine passende Sicherung. Siehe [ADR-034](../docs/decisions/034-spielstand-und-konflikte.md).
+Zuerst das Backend mit Versionsschutz ausliefern und die Annahme von v2 sowie die Ablehnung unbekannter Versionen prüfen. Erst danach das Frontend mit v3 aktivieren. Vorhandene Stände wechseln beim Speichern einzeln. Es gibt keine Tabellenmigration. Bei 422 mit `update_required` die App aktualisieren. Tabs mit lokalen Konflikten aus dem alten Frontend geöffnet lassen und dort neu laden, dann übernimmt das Journal sie. Nach dem ersten v3-Schreibvorgang muss der Versionsschutz auch bei einem Frontend-Rückweg aktiv bleiben. Ältere Clients dürfen diese Stände nicht bearbeiten. Ein vollständiger Rückweg braucht einen kompatiblen Programmstand und eine passende Sicherung. Siehe [ADR-034](../docs/decisions/034-spielstand-und-konflikte.md).
 
 ## Lokale Entwicklervorschau
 
