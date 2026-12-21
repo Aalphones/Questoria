@@ -1,4 +1,5 @@
 import type { WorldRelease } from './content.types';
+import type { DataOutput, DataValue, MissionData } from './dynamic-data.types';
 
 /**
  * Die Außenfläche zwischen Ablauf-Gerüst und Event-Komponente — verbindlich
@@ -12,6 +13,8 @@ export type EventOutcome = (
   | { readonly kind: 'story'; readonly cardId?: string }
   | { readonly kind: 'scored'; readonly correctFirstTry: boolean; readonly retries?: number }
 ) & {
+  readonly data?: MissionData;
+  readonly answer?: DataValue;
   readonly round?: number;
   readonly collected?: Readonly<Record<string, number>>;
   readonly rewardIds?: readonly string[];
@@ -20,4 +23,5 @@ export type EventOutcome = (
 /** Was jede Event-Komponente über die Umgebung wissen darf — mehr nicht. */
 export interface EventContext extends WorldRelease {
   readonly difficultyLevelId: string;
+  readonly output?: DataOutput;
 }

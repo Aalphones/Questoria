@@ -14,14 +14,15 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import type { DataPool, MissionData } from '../../models/dynamic-data.types';
+import { resolveData } from './resolve-data';
 
 import {
   Achievement,
   DialogConfig,
   Episode,
   EpisodeEvent,
-  EventFile,
   EventType,
   WorldConfig,
   WorldContext,
@@ -174,6 +175,9 @@ export class EpisodeScreen {
     // gezogen oder aus einem angefangenen Lauf zurückgeholt) — die Auflösung
     // wartet dann, statt mit einem geratenen Wert loszulegen (Plan Phase 1, AK 3).
     eventSeed: this.run.eventSeed(),
+    index: this.run.eventIndex(),
+    data: this.run.data(),
+    pools: this.loadedEpisode()?.data_pool_ids ?? [],
   }));
 
   /**
@@ -231,7 +235,7 @@ export class EpisodeScreen {
       return 'Dieses Ereignis kennt die App noch nicht — geh über „Zurück“ auf die Karte.';
     }
 
-    if (this.eventConfigState().status === 'error') {
+    if (this.run.dataError() || this.eventConfigState().status === 'error') {
       return 'Dieses Ereignis konnte nicht geladen werden — geh über „Zurück“ auf die Karte.';
     }
 
@@ -254,6 +258,7 @@ export class EpisodeScreen {
     return world === null
       ? null
       : {
+          output: this.currentEvent()?.outputs?.[0],
           world_id: world.world_id,
           release_id: world.release_id,
           difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
@@ -475,39 +480,39 @@ export class EpisodeScreen {
       return of({ status: 'loading' });
     }
 
-    const random = seededRandom(request.eventSeed);
+    const seed = request.eventSeed;
+    const world = request.world;
     const ref = eventRefOf(event.config);
-
-    if (ref === null) {
-      return asLoadState(
-        of(event.config).pipe(
-          map((config: unknown): ResolvedEventState => {
-            assertPlayableConfig(event.type, config);
-
-            return { config, usedPoolItemId: null, eventId: null };
-          }),
-        ),
-      );
-    }
-
+    const pools = request.pools.map((id) => this.content.getDataPool(world, id));
     return asLoadState(
-      this.content.getEvent(request.world, ref).pipe(
-        map((eventFile: EventFile): ResolvedEventState => {
-          const recentPoolItemIds = this.variantHistory.recentIdsFor(eventFile.event_id);
-          const resolved = resolveEventConfig(
-            event.config,
-            eventFile,
-            event.type,
-            request.difficultyLevelId,
-            random,
-            recentPoolItemIds,
+      forkJoin({
+        pools: pools.length ? forkJoin(pools) : of<DataPool[]>([]),
+        file: ref === null ? of(null) : this.content.getEvent(world, ref),
+      }).pipe(
+        map(({ pools, file }): ResolvedEventState => {
+          const variant = file
+            ? resolveEventConfig(
+                event.config,
+                file,
+                event.type,
+                request.difficultyLevelId,
+                seededRandom(seed),
+                this.variantHistory.recentIdsFor(file.event_id),
+              )
+            : { config: event.config, usedPoolItemId: null };
+          const config = resolveData(
+            event,
+            variant.config,
+            pools,
+            seed,
+            request.index,
+            request.data,
           );
-          assertPlayableConfig(event.type, resolved.config);
-
+          assertPlayableConfig(event.type, config);
           return {
-            config: resolved.config,
-            usedPoolItemId: resolved.usedPoolItemId,
-            eventId: eventFile.event_id,
+            config,
+            usedPoolItemId: variant.usedPoolItemId,
+            eventId: file?.event_id ?? null,
           };
         }),
       ),
@@ -562,6 +567,9 @@ interface EventConfigRequest {
   readonly world: WorldContext | null;
   readonly difficultyLevelId: string;
   readonly eventSeed: number | null;
+  readonly index: number;
+  readonly data?: MissionData;
+  readonly pools: readonly string[];
 }
 
 /**

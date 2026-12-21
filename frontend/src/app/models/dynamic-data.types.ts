@@ -81,3 +81,39 @@ export interface DataOutput {
 }
 
 export type DataContext = Readonly<Record<DataScope, DataObject>>;
+
+export interface DrawState {
+  readonly cursor: number;
+  readonly remaining: readonly string[];
+  readonly previous: string;
+}
+
+export interface MissionData {
+  readonly context: DataContext;
+  readonly draws: Readonly<Record<string, DrawState>>;
+}
+
+export interface MetadataRule {
+  key: string;
+  op: 'eq' | 'ne' | 'lt' | 'le' | 'gt' | 'ge';
+  value: string | number | boolean;
+}
+
+export interface DrawSource {
+  pool: string;
+  ids?: string[];
+  exclude_ids?: string[];
+  tags?: string[];
+  exclude_tags?: string[];
+  all?: MetadataRule[];
+  any?: MetadataRule[];
+}
+
+export interface GenerateConfig {
+  mode: 'random' | 'weighted_random' | 'sequential' | 'shuffle';
+  sources: DrawSource[];
+  count: number;
+  replacement?: boolean;
+  avoid_previous?: boolean;
+  field?: string;
+}

@@ -148,6 +148,8 @@ für spätere Phasen.
 
 `backend/src/Authoring/DataPools.php` prüft Pools und findet ihre Verweise und Medien, `DataFlow.php` prüft Ausgaben und `$bind` einer Mission auf Pfad, Typ und Reihenfolge. `ContentReader::dataPool` liefert Pools für Release und Vorschau. Im Browser lädt `ContentService.getDataPool` sie, `services/data-context.ts` schreibt Ausgaben und setzt Werte ein, die Typen stehen in `models/dynamic-data.types.ts`. Siehe [ADR-038](decisions/038-datenpools-und-dynamische-felder.md).
 
+`services/data-draw.ts` wählt Einträge, `services/data-compose.ts` kombiniert Werte. `features/episode/resolve-data.ts` bereitet Aufgaben und Ergebnisse auf. `features/events/data-step/` schließt unsichtbare Schritte über denselben Lauf ab.
+
 ## Projektstamm
 
 | Datei / Ordner | Zweck |

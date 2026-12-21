@@ -27,12 +27,13 @@ export class TextInput {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
-  private readonly finishStep = this.run.bindFinish();
+  private readonly finishStep = this.run.bindFinish(() => this.context().output);
 
   readonly config = input.required<TextInputConfig>();
   readonly context = input.required<EventContext>();
 
   private retries = 0;
+  private firstAnswer = '';
   protected readonly value = signal('');
   protected readonly solved = signal(false);
   /** Nur der erste Prüf-Versuch entscheidet über den Stern. */
@@ -85,6 +86,7 @@ export class TextInput {
     const correct = matchesAcceptedAnswer(this.value(), this.config());
 
     if (this.firstTryCorrect() === null) {
+      this.firstAnswer = this.value();
       this.firstTryCorrect.set(correct);
     }
 
@@ -101,6 +103,11 @@ export class TextInput {
     }
 
     this.narration.stop();
-    this.finishStep({ kind: 'scored', correctFirstTry: this.firstTryCorrect() === true, retries: this.retries });
+    this.finishStep({
+      kind: 'scored',
+      answer: this.firstAnswer,
+      correctFirstTry: this.firstTryCorrect() === true,
+      retries: this.retries,
+    });
   }
 }

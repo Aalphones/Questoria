@@ -10,6 +10,8 @@ Zuerst `get_capabilities(category: "schemas")` lesen. Nur wenn Version 2 angebot
 
 Begriffe, Zahlen oder Teile, die mehrere Missionen brauchen, in Version 2 als `data_pool` mit `upsert_content` anlegen und in jeder Mission unter `data_pool_ids` nennen. Die Element-IDs bleiben bei Änderungen gleich. `get_schema("data_pool", 2)` liefert Beispiele, der [Feldvertrag](JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder) Grenzen, Verweise und die Meldungen der Vollprüfung.
 
+In Version 2 mit `generate` aus den genannten Pools ziehen und mit `compose` kombinieren. `get_schema("mission", 2)` zeigt Auswahl, alle Operationen und dynamische Aufgaben im zweiten Beispiel. Ergebnisse nur bei Bedarf deklarieren.
+
 ## Eine Welt auf questoria.info bauen
 
 1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.

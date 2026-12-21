@@ -34,6 +34,11 @@ export function isMultipleChoiceConfig(config: unknown): config is MultipleChoic
   }
 
   return (
+    options.every(
+      (option) =>
+        typeof option?.label === 'string' &&
+        (option.image === undefined || typeof option.image === 'string'),
+    ) &&
     typeof correctIndex === 'number' &&
     Number.isInteger(correctIndex) &&
     correctIndex >= 0 &&

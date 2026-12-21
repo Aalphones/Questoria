@@ -24,6 +24,9 @@ final class DataPools
         }
         VariantRules::unique($pool['entries'], 'id', "$path/entries");
         foreach ($pool['entries'] as $index => $entry) {
+            if (isset($entry['weight']) && (!is_finite($entry['weight']) || $entry['weight'] <= 0)) {
+                throw new DraftError('invalid_weight', "$path/entries/$index/weight");
+            }
             foreach (self::FREE_FIELDS as $field) {
                 if (self::depth($entry[$field] ?? null) > self::MAX_DEPTH) {
                     throw new DraftError('data_limit', "$path/entries/$index/$field");
