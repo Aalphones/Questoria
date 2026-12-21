@@ -51,7 +51,7 @@ export class Sorting {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
-  private readonly finishStep = this.run.bindFinish();
+  private readonly finishStep = this.run.bindFinish(() => this.context().output);
   private readonly pickPlace = inject(PickPlace);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -195,7 +195,12 @@ export class Sorting {
     }
 
     this.narration.stop();
-    this.finishStep({ kind: 'scored', correctFirstTry: this.mistakeCount() === 0, retries: this.mistakeCount() });
+    this.finishStep({
+      kind: 'scored',
+      answer: Object.keys(this.placements()),
+      correctFirstTry: this.mistakeCount() === 0,
+      retries: this.mistakeCount(),
+    });
   }
 
   private assetUrlOf(fileName: string | undefined): string | null {

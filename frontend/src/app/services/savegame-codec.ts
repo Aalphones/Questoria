@@ -5,6 +5,7 @@ import {
   SavegameSync,
 } from '../models/savegame.types';
 import { WorldProgressV2 } from '../models/world-progress.types';
+import { readValues } from './data-context';
 
 const MAX_BYTES = 262144;
 /** Ungefährer Platz eines Belegs. Zu wenig gekürzt heißt nur eine weitere Runde. */
@@ -41,6 +42,18 @@ function ids(value: unknown = []): string[] {
   return [...new Set(value.map(id))];
 }
 
+function readData(value: unknown) {
+  const { context, draws } = record(value, ['context', 'draws']);
+  const { mission, round } = record(context, ['mission', 'round']);
+  return {
+    context: { mission: readValues(mission), round: readValues(round) },
+    draws: dictionary(draws, (entry) => {
+      const { cursor, remaining, previous } = record(entry, ['cursor', 'remaining', 'previous']);
+      return { cursor: count(cursor), remaining: ids(remaining), previous: id(previous) };
+    }),
+  };
+}
+
 function readRun(value: unknown): SavegameRun | null {
   if (value === null) return null;
   const run = record(value, [
@@ -58,6 +71,7 @@ function readRun(value: unknown): SavegameRun | null {
     'playtimeMs',
     'results',
     'pendingRewards',
+    'data',
   ]);
   const { runId, step, seed } = run;
   const {
@@ -71,6 +85,7 @@ function readRun(value: unknown): SavegameRun | null {
   } = run;
   check(Array.isArray(results) && Array.isArray(pendingRewards));
   return {
+    ...(run['data'] === undefined ? {} : { data: readData(run['data']) }),
     ...(stepRevision === undefined ? {} : { stepRevision: id(stepRevision) }),
     ...(releaseId === undefined ? {} : { releaseId: id(releaseId) }),
     ...(eventCount === undefined ? {} : { eventCount: count(eventCount) }),

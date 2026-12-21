@@ -16,7 +16,7 @@ import { EpisodeRun } from '../../episode/episode-run';
 export class Reward {
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
-  private readonly finishStep = this.run.bindFinish();
+  private readonly finishStep = this.run.bindFinish(() => this.context().output);
 
   readonly config = input.required<RewardConfig>();
   readonly context = input.required<EventContext>();

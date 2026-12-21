@@ -143,6 +143,14 @@ function readReference(reference: string, context: DataContext, path: string): D
   return value;
 }
 
+export function selectField(value: DataValue, field: string, path: string): DataValue {
+  for (const key of field.split('.')) {
+    if (!isAllowedKey(key) && !INDEX.test(key)) throw new DataError('invalid_reference', path, field);
+    value = readSegment(value, key, field, path);
+  }
+  return value;
+}
+
 function readSegment(
   value: DataValue,
   segment: string,
@@ -184,6 +192,11 @@ function copyValue(value: unknown, path: string, depth: number): DataValue {
   }
 
   throw new DataError('invalid_value', path, 'Nur JSON-Werte mit endlichen Zahlen sind erlaubt.');
+}
+
+export function readValues(value: unknown): DataObject {
+  if (!isRecord(value) || isTagged(value)) throw new DataError('invalid_value', 'context', 'Objekt erwartet.');
+  return copyRecord(value, 'context', MAX_DEPTH + 1) as DataObject;
 }
 
 function copyRecord(value: Record<string, unknown>, path: string, depth: number): DataValue {

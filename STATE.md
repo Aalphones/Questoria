@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
 
-**Phase:** 6/18 · Datenpools und Referenzen lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-1-kontext.md#report-back). V2 bleibt bis zum spielbaren Basisbildschirm auf die isolierte lokale Umgebung beschränkt. Ausgaben von Schritten sind bis Phase 7 gesperrt.
+**Phase:** 7/18 · Auswahl und Kombination lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-2-auswahl.md#report-back). V2 bleibt bis zum spielbaren Basisbildschirm auf die isolierte lokale Umgebung beschränkt.
 
-**Nächster Schritt:** [Phase 7 · Auswahl und Kombination](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-2-auswahl.md) beginnen. Beide Planübersichten synchron halten. Abgleich mit mehreren Tabs in Phase 16, Betrieb separat freigeben.
+**Nächster Schritt:** [Phase 8 · Runden und Wiederaufnahme](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-3-runden.md) beginnen. Optionale Präsentation beim Ziehen ergänzen, den Rundenkontext wechseln und die Wiederaufnahme im Browser prüfen. Beide Übersichten synchron halten. Abgleich mit mehreren Tabs in Phase 16, Betrieb separat freigeben.
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 

@@ -137,7 +137,10 @@
         "/first_clear_reward_ids/*": "Nur Objekt-IDs von Paketen, auch bei repeat_reward_ids.",
         "/objectives/*/step": "Schritt ab 0 innerhalb der Eventliste wählen.",
         "/data_pool_ids/*": "Pool dieser Welt, jede ID einmal. Mehrere Missionen dürfen denselben Pool nennen.",
-        "/events/*/outputs": "Ausgaben je Bereich eindeutig benennen und typisieren. Derzeit erzeugt noch kein Eventtyp Ausgaben.",
+        "/events/*/outputs": "generate und compose verlangen eine Ausgabe. Dialog und reward liefern optional completed. Bewertete Interaktionen liefern zusätzlich correct, attempts, score und answer. Nur benötigte Felder als object deklarieren.",
+        "/events/*/config/sources": "Ein Eintrag für alle oder einer je Position. Nur Pools aus data_pool_ids. Standard ohne Zurücklegen. field liest value oder einen Punktpfad am Eintrag.",
+        "/events/*/config/inputs": "Liste oder Bindung einer Liste. field wählt je Element einen Punktpfad. sum und product nur mit Zahlen. lookup mit ordered oder multiset.",
+        "/events/*/config/question": "Wie Dialogtext dynamisch, dann ohne feste Aufnahme. Optionen, richtige Position, Antworten, Kategorien, Gegenstände und Paare dürfen frühere Ausgaben lesen.",
         "/events/*/config/lines/*/text": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
         "/events/*/config/lines/*/text_simple": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert."
       }

@@ -12,10 +12,21 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = [];
-    /** Dynamische Felder je Eventtyp mit dem erwarteten Datentyp. */
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match'];
+    private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
     private const FIELDS = [
         'dialog' => ['/lines/*/text' => 'text', '/lines/*/text_simple' => 'text'],
+        'reward' => ['/card_id' => 'card'],
+        'multiple_choice' => self::QUESTION + [
+            '/options' => 'list', '/options/*/label' => 'text', '/options/*/image' => 'answer', '/correct_index' => 'number',
+        ],
+        'text_input' => self::QUESTION + ['/accepted_answers' => 'list', '/accepted_answers/*' => 'text|number'],
+        'sorting' => self::QUESTION + [
+            '/categories' => 'list', '/categories/*/id' => 'text', '/categories/*/label' => 'text', '/categories/*/image' => 'answer',
+            '/items' => 'list', '/items/*/id' => 'text', '/items/*/label' => 'text', '/items/*/category' => 'text', '/items/*/image' => 'answer',
+        ],
+        'word_match' => self::QUESTION + ['/pairs' => 'list', '/pairs/*/word' => 'text', '/pairs/*/image' => 'answer'],
+        'compose' => ['/inputs' => 'list', '/inputs/*' => '*', '/cases/*/value' => '*', '/default' => '*'],
     ];
     private const REFERENCE = '/\$\{([^{}]*)\}/';
     private const PATH = '/^(round|mission)\.[A-Za-z_][A-Za-z0-9_]{0,63}(?:\.(?:[A-Za-z_][A-Za-z0-9_]{0,63}|0|[1-9][0-9]{0,8}))*$/D';
@@ -23,7 +34,7 @@ final class DataFlow
     private const PRINTABLE = ['text', 'number', 'boolean'];
 
     /** @param array<string, array> $steps Events in Spielreihenfolge nach ihrem Pfad */
-    public static function check(array $steps): void
+    public static function check(array $steps, array $objects = [], array $pools = []): void
     {
         $writers = [];
         $position = 0;
@@ -39,14 +50,99 @@ final class DataFlow
         }
         $position = 0;
         foreach ($steps as $path => $event) {
-            foreach (self::bindings($event['config'] ?? [], '') as [$pointer, $template]) {
-                self::binding($template, $event['type'], $pointer, "$path/config$pointer", $writers, $position);
+            self::output($event, $path, $pools);
+            foreach (self::configs($event, $objects, $path) as $base => $config) {
+                foreach (self::bindings($config, '') as [$pointer, $template]) {
+                    self::binding($template, $event['type'], $pointer, $base . $pointer, $writers, $position);
+                }
+                if (isset($config['question_audio_path']) && (is_array($config['question']) || is_array($config['question_simple'] ?? null))) {
+                    throw new DraftError('dynamic_audio', "$base/question_audio_path", hint: 'Bei dynamischer Frage feste Aufnahme entfernen.');
+                }
+                foreach ($config['lines'] ?? [] as $i => $line) {
+                    if (isset($line['audio_path']) && (is_array($line['text']) || is_array($line['text_simple'] ?? null))) {
+                        throw new DraftError('dynamic_audio', "$base/lines/$i/audio_path", hint: 'Bei dynamischem Text feste Aufnahme entfernen.');
+                    }
+                }
             }
             ++$position;
         }
-        foreach ($steps as $path => $event) {
-            if (isset($event['outputs']) && !in_array($event['type'], self::PRODUCERS, true)) {
-                throw new DraftError('unsupported_output', "$path/outputs", hint: "Der Eventtyp {$event['type']} erzeugt keine Ausgaben. outputs entfernen.");
+    }
+
+    private static function configs(array $event, array $objects, string $path): iterable
+    {
+        $ref = $event['config']['ref'] ?? null;
+        if ($ref === null) {
+            yield "$path/config" => $event['config'];
+            return;
+        }
+        $type = $event['type'];
+        foreach ($objects[$type][$ref]['variants'] as $level => $variant) {
+            $base = "/$type/$ref/variants/$level";
+            if (isset($variant['pool'])) {
+                foreach ($variant['pool'] as $i => $item) {
+                    yield "$base/pool/$i" => $item;
+                }
+            } elseif (isset($variant['generated'])) {
+                yield "$base/generated/template" => $variant['generated']['template'];
+            } else {
+                yield $base => $variant;
+            }
+        }
+    }
+
+    private static function output(array $event, string $path, array $pools): void
+    {
+        $kind = $event['type'];
+        $config = $event['config'];
+        $type = $event['outputs'][0]['type'] ?? null;
+        if ($type === null && !in_array($kind, ['generate', 'compose'], true)) {
+            return;
+        }
+        if (!in_array($kind, self::PRODUCERS, true)) {
+            throw new DraftError('unsupported_output', "$path/outputs", hint: "Der Eventtyp $kind erzeugt keine Ausgaben. outputs entfernen.");
+        }
+        $target = "$path/outputs/0/type";
+        if ($kind === 'generate') {
+            if (($type['type'] ?? '') !== 'list' || ($type['min_items'] ?? 0) > $config['count']) {
+                throw new DraftError('type_mismatch', $target, hint: 'Liste passend zu count deklarieren.');
+            }
+            if (!in_array(count($config['sources']), [1, $config['count']], true)) {
+                throw new DraftError('invalid_count', "$path/config/sources", hint: 'Eine Quelle oder eine je Position angeben.');
+            }
+            foreach ($config['sources'] as $index => $source) {
+                if (!in_array($source['pool'], $pools, true)) {
+                    throw new DraftError('missing_reference', "$path/config/sources/$index/pool", hint: 'Pool unter data_pool_ids nennen.');
+                }
+            }
+            return;
+        }
+        if ($kind === 'compose') {
+            $expected = match ($config['operation']) {
+                'sum', 'product' => 'number',
+                'group' => 'list',
+                'lookup' => $type['type'] ?? null,
+                default => 'text',
+            };
+            if (!$type || $type['type'] !== $expected) {
+                throw new DraftError('type_mismatch', $target, hint: 'Ausgabe passend zur Operation deklarieren.');
+            }
+            return;
+        }
+        $fields = ['completed' => 'boolean'];
+        if (!in_array($kind, ['dialog', 'reward'], true)) {
+            $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {
+                'text_input' => 'text',
+                'multiple_choice' => 'number',
+                default => 'list',
+            }];
+        }
+        if ($type['type'] !== 'object') {
+            throw new DraftError('type_mismatch', $target, hint: 'Ergebnisfelder als object deklarieren.');
+        }
+        foreach ($type['fields'] as $key => $field) {
+            if (($fields[$key] ?? null) !== $field['type']
+                || ($field['type'] === 'list' && $field['items']['type'] !== ($kind === 'sorting' ? 'text' : 'number'))) {
+                throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));
             }
         }
     }
@@ -75,12 +171,51 @@ final class DataFlow
             if (($type['nullable'] ?? false) === true) {
                 throw new DraftError('type_mismatch', $path, hint: "$reference kann null sein. Ausgabe ohne nullable verwenden.");
             }
-            if ($isWhole ? $type['type'] !== $expected : !in_array($type['type'], self::PRINTABLE, true)) {
+            $matchesType = match ($expected) {
+                '*' => true,
+                'card' => $type['type'] === 'content' && $type['kind'] === 'card',
+                'answer' => $type['type'] === 'asset' && $type['role'] === 'answer',
+                default => in_array($type['type'], explode('|', $expected), true),
+            };
+            if ($isWhole && $expected === 'list' && $event !== 'compose') {
+                $item = $type['items'] ?? [];
+                $matchesType = $matchesType && self::validItem($field, $item);
+            }
+            if ($isWhole ? !$matchesType : (!in_array($expected, ['*', 'text', 'text|number'], true) || !in_array($type['type'], self::PRINTABLE, true))) {
                 throw new DraftError('type_mismatch', $path, hint: $isWhole
                     ? "$reference liefert {$type['type']}, das Feld erwartet $expected. Zahlen und Wahrheitswerte in Text einbetten."
                     : "$reference liefert {$type['type']}. In Text passen nur Text, Zahl und Wahrheitswert.");
             }
         }
+    }
+
+    private static function validItem(string $field, array $item): bool
+    {
+        if ($item['nullable'] ?? false) {
+            return false;
+        }
+        if ($field === '/accepted_answers') {
+            return in_array($item['type'], ['text', 'number'], true);
+        }
+        $required = match ($field) {
+            '/options' => ['label'],
+            '/pairs' => ['word', 'image'],
+            '/categories' => ['id', 'label'],
+            '/items' => ['id', 'label', 'category'],
+        };
+        $fields = $item['fields'] ?? [];
+        if (array_diff($required, array_keys($fields))) {
+            return false;
+        }
+        foreach ($fields as $key => $type) {
+            if ($type['nullable'] ?? false) {
+                return false;
+            }
+            if ($key === 'image' ? ($type['role'] ?? '') !== 'answer' : ($type['type'] !== 'text' || !in_array($key, $required, true))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** @return array Datentyp am Ende des Pfads */

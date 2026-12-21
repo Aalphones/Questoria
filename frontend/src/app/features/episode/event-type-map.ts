@@ -23,6 +23,8 @@ import { isWordMatchConfig } from '../events/word-match/word-match.types';
  */
 export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<Type<unknown>>>>> =
   {
+    generate: () => import('../events/data-step/data-step').then((module) => module.DataStep),
+    compose: () => import('../events/data-step/data-step').then((module) => module.DataStep),
     dialog: () => import('../events/dialog/dialog').then((module) => module.Dialog),
     multiple_choice: () =>
       import('../events/multiple-choice/multiple-choice').then((module) => module.MultipleChoice),
@@ -68,6 +70,8 @@ export function assertPlayableConfig(type: EventType, config: unknown): void {
 
 /** Je Typ eine Prüfung — Typen ohne Eintrag werden nicht geprüft. */
 const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) => boolean>>> = {
+  generate: isStepData,
+  compose: isStepData,
   dialog: isDialogConfig,
   multiple_choice: isMultipleChoiceConfig,
   text_input: isTextInputConfig,
@@ -78,6 +82,10 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   number_line: isNumberLineConfig,
   pokemon_catch: isPokemonCatchConfig,
 };
+
+function isStepData(config: unknown): boolean {
+  return typeof config === 'object' && config !== null && 'context' in config && 'draws' in config;
+}
 
 /** Lädt die Komponente zu einem Eventtyp — unbekannter Typ wirft, das Gerüst zeigt die Meldung. */
 export function loadEventComponent(type: EventType): Promise<Type<unknown>> {

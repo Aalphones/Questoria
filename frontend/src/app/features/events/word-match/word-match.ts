@@ -47,7 +47,7 @@ export class WordMatch {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
-  private readonly finishStep = this.run.bindFinish();
+  private readonly finishStep = this.run.bindFinish(() => this.context().output);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly config = input.required<WordMatchConfig>();
@@ -210,7 +210,12 @@ export class WordMatch {
     }
 
     this.narration.stop();
-    this.finishStep({ kind: 'scored', correctFirstTry: this.mistakeCount() === 0, retries: this.mistakeCount() });
+    this.finishStep({
+      kind: 'scored',
+      answer: this.matchedPairs(),
+      correctFirstTry: this.mistakeCount() === 0,
+      retries: this.mistakeCount(),
+    });
   }
 
   /** Beide Tipps liegen vor: Passen sie zusammen, bleibt das Paar liegen, sonst geht es auf. */

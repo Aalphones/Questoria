@@ -21,7 +21,7 @@ final class VariantRules
         return $seen;
     }
 
-    public static function check(string $kind, array $variant, string $path): void
+    public static function check(string $kind, array $variant, string $path, int $version = 1): void
     {
         if (isset($variant['pool'])) {
             self::unique($variant['pool'], 'id', "$path/pool");
@@ -29,7 +29,7 @@ final class VariantRules
                 self::config($config, "$path/pool/$i");
             }
         } elseif (isset($variant['generated'])) {
-            self::generated($kind, $variant['generated'], "$path/generated");
+            self::generated($kind, $variant['generated'], "$path/generated", $version);
         } else {
             self::config($variant, $path);
         }
@@ -37,18 +37,18 @@ final class VariantRules
 
     private static function config(array $c, string $path): void
     {
-        if (isset($c['correct_index']) && $c['correct_index'] >= count($c['options'])) {
+        if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
         }
         if (isset($c['find_count']) && $c['find_count'] > count($c['targets'])) {
             throw new DraftError('out_of_bounds', "$path/find_count");
         }
-        if (isset($c['pairs'])) {
+        if (isset($c['pairs']) && !self::dynamic($c['pairs'])) {
             foreach (['word', 'image'] as $key) {
                 self::unique($c['pairs'], $key, "$path/pairs", true);
             }
         }
-        if (isset($c['categories'])) {
+        if (isset($c['categories']) && !self::dynamic([$c['categories'], $c['items']])) {
             $categories = self::unique($c['categories'], 'id', "$path/categories");
             self::unique($c['items'], 'id', "$path/items");
             foreach ($c['items'] as $i => $item) {
@@ -78,7 +78,17 @@ final class VariantRules
         }
     }
 
-    private static function generated(string $kind, array $g, string $path): void
+    private static function dynamic(array $values): bool
+    {
+        foreach ($values as $key => $value) {
+            if ($key === '$bind' || (is_array($value) && self::dynamic($value))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function generated(string $kind, array $g, string $path, int $version): void
     {
         $ranges = $g['ranges'];
         foreach ($ranges as $name => $range) {
@@ -117,7 +127,7 @@ final class VariantRules
             }
         };
         $scan($g['template'], "$path/template");
-        $defs = ContentSchemaCatalog::describe($kind, 1)['schema']->{'$defs'};
+        $defs = ContentSchemaCatalog::describe($kind, $version)['schema']->{'$defs'};
         // Für unabhängige numerische Grenzen reichen beide Enden. Auf dem Zahlenstrahl
         // gibt es höchstens 21 Rasterpunkte. Bei variabler Schrittweite muss jeder
         // positive Abstand durch den Schritt teilbar sein (Quotient 1 bis 20).

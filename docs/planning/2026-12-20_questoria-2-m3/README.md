@@ -10,7 +10,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 | 4 | [Basisregeln und Produktion](phase-4-wirtschaft.md) | heikel | complete |
 | 5 | [Autorenkatalog und Auslieferung](phase-5-katalog.md) | heikel | complete |
 | 6 | [Datenpools und Referenzen](../2026-12-18_m3-dynamische-spielmechaniken/phase-1-kontext.md) | heikel | complete |
-| 7 | [Auswahl und Kombination](../2026-12-18_m3-dynamische-spielmechaniken/phase-2-auswahl.md) | heikel | pending |
+| 7 | [Auswahl und Kombination](../2026-12-18_m3-dynamische-spielmechaniken/phase-2-auswahl.md) | heikel | complete |
 | 8 | [Runden und Wiederaufnahme](../2026-12-18_m3-dynamische-spielmechaniken/phase-3-runden.md) | heikel | pending |
 | 9 | [Dynamische Inhalte per MCP](../2026-12-18_m3-dynamische-spielmechaniken/phase-4-autoren.md) | heikel | pending |
 | 10 | [Drei dynamische Missionen](../2026-12-18_m3-dynamische-spielmechaniken/phase-5-missionen.md) | standard | pending |

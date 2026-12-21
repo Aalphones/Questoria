@@ -127,6 +127,7 @@ final readonly class DraftBatch
                 $this->resolve($value, "$path/$key", $routes || $key === 'routes', (string) $key);
             } elseif (is_string($value) && str_starts_with($value, '@')
                 && ($routes || EconomyCatalog::reference($key, $list) !== null
+                    || $key === 'pool'
                     || in_array($list, ['area_ids', 'mission_ids'], true)
                     || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref', 'revealed_by_mission'], true))) {
                 $value = $this->aliases[$value] ?? throw new DraftError('unknown_alias', "$path/$key");

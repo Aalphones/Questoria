@@ -7,7 +7,15 @@ import { DialogConfig } from '../../../models/content.types';
 export function isDialogConfig(config: unknown): config is DialogConfig {
   const lines = (config as { lines?: unknown } | null)?.lines;
 
-  return Array.isArray(lines) && lines.length > 0;
+  return (
+    Array.isArray(lines) &&
+    lines.length > 0 &&
+    lines.every(
+      (line) =>
+        typeof line?.text === 'string' &&
+        (line.text_simple === undefined || typeof line.text_simple === 'string'),
+    )
+  );
 }
 
 /** Eine Figur auf einem der beiden Bühnenplätze — fertig zum Anzeigen. */

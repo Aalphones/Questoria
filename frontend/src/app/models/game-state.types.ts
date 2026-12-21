@@ -40,6 +40,7 @@ export interface PendingReward {
 
 /** Ein angefangener Lauf je Profil und Welt. Alte Stände erhalten die Bindung beim Einstieg. */
 export interface StoredRun {
+  readonly data?: import('./dynamic-data.types').MissionData;
   readonly themeId: string;
   /** Bleibt beim Fortsetzen gleich, ein neuer Versuch bekommt eine neue Kennung. */
   readonly runId: string;

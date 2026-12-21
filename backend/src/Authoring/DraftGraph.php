@@ -75,7 +75,7 @@ final class DraftGraph
                 if (isset($config['ref']) && !isset($objects[$event['type']][$config['ref']])) {
                     throw new DraftError('missing_event', "$path/ref");
                 }
-                if (isset($config['card_id']) && !isset($cards[$config['card_id']])) {
+                if (is_string($config['card_id'] ?? null) && !isset($cards[$config['card_id']])) {
                     throw new DraftError('missing_card', "$path/card_id");
                 }
             }
@@ -114,7 +114,7 @@ final class DraftGraph
                         throw new DraftError('unknown_level', "$path/$level");
                     }
                     if ($full) {
-                        VariantRules::check($kind, $variant, "$path/$level");
+                        VariantRules::check($kind, $variant, "$path/$level", $root['schema_version'] ?? 1);
                     }
                 }
                 foreach (array_diff_key($levels, $row['variants']) as $level => $_) {
@@ -131,9 +131,12 @@ final class DraftGraph
             DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
             $steps = [];
             foreach ($mission['events'] as $index => $event) {
+                if (!isset($event['config']['ref']) && in_array($event['type'], ['multiple_choice', 'text_input', 'word_match', 'sorting'], true)) {
+                    VariantRules::check($event['type'], $event['config'], "/mission/$id/events/$index/config", 2);
+                }
                 $steps["/mission/$id/events/$index"] = $event;
             }
-            DataFlow::check($steps);
+            DataFlow::check($steps, $objects, $mission['data_pool_ids'] ?? []);
         }
         // Eigenständige Dialoge haben keinen Missionskontext, aus dem sie lesen könnten.
         foreach ($objects['dialog'] ?? [] as $id => $dialog) {

@@ -154,36 +154,78 @@
       "type": "object",
       "properties": {
         "question": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_simple": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
         "options": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "label": {
-                "type": "string"
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/file"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "additionalProperties": false
               },
-              "image": {
-                "$ref": "#/$defs/file"
-              }
+              "minItems": 2
             },
-            "required": [
-              "label"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 2
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "correct_index": {
-          "type": "integer",
-          "minimum": 0
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         }
       },
       "required": [
@@ -212,36 +254,78 @@
                   "$ref": "#/$defs/id"
                 },
                 "question": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_simple": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_audio_path": {
                   "$ref": "#/$defs/relativeMedia"
                 },
                 "options": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "label": {
-                        "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/file"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ],
+                        "additionalProperties": false
                       },
-                      "image": {
-                        "$ref": "#/$defs/file"
-                      }
+                      "minItems": 2
                     },
-                    "required": [
-                      "label"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "minItems": 2
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "correct_index": {
-                  "type": "integer",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -276,47 +360,89 @@
                   "type": "object",
                   "properties": {
                     "question": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
-                    },
-                    "question_simple": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
-                    },
-                    "options": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "label": {
-                            "type": "string",
-                            "not": {
-                              "$ref": "#/$defs/placeholder"
-                            }
-                          },
-                          "image": {
-                            "$ref": "#/$defs/file"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
                           }
                         },
-                        "required": [
-                          "label"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "minItems": 2
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "question_simple": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
+                          }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "options": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "not": {
+                                      "$ref": "#/$defs/placeholder"
+                                    }
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "image": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/file"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 2
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "correct_index": {
                       "anyOf": [
                         {
-                          "type": "integer",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "$ref": "#/$defs/placeholder"
+                            }
+                          ]
                         },
                         {
-                          "$ref": "#/$defs/placeholder"
+                          "$ref": "#/$defs/text_binding"
                         }
                       ]
                     }
@@ -482,10 +608,24 @@
       "type": "object",
       "properties": {
         "question": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_simple": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_audio_path": {
           "$ref": "#/$defs/relativeMedia"
@@ -497,11 +637,25 @@
           ]
         },
         "accepted_answers": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "minItems": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "case_sensitive": {
           "type": "boolean"
@@ -533,10 +687,24 @@
                   "$ref": "#/$defs/id"
                 },
                 "question": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_simple": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_audio_path": {
                   "$ref": "#/$defs/relativeMedia"
@@ -548,11 +716,25 @@
                   ]
                 },
                 "accepted_answers": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "minItems": 1
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "$ref": "#/$defs/text_binding"
+                          }
+                        ]
+                      },
+                      "minItems": 1
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "case_sensitive": {
                   "type": "boolean"
@@ -590,16 +772,30 @@
                   "type": "object",
                   "properties": {
                     "question": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
+                          }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "question_simple": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
+                          }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "input_type": {
                       "enum": [
@@ -608,14 +804,28 @@
                       ]
                     },
                     "accepted_answers": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "not": {
-                          "$ref": "#/$defs/placeholder"
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "not": {
+                                  "$ref": "#/$defs/placeholder"
+                                }
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "minItems": 1
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
                         }
-                      },
-                      "minItems": 1
+                      ]
                     },
                     "case_sensitive": {
                       "type": "boolean"
@@ -1369,35 +1579,70 @@
       "type": "object",
       "properties": {
         "question": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_simple": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
         "pairs": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "word": {
-                "type": "string",
-                "pattern": "\\S"
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "word": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/file"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "word",
+                  "image"
+                ],
+                "additionalProperties": false
               },
-              "image": {
-                "$ref": "#/$defs/file"
-              }
+              "minItems": 3,
+              "maxItems": 4
             },
-            "required": [
-              "word",
-              "image"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 3,
-          "maxItems": 4
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         }
       },
       "required": [
@@ -1425,35 +1670,70 @@
                   "$ref": "#/$defs/id"
                 },
                 "question": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_simple": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_audio_path": {
                   "$ref": "#/$defs/relativeMedia"
                 },
                 "pairs": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "word": {
-                        "type": "string",
-                        "pattern": "\\S"
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "word": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/file"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "word",
+                          "image"
+                        ],
+                        "additionalProperties": false
                       },
-                      "image": {
-                        "$ref": "#/$defs/file"
-                      }
+                      "minItems": 3,
+                      "maxItems": 4
                     },
-                    "required": [
-                      "word",
-                      "image"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "minItems": 3,
-                  "maxItems": 4
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -1487,41 +1767,76 @@
                   "type": "object",
                   "properties": {
                     "question": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
-                    },
-                    "question_simple": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
-                    },
-                    "pairs": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "word": {
-                            "type": "string",
-                            "pattern": "\\S",
-                            "not": {
-                              "$ref": "#/$defs/placeholder"
-                            }
-                          },
-                          "image": {
-                            "$ref": "#/$defs/file"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
                           }
                         },
-                        "required": [
-                          "word",
-                          "image"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "minItems": 3,
-                      "maxItems": 4
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "question_simple": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
+                          }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "pairs": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "word": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "\\S",
+                                    "not": {
+                                      "$ref": "#/$defs/placeholder"
+                                    }
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "image": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/file"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "word",
+                              "image"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 3,
+                          "maxItems": 4
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1699,66 +2014,143 @@
       "type": "object",
       "properties": {
         "question": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_simple": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
         "categories": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "$ref": "#/$defs/id"
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/id"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/file"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "additionalProperties": false
               },
-              "label": {
-                "type": "string",
-                "pattern": "\\S"
-              },
-              "image": {
-                "$ref": "#/$defs/file"
-              }
+              "minItems": 2,
+              "maxItems": 4
             },
-            "required": [
-              "id",
-              "label"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 2,
-          "maxItems": 4
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "$ref": "#/$defs/id"
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/id"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "category": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/id"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/file"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "category"
+                ],
+                "additionalProperties": false
               },
-              "label": {
-                "type": "string",
-                "pattern": "\\S"
-              },
-              "category": {
-                "$ref": "#/$defs/id"
-              },
-              "image": {
-                "$ref": "#/$defs/file"
-              }
+              "minItems": 2
             },
-            "required": [
-              "id",
-              "label",
-              "category"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 2
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "show_count": {
           "type": "integer",
@@ -1792,66 +2184,143 @@
                   "$ref": "#/$defs/id"
                 },
                 "question": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_simple": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "question_audio_path": {
                   "$ref": "#/$defs/relativeMedia"
                 },
                 "categories": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "$ref": "#/$defs/id"
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/id"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "label": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/file"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label"
+                        ],
+                        "additionalProperties": false
                       },
-                      "label": {
-                        "type": "string",
-                        "pattern": "\\S"
-                      },
-                      "image": {
-                        "$ref": "#/$defs/file"
-                      }
+                      "minItems": 2,
+                      "maxItems": 4
                     },
-                    "required": [
-                      "id",
-                      "label"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "minItems": 2,
-                  "maxItems": 4
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "$ref": "#/$defs/id"
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/id"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "label": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/id"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/file"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "category"
+                        ],
+                        "additionalProperties": false
                       },
-                      "label": {
-                        "type": "string",
-                        "pattern": "\\S"
-                      },
-                      "category": {
-                        "$ref": "#/$defs/id"
-                      },
-                      "image": {
-                        "$ref": "#/$defs/file"
-                      }
+                      "minItems": 2
                     },
-                    "required": [
-                      "id",
-                      "label",
-                      "category"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "minItems": 2
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "show_count": {
                   "type": "integer",
@@ -1891,75 +2360,152 @@
                   "type": "object",
                   "properties": {
                     "question": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
+                          }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "question_simple": {
-                      "type": "string",
-                      "not": {
-                        "$ref": "#/$defs/placeholder"
-                      }
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "not": {
+                            "$ref": "#/$defs/placeholder"
+                          }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "categories": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/$defs/id"
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/id"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "label": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "\\S",
+                                    "not": {
+                                      "$ref": "#/$defs/placeholder"
+                                    }
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "image": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/file"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
                           },
-                          "label": {
-                            "type": "string",
-                            "pattern": "\\S",
-                            "not": {
-                              "$ref": "#/$defs/placeholder"
-                            }
-                          },
-                          "image": {
-                            "$ref": "#/$defs/file"
-                          }
+                          "minItems": 2,
+                          "maxItems": 4
                         },
-                        "required": [
-                          "id",
-                          "label"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "minItems": 2,
-                      "maxItems": 4
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "items": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/$defs/id"
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/id"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "label": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "\\S",
+                                    "not": {
+                                      "$ref": "#/$defs/placeholder"
+                                    }
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "category": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/id"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              },
+                              "image": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/$defs/file"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/text_binding"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "category"
+                            ],
+                            "additionalProperties": false
                           },
-                          "label": {
-                            "type": "string",
-                            "pattern": "\\S",
-                            "not": {
-                              "$ref": "#/$defs/placeholder"
-                            }
-                          },
-                          "category": {
-                            "$ref": "#/$defs/id"
-                          },
-                          "image": {
-                            "$ref": "#/$defs/file"
-                          }
+                          "minItems": 2
                         },
-                        "required": [
-                          "id",
-                          "label",
-                          "category"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "minItems": 2
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
                     },
                     "show_count": {
                       "anyOf": [
@@ -2594,7 +3140,9 @@
             "word_match",
             "sorting",
             "number_line",
-            "pokemon_catch"
+            "pokemon_catch",
+            "generate",
+            "compose"
           ]
         },
         "config": {
@@ -2606,7 +3154,7 @@
             "$ref": "#/$defs/data_output"
           },
           "minItems": 1,
-          "maxItems": 20
+          "maxItems": 1
         }
       },
       "required": [
@@ -2648,16 +3196,23 @@
           "then": {
             "properties": {
               "config": {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "$ref": "#/$defs/id"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/multiple_choice_config"
                   }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2676,16 +3231,23 @@
           "then": {
             "properties": {
               "config": {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "$ref": "#/$defs/id"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/text_input_config"
                   }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2732,7 +3294,21 @@
           "then": {
             "properties": {
               "config": {
-                "$ref": "#/$defs/reward_config"
+                "type": "object",
+                "properties": {
+                  "card_id": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/id"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
               }
             }
           }
@@ -2751,16 +3327,23 @@
           "then": {
             "properties": {
               "config": {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "$ref": "#/$defs/id"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/word_match_config"
                   }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2779,16 +3362,23 @@
           "then": {
             "properties": {
               "config": {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "$ref": "#/$defs/id"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/sorting_config"
                   }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -2838,6 +3428,50 @@
                 "$ref": "#/$defs/pokemon_catch_config"
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "generate"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/generate_config"
+              }
+            },
+            "required": [
+              "outputs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "compose"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/compose_config"
+              }
+            },
+            "required": [
+              "outputs"
+            ]
           }
         }
       ]
@@ -3745,6 +4379,367 @@
           "background": "karte.png",
           "events": [
             {
+              "type": "generate",
+              "config": {
+                "mode": "shuffle",
+                "count": 2,
+                "sources": [
+                  {
+                    "pool": "signale",
+                    "ids": [
+                      "nord",
+                      "ost"
+                    ]
+                  }
+                ],
+                "field": "value"
+              },
+              "outputs": [
+                {
+                  "name": "orte",
+                  "scope": "round",
+                  "type": {
+                    "type": "list",
+                    "items": {
+                      "type": "text"
+                    },
+                    "min_items": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "generate",
+              "config": {
+                "mode": "sequential",
+                "count": 2,
+                "sources": [
+                  {
+                    "pool": "signale",
+                    "ids": [
+                      "nord",
+                      "ost"
+                    ]
+                  }
+                ],
+                "field": "metadata.grad"
+              },
+              "outputs": [
+                {
+                  "name": "winkel",
+                  "scope": "round",
+                  "type": {
+                    "type": "list",
+                    "items": {
+                      "type": "number"
+                    },
+                    "min_items": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "generate",
+              "config": {
+                "mode": "sequential",
+                "count": 1,
+                "sources": [
+                  {
+                    "pool": "signale",
+                    "ids": [
+                      "nord"
+                    ]
+                  }
+                ],
+                "field": "metadata.preis"
+              },
+              "outputs": [
+                {
+                  "name": "preis",
+                  "scope": "round",
+                  "type": {
+                    "type": "list",
+                    "items": {
+                      "type": "content",
+                      "kind": "card"
+                    },
+                    "min_items": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "concatenate",
+                "inputs": {
+                  "$bind": "${round.orte}"
+                }
+              },
+              "outputs": [
+                {
+                  "name": "wort",
+                  "scope": "round",
+                  "type": {
+                    "type": "text"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "join",
+                "inputs": {
+                  "$bind": "${round.orte}"
+                },
+                "separator": " – "
+              },
+              "outputs": [
+                {
+                  "name": "weg",
+                  "scope": "round",
+                  "type": {
+                    "type": "text"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "sum",
+                "inputs": {
+                  "$bind": "${round.winkel}"
+                }
+              },
+              "outputs": [
+                {
+                  "name": "grad",
+                  "scope": "round",
+                  "type": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "product",
+                "inputs": [
+                  2,
+                  {
+                    "$bind": "${round.grad}"
+                  }
+                ]
+              },
+              "outputs": [
+                {
+                  "name": "doppelt",
+                  "scope": "round",
+                  "type": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "template",
+                "inputs": [
+                  {
+                    "$bind": "Wie viel ist ${round.winkel.0} + ${round.winkel.1}?"
+                  }
+                ]
+              },
+              "outputs": [
+                {
+                  "name": "frage",
+                  "scope": "round",
+                  "type": {
+                    "type": "text"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "lookup",
+                "inputs": {
+                  "$bind": "${round.orte}"
+                },
+                "order": "ordered",
+                "cases": [
+                  {
+                    "keys": [
+                      "Nord",
+                      "Ost"
+                    ],
+                    "value": 0
+                  }
+                ],
+                "default": 1
+              },
+              "outputs": [
+                {
+                  "name": "index",
+                  "scope": "round",
+                  "type": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "compose",
+              "config": {
+                "operation": "group",
+                "inputs": [
+                  {
+                    "$bind": "${round.grad}"
+                  },
+                  {
+                    "$bind": "${round.doppelt}"
+                  }
+                ]
+              },
+              "outputs": [
+                {
+                  "name": "gruppe",
+                  "scope": "round",
+                  "type": {
+                    "type": "list",
+                    "items": {
+                      "type": "number"
+                    },
+                    "min_items": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "multiple_choice",
+              "config": {
+                "question": "Wo liegt Norden?",
+                "options": [
+                  {
+                    "label": {
+                      "$bind": "${round.orte.0}"
+                    }
+                  },
+                  {
+                    "label": {
+                      "$bind": "${round.orte.1}"
+                    }
+                  }
+                ],
+                "correct_index": {
+                  "$bind": "${round.index}"
+                }
+              },
+              "outputs": [
+                {
+                  "name": "wahl",
+                  "scope": "round",
+                  "type": {
+                    "type": "object",
+                    "fields": {
+                      "completed": {
+                        "type": "boolean"
+                      },
+                      "correct": {
+                        "type": "boolean"
+                      },
+                      "answer": {
+                        "type": "number"
+                      },
+                      "score": {
+                        "type": "number"
+                      },
+                      "attempts": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text_input",
+              "config": {
+                "question": {
+                  "$bind": "${round.frage}"
+                },
+                "input_type": "number",
+                "accepted_answers": [
+                  {
+                    "$bind": "${round.grad}"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "sorting",
+              "config": {
+                "question": "Sortiere die Richtungen.",
+                "categories": [
+                  {
+                    "id": "a",
+                    "label": {
+                      "$bind": "${round.orte.0}"
+                    }
+                  },
+                  {
+                    "id": "b",
+                    "label": {
+                      "$bind": "${round.orte.1}"
+                    }
+                  }
+                ],
+                "items": [
+                  {
+                    "id": "x",
+                    "category": "a",
+                    "label": {
+                      "$bind": "${round.orte.0}"
+                    }
+                  },
+                  {
+                    "id": "y",
+                    "category": "b",
+                    "label": {
+                      "$bind": "${round.orte.1}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "word_match",
+              "config": {
+                "question": "Finde die Paare.",
+                "pairs": [
+                  {
+                    "word": {
+                      "$bind": "${round.wort}"
+                    },
+                    "image": "karte.png"
+                  },
+                  {
+                    "word": "Punkt",
+                    "image": "punkt.png"
+                  },
+                  {
+                    "word": "Planet",
+                    "image": "planet.png"
+                  }
+                ]
+              }
+            },
+            {
               "type": "dialog",
               "config": {
                 "lines": [
@@ -3752,9 +4747,19 @@
                     "position": "left",
                     "sprite": "punkt.png",
                     "name": "Lotse",
-                    "text": "Willkommen an der Station."
+                    "text": {
+                      "$bind": "${round.weg}. Versuche beim Quiz: ${round.wahl.attempts}."
+                    }
                   }
                 ]
+              }
+            },
+            {
+              "type": "reward",
+              "config": {
+                "card_id": {
+                  "$bind": "${round.preis.0}"
+                }
               }
             }
           ],
@@ -5434,6 +6439,327 @@
               }
             }
           ]
+        }
+      ]
+    },
+    "metadata_rule": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/data_key"
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "ne",
+            "lt",
+            "le",
+            "gt",
+            "ge"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "op",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "draw_source": {
+      "type": "object",
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/id"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "exclude_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "exclude_tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "all": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metadata_rule"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "any": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metadata_rule"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "pool"
+      ],
+      "additionalProperties": false
+    },
+    "generate_config": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "random",
+            "weighted_random",
+            "sequential",
+            "shuffle"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/draw_source"
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "replacement": {
+          "type": "boolean"
+        },
+        "avoid_previous": {
+          "type": "boolean"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)*$"
+        }
+      },
+      "required": [
+        "mode",
+        "count",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "compose_config": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "concatenate",
+            "join",
+            "sum",
+            "product",
+            "template",
+            "lookup",
+            "group"
+          ]
+        },
+        "inputs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 500
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)*$"
+        },
+        "separator": {
+          "type": "string"
+        },
+        "order": {
+          "enum": [
+            "ordered",
+            "multiset"
+          ]
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "keys": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 500
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "keys",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "default": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "inputs"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "join"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "separator"
+            ]
+          },
+          "else": {
+            "properties": {
+              "separator": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "lookup"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "order",
+              "cases"
+            ]
+          },
+          "else": {
+            "properties": {
+              "order": false,
+              "cases": false,
+              "default": false
+            }
+          }
         }
       ]
     }

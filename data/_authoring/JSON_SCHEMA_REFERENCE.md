@@ -41,9 +41,24 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 
 **In der Mission** nennt `data_pool_ids` ein bis zehn Pools, jeden einmal.
 
-**Ausgaben eines Schritts** stehen neben `type` und `config`: `"outputs": [{"scope": "round", "name": "teile", "type": {"type": "list", "min_items": 2, "items": {"type": "number"}}}]`. `round` gilt bis zum Ende der Runde, `mission` bis zum Ende des Laufs. Typen sind `text`, `number`, `boolean`, `content` mit `kind`, `asset` mit `role`, `list` mit `items` und optional `min_items` sowie `object` mit `fields`. `nullable: true` erlaubt `null`. 🟡 Derzeit erzeugt noch kein Eventtyp Ausgaben, die Vollprüfung meldet `unsupported_output`.
+**Ausgaben eines Schritts** stehen neben `type` und `config`: `"outputs": [{"scope": "round", "name": "teile", "type": {"type": "list", "min_items": 2, "items": {"type": "number"}}}]`. `round` gilt bis zum Ende der Runde, `mission` bis zum Ende des Laufs. Typen sind `text`, `number`, `boolean`, `content` mit `kind`, `asset` mit `role`, `list` mit `items` und optional `min_items` sowie `object` mit `fields`. `nullable: true` erlaubt `null`. Pro Schritt genau eine Ausgabe für `generate` und `compose`, höchstens eine für die sechs unten genannten Interaktionen. Der Lauf hält maximal 32 KiB Kontext.
 
-**Dynamischer Text** steht ausdrücklich in `{"$bind": "Dein Ergebnis ist ${round.summe}."}`. Ein normaler String bleibt immer wörtlich, auch mit `${…}` oder `{zahl}`. Zulässig ist `$bind` in `text` und `text_simple` einer Dialogzeile innerhalb einer Mission.
+**Dynamischer Text** steht ausdrücklich in `{"$bind": "Dein Ergebnis ist ${round.summe}."}`. Ein normaler String bleibt immer wörtlich, auch mit `${…}` oder `{zahl}`. Zulässig ist `$bind` in `text` und `text_simple` einer Dialogzeile innerhalb einer Mission. Bei dynamischem Lang- oder Kurztext keine feste `audio_path` bzw. `question_audio_path` angeben. Die Computerstimme liest den aufgelösten Text.
+
+**Auswahl und Kombination in Version 2.** Das zweite Missionsbeispiel in [content.schema.json](schemas/v2/content.schema.json) zeigt alle sieben Operationen und alle sechs Interaktionen mit dem Pool `signale`. Beide Rechenschritte laufen unsichtbar und zählen nie als Aufgabe.
+
+- `generate` liefert immer eine Liste. Beispiel für `config` mit zwei Winkeln aus zwei unterschiedlichen Einträgen desselben Pools
+  ```json
+  {"mode":"weighted_random","count":2,"field":"metadata.grad","sources":[{"pool":"signale","tags":["richtung"],"all":[{"key":"grad","op":"ge","value":0}]},{"pool":"signale","ids":["nord"]}]}
+  ```
+- Eine Quelle für alle Plätze oder eine pro Platz. `count` von 1 bis 500. `pool` muss in `data_pool_ids` stehen. `field` ist ein Punktpfad am Eintrag, Standard `value`. Alle verlangten `tags` und eine der `ids` müssen passen, sofern angegeben. Treffer in `exclude_tags` oder `exclude_ids` schließen immer aus. `all` verlangt alle, `any` mindestens eine Metadatenregel. Beide Gruppen gemeinsam erfüllen, leere weglassen. `eq/ne` vergleichen typgleich, `lt/le/gt/ge` nur Zahlen. Fehlende Felder passen nie.
+- `random` zieht gleichverteilt, `weighted_random` nach endlichen positiven Gewichten (Standard 1), `sequential` in Poolreihenfolge und `shuffle` aus einer gespeicherten Mischung bis zur Erschöpfung. `replacement` erlaubt wiederholte IDs je Pool innerhalb einer Ziehung, `avoid_previous` sperrt den direkten Vorgänger derselben Quelle auch über Ziehungen hinweg. Beide standardmäßig aus. Je Generator teilen sich Quellen mit identischer Treffermenge im selben Pool den Zustand. Kein zulässiger Rest führt zum Fehler. In diesem Fall Filter lockern, Menge vergrößern oder Anzahl verringern.
+- `compose.inputs` ist eine nicht leere Liste von Einzelwerten oder eine Bindung auf eine Liste. Optional wählt `field` einen Pfad je Wert. `concatenate` verbindet ohne, `join` mit `separator`. `sum` und `product` rechnen nur mit endlichen Zahlen. `template` verwendet eine einzelne Textvorlage mit Bindung, `group` liefert die Werte als Liste. `lookup` vergleicht Schlüssel typgenau in Reihenfolge (`ordered`) oder einschließlich aller Häufigkeiten (`multiset`). Doppelte Schlüssel und fehlende Treffer ohne `default` sind Fehler.
+  ```json
+  {"operation":"lookup","order":"multiset","inputs":{"$bind":"${round.orte}"},"cases":[{"keys":["Nord","Ost"],"value":"Nordost"}],"default":"andere Richtung"}
+  ```
+- `multiple_choice`, `text_input`, `sorting` und `word_match` unterstützen inline oder nach Variantenwahl die Felder `question`, `question_simple` und ihre jeweiligen Listen `options`, `accepted_answers`, `categories`, `items`, `pairs` als Ganzes oder Bindungen an den Einzelfeldern. `correct_index` zählt ab 0. Zahlen in Antworten werden als Text mit Dezimalkomma formatiert. Dynamische Bilder brauchen einen Medienverweis der Rolle `answer`, `reward.card_id` einen Inhaltsverweis der Art `card`.
+- Nur benötigte Ergebnisfelder als `object` deklarieren. `dialog` und `reward` bestätigen ausschließlich `completed`. Die vier Aufgaben liefern zusätzlich `correct` (erster Versuch), `score` (1 oder 0), `attempts` (Fehlerzahl plus eins) und `answer` (erster Index, erste Texteingabe, Liste platzierter IDs oder Liste zugeordneter Paarindizes). Ohne Deklaration bleibt keine Antwort im Kontext.
 
 - Ein Pfad beginnt mit `round` oder `mission`, danach folgen Name, Felder und Listenplätze ab 0, etwa `${round.teile.0}`. Rechnen oder Bedingungen sind nicht möglich.
 - Allein stehend behält der Wert seinen Typ und muss zum Feld passen. Eingebettet sind Text, Zahl und Wahrheitswert erlaubt. Zahlen erscheinen mit Dezimalkomma, Wahrheitswerte als „ja“ und „nein“.
@@ -544,13 +559,15 @@ referenzieren generierte Welten Events, die es nicht gibt.
 |---|---|---|---|
 | `dialog` | `Dialog` | inline, Abschnitt 5.1 | nein |
 | `reward` | `Reward` | inline, Abschnitt 5.2 | nein |
-| `multiple_choice` | `MultipleChoice` | ausgelagert, Abschnitt 5.3 | ja |
-| `text_input` | `TextInput` | ausgelagert, Abschnitt 5.4 | ja |
+| `multiple_choice` | `MultipleChoice` | ausgelagert oder ab V2 auch inline, Abschnitt 5.3 | ja |
+| `text_input` | `TextInput` | ausgelagert oder ab V2 auch inline, Abschnitt 5.4 | ja |
 | `image_search` | `ImageSearch` | ausgelagert, Abschnitt 5.5 | ja |
-| `word_match` | `WordMatch` | ausgelagert, Abschnitt 5.6 | ja |
-| `sorting` | `Sorting` | ausgelagert, Abschnitt 5.7 | ja |
+| `word_match` | `WordMatch` | ausgelagert oder ab V2 auch inline, Abschnitt 5.6 | ja |
+| `sorting` | `Sorting` | ausgelagert oder ab V2 auch inline, Abschnitt 5.7 | ja |
 | `number_line` | `NumberLine` | ausgelagert, Abschnitt 5.8 | ja |
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
+| `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
+| `compose` | `DataStep` | inline, V2, [Kombination](#datenpools-und-dynamische-felder) | nein |
 
 **Vorgemerkt, noch nicht gebaut** — nicht im Content verwenden, bis sie oben
 stehen: `cutscene`, `choice`, `exploration`, `investigation`, `search`,

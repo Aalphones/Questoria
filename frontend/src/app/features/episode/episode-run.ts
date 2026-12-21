@@ -1,6 +1,8 @@
 import { DestroyRef, Service, computed, inject, signal } from '@angular/core';
 
+import type { DataOutput } from '../../models/dynamic-data.types';
 import { EventOutcome } from '../../models/event-runtime.types';
+import { interactionData } from './resolve-data';
 import { StoredRun } from '../../models/game-state.types';
 import type { DispatchResult, RunToken } from '../../models/world-actions.types';
 import { recordOutcome } from '../../services/mission-result';
@@ -23,6 +25,8 @@ export class EpisodeRun {
   private retry: (() => Promise<DispatchResult>) | null = null;
   private variant: { eventId: string; poolItemId: string } | null = null;
 
+  readonly data = computed(() => this.current()?.data);
+  readonly dataError = signal(false);
   readonly isDisplaced = signal(false);
   readonly saveFailed = signal(false);
   readonly scoredTotal = signal(0);
@@ -42,6 +46,7 @@ export class EpisodeRun {
   configure(): void {
     this.generation++;
     this.current.set(null);
+    this.dataError.set(false);
     this.lastEventAt = null;
     this.statisticsSent = false;
     this.saving = false;
@@ -70,15 +75,15 @@ export class EpisodeRun {
   }
 
   /** Jede eingesetzte Komponente behält genau ihren Schritt, auch in verzögerten Rückrufen. */
-  bindFinish(): (outcome: EventOutcome) => void {
+  bindFinish(output?: () => DataOutput | undefined): (outcome: EventOutcome) => void {
     const step = this.current();
     const component = inject(DestroyRef);
     return (outcome) => {
-      if (!component.destroyed) this.finish(outcome, step);
+      if (!component.destroyed) this.finish(outcome, step, output?.());
     };
   }
 
-  finish(outcome: EventOutcome, step: StoredRun | null): void {
+  finish(outcome: EventOutcome, step: StoredRun | null, output?: DataOutput): void {
     if (
       !step ||
       step !== this.current() ||
@@ -90,11 +95,19 @@ export class EpisodeRun {
       return;
     const updated = recordOutcome(step, outcome);
     if (updated === step) return;
+    let data;
+    try {
+      data = interactionData(outcome, output, step.data);
+    } catch {
+      this.dataError.set(true);
+      return;
+    }
     const now = performance.now();
     const gap = this.lastEventAt === null ? 0 : Math.min(now - this.lastEventAt, MAX_GAP_MS);
     this.lastEventAt = now;
     const next = {
       ...updated,
+      ...(data ? { data } : {}),
       themeId: step.themeId,
       playtimeMs: (step.playtimeMs ?? 0) + Math.round(gap),
       ...(step.elapsedMs === undefined

@@ -38,7 +38,7 @@ export class Dialog {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
-  private readonly finishStep = this.run.bindFinish();
+  private readonly finishStep = this.run.bindFinish(() => this.context().output);
 
   readonly config = input.required<DialogConfig>();
   readonly context = input.required<EventContext>();

@@ -283,6 +283,8 @@ export const EVENT_TYPES = [
   'sorting',
   'number_line',
   'pokemon_catch',
+  'generate',
+  'compose',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
