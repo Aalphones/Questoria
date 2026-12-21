@@ -26,8 +26,8 @@
       <div class="episode__stage">
         @if (pendingResume(); as stored) {
           <qst-resume-prompt
-            (resumeRun)="resumeStoredRun(stored)"
-            (restartRun)="discardStoredRun()"
+            (resumeRun)="startAt(stored, true)"
+            (restartRun)="startAt(stored, false)"
           />
         } @else if (isRunDisplaced()) {
           <div class="episode__save-problem" role="alert">
@@ -35,6 +35,21 @@
               Diese Mission wurde auf einem anderen Gerät oder in einem anderen Tab weitergespielt.
               Hier geht es deshalb nicht weiter. Der gespeicherte Stand bleibt erhalten.
             </p>
+            <a class="episode__save-action" [routerLink]="mapBackLink()">Zurück zur Karte</a>
+          </div>
+        } @else if (saveFailed()) {
+          <div class="episode__save-problem" role="alert">
+            <p>Der Spielstand konnte auf diesem Gerät nicht gespeichert werden.</p>
+            <button type="button" class="episode__save-action" (click)="retrySave()">
+              Noch einmal speichern
+            </button>
+          </div>
+        } @else if (missedGoal(); as reason) {
+          <div class="episode__save-problem" role="status">
+            <p>Ziel verfehlt. {{ reason }}</p>
+            <button type="button" class="episode__save-action" (click)="startAt(null, false)">
+              Mission neu starten
+            </button>
             <a class="episode__save-action" [routerLink]="mapBackLink()">Zurück zur Karte</a>
           </div>
         } @else if (isEpisodeFinished() && completion() === 'failed') {
@@ -53,6 +68,7 @@
           <qst-result
             [release]="release"
             [stars]="resultStars()"
+            [gains]="gains()"
             [correctFirstTry]="resultCorrectFirstTry()"
             [scoredTotal]="resultScoredTotal()"
             [dialogLines]="dialogLineCount()"

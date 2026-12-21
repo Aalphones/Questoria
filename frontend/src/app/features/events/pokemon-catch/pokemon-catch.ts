@@ -81,6 +81,7 @@ export class PokemonCatch implements OnInit {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
+  private readonly finishStep = this.run.bindFinish();
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -492,7 +493,7 @@ export class PokemonCatch implements OnInit {
 
   protected finish(): void {
     this.narration.stop();
-    this.run.finish({ kind: 'story' });
+    this.finishStep({ kind: 'story' });
   }
 
   /**

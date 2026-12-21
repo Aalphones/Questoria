@@ -565,8 +565,7 @@ nicht vorab spekulativ bauen.
 
 ### 5.2 `reward` (inline)
 
-Schaltet eine Sammelkarte frei und zeigt sie als Belohnung. Steht typischerweise
-als letztes Event einer Episode.
+Zeigt die optionale `card_id` als vorgemerkte Sammelkarte an. Erst der erfolgreiche Episodenabschluss schaltet sie frei. Dieselbe Karte kann in einer Welt je Profil nur einmal in die Sammlung gelangen. Eine reine Bestätigung bringt keine Sterne. Das Event steht typischerweise am Ende der Episode.
 
 ```json
 {

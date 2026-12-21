@@ -1,0 +1,160 @@
+import type { WorldSave } from '../models/savegame.types';
+import type {
+  Reduction,
+  RewardPackage,
+  WorldAction,
+  WorldRules,
+} from '../models/world-actions.types';
+import type { WorldProgressV2 } from '../models/world-progress.types';
+import { missedGoal, missionResult } from './mission-result';
+import { starsForRun } from './star.rules';
+
+const LABELS = {
+  resources: 'Ressource',
+  items: 'Gegenstand',
+  blueprints: 'Bauplan',
+  medals: 'Medaille',
+  cards: 'Sammelkarte',
+  unlockedAreas: 'Gebiet',
+  unlockedMissions: 'Mission',
+};
+
+/** Nur lokale Kopien ändern. Auch ein Fehler im letzten Paket verwirft die ganze Buchung. */
+function credit(
+  world: WorldProgressV2,
+  packages: readonly RewardPackage[],
+): {
+  world: WorldProgressV2;
+  gains: string[];
+} | null {
+  const next = { ...world };
+  const gains: string[] = [];
+  for (const kind of ['resources', 'items'] as const) {
+    const balances = { ...world[kind] };
+    const changed = new Set<string>();
+    for (const grant of packages) {
+      for (const [id, amount] of Object.entries(grant[kind] ?? {})) {
+        const sum = (balances[id] ?? 0) + amount;
+        if (!Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(sum)) return null;
+        if (amount > 0) changed.add(id);
+        balances[id] = sum;
+      }
+    }
+    for (const id of changed) {
+      gains.push(`${LABELS[kind]} ${id} +${balances[id] - (world[kind][id] ?? 0)}`);
+    }
+    next[kind] = balances;
+  }
+  for (const kind of [
+    'blueprints',
+    'medals',
+    'cards',
+    'unlockedAreas',
+    'unlockedMissions',
+  ] as const) {
+    const owned = new Set(world[kind]);
+    for (const grant of packages) {
+      for (const id of grant[kind] ?? []) {
+        if (owned.has(id)) continue;
+        owned.add(id);
+        gains.push(`${LABELS[kind]} · ${id}`);
+      }
+    }
+    next[kind] = [...owned];
+  }
+  return { world: next, gains };
+}
+
+/** Ein Abschluss verbraucht genau eine gespeicherte Endposition (ADR-035). */
+export function completeMission(
+  save: WorldSave,
+  action: WorldAction,
+  rules: WorldRules | null,
+): Reduction {
+  const { input } = action;
+  const { state } = save;
+  const { run, worldProgress: world } = state;
+  if (
+    input.type !== 'mission_completed' ||
+    !run ||
+    run.episodeId !== input.episodeId ||
+    run.runId !== input.run.runId ||
+    run.step !== input.run.step ||
+    !run.stepRevision ||
+    run.stepRevision !== input.run.stepRevision ||
+    run.eventCount === undefined
+  ) {
+    return { error: 'run', path: 'run' };
+  }
+  if (
+    !rules ||
+    !run.releaseId ||
+    run.releaseId !== world.releaseId ||
+    run.releaseId !== action.releaseId
+  ) {
+    return { error: 'release', path: 'run.releaseId' };
+  }
+
+  const { episodeId } = run;
+  const mission =
+    rules.missions && Object.hasOwn(rules.missions, episodeId)
+      ? rules.missions[episodeId]
+      : undefined;
+  if (rules.missions && !mission) return { error: 'unknown', path: 'missions.' + episodeId };
+  const result = missionResult(run, mission?.eventCount ?? run.eventCount);
+  if (!result.completed) return { error: 'run', path: 'run.eventIndex' };
+  const reason = missedGoal(result, mission?.objectives ?? []);
+  if (reason) {
+    return {
+      state: { ...save, episodeId: null, state: { ...state, run: null } },
+      effects: [{ type: 'mission_failed', reason }],
+    };
+  }
+
+  const previous = state.progress[episodeId];
+  const receipt = JSON.stringify([action.worldId, episodeId, 'completion']);
+  const isFirst =
+    !previous && !world.completedMissions.includes(episodeId) && !world.receipts.includes(receipt);
+  const ids = isFirst ? mission?.first_clear_reward_ids : mission?.repeat_reward_ids;
+  const grants: RewardPackage[] = [mission?.unlocks ?? {}];
+  const pending = new Map<string, string>();
+  for (const id of ids ?? []) pending.set(JSON.stringify([run.runId, 'end', id]), id);
+  for (const { step, round, kind, id } of run.pendingRewards ?? []) {
+    if (!result.results.some((r) => r.step === step && r.round === round)) {
+      return { error: 'run', path: 'run.pendingRewards' };
+    }
+    if (kind === 'card') grants.push({ cards: [id] });
+    else pending.set(JSON.stringify([run.runId, step, round, id]), id);
+  }
+  for (const id of pending.values()) {
+    const grant = rules.rewards && Object.hasOwn(rules.rewards, id) ? rules.rewards[id] : undefined;
+    if (!grant) return { error: 'unknown', path: 'rewards.' + id };
+    grants.push(grant);
+  }
+  const payout = credit(world, grants);
+  if (!payout) return { error: 'unknown', path: 'rewards' };
+  const stars = starsForRun(run.scoredCount, run.correctFirstTryCount);
+  return {
+    state: {
+      ...save,
+      episodeId: null,
+      state: {
+        ...state,
+        run: null,
+        progress: {
+          ...state.progress,
+          [episodeId]: {
+            stars: Math.max(previous?.stars ?? 0, stars),
+            completedAt: previous?.completedAt ?? new Date(action.atMs).toISOString(),
+          },
+        },
+        worldProgress: {
+          ...payout.world,
+          completedMissions: [...new Set([...world.completedMissions, episodeId])],
+          receipts: [...new Set([...world.receipts, receipt])],
+        },
+      },
+    },
+    effects: [{ type: 'mission_completed', episodeId, stars, isFirst, gains: payout.gains }],
+  };
+}

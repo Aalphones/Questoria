@@ -21,6 +21,7 @@ export interface WorldProgressV2 {
   readonly production: Readonly<Record<string, ProductionState>>;
   readonly blueprints: readonly string[];
   readonly medals: readonly string[];
+  readonly cards: readonly string[];
   readonly completedMissions: readonly string[];
   readonly receipts: readonly string[];
   readonly unlockedAreas: readonly string[];

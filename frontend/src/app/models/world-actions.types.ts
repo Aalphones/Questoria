@@ -1,9 +1,11 @@
 import { SavegameRun, WorldSave } from './savegame.types';
+import type { WorldProgressV2 } from './world-progress.types';
 
 /** Genau dieser Speicherschritt eines Laufs. Ein anderer Stand gehört einem anderen Gerät oder Tab. */
 export interface RunToken {
   readonly runId: string;
   readonly step: number;
+  readonly stepRevision?: string;
 }
 
 /** Was ein Aufrufer ändern will. Beträge und Ergebnisse stehen nie darin, sie folgen aus den Regeln. */
@@ -16,6 +18,17 @@ export type WorldActionInput =
     }
   | { readonly type: 'level_chosen'; readonly difficultyLevel: string | null }
   | { readonly type: 'attempt_started'; readonly episodeId: string }
+  | {
+      readonly type: 'run_started';
+      readonly episodeId: string;
+      readonly releaseId: string;
+      readonly eventCount: number;
+      readonly profileId: number;
+      readonly attempt: number;
+      readonly runId: string;
+      readonly expected: RunToken | null;
+      readonly resume: boolean;
+    }
   | { readonly type: 'variant_used'; readonly eventId: string; readonly poolItemId: string }
   | { readonly type: 'tiles_revealed'; readonly scope: string; readonly tileIds: readonly string[] }
   | {
@@ -55,11 +68,32 @@ export interface WorldAction {
   readonly input: WorldActionInput;
 }
 
+export type Objective =
+  | { readonly type: 'completed' }
+  | { readonly type: 'correct'; readonly step: number; readonly round?: number }
+  | { readonly type: 'collected_at_least'; readonly id: string; readonly amount: number }
+  | { readonly type: 'elapsed_ms_at_most'; readonly ms: number };
+
+export type RewardPackage = Partial<
+  Pick<
+    WorldProgressV2,
+    'resources' | 'items' | 'blueprints' | 'medals' | 'cards' | 'unlockedAreas' | 'unlockedMissions'
+  >
+>;
+
+export interface MissionRule {
+  readonly eventCount: number;
+  readonly objectives?: readonly Objective[];
+  readonly first_clear_reward_ids?: readonly string[];
+  readonly repeat_reward_ids?: readonly string[];
+  readonly unlocks?: Pick<RewardPackage, 'unlockedAreas' | 'unlockedMissions'>;
+}
+
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
-  readonly buildings: Readonly<
-    Record<string, { readonly cost: Readonly<Record<string, number>> }>
-  >;
+  readonly missions?: Readonly<Record<string, MissionRule>>;
+  readonly rewards?: Readonly<Record<string, RewardPackage>>;
+  readonly buildings: Readonly<Record<string, { readonly cost: Readonly<Record<string, number>> }>>;
 }
 
 /** Liefert `null`, wenn das Release nicht mehr verfügbar ist. */
@@ -71,7 +105,9 @@ export type WorldEffect =
       readonly episodeId: string;
       readonly stars: number;
       readonly isFirst: boolean;
+      readonly gains: readonly string[];
     }
+  | { readonly type: 'mission_failed'; readonly reason: string }
   | { readonly type: 'building_constructed'; readonly instanceId: string };
 
 export type RejectReason =

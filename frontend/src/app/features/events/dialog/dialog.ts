@@ -38,6 +38,7 @@ export class Dialog {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
+  private readonly finishStep = this.run.bindFinish();
 
   readonly config = input.required<DialogConfig>();
   readonly context = input.required<EventContext>();
@@ -108,7 +109,7 @@ export class Dialog {
     }
 
     this.narration.stop();
-    this.run.finish({ kind: 'story' });
+    this.finishStep({ kind: 'story' });
   }
 
   /** Wer auf einem Platz steht: die zuletzt gespielte Zeile dieser Seite belegt ihn. */

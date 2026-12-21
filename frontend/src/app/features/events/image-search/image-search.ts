@@ -49,6 +49,7 @@ export class ImageSearch {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
+  private readonly finishStep = this.run.bindFinish();
   private readonly destroyRef = inject(DestroyRef);
 
   readonly config = input.required<ImageSearchConfig>();
@@ -147,7 +148,7 @@ export class ImageSearch {
     }
 
     this.narration.stop();
-    this.run.finish({ kind: 'scored', correctFirstTry: this.missCount() === 0 });
+    this.finishStep({ kind: 'scored', correctFirstTry: this.missCount() === 0, retries: this.missCount() });
   }
 
   private registerTap(xPercent: number, yPercent: number): void {

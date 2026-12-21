@@ -54,40 +54,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Content-Typen | `models/` | TypeScript-Abbild des JSON-Schemas (`content.types.ts`), der Ladezustände (`game-state.types.ts`) und der Anmeldung/Profile (`auth.types.ts`) |
 | Design-Tokens | `frontend/src/styles/` | `_tokens.scss` (Farben, Schrift, Abstände, Radien, Kartenmaße), `_fonts.scss` und `_motion.scss` (Bildfolgen, die mehrere Komponenten teilen); global über `src/styles.scss` eingebunden |
 
-**Ist-Stand:** gebaut sind bisher `features/main-hub/` (echte Planetenkarte:
-Weltknoten aus `theme-card/`, Routen, Info-Panel; dazu der eigene Screen
-`level-select/` mit `difficulty-picker/`), `features/timeline/`
-(echte Etappenkarte: Inseln, Panel, Legende, Fortschritt-zurücksetzen-Dialog),
-`features/map/` (echte Ortskarte: Punkte, Routen, Kompassrose), `features/episode/`
-(Ablauf-Gerüst mit Event Loader, Sternenformel in `services/star.rules.ts` und
-Ergebnis-Screen nach dem letzten Event; löst ausgelagerte Konfigurationen über
-`config.ref` auf), `features/events/dialog/` (Visual-Novel-Bühne mit zwei
-Plätzen), `features/events/multiple-choice/` (Quiz mit Weiterraten),
-`features/events/text-input/` (Texteingabe mit Weiterraten),
-`features/events/image-search/` (Bildsuche mit Fehlgriff-Zählung, Ziele auch per Tastatur erreichbar),
-`features/events/word-match/` (Wort-Bild-Paare: Bilder links, gemischte Wortkarten
-rechts, Zuordnung per zwei Tipps — die Wörter werden nie vorgelesen),
-`features/events/sorting/` (Gegenstände in zwei bis vier Körbe einsortieren,
-Antippen und Ziehen über `ui/pick-place/`; `show_count` macht die Gegenstandsliste
-zum Vorrat, aus dem pro Durchgang gezogen wird),
-`features/events/number-line/` (Zahlenstrahl mit sichtbaren Feldern — kein freies
-Ziehen, jedes Feld ein eigener Knopf und damit tastaturbedienbar),
-`features/events/reward/` (Belohnungs-Moment mit Sternen; merkt `card_id` für
-Meilenstein 5, vergibt noch keine Sammelkarte),
-`features/events/pokemon-catch/` (Pokéball-Wurf, unbewertet — Bühne mit
-gezogenem Ziel und Ball, Wurfmechanik folgt in Phase 2 des Plans), `features/result/` (Sterne,
-drei Statistik-Karten — zwei aus dem laufenden Lauf, eine als über alle
-Läufe gewachsene Weltsumme aus `StatisticsService` —, Erfolgs-Pillen für neu
-freigeschaltete Erfolge — noch kein Karten-Banner), `ui/map-canvas/`, `ui/image-slot/`, `ui/task-card/`, `ui/pick-place/`,
-`ui/map-panel/`, `ui/hud/` (inkl. Modus-Umschalter, Ton-Knopf und echter Profil-Chip mit Menü), `ui/content-error/`,
-`ui/read-aloud-button/`, `services/narration.service.ts`, `features/auth/`
-(Anmeldebildschirm, `services/auth.service.ts`, `routing/auth.guard.ts`,
-`routing/session-expired.interceptor.ts`), `features/profile/`
-(Profilauswahl mit Anlegen/Löschen, `services/profile.service.ts`,
-`routing/profile-chosen.guard.ts`, das seit Phase 8 auch
-`services/statistics.service.ts` einmal je Profil lädt), `routing/`,
-`services/`, `models/` und `styles/`. Alle übrigen Zeilen sind Soll-Zustand
-für spätere Meilensteine.
+**Ist-Stand:** gebaut sind bisher `features/main-hub/` (echte Planetenkarte: Weltknoten aus `theme-card/`, Routen, Info-Panel; dazu der eigene Screen `level-select/` mit `difficulty-picker/`), `features/timeline/` (echte Etappenkarte: Inseln, Panel, Legende, Fortschritt-zurücksetzen-Dialog), `features/map/` (echte Ortskarte: Punkte, Routen, Kompassrose), `features/episode/` (Ablauf-Gerüst mit Event Loader, laufbezogener Zielprüfung in `services/mission-result.ts`, gemeinsamer Vergabe in `services/reward.rules.ts` nach [ADR-035](decisions/035-missionsergebnis-und-vergabe.md), Sternenformel in `services/star.rules.ts` und Ergebnis-Screen nach dem letzten Event; löst ausgelagerte Konfigurationen über `config.ref` auf), `features/events/dialog/` (Visual-Novel-Bühne mit zwei Plätzen), `features/events/multiple-choice/` (Quiz mit Weiterraten), `features/events/text-input/` (Texteingabe mit Weiterraten), `features/events/image-search/` (Bildsuche mit Fehlgriff-Zählung, Ziele auch per Tastatur erreichbar), `features/events/word-match/` (Wort-Bild-Paare: Bilder links, gemischte Wortkarten rechts, Zuordnung per zwei Tipps — die Wörter werden nie vorgelesen), `features/events/sorting/` (Gegenstände in zwei bis vier Körbe einsortieren, Antippen und Ziehen über `ui/pick-place/`; `show_count` macht die Gegenstandsliste zum Vorrat, aus dem pro Durchgang gezogen wird), `features/events/number-line/` (Zahlenstrahl mit sichtbaren Feldern — kein freies Ziehen, jedes Feld ein eigener Knopf und damit tastaturbedienbar), `features/events/reward/` (merkt die Karte für den erfolgreichen Abschluss vor), `features/events/pokemon-catch/` (Pokéball-Wurf, unbewertet — Bühne mit gezogenem Ziel und Ball, Wurfmechanik folgt in Phase 2 des Plans), `features/result/` (Sterne, drei Statistik-Karten — zwei aus dem laufenden Lauf, eine als über alle Läufe gewachsene Weltsumme aus `StatisticsService` —, Erfolgs-Pillen für neu freigeschaltete Erfolge — bestätigte Zuwächse einschließlich Karten), `ui/map-canvas/`, `ui/image-slot/`, `ui/task-card/`, `ui/pick-place/`, `ui/map-panel/`, `ui/hud/` (inkl. Modus-Umschalter, Ton-Knopf und echter Profil-Chip mit Menü), `ui/content-error/`, `ui/read-aloud-button/`, `services/narration.service.ts`, `features/auth/` (Anmeldebildschirm, `services/auth.service.ts`, `routing/auth.guard.ts`, `routing/session-expired.interceptor.ts`), `features/profile/` (Profilauswahl mit Anlegen/Löschen, `services/profile.service.ts`, `routing/profile-chosen.guard.ts`, das seit Phase 8 auch `services/statistics.service.ts` einmal je Profil lädt), `routing/`, `services/`, `models/` und `styles/`. Alle übrigen Zeilen sind Soll-Zustand für spätere Meilensteine.
 
 ### Routen (Frontend)
 

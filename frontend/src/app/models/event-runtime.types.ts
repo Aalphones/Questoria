@@ -8,9 +8,14 @@ import type { WorldRelease } from './content.types';
  */
 
 /** Was ein Event zurückmeldet, wenn es fertig ist. */
-export type EventOutcome =
-  | { readonly kind: 'story' }
-  | { readonly kind: 'scored'; readonly correctFirstTry: boolean };
+export type EventOutcome = (
+  | { readonly kind: 'story'; readonly cardId?: string }
+  | { readonly kind: 'scored'; readonly correctFirstTry: boolean; readonly retries?: number }
+) & {
+  readonly round?: number;
+  readonly collected?: Readonly<Record<string, number>>;
+  readonly rewardIds?: readonly string[];
+};
 
 /** Was jede Event-Komponente über die Umgebung wissen darf — mehr nicht. */
 export interface EventContext extends WorldRelease {

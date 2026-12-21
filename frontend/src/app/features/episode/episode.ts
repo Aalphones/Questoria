@@ -45,7 +45,6 @@ import { EpisodeRun } from './episode-run';
 import { SCORED_EVENT_TYPES, assertPlayableConfig, loadEventComponent } from './event-type-map';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
-import { starsForRun } from '../../services/star.rules';
 
 /**
  * Das Ablauf-Gerüst unter `theme/:themeId/episode/:episodeId`: Es lädt die
@@ -221,7 +220,7 @@ export class EpisodeScreen {
     const eventId = state.data.eventId;
     const usedPoolItemId = state.data.usedPoolItemId;
 
-    untracked(() => this.variantHistory.recordUse(eventId, usedPoolItemId));
+    untracked(() => this.run.rememberVariant(eventId, usedPoolItemId));
   });
 
   /** Ein Wechsel des Events erzeugt eine neue Bühne — sonst spielt die alte Komponente mit neuen Daten weiter. */
@@ -274,83 +273,63 @@ export class EpisodeScreen {
     untracked(() => this.run.scoredTotal.set(scoredEvents.length));
   });
 
-  /** Eine andere Episode heißt ein neuer Lauf — die Route lässt den Screen sonst stehen. */
-  private readonly resetOnEpisodeChange = effect(() => {
-    const themeId = this.themeId();
-    const episodeId = this.episodeId();
-
-    untracked(() => {
-      this.run.configure(themeId, episodeId);
-      this.run.restart();
-      this.completion.set('open');
-      this.newAchievements.set([]);
-    });
-  });
-
-  /**
-   * Angefangener Lauf im Browser-Speicher — `null` sobald die Entscheidung
-   * gefallen ist oder gar keiner passt. Solange er gesetzt ist, zeigt das
-   * Template den Dialog statt der Bühne (Plan Phase 6, AK 3/5).
-   */
   protected readonly pendingResume = signal<StoredRun | null>(null);
+  protected readonly saveFailed = this.run.saveFailed;
+  protected readonly missedGoal = signal<string | null>(null);
+  protected readonly gains = signal<readonly string[]>([]);
+  protected readonly resultStars = signal(0);
 
-  /**
-   * Prüft einmal je Episodenladen, ob ein passender angefangener Lauf
-   * existiert. Ein Eintrag zu einer anderen Episode bleibt unangetastet — er
-   * gehört dorthin und wird erst durch deren eigenes Speichern überschrieben.
-   */
   private readonly checkForResumableRun = effect(() => {
     const episode = this.loadedEpisode();
     const themeId = this.themeId();
     const episodeId = this.episodeId();
-
-    if (episode === null) {
-      return;
-    }
-
     untracked(() => {
+      this.run.configure();
+      this.pendingResume.set(null);
+      this.completion.set('open');
+      this.newAchievements.set([]);
+      this.missedGoal.set(null);
+      if (!episode) return;
       const stored = this.runStore.load();
-
-      if (stored !== null && stored.themeId === themeId && stored.episodeId === episodeId) {
-        const isResumable = stored.eventIndex > 0 && stored.eventIndex < episode.events.length;
-
-        if (isResumable) {
-          this.pendingResume.set(stored);
-          return;
-        }
-
-        if (stored.eventIndex === episode.events.length) {
-          // Alles gespielt, nur der Abschluss fehlt noch — etwa nach einem geschlossenen Tab.
-          void this.resumeStoredRun(stored);
-          return;
-        }
-
-        // Passt nicht mehr zur Episode — still verwerfen (Plan AK 7).
-        void this.discardStoredRun();
-        return;
+      if (stored && stored.themeId === themeId && stored.episodeId === episodeId) {
+        if (stored.eventIndex === episode.events.length) this.startAt(stored, true);
+        else this.pendingResume.set(stored);
+      } else {
+        this.startAt(stored, false);
       }
-
-      // Kein Wiedereinstieg zu entscheiden — der Lauf startet frisch, braucht
-      // also gleich seinen eigenen Startwert (Plan Phase 1, AK 3).
-      void this.startFresh(episodeId);
     });
   });
 
-  /** Zieht einen neuen Startwert und zählt damit den Versuch dieser Episode hoch. */
-  private async startFresh(episodeId: string): Promise<void> {
-    const { runId } = this.run;
-    const seed = await this.runStore.startSeedFor(episodeId);
+  protected startAt(previous: StoredRun | null, resume: boolean): void {
+    const episode = this.loadedEpisode();
+    const world = this.world();
+    if (!episode || !world) return;
+    this.pendingResume.set(null);
+    this.completion.set('open');
+    this.missedGoal.set(null);
+    this.run.startAt(
+      this.themeId(),
+      this.episodeId(),
+      world.release_id,
+      episode.events.length,
+      previous,
+      resume,
+    );
+  }
 
-    if (this.run.runId === runId) {
-      this.run.begin(seed);
-    }
+  protected retrySave(): void {
+    this.run.retrySave(this.themeId());
   }
 
   /** Die Eventliste ist durch — der Episoden-Screen zeigt ab hier den Ergebnis-Screen statt der Bühne. */
   protected readonly isEpisodeFinished = computed<boolean>(() => {
     const episode = this.loadedEpisode();
 
-    return episode !== null && this.run.eventIndex() >= episode.events.length;
+    return (
+      episode !== null &&
+      this.run.eventSeed() !== null &&
+      this.run.eventIndex() === episode.events.length
+    );
   });
 
   /**
@@ -377,9 +356,6 @@ export class EpisodeScreen {
   /** Eingaben für den Ergebnis-Screen — der rechnet nicht selbst (Plan AK 13). */
   protected readonly resultCorrectFirstTry = this.run.correctFirstTryCount;
   protected readonly resultScoredTotal = this.run.scoredTotal;
-  protected readonly resultStars = computed<number>(() =>
-    starsForRun(this.run.scoredCount(), this.run.correctFirstTryCount()),
-  );
 
   /**
    * Insgesamt in dieser Welt geschaffte Aufgaben — die dritte Statistik-Kachel
@@ -412,12 +388,13 @@ export class EpisodeScreen {
   });
 
   protected async completeRun(): Promise<void> {
+    if (this.completion() === 'saving' || this.completion() === 'saved') return;
     const world = this.world();
     const themeId = this.themeId();
     const { runId } = this.run;
 
     this.completion.set('saving');
-    const token = await this.run.secure();
+    const token = this.run.secure();
     const result =
       token === null
         ? null
@@ -436,7 +413,20 @@ export class EpisodeScreen {
       return;
     }
 
-    this.evaluateAchievements(world, themeId);
+    const effect = result.effects.find(
+      (entry) => entry.type === 'mission_completed' || entry.type === 'mission_failed',
+    );
+    if (!effect) {
+      this.completion.set('failed');
+      return;
+    }
+    if (effect.type === 'mission_failed') {
+      this.missedGoal.set(effect.reason);
+    } else {
+      this.resultStars.set(effect.stars);
+      this.gains.set(effect.gains);
+      this.evaluateAchievements(world, themeId);
+    }
     this.reportStatistics(themeId);
     this.completion.set('saved');
   }
@@ -463,30 +453,6 @@ export class EpisodeScreen {
       wrongAnswers: scoredCount - correctFirstTryCount,
       playtimeMinutes: Math.round(this.run.playtimeMs() / 60000),
     });
-  }
-
-  /**
-   * „Weiterspielen": Lauf auf den gemerkten Stand setzen. Der Eintrag bleibt
-   * liegen, bis der nächste Schritt ihn ablöst. Fehlt dem gemerkten Lauf der
-   * Startwert (gespeichert vor Plan Phase 1), wird frisch gezogen — kein
-   * Fehler, siehe Risiko 1.
-   */
-  protected async resumeStoredRun(stored: StoredRun): Promise<void> {
-    this.pendingResume.set(null);
-    const { runId } = this.run;
-    const seed = stored.seed ?? (await this.runStore.startSeedFor(stored.episodeId));
-
-    if (this.run.runId === runId) {
-      this.run.resume(stored, seed);
-    }
-  }
-
-  /** „Von vorn anfangen": Der Lauf steht bereits bei Event 0 (`resetOnEpisodeChange`), braucht aber noch einen eigenen Startwert. */
-  protected async discardStoredRun(): Promise<void> {
-    this.pendingResume.set(null);
-    const episodeId = this.episodeId();
-    await this.runStore.clear();
-    await this.startFresh(episodeId);
   }
 
   /**
