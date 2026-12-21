@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Gesamtvertrag und Prüfweg](README.md) · A/features/episode/{episode,episode-run,star-rules}.ts, A/features/events/reward/, A/services/{progress,run-store,statistics}.service.ts, A/models/{event-runtime,game-state}.types.ts. completeWhenFinished ruft completeEpisode auf, runId entsteht je Instanz, RunStoreService.save kopiert nur ausgewählte Felder. Sterne und Statistik haben eigene Zwecke.
+[Gesamtvertrag und Prüfweg](README.md) · A/features/episode/{episode,episode-run}.ts, A/services/star.rules.ts, A/features/events/reward/, A/services/{progress,run-store,statistics}.service.ts, A/models/{event-runtime,game-state}.types.ts. completeWhenFinished ruft completeEpisode auf, runId entsteht je Instanz, RunStoreService.save kopiert nur ausgewählte Felder. Sterne und Statistik haben eigene Zwecke.
 
 ## Umsetzung
 
