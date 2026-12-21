@@ -117,6 +117,10 @@ final readonly class DraftValidator
             if ($key === 'names') {
                 continue;
             }
+            if ($key === '$asset' && $kind === 'mission' && isset($value['id'], $value['role'])) {
+                yield [$pointer . '/id', $value['id'], $value['role']];
+                continue;
+            }
             if (is_array($value)) {
                 yield from self::media($value, $pointer, $kind);
                 continue;

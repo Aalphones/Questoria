@@ -3142,6 +3142,7 @@
             "number_line",
             "pokemon_catch",
             "generate",
+            "reveal",
             "compose"
           ]
         },
@@ -3427,6 +3428,20 @@
               "config": {
                 "$ref": "#/$defs/pokemon_catch_config"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "reveal"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config": { "$ref": "#/$defs/presentation" }
             }
           }
         },
@@ -4277,6 +4292,7 @@
           },
           "minItems": 0
         },
+        "rounds": { "$ref": "#/$defs/round_section" },
         "data_pool_ids": {
           "type": "array",
           "items": {
@@ -4295,6 +4311,137 @@
       ],
       "additionalProperties": false,
       "examples": [
+        {
+          "episode_id": "probe",
+          "active_map_id": "dock",
+          "node_id": "start",
+          "background": "karte.png",
+          "rounds": {
+            "start": 0,
+            "end": 3,
+            "count": 2
+          },
+          "data_pool_ids": [
+            "signale"
+          ],
+          "events": [
+            {
+              "type": "generate",
+              "config": {
+                "mode": "shuffle",
+                "count": 2,
+                "sources": [
+                  {
+                    "pool": "signale",
+                    "ids": [
+                      "nord",
+                      "ost"
+                    ]
+                  }
+                ],
+                "presentation": {
+                  "trigger": "automatic",
+                  "visible": {
+                    "layout": "row",
+                    "palette": "alternate",
+                    "size": "large",
+                    "frame": true,
+                    "items": [
+                      {
+                        "text": {
+                          "$bind": "${round.orte.0}"
+                        }
+                      },
+                      {
+                        "text": {
+                          "$bind": "${round.orte.1}"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "outputs": [
+                {
+                  "name": "orte",
+                  "scope": "round",
+                  "type": {
+                    "type": "list",
+                    "items": {
+                      "type": "text"
+                    },
+                    "min_items": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text_input",
+              "config": {
+                "question": "Wie viel ist 2 + 3?",
+                "input_type": "number",
+                "accepted_answers": [
+                  "5"
+                ]
+              }
+            },
+            {
+              "type": "reveal",
+              "config": {
+                "trigger": "successful_interaction",
+                "step": 1,
+                "animation": "flip",
+                "visible": {
+                  "items": [
+                    {
+                      "text": "Schatz gefunden"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "reveal",
+              "config": {
+                "trigger": "confirmation",
+                "animation": "pop",
+                "covered": {
+                  "items": [
+                    {
+                      "text": "Bereit?"
+                    }
+                  ],
+                  "button": "Aufdecken"
+                },
+                "visible": {
+                  "layout": "cards",
+                  "items": [
+                    {
+                      "text": {
+                        "$bind": "Ziel: ${round.orte.0}"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "reveal",
+              "config": {
+                "trigger": "delay",
+                "delay_ms": 5000,
+                "animation": "fade",
+                "visible": {
+                  "items": [
+                    {
+                      "text": "Im Hafen"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
         {
           "episode_id": "erste_runde",
           "active_map_id": "dock",
@@ -6539,9 +6686,182 @@
       ],
       "additionalProperties": false
     },
+    "round_section": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "const": "free"
+            }
+          ]
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "presentation": {
+      "type": "object",
+      "properties": {
+        "trigger": {
+          "enum": [
+            "automatic",
+            "confirmation",
+            "successful_interaction",
+            "delay"
+          ]
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "animation": {
+          "enum": [
+            "none",
+            "fade",
+            "flip",
+            "spin",
+            "pop"
+          ]
+        },
+        "covered": {
+          "$ref": "#/$defs/presentation_face"
+        },
+        "visible": {
+          "$ref": "#/$defs/presentation_face"
+        }
+      },
+      "required": [
+        "trigger",
+        "visible"
+      ],
+      "additionalProperties": false
+    },
+    "presentation_face": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "$ref": "#/$defs/dynamic_text"
+              },
+              "simple": {
+                "$ref": "#/$defs/dynamic_text"
+              },
+              "image": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/asset_reference"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "hidden": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "layout": {
+          "enum": [
+            "single",
+            "row",
+            "grid",
+            "cards"
+          ]
+        },
+        "font": {
+          "enum": [
+            "body",
+            "heading"
+          ]
+        },
+        "size": {
+          "enum": [
+            "normal",
+            "large"
+          ]
+        },
+        "palette": {
+          "enum": [
+            "paper",
+            "moss",
+            "alternate"
+          ]
+        },
+        "gap": {
+          "enum": [
+            "compact",
+            "wide"
+          ]
+        },
+        "frame": {
+          "type": "boolean"
+        },
+        "background": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/asset_reference"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "sound": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/asset_reference"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "button": {
+          "$ref": "#/$defs/dynamic_text"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
     "generate_config": {
       "type": "object",
       "properties": {
+        "presentation": { "$ref": "#/$defs/presentation" },
         "mode": {
           "enum": [
             "random",

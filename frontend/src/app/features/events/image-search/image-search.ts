@@ -112,6 +112,7 @@ export class ImageSearch {
   protected readonly stepTotal = this.run.scoredTotal;
 
   constructor() {
+    this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.missMarkerTimeout));
   }
 

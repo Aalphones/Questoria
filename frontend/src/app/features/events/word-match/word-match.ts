@@ -165,6 +165,7 @@ export class WordMatch {
   protected readonly stepTotal = this.run.scoredTotal;
 
   constructor() {
+    this.run.trackInteraction({ matchedPairs: this.matchedPairs, selectedImage: this.selectedImage, selectedWord: this.selectedWord, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
 

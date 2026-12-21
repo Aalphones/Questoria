@@ -1,14 +1,15 @@
-import { DestroyRef, Service, computed, inject, signal } from '@angular/core';
-
-import type { DataOutput } from '../../models/dynamic-data.types';
-import { EventOutcome } from '../../models/event-runtime.types';
-import { interactionData } from './resolve-data';
-import { StoredRun } from '../../models/game-state.types';
+import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
+import type { RoundSection } from '../../models/content.types';
+import type { DataObject, DataOutput, DataValue, MissionData } from '../../models/dynamic-data.types';
+import type { EventOutcome } from '../../models/event-runtime.types';
+import type { StepState, StoredRun } from '../../models/game-state.types';
 import type { DispatchResult, RunToken } from '../../models/world-actions.types';
 import { recordOutcome } from '../../services/mission-result';
 import { RunStoreService } from '../../services/run-store.service';
 import { deriveEventSeed } from '../../services/variation';
 import { tokenOf } from '../../services/world-actions';
+import { interactionData } from './resolve-data';
+import { playing, repeat } from './rounds';
 
 /** Nur für die Statistik gilt die bisherige Obergrenze je Abstand. */
 const MAX_GAP_MS = 5 * 60 * 1000;
@@ -25,6 +26,22 @@ export class EpisodeRun {
   private retry: (() => Promise<DispatchResult>) | null = null;
   private variant: { eventId: string; poolItemId: string } | null = null;
 
+  private queued: (() => void) | null = null;
+  private section?: RoundSection;
+  readonly cursor = computed(() => this.current()?.cursor);
+  readonly round = computed(() => this.cursor()?.round ?? 0);
+  readonly roundsPlayed = computed(() => {
+    const run = this.current();
+    if (!this.section || !run || run.eventIndex <= this.section.end) return this.round() + 1;
+    return run.results?.filter(result => result.step === this.section?.end).length ?? 1;
+  });
+  readonly slot = computed(() => [this.runId, this.eventIndex(), this.round(), this.cursor()?.phase ?? 'playing'].join('/'));
+  readonly boundary = computed(() => {
+    const run = this.current();
+    if (!run || !this.section) return null;
+    if (run.cursor?.phase === 'between') return 'between';
+    return this.section.start === run.eventIndex && !run.cursor?.section ? 'start' : null;
+  });
   readonly data = computed(() => this.current()?.data);
   readonly dataError = signal(false);
   readonly isDisplaced = signal(false);
@@ -36,7 +53,9 @@ export class EpisodeRun {
   readonly playtimeMs = computed(() => this.current()?.playtimeMs ?? 0);
   readonly eventSeed = computed(() => {
     const run = this.current();
-    return run?.seed === undefined ? null : deriveEventSeed(run.seed, run.eventIndex);
+    if (run?.seed === undefined) return null;
+    const seed = deriveEventSeed(run.seed, run.eventIndex);
+    return this.round() ? deriveEventSeed(seed, this.round()) : seed;
   });
 
   get runId(): string {
@@ -45,6 +64,8 @@ export class EpisodeRun {
 
   configure(): void {
     this.generation++;
+    this.section = undefined;
+    this.queued = null;
     this.current.set(null);
     this.dataError.set(false);
     this.lastEventAt = null;
@@ -63,11 +84,73 @@ export class EpisodeRun {
     eventCount: number,
     previous: StoredRun | null,
     resume: boolean,
+    section?: RoundSection,
   ): void {
     this.configure();
+    this.section = section;
     this.write(themeId, () =>
       this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume),
     );
+  }
+
+  proceed(end = false): void {
+    const step = this.current();
+    const section = this.section;
+    if (!step || !section || !this.boundary() || this.saving || this.retry) return;
+    if (end && (section.count !== 'free' || this.boundary() !== 'between')) return;
+    const next = end ? { ...step, eventIndex: section.end + 1, cursor: playing() }
+      : this.boundary() === 'start' ? { ...step, cursor: playing(section) } : repeat(step, section);
+    this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), null));
+  }
+
+  succeeded(index: number): boolean {
+    const run = this.current();
+    const section = run?.cursor?.section;
+    const sourceInSection = !!this.section && index >= this.section.start && index <= this.section.end;
+    return !!run && index < run.eventIndex && sourceInSection === !!section &&
+      !!run.results?.some(r => r.step === index && r.round === this.round() && r.correct === true);
+  }
+
+  present(phase: 'visible' | 'covered' | 'blocked', data?: MissionData, due?: number): void {
+    const step = this.current();
+    if (!step || this.saving || this.retry || this.isDisplaced()) return;
+    const previous = step.cursor?.phase ?? 'playing';
+    if (previous !== 'playing' && !(previous === 'covered' && phase === 'visible')) return;
+    const cursor: StepState = { ...playing(step.cursor?.section, this.round()), phase,
+      ...(due === undefined ? {} : { due }) };
+    const next = { ...step, cursor, ...(data ? { data } : {}) };
+    this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), null));
+  }
+
+  /** Eingaben gehören zum aktuellen Slot. Bei schnellen Änderungen genügt der jüngste Stand. */
+  trackInteraction(fields: Record<string, { (): DataValue; set(value: DataValue): void }>): void {
+    const saved = this.cursor()?.interaction;
+    if (saved) {
+      for (const [key, field] of Object.entries(fields)) {
+        if (Object.hasOwn(saved, key)) field.set(saved[key]);
+      }
+    }
+    const owner = inject(DestroyRef);
+    const slot = this.slot();
+    let initial = true;
+    effect(() => {
+      const interaction = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field()]));
+      if (!initial) untracked(() => {
+        if (!owner.destroyed && slot === this.slot()) this.persistInteraction(interaction);
+      });
+      initial = false;
+    });
+  }
+
+  private persistInteraction(interaction: DataObject): void {
+    const step = this.current();
+    if (!step || this.retry || this.isDisplaced()) return;
+    if (this.saving) {
+      this.queued = () => this.persistInteraction(interaction);
+      return;
+    }
+    const cursor = { ...playing(step.cursor?.section, this.round()), interaction };
+    this.write(step.themeId, () => this.runStore.save({ ...step, cursor }, tokenOf(step), null), true);
   }
 
   rememberVariant(eventId: string, poolItemId: string): void {
@@ -76,10 +159,14 @@ export class EpisodeRun {
 
   /** Jede eingesetzte Komponente behält genau ihren Schritt, auch in verzögerten Rückrufen. */
   bindFinish(output?: () => DataOutput | undefined): (outcome: EventOutcome) => void {
-    const step = this.current();
+    const slot = this.slot();
     const component = inject(DestroyRef);
     return (outcome) => {
-      if (!component.destroyed) this.finish(outcome, step, output?.());
+      const submit = (): void => {
+        if (!component.destroyed && slot === this.slot()) this.finish(outcome, this.current(), output?.());
+      };
+      if (this.saving) this.queued = submit;
+      else submit();
     };
   }
 
@@ -93,7 +180,10 @@ export class EpisodeRun {
       step.eventIndex >= (step.eventCount ?? 0)
     )
       return;
-    const updated = recordOutcome(step, outcome);
+    const section = step.cursor?.section;
+    const last = section && step.eventIndex === section.end;
+    const between = last && (section.count === 'free' || this.round() + 1 < section.count);
+    const updated = recordOutcome(step, { ...outcome, round: this.round() }, !between);
     if (updated === step) return;
     let data;
     try {
@@ -107,6 +197,8 @@ export class EpisodeRun {
     this.lastEventAt = now;
     const next = {
       ...updated,
+      cursor: between ? { ...playing(section, this.round()), phase: 'between' as const }
+        : last || !section ? playing() : playing(section, this.round()),
       ...(data ? { data } : {}),
       themeId: step.themeId,
       playtimeMs: (step.playtimeMs ?? 0) + Math.round(gap),
@@ -133,7 +225,7 @@ export class EpisodeRun {
   }
 
   /** Die Bühne sieht ausschließlich lokal gesicherte Schritte. */
-  private write(themeId: string, operation: () => Promise<DispatchResult>): void {
+  private write(themeId: string, operation: () => Promise<DispatchResult>, partial = false): void {
     if (this.saving) return;
     const generation = this.generation;
     this.saving = true;
@@ -151,9 +243,18 @@ export class EpisodeRun {
         return;
       }
       this.retry = null;
-      this.variant = null;
-      this.startedAt = performance.now();
-      this.current.set({ themeId, ...result.save.state.run });
+      const saved = result.save.state.run;
+      const previous = this.current();
+      const queued = this.queued;
+      this.queued = null;
+      if (partial && previous) {
+        this.current.set({ ...previous, step: saved.step, stepRevision: saved.stepRevision, cursor: saved.cursor });
+        queued?.();
+      } else {
+        this.variant = null;
+        this.startedAt = performance.now();
+        this.current.set({ themeId, ...saved });
+      }
     });
   }
 }

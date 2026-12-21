@@ -284,6 +284,7 @@ export const EVENT_TYPES = [
   'number_line',
   'pokemon_catch',
   'generate',
+  'reveal',
   'compose',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -417,6 +418,13 @@ export interface Episode extends Pick<
   events: EpisodeEvent[];
   /** Pools dieser Mission, geladen über `ContentService.getDataPool`. */
   data_pool_ids?: readonly string[];
+  rounds?: RoundSection;
+}
+
+export interface RoundSection {
+  readonly start: number;
+  readonly end: number;
+  readonly count: number | 'free';
 }
 
 /** Ein Bild-Wort-Paar einer Zuordnungs-Aufgabe (Abschnitt 5.6). */

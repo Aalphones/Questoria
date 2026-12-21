@@ -16,6 +16,7 @@ import {
   writeOutput,
 } from '../../services/data-context';
 import { draw } from '../../services/data-draw';
+import { presentation } from '../events/data-step/presentation';
 
 const EMPTY_DATA: MissionData = { context: EMPTY_CONTEXT, draws: {} };
 
@@ -99,6 +100,7 @@ export function resolveData(
   index: number,
   data = EMPTY_DATA,
   round = 0,
+  prepared = false,
 ): unknown {
   if (!object(raw)) return raw;
   const config = { ...raw };
@@ -109,6 +111,11 @@ export function resolveData(
         resolveBindings(raw[key], data.context, '/config/' + key),
         raw[key],
       );
+  }
+  if (event.type === 'reveal') return presentation(config, data);
+  if (event.type === 'generate' && config['presentation']) {
+    const saved = prepared ? data : generate(config, { data, seed, index, round, pools, output: event.outputs?.[0] });
+    return presentation(config['presentation'], saved, true);
   }
   const calculate = calculators[event.type];
   return calculate

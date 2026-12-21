@@ -106,7 +106,7 @@ final readonly class ContentReader
 
         return array_intersect_key($mission, array_flip([
             'episode_id', 'active_map_id', 'node_id', 'background', 'events',
-            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'data_pool_ids',
+            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'data_pool_ids', 'rounds',
         ]));
     }
 

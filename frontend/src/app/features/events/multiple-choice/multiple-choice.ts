@@ -83,6 +83,10 @@ export class MultipleChoice {
   /** Nur der erste Tipp entscheidet über den Stern (`correctFirstTry`). */
   private readonly firstPick = signal<number | null>(null);
 
+  constructor() {
+    this.run.trackInteraction({ firstPick: this.firstPick, pickedIndexes: this.pickedIndexes });
+  }
+
   protected readonly solved = computed<boolean>(() =>
     this.pickedIndexes().includes(this.config().correct_index),
   );

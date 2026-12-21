@@ -21,7 +21,11 @@
         <qst-image-slot [src]="backgroundUrl()" [label]="backgroundLabel()" />
       </div>
 
-      <h1 class="episode__title">{{ locationName() ?? episode.data.episode_id }}</h1>
+      <h1 class="episode__title">{{ locationName() ?? episode.data.episode_id }}
+        @if (section(); as part) {
+          <span aria-live="polite"> · Runde {{ round() + 1 }}{{ part.count === 'free' ? '' : ' von ' + part.count }}</span>
+        }
+      </h1>
 
       <div class="episode__stage">
         @if (pendingResume(); as stored) {
@@ -77,6 +81,16 @@
             [mapLink]="mapBackLink()"
             [timelineLink]="timelineLink()"
           />
+        } @else if (boundary(); as gate) {
+          <div class="episode__save-problem">
+            <p role="status">{{ gate === 'start' ? 'Bereit für die erste Runde?' : 'Runde geschafft!' }}</p>
+            <button #roundAction type="button" class="episode__save-action" (click)="proceed()">
+              {{ gate === 'start' ? 'Start' : 'Nächste Runde' }}
+            </button>
+            @if (gate === 'between' && section()?.count === 'free') {
+              <button type="button" class="episode__save-action" (click)="proceed(true)">Freispiel beenden</button>
+            }
+          </div>
         } @else if (eventErrorMessage(); as message) {
           <qst-content-error [message]="message" />
         } @else if (eventConfigState().status === 'loading') {

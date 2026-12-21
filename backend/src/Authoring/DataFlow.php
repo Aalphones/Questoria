@@ -15,6 +15,10 @@ final class DataFlow
     private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
     private const FIELDS = [
+        'reveal' => [
+            '/items/*/text' => 'text|number', '/items/*/simple' => 'text', '/button' => 'text',
+            '/items/*/image' => 'answer', '/background' => 'background', '/sound' => 'voice',
+        ],
         'dialog' => ['/lines/*/text' => 'text', '/lines/*/text_simple' => 'text'],
         'reward' => ['/card_id' => 'card'],
         'multiple_choice' => self::QUESTION + [
@@ -34,7 +38,7 @@ final class DataFlow
     private const PRINTABLE = ['text', 'number', 'boolean'];
 
     /** @param array<string, array> $steps Events in Spielreihenfolge nach ihrem Pfad */
-    public static function check(array $steps, array $objects = [], array $pools = []): void
+    public static function check(array $steps, array $objects = [], array $pools = [], ?array $rounds = null): void
     {
         $writers = [];
         $position = 0;
@@ -50,6 +54,13 @@ final class DataFlow
         }
         $position = 0;
         foreach ($steps as $path => $event) {
+            if ($rounds && $position === $rounds['start']) {
+                foreach ($writers as $key => $writer) {
+                    if (str_starts_with($key, 'round.') && $writer['step'] < $position) {
+                        unset($writers[$key]);
+                    }
+                }
+            }
             self::output($event, $path, $pools);
             foreach (self::configs($event, $objects, $path) as $base => $config) {
                 foreach (self::bindings($config, '') as [$pointer, $template]) {
@@ -159,6 +170,13 @@ final class DataFlow
     private static function binding(string $template, string $event, string $pointer, string $path, array $writers, int $step): void
     {
         $field = preg_replace('~/[0-9]+(?=/|$)~', '/*', $pointer);
+        if ($event === 'reveal' || ($event === 'generate' && str_starts_with($field, '/presentation/'))) {
+            if ($event === 'generate') {
+                ++$step;
+            }
+            $field = preg_replace('~^/(?:presentation/)?(?:visible|covered)/~', '/', $field);
+            $event = 'reveal';
+        }
         $expected = self::FIELDS[$event][$field]
             ?? throw new DraftError('unsupported_binding', $path, hint: 'Dieses Feld ist nicht dynamisch. Festen Wert eintragen.');
         preg_match_all(self::REFERENCE, $template, $matches);
@@ -174,7 +192,7 @@ final class DataFlow
             $matchesType = match ($expected) {
                 '*' => true,
                 'card' => $type['type'] === 'content' && $type['kind'] === 'card',
-                'answer' => $type['type'] === 'asset' && $type['role'] === 'answer',
+                'answer', 'background', 'voice' => $type['type'] === 'asset' && $type['role'] === $expected,
                 default => in_array($type['type'], explode('|', $expected), true),
             };
             if ($isWhole && $expected === 'list' && $event !== 'compose') {

@@ -150,6 +150,8 @@ für spätere Phasen.
 
 `services/data-draw.ts` wählt Einträge, `services/data-compose.ts` kombiniert Werte. `features/episode/resolve-data.ts` bereitet Aufgaben und Ergebnisse auf. `features/events/data-step/` schließt unsichtbare Schritte über denselben Lauf ab.
 
+Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die Auslöser. `features/episode/rounds.ts` berechnet Übergänge und Aufgabenzahl. `EpisodeRun` sichert Rundenwechsel, Eingaben und Enthüllungen über das Journal. `features/events/data-step/presentation.ts` löst die beiden Seiten für sichtbare Ziehungen und `reveal` auf.
+
 ## Projektstamm
 
 | Datei / Ordner | Zweck |

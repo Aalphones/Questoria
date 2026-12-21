@@ -109,6 +109,7 @@ export class NumberLine {
   protected readonly stepTotal = this.run.scoredTotal;
 
   constructor() {
+    this.run.trackInteraction({ foundValue: this.foundValue, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
 

@@ -549,6 +549,37 @@ Fragetexte nicht mehr zulässig: Der Text entsteht erst beim Spielen, eine feste
 Aufnahme kann ihn nicht abdecken. Wer Variation will, nimmt `pool` mit mehreren
 festen Fragen (siehe „`pool` und `generated`" weiter unten).
 
+### Runden und Aufdecken (V2)
+
+Optional einmal pro Mission `"rounds": {"start": 0, "end": 3, "count": 2}`. Schritte zählen ab 0, beide Grenzen gehören dazu. Start darf gleich Ende sein. Der Bereich muss mindestens einen sichtbaren Schritt enthalten. Vor und nach dem Abschnitt läuft jeder Schritt einmal. `count` ist eine positive ganze Zahl oder `"free"`. „Start“ öffnet die erste Runde, „Nächste Runde“ setzt nur den Rundenkontext zurück. Bei Freispiel führt „Freispiel beenden“ nach einer vollständigen Runde zum Folgeevent. Bei fester Anzahl geschieht das nach der letzten Runde automatisch. Nur bewertete Aufgaben zählen für Sterne und Statistik.
+
+Vor dem Abschnitt gemeinsame Werte in `mission` schreiben. Innerhalb nur `round` schreiben. Die letzte Runde bleibt für den Nachspann lesbar. Ein Fehler und erneutes Antworten ändern weder Ziehung noch Vergabeschlüssel. „Weiterspielen“ stellt den gesicherten Schritt samt Eingaben wieder her. „Von vorn anfangen“ ersetzt den Lauf mit neuem Seed. Die Entwurfsvorschau hat einen eigenen flüchtigen Stand. Das Freispiel unterliegt wie jeder Lauf dem Spielstandlimit von 256 KiB.
+
+Ein `reveal` liest aus dem Kontext und hat keine Ausgabe. Seine `config` kann ebenso als `presentation` in der Konfiguration von `generate` stehen. Dort ist zusätzlich die eigene Liste verfügbar. Ohne Präsentation geht die Ziehung sofort zum nächsten Schritt. Vollständiges Missionsbeispiel unter `mission.examples` mit `episode_id: probe`.
+
+```json
+{
+  "type": "reveal",
+  "config": {
+    "trigger": "confirmation",
+    "animation": "flip",
+    "covered": {"items": [{"text": "Bereit?"}], "button": "Aufdecken"},
+    "visible": {"layout": "cards", "items": [{"text": {"$bind": "Ziel: ${round.orte.0}"}}]}
+  }
+}
+```
+
+| trigger | Zeitpunkt |
+|---|---|
+| `automatic` | Sobald der sichtbare Zustand gesichert ist |
+| `confirmation` | Nach „Aufdecken“, ohne Wertung |
+| `successful_interaction` | Nur bei abgeschlossenem, richtigem Erstversuch des früheren bewerteten Schrittes `step` derselben Runde. Sonst bleibt das Ergebnis verdeckt und „Weiter“ führt fort |
+| `delay` | Nach `delay_ms` (1 bis 2147483647 Millisekunden). Ein Reload behält die Fälligkeit |
+
+`visible` ist Pflicht, `covered` optional. Pro Seite bestimmt die Liste `items` Anzahl und Reihenfolge. Jedes Feld enthält `text` (bei Bildern die Beschreibung), optional `simple` für den Vorlesemodus und `image` für ein Antwortbild. `hidden: true` ersetzt das Feld durch ein Fragezeichen. Texte, `button` und Medien dürfen `$bind` verwenden. Medien sind typisierte Referenzen wie `{"$asset":{"role":"answer","id":"kompass"}}`. Für `background` gilt die Rolle background, für `sound` voice. Bei verdeckten Einzelfeldern keine Aufnahme verwenden. Für die verdeckte Seite ausschließlich neutrale Texte, Bilder und Töne wählen. Die sichtbare Seite gelangt erst nach der Freigabe auf die Bühne und in die Sprachausgabe.
+
+`layout` ist single (genau ein Feld), row, grid oder cards. `font` ist body oder heading, `size` normal oder large. `palette` ist paper, moss oder alternate (abwechselnd nach Position), `gap` compact oder wide und `frame` ein Wahrheitswert. `animation` steht neben `trigger` und erlaubt none, fade, flip, spin oder pop. Bei reduzierter Bewegung entfällt die Animation. Alle Schaltflächen lassen sich antippen, anklicken oder mit Tab und Eingabe bedienen.
+
 ### 5.0 Verbindliche Typ-Tabelle
 
 Diese Tabelle ist der einzige Ort, an dem Eventtyp ↔ Komponente zugeordnet wird.
@@ -568,6 +599,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
 | `compose` | `DataStep` | inline, V2, [Kombination](#datenpools-und-dynamische-felder) | nein |
+| `reveal` | `DataStep` | inline, V2, [Aufdecken](#runden-und-aufdecken-v2) | nein |
 
 **Vorgemerkt, noch nicht gebaut** — nicht im Content verwenden, bis sie oben
 stehen: `cutscene`, `choice`, `exploration`, `investigation`, `search`,

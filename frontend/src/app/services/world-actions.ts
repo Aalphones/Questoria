@@ -200,7 +200,7 @@ function applyAction(
           run.episodeId !== state.run?.episodeId ||
           run.seed !== state.run.seed ||
           run.eventCount !== state.run.eventCount ||
-          run.eventIndex < state.run.eventIndex ||
+          !validTransition(state.run, run) ||
           run.eventIndex > state.run.eventIndex + 1)
       )
         return reject('run', 'run');
@@ -243,6 +243,20 @@ function applyAction(
       // Die Paketbelege gehören immer zum Serverstand, nie zum alten Puffer.
       return done({ ...input.save, state: { ...input.save.state, sync: state.sync } });
   }
+}
+
+function validTransition(previous: SavegameRun, next: Omit<SavegameRun, 'step'>): boolean {
+  const cursor = previous.cursor;
+  if (cursor?.phase !== 'between') return next.eventIndex >= previous.eventIndex;
+  const section = cursor.section;
+  if (!section || previous.eventIndex !== section.end) return false;
+  if (next.eventIndex === section.end + 1) return section.count === 'free' && !next.cursor?.section;
+  return next.eventIndex === section.start &&
+    next.cursor?.phase === 'playing' &&
+    next.cursor.round === cursor.round + 1 &&
+    next.cursor.section?.start === section.start && next.cursor.section.end === section.end &&
+    next.cursor.section.count === section.count &&
+    (section.count === 'free' || next.cursor.round < section.count);
 }
 
 function isSameStep(run: SavegameRun | null, expected: RunToken | null): boolean {

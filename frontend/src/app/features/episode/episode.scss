@@ -19,6 +19,13 @@
   color: var(--color-text);
 }
 
+.episode__save-action + .episode__save-action {
+  margin: var(--space-2);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 2px solid currentColor;
+}
+
 .episode__save-action {
   display: inline-flex;
   align-items: center;

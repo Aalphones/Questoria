@@ -6,6 +6,10 @@ Dieses Verzeichnis enthält die Schemata und Vorlagen für die Autorenwerkzeuge 
 
 Zuerst `get_capabilities(category: "schemas")` lesen. Nur wenn Version 2 angeboten wird, eine neue Welt mit `schema_version: 2` anlegen. Die [verbundenen Beispiele](schemas/README.md) zeigen die Reihenfolge und die Medienrollen. Bei bestehenden Welten die Version aus `get_world` verwenden. Der [Feldvertrag](JSON_SCHEMA_REFERENCE.md#basiswelt-v2) erklärt Ziele, Pakete und die Prüfung. Produktionsfreigabe und lokale Vorschau sind getrennt.
 
+### Runden und Aufdecken
+
+Das V2-Missionsbeispiel `probe` in [content.schema.json](schemas/v2/content.schema.json) zeigt zwei Runden mit dem Pool `signale`. `rounds` legt Anfang, Ende und Anzahl fest. Für Freispiel `count` auf `"free"` stellen. Mit `generate.config.presentation` die Ziehung zeigen und mit `reveal` ein bereits bestimmtes Ergebnis aufdecken. [Feldvertrag und Bedienung](JSON_SCHEMA_REFERENCE.md#runden-und-aufdecken-v2).
+
 ### Gemeinsame Daten für mehrere Missionen
 
 Begriffe, Zahlen oder Teile, die mehrere Missionen brauchen, in Version 2 als `data_pool` mit `upsert_content` anlegen und in jeder Mission unter `data_pool_ids` nennen. Die Element-IDs bleiben bei Änderungen gleich. `get_schema("data_pool", 2)` liefert Beispiele, der [Feldvertrag](JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder) Grenzen, Verweise und die Meldungen der Vollprüfung.

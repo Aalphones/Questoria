@@ -1,6 +1,9 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ElementRef,
+  afterRenderEffect,
+  viewChild,
   Component,
   ResourceLoaderParams,
   Type,
@@ -43,7 +46,8 @@ import { Hud } from '../../ui/hud/hud';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result } from '../result/result';
 import { EpisodeRun } from './episode-run';
-import { SCORED_EVENT_TYPES, assertPlayableConfig, loadEventComponent } from './event-type-map';
+import { assertPlayableConfig, loadEventComponent } from './event-type-map';
+import { checkSection, scoredTotal } from './rounds';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
 
@@ -123,7 +127,7 @@ export class EpisodeScreen {
       switchMap((request) =>
         (request.world === null
           ? of<LoadState<Episode>>({ status: 'error', message: 'Diese Welt ist nicht verfügbar.' })
-          : asLoadState(this.content.getEpisode(request.world, request.episodeId))
+          : asLoadState(this.content.getEpisode(request.world, request.episodeId).pipe(map(checkSection)))
         ).pipe(map((state) => ({ request, state }))),
       ),
     ),
@@ -151,7 +155,7 @@ export class EpisodeScreen {
 
   /** Das Event, das gerade läuft — `null`, sobald die Eventliste durch ist. */
   protected readonly currentEvent = computed<EpisodeEvent | null>(
-    () => this.loadedEpisode()?.events[this.run.eventIndex()] ?? null,
+    () => this.run.boundary() ? null : this.loadedEpisode()?.events[this.run.eventIndex()] ?? null,
   );
 
   /**
@@ -176,6 +180,8 @@ export class EpisodeScreen {
     // wartet dann, statt mit einem geratenen Wert loszulegen (Plan Phase 1, AK 3).
     eventSeed: this.run.eventSeed(),
     index: this.run.eventIndex(),
+    round: this.run.round(),
+    prepared: this.prepared(),
     data: this.run.data(),
     pools: this.loadedEpisode()?.data_pool_ids ?? [],
   }));
@@ -228,7 +234,16 @@ export class EpisodeScreen {
   });
 
   /** Ein Wechsel des Events erzeugt eine neue Bühne — sonst spielt die alte Komponente mit neuen Daten weiter. */
-  protected readonly eventSlot = computed<readonly number[]>(() => [this.run.eventIndex()]);
+  private readonly prepared = computed(() => ['visible', 'covered', 'blocked'].includes(this.run.cursor()?.phase ?? ''));
+  protected readonly eventSlot = computed(() => [this.run.slot()]);
+  protected readonly boundary = this.run.boundary;
+  private readonly roundAction = viewChild<ElementRef<HTMLButtonElement>>('roundAction');
+  private readonly focusRound = afterRenderEffect(() => this.roundAction()?.nativeElement.focus());
+  protected readonly round = this.run.round;
+  protected readonly section = computed(() => this.run.cursor()?.section);
+  protected proceed(end = false): void {
+    this.run.proceed(end);
+  }
 
   protected readonly eventErrorMessage = computed<string | null>(() => {
     if (this.eventComponent.error() !== undefined) {
@@ -271,11 +286,8 @@ export class EpisodeScreen {
    */
   private readonly trackScoredTotal = effect(() => {
     const episode = this.loadedEpisode();
-    const scoredEvents = (episode?.events ?? []).filter((event: EpisodeEvent) =>
-      SCORED_EVENT_TYPES.has(event.type),
-    );
-
-    untracked(() => this.run.scoredTotal.set(scoredEvents.length));
+    const total = episode ? scoredTotal(episode, this.run.roundsPlayed()) : 0;
+    this.run.scoredTotal.set(Math.max(total, this.run.scoredCount()));
   });
 
   protected readonly pendingResume = signal<StoredRun | null>(null);
@@ -319,6 +331,7 @@ export class EpisodeScreen {
       episode.events.length,
       previous,
       resume,
+      episode.rounds,
     );
   }
 
@@ -360,7 +373,7 @@ export class EpisodeScreen {
 
   /** Eingaben für den Ergebnis-Screen — der rechnet nicht selbst (Plan AK 13). */
   protected readonly resultCorrectFirstTry = this.run.correctFirstTryCount;
-  protected readonly resultScoredTotal = this.run.scoredTotal;
+  protected readonly resultScoredTotal = this.run.scoredCount;
 
   /**
    * Insgesamt in dieser Welt geschaffte Aufgaben — die dritte Statistik-Kachel
@@ -507,6 +520,8 @@ export class EpisodeScreen {
             seed,
             request.index,
             request.data,
+            request.round,
+            request.prepared,
           );
           assertPlayableConfig(event.type, config);
           return {
@@ -568,6 +583,8 @@ interface EventConfigRequest {
   readonly difficultyLevelId: string;
   readonly eventSeed: number | null;
   readonly index: number;
+  readonly round: number;
+  readonly prepared: boolean;
   readonly data?: MissionData;
   readonly pools: readonly string[];
 }
