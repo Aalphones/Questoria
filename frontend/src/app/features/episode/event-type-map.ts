@@ -23,6 +23,7 @@ import { isWordMatchConfig } from '../events/word-match/word-match.types';
  */
 export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<Type<unknown>>>>> =
   {
+    reveal: () => import('../events/data-step/data-step').then((module) => module.DataStep),
     generate: () => import('../events/data-step/data-step').then((module) => module.DataStep),
     compose: () => import('../events/data-step/data-step').then((module) => module.DataStep),
     dialog: () => import('../events/dialog/dialog').then((module) => module.Dialog),
@@ -84,7 +85,8 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
 };
 
 function isStepData(config: unknown): boolean {
-  return typeof config === 'object' && config !== null && 'context' in config && 'draws' in config;
+  return typeof config === 'object' && config !== null &&
+    ('presentation' in config || ('context' in config && 'draws' in config));
 }
 
 /** Lädt die Komponente zu einem Eventtyp — unbekannter Typ wirft, das Gerüst zeigt die Meldung. */

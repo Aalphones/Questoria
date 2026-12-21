@@ -136,7 +136,8 @@ final class DraftGraph
                 }
                 $steps["/mission/$id/events/$index"] = $event;
             }
-            DataFlow::check($steps, $objects, $mission['data_pool_ids'] ?? []);
+            RoundRules::check($mission, "/mission/$id");
+            DataFlow::check($steps, $objects, $mission['data_pool_ids'] ?? [], $mission['rounds'] ?? null);
         }
         // Eigenständige Dialoge haben keinen Missionskontext, aus dem sie lesen könnten.
         foreach ($objects['dialog'] ?? [] as $id => $dialog) {

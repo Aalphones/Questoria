@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+final class RoundRules
+{
+    private const SCORED = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search'];
+
+    public static function check(array $mission, string $path): void
+    {
+        $events = $mission['events'];
+        $section = $mission['rounds'] ?? null;
+        $first = $section['start'] ?? 0;
+        $last = $section['end'] ?? -1;
+        if ($section && ($first > $last || $last >= count($events))) {
+            throw new DraftError('invalid_rounds', "$path/rounds", hint: 'Start und Ende in Spielreihenfolge ab 0 angeben.');
+        }
+        $interactive = false;
+        foreach ($events as $index => $event) {
+            $inside = $index >= $first && $index <= $last;
+            $base = "$path/events/$index";
+            $view = $event['type'] === 'reveal' ? $event['config'] : ($event['config']['presentation'] ?? null);
+            if ($inside) {
+                if (($event['outputs'][0]['scope'] ?? '') === 'mission') {
+                    throw new DraftError('duplicate_output', "$base/outputs/0/scope", hint: 'In Runden nur round schreiben.');
+                }
+                if ($view || !in_array($event['type'], ['generate', 'compose'], true)) {
+                    $interactive = true;
+                }
+            }
+            if (!$view) {
+                continue;
+            }
+            $base .= $event['type'] === 'reveal' ? '/config' : '/config/presentation';
+            $success = $view['trigger'] === 'successful_interaction';
+            $step = $view['step'] ?? -1;
+            if (($view['trigger'] === 'delay') !== isset($view['delay_ms'])) {
+                throw new DraftError('invalid_delay', "$base/delay_ms", hint: 'Nur für delay die Wartezeit in Millisekunden setzen.');
+            }
+            if ($success !== isset($view['step']) || ($success && ($step >= $index
+                || ($step >= $first && $step <= $last) !== $inside
+                || !in_array($events[$step]['type'] ?? null, self::SCORED, true)))) {
+                throw new DraftError('invalid_step', "$base/step", hint: 'Nur bei successful_interaction einen früheren bewerteten Schritt derselben Runde nennen.');
+            }
+            foreach (['covered', 'visible'] as $side) {
+                $face = $view[$side] ?? null;
+                if (!$face) {
+                    continue;
+                }
+                if (($face['layout'] ?? '') === 'single' && count($face['items']) !== 1) {
+                    throw new DraftError('invalid_count', "$base/$side/items", hint: 'Für single genau ein Feld setzen.');
+                }
+                self::role($face['background'] ?? [], 'background', "$base/$side/background");
+                self::role($face['sound'] ?? [], 'voice', "$base/$side/sound");
+                foreach ($face['items'] as $i => $item) {
+                    self::role($item['image'] ?? [], 'answer', "$base/$side/items/$i/image");
+                    if (isset($face['sound']) && ($item['hidden'] ?? false)) {
+                        throw new DraftError('hidden_audio', "$base/$side/sound", hint: 'Bei verdeckten Feldern keine Aufnahme abspielen.');
+                    }
+                }
+            }
+        }
+        if ($section && !$interactive) {
+            throw new DraftError('invalid_rounds', "$path/rounds", hint: 'Mindestens eine sichtbare Aufgabe oder Präsentation einfügen.');
+        }
+    }
+
+    private static function role(array $asset, string $role, string $path): void
+    {
+        if (isset($asset['$asset']) && $asset['$asset']['role'] !== $role) {
+            throw new DraftError('invalid_asset', $path, hint: "Medium mit Rolle $role verwenden.");
+        }
+    }
+}

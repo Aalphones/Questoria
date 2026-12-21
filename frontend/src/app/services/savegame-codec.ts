@@ -54,6 +54,63 @@ function readData(value: unknown) {
   };
 }
 
+/** Sortier-IDs sind Content-IDs und dürfen etwa Bindestriche enthalten. */
+function readInteraction(value: unknown) {
+  const interaction = record(value);
+  return Object.fromEntries<import('../models/dynamic-data.types').DataValue>(
+    Object.entries(interaction).map(([key, field]) => {
+    switch (key) {
+      case 'placements':
+        return [key, dictionary(field, id)] as const;
+      case 'matchedPairs':
+      case 'pickedIndexes':
+      case 'foundIndexes':
+        check(Array.isArray(field));
+        return [key, field.map(count)] as const;
+      case 'firstAnswer':
+      case 'value':
+        check(typeof field === 'string');
+        return [key, field] as const;
+      case 'solved':
+      case 'firstTryCorrect':
+        check(typeof field === 'boolean' || (key === 'firstTryCorrect' && field === null));
+        return [key, field] as const;
+      case 'foundValue':
+        check(field === null || (typeof field === 'number' && Number.isFinite(field)));
+        return [key, field] as const;
+      case 'selectedImage':
+      case 'selectedWord':
+      case 'firstPick':
+        return [key, field === null ? null : count(field)] as const;
+      default:
+        check(['lineIndex', 'retries', 'mistakeCount', 'missCount'].includes(key));
+        return [key, count(field)] as const;
+    }
+  }));
+}
+
+function readCursor(value: unknown): NonNullable<SavegameRun['cursor']> {
+  const { version, section, round, phase, due, interaction } = record(value, [
+    'version', 'section', 'round', 'phase', 'due', 'interaction',
+  ]);
+  check(version === 1);
+  check(phase === 'playing' || phase === 'between' || phase === 'covered' ||
+    phase === 'visible' || phase === 'blocked');
+  const cursor = {
+    version, phase, round: count(round),
+    ...(due === undefined ? {} : { due: count(due) }),
+    ...(interaction === undefined ? {} : { interaction: readInteraction(interaction) }),
+  } as const;
+  if (section === undefined) {
+    check(cursor.round === 0 && phase !== 'between');
+    return cursor;
+  }
+  const { start, end, count: length } = record(section, ['start', 'end', 'count']);
+  check(count(start) <= count(end) && (length === 'free' || count(length) > cursor.round));
+  return { ...cursor, section: { start: count(start), end: count(end),
+    count: length === 'free' ? length : count(length) } };
+}
+
 function readRun(value: unknown): SavegameRun | null {
   if (value === null) return null;
   const run = record(value, [
@@ -71,6 +128,7 @@ function readRun(value: unknown): SavegameRun | null {
     'playtimeMs',
     'results',
     'pendingRewards',
+    'cursor',
     'data',
   ]);
   const { runId, step, seed } = run;
@@ -85,6 +143,7 @@ function readRun(value: unknown): SavegameRun | null {
   } = run;
   check(Array.isArray(results) && Array.isArray(pendingRewards));
   return {
+    ...(run['cursor'] === undefined ? {} : { cursor: readCursor(run['cursor']) }),
     ...(run['data'] === undefined ? {} : { data: readData(run['data']) }),
     ...(stepRevision === undefined ? {} : { stepRevision: id(stepRevision) }),
     ...(releaseId === undefined ? {} : { releaseId: id(releaseId) }),

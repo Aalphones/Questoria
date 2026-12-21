@@ -158,6 +158,7 @@ export class Sorting {
   protected readonly stepTotal = this.run.scoredTotal;
 
   constructor() {
+    this.run.trackInteraction({ placements: this.placements, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
 

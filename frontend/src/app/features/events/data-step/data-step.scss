@@ -1,0 +1,73 @@
+:host { min-inline-size: 0; }
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  max-inline-size: 48rem;
+  margin: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  text-align: center;
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.back { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; z-index: -1; opacity: .35; }
+.items, .actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.items { font-size: var(--font-size-label); }
+.compact { gap: var(--space-1); }
+.large { font-size: var(--font-size-title); }
+.heading { font-family: var(--font-heading); }
+[data-layout='grid'], [data-layout='cards'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+.tile {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  img { max-inline-size: 100%; max-block-size: 12rem; object-fit: contain; }
+}
+[data-layout='cards'] .tile { min-block-size: 10rem; }
+.frame .tile { border: 2px solid currentColor; }
+[data-tone='moss'] .tile, [data-tone='alternate'] .tile:nth-child(odd) {
+  background: var(--color-level-1-surface);
+  color: var(--color-level-1-text);
+}
+[data-tone='alternate'] .tile:nth-child(even) {
+  background: var(--color-level-2-surface);
+  color: var(--color-level-2-text);
+}
+.actions { margin-block-start: var(--space-4); align-items: center; }
+button {
+  background: var(--color-text);
+  color: var(--color-bg);
+  border: 2px solid var(--color-text);
+  border-radius: var(--radius-pill);
+  padding-inline: var(--space-4);
+  min-block-size: var(--size-touch-target);
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.read { background: var(--color-bg); color: var(--color-text); }
+:focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
+[data-animation='fade'] { animation: fade .4s ease-out; }
+[data-animation='flip'] { animation: flip .4s ease-out; }
+[data-animation='spin'] { animation: spin .4s ease-out; }
+[data-animation='pop'] { animation: pop .4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .items[data-animation] { animation: none; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes flip { from { transform: rotateY(90deg); } }
+@keyframes spin { from { transform: rotate(1turn) scale(.25); } }
+@keyframes pop { from { transform: scale(.75); } 75% { transform: scale(1.05); } }

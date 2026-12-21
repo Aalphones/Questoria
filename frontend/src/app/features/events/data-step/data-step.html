@@ -1,1 +1,35 @@
-<!-- Rechenschritt ohne eigene Anzeige. -->
+@if (face(); as side) {
+  <section class="panel" [attr.data-tone]="side.palette">
+    @if (side.background; as id) {
+      <img class="back" [src]="url(id)" alt="" />
+    }
+    <div tabindex="-1" aria-live="polite" class="items"
+      [class.compact]="side.gap === 'compact'" [class.frame]="side.frame"
+      [class.large]="side.size === 'large'" [class.heading]="side.font === 'heading'"
+      [attr.data-layout]="side.layout" [attr.data-animation]="phase === 'visible' ? display()?.animation : null">
+      @for (item of side.items; track $index) {
+        <div class="tile">
+          @if (item.hidden) {
+            <span aria-label="Verdeckt">?</span>
+          } @else {
+            @if (item.image; as image) { <img [src]="url(image)" alt="" /> }
+            <span>{{ narration.textFor(item.text, item.simple) }}</span>
+          }
+        </div>
+      }
+    </div>
+    @if (phase === 'blocked') { <p>Diesmal bleibt das Ergebnis verdeckt.</p> }
+    <div class="actions">
+      @if (phase === 'covered') {
+        @if (display()?.trigger === 'confirmation') {
+          <button type="button" (click)="uncover()">{{ side.button ?? 'Aufdecken' }}</button>
+        } @else { <span role="status">Gleich wird aufgedeckt …</span> }
+      } @else {
+        <button type="button" (click)="next()">{{ phase === 'blocked' ? 'Weiter' : side.button ?? 'Weiter' }}</button>
+      }
+      @if (narration.soundOn()) {
+        <button class="read" type="button" (click)="speak(side)">Vorlesen</button>
+      }
+    </div>
+  </section>
+}

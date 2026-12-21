@@ -32,12 +32,16 @@ export class TextInput {
   readonly config = input.required<TextInputConfig>();
   readonly context = input.required<EventContext>();
 
-  private retries = 0;
-  private firstAnswer = '';
+  private readonly retries = signal(0);
+  private readonly firstAnswer = signal('');
   protected readonly value = signal('');
   protected readonly solved = signal(false);
   /** Nur der erste Prüf-Versuch entscheidet über den Stern. */
   private readonly firstTryCorrect = signal<boolean | null>(null);
+
+  constructor() {
+    this.run.trackInteraction({ firstTryCorrect: this.firstTryCorrect, firstAnswer: this.firstAnswer, retries: this.retries, solved: this.solved, value: this.value });
+  }
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
@@ -86,14 +90,14 @@ export class TextInput {
     const correct = matchesAcceptedAnswer(this.value(), this.config());
 
     if (this.firstTryCorrect() === null) {
-      this.firstAnswer = this.value();
+      this.firstAnswer.set(this.value());
       this.firstTryCorrect.set(correct);
     }
 
     if (correct) {
       this.solved.set(true);
     } else {
-      this.retries++;
+      this.retries.update(n => n + 1);
     }
   }
 
@@ -105,9 +109,9 @@ export class TextInput {
     this.narration.stop();
     this.finishStep({
       kind: 'scored',
-      answer: this.firstAnswer,
+      answer: this.firstAnswer(),
       correctFirstTry: this.firstTryCorrect() === true,
-      retries: this.retries,
+      retries: this.retries(),
     });
   }
 }

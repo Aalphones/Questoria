@@ -45,6 +45,10 @@ export class Dialog {
 
   private readonly lineIndex = signal(0);
 
+  constructor() {
+    this.run.trackInteraction({ lineIndex: this.lineIndex });
+  }
+
   private readonly lines = computed<readonly DialogueLine[]>(() => this.config().lines);
 
   protected readonly currentLine = computed<DialogueLine | null>(

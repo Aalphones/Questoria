@@ -39,7 +39,17 @@ export interface PendingReward {
 }
 
 /** Ein angefangener Lauf je Profil und Welt. Alte Stände erhalten die Bindung beim Einstieg. */
+export interface StepState {
+  readonly version: 1;
+  readonly section?: import('./content.types').RoundSection;
+  readonly round: number;
+  readonly phase: 'playing' | 'between' | 'covered' | 'visible' | 'blocked';
+  readonly due?: number;
+  readonly interaction?: import('./dynamic-data.types').DataObject;
+}
+
 export interface StoredRun {
+  readonly cursor?: StepState;
   readonly data?: import('./dynamic-data.types').MissionData;
   readonly themeId: string;
   /** Bleibt beim Fortsetzen gleich, ein neuer Versuch bekommt eine neue Kennung. */
