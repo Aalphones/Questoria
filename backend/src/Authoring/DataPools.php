@@ -14,6 +14,17 @@ final class DataPools
     private const FREE_FIELDS = ['value', 'metadata'];
     private const MAX_DEPTH = 8;
     private const MAX_BYTES = 131072;
+    /** Für get_capabilities. Anzahlen, die das Schema ausdrückt, prüft auch das Schema. */
+    public const LIMITS = [
+        'request_depth' => 32,
+        'pool_entries' => 500,
+        'pool_bytes' => self::MAX_BYTES,
+        'pool_value_depth' => self::MAX_DEPTH,
+        'pools_per_mission' => 10,
+        'draws_per_step' => 500,
+        'run_context_bytes' => DataValues::MAX_CONTEXT_BYTES,
+        'steps_over_all_rounds' => RoundRules::MAX_RESULTS,
+    ];
 
     /** Regeln, die das Schema nicht ausdrückt. Hinweise liefert der Katalog zum gemeldeten Pfad. */
     public static function check(array $pool, string $path): void

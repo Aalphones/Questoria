@@ -22,6 +22,7 @@ import {
 } from '../models/world-actions.types';
 import { RulesUnavailable, SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
+import { followsContent } from './award.rules';
 import { completeMission } from './reward.rules';
 import { applyBaseCommand, openBase } from './economy.rules';
 import type { Settlement } from './production.rules';
@@ -204,6 +205,10 @@ function applyAction(
           run.eventIndex > state.run.eventIndex + 1)
       )
         return reject('run', 'run');
+      // Welten im Altformat kennen keine Regeln je Mission.
+      if (state.run && rules?.missions && !followsContent(state.run, run, rules)) {
+        return reject('invalid', 'run.pendingRewards');
+      }
       const step = expected?.runId === run.runId ? expected.step + 1 : 1;
       return done({
         ...save,

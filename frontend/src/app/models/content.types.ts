@@ -256,6 +256,7 @@ export interface Economy {
 export interface WorldConfig {
   readonly schema_version?: 2;
   readonly economy?: Economy;
+  readonly cards?: { readonly cards?: readonly { readonly id: string }[] };
   readonly base_id?: string;
   readonly progression_id?: string;
   theme_id: string;

@@ -150,6 +150,10 @@ für spätere Phasen.
 
 `services/data-draw.ts` wählt Einträge, `services/data-compose.ts` kombiniert Werte. `features/episode/resolve-data.ts` bereitet Aufgaben und Ergebnisse auf. `features/events/data-step/` schließt unsichtbare Schritte über denselben Lauf ab.
 
+`backend/src/Authoring/MissionFlow.php` spielt Missionen in der Vollprüfung mit allen Ziehungen und Runden durch. `PoolDraws.php` entspricht dabei `data-draw.ts`, `DataValues.php` entspricht `data-compose.ts` und `data-context.ts`. Beide Seiten nur gemeinsam ändern. `backend/src/Mcp/MechanicGuide.php` erzeugt die Mechanikbeschreibung für `get_schema` aus Schema, `DataFlow` und `data/_authoring/schemas/v2/mechanics.json`.
+
+`frontend/src/app/services/award.rules.ts` vergleicht jede vorgemerkte Karte mit den Vergabestellen, die `ContentReader::economy` je Mission ausliefert. Siehe [ADR-039](decisions/039-durchrechnung-und-vergabestellen.md).
+
 Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die Auslöser. `features/episode/rounds.ts` berechnet Übergänge und Aufgabenzahl. `EpisodeRun` sichert Rundenwechsel, Eingaben und Enthüllungen über das Journal. `features/events/data-step/presentation.ts` löst die beiden Seiten für sichtbare Ziehungen und `reveal` auf.
 
 ## Projektstamm

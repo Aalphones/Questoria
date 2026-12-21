@@ -90,12 +90,15 @@ export interface MissionRule {
   readonly first_clear_reward_ids?: readonly string[];
   readonly repeat_reward_ids?: readonly string[];
   readonly unlocks?: Pick<RewardPackage, 'unlockedAreas' | 'unlockedMissions'>;
+  /** Vergabestellen nach Schritt: Karten-ID oder Verweis auf einen Wert des Laufs. */
+  readonly awards?: Readonly<Record<string, string | { readonly $bind: string }>>;
 }
 
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
   readonly missions?: Readonly<Record<string, MissionRule>>;
   readonly rewards?: Readonly<Record<string, RewardPackage>>;
+  readonly cards?: ReadonlySet<string>;
   readonly base?: BaseRule;
   readonly buildings: Readonly<Record<string, BuildingRule>>;
 }

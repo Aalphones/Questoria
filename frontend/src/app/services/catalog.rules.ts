@@ -61,7 +61,8 @@ export function catalogRules(config: WorldConfig): WorldRules {
       ];
     }),
   );
-  const rules = { buildings, rewards, missions: data.mission };
+  const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
+  const rules = { buildings, rewards, cards, missions: data.mission };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
   if (!base || !config.progression_id || !data.progression[config.progression_id])

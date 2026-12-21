@@ -14,6 +14,7 @@ use App\Authoring\AssetValidator;
 use App\Authoring\ContributionPolicy;
 use App\Authoring\ContributionReview;
 use App\Authoring\Contributions;
+use App\Authoring\DataPools;
 use App\Authoring\DraftPreview;
 use App\Authoring\DraftReader;
 use App\Authoring\Drafts;
@@ -43,8 +44,8 @@ final readonly class AuthorTools
             'compile_scene', 'get_scene_build' => 'build_id job_id world_id draft_id draft_revision preset_id generator_id '
                 . 'generator_version input_hash output_hash status output_asset_id manifest created_at stale cache_hit',
             'get_identity' => 'account_id roles scopes quotas',
-            'get_schema' => 'type version schema examples reference_rules',
-            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions event_types',
+            'get_schema' => 'type version schema examples reference_rules mechanic',
+            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types',
             'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares' => 'items next_cursor',
             'get_world_access' => 'world_id role visibility policy_revision share_count blocked block_reason',
             'report_world' => 'report_id status',
@@ -88,7 +89,7 @@ final readonly class AuthorTools
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
                 'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
                 'blocked', 'stale', 'cache_hit' => 'boolean',
-                'example', 'budget' => 'object',
+                'example', 'budget', 'mechanic', 'schema_hashes' => 'object',
                 'output_hash', 'output_asset_id' => ['string', 'null'],
                 'generator_version' => 'integer',
                 'block_reason' => ['string', 'null'],
@@ -117,13 +118,14 @@ final readonly class AuthorTools
             'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
             'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
-            'get_content' => ['context kind id', 'Definition mit Referenzen lesen'],
+            'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
             'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
             'get_asset' => ['asset_id context job_id?', 'Medieninformationen lesen. Mit job_id nur Texturen des selbst übernommenen Szenenauftrags als Base64-Vorschau.'],
             'list_scene_generators' => ['category? cursor?', 'Geprüfte Generatoren mit Parametergrenzen und Budget auflisten'],
             'get_generator_schema' => ['generator_id version', 'Parameterschema und Beispiel für einen Generator lesen'],
             'get_scene_build' => ['build_id', 'Eigenen Build mit Revision, Hashes und Manifest lesen. stale zeigt spätere Änderungen am Entwurf.'],
-            'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen'],
+            'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen. full spielt dynamische Missionen mit allen möglichen Ziehungen und Runden durch. '
+                . 'Jeder Blocker nennt code, path und hint. Der Hinweis limited_coverage meldet eine Stichprobe.'],
             'get_draft_diff' => ['draft_id revision', 'Änderungen, Spielstandrisiken und Story-Auswirkungen (Fakten, Bögen, Kanten im Missionsgraphen) lesen'],
             'get_world_access' => ['world_id', 'Eigene Rolle und Sichtbarkeit einer Welt lesen, als Owner auch Sperrstatus, Sperrgrund, Zahl der Freigaben und policy_revision'],
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
@@ -309,13 +311,14 @@ final readonly class AuthorTools
         if (isset($args['category'])) {
             $info = array_intersect_key($info, array_flip(match ($args['category']) {
                 'events' => ['event_types'],
-                'schemas' => ['schema_types', 'schema_versions'],
+                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes'],
                 default => [],
             }));
         }
+        $isDynamic = in_array(2, ContentSchemaCatalog::versions(), true);
         return [
-            'ok' => true, 'engine_version' => in_array(2, ContentSchemaCatalog::versions(), true) ? '2.0.0-m3' : '2.0.0-m1',
-            'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits(),
+            'ok' => true, 'engine_version' => $isDynamic ? '2.0.0-m3' : '2.0.0-m1',
+            'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits() + ($isDynamic ? DataPools::LIMITS : []),
             'authoring_write_tools' => in_array('draft:write', $this->grant['scopes'], true),
         ] + $info;
     }

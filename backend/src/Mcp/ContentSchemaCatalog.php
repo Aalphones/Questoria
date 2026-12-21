@@ -19,6 +19,8 @@ final readonly class ContentSchemaCatalog
     private function __construct(
         private stdClass $schema,
         private stdClass $catalog,
+        /** Ab Version 2 */
+        private ?stdClass $mechanics,
     ) {
     }
 
@@ -26,13 +28,76 @@ final readonly class ContentSchemaCatalog
     {
         $versions = self::versions();
         $catalog = self::load(max($versions));
-        $eventTypes = $catalog->schema->{'$defs'}->event->properties->type->enum;
+        $eventTypes = [];
+        foreach ($catalog->schema->{'$defs'}->event->properties->type->enum as $type) {
+            $mechanic = $catalog->mechanics?->$type;
+            $eventTypes[$type] = ['status' => 'available'] + ($mechanic === null ? [] : [
+                'schema_versions' => array_values(array_filter($versions, static fn (int $version): bool => $version >= $mechanic->since)),
+                'summary' => $mechanic->summary,
+            ]);
+        }
+        $hashes = [];
+        foreach ($versions as $version) {
+            $hashes[(string) $version] = self::load($version)->hash();
+        }
 
         return [
-            'event_types' => array_fill_keys($eventTypes, ['status' => 'available']),
+            'event_types' => $eventTypes,
             'schema_versions' => $versions,
+            // Gleiche Werte bedeuten gleiche Schemas, unabhängig von Zeilenenden und Einrückung.
+            'schema_hashes' => (object) $hashes,
             'schema_types' => array_keys(get_object_vars($catalog->catalog->kinds)),
         ];
+    }
+
+    private function hash(): string
+    {
+        return hash('sha256', json_encode([$this->schema, $this->catalog, $this->mechanics], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION));
+    }
+
+    /** Wie `describe`, zusätzlich mit Mechanikbeschreibung und auch für Schritte, die es nur innerhalb einer Mission gibt. */
+    public static function guide(string $type, int $version): array
+    {
+        $entry = self::describe($type, $version);
+        $catalog = in_array($version, self::versions(), true) ? self::load($version) : null;
+        $mechanic = $catalog?->mechanics?->{$type} ?? null;
+        if ($mechanic === null) {
+            return $entry;
+        }
+        $guide = MechanicGuide::describe($catalog->schema->{'$defs'}, $type, $mechanic);
+        if (!isset($entry['schema'])) {
+            $paths = array_flip(array_column($guide['fields'], 'path'));
+            $rules = $examples = [];
+            foreach (get_object_vars($catalog->catalog->kinds->mission->reference_rules) as $path => $rule) {
+                $field = substr($path, strlen('/events/*/config'));
+                if (str_starts_with($path, '/events/*/config/') && isset($paths[$field])) {
+                    $rules[$field] = $rule;
+                }
+            }
+            foreach (get_object_vars($mechanic->examples) as $example) {
+                foreach (end($example->operations)->definition->events as $event) {
+                    if ($event->type === $type) {
+                        $examples[] = $event->config;
+                    }
+                }
+            }
+            $entry = [
+                'ok' => true, 'type' => $type, 'version' => $version,
+                'schema' => $catalog->schemaFor($type, $type === 'reveal' ? 'presentation' : $type . '_config'),
+                'examples' => $examples, 'reference_rules' => (object) $rules,
+            ];
+        }
+
+        return $entry + ['mechanic' => $guide];
+    }
+
+    private function schemaFor(string $type, string $definition): stdClass
+    {
+        $schema = clone $this->schema;
+        $schema->{'$id'} = str_replace('content.schema.json', $type . '.schema.json', $schema->{'$id'});
+        $schema->{'$ref'} = '#/$defs/' . $definition;
+
+        return $schema;
     }
 
     public static function describe(string $type, int $version): array
@@ -57,9 +122,7 @@ final readonly class ContentSchemaCatalog
             );
         }
 
-        $schema = clone $catalog->schema;
-        $schema->{'$id'} = str_replace('content.schema.json', $type . '.schema.json', $schema->{'$id'});
-        $schema->{'$ref'} = '#/$defs/' . $type;
+        $schema = $catalog->schemaFor($type, $type);
 
         return [
             'ok' => true,
@@ -85,6 +148,7 @@ final readonly class ContentSchemaCatalog
         return $cache[$version] = new self(
             self::readObject($directory . '/content.schema.json'),
             self::readObject($directory . '/catalog.json'),
+            $version > 1 ? self::readObject($directory . '/mechanics.json')->mechanics : null,
         );
     }
 

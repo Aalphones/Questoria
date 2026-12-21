@@ -273,6 +273,7 @@ final readonly class DraftReader
                     'episode_id' => $path === '' ? null : 'mission',
                     'ref' => $type,
                     'card_id' => 'card',
+                    'pool' => DataPools::KIND,
                     default => EconomyCatalog::reference($key, $list),
                 },
             };

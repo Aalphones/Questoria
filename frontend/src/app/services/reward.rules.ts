@@ -6,6 +6,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgressV2 } from '../models/world-progress.types';
+import { isKnownAward } from './award.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForRun } from './star.rules';
 import { natural, settle } from './production.rules';
@@ -131,9 +132,13 @@ export function completeMission(
   const grants: RewardPackage[] = [mission?.unlocks ?? {}];
   const pending = new Map<string, string>();
   for (const id of ids ?? []) pending.set(JSON.stringify([run.runId, 'end', id]), id);
-  for (const { step, round, kind, id } of run.pendingRewards ?? []) {
+  for (const reward of run.pendingRewards ?? []) {
+    const { step, round, kind, id } = reward;
     if (!result.results.some((r) => r.step === step && r.round === round)) {
       return { error: 'run', path: 'run.pendingRewards' };
+    }
+    if (mission && kind === 'card' && !isKnownAward(reward, episodeId, rules)) {
+      return { error: 'unknown', path: 'cards.' + id };
     }
     if (kind === 'card') grants.push({ cards: [id] });
     else pending.set(JSON.stringify([run.runId, step, round, id]), id);

@@ -20,7 +20,7 @@ final readonly class Registry
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',
-                'Listet verfügbare Eventtypen und Content-Schemata.',
+                'Listet spielbare Eventtypen, Content-Schemata mit Prüfsumme und Grenzen. Zuerst aufrufen.',
                 $category,
                 Tool::annotations('Engine-Funktionen', 'R'),
                 Scopes::READ,
@@ -29,11 +29,12 @@ final readonly class Registry
             new Tool(
                 'get_schema',
                 'Content-Schema lesen',
-                'Liefert Schema, Beispiele und Referenzregeln für einen Typ und eine Version.',
-                Schema::object(['type' => ['type' => 'string'], 'version' => ['type' => 'integer']]),
+                'Liefert Schema, Beispiele und Referenzregeln für einen Typ aus schema_types oder event_types und eine Version. '
+                    . 'Ab Version 2 nennt mechanic Zweck, Felder mit Standardwerten und Grenzen, Ausgaben, Zusammenspiel und zwei fertige Beispiele für apply_changes.',
+                Schema::object(['type' => ['type' => 'string'], 'version' => ['type' => 'integer', 'description' => 'schema_version der Welt']]),
                 Tool::annotations('Content-Schema lesen', 'R'),
                 Scopes::READ,
-                static fn (array $args) => ContentSchemaCatalog::describe($args['type'], $args['version']),
+                static fn (array $args) => ContentSchemaCatalog::guide($args['type'], $args['version']),
             ),
         ];
     }

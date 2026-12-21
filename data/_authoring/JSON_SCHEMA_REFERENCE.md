@@ -74,8 +74,20 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 | `index_out_of_bounds` | `min_items` erhöhen oder kleineren Listenplatz lesen |
 | `duplicate_output` | Je Bereich jeden Namen nur einmal schreiben |
 | `unsupported_output`, `unsupported_binding` | Eventtyp oder Feld kann noch nicht dynamisch sein |
+| `missing_data_pool`, `missing_reference` | Pool oder Element-ID aus dieser Welt einsetzen |
+| `impossible_draw` | Anzahl senken, Filter lockern, Elemente ergänzen oder `replacement` erlauben |
+| `no_match` | Fehlenden Schlüssel in `cases` ergänzen oder `default` setzen |
+| `duplicate` | Schlüssel in `cases` nur einmal nennen, bei `multiset` zählt die Reihenfolge nicht |
+| `ambiguous_answer` | Die richtige Antwort steht mehrfach zur Wahl. Ziehungen trennen oder Werte im Pool unterscheiden |
+| `invalid_number` | Ergebnis liegt außerhalb des genau darstellbaren Bereichs. Kleinere Werte verwenden |
+| `context_limit` | Weniger oder kleinere Werte in den Lauf schreiben |
+| `missing_card` | Karte in `cards` anlegen oder im Pool ersetzen |
+| `missing_step`, `unreachable_goal` | Ziel an einen vorhandenen, bewerteten Schritt und eine gespielte Runde binden |
+| `limited_coverage` (Hinweis) | Zu viele Kombinationen für eine vollständige Rechnung, geprüft wurde eine Stichprobe. Pools verkleinern oder Filter enger setzen |
 
-Entscheidung und Vertrauensgrenze stehen in [ADR-038](../../docs/decisions/038-datenpools-und-dynamische-felder.md).
+**Durchrechnung.** Die Vollprüfung spielt jede Mission mit deklarierten Ausgaben durch: alle möglichen Ziehungen, je Aufgabe einen richtigen und einen falschen Verlauf, alle Lernstufen samt Fassungen und alle Rundenwechsel. Eingesetzte Werte müssen dieselben Regeln erfüllen wie feste. Ein Fehler nennt das Feld in der Definition und im Hinweis die Runde und die Ziehung, bei der er auftritt. Jedes Element, das eine Quelle zulässt, braucht das verlangte `field` im deklarierten Typ, auch wenn die Reihenfolge es selten erreicht.
+
+Entscheidung und Vertrauensgrenze stehen in [ADR-038](../../docs/decisions/038-datenpools-und-dynamische-felder.md), Durchrechnung und Vergabe in [ADR-039](../../docs/decisions/039-durchrechnung-und-vergabestellen.md).
 
 ## Allgemeine Medienregeln
 
@@ -689,6 +701,8 @@ Zeigt die optionale `card_id` als vorgemerkte Sammelkarte an. Erst der erfolgrei
 }
 ```
 
+In Version 2 darf `card_id` eine gezogene Karte nennen: `{"$bind": "${round.preis.0}"}`, die Liste `preis` hat dafür Elemente vom Typ `{"type": "content", "kind": "card"}`. Vorgemerkt wird genau die Karte, die der Content an diesem Schritt nennt. Jede andere verwirft das Spiel beim Speichern des Schritts, und ein Schritt, der sich nicht auflösen lässt, vergibt nichts. Beträge und Pakete nimmt der Schritt nicht an, sie stehen in `first_clear_reward_ids` und `repeat_reward_ids` der Mission.
+
 ### 5.3 `multiple_choice` (ausgelagert)
 
 Episode:
@@ -869,6 +883,8 @@ zieht die Engine bei jedem Durchgang vier davon — **jeder Korb bekommt dabei
 zuerst einen**, damit keine Ziehung alles aus einer einzigen Gruppe liefert. Das
 ist die billigste Art, eine Aufgabe variieren zu lassen: ein Vorrat statt eines
 Pools aus ganzen Fassungen. `pool` und `generated` gehen trotzdem zusätzlich.
+
+Bei mehr als acht Gegenständen ist `show_count` Pflicht, sonst meldet die Vollprüfung `out_of_bounds`.
 
 **Jeder Korb braucht mindestens einen passenden Gegenstand**, und jede
 `category` eines Gegenstands muss auf einen vorhandenen Korb zeigen. Beides

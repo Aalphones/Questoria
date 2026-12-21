@@ -2,7 +2,7 @@
 
 Bei einer Basiswelt zuerst die angebotenen Versionen prüfen. Nur bei freigeschalteter Version 2 den [Basisvertrag](JSON_SCHEMA_REFERENCE.md#basiswelt-v2) und die [verbundenen Beispiele](schemas/README.md) verwenden. In Version 1 bleibt reward ein Kartenereignis.
 
-Brauchen in Version 2 mehrere Missionen dieselben Begriffe oder Zahlen, einmal einen [Datenpool](JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder) anlegen und in `data_pool_ids` nennen. Für `generate` und `compose` je eine Ausgabe unter `outputs` deklarieren. `$bind` liest nur frühere Ausgaben. Bei dynamischen Fragen und Dialogzeilen feste Aufnahme weglassen. Beispiel in `get_schema("mission", 2)`.
+Brauchen in Version 2 mehrere Missionen dieselben Begriffe oder Zahlen, einmal einen [Datenpool](JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder) anlegen und in `data_pool_ids` nennen. Für `generate` und `compose` je eine Ausgabe unter `outputs` deklarieren. `$bind` liest nur frühere Ausgaben. Bei dynamischen Fragen und Dialogzeilen feste Aufnahme weglassen. Beispiel in `get_schema("mission", 2)`. Zu jeder Mechanik liefert `get_schema(type, 2)` unter `mechanic` Felder, Ausgaben, Zusammenspiel und zwei Beispiele. Nach jeder Änderung vollständig prüfen und jeden Blocker am genannten Pfad beheben.
 
 Vorlage, um aus einer kurzen Themenbeschreibung eine vollständige Questoria-Welt zu bauen. Für den Server die Vorlage im Chat mit dem verbundenen Questoria-Client verwenden. [Client-Anleitung](CLIENTS.md)
 
