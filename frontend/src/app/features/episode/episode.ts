@@ -44,7 +44,7 @@ import { EpisodeRun } from './episode-run';
 import { SCORED_EVENT_TYPES, assertPlayableConfig, loadEventComponent } from './event-type-map';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
-import { starsForRun } from './star-rules';
+import { starsForRun } from '../../services/star.rules';
 
 /**
  * Das Ablauf-Gerüst unter `theme/:themeId/episode/:episodeId`: Es lädt die
