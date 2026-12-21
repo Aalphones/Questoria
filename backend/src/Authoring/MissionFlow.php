@@ -1,0 +1,458 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+use App\Mcp\ContentSchemaCatalog;
+use Closure;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
+use stdClass;
+
+/**
+ * Spielt eine Mission mit allen möglichen Ziehungen und Ergebnissen durch, einschließlich Rundenwechsel. So
+ * fallen auch Fehler auf, die erst aus den Poolwerten entstehen. Gleichwertige Zwischenstände zählen einmal.
+ */
+final class MissionFlow
+{
+    /** Bis hierher werden alle Kombinationen eines Schritts gerechnet, darüber eine feste Stichprobe. */
+    private const MAX_STATES = 512;
+    private const MAX_STEPS = 6000;
+    /** Stände, die nach ausgeschöpften Schritten noch bis zum Ende laufen. */
+    private const MAX_REST = 32;
+    private const EMPTY_CONTEXT = ['round' => [], 'mission' => []];
+
+    private readonly array $events;
+    private readonly int $start;
+    private readonly int $end;
+    /** @var list<array<string, true>> Namen, die ab diesem Schritt noch gelesen werden */
+    private array $live = [];
+    /** @var array<int, array> Ziehplätze je Schritt */
+    private array $slots = [];
+    private array $checked = [];
+    private int $budget = self::MAX_STEPS;
+    private int $sample = 0;
+    private bool $isLimited = false;
+    private readonly Randomizer $random;
+    private readonly stdClass $defs;
+
+    private function __construct(
+        private readonly array $mission,
+        private readonly string $path,
+        private readonly array $objects,
+        private readonly array $cards,
+        private readonly string $level,
+    ) {
+        $this->events = $mission['events'];
+        $this->start = $mission['rounds']['start'] ?? count($this->events);
+        $this->end = $mission['rounds']['end'] ?? -1;
+        $this->random = new Randomizer(new Mt19937(1));
+        $this->defs = ContentSchemaCatalog::describe('mission', 2)['schema']->{'$defs'};
+    }
+
+    /**
+     * @param list<string> $levels Lernstufen der Welt
+     * @param array<string, array> $cards Karten der Welt nach ID
+     * @return list<array{code: string, path: string}> Hinweise
+     */
+    public static function check(array $mission, string $path, array $objects, array $levels, array $cards): array
+    {
+        if (!array_any($mission['events'], static fn (array $event): bool => isset($event['outputs']))) {
+            return [];
+        }
+        $isStatic = array_all($mission['events'], static fn (array $event): bool => !isset($event['config']['ref']));
+        $isLimited = false;
+        foreach ($isStatic ? array_slice($levels, 0, 1) : $levels as $level) {
+            $flow = new self($mission, $path, $objects, $cards, $level);
+            $flow->run();
+            $isLimited = $isLimited || $flow->isLimited;
+        }
+
+        return $isLimited ? [['code' => 'limited_coverage', 'path' => "$path/events"]] : [];
+    }
+
+    private function run(): void
+    {
+        $pools = $this->objects[DataPools::KIND] ?? [];
+        foreach ($this->events as $step => $event) {
+            $config = "$this->path/events/$step/config";
+            if ($event['type'] === 'generate') {
+                PoolDraws::check($event['config'], $event['outputs'][0]['type']['items'], $pools, $config);
+                $this->slots[$step] = PoolDraws::slots($event['config'], $pools, $step);
+            } elseif (($event['config']['operation'] ?? '') === 'lookup') {
+                self::uniqueKeys($event['config'], $config);
+            }
+        }
+        $this->readAhead();
+        $states = $this->play([['context' => self::EMPTY_CONTEXT, 'draws' => [], 'trace' => '']], 0, min($this->start, count($this->events)));
+        if (isset($this->mission['rounds'])) {
+            $states = $this->playRounds($states, $this->mission['rounds']['count']);
+            $this->play($states, $this->end + 1, count($this->events));
+        }
+    }
+
+    private static function uniqueKeys(array $config, string $path): void
+    {
+        $seen = [];
+        foreach ($config['cases'] as $index => $row) {
+            $key = DataValues::lookupKey($row['keys'], $config['order'], "$path/cases/$index/keys");
+            if (isset($seen[$key])) {
+                throw new DraftError('duplicate', "$path/cases/$index/keys", hint: "Schlüssel steht bereits in Zeile {$seen[$key]}. Bei multiset zählt die Reihenfolge nicht.");
+            }
+            $seen[$key] = $index;
+        }
+    }
+
+    /** Merkt je Schritt, was danach noch gelesen wird. Alles andere unterscheidet keine Zwischenstände. */
+    private function readAhead(): void
+    {
+        $reads = [];
+        foreach ($this->events as $step => $event) {
+            $ref = $event['config']['ref'] ?? null;
+            $source = $ref === null ? $event['config'] : $this->objects[$event['type']][$ref]['variants'];
+            preg_match_all('/\$\{((?:round|mission)\.\w+)/', json_encode($source, JSON_THROW_ON_ERROR), $matches);
+            $reads[$step] = array_fill_keys($matches[1], true);
+        }
+        $later = [];
+        for ($step = count($this->events) - 1; $step >= 0; --$step) {
+            $this->live[$step] = $later;
+            $later += $reads[$step];
+        }
+        // Eine weitere Runde liest Missionswerte erneut.
+        for ($step = $this->start; $step <= $this->end; ++$step) {
+            for ($other = $this->start; $other <= $this->end; ++$other) {
+                $this->live[$step] += array_filter($reads[$other], static fn (string $name): bool => str_starts_with($name, 'mission.'), ARRAY_FILTER_USE_KEY);
+            }
+        }
+    }
+
+    /** @return array<string, array> Verschiedene Stände nach dem letzten Schritt */
+    private function play(array $states, int $from, int $until): array
+    {
+        for ($step = $from; $step < $until; ++$step) {
+            if ($this->budget <= 0 && count($states) > self::MAX_REST) {
+                $states = array_slice($states, 0, self::MAX_REST);
+                $this->isLimited = true;
+            }
+            $limit = intdiv(self::MAX_STATES, max(1, count($states))) + 1;
+            $next = [];
+            foreach ($states as $state) {
+                foreach ($this->expand(fn (Closure $choose): array => $this->step($state, $step, $choose), $limit) as $result) {
+                    if ($step < $this->start || $step > $this->end) {
+                        $result['draws'] = [];
+                    }
+                    $this->keep($next, $this->key($result, $this->live[$step]), $result);
+                }
+            }
+            $states = $next;
+        }
+
+        return $states;
+    }
+
+    /** Jeder Rundenanfang wird einmal gespielt. Wiederholt sich die Menge der Anfänge, ist der Rest bekannt. */
+    private function playRounds(array $starts, int|string $count): array
+    {
+        $isFree = $count === 'free';
+        $first = array_fill_keys(array_filter(array_keys($this->live[$this->end]), static fn (string $name): bool => str_starts_with($name, 'mission.')), true);
+        $layer = [];
+        foreach ($starts as $state) {
+            $this->keep($layer, $this->key($state, $first), $state);
+        }
+        $known = $played = $seen = [];
+        for ($round = 0; ; ++$round) {
+            $following = [];
+            foreach ($layer as $key => $state) {
+                if (!isset($played[$key])) {
+                    if ($this->budget <= 0) {
+                        $this->isLimited = true;
+                        continue;
+                    }
+                    $state['trace'] = 'Runde ' . ($round + 1);
+                    $ends = $this->play([$state], $this->start, $this->end + 1);
+                    $next = [];
+                    foreach ($ends as $end) {
+                        $end['context']['round'] = [];
+                        $this->keep($next, $this->key($end, $first), $end);
+                    }
+                    $played[$key] = ['ends' => $ends, 'next' => $next];
+                }
+                $following += $played[$key]['next'];
+            }
+            if ($isFree) {
+                $known += $layer;
+                $layer = array_diff_key($following, $known);
+                if (!$layer || $this->budget <= 0) {
+                    break;
+                }
+                continue;
+            }
+            if ($round >= $count - 1 || $this->budget <= 0) {
+                break;
+            }
+            ksort($following);
+            $signature = md5(implode('|', array_keys($following)));
+            if (isset($seen[$signature])) {
+                $period = $round - $seen[$signature];
+                $round = $count - 1 - ($count - 1 - $round) % $period;
+                if ($round >= $count - 1) {
+                    // Die letzte Runde beginnt genau mit `$layer`.
+                    break;
+                }
+            } else {
+                $seen[$signature] = $round;
+            }
+            $layer = $following;
+        }
+        $result = [];
+        foreach ($isFree ? $played : array_intersect_key($played, $layer) as $entry) {
+            $result += $entry['ends'];
+        }
+
+        return array_slice($result, 0, self::MAX_STATES);
+    }
+
+    /** Bei gleichem Schlüssel bleibt der größere Stand, damit die Größengrenze den schlechtesten Fall trifft. */
+    private function keep(array &$states, string $key, array $state): void
+    {
+        if (!isset($states[$key]) || strlen(serialize($state['context'])) > strlen(serialize($states[$key]['context']))) {
+            $states[$key] = $state;
+        }
+    }
+
+    private function key(array $state, array $live): string
+    {
+        $read = [];
+        foreach ($state['context'] as $scope => $values) {
+            foreach ($values as $name => $value) {
+                if (isset($live["$scope.$name"])) {
+                    $read["$scope.$name"] = $value;
+                }
+            }
+        }
+        ksort($read);
+
+        return md5(serialize([$read, $state['draws']]));
+    }
+
+    /** Alle Entscheidungen eines Schritts der Reihe nach, bei zu vielen eine Stichprobe mit jedem Element. */
+    private function expand(Closure $run, int $limit): array
+    {
+        $limit = max(1, min($limit, $this->budget));
+        $results = $path = [];
+        do {
+            $depth = 0;
+            $sizes = [];
+            $results[] = $run(static function (int $size) use (&$path, &$depth, &$sizes): int {
+                $sizes[$depth] = $size;
+                $path[$depth] ??= 0;
+
+                return $path[$depth++];
+            });
+            --$this->budget;
+            if (count($results) === 1 && array_product($sizes) > $limit) {
+                return $this->sample($run, $limit, max($sizes));
+            }
+            while ($depth > 0 && ++$path[$depth - 1] >= $sizes[$depth - 1]) {
+                unset($path[--$depth]);
+            }
+        } while ($depth > 0);
+
+        return $results;
+    }
+
+    private function sample(Closure $run, int $limit, int $width): array
+    {
+        $this->isLimited = true;
+        $results = [];
+        for ($count = 0; $count < $limit; ++$count) {
+            $offset = $this->sample++;
+            $depth = 0;
+            $results[] = $run(function (int $size) use ($count, $width, $offset, &$depth): int {
+                return $count < $width ? ($offset + $depth++) % $size : $this->random->getInt(0, $size - 1);
+            });
+            --$this->budget;
+        }
+
+        return $results;
+    }
+
+    private function step(array $state, int $step, Closure $choose): array
+    {
+        $event = $this->events[$step];
+        $path = "$this->path/events/$step";
+        $output = $event['outputs'][0] ?? null;
+        try {
+            $value = null;
+            switch ($event['type']) {
+                case 'generate':
+                    $draw = PoolDraws::draw($event['config'], $this->slots[$step], $state['draws'], $choose, "$path/config");
+                    $state['draws'] = $draw['draws'];
+                    $value = $draw['values'];
+                    $state['trace'] .= " · Schritt $step zieht " . implode(', ', array_slice($draw['ids'], 0, 8)) . (count($draw['ids']) > 8 ? ' …' : '');
+                    break;
+                case 'compose':
+                    $value = DataValues::compose(DataValues::resolve($event['config'], $state['context'], "$path/config"), "$path/config");
+                    break;
+                case 'reveal':
+                    return $state;
+                default:
+                    $configs = [];
+                    foreach ($this->configs($event, "$path/config") as $base => $config) {
+                        $configs[] = $this->playable($event['type'], $config, $state['context'], $base);
+                    }
+                    if ($output === null) {
+                        return $state;
+                    }
+                    $config = $configs[count($configs) > 1 ? $choose(count($configs)) : 0];
+                    $value = array_intersect_key(self::outcome($event['type'], $config, $choose), $output['type']['fields']);
+            }
+            $state['context'] = DataValues::write($state['context'], $output, $value, "$path/outputs/0");
+
+            return $state;
+        } catch (DraftError $error) {
+            $authored = $this->authored($error->path);
+            $trace = preg_replace('/^ · /', '', $state['trace']);
+            throw new DraftError($error->getMessage(), $authored, hint: implode(' ', array_filter([
+                $error->hint ?? 'Die eingesetzten Werte ergeben keine spielbare Aufgabe' . ($authored === $error->path ? '.' : ', Feld ' . substr($error->path, strlen($authored)) . '.'),
+                $trace === '' ? null : "Tritt auf bei: $trace.",
+            ])));
+        }
+    }
+
+    /** Alle Fassungen dieser Lernstufe. Fehlt sie, gilt wie im Spiel die erste vorhandene. */
+    private function configs(array $event, string $path): iterable
+    {
+        $ref = $event['config']['ref'] ?? null;
+        if ($ref === null) {
+            yield $path => $event['config'];
+            return;
+        }
+        $type = $event['type'];
+        $variants = $this->objects[$type][$ref]['variants'];
+        $level = isset($variants[$this->level]) ? $this->level : (string) array_key_first($variants);
+        $variant = $variants[$level];
+        $base = "/$type/$ref/variants/$level";
+        if (isset($variant['pool'])) {
+            foreach ($variant['pool'] as $index => $item) {
+                yield "$base/pool/$index" => array_diff_key($item, ['id' => true]);
+            }
+        } elseif (isset($variant['generated'])) {
+            foreach (['min', 'max'] as $edge) {
+                $template = $variant['generated']['template'];
+                $values = array_map(static fn (array $range): int => $range[$edge], $variant['generated']['ranges']);
+                array_walk_recursive($template, static function (mixed &$value) use ($values): void {
+                    if (is_string($value)) {
+                        $value = preg_match('/^\{(\w+)\}$/D', $value, $match) && isset($values[$match[1]])
+                            ? $values[$match[1]]
+                            : preg_replace_callback('/\{(\w+)\}/', static fn (array $match): string => (string) ($values[$match[1]] ?? $match[0]), $value);
+                    }
+                });
+                yield "$base/generated/template" => $template;
+            }
+        } else {
+            yield $base => $variant;
+        }
+    }
+
+    /** Eingesetzte Werte bilden eine Aufgabe, die dieselben Regeln erfüllt wie eine feste. */
+    private function playable(string $type, array $config, array $context, string $path): array
+    {
+        if (!DataValues::isDynamic($config)) {
+            return $config;
+        }
+        $config = DataValues::resolve($config, $context, $path);
+        if (isset($config['card_id']['$content'])) {
+            $config['card_id'] = $config['card_id']['$content']['id'];
+        }
+        foreach ($config['accepted_answers'] ?? [] as $index => $answer) {
+            if (is_int($answer) || is_float($answer)) {
+                $config['accepted_answers'][$index] = DataValues::text($answer, $path);
+            }
+        }
+        foreach (['options', 'pairs', 'categories', 'items'] as $list) {
+            foreach ($config[$list] ?? [] as $index => $item) {
+                if (isset($item['image']['$asset'])) {
+                    $config[$list][$index]['image'] = $item['image']['$asset']['id'];
+                }
+            }
+        }
+        $signature = md5($path . serialize($config));
+        if (isset($this->checked[$signature])) {
+            return $config;
+        }
+        $defs = $this->defs;
+        $rule = $type . '_config';
+        if (isset($defs->$rule)) {
+            // Eingesetzte IDs verbinden nur Gegenstand und Korb, dafür genügt jeder sichtbare Text.
+            $probe = $config;
+            foreach (['categories', 'items'] as $list) {
+                foreach ($probe[$list] ?? [] as $index => $item) {
+                    foreach (['id', 'category'] as $key) {
+                        if (isset($item[$key]) && trim($item[$key]) !== '') {
+                            $probe[$list][$index][$key] = 'id';
+                        }
+                    }
+                }
+            }
+            DefinitionSchema::validate($defs, $rule, $probe, $path);
+        }
+        VariantRules::config($config, $path);
+        if (isset($config['card_id']) && !isset($this->cards[$config['card_id']])) {
+            throw new DraftError('missing_card', "$path/card_id", hint: "Karte {$config['card_id']} gehört nicht zu dieser Welt.");
+        }
+        if ($type === 'multiple_choice') {
+            $matches = array_keys($config['options'], $config['options'][$config['correct_index']]);
+            if (count($matches) > 1) {
+                throw new DraftError('ambiguous_answer', "$path/options", hint: "Die richtige Antwort „{$config['options'][$config['correct_index']]['label']}“ steht mehrfach zur Wahl.");
+            }
+        }
+        $this->checked[$signature] = true;
+
+        return $config;
+    }
+
+    /** Ergebnisfelder wie `interactionData` im Browser, mit je einem richtigen und falschen Verlauf. */
+    private static function outcome(string $type, array $config, Closure $choose): array
+    {
+        $result = ['completed' => true];
+        if (in_array($type, ['dialog', 'reward'], true)) {
+            return $result;
+        }
+        if ($type === 'multiple_choice') {
+            $answer = $choose(count($config['options']));
+            $isCorrect = $answer === $config['correct_index'];
+        } else {
+            $isCorrect = $choose(2) === 0;
+            $rows = match ($type) {
+                'sorting' => array_slice(array_column($config['items'], 'id'), 0, $config['show_count'] ?? null),
+                'word_match' => array_keys($config['pairs']),
+                'text_input' => [],
+            };
+            $answer = $type === 'text_input'
+                ? ($isCorrect ? $config['accepted_answers'][0] : 'beliebige andere Eingabe')
+                : ($isCorrect ? $rows : array_reverse($rows));
+        }
+
+        return $result + ['correct' => $isCorrect, 'score' => (int) $isCorrect, 'attempts' => $isCorrect ? 1 : 2, 'answer' => $answer];
+    }
+
+    /** Kürzt den Pfad eines eingesetzten Werts auf das Feld, das in der Definition steht. */
+    private function authored(string $path): string
+    {
+        $segments = explode('/', substr($path, 1));
+        $value = $this->objects[$segments[0]][$segments[1]] ?? null;
+        $authored = "/$segments[0]/$segments[1]";
+        foreach (array_slice($segments, 2) as $segment) {
+            if (!is_array($value) || !array_key_exists($segment, $value)) {
+                // Ein fehlendes Feld bleibt genannt, sofern kein ganzer Wert eingesetzt wird.
+                return isset($value['$bind']) || !is_array($value) ? $authored : "$authored/$segment";
+            }
+            $value = $value[$segment];
+            $authored .= "/$segment";
+        }
+
+        return $authored;
+    }
+}

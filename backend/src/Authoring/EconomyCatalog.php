@@ -52,9 +52,7 @@ final class EconomyCatalog
                 $path = "/$kind/$id";
                 if ($kind === 'mission') {
                     foreach ($row['objectives'] ?? [] as $index => $goal) {
-                        if (isset($goal['step']) && $goal['step'] >= count($row['events'])) {
-                            throw new DraftError('missing_step', "$path/objectives/$index/step");
-                        }
+                        self::goal($goal, $row, "$path/objectives/$index");
                     }
                     unset($row['episode_id'], $row['events']);
                 }
@@ -86,6 +84,27 @@ final class EconomyCatalog
             if ($base['hq_x'] + $hq['width'] > $base['columns'] || $base['hq_y'] + $hq['height'] > $base['rows']) {
                 throw new DraftError('invalid_position', "/base/$world/hq_building_id", hint: 'HQ vollständig im Raster platzieren.');
             }
+        }
+    }
+
+    /** Ein unerreichbares Ziel macht die Mission unlösbar. */
+    private static function goal(array $goal, array $mission, string $path): void
+    {
+        if ($goal['type'] === 'collected_at_least') {
+            throw new DraftError('unreachable_goal', $path, hint: 'Noch kein Eventtyp zählt Gesammeltes. completed, correct oder elapsed_ms_at_most verwenden.');
+        }
+        if ($goal['type'] !== 'correct') {
+            return;
+        }
+        $step = $goal['step'];
+        $type = $mission['events'][$step]['type'] ?? throw new DraftError('missing_step', "$path/step", hint: 'Schritte in Spielreihenfolge ab 0 zählen.');
+        if (!in_array($type, RoundRules::SCORED, true)) {
+            throw new DraftError('unreachable_goal', "$path/step", hint: "$type wird nicht bewertet. Eine Aufgabe nennen.");
+        }
+        $rounds = $mission['rounds'] ?? null;
+        $count = $rounds && $step >= $rounds['start'] && $step <= $rounds['end'] ? $rounds['count'] : 1;
+        if ($count !== 'free' && ($goal['round'] ?? 0) >= $count) {
+            throw new DraftError('unreachable_goal', "$path/round", hint: "Der Schritt läuft $count-mal. Runden ab 0 zählen.");
         }
     }
 

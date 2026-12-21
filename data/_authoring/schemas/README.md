@@ -12,6 +12,8 @@ In `apply_changes` jede Neuanlage mit `local_id` versehen, etwa `@holz`. Die eig
 
 Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale Bildvorlagen, `example_roles` die Rollen der zusätzlichen Platzhalter. Für `lob.mp3` eine eigene Sprachaufnahme wählen oder das optionale Feld weglassen. Im Diff offene Verweise korrigieren, anschließend dieselbe Revision vollständig validieren und lokal exportieren.
 
+[Mechaniken](v2/mechanics.json) beschreibt die zwölf Eventtypen, `data_pool` und `mission`: Zweck, Zusammenspiel, Besonderheiten, Standardwerte und je zwei Beispiele als `operations` für `apply_changes`. Felder, Grenzen und Ausgaben stehen dort nicht, `get_schema` leitet sie bei jeder Abfrage aus Schema und Prüfcode ab. Ein neuer Eventtyp braucht hier einen Eintrag, dessen Beispiele die Vollprüfung ohne Blocker und ohne `limited_coverage` bestehen. Ob Entwicklung und Auslieferung denselben Vertrag haben, zeigt `schema_hashes` in `get_capabilities`.
+
 ## Version 1
 
 [Version 1](v1/content.schema.json) enthält JSON Schema Draft 2020-12 für Welt, Galaxieeintrag, Etappenübersicht, Ortskarte, Mission, Sammelkarten und die neun Eventtypen der Engine. Wähle die gewünschte Definition per `$ref` auf `#/$defs/<type>`. Über MCP liefert `get_schema(type, version)` das Schema mit diesem Einstiegspunkt, die Beispiele und die Referenzregeln. `get_capabilities` nennt die verfügbaren Typen und Versionen.

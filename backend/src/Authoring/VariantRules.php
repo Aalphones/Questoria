@@ -35,7 +35,7 @@ final class VariantRules
         }
     }
 
-    private static function config(array $c, string $path): void
+    public static function config(array $c, string $path): void
     {
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
@@ -61,8 +61,9 @@ final class VariantRules
                     throw new DraftError('empty_category', "$path/categories/$i/id");
                 }
             }
+            // Ohne show_count liegen alle Gegenstände auf der Bühne, die nur acht fasst.
             $max = min(8, count($c['items']));
-            $count = $c['show_count'] ?? $max;
+            $count = $c['show_count'] ?? count($c['items']);
             if ($count < count($categories) || $count > $max) {
                 throw new DraftError('out_of_bounds', "$path/show_count");
             }

@@ -6,7 +6,9 @@ namespace App\Authoring;
 
 final class RoundRules
 {
-    private const SCORED = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search'];
+    /** Jedes Ergebnis bleibt bis zum Abschluss im Spielstand, der 256 KiB fasst. */
+    public const MAX_RESULTS = 2000;
+    public const SCORED = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search'];
 
     public static function check(array $mission, string $path): void
     {
@@ -16,6 +18,9 @@ final class RoundRules
         $last = $section['end'] ?? -1;
         if ($section && ($first > $last || $last >= count($events))) {
             throw new DraftError('invalid_rounds', "$path/rounds", hint: 'Start und Ende in Spielreihenfolge ab 0 angeben.');
+        }
+        if ($section && $section['count'] !== 'free' && $section['count'] > intdiv(self::MAX_RESULTS, $last - $first + 1)) {
+            throw new DraftError('invalid_rounds', "$path/rounds/count", hint: 'Runden mal Schritte höchstens ' . self::MAX_RESULTS . '.');
         }
         $interactive = false;
         foreach ($events as $index => $event) {

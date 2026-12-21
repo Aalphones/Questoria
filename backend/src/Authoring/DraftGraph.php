@@ -122,6 +122,11 @@ final class DraftGraph
                 }
             }
         }
+        if ($full && isset($root['schema_version'])) {
+            foreach ($missions as $id => $mission) {
+                array_push($warnings, ...MissionFlow::check($mission, "/mission/$id", $objects, array_keys($levels), $cards));
+            }
+        }
         return $warnings;
     }
 

@@ -92,6 +92,11 @@ final readonly class ContentReader
             $result[$kind][$id] = array_intersect_key($row, array_flip($allowed));
             if ($kind === 'mission') {
                 $result[$kind][$id]['eventCount'] = count($row['events']);
+                // Vergabestellen nach Schritt. Der Browser prüft jede Vormerkung dagegen.
+                $result[$kind][$id]['awards'] = (object) array_filter(array_map(
+                    static fn (array $event): mixed => $event['type'] === 'reward' ? $event['config']['card_id'] ?? null : null,
+                    $row['events'],
+                ), static fn (mixed $card): bool => $card !== null);
             }
         }
         foreach ($fields as $kind => $_) {

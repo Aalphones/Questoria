@@ -16,6 +16,17 @@ Begriffe, Zahlen oder Teile, die mehrere Missionen brauchen, in Version 2 als `d
 
 In Version 2 mit `generate` aus den genannten Pools ziehen und mit `compose` kombinieren. `get_schema("mission", 2)` zeigt Auswahl, alle Operationen und dynamische Aufgaben im zweiten Beispiel. Ergebnisse nur bei Bedarf deklarieren.
 
+### Eine Mechanik nachschlagen und prüfen
+
+`get_capabilities` nennt die spielbaren Eventtypen mit Kurzbeschreibung, die Versionen und alle Grenzen. `get_schema(type, 2)` liefert zu jedem Eventtyp sowie zu `data_pool` und `mission` unter `mechanic` die Felder mit Pflicht, Standardwert und Wertebereich, die bindbaren Stellen, die Ausgaben, das Zusammenspiel und je ein kleines und ein größeres Beispiel. `generate`, `compose` und `reveal` sind dort ebenfalls abrufbar, obwohl es sie nur als Schritt einer Mission gibt.
+
+1. `operations` eines Beispiels übernehmen. `erste_runde`, `dock`, `start`, `kompass` und die Mediennamen durch IDs der eigenen Welt ersetzen. Aliase mit `@` bleiben.
+2. Mit `apply_changes` schreiben. Pool und Mission dürfen im selben Aufruf stehen.
+3. `validate_draft` mit `level: "full"` aufrufen. Jeder Blocker nennt Code, Pfad und Abhilfe, bei gezogenen Werten auch Runde und Ziehung. Der Hinweis `limited_coverage` bedeutet, dass nur eine Stichprobe geprüft wurde.
+4. Mit `get_draft_diff` offene Verweise ansehen, danach die Vorschau spielen. Sie verändert weder Spielstand noch Erfolge.
+
+Karten aus einem Schritt landen erst nach erfolgreichem Abschluss in der Sammlung, je Profil einmal. Ein neuer Release setzt den Erstabschluss nicht zurück. [Grenzen des Nachweises](../../docs/decisions/039-durchrechnung-und-vergabestellen.md#grenzen-des-nachweises).
+
 ## Eine Welt auf questoria.info bauen
 
 1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.

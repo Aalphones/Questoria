@@ -14,7 +14,8 @@ final class DataFlow
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
     private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
-    private const FIELDS = [
+    /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
+    public const FIELDS = [
         'reveal' => [
             '/items/*/text' => 'text|number', '/items/*/simple' => 'text', '/button' => 'text',
             '/items/*/image' => 'answer', '/background' => 'background', '/sound' => 'voice',
@@ -139,14 +140,7 @@ final class DataFlow
             }
             return;
         }
-        $fields = ['completed' => 'boolean'];
-        if (!in_array($kind, ['dialog', 'reward'], true)) {
-            $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {
-                'text_input' => 'text',
-                'multiple_choice' => 'number',
-                default => 'list',
-            }];
-        }
+        $fields = self::outcomeFields($kind);
         if ($type['type'] !== 'object') {
             throw new DraftError('type_mismatch', $target, hint: 'Ergebnisfelder als object deklarieren.');
         }
@@ -156,6 +150,24 @@ final class DataFlow
                 throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));
             }
         }
+    }
+
+    /** @return array<string, string> Ergebnisfelder mit Datentyp, leer ohne wählbare Felder */
+    public static function outcomeFields(string $kind): array
+    {
+        if (!in_array($kind, self::PRODUCERS, true) || in_array($kind, ['generate', 'compose'], true)) {
+            return [];
+        }
+        $fields = ['completed' => 'boolean'];
+        if (in_array($kind, RoundRules::SCORED, true)) {
+            $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {
+                'text_input' => 'text',
+                'multiple_choice' => 'number',
+                default => 'list',
+            }];
+        }
+
+        return $fields;
     }
 
     private static function bindings(array $data, string $path): iterable

@@ -1,0 +1,2833 @@
+{
+  "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
+  "mechanics": {
+    "dialog": {
+      "since": 1,
+      "placement": "inline",
+      "summary": "Figuren sprechen nacheinander auf zwei Plätzen, der Spieler blättert weiter.",
+      "combines": [
+        "Liest gezogene und berechnete Werte im Text.",
+        "Mit outputs liefert er completed."
+      ],
+      "notes": [
+        "Dynamischer Text und audio_path schließen sich aus."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": "Willkommen an der Station."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@woerter",
+              "definition": {
+                "name": "Wörter",
+                "entries": [
+                  {
+                    "id": "anker",
+                    "value": "Anker"
+                  },
+                  {
+                    "id": "boje",
+                    "value": "Boje"
+                  },
+                  {
+                    "id": "segel",
+                    "value": "Segel"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@woerter"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@woerter"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "funde",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "text"
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Im Netz liegen ${round.funde.0} und ${round.funde.1}."
+                          },
+                          "text_simple": {
+                            "$bind": "${round.funde.0}, ${round.funde.1}"
+                          }
+                        },
+                        {
+                          "position": "right",
+                          "sprite": "planet.png",
+                          "name": "Funkerin",
+                          "text": "Ich schreibe es auf."
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "gelesen",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "completed": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "multiple_choice": {
+      "since": 1,
+      "placement": "inline|ref",
+      "summary": "Eine Frage mit mehreren Antworten, genau eine ist richtig.",
+      "combines": [
+        "Optionen einzeln oder als ganze Liste aus einem Pool einsetzen.",
+        "correct_index aus metadata oder einem lookup lesen.",
+        "Löst reveal mit successful_interaction aus."
+      ],
+      "notes": [
+        "answer ist der Index des ersten Tipps ab 0.",
+        "Die richtige Antwort darf unter den eingesetzten Optionen nur einmal vorkommen.",
+        "Die Reihenfolge der Optionen bleibt wie angegeben."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "multiple_choice",
+                    "config": {
+                      "question": "Wohin zeigt der Kompass?",
+                      "options": [
+                        {
+                          "label": "Norden"
+                        },
+                        {
+                          "label": "Süden"
+                        }
+                      ],
+                      "correct_index": 0
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@richtungen",
+              "definition": {
+                "name": "Richtungen",
+                "entries": [
+                  {
+                    "id": "nord",
+                    "value": "Norden",
+                    "tags": [
+                      "achse"
+                    ],
+                    "metadata": {
+                      "grad": 0,
+                      "platz": 0
+                    }
+                  },
+                  {
+                    "id": "ost",
+                    "value": "Osten",
+                    "tags": [
+                      "quer"
+                    ],
+                    "metadata": {
+                      "grad": 90,
+                      "platz": 1
+                    }
+                  },
+                  {
+                    "id": "sued",
+                    "value": "Süden",
+                    "tags": [
+                      "achse"
+                    ],
+                    "metadata": {
+                      "grad": 180,
+                      "platz": 2
+                    }
+                  },
+                  {
+                    "id": "west",
+                    "value": "Westen",
+                    "tags": [
+                      "quer"
+                    ],
+                    "weight": 2,
+                    "metadata": {
+                      "grad": 270,
+                      "platz": 3
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@richtungen"
+                ],
+                "rounds": {
+                  "start": 0,
+                  "end": 2,
+                  "count": 3
+                },
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 1,
+                      "avoid_previous": true,
+                      "sources": [
+                        {
+                          "pool": "@richtungen"
+                        }
+                      ],
+                      "field": "metadata"
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "ziel",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "grad": {
+                                "type": "number"
+                              },
+                              "platz": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "min_items": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "multiple_choice",
+                    "config": {
+                      "question": {
+                        "$bind": "Welche Richtung liegt bei ${round.ziel.0.grad} Grad?"
+                      },
+                      "options": [
+                        {
+                          "label": "Norden"
+                        },
+                        {
+                          "label": "Osten"
+                        },
+                        {
+                          "label": "Süden"
+                        },
+                        {
+                          "label": "Westen"
+                        }
+                      ],
+                      "correct_index": {
+                        "$bind": "${round.ziel.0.platz}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "wahl",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "correct": {
+                              "type": "boolean"
+                            },
+                            "attempts": {
+                              "type": "number"
+                            },
+                            "answer": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Versuche: ${round.wahl.attempts}."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "text_input": {
+      "since": 1,
+      "placement": "inline|ref",
+      "summary": "Der Spieler tippt eine Antwort als Text oder Zahl.",
+      "combines": [
+        "accepted_answers nimmt Text und Zahl aus sum, product oder lookup.",
+        "Löst reveal mit successful_interaction aus."
+      ],
+      "notes": [
+        "answer ist die erste Eingabe.",
+        "Zahlen stehen in deutscher Schreibweise ohne Tausenderpunkt, 2.5 wird zu 2,5."
+      ],
+      "defaults": {
+        "/case_sensitive": false
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": "Wie viel ist 2 + 3?",
+                      "input_type": "number",
+                      "accepted_answers": [
+                        "5"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@zahlen",
+              "definition": {
+                "name": "Zahlen",
+                "entries": [
+                  {
+                    "id": "zahl_1",
+                    "value": 1,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_2",
+                    "value": 2,
+                    "tags": [
+                      "gerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_3",
+                    "value": 3,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_4",
+                    "value": 4,
+                    "tags": [
+                      "gerade"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@zahlen"
+                ],
+                "rounds": {
+                  "start": 0,
+                  "end": 3,
+                  "count": 2
+                },
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@zahlen"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "zahlen",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "number"
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "sum",
+                      "inputs": {
+                        "$bind": "${round.zahlen}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "summe",
+                        "type": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": {
+                        "$bind": "Wie viel ist ${round.zahlen.0} + ${round.zahlen.1}?"
+                      },
+                      "input_type": "number",
+                      "accepted_answers": [
+                        {
+                          "$bind": "${round.summe}"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "rechnung",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "correct": {
+                              "type": "boolean"
+                            },
+                            "score": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "reveal",
+                    "config": {
+                      "trigger": "successful_interaction",
+                      "step": 2,
+                      "animation": "pop",
+                      "visible": {
+                        "items": [
+                          {
+                            "text": {
+                              "$bind": "${round.summe}"
+                            }
+                          }
+                        ],
+                        "size": "large"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "image_search": {
+      "since": 1,
+      "placement": "ref",
+      "summary": "Der Spieler tippt Ziele in einem Bild an.",
+      "combines": [
+        "In Runden wiederholbar, wechselnde Fassungen über variants.*.pool.",
+        "Löst reveal mit successful_interaction aus."
+      ],
+      "notes": [
+        "Keine dynamischen Felder und keine Ausgaben."
+      ],
+      "defaults": {
+        "/find_count": "alle Ziele bei find_all, sonst 1"
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "image_search",
+              "local_id": "@suche",
+              "definition": {
+                "type": "image_search",
+                "variants": {
+                  "basis": {
+                    "question": "Wo ist die Mitte?",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      }
+                    ],
+                    "find_all": false
+                  },
+                  "pool": {
+                    "question": "Wo ist die Mitte?",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      }
+                    ],
+                    "find_all": false
+                  },
+                  "zahlen": {
+                    "question": "Wo ist die Mitte?",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      }
+                    ],
+                    "find_all": false
+                  },
+                  "fallback": {
+                    "question": "Wo ist die Mitte?",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      }
+                    ],
+                    "find_all": false
+                  }
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "image_search",
+                    "config": {
+                      "ref": "@suche"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "image_search",
+              "local_id": "@suche",
+              "definition": {
+                "type": "image_search",
+                "variants": {
+                  "basis": {
+                    "question": "Finde beide Lichter.",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      },
+                      {
+                        "label": "Rand",
+                        "x": 20,
+                        "y": 30,
+                        "radius": 10
+                      }
+                    ],
+                    "find_all": true
+                  },
+                  "pool": {
+                    "pool": [
+                      {
+                        "id": "mitte",
+                        "question": "Wo ist die Mitte?",
+                        "image": "karte.png",
+                        "targets": [
+                          {
+                            "label": "Mitte",
+                            "x": 50,
+                            "y": 50,
+                            "radius": 12
+                          }
+                        ],
+                        "find_all": false
+                      },
+                      {
+                        "id": "zentrum",
+                        "question": "Wo liegt das Zentrum?",
+                        "image": "karte.png",
+                        "targets": [
+                          {
+                            "label": "Mitte",
+                            "x": 50,
+                            "y": 50,
+                            "radius": 12
+                          }
+                        ],
+                        "find_all": false
+                      }
+                    ]
+                  },
+                  "zahlen": {
+                    "question": "Finde beide Lichter.",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      },
+                      {
+                        "label": "Rand",
+                        "x": 20,
+                        "y": 30,
+                        "radius": 10
+                      }
+                    ],
+                    "find_all": true
+                  },
+                  "fallback": {
+                    "question": "Finde beide Lichter.",
+                    "image": "karte.png",
+                    "targets": [
+                      {
+                        "label": "Mitte",
+                        "x": 50,
+                        "y": 50,
+                        "radius": 12
+                      },
+                      {
+                        "label": "Rand",
+                        "x": 20,
+                        "y": 30,
+                        "radius": 10
+                      }
+                    ],
+                    "find_all": true
+                  }
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "rounds": {
+                  "start": 0,
+                  "end": 1,
+                  "count": 2
+                },
+                "events": [
+                  {
+                    "type": "image_search",
+                    "config": {
+                      "ref": "@suche"
+                    }
+                  },
+                  {
+                    "type": "reveal",
+                    "config": {
+                      "trigger": "successful_interaction",
+                      "step": 0,
+                      "animation": "fade",
+                      "visible": {
+                        "items": [
+                          {
+                            "text": "Gefunden"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "word_match": {
+      "since": 1,
+      "placement": "inline|ref",
+      "summary": "Drei oder vier Wörter ihren Bildern zuordnen.",
+      "combines": [
+        "pairs als ganze Liste aus Poolobjekten mit word und image einsetzen."
+      ],
+      "notes": [
+        "Wörter und Bilder müssen je Aufgabe verschieden sein.",
+        "answer nennt die Paarindizes in Spielreihenfolge."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "word_match",
+                    "config": {
+                      "question": "Finde die Paare.",
+                      "pairs": [
+                        {
+                          "word": "Karte",
+                          "image": "karte.png"
+                        },
+                        {
+                          "word": "Punkt",
+                          "image": "punkt.png"
+                        },
+                        {
+                          "word": "Planet",
+                          "image": "planet.png"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@bilder",
+              "definition": {
+                "name": "Bilder",
+                "entries": [
+                  {
+                    "id": "karte",
+                    "value": {
+                      "word": "Karte",
+                      "image": {
+                        "$asset": {
+                          "role": "answer",
+                          "id": "karte.png"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "punkt",
+                    "value": {
+                      "word": "Lichtpunkt",
+                      "image": {
+                        "$asset": {
+                          "role": "answer",
+                          "id": "punkt.png"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "planet",
+                    "value": {
+                      "word": "Planet",
+                      "image": {
+                        "$asset": {
+                          "role": "answer",
+                          "id": "planet.png"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@bilder"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 3,
+                      "sources": [
+                        {
+                          "pool": "@bilder"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "paare",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "word": {
+                                "type": "text"
+                              },
+                              "image": {
+                                "type": "asset",
+                                "role": "answer"
+                              }
+                            }
+                          },
+                          "min_items": 3
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "word_match",
+                    "config": {
+                      "question": {
+                        "$bind": "Wo ist ${round.paare.0.word}? Finde alle Paare."
+                      },
+                      "pairs": {
+                        "$bind": "${round.paare}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "spiel",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "correct": {
+                              "type": "boolean"
+                            },
+                            "answer": {
+                              "type": "list",
+                              "items": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "sorting": {
+      "since": 1,
+      "placement": "inline|ref",
+      "summary": "Gegenstände in zwei bis vier Körbe legen.",
+      "combines": [
+        "Für jeden Korb eine eigene Quelle ziehen, dann bleibt keiner leer."
+      ],
+      "notes": [
+        "Mehr als acht Gegenstände nur mit show_count.",
+        "answer nennt die IDs in Ablagereihenfolge."
+      ],
+      "defaults": {
+        "/show_count": "alle Gegenstände"
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "sorting",
+                    "config": {
+                      "question": "Sortiere nach Form.",
+                      "categories": [
+                        {
+                          "id": "rund",
+                          "label": "Rund"
+                        },
+                        {
+                          "id": "eckig",
+                          "label": "Eckig"
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "ball",
+                          "label": "Ball",
+                          "category": "rund"
+                        },
+                        {
+                          "id": "wuerfel",
+                          "label": "Würfel",
+                          "category": "eckig"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@dinge",
+              "definition": {
+                "name": "Dinge",
+                "entries": [
+                  {
+                    "id": "fisch",
+                    "value": {
+                      "id": "fisch",
+                      "label": "Fisch",
+                      "category": "meer"
+                    },
+                    "tags": [
+                      "meer"
+                    ]
+                  },
+                  {
+                    "id": "krake",
+                    "value": {
+                      "id": "krake",
+                      "label": "Krake",
+                      "category": "meer"
+                    },
+                    "tags": [
+                      "meer"
+                    ]
+                  },
+                  {
+                    "id": "vogel",
+                    "value": {
+                      "id": "vogel",
+                      "label": "Vogel",
+                      "category": "luft"
+                    },
+                    "tags": [
+                      "luft"
+                    ]
+                  },
+                  {
+                    "id": "wolke",
+                    "value": {
+                      "id": "wolke",
+                      "label": "Wolke",
+                      "category": "luft"
+                    },
+                    "tags": [
+                      "luft"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@dinge"
+                ],
+                "rounds": {
+                  "start": 0,
+                  "end": 1,
+                  "count": 2
+                },
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@dinge",
+                          "tags": [
+                            "meer"
+                          ]
+                        },
+                        {
+                          "pool": "@dinge",
+                          "tags": [
+                            "luft"
+                          ]
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "dinge",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "id": {
+                                "type": "text"
+                              },
+                              "label": {
+                                "type": "text"
+                              },
+                              "category": {
+                                "type": "text"
+                              }
+                            }
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "sorting",
+                    "config": {
+                      "question": "Wohin gehört es?",
+                      "categories": [
+                        {
+                          "id": "meer",
+                          "label": "Meer"
+                        },
+                        {
+                          "id": "luft",
+                          "label": "Luft"
+                        }
+                      ],
+                      "items": {
+                        "$bind": "${round.dinge}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "ordnung",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "correct": {
+                              "type": "boolean"
+                            },
+                            "attempts": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "number_line": {
+      "since": 1,
+      "placement": "ref",
+      "summary": "Eine Zahl auf einem Zahlenstrahl treffen.",
+      "combines": [
+        "In Runden wiederholbar, wechselnde Zahlen über variants.*.generated.",
+        "Löst reveal mit successful_interaction aus."
+      ],
+      "notes": [
+        "Keine dynamischen Felder und keine Ausgaben.",
+        "target liegt auf einem Teilstrich, höchstens 20 Schritte."
+      ],
+      "defaults": {
+        "/step": 1,
+        "/label_every": 1
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "number_line",
+              "local_id": "@strahl",
+              "definition": {
+                "type": "number_line",
+                "variants": {
+                  "basis": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4
+                  },
+                  "pool": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4
+                  },
+                  "zahlen": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4
+                  },
+                  "fallback": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4
+                  }
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "number_line",
+                    "config": {
+                      "ref": "@strahl"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "number_line",
+              "local_id": "@strahl",
+              "definition": {
+                "type": "number_line",
+                "variants": {
+                  "basis": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4,
+                    "step": 2
+                  },
+                  "pool": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4,
+                    "step": 2
+                  },
+                  "zahlen": {
+                    "generated": {
+                      "template": {
+                        "question": "Wo liegt die {ziel}?",
+                        "min": 0,
+                        "max": 10,
+                        "target": "{ziel}"
+                      },
+                      "ranges": {
+                        "ziel": {
+                          "min": 1,
+                          "max": 9
+                        }
+                      }
+                    }
+                  },
+                  "fallback": {
+                    "question": "Wo liegt die 4?",
+                    "min": 0,
+                    "max": 10,
+                    "target": 4,
+                    "step": 2
+                  }
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "rounds": {
+                  "start": 0,
+                  "end": 1,
+                  "count": 3
+                },
+                "objectives": [
+                  {
+                    "type": "correct",
+                    "step": 0,
+                    "round": 2
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "number_line",
+                    "config": {
+                      "ref": "@strahl"
+                    }
+                  },
+                  {
+                    "type": "reveal",
+                    "config": {
+                      "trigger": "successful_interaction",
+                      "step": 0,
+                      "visible": {
+                        "items": [
+                          {
+                            "text": "Getroffen"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "pokemon_catch": {
+      "since": 1,
+      "placement": "inline",
+      "summary": "Bewegte Ziele mit einem Wurf fangen.",
+      "combines": [
+        "Als Pause zwischen Aufgaben oder als Abschluss."
+      ],
+      "notes": [
+        "Keine dynamischen Felder, keine Ausgaben, zählt nicht für Sterne."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "pokemon_catch",
+                    "config": {
+                      "targets": [
+                        {
+                          "sprite": "punkt.png",
+                          "name": "Lichtpunkt"
+                        }
+                      ],
+                      "ball": "punkt.png",
+                      "speed": "normal",
+                      "intro": "Fang die Lichter."
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": "Da fliegt etwas."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "pokemon_catch",
+                    "config": {
+                      "targets": [
+                        {
+                          "sprite": "punkt.png",
+                          "name": "Lichtpunkt"
+                        },
+                        {
+                          "sprite": "punkt.png",
+                          "name": "Funke"
+                        }
+                      ],
+                      "ball": "punkt.png",
+                      "speed": "normal",
+                      "intro": "Fang die Lichter."
+                    }
+                  },
+                  {
+                    "type": "reward",
+                    "config": {
+                      "card_id": "kompass"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "reward": {
+      "since": 1,
+      "placement": "inline",
+      "summary": "Zeigt eine Sammelkarte und merkt sie bis zum Missionsabschluss vor.",
+      "combines": [
+        "card_id aus einem Pool mit {\"$content\": {\"kind\": \"card\", \"id\"}} lesen.",
+        "Pakete kommen über first_clear_reward_ids und repeat_reward_ids der Mission."
+      ],
+      "notes": [
+        "Gutgeschrieben wird erst beim Abschluss. Eine vorhandene Karte zählt nicht doppelt.",
+        "Die Karte steht nur im Content. Ein abweichender Wert aus dem Browser wird abgelehnt."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "reward",
+                    "config": {
+                      "card_id": "kompass"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@preise",
+              "definition": {
+                "name": "Preise",
+                "entries": [
+                  {
+                    "id": "kompass",
+                    "value": {
+                      "$content": {
+                        "kind": "card",
+                        "id": "kompass"
+                      }
+                    },
+                    "metadata": {
+                      "titel": "Kompass"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@preise"
+                ],
+                "objectives": [
+                  {
+                    "type": "completed"
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "weighted_random",
+                      "count": 1,
+                      "sources": [
+                        {
+                          "pool": "@preise"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "preis",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "content",
+                            "kind": "card"
+                          },
+                          "min_items": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "reward",
+                    "config": {
+                      "card_id": {
+                        "$bind": "${round.preis.0}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "geholt",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "completed": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "generate": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Zieht Elemente aus Datenpools. Unsichtbar, mit presentation als sichtbare Ziehung.",
+      "combines": [
+        "compose, Aufgaben, dialog, reveal und reward lesen die Liste.",
+        "Eine Quelle für alle Plätze oder eine je Platz."
+      ],
+      "notes": [
+        "random zieht gleich verteilt, weighted_random nach weight, sequential in Poolreihenfolge, shuffle jedes Element einmal, bevor neu gemischt wird.",
+        "Reihenfolge und Stapel laufen über die Runden einer Mission weiter und beginnen in jedem Lauf neu.",
+        "ids, tags und all müssen alle passen, von any mindestens eine Regel. exclude_* schließt aus.",
+        "Mehrere Felder desselben Elements mit field metadata als Objekt ziehen.",
+        "presentation liest als einzige Stelle bereits die eigene Ziehung."
+      ],
+      "defaults": {
+        "/replacement": false,
+        "/avoid_previous": false,
+        "/field": "value",
+        "/presentation/animation": "none",
+        "/presentation/covered/layout": "row",
+        "/presentation/covered/palette": "paper",
+        "/presentation/covered/font": "body",
+        "/presentation/covered/size": "normal",
+        "/presentation/covered/gap": "wide",
+        "/presentation/covered/frame": false,
+        "/presentation/covered/items/*/hidden": false,
+        "/presentation/covered/button": "Aufdecken",
+        "/presentation/visible/layout": "row",
+        "/presentation/visible/palette": "paper",
+        "/presentation/visible/font": "body",
+        "/presentation/visible/size": "normal",
+        "/presentation/visible/gap": "wide",
+        "/presentation/visible/frame": false,
+        "/presentation/visible/items/*/hidden": false,
+        "/presentation/visible/button": "Weiter"
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@woerter",
+              "definition": {
+                "name": "Wörter",
+                "entries": [
+                  {
+                    "id": "anker",
+                    "value": "Anker"
+                  },
+                  {
+                    "id": "boje",
+                    "value": "Boje"
+                  },
+                  {
+                    "id": "segel",
+                    "value": "Segel"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@woerter"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 1,
+                      "sources": [
+                        {
+                          "pool": "@woerter"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "wort",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "text"
+                          },
+                          "min_items": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Heute suchen wir: ${round.wort.0}."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@richtungen",
+              "definition": {
+                "name": "Richtungen",
+                "entries": [
+                  {
+                    "id": "nord",
+                    "value": "Norden",
+                    "tags": [
+                      "achse"
+                    ],
+                    "metadata": {
+                      "grad": 0,
+                      "platz": 0
+                    }
+                  },
+                  {
+                    "id": "ost",
+                    "value": "Osten",
+                    "tags": [
+                      "quer"
+                    ],
+                    "metadata": {
+                      "grad": 90,
+                      "platz": 1
+                    }
+                  },
+                  {
+                    "id": "sued",
+                    "value": "Süden",
+                    "tags": [
+                      "achse"
+                    ],
+                    "metadata": {
+                      "grad": 180,
+                      "platz": 2
+                    }
+                  },
+                  {
+                    "id": "west",
+                    "value": "Westen",
+                    "tags": [
+                      "quer"
+                    ],
+                    "weight": 2,
+                    "metadata": {
+                      "grad": 270,
+                      "platz": 3
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@zahlen",
+              "definition": {
+                "name": "Zahlen",
+                "entries": [
+                  {
+                    "id": "zahl_1",
+                    "value": 1,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_2",
+                    "value": 2,
+                    "tags": [
+                      "gerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_3",
+                    "value": 3,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_4",
+                    "value": 4,
+                    "tags": [
+                      "gerade"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@richtungen",
+                  "@zahlen"
+                ],
+                "rounds": {
+                  "start": 0,
+                  "end": 2,
+                  "count": 4
+                },
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "weighted_random",
+                      "count": 2,
+                      "avoid_previous": true,
+                      "field": "metadata",
+                      "sources": [
+                        {
+                          "pool": "@richtungen",
+                          "tags": [
+                            "achse"
+                          ]
+                        },
+                        {
+                          "pool": "@richtungen",
+                          "exclude_tags": [
+                            "achse"
+                          ],
+                          "all": [
+                            {
+                              "key": "grad",
+                              "op": "ge",
+                              "value": 90
+                            }
+                          ]
+                        }
+                      ],
+                      "presentation": {
+                        "trigger": "confirmation",
+                        "animation": "flip",
+                        "covered": {
+                          "layout": "cards",
+                          "items": [
+                            {
+                              "text": "?",
+                              "hidden": true
+                            },
+                            {
+                              "text": "?",
+                              "hidden": true
+                            }
+                          ],
+                          "button": "Umdrehen"
+                        },
+                        "visible": {
+                          "layout": "cards",
+                          "palette": "alternate",
+                          "frame": true,
+                          "items": [
+                            {
+                              "text": {
+                                "$bind": "${round.kurs.0.grad}°"
+                              }
+                            },
+                            {
+                              "text": {
+                                "$bind": "${round.kurs.1.grad}°"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "kurs",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "grad": {
+                                "type": "number"
+                              },
+                              "platz": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 1,
+                      "sources": [
+                        {
+                          "pool": "@zahlen"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "nummer",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "number"
+                          },
+                          "min_items": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Funkspruch ${round.nummer.0}: erst ${round.kurs.0.grad}, dann ${round.kurs.1.grad} Grad."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "compose": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Verbindet oder berechnet Werte. Unsichtbar.",
+      "combines": [
+        "Liest Ausgaben früherer Schritte und schreibt eine eigene."
+      ],
+      "notes": [
+        "concatenate und join ergeben Text, template setzt genau eine Vorlage ein, sum und product rechnen mit Zahlen, group bildet eine Liste.",
+        "lookup sucht alle inputs als Schlüssel in cases. ordered achtet auf die Reihenfolge, multiset nicht. Ohne Treffer gilt default.",
+        "Ohne default muss jede mögliche Kombination in cases stehen, sonst meldet die Vollprüfung no_match.",
+        "field wählt je Element einen Punktpfad. Zahlenschlüssel und Textschlüssel sind verschieden."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@zahlen",
+              "definition": {
+                "name": "Zahlen",
+                "entries": [
+                  {
+                    "id": "zahl_1",
+                    "value": 1,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_2",
+                    "value": 2,
+                    "tags": [
+                      "gerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_3",
+                    "value": 3,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_4",
+                    "value": 4,
+                    "tags": [
+                      "gerade"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@zahlen"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 2,
+                      "replacement": true,
+                      "sources": [
+                        {
+                          "pool": "@zahlen"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "wurf",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "number"
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "sum",
+                      "inputs": {
+                        "$bind": "${round.wurf}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "summe",
+                        "type": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Zusammen ${round.summe}."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@farben",
+              "definition": {
+                "name": "Farben",
+                "entries": [
+                  {
+                    "id": "rot",
+                    "value": "Rot",
+                    "metadata": {
+                      "name": "Rot",
+                      "wert": 1
+                    }
+                  },
+                  {
+                    "id": "blau",
+                    "value": "Blau",
+                    "metadata": {
+                      "name": "Blau",
+                      "wert": 2
+                    }
+                  },
+                  {
+                    "id": "gelb",
+                    "value": "Gelb",
+                    "metadata": {
+                      "name": "Gelb",
+                      "wert": 3
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@farben"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@farben"
+                        }
+                      ],
+                      "field": "metadata"
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "farben",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "name": {
+                                "type": "text"
+                              },
+                              "wert": {
+                                "type": "number"
+                              }
+                            }
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "lookup",
+                      "inputs": {
+                        "$bind": "${round.farben}"
+                      },
+                      "field": "name",
+                      "order": "multiset",
+                      "cases": [
+                        {
+                          "keys": [
+                            "Rot",
+                            "Blau"
+                          ],
+                          "value": "Violett"
+                        },
+                        {
+                          "keys": [
+                            "Rot",
+                            "Gelb"
+                          ],
+                          "value": "Orange"
+                        }
+                      ],
+                      "default": "Grün"
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "mischung",
+                        "type": {
+                          "type": "text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "product",
+                      "inputs": {
+                        "$bind": "${round.farben}"
+                      },
+                      "field": "wert"
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "punkte",
+                        "type": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "join",
+                      "inputs": {
+                        "$bind": "${round.farben}"
+                      },
+                      "field": "name",
+                      "separator": " + "
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "rezept",
+                        "type": {
+                          "type": "text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "template",
+                      "inputs": [
+                        {
+                          "$bind": "${round.rezept} = ${round.mischung}"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "satz",
+                        "type": {
+                          "type": "text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "group",
+                      "inputs": [
+                        {
+                          "$bind": "${round.satz}"
+                        },
+                        {
+                          "$bind": "${round.mischung}"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "loesungen",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "text"
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": {
+                        "$bind": "Was ergibt ${round.rezept}? Es gibt ${round.punkte} Punkte."
+                      },
+                      "input_type": "text",
+                      "accepted_answers": {
+                        "$bind": "${round.loesungen}"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "reveal": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Zeigt Text und Bilder, auf Wunsch erst verdeckt und dann aufgedeckt.",
+      "combines": [
+        "Zeigt Ausgaben früherer Schritte.",
+        "successful_interaction verweist mit step auf eine Aufgabe derselben Runde."
+      ],
+      "notes": [
+        "automatic zeigt sofort, confirmation nach Knopfdruck, delay nach delay_ms, successful_interaction nach einer beim ersten Versuch gelösten Aufgabe.",
+        "Die Zeit läuft auch beim Neuladen weiter.",
+        "layout single erlaubt genau ein Feld. Verdeckte Felder und sound schließen sich aus."
+      ],
+      "defaults": {
+        "/animation": "none",
+        "/covered/layout": "row",
+        "/covered/palette": "paper",
+        "/covered/font": "body",
+        "/covered/size": "normal",
+        "/covered/gap": "wide",
+        "/covered/frame": false,
+        "/covered/items/*/hidden": false,
+        "/covered/button": "Aufdecken",
+        "/visible/layout": "row",
+        "/visible/palette": "paper",
+        "/visible/font": "body",
+        "/visible/size": "normal",
+        "/visible/gap": "wide",
+        "/visible/frame": false,
+        "/visible/items/*/hidden": false,
+        "/visible/button": "Weiter"
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "reveal",
+                    "config": {
+                      "trigger": "automatic",
+                      "visible": {
+                        "items": [
+                          {
+                            "text": "Anker gelichtet"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@woerter",
+              "definition": {
+                "name": "Wörter",
+                "entries": [
+                  {
+                    "id": "anker",
+                    "value": "Anker"
+                  },
+                  {
+                    "id": "boje",
+                    "value": "Boje"
+                  },
+                  {
+                    "id": "segel",
+                    "value": "Segel"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@woerter"
+                ],
+                "rounds": {
+                  "start": 0,
+                  "end": 1,
+                  "count": 2
+                },
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@woerter"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "funde",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "text"
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "reveal",
+                    "config": {
+                      "trigger": "delay",
+                      "delay_ms": 1500,
+                      "animation": "fade",
+                      "covered": {
+                        "items": [
+                          {
+                            "text": "Gleich ist es so weit"
+                          }
+                        ]
+                      },
+                      "visible": {
+                        "layout": "row",
+                        "font": "heading",
+                        "size": "large",
+                        "palette": "moss",
+                        "gap": "wide",
+                        "frame": true,
+                        "button": "Verstanden",
+                        "items": [
+                          {
+                            "text": {
+                              "$bind": "${round.funde.0}"
+                            },
+                            "image": {
+                              "$asset": {
+                                "role": "answer",
+                                "id": "punkt.png"
+                              }
+                            }
+                          },
+                          {
+                            "text": {
+                              "$bind": "${round.funde.1}"
+                            },
+                            "simple": "Noch ein Fund"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "data_pool": {
+      "since": 2,
+      "placement": "object",
+      "summary": "Sammlung von Werten einer Welt, aus der generate zieht. Mehrere Missionen teilen sich einen Pool.",
+      "combines": [
+        "In der Mission unter data_pool_ids nennen, in generate.sources[].pool verwenden."
+      ],
+      "notes": [
+        "value und metadata sind freie JSON-Daten, Verweise nur als $content und $asset.",
+        "Jedes Element, das eine Quelle zulässt, muss zum deklarierten Listentyp passen."
+      ],
+      "defaults": {
+        "/entries/*/weight": 1
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@woerter",
+              "definition": {
+                "name": "Wörter",
+                "entries": [
+                  {
+                    "id": "anker",
+                    "value": "Anker"
+                  },
+                  {
+                    "id": "boje",
+                    "value": "Boje"
+                  },
+                  {
+                    "id": "segel",
+                    "value": "Segel"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@schaetze",
+              "definition": {
+                "name": "Schätze",
+                "entries": [
+                  {
+                    "id": "kompass",
+                    "value": {
+                      "name": "Kompass",
+                      "karte": {
+                        "$content": {
+                          "kind": "card",
+                          "id": "kompass"
+                        }
+                      }
+                    },
+                    "label": "Kompass",
+                    "tags": [
+                      "metall",
+                      "selten"
+                    ],
+                    "weight": 1,
+                    "image_asset_id": "punkt.png",
+                    "metadata": {
+                      "wert": 5,
+                      "art": "fund"
+                    }
+                  },
+                  {
+                    "id": "muschel",
+                    "value": {
+                      "name": "Muschel",
+                      "karte": null
+                    },
+                    "label": "Muschel",
+                    "tags": [
+                      "meer"
+                    ],
+                    "weight": 4,
+                    "image_asset_id": "planet.png",
+                    "metadata": {
+                      "wert": 1,
+                      "art": "fund"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "mission": {
+      "since": 1,
+      "placement": "object",
+      "summary": "Spielt events der Reihe nach. Mit rounds (seit 2) wiederholt sich ein zusammenhängender Abschnitt.",
+      "combines": [
+        "Schritte vor dem Abschnitt schreiben mission-Werte, die jede Runde liest.",
+        "Schritte nach dem Abschnitt lesen die Ausgaben der letzten Runde."
+      ],
+      "notes": [
+        "Jede Runde beginnt mit leerem round-Bereich. Innerhalb des Abschnitts nur round schreiben.",
+        "count free lässt den Spieler nach jeder Runde aufhören.",
+        "Höchstens zehn Pools je Mission. Bei fester Anzahl höchstens 2000 Schritte über alle Runden.",
+        "objectives: completed ohne Zusatzfeld, correct mit step und round ab 0, elapsed_ms_at_most mit ms, collected_at_least mit id und amount.",
+        "collected_at_least blockiert, solange kein Eventtyp sammelt."
+      ],
+      "defaults": {
+        "/objectives/*/round": 0
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "rounds": {
+                  "start": 0,
+                  "end": 0,
+                  "count": 2
+                },
+                "events": [
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": "Wie viel ist 1 + 1?",
+                      "input_type": "number",
+                      "accepted_answers": [
+                        "2"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@woerter",
+              "definition": {
+                "name": "Wörter",
+                "entries": [
+                  {
+                    "id": "anker",
+                    "value": "Anker"
+                  },
+                  {
+                    "id": "boje",
+                    "value": "Boje"
+                  },
+                  {
+                    "id": "segel",
+                    "value": "Segel"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@zahlen",
+              "definition": {
+                "name": "Zahlen",
+                "entries": [
+                  {
+                    "id": "zahl_1",
+                    "value": 1,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_2",
+                    "value": 2,
+                    "tags": [
+                      "gerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_3",
+                    "value": 3,
+                    "tags": [
+                      "ungerade"
+                    ]
+                  },
+                  {
+                    "id": "zahl_4",
+                    "value": 4,
+                    "tags": [
+                      "gerade"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@woerter",
+                  "@zahlen"
+                ],
+                "rounds": {
+                  "start": 2,
+                  "end": 4,
+                  "count": "free"
+                },
+                "objectives": [
+                  {
+                    "type": "completed"
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 1,
+                      "sources": [
+                        {
+                          "pool": "@woerter"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "mission",
+                        "name": "thema",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "text"
+                          },
+                          "min_items": 1
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Unser Schiff heißt ${mission.thema.0}."
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@zahlen"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "zahlen",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "number"
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "compose",
+                    "config": {
+                      "operation": "product",
+                      "inputs": {
+                        "$bind": "${round.zahlen}"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "ergebnis",
+                        "type": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": {
+                        "$bind": "${mission.thema.0}: Wie viel ist ${round.zahlen.0} mal ${round.zahlen.1}?"
+                      },
+                      "input_type": "number",
+                      "accepted_answers": [
+                        {
+                          "$bind": "${round.ergebnis}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "dialog",
+                    "config": {
+                      "lines": [
+                        {
+                          "position": "left",
+                          "sprite": "punkt.png",
+                          "name": "Lotse",
+                          "text": {
+                            "$bind": "Zuletzt kam ${round.ergebnis} heraus."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
