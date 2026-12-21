@@ -1,10 +1,11 @@
 import { Service, inject } from '@angular/core';
 
 import { StoredRun } from '../models/game-state.types';
-import { SavegameRun } from '../models/savegame.types';
+import { DispatchResult, RunToken } from '../models/world-actions.types';
 import { GameStateService } from './game-state.service';
 import { SavegameService } from './savegame.service';
 import { deriveRunSeed } from './variation';
+import { WorldActions, tokenOf } from './world-actions';
 
 /**
  * Der eine angefangene Lauf — seit Meilenstein 4 im Spielstand der aktiven
@@ -16,39 +17,25 @@ import { deriveRunSeed } from './variation';
 export class RunStoreService {
   private readonly savegame = inject(SavegameService);
   private readonly gameState = inject(GameStateService);
+  private readonly actions = inject(WorldActions);
 
   load(): StoredRun | null {
     const themeId = this.gameState.activeThemeId();
+    const run = themeId === null ? null : this.savegame.stateFor(themeId).run;
 
-    if (themeId === null) {
-      return null;
-    }
-
-    const run = this.savegame.stateFor(themeId).run;
-
-    if (run === null) {
-      return null;
-    }
-
-    if (!isCompleteRun(run)) {
-      // Ein kaputter Eintrag darf die App nicht blockieren — die Episode
-      // startet stattdessen normal (Meilenstein 3, Plan AK 7).
-      console.warn('Angefangener Lauf im Spielstand ist beschädigt, verwerfe ihn.');
-      this.clear();
-      return null;
-    }
-
-    return { themeId, ...run };
+    return themeId === null || run === null ? null : { themeId, ...run };
   }
 
-  save(run: StoredRun): void {
-    this.writeRun(run.themeId, {
-      episodeId: run.episodeId,
-      eventIndex: run.eventIndex,
-      scoredCount: run.scoredCount,
-      correctFirstTryCount: run.correctFirstTryCount,
-      seed: run.seed,
-    });
+  /** Der gespeicherte Lauf dieser Welt, egal zu welcher Episode er gehört. */
+  currentToken(themeId: string): RunToken | null {
+    return tokenOf(this.savegame.stateFor(themeId).run);
+  }
+
+  /** `expected` ist der Schritt, den dieser Lauf fortschreibt oder ersetzt. */
+  save(run: Omit<StoredRun, 'step'>, expected: RunToken | null): Promise<DispatchResult> {
+    const { themeId, ...progress } = run;
+
+    return this.actions.dispatch(themeId, { type: 'run_saved', run: progress, expected });
   }
 
   /**
@@ -57,7 +44,7 @@ export class RunStoreService {
    * Spielstand, nicht im angefangenen Lauf — er muss auch überleben, wenn
    * dieser Lauf durchgespielt und danach gelöscht wird.
    */
-  startSeedFor(episodeId: string): number {
+  async startSeedFor(episodeId: string): Promise<number> {
     const themeId = this.gameState.activeThemeId();
     const profileId = this.gameState.playerKey();
 
@@ -69,61 +56,20 @@ export class RunStoreService {
       return deriveRunSeed(0, episodeId, 0);
     }
 
-    const state = this.savegame.stateFor(themeId);
-    // `?? {}`: ältere Spielstände kennen `attempts` noch nicht (Plan Phase 1, Risiko 1).
-    const attempts = state.attempts ?? {};
-    const attempt = (attempts[episodeId] ?? 0) + 1;
-
-    this.savegame.save(
-      themeId,
-      { ...state, attempts: { ...attempts, [episodeId]: attempt } },
-      this.savegame.positionFor(themeId) ?? { episodeId: null, nodeId: null },
-    );
+    const next = (this.savegame.stateFor(themeId).attempts[episodeId] ?? 0) + 1;
+    const result = await this.actions.dispatch(themeId, { type: 'attempt_started', episodeId });
+    // Ohne Ablage bleibt die Mission spielbar, der Versuch zählt dann nur in diesem Tab.
+    const attempt = result.ok ? (result.save.state.attempts[episodeId] ?? next) : next;
 
     return deriveRunSeed(profileId, episodeId, attempt);
   }
 
-  clear(): void {
-    const themeId = this.gameState.activeThemeId();
+  async clear(): Promise<void> {
+    const run = this.load();
 
-    if (themeId === null) {
-      return;
+    if (run !== null) {
+      const { themeId, runId, step } = run;
+      await this.actions.dispatch(themeId, { type: 'run_cleared', expected: { runId, step } });
     }
-
-    this.writeRun(themeId, null);
   }
-
-  private writeRun(themeId: string, run: SavegameRun | null): void {
-    const state = this.savegame.stateFor(themeId);
-
-    // Der Episoden-Screen räumt an mehreren Stellen auf; ohne diese Bremse
-    // ginge jedes Mal ein unveränderter Spielstand auf die Reise.
-    if (state.run === null && run === null) {
-      return;
-    }
-
-    const position = this.savegame.positionFor(themeId);
-
-    this.savegame.save(
-      themeId,
-      { ...state, run },
-      {
-        episodeId: run?.episodeId ?? position?.episodeId ?? null,
-        nodeId: position?.nodeId ?? null,
-      },
-    );
-  }
-}
-
-/**
- * Der Spiegel prüft beim Einlesen nur die Hülle des Zustands — ob der Lauf
- * darin vollständig ist, entscheidet sich erst hier.
- */
-function isCompleteRun(run: SavegameRun): boolean {
-  return (
-    typeof run.episodeId === 'string' &&
-    typeof run.eventIndex === 'number' &&
-    typeof run.scoredCount === 'number' &&
-    typeof run.correctFirstTryCount === 'number'
-  );
 }

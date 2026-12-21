@@ -4,6 +4,7 @@
   [levelLabel]="levelLabel()"
   [levelLink]="['/theme', themeId(), 'level']"
   [progress]="progress()"
+  [world]="world()"
 />
 
 @if (world(); as loadedWorld) {
@@ -70,18 +71,21 @@
       [progressDone]="progress()?.done ?? null"
       [progressTotal]="progress()?.total ?? null"
     >
-      <button type="button" class="timeline__reset" (click)="resetDialog.showModal()">Fortschritt zurücksetzen</button>
+      <button type="button" class="timeline__reset" (click)="openReset(resetDialog)">Fortschritt zurücksetzen</button>
     </qst-map-panel>
     </qst-map-canvas>
   </div>
 
   <dialog #resetDialog class="timeline__reset-dialog">
     <p class="timeline__reset-question">
-      Alles in dieser Welt auf Anfang setzen? Geschaffte Orte und Sterne gehen verloren.
+      Alles in dieser Welt auf Anfang setzen? Geschaffte Orte und Sterne, die angefangene Mission, Basis, Vorräte, Medaillen und Belohnungen gehen auf allen Geräten verloren. Das lässt sich nicht rückgängig machen. Erfolge und Statistik bleiben.
     </p>
+    @if (resetProblem(); as problem) {
+      <p class="timeline__reset-problem" role="alert">{{ problem }}</p>
+    }
     <div class="timeline__reset-actions">
       <button type="button" class="timeline__reset-cancel" (click)="resetDialog.close()">Abbrechen</button>
-      <button type="button" class="timeline__reset-confirm" (click)="confirmReset(resetDialog)">Zurücksetzen</button>
+      <button type="button" class="timeline__reset-confirm" [disabled]="isResetting()" (click)="confirmReset(resetDialog)">{{ isResetting() ? 'Wird zurückgesetzt …' : 'Zurücksetzen' }}</button>
     </div>
   </dialog>
 } @else {

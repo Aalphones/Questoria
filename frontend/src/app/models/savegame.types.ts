@@ -5,6 +5,7 @@ import { WorldProgressV2 } from './world-progress.types';
 export interface SavegameState {
   readonly version: 3;
   readonly worldProgress: WorldProgressV2;
+  readonly sync: SavegameSync;
   /** Fortschritt **dieser** Welt, indiziert über `episode_id`. */
   readonly progress: ProgressStore[string];
   /** Der angefangene Lauf ohne die Welt-Kennung — die steckt schon im Eintrag. */
@@ -33,6 +34,16 @@ export interface SavegameState {
 
 export type SavegameRun = Omit<StoredRun, 'themeId'>;
 
+/** Belegt, welche Pakete in welcher Revision stecken (ADR-034). */
+export interface SavegameSync {
+  /** Wechselt beim Zurücksetzen. Züge einer früheren Generation gelten nie wieder. */
+  readonly generation: string;
+  /** Revision und Paket-ID, lückenlos aufsteigend. Bei Platzmangel fehlt der Anfang. */
+  readonly packages: readonly (readonly [revision: number, packageId: string])[];
+}
+
+export const INITIAL_GENERATION = 'initial';
+
 export interface SavegameSettings {
   readonly difficultyLevel: string | null;
 }
@@ -41,6 +52,11 @@ export interface SavegameSettings {
 export interface SavegamePosition {
   readonly episodeId: string | null;
   readonly nodeId: string | null;
+}
+
+/** Zustand samt Position, die Einheit jeder Änderung. */
+export interface WorldSave extends SavegamePosition {
+  readonly state: SavegameState;
 }
 
 /** Ein Spielstand, wie ihn der Server liefert. */
@@ -77,6 +93,7 @@ export const EMPTY_SAVEGAME_STATE: SavegameState = {
     unlockedAreas: [],
     unlockedMissions: [],
   },
+  sync: { generation: INITIAL_GENERATION, packages: [] },
   progress: {},
   run: null,
   settings: { difficultyLevel: null },

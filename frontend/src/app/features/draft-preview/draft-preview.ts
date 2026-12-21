@@ -50,17 +50,17 @@ export class DraftPreviewEntry implements OnInit {
           if (level !== undefined) {
             this.game.setActiveDifficultyLevel(level);
           }
-          this.savegame.visit(session.world_id, session.release_id, {
-            episodeId: null,
-            nodeId: null,
-          });
           const root = ['theme', session.world_id];
-          void this.router.navigate(
-            session.mission_id === null
-              ? [...root, 'timeline']
-              : [...root, 'episode', session.mission_id],
-            { replaceUrl: true },
-          );
+          void this.savegame
+            .visit(session.world_id, session.release_id, { episodeId: null, nodeId: null })
+            .then(() =>
+              this.router.navigate(
+                session.mission_id === null
+                  ? [...root, 'timeline']
+                  : [...root, 'episode', session.mission_id],
+                { replaceUrl: true },
+              ),
+            );
         },
         error: () => this.failed.set(true),
       });

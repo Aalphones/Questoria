@@ -1,0 +1,80 @@
+@if (kind(); as status) {
+  <button
+    type="button"
+    class="save-status"
+    [class.save-status--saved]="status === 'saved'"
+    [class.save-status--alert]="status === 'conflict' || status === 'failed'"
+    aria-haspopup="dialog"
+    (click)="open(dialog)"
+  >
+    <span class="save-status__marker" aria-hidden="true"></span>
+    <span role="status">{{ label() }}</span>
+  </button>
+}
+
+<dialog #dialog class="save-status__dialog" aria-labelledby="save-status-title">
+  <h2 id="save-status-title" class="save-status__title">Dein Spielstand</h2>
+
+  @if (problem(); as message) {
+    <p class="save-status__text" role="alert">{{ message }}</p>
+  }
+
+  @if (hasOpenMoves()) {
+    <p class="save-status__text">
+      Deine letzten Schritte liegen sicher auf diesem Gerät, aber noch nicht auf dem Server. Andere
+      Geräte sehen sie erst danach.
+    </p>
+    @if (isUnclear()) {
+      <p class="save-status__text">Der Server hat nicht geantwortet.</p>
+      <button type="button" class="save-status__action" (click)="retry()">
+        Erneut synchronisieren
+      </button>
+    }
+  } @else if (kind() === 'saved') {
+    <p class="save-status__text">Alles ist auf dem Server gespeichert.</p>
+  }
+
+  @for (conflict of conflicts(); track conflict.id) {
+    <section class="save-status__conflict">
+      <h3 class="save-status__subtitle">Diese Schritte zählen nicht ({{ conflict.time }})</h3>
+      <ul class="save-status__moves">
+        @for (move of conflict.moves; track move.label) {
+          <li>
+            <strong>{{ move.label }}</strong>
+            <span class="save-status__reason">{{ move.reason }}</span>
+          </li>
+        }
+      </ul>
+      @if (discarding() === conflict.id) {
+        <p class="save-status__text">Wirklich verwerfen? Diese Schritte sind danach endgültig weg.</p>
+        <div class="save-status__actions">
+          <button type="button" class="save-status__action" (click)="discarding.set(null)">
+            Behalten
+          </button>
+          <button
+            type="button"
+            class="save-status__action save-status__action--final"
+            (click)="discard(conflict.id)"
+          >
+            Endgültig verwerfen
+          </button>
+        </div>
+      } @else {
+        <button type="button" class="save-status__action" (click)="discarding.set(conflict.id)">
+          Verwerfen
+        </button>
+      }
+    </section>
+  }
+
+  <h3 class="save-status__subtitle">Aktueller Stand</h3>
+  <ul class="save-status__moves">
+    @for (line of currentState(); track line) {
+      <li>{{ line }}</li>
+    }
+  </ul>
+
+  <div class="save-status__actions">
+    <button type="button" class="save-status__action" (click)="dialog.close()">Schließen</button>
+  </div>
+</dialog>

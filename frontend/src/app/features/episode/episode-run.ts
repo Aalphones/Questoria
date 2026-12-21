@@ -1,6 +1,8 @@
 import { Service, computed, inject, signal } from '@angular/core';
 
 import { EventOutcome } from '../../models/event-runtime.types';
+import { StoredRun } from '../../models/game-state.types';
+import { RunToken } from '../../models/world-actions.types';
 import { RunStoreService } from '../../services/run-store.service';
 import { deriveEventSeed } from '../../services/variation';
 
@@ -15,6 +17,15 @@ import { deriveEventSeed } from '../../services/variation';
 /** Ein Zeitabschnitt ohne Ereignis über dieser Dauer zählt nur mit dieser Dauer (Plan Phase 8, AK 4). */
 const MAX_GAP_MS = 5 * 60 * 1000;
 
+/** Verbindung eines Laufs zu seinem Eintrag im Spielstand. */
+interface RunSlot {
+  readonly runId: string;
+  /** Der Schritt, den die nächste Speicherung ablöst. Anfangs kann er zu einem fremden Lauf gehören. */
+  expected: RunToken | null;
+  /** Der letzte Zwischenstand liegt noch nicht auf dem Gerät. */
+  isUnsaved: boolean;
+}
+
 @Service()
 export class EpisodeRun {
   private readonly runStore = inject(RunStoreService);
@@ -23,13 +34,12 @@ export class EpisodeRun {
   private themeId = '';
   private episodeId = '';
 
-  /**
-   * Kennung dieses Laufs — frisch bei jeder Instanz, also bei jedem Besuch
-   * der Episode neu (Plan Phase 8, Checkliste). Schützt die Statistik vor
-   * Doppelzählung, wenn derselbe abgeschlossene Lauf nach totem Server
-   * erneut auf die Reise geht.
-   */
-  readonly runId = crypto.randomUUID();
+  private slot: RunSlot = newSlot();
+  /** Speicherungen laufen nacheinander, jede braucht den Schritt der vorigen. */
+  private saving: Promise<void> = Promise.resolve();
+
+  /** Ein anderes Gerät oder ein anderer Tab hat den gespeicherten Lauf übernommen. */
+  readonly isDisplaced = signal(false);
 
   /**
    * Startwert des Variationssystems (Plan Phase 1) — `null`, bis das Gerüst
@@ -71,6 +81,15 @@ export class EpisodeRun {
   /** Hält den Statistik-Versand davon ab, sich bei einem erneuten Effekt-Lauf zu wiederholen. */
   private statisticsSent = false;
 
+  /**
+   * Kennung dieses Laufs — überlebt das Fortsetzen. Schützt die Statistik vor
+   * Doppelzählung, wenn derselbe abgeschlossene Lauf nach totem Server
+   * erneut auf die Reise geht.
+   */
+  get runId(): string {
+    return this.slot.runId;
+  }
+
   /** Für welche Episode gespeichert wird — aufgerufen von `EpisodeScreen` bei jedem Episodenwechsel. */
   configure(themeId: string, episodeId: string): void {
     this.themeId = themeId;
@@ -99,15 +118,39 @@ export class EpisodeRun {
     this.lastEventAt = null;
     this.playtimeMs.set(0);
     this.seed.set(null);
+    this.statisticsSent = false;
+    this.isDisplaced.set(false);
+    this.slot = newSlot();
+  }
+
+  /** Startet einen neuen Lauf. Er löst ab, was jetzt im Spielstand steht. */
+  begin(seed: number): void {
+    this.slot.expected = this.runStore.currentToken(this.themeId);
+    this.seed.set(seed);
+  }
+
+  /** Setzt einen gespeicherten Lauf fort („Weiterspielen"). Er bleibt dabei gespeichert. */
+  resume(stored: StoredRun, seed: number): void {
+    const { runId, step } = stored;
+    this.slot = { runId, expected: { runId, step }, isUnsaved: false };
+    this.eventIndex.set(stored.eventIndex);
+    this.scoredCount.set(stored.scoredCount);
+    this.correctFirstTryCount.set(stored.correctFirstTryCount);
+    this.seed.set(seed);
   }
 
   /**
-   * Setzt den Startwert dieses Laufs — frisch gezogen oder aus einem
-   * angefangenen Lauf zurückgeholt (`EpisodeScreen` entscheidet, welcher Fall
-   * vorliegt, Plan Phase 1, AK 3).
+   * Wartet, bis der letzte Zwischenstand auf dem Gerät liegt, und versucht es nach einem Fehlschlag
+   * noch einmal. `null`, wenn er nicht abgelegt werden konnte.
    */
-  setSeed(seed: number): void {
-    this.seed.set(seed);
+  async secure(): Promise<RunToken | null> {
+    const { slot } = this;
+    await this.saving;
+    if (slot === this.slot && slot.isUnsaved && !this.isDisplaced()) {
+      this.persist();
+      await this.saving;
+    }
+    return slot.isUnsaved ? null : slot.expected;
   }
 
   /**
@@ -140,28 +183,39 @@ export class EpisodeRun {
     this.lastEventAt = now;
   }
 
-  /** Setzt einen gespeicherten Zwischenstand fort — genutzt ab Phase 6 („Weiterspielen"). */
-  startAt(eventIndex: number, scoredCount: number, correctFirstTryCount: number): void {
-    this.eventIndex.set(eventIndex);
-    this.scoredCount.set(scoredCount);
-    this.correctFirstTryCount.set(correctFirstTryCount);
-  }
-
   /** Nach jedem abgeschlossenen Event — ein geschlossener Tab meldet sich nicht ab (Plan AK 2). */
   private persist(): void {
+    const { slot, themeId, episodeId } = this;
     const seed = this.seed();
 
-    if (this.themeId === '' || this.episodeId === '' || seed === null) {
+    if (themeId === '' || episodeId === '' || seed === null) {
       return;
     }
 
-    this.runStore.save({
-      themeId: this.themeId,
-      episodeId: this.episodeId,
+    const run = {
+      themeId,
+      runId: slot.runId,
+      episodeId,
       eventIndex: this.eventIndex(),
       scoredCount: this.scoredCount(),
       correctFirstTryCount: this.correctFirstTryCount(),
       seed,
+    };
+
+    slot.isUnsaved = true;
+    this.saving = this.saving.then(async () => {
+      const result = await this.runStore.save(run, slot.expected);
+      if (result.ok) {
+        const { step } = result.save.state.run ?? { step: 0 };
+        slot.expected = { runId: slot.runId, step };
+        slot.isUnsaved = false;
+      } else if (slot === this.slot && (result.error === 'run' || result.error === 'release')) {
+        this.isDisplaced.set(true);
+      }
     });
   }
+}
+
+function newSlot(): RunSlot {
+  return { runId: crypto.randomUUID(), expected: null, isUnsaved: false };
 }

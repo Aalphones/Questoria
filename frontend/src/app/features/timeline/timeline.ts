@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -21,6 +22,7 @@ import {
   worldProgress,
 } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
+import { ResetOutcome } from '../../services/save-sync.service';
 import { ContentError } from '../../ui/content-error/content-error';
 import { Hud } from '../../ui/hud/hud';
 import { MapCanvas, TILE_SIZE, resolveTileOrigin } from '../../ui/map-canvas/map-canvas';
@@ -30,6 +32,13 @@ import { MapPanel } from '../../ui/map-panel/map-panel';
 
 /** Geltungsbereich der Kachel-Freischaltung im Spielstand (ADR-020). */
 const REVEAL_SCOPE = 'arc_overview';
+
+const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = {
+  offline: 'Der Server ist nicht erreichbar. Zurücksetzen geht nur online. Es wurde nichts geändert.',
+  unclear:
+    'Der Server hat nicht geantwortet. Ob zurückgesetzt wurde, zeigt sich, sobald die Verbindung wieder steht.',
+  failed: 'Das Zurücksetzen hat nicht geklappt. Dein Stand bleibt. Bitte versuche es noch einmal.',
+};
 
 /**
  * Seekarte der Story-Etappen unter `theme/:themeId/timeline` — welche Etappe
@@ -189,9 +198,26 @@ export class Timeline {
     return `${this.starsOf(mapId)} von 3 Sternen`;
   }
 
-  protected confirmReset(dialog: HTMLDialogElement): void {
-    this.progressService.resetTheme(this.themeId());
-    dialog.close();
+  protected readonly isResetting = signal(false);
+  protected readonly resetProblem = signal<string | null>(null);
+
+  protected openReset(dialog: HTMLDialogElement): void {
+    this.resetProblem.set(null);
+    dialog.showModal();
+  }
+
+  /** Das Fenster schließt erst, wenn der Server das Zurücksetzen belegt hat. */
+  protected async confirmReset(dialog: HTMLDialogElement): Promise<void> {
+    this.isResetting.set(true);
+    this.resetProblem.set(null);
+    const outcome = await this.progressService.resetTheme(this.themeId());
+    this.isResetting.set(false);
+
+    if (outcome === 'done') {
+      dialog.close();
+    } else {
+      this.resetProblem.set(RESET_PROBLEMS[outcome]);
+    }
   }
 
   private mapFor(mapId: string): MapEntry | undefined {

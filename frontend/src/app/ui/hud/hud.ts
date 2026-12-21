@@ -14,11 +14,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
 import { PlayerProfile } from '../../models/auth.types';
+import { WorldContext } from '../../models/content.types';
 import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
 import { NarrationService, ReadingMode } from '../../services/narration.service';
 import { ProfileService } from '../../services/profile.service';
+import { SaveStatus } from './save-status/save-status';
 
 /**
  * Kopfleiste auf jedem Spiel-Screen außer der Planetenkarte. Wird von jedem
@@ -31,7 +33,7 @@ import { ProfileService } from '../../services/profile.service';
  */
 @Component({
   selector: 'qst-hud',
-  imports: [RouterLink],
+  imports: [RouterLink, SaveStatus],
   templateUrl: './hud.html',
   styleUrl: './hud.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +55,8 @@ export class Hud {
   readonly worldTitle = input<string | null>(null);
   readonly levelLabel = input<string | null>(null);
   readonly levelLink = input<readonly string[] | null>(null);
+  /** Nur für Ortsnamen in der Anzeige des Spielstands. */
+  readonly world = input<WorldContext | null>(null);
   readonly progress = input<{ done: number; total: number } | null>(null);
 
   protected readonly levelExplanation = 'Die Lernstufe bestimmt, wie schwer die Aufgaben sind';

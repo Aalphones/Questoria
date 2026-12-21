@@ -1,4 +1,4 @@
-<qst-hud [backLink]="['/']" [worldTitle]="world()?.title ?? null" />
+<qst-hud [backLink]="['/']" [worldTitle]="world()?.title ?? null" [world]="world()" />
 
 @if (world(); as loadedWorld) {
   <section class="level-select">

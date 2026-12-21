@@ -3,6 +3,7 @@
   [worldTitle]="world()?.title ?? null"
   [levelLabel]="levelLabel()"
   [levelLink]="['/theme', themeId(), 'level']"
+  [world]="world()"
 />
 
 @let episode = episodeState();
@@ -28,6 +29,26 @@
             (resumeRun)="resumeStoredRun(stored)"
             (restartRun)="discardStoredRun()"
           />
+        } @else if (isRunDisplaced()) {
+          <div class="episode__save-problem" role="alert">
+            <p>
+              Diese Mission wurde auf einem anderen Gerät oder in einem anderen Tab weitergespielt.
+              Hier geht es deshalb nicht weiter. Der gespeicherte Stand bleibt erhalten.
+            </p>
+            <a class="episode__save-action" [routerLink]="mapBackLink()">Zurück zur Karte</a>
+          </div>
+        } @else if (isEpisodeFinished() && completion() === 'failed') {
+          <div class="episode__save-problem" role="alert">
+            <p>
+              Dein Ergebnis konnte auf diesem Gerät nicht gespeichert werden. Bitte lass diesen Tab
+              geöffnet und versuche es noch einmal.
+            </p>
+            <button type="button" class="episode__save-action" (click)="completeRun()">
+              Noch einmal speichern
+            </button>
+          </div>
+        } @else if (isEpisodeFinished() && completion() !== 'saved') {
+          <p class="episode__note">Dein Ergebnis wird gespeichert …</p>
         } @else if (isEpisodeFinished() && world(); as release) {
           <qst-result
             [release]="release"
