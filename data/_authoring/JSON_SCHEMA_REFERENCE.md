@@ -9,6 +9,59 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
 - `progression.areas` und `.missions` verbinden `area_id` bzw. `episode_id` mit `requires`. Start ist `true`. Sonst genau ein Schlüssel aus `mission_completed`, `base_level_at_least`, `building_level_at_least`, `blueprint_owned`, `all` oder `any`. `required_path` ist der private Nachweis in Spielreihenfolge. Die Prüfung der Erreichbarkeit folgt separat.
 - Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
 
+## Datenpools und dynamische Felder
+
+Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Missionen wählen. Mehrere Missionen nennen denselben Pool, eine Kopie ist unnötig. Er ist unabhängig von [`pool` und `generated`](#pool-und-generated--variation-innerhalb-einer-lernstufe), die weiterhin fertige Fassungen einer einzelnen Aufgabe variieren.
+
+```json
+{
+  "id": "signale",
+  "name": "Signale der Station",
+  "entries": [
+    { "id": "nord", "value": "Nord", "label": "Norden", "tags": ["richtung"], "weight": 2, "metadata": { "grad": 0 } },
+    { "id": "stern", "value": { "farbe": "gold", "bild": { "$asset": { "role": "answer", "id": "punkt.png" } } } }
+  ]
+}
+```
+
+| Feld | Regel |
+|---|---|
+| `name` | Arbeitsname für Autoren, wird Spielern nicht ausgeliefert |
+| `entries[].id` | Pflicht, eindeutig im Pool und über Versionen stabil |
+| `entries[].value` | Pflicht, beliebiger JSON-Wert einschließlich `null` |
+| `entries[].label` | Anzeigetext, falls er vom Wert abweicht |
+| `entries[].tags` | Merkmale für die Auswahl, je Element einmal |
+| `entries[].weight` | Größer als 0, höchstens 1000000, Standard 1 |
+| `entries[].image_asset_id`, `audio_asset_id` | Asset-IDs der Rollen `answer` und `voice` |
+| `entries[].metadata` | Objekt mit weiteren Angaben, mindestens ein Feld |
+
+**Verweise in `value` und `metadata`** haben genau eine Form: `{"$content": {"kind": "card", "id": "kompass"}}` oder `{"$asset": {"role": "sprite", "id": "…"}}`. Alles andere ist ein gewöhnlicher Wert, auch unter einem Schlüssel wie `card_id` oder `image`. Erlaubte Arten sind `area`, `mission`, `card`, `resource`, `item`, `medal`, `blueprint`, `building` und `reward`, erlaubte Rollen `answer`, `sprite`, `illustration`, `background`, `prop`, `achievement` und `voice`. Bei Neuanlage darf `id` in `$content` ein Alias sein.
+
+**Grenzen:** 1 bis 500 Elemente und 128 KiB je Pool, acht Ebenen je Wert, Zahlen im Bereich ±9007199254740991. Leere Listen und Objekte weglassen. Schlüssel bestehen aus Buchstaben, Ziffern und Unterstrich und beginnen nicht mit einer Ziffer. `__proto__`, `constructor` und `prototype` sind gesperrt, ebenso wie überall im Entwurf `path`, `file_path` und `owner_id`.
+
+**In der Mission** nennt `data_pool_ids` ein bis zehn Pools, jeden einmal.
+
+**Ausgaben eines Schritts** stehen neben `type` und `config`: `"outputs": [{"scope": "round", "name": "teile", "type": {"type": "list", "min_items": 2, "items": {"type": "number"}}}]`. `round` gilt bis zum Ende der Runde, `mission` bis zum Ende des Laufs. Typen sind `text`, `number`, `boolean`, `content` mit `kind`, `asset` mit `role`, `list` mit `items` und optional `min_items` sowie `object` mit `fields`. `nullable: true` erlaubt `null`. 🟡 Derzeit erzeugt noch kein Eventtyp Ausgaben, die Vollprüfung meldet `unsupported_output`.
+
+**Dynamischer Text** steht ausdrücklich in `{"$bind": "Dein Ergebnis ist ${round.summe}."}`. Ein normaler String bleibt immer wörtlich, auch mit `${…}` oder `{zahl}`. Zulässig ist `$bind` in `text` und `text_simple` einer Dialogzeile innerhalb einer Mission.
+
+- Ein Pfad beginnt mit `round` oder `mission`, danach folgen Name, Felder und Listenplätze ab 0, etwa `${round.teile.0}`. Rechnen oder Bedingungen sind nicht möglich.
+- Allein stehend behält der Wert seinen Typ und muss zum Feld passen. Eingebettet sind Text, Zahl und Wahrheitswert erlaubt. Zahlen erscheinen mit Dezimalkomma, Wahrheitswerte als „ja“ und „nein“.
+- Ein Listenplatz ist nur lesbar, wenn `min_items` ihn garantiert. Ein Wert mit `nullable` ist im Text nicht erlaubt.
+- Eingesetzter Text wird nicht noch einmal ausgewertet.
+
+| Code der Vollprüfung | Abhilfe |
+|---|---|
+| `invalid_reference` | Schreibweise `${round.name}` oder `${mission.name}` verwenden |
+| `undefined_value` | Ausgabe in einem früheren Schritt deklarieren oder Pfad korrigieren |
+| `premature_read` | Schreibenden Schritt vor den lesenden stellen |
+| `type_mismatch` | Typ der Ausgabe oder das Zielfeld ändern |
+| `index_out_of_bounds` | `min_items` erhöhen oder kleineren Listenplatz lesen |
+| `duplicate_output` | Je Bereich jeden Namen nur einmal schreiben |
+| `unsupported_output`, `unsupported_binding` | Eventtyp oder Feld kann noch nicht dynamisch sein |
+
+Entscheidung und Vertrauensgrenze stehen in [ADR-038](../../docs/decisions/038-datenpools-und-dynamische-felder.md).
+
 ## Allgemeine Medienregeln
 
 Medienfelder verweisen auf eine weltgebundene Asset-ID. Die Dateimuster in Version 1 umfassen auch SVG und GLB. Welche Rollen das jeweilige Format nutzen dürfen, prüft die Medienregistrierung. [Upload, Pflichtfelder und Grenzen](ASSET_REQUIREMENTS.md#m2--medien-für-einen-offenen-eigenen-entwurf).

@@ -144,6 +144,10 @@ für spätere Phasen.
 
 `data/_authoring/schemas/v1/` und `v2/` enthalten die Definitionen. `backend/src/Mcp/ContentSchemaCatalog.php` steuert die Freigabe, `backend/src/Authoring/EconomyCatalog.php` prüft die Bezüge und `backend/src/Services/ContentReader.php` liefert die Spieldaten. `frontend/src/app/services/catalog.rules.ts` übersetzt sie für Vergabe, Basis und Journal. Siehe [ADR-037](decisions/037-katalog-und-spielerprojektion.md).
 
+## Datenpools und dynamische Felder
+
+`backend/src/Authoring/DataPools.php` prüft Pools und findet ihre Verweise und Medien, `DataFlow.php` prüft Ausgaben und `$bind` einer Mission auf Pfad, Typ und Reihenfolge. `ContentReader::dataPool` liefert Pools für Release und Vorschau. Im Browser lädt `ContentService.getDataPool` sie, `services/data-context.ts` schreibt Ausgaben und setzt Werte ein, die Typen stehen in `models/dynamic-data.types.ts`. Siehe [ADR-038](decisions/038-datenpools-und-dynamische-felder.md).
+
 ## Projektstamm
 
 | Datei / Ordner | Zweck |

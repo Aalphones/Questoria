@@ -9,6 +9,7 @@ import {
   forkJoin,
   map,
   of,
+  shareReplay,
   switchMap,
   takeUntil,
   tap,
@@ -25,6 +26,7 @@ import type {
   WorldContext,
   WorldRelease,
 } from '../models/content.types';
+import type { DataPool } from '../models/dynamic-data.types';
 import type { WorldRules } from '../models/world-actions.types';
 import { AuthService } from './auth.service';
 import { catalogRules } from './catalog.rules';
@@ -41,6 +43,7 @@ export class ContentService {
   private readonly preview = inject(DraftPreviewService);
   private readonly bindings = new Map<string, WorldContext>();
   private readonly rules = new Map<string, WorldRules>();
+  private readonly pools = new Map<string, Observable<DataPool>>();
   private session = Symbol();
 
   constructor() {
@@ -48,6 +51,7 @@ export class ContentService {
       this.session = Symbol();
       this.bindings.clear();
       this.rules.clear();
+      this.pools.clear();
     });
   }
 
@@ -196,6 +200,24 @@ export class ContentService {
 
   getEvent(release: WorldRelease, eventId: string): Observable<EventFile> {
     return this.get<EventFile>(release, `/events/${encodeURIComponent(eventId)}`);
+  }
+
+  /** Ein Release ist unveränderlich, deshalb genügt je Pool und Sitzung ein Abruf für alle Missionen. */
+  getDataPool(release: WorldRelease, poolId: string): Observable<DataPool> {
+    const key = JSON.stringify([release.world_id, release.release_id, poolId]);
+    const known = this.pools.get(key);
+    if (known !== undefined) {
+      return known;
+    }
+
+    const pool = this.get<DataPool>(release, `/data-pools/${encodeURIComponent(poolId)}`).pipe(
+      // Ein Fehlschlag bleibt nicht liegen, der nächste Aufruf fragt neu.
+      tap({ error: () => this.pools.delete(key) }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.pools.set(key, pool);
+
+    return pool;
   }
 
   assetUrl(release: WorldRelease, assetId: string): string {

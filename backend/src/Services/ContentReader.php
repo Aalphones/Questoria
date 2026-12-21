@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Authoring\DataPools;
 use App\Authoring\EconomyCatalog;
 use App\Exceptions\ApiException;
 
@@ -13,7 +14,7 @@ final readonly class ContentReader
     private const NOT_EVENTS = [
         'world', 'galaxy_entry', 'arc_overview', 'area', 'mission', 'cards',
         'world_bible', 'story_arc', 'story_fact', 'generator_preset',
-        ...EconomyCatalog::KINDS,
+        ...EconomyCatalog::KINDS, DataPools::KIND,
     ];
 
     public function __construct(private ContentSource $source)
@@ -105,8 +106,16 @@ final readonly class ContentReader
 
         return array_intersect_key($mission, array_flip([
             'episode_id', 'active_map_id', 'node_id', 'background', 'events',
-            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids',
+            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'data_pool_ids',
         ]));
+    }
+
+    /** Einmal je Release für alle Missionen, die den Pool nennen. Der Name bleibt Autorenwissen. */
+    public function dataPool(string $id): array
+    {
+        $pool = $this->objects()[DataPools::KIND . "/$id"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
+
+        return array_intersect_key($pool, array_flip(['id', 'entries']));
     }
 
     public function event(string $id): array

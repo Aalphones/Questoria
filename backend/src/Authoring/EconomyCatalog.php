@@ -16,6 +16,7 @@ final class EconomyCatalog
             'starting_blueprint_ids', 'blueprint_ids' => 'blueprint',
             'card_ids' => 'card',
             'medal_ids' => 'medal',
+            'data_pool_ids' => DataPools::KIND,
             'names' => null,
             default => match ($key) {
                 'base_id' => 'base',
@@ -60,6 +61,11 @@ final class EconomyCatalog
                 self::resolve($row, $targets, $path);
             }
         }
+        foreach ($objects[DataPools::KIND] ?? [] as $id => $pool) {
+            foreach (DataPools::contents($pool, "/data_pool/$id") as $reference) {
+                self::known($targets, $reference['kind'], $reference['id'], $reference['path']);
+            }
+        }
         $planned = [];
         foreach ($objects['blueprint'] ?? [] as $id => $plan) {
             if (isset($planned[$plan['building_id']])) {
@@ -96,9 +102,16 @@ final class EconomyCatalog
                 continue;
             }
             $kind = self::reference($key, $list);
-            if ($kind !== null && !isset($targets[$kind][$value])) {
-                throw new DraftError('missing_' . $kind, "$path/$key", hint: "Vorhandene ID der Art $kind aus dieser Welt einsetzen.");
+            if ($kind !== null) {
+                self::known($targets, $kind, $value, "$path/$key");
             }
+        }
+    }
+
+    private static function known(array $targets, string $kind, string|int $id, string $path): void
+    {
+        if (!isset($targets[$kind][$id])) {
+            throw new DraftError('missing_' . $kind, $path, hint: "Vorhandene ID der Art $kind aus dieser Welt einsetzen.");
         }
     }
 }

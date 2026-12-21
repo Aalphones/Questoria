@@ -78,6 +78,11 @@ final class DraftPreviewController
         return $this->forWorld($token, $themeId)->event($eventId);
     }
 
+    public function dataPool(string $token, string $themeId, string $poolId): array
+    {
+        return $this->forWorld($token, $themeId)->dataPool($poolId);
+    }
+
     public function media(string $token, string $assetId): never
     {
         if (!preg_match(self::MEDIA, $assetId)) {

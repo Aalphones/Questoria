@@ -110,4 +110,9 @@ final readonly class ContentService
     {
         return $this->reader($world, $release)->event($id);
     }
+
+    public function dataPool(string $world, string $release, string $id): array
+    {
+        return $this->reader($world, $release)->dataPool($id);
+    }
 }

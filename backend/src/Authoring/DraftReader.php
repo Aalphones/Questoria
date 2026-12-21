@@ -219,7 +219,7 @@ final readonly class DraftReader
 
     private function links(string $world, array $context, array $item, array $objects): array
     {
-        $refs = self::references($item['definition'], $objects);
+        $refs = self::referencesOf($item['kind'], $item['definition'], $objects);
         if (!isset($objects["world/$world"]['definition']['schema_version'])) {
             return $refs;
         }
@@ -238,13 +238,26 @@ final readonly class DraftReader
         return $refs;
     }
 
+    public static function referencesOf(string $kind, array $definition, array $objects): array
+    {
+        if ($kind !== DataPools::KIND) {
+            return self::references($definition, $objects);
+        }
+        $refs = [];
+        foreach (DataPools::contents($definition) as $reference) {
+            $refs[] = $reference + ['open' => !self::exists($reference['kind'], $reference['id'], $objects)];
+        }
+        return $refs;
+    }
+
     /** @param string $list Name der umgebenden Liste, damit Listeneinträge wie `area_ids/0` ihre Art kennen */
-    public static function references(array $data, array $objects, string $path = '', ?string $type = null, string $list = ''): array
+    private static function references(array $data, array $objects, string $path = '', ?string $type = null, string $list = ''): array
     {
         $refs = [];
         foreach ($data as $key => $value) {
             $pointer = $path . '/' . strtr((string) $key, ['~' => '~0', '/' => '~1']);
-            if ($key === 'names') {
+            // Feldnamen in outputs vergibt der Autor, sie bezeichnen nie einen Verweis.
+            if ($key === 'names' || $key === 'outputs') {
                 continue;
             }
             if (is_array($value)) {
@@ -264,29 +277,28 @@ final readonly class DraftReader
                 },
             };
             if ($kind !== null) {
-                $found = isset($objects["$kind/$value"]);
-                if ($kind === 'reward') {
-                    $found = isset($objects["reward/$value"]['definition']['package']);
-                }
-                if ($kind === 'area' && !$found) {
-                    foreach ($objects as $object) {
-                        if ($object['kind'] === 'world') {
-                            $found = in_array($value, array_column($object['definition']['maps'], 'id'), true);
-                            break;
-                        }
-                    }
-                }
-                if ($kind === 'card') {
-                    foreach ($objects as $object) {
-                        if ($object['kind'] === 'cards') {
-                            $found = in_array($value, array_column($object['definition']['cards'], 'id'), true);
-                        }
-                    }
-                }
-                $refs[] = ['path' => $pointer, 'kind' => $kind, 'id' => $value, 'open' => !$found];
+                $refs[] = ['path' => $pointer, 'kind' => $kind, 'id' => $value, 'open' => !self::exists($kind, $value, $objects)];
             }
         }
         return $refs;
+    }
+
+    private static function exists(string $kind, string|int $id, array $objects): bool
+    {
+        if ($kind === 'reward') {
+            return isset($objects["reward/$id"]['definition']['package']);
+        }
+        $embedded = ['area' => ['world', 'maps'], 'card' => ['cards', 'cards']][$kind] ?? null;
+        if (isset($objects["$kind/$id"]) || $embedded === null) {
+            return isset($objects["$kind/$id"]);
+        }
+        [$holder, $list] = $embedded;
+        foreach ($objects as $object) {
+            if ($object['kind'] === $holder && in_array($id, array_column($object['definition'][$list], 'id'), true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function diff(string $draft, int $revision): array

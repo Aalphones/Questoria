@@ -35,8 +35,15 @@ final readonly class DefinitionSchema
         $defs = $entry['schema']->{'$defs'};
         try {
             self::validate($defs, $kind, $definition, $path);
+            if ($kind === DataPools::KIND) {
+                DataPools::check($definition, $path);
+            }
         } catch (DraftError $error) {
             $pointer = preg_replace('~/[0-9]+(?=/|$)~', '/*', substr($error->path, strlen($path)));
+            if ($kind === DataPools::KIND) {
+                // Freie Daten haben keine festen Unterfelder. Die Regel steht am Feld selbst.
+                $pointer = preg_replace('~^(/entries/\*/(?:value|metadata))/.+$~D', '$1', $pointer);
+            }
             $hint = $entry['reference_rules']->$pointer ?? "Feld mit get_schema($kind, $version) abgleichen.";
             throw new DraftError($error->getMessage(), $error->path, hint: $hint);
         }

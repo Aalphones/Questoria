@@ -10,7 +10,8 @@
     "dialog": {
       "reference_rules": {
         "/lines/*/sprite": "Asset-ID (sprite).",
-        "/lines/*/audio_path": "Asset-ID (voice)."
+        "/lines/*/audio_path": "Asset-ID (voice).",
+        "/config/lines/*/text": "Dynamischer Text nur in Schritten einer Mission."
       }
     },
     "multiple_choice": {
@@ -134,7 +135,11 @@
         "/background": "Asset-ID (background).",
         "/events/*/config/ref": "ID einer Event-Datei mit identischem type. Reine Erscheinungsfelder werden im heutigen Spiel nicht verwendet.",
         "/first_clear_reward_ids/*": "Nur Objekt-IDs von Paketen, auch bei repeat_reward_ids.",
-        "/objectives/*/step": "Schritt ab 0 innerhalb der Eventliste wählen."
+        "/objectives/*/step": "Schritt ab 0 innerhalb der Eventliste wählen.",
+        "/data_pool_ids/*": "Pool dieser Welt, jede ID einmal. Mehrere Missionen dürfen denselben Pool nennen.",
+        "/events/*/outputs": "Ausgaben je Bereich eindeutig benennen und typisieren. Derzeit erzeugt noch kein Eventtyp Ausgaben.",
+        "/events/*/config/lines/*/text": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
+        "/events/*/config/lines/*/text_simple": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert."
       }
     },
     "cards": {
@@ -212,6 +217,21 @@
         "/areas/*/area_id": "Gebiet der Welt wählen.",
         "/missions/*/episode_id": "Mission der Welt wählen.",
         "/required_path": "Schritte in Spielreihenfolge eintragen. Instanzen vor collect oder upgrade bauen."
+      }
+    },
+    "data_pool": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
+        "/entries": "Je Pool 1 bis 500 Elemente und höchstens 128 KiB. Größere Bestände auf mehrere Pools verteilen.",
+        "/entries/*/id": "Eindeutig innerhalb des Pools und über Versionen hinweg stabil.",
+        "/entries/*/value": "JSON-Wert mit höchstens acht Ebenen. null ist erlaubt, leere Listen und Objekte weglassen. Zahlen im Bereich ±9007199254740991. Schlüssel aus Buchstaben, Ziffern und Unterstrich, ohne führende Ziffer. __proto__, constructor und prototype sind gesperrt. Verweise nur als {\"$content\": {\"kind\", \"id\"}} oder {\"$asset\": {\"role\", \"id\"}} ohne weitere Felder.",
+        "/entries/*/metadata": "Mindestens ein Feld oder ganz weglassen. JSON-Wert mit höchstens acht Ebenen. null ist erlaubt, leere Listen und Objekte weglassen. Zahlen im Bereich ±9007199254740991. Schlüssel aus Buchstaben, Ziffern und Unterstrich, ohne führende Ziffer. __proto__, constructor und prototype sind gesperrt. Verweise nur als {\"$content\": {\"kind\", \"id\"}} oder {\"$asset\": {\"role\", \"id\"}} ohne weitere Felder.",
+        "/entries/*/tags/*": "Jeden Tag je Element nur einmal angeben.",
+        "/entries/*/weight": "Größer als 0 und höchstens 1000000. Standard 1.",
+        "/entries/*/image_asset_id": "Bild der Rolle answer. Andere Rollen als {\"$asset\": {\"role\", \"id\"}} in value oder metadata.",
+        "/entries/*/audio_asset_id": "Tonaufnahme der Rolle voice.",
+        "/entries/*/value/$content": "Verweis {\"$content\": {\"kind\", \"id\"}} auf ein spielbares Objekt dieser Welt. Neue Objekte über ihren Alias.",
+        "/entries/*/value/$asset": "Verweis {\"$asset\": {\"role\", \"id\"}} auf ein freigegebenes Medium dieser Welt."
       }
     }
   },

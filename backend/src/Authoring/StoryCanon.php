@@ -58,7 +58,7 @@ final class StoryCanon
                 continue;
             }
             $scan = $object['kind'] === 'world' ? ['achievements' => $definition['achievements'] ?? []] : $definition;
-            foreach (DraftReader::references($scan, $objects) as $reference) {
+            foreach (DraftReader::referencesOf($object['kind'], $scan, $objects) as $reference) {
                 $target = $objects["{$reference['kind']}/{$reference['id']}"]['definition'] ?? [];
                 if (!array_key_exists(self::DEPRECATED, $target)) {
                     continue;
