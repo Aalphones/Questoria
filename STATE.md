@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
 
-**Phase:** 2/18 · Offene Aktionen und Konflikte lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-20_questoria-2-m3/phase-2-konflikte.md#report-back). Der Browserlauf nutzte eine nachgebildete API, der Lauf gegen PHP mit MySQL steht in Phase 16 an.
+**Phase:** 3/18 · Lauf, Abschluss und Vergabe lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-20_questoria-2-m3/phase-3-abschluss.md#report-back). Die lokalen Rechenbeispiele nutzten Regeln im Speicher. Kataloganbindung folgt in Phase 5, Browser und PHP mit MySQL in Phase 16.
 
-**Nächster Schritt:** [Phase 3 · Lauf, Abschluss und Vergabe](docs/planning/2026-12-20_questoria-2-m3/phase-3-abschluss.md) mit den offenen Befunden für Phase 3 beginnen. Die Freigabe für den Betrieb erfolgt separat.
+**Nächster Schritt:** [Phase 4 · Basisregeln und Produktion](docs/planning/2026-12-20_questoria-2-m3/phase-4-wirtschaft.md) mit dem Befund zu Baukosten, Grundflächen und Konflikten beginnen. Die Freigabe für den Betrieb erfolgt separat.
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 

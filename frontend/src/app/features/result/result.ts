@@ -28,6 +28,7 @@ export class Result {
   private readonly content = inject(ContentService);
 
   readonly release = input.required<WorldRelease>();
+  readonly gains = input.required<readonly string[]>();
   readonly stars = input.required<number>();
   readonly correctFirstTry = input.required<number>();
   readonly scoredTotal = input.required<number>();

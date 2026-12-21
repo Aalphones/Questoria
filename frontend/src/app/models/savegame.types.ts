@@ -88,6 +88,7 @@ export const EMPTY_SAVEGAME_STATE: SavegameState = {
     production: {},
     blueprints: [],
     medals: [],
+    cards: [],
     completedMissions: [],
     receipts: [],
     unlockedAreas: [],

@@ -51,6 +51,7 @@ export class MultipleChoice {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
+  private readonly finishStep = this.run.bindFinish();
 
   readonly config = input.required<MultipleChoiceConfig>();
   readonly context = input.required<EventContext>();
@@ -164,8 +165,9 @@ export class MultipleChoice {
     }
 
     this.narration.stop();
-    this.run.finish({
+    this.finishStep({
       kind: 'scored',
+      retries: this.pickedIndexes().length - 1,
       correctFirstTry: this.firstPick() === this.config().correct_index,
     });
   }

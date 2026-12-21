@@ -23,10 +23,22 @@ export type ThemeProgress = Record<string, EpisodeProgress>;
 /** Gesamter gespeicherter Stand, indiziert über `theme_id`. */
 export type ProgressStore = Record<string, ThemeProgress>;
 
-/**
- * Der eine angefangene Lauf, der einen geschlossenen Tab übersteht — genau
- * einer für die ganze App, keiner pro Episode (`RunStoreService`, Phase 6).
- */
+export interface StepResult {
+  readonly step: number;
+  readonly round: number;
+  readonly retries: number;
+  readonly correct: boolean | null;
+  readonly collected: Readonly<Record<string, number>>;
+}
+
+export interface PendingReward {
+  readonly step: number;
+  readonly round: number;
+  readonly kind: 'card' | 'package';
+  readonly id: string;
+}
+
+/** Ein angefangener Lauf je Profil und Welt. Alte Stände erhalten die Bindung beim Einstieg. */
 export interface StoredRun {
   readonly themeId: string;
   /** Bleibt beim Fortsetzen gleich, ein neuer Versuch bekommt eine neue Kennung. */
@@ -34,6 +46,14 @@ export interface StoredRun {
   /** Zählt jede Speicherung dieses Laufs. Nur wer den letzten Schritt kennt, darf weiterschreiben. */
   readonly step: number;
   readonly episodeId: string;
+  /** Unterscheidet auch konkurrierende Schreibvorgänge mit gleichem Zähler. */
+  readonly stepRevision?: string;
+  readonly releaseId?: string;
+  readonly eventCount?: number;
+  readonly results?: readonly StepResult[];
+  readonly pendingRewards?: readonly PendingReward[];
+  readonly elapsedMs?: number;
+  readonly playtimeMs?: number;
   readonly eventIndex: number;
   readonly scoredCount: number;
   readonly correctFirstTryCount: number;

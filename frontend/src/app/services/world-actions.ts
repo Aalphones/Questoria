@@ -22,27 +22,39 @@ import {
 } from '../models/world-actions.types';
 import { SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
-import { starsForRun } from './star.rules';
+import { completeMission } from './reward.rules';
+import { deriveRunSeed } from './variation';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
 const RECENT_LIMIT = 3;
 
 /** Setzen absolute Werte oder vereinigen Mengen. Sie dürfen auch ohne Historie erneut laufen. */
-const REPEATABLE: ReadonlySet<WorldActionType> = new Set(['visited', 'level_chosen', 'tiles_revealed']);
+const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
+  'visited',
+  'level_chosen',
+  'tiles_revealed',
+]);
 
 /** Nur ihr Verlust ist einen Hinweis wert, der Rest merkt sich Komfort wie Ort oder Fassung. */
 const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
+  'run_started',
   'run_saved',
   'mission_completed',
   'building_constructed',
   'legacy_state',
 ]);
 
-/** Bis der Autorenkatalog Regeln liefert, kennt kein Release Gebäude. */
+/** Bis zum Autorenkatalog gelten die bisherigen Episoden ohne zusätzliche Ziele und Pakete. */
 export const rulesFor: RulesFor = (): WorldRules => ({ buildings: {} });
 
 export function tokenOf(run: SavegameRun | null): RunToken | null {
-  return run === null ? null : { runId: run.runId, step: run.step };
+  return run === null
+    ? null
+    : {
+        runId: run.runId,
+        step: run.step,
+        ...(run.stepRevision ? { stepRevision: run.stepRevision } : {}),
+      };
 }
 
 /** Rein und ohne Uhr: Zeit und Kennungen stehen in der Aktion, Beträge in den Regeln. */
@@ -56,7 +68,8 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
       const { releaseId, episodeId, nodeId } = input;
       const bound = worldProgress.releaseId;
       const isSame = bound === releaseId;
-      if (!isSame && bound !== action.releaseId) return reject('release', 'worldProgress.releaseId');
+      if (!isSame && bound !== action.releaseId)
+        return reject('release', 'worldProgress.releaseId');
       // Laufende Missionen halten ihr Release.
       if (!isSame && bound !== null && state.run) return reject('run', 'run');
       return done({
@@ -71,6 +84,7 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
       return done({ ...save, state: { ...state, settings: { difficultyLevel } } });
     }
     case 'attempt_started': {
+      // Nur für offene Journalzüge vor ADR-035. Neue Starts enthalten bereits den Versuch.
       const attempt = (state.attempts[input.episodeId] ?? 0) + 1;
       const attempts = { ...state.attempts, [input.episodeId]: attempt };
       return done({ ...save, state: { ...state, attempts } });
@@ -90,6 +104,48 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
       const revealedTiles = { ...state.revealedTiles, [input.scope]: merged };
       return done({ ...save, state: { ...state, revealedTiles } });
     }
+    case 'run_started': {
+      const { episodeId, runId, releaseId, expected, eventCount, profileId, attempt } = input;
+      if (worldProgress.releaseId !== releaseId || action.releaseId !== releaseId) {
+        return reject('release', 'worldProgress.releaseId');
+      }
+      if (!isSameStep(state.run, expected)) return reject('run', 'run');
+      const old = input.resume ? state.run : null;
+      if (
+        input.resume &&
+        (!old ||
+          old.episodeId !== episodeId ||
+          old.runId !== runId ||
+          old.eventIndex > eventCount ||
+          (old.eventCount !== undefined && old.eventCount !== eventCount) ||
+          (old.releaseId && old.releaseId !== releaseId))
+      )
+        return reject('run', 'run');
+      if (
+        old?.stepRevision &&
+        old.seed !== undefined &&
+        old.releaseId &&
+        old.eventCount !== undefined
+      ) {
+        return done(save);
+      }
+      if (!old && (state.attempts[episodeId] ?? 0) + 1 !== attempt)
+        return reject('run', 'attempts');
+      const run = {
+        ...(old ?? { eventIndex: 0, scoredCount: 0, correctFirstTryCount: 0, elapsedMs: 0 }),
+        episodeId,
+        runId,
+        releaseId,
+        eventCount,
+        seed: old?.seed ?? deriveRunSeed(profileId, episodeId, attempt),
+        results: old?.results ?? [],
+        pendingRewards: old?.pendingRewards ?? [],
+        step: (old?.step ?? 0) + 1,
+        stepRevision: action.id,
+      };
+      const attempts = old ? state.attempts : { ...state.attempts, [episodeId]: attempt };
+      return done({ ...save, episodeId, state: { ...state, attempts, run } });
+    }
     case 'run_saved': {
       const { run, expected } = input;
       const bound = worldProgress.releaseId;
@@ -97,10 +153,25 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
         return reject('release', 'worldProgress.releaseId');
       }
       if (!isSameStep(state.run, expected)) return reject('run', 'run');
+      if (state.run?.stepRevision && !run.releaseId) return reject('run', 'run.releaseId');
+      if (
+        run.releaseId &&
+        (run.releaseId !== bound ||
+          run.runId !== expected?.runId ||
+          run.episodeId !== state.run?.episodeId ||
+          run.seed !== state.run.seed ||
+          run.eventCount !== state.run.eventCount ||
+          run.eventIndex < state.run.eventIndex ||
+          run.eventIndex > state.run.eventIndex + 1)
+      )
+        return reject('run', 'run');
       const step = expected?.runId === run.runId ? expected.step + 1 : 1;
       return done({
         ...save,
-        state: { ...state, run: { ...run, step } },
+        state: {
+          ...state,
+          run: { ...run, step, ...(run.releaseId ? { stepRevision: action.id } : {}) },
+        },
         episodeId: run.episodeId,
       });
     }
@@ -108,7 +179,7 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
       if (!isSameStep(state.run, input.expected)) return reject('run', 'run');
       return done({ ...save, state: { ...state, run: null } });
     case 'mission_completed':
-      return completeMission(save, action, input.episodeId, input.run);
+      return completeMission(save, action, rules);
     case 'building_constructed': {
       if (rules === null) return reject('release', 'worldProgress.releaseId');
       const { instanceId, buildingId, x, y } = input;
@@ -147,53 +218,12 @@ export function reduce(save: WorldSave, action: WorldAction, rules: WorldRules |
   }
 }
 
-function completeMission(
-  save: WorldSave,
-  action: WorldAction,
-  episodeId: string,
-  token: RunToken,
-): Reduction {
-  const { state } = save;
-  const { run, worldProgress } = state;
-  if (run === null || run.episodeId !== episodeId || !isSameStep(run, token)) {
-    return reject('run', 'run');
-  }
-  if (worldProgress.releaseId !== action.releaseId) {
-    return reject('release', 'worldProgress.releaseId');
-  }
-
-  const previous = state.progress[episodeId];
-  const stars = starsForRun(run.scoredCount, run.correctFirstTryCount);
-  const receipt = JSON.stringify([action.worldId, episodeId, 'completion']);
-  const isFirst = !worldProgress.receipts.includes(receipt);
-
-  return done(
-    {
-      ...save,
-      episodeId: null,
-      state: {
-        ...state,
-        run: null,
-        progress: {
-          ...state.progress,
-          [episodeId]: {
-            stars: Math.max(previous?.stars ?? 0, stars),
-            completedAt: previous?.completedAt ?? new Date(action.atMs).toISOString(),
-          },
-        },
-        worldProgress: {
-          ...worldProgress,
-          completedMissions: [...new Set([...worldProgress.completedMissions, episodeId])],
-          receipts: isFirst ? [...worldProgress.receipts, receipt] : worldProgress.receipts,
-        },
-      },
-    },
-    [{ type: 'mission_completed', episodeId, stars, isFirst }],
-  );
-}
-
 function isSameStep(run: SavegameRun | null, expected: RunToken | null): boolean {
-  return run?.runId === expected?.runId && run?.step === expected?.step;
+  return (
+    run?.runId === expected?.runId &&
+    run?.step === expected?.step &&
+    run?.stepRevision === expected?.stepRevision
+  );
 }
 
 function done(state: WorldSave, effects: readonly WorldEffect[] = []): Reduction {
@@ -207,6 +237,8 @@ function reject(error: RejectReason, path: string): Rejection {
 /** Woran spätere Züge hängen. Scheitert der erste, dürfen sie nicht allein gelten. */
 function subjectOf(input: WorldActionInput): string | null {
   switch (input.type) {
+    case 'run_started':
+      return `run:${input.runId}`;
     case 'run_saved':
       return `run:${input.run.runId}`;
     case 'run_cleared':
@@ -373,10 +405,7 @@ export class WorldActions {
     return untracked(() => this.write(world, inputs));
   }
 
-  private async write(
-    world: string,
-    inputs: readonly WorldActionInput[],
-  ): Promise<DispatchResult> {
+  private async write(world: string, inputs: readonly WorldActionInput[]): Promise<DispatchResult> {
     const scope = this.journal.scope();
     if (scope === null || !this.journal.isOpen() || this.journal.blockOf(world) !== null) {
       return { ok: false, error: 'closed', path: world };

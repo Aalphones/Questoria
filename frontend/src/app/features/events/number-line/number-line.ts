@@ -43,6 +43,7 @@ export class NumberLine {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
+  private readonly finishStep = this.run.bindFinish();
   private readonly destroyRef = inject(DestroyRef);
 
   readonly config = input.required<NumberLineConfig>();
@@ -137,7 +138,7 @@ export class NumberLine {
     }
 
     this.narration.stop();
-    this.run.finish({ kind: 'scored', correctFirstTry: this.mistakeCount() === 0 });
+    this.finishStep({ kind: 'scored', correctFirstTry: this.mistakeCount() === 0, retries: this.mistakeCount() });
   }
 }
 

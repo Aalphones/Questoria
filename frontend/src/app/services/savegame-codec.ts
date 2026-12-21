@@ -51,9 +51,53 @@ function readRun(value: unknown): SavegameRun | null {
     'scoredCount',
     'correctFirstTryCount',
     'seed',
+    'stepRevision',
+    'releaseId',
+    'eventCount',
+    'elapsedMs',
+    'playtimeMs',
+    'results',
+    'pendingRewards',
   ]);
   const { runId, step, seed } = run;
+  const {
+    stepRevision,
+    releaseId,
+    eventCount,
+    elapsedMs,
+    playtimeMs,
+    results = [],
+    pendingRewards = [],
+  } = run;
+  check(Array.isArray(results) && Array.isArray(pendingRewards));
   return {
+    ...(stepRevision === undefined ? {} : { stepRevision: id(stepRevision) }),
+    ...(releaseId === undefined ? {} : { releaseId: id(releaseId) }),
+    ...(eventCount === undefined ? {} : { eventCount: count(eventCount) }),
+    ...(elapsedMs === undefined ? {} : { elapsedMs: count(elapsedMs) }),
+    ...(playtimeMs === undefined ? {} : { playtimeMs: count(playtimeMs) }),
+    results: results.map((entry: unknown) => {
+      const { step, round, retries, correct, collected } = record(entry, [
+        'step',
+        'round',
+        'retries',
+        'correct',
+        'collected',
+      ]);
+      check(correct === null || typeof correct === 'boolean');
+      return {
+        step: count(step),
+        round: count(round),
+        retries: count(retries),
+        correct,
+        collected: dictionary(collected, count),
+      };
+    }),
+    pendingRewards: pendingRewards.map((entry: unknown) => {
+      const { step, round, kind, id: key } = record(entry, ['step', 'round', 'kind', 'id']);
+      check(kind === 'card' || kind === 'package');
+      return { step: count(step), round: count(round), kind, id: id(key) };
+    }),
     // Läufe ohne Kennung bekommen auf jedem Gerät dieselbe.
     runId: runId === undefined ? JSON.stringify([run['episodeId'], seed ?? null]) : id(runId),
     step: count(step ?? run['eventIndex']),
@@ -88,6 +132,7 @@ function readWorld(value: unknown, legacy: boolean): WorldProgressV2 {
     'production',
     'blueprints',
     'medals',
+    'cards',
     'completedMissions',
     'receipts',
     'unlockedAreas',
@@ -124,6 +169,7 @@ function readWorld(value: unknown, legacy: boolean): WorldProgressV2 {
     }),
     blueprints: ids(world['blueprints']),
     medals: ids(world['medals']),
+    cards: ids(world['cards']),
     completedMissions: ids(world['completedMissions']),
     receipts: ids(world['receipts']),
     unlockedAreas: ids(world['unlockedAreas']),
@@ -151,6 +197,7 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
   check(version === 2 || version === 3);
   const worldProgress = readWorld(state['worldProgress'], version === 2);
   const run = readRun(state['run']);
+  check(run?.releaseId === undefined || run.releaseId === worldProgress.releaseId);
   check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);
   return {
