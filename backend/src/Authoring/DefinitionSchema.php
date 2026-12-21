@@ -8,21 +8,38 @@ use App\Mcp\ContentSchemaCatalog;
 use App\Scene\Generators;
 use stdClass;
 
-// Nur die Schlüsselwörter des lokalen v1-Katalogs. Keine externen $ref auflösen.
+// Nur die Schlüsselwörter der lokalen Kataloge. Keine externen $ref auflösen.
 final readonly class DefinitionSchema
 {
     private function __construct(private stdClass $defs)
     {
     }
 
-    public static function check(string $kind, array $definition, string $path): void
+    public static function version(array $world, string $path): int
     {
-        $entry = ContentSchemaCatalog::describe($kind, 1);
+        if (!array_key_exists('schema_version', $world)) {
+            return 1;
+        }
+        if ($world['schema_version'] !== 2 || !in_array(2, ContentSchemaCatalog::versions(), true)) {
+            throw new DraftError('unsupported_version', "$path/schema_version");
+        }
+        return 2;
+    }
+
+    public static function check(string $kind, array $definition, string $path, int $version = 1): void
+    {
+        $entry = ContentSchemaCatalog::describe($kind, $version);
         if (!isset($entry['schema'])) {
-            throw new DraftError('unknown_kind', $path);
+            throw new DraftError('unknown_kind', dirname($path) . '/kind', hint: 'Art und Version mit get_capabilities abgleichen.');
         }
         $defs = $entry['schema']->{'$defs'};
-        self::validate($defs, $kind, $definition, $path);
+        try {
+            self::validate($defs, $kind, $definition, $path);
+        } catch (DraftError $error) {
+            $pointer = preg_replace('~/[0-9]+(?=/|$)~', '/*', substr($error->path, strlen($path)));
+            $hint = $entry['reference_rules']->$pointer ?? "Feld mit get_schema($kind, $version) abgleichen.";
+            throw new DraftError($error->getMessage(), $error->path, hint: $hint);
+        }
         if ($kind === 'generator_preset') {
             Generators::validate($definition['params'], "$path/params");
         }

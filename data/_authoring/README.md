@@ -2,6 +2,10 @@
 
 Dieses Verzeichnis enthält die Schemata und Vorlagen für die Autorenwerkzeuge unter `https://questoria.info/mcp`. [Client verbinden und Rechte wählen](CLIENTS.md).
 
+## Basiswelt lokal anlegen
+
+Zuerst `get_capabilities(category: "schemas")` lesen. Nur wenn Version 2 angeboten wird, eine neue Welt mit `schema_version: 2` anlegen. Die [verbundenen Beispiele](schemas/README.md) zeigen die Reihenfolge und die Medienrollen. Bei bestehenden Welten die Version aus `get_world` verwenden. Der [Feldvertrag](JSON_SCHEMA_REFERENCE.md#basiswelt-v2) erklärt Ziele, Pakete und die Prüfung. Produktionsfreigabe und lokale Vorschau sind getrennt.
+
 ## Eine Welt auf questoria.info bauen
 
 1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.

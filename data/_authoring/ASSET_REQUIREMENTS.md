@@ -1,5 +1,16 @@
 # Asset Requirements
 
+## Basis und Belohnungen in v2
+
+| Feld | Upload, Import und Prüfung | Auftrag | Motiv |
+|---|---|---|---|
+| `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |
+| `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude, Ziel 512 × 512 |
+| `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild |
+| `package.feedback_asset_id` | `voice` | `voice` | Kurze gesprochene Rückmeldung |
+
+Immer die zurückgegebene Asset-ID verwenden. Die Auftragsrolle kann von der gespeicherten Rolle abweichen. Medien müssen für genau diese Welt und den Entwurf freigegeben sein. Die Vollprüfung kontrolliert Rolle, Dateityp, Größe und Hash. Mehrfach genutzte Medien stehen einmal in der Hashliste.
+
 ## Medien für einen offenen Entwurf
 
 Die Verbindung braucht `assets:write` und Schreibzugriff auf den Entwurf. Für `get_capabilities(category: "limits")`, `search_assets` und `get_asset` zusätzlich `content:read` wählen. Unter `limits.asset_roles` stehen die zulässigen MIME-Typen und Bytegrenzen je Rolle. `remaining_asset_bytes` berücksichtigt laufende Reservierungen des Kontos. Die folgenden Grenzen sind Vorgaben bis zur Messung in Phase 14. [Dateizugriff der einzelnen Clients](CLIENTS.md)

@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+final class EconomyCatalog
+{
+    public const KINDS = ['resource', 'item', 'medal', 'blueprint', 'building', 'base', 'progression'];
+
+    /** Gemeinsame Fremdschlüssel für Batch-Aliase, Diff und Graph. */
+    public static function reference(string|int $key, string $list): ?string
+    {
+        return match ($list) {
+            'first_clear_reward_ids', 'repeat_reward_ids' => 'reward',
+            'starting_blueprint_ids', 'blueprint_ids' => 'blueprint',
+            'card_ids' => 'card',
+            'medal_ids' => 'medal',
+            'names' => null,
+            default => match ($key) {
+                'base_id' => 'base',
+                'progression_id' => 'progression',
+                'building_id', 'hq_building_id', 'build' => 'building',
+                'resource_id' => 'resource',
+                'item_id' => 'item',
+                'blueprint_owned' => 'blueprint',
+                'mission', 'mission_completed', 'episode_id' => 'mission',
+                'area_id' => 'area',
+                default => null,
+            },
+        };
+    }
+
+    public static function check(array $objects, string $world, array $maps, array $cards): void
+    {
+        $root = $objects['world'][$world];
+        $targets = $objects;
+        $targets['area'] = $maps;
+        $targets['card'] = $cards;
+        $targets['reward'] = array_filter($objects['reward'] ?? [], static fn ($row) => isset($row['package']));
+        foreach (['base', 'progression'] as $kind) {
+            $field = $kind . '_id';
+            if (isset($root[$field]) || isset($objects[$kind])) {
+                if (($root[$field] ?? null) !== $world || !isset($objects[$kind][$world])) {
+                    throw new DraftError('missing_' . $kind, "/world/$world/$field", hint: "Welt-ID und $kind mit derselben ID angeben.");
+                }
+            }
+        }
+        foreach ([...self::KINDS, 'reward', 'mission'] as $kind) {
+            foreach ($objects[$kind] ?? [] as $id => $row) {
+                $path = "/$kind/$id";
+                if ($kind === 'mission') {
+                    foreach ($row['objectives'] ?? [] as $index => $goal) {
+                        if (isset($goal['step']) && $goal['step'] >= count($row['events'])) {
+                            throw new DraftError('missing_step', "$path/objectives/$index/step");
+                        }
+                    }
+                    unset($row['episode_id'], $row['events']);
+                }
+                self::resolve($row, $targets, $path);
+            }
+        }
+        $planned = [];
+        foreach ($objects['blueprint'] ?? [] as $id => $plan) {
+            if (isset($planned[$plan['building_id']])) {
+                throw new DraftError('duplicate', "/blueprint/$id/building_id", hint: 'Je Gebäude nur einen Bauplan anlegen.');
+            }
+            $planned[$plan['building_id']] = true;
+        }
+        foreach ($objects['building'] ?? [] as $id => $building) {
+            foreach ($building['levels'] as $i => $level) {
+                if ($level['level'] !== $i + 1) {
+                    throw new DraftError('invalid_level', "/building/$id/levels/$i/level", hint: 'Stufen ab 1 lückenlos nummerieren.');
+                }
+            }
+        }
+        $base = $objects['base'][$world] ?? null;
+        if ($base !== null) {
+            $hq = $objects['building'][$base['hq_building_id']];
+            if ($base['hq_x'] + $hq['width'] > $base['columns'] || $base['hq_y'] + $hq['height'] > $base['rows']) {
+                throw new DraftError('invalid_position', "/base/$world/hq_building_id", hint: 'HQ vollständig im Raster platzieren.');
+            }
+        }
+    }
+
+    private static function resolve(array $row, array $targets, string $path, string $list = ''): void
+    {
+        foreach ($row as $key => $value) {
+            if (is_array($value)) {
+                if (in_array($key, ['starting_resources', 'resources', 'costs', 'storage_bonus'], true)) {
+                    VariantRules::unique($value, 'resource_id', "$path/$key");
+                } elseif ($key === 'items') {
+                    VariantRules::unique($value, 'item_id', "$path/$key");
+                }
+                self::resolve($value, $targets, "$path/$key", (string) $key);
+                continue;
+            }
+            $kind = self::reference($key, $list);
+            if ($kind !== null && !isset($targets[$kind][$value])) {
+                throw new DraftError('missing_' . $kind, "$path/$key", hint: "Vorhandene ID der Art $kind aus dieser Welt einsetzen.");
+            }
+        }
+    }
+}

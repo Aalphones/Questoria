@@ -44,6 +44,8 @@ export interface BuildingRule {
 }
 
 export interface BaseRule {
+  readonly startingResources?: Readonly<Record<string, number>>;
+  readonly startingBlueprints?: readonly string[];
   readonly width: number;
   readonly height: number;
   readonly hq: { readonly building_id: string; readonly x: number; readonly y: number };

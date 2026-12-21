@@ -6,6 +6,7 @@ namespace App\Authoring;
 
 use App\Auth\Scopes;
 use App\Database\Connection;
+use App\Mcp\ContentSchemaCatalog;
 use DomainException;
 use PDO;
 use PDOStatement;
@@ -198,9 +199,10 @@ final class Releases
             $data = self::read(__DIR__ . '/../../storage/drafts/' . $id, $item['sha256']);
             $assets[$id] = self::put("$dir/$id", $data);
         }
+        $version = DefinitionSchema::version($snapshot['objects']["world/$world"]['definition'], "/world/$world");
         $manifest = [
             'release_id' => bin2hex(random_bytes(16)), 'world_id' => $world,
-            'schema_version' => 1, 'minimum_engine_version' => 1,
+            'schema_version' => $version, 'minimum_engine_version' => $version,
             'predecessor_id' => $base, 'created_by' => $creator, 'created_at' => gmdate(DATE_ATOM),
             'draft_id' => $draft, 'revision' => $revision, 'validation_hash' => $hash,
             'content_hash' => self::put("$dir/content.json", json_encode($snapshot['objects'], JSON_THROW_ON_ERROR)),
@@ -289,7 +291,8 @@ final class Releases
             $base = $manifest['predecessor_id'];
             if ($manifest['world_id'] !== $world || $manifest['created_by'] !== $owner
                 || $manifest['draft_id'] !== $row['draft_id'] || $base !== $row['base_release_id']
-                || $manifest['schema_version'] !== 1 || $manifest['minimum_engine_version'] !== 1
+                || !in_array($manifest['schema_version'], ContentSchemaCatalog::versions(), true)
+                || $manifest['minimum_engine_version'] !== $manifest['schema_version']
                 || (!$reset && $base !== $expectedActive)) {
                 throw new DraftError('incompatible_package', '/package_id');
             }

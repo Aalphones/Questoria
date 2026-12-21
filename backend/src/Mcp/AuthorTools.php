@@ -59,7 +59,7 @@ final readonly class AuthorTools
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
-            'get_world' => 'world_id slug status areas contribution_policy policy_revision story',
+            'get_world' => 'world_id schema_version slug status areas contribution_policy policy_revision story',
             'begin_contribution' => 'contribution_id status world_id draft_id revision allowed_kinds',
             'submit_contribution' => 'contribution_id status revision diff_hash',
             'withdraw_contribution' => 'contribution_id status revision',
@@ -83,7 +83,7 @@ final readonly class AuthorTools
         $properties = [];
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
-                'version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
+                'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
                 'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
@@ -298,7 +298,7 @@ final readonly class AuthorTools
                     'kind' => $string, 'local_id' => $string, 'definition' => ['type' => 'object'],
                 ],
             ]],
-            'definition' => ['type' => 'object', 'description' => 'Siehe get_schema mit Version 1. ID bei Neuanlage weglassen.'],
+            'definition' => ['type' => 'object', 'description' => 'get_schema mit der Weltversion verwenden. ID bei Neuanlage weglassen.'],
             default => $string,
         };
     }
@@ -314,7 +314,8 @@ final readonly class AuthorTools
             }));
         }
         return [
-            'ok' => true, 'engine_version' => '2.0.0-m1', 'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits(),
+            'ok' => true, 'engine_version' => in_array(2, ContentSchemaCatalog::versions(), true) ? '2.0.0-m3' : '2.0.0-m1',
+            'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits(),
             'authoring_write_tools' => in_array('draft:write', $this->grant['scopes'], true),
         ] + $info;
     }

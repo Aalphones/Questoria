@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Auth\Scopes;
 use RuntimeException;
 use stdClass;
 
 final readonly class ContentSchemaCatalog
 {
-    private const VERSIONS = [1];
+    // Erst mit spielbarer Basis auch auf dem Host freigeben.
+    public static function versions(): array
+    {
+        return Scopes::local() ? [1, 2] : [1];
+    }
 
     private function __construct(
         private stdClass $schema,
@@ -19,19 +24,20 @@ final readonly class ContentSchemaCatalog
 
     public static function capabilities(): array
     {
-        $catalog = self::load(self::VERSIONS[array_key_last(self::VERSIONS)]);
+        $versions = self::versions();
+        $catalog = self::load(max($versions));
         $eventTypes = $catalog->schema->{'$defs'}->event->properties->type->enum;
 
         return [
             'event_types' => array_fill_keys($eventTypes, ['status' => 'available']),
-            'schema_versions' => self::VERSIONS,
+            'schema_versions' => $versions,
             'schema_types' => array_keys(get_object_vars($catalog->catalog->kinds)),
         ];
     }
 
     public static function describe(string $type, int $version): array
     {
-        if (!in_array($version, self::VERSIONS, true)) {
+        if (!in_array($version, self::versions(), true)) {
             return ToolResult::error(
                 'UNKNOWN_SCHEMA_VERSION',
                 'Unbekannte Schemaversion.',
@@ -67,12 +73,16 @@ final readonly class ContentSchemaCatalog
 
     private static function load(int $version): self
     {
+        static $cache = [];
+        if (isset($cache[$version])) {
+            return $cache[$version];
+        }
         $directory = dirname(__DIR__, 3) . '/data/_authoring/schemas/v' . $version;
         if (!is_dir($directory)) {
             $directory = dirname(__DIR__, 2) . '/resources/v' . $version;
         }
 
-        return new self(
+        return $cache[$version] = new self(
             self::readObject($directory . '/content.schema.json'),
             self::readObject($directory . '/catalog.json'),
         );

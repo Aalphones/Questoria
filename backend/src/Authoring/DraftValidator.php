@@ -32,9 +32,16 @@ final readonly class DraftValidator
         $world = $row['world_id'];
         $context = ['draft_id' => $draft];
         $objects = (new DraftReader($this->access))->snapshot($world, $context);
+        $version = 1;
+        $definitions = $blockers = $warnings = $media = [];
         // Separate Karten ersetzen die eingebetteten Startwerte auch im exportierten Weltobjekt.
         if (isset($objects["world/$world"])) {
             $root = $objects["world/$world"]['definition'];
+            try {
+                $version = DefinitionSchema::version($root, "/world/$world");
+            } catch (DraftError $error) {
+                $blockers[] = self::issue($error->getMessage(), $error->path);
+            }
             $maps = array_column($root['maps'], null, 'id');
             if (count($maps) === count($root['maps'])) {
                 foreach ($objects as $item) {
@@ -47,17 +54,17 @@ final readonly class DraftValidator
             $root['arc_overview'] = $objects["arc_overview/$world"]['definition'] ?? $root['arc_overview'];
             $objects["world/$world"]['definition'] = $root;
         }
-        $definitions = $blockers = $warnings = $media = [];
         foreach ($objects as $key => $object) {
             try {
                 DefinitionSchema::check(
                     $object['kind'],
                     StoryCanon::withoutMarker($object['definition'], "/$key"),
                     "/$key",
+                    $version,
                 );
                 $definitions[$object['kind']][$object['id']] = $object['definition'];
             } catch (DraftError $error) {
-                $blockers[] = self::issue($error->getMessage(), $error->path);
+                $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
             }
         }
         $full = $level === 'full';
@@ -74,7 +81,7 @@ final readonly class DraftValidator
                     try {
                         $media[$id][$role] ??= $assets->reference($world, $context, $id, $role, $full);
                     } catch (DomainException) {
-                        $blockers[] = self::issue('invalid_asset', $path);
+                        $blockers[] = self::issue('invalid_asset', $path, "Freigegebenes Medium dieser Welt mit Rolle $role wählen.");
                     }
                 }
             }
@@ -86,7 +93,7 @@ final readonly class DraftValidator
             throw new DraftError('revision_conflict', '/revision', $current);
         }
         // Reihenfolge der Varianten ist für die Ersatzstufe relevant. Snapshot ist nach Art und ID sortiert.
-        $hash = hash('sha256', json_encode([1, $world, $draft, $revision, $level, $objects, $media, $blockers], JSON_THROW_ON_ERROR));
+        $hash = hash('sha256', json_encode([$version, $world, $draft, $revision, $level, $objects, $media, $blockers], JSON_THROW_ON_ERROR));
         $report = compact('revision', 'level', 'blockers', 'warnings', 'hash');
         return compact('report', 'objects', 'media', 'world');
     }
@@ -99,15 +106,18 @@ final readonly class DraftValidator
         ];
     }
 
-    private static function media(array $data, string $path, string $kind): iterable
+    public static function media(array $data, string $path, string $kind): iterable
     {
         foreach ($data as $key => $value) {
             $pointer = "$path/$key";
+            if ($key === 'names') {
+                continue;
+            }
             if (is_array($value)) {
                 yield from self::media($value, $pointer, $kind);
                 continue;
             }
-            $role = match ($key) {
+            $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
                 'background' => $kind === 'mission' ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
                 'audio_path', 'intro_audio_path', 'question_audio_path' => 'voice',

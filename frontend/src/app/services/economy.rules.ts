@@ -84,7 +84,15 @@ export function openBase(
     : [{ id: 'hq', buildingId: building_id, x, y, level: 1 }];
   const error = layout(buildings, rules);
   if (error) return error;
-  const next = buildings === world.base.buildings ? world : { ...world, base: { buildings } };
+  const next =
+    buildings === world.base.buildings
+      ? world
+      : {
+          ...world,
+          base: { buildings },
+          resources: { ...rules.base.startingResources, ...world.resources },
+          blueprints: [...new Set([...world.blueprints, ...(rules.base.startingBlueprints ?? [])])],
+        };
   return previous ? changeRecipes(previous, next, rules, nowMs) : settle(next, rules, nowMs);
 }
 

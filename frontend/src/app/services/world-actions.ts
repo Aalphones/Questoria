@@ -20,7 +20,7 @@ import {
   WorldEffect,
   WorldRules,
 } from '../models/world-actions.types';
-import { SaveJournal } from './save-journal';
+import { RulesUnavailable, SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
 import { completeMission } from './reward.rules';
 import { applyBaseCommand, openBase } from './economy.rules';
@@ -50,9 +50,6 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'collect',
   'legacy_state',
 ]);
-
-/** Bis zum Autorenkatalog gelten die bisherigen Episoden ohne zusätzliche Ziele und Pakete. */
-export const rulesFor: RulesFor = (): WorldRules => ({ buildings: {} });
 
 export function tokenOf(run: SavegameRun | null): RunToken | null {
   return run === null
@@ -429,6 +426,7 @@ export function adoptLegacy(
   entry: JournalEntry,
   id: string,
   input: Extract<WorldActionInput, { type: 'legacy_state' }>,
+  rulesFor: RulesFor,
 ): JournalEntry {
   const isKnown =
     entry.actions.some((action: WorldAction) => action.id === id) ||
@@ -483,13 +481,14 @@ export class WorldActions {
     let result: DispatchResult = { ok: false, error: 'storage', path: world };
     let hasChanged = false;
     try {
-      await this.journal.update(scope, world, (entry: JournalEntry) => {
+      await this.journal.withRules(scope, world, (entry: JournalEntry, rulesFor) => {
         const appended = append(entry, inputs, rulesFor, this.nowMs());
         result = appended.result;
         hasChanged = appended.entry !== entry;
         return appended.entry;
       });
     } catch (error) {
+      if (error instanceof RulesUnavailable) return { ok: false, error: 'release', path: world };
       const failure = error instanceof SaveSizeError ? 'size' : 'storage';
       this.journal.failure.set(failure);
       return { ok: false, error: failure, path: world };

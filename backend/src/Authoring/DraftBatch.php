@@ -9,20 +9,26 @@ use Generator;
 final readonly class DraftBatch
 {
     // Objekte, die es je Welt genau einmal gibt. Ihre ID ist die Welt-ID.
-    public const SINGLETONS = ['cards', 'galaxy_entry', 'arc_overview', 'world_bible'];
+    public const SINGLETONS = ['cards', 'galaxy_entry', 'arc_overview', 'world_bible', 'base', 'progression'];
 
     public array $aliases;
+    private int $version;
 
-    public function __construct(private string $world, private array $operations)
+    public function __construct(private string $world, private array $operations, array $root = [])
     {
         if (!$operations || !array_is_list($operations)) {
             throw new DraftError('invalid_batch', '/operations');
         }
         $aliases = [];
+        $rootPath = "/world/$world";
         foreach ($operations as $i => $operation) {
             if (!is_array($operation) || !is_array($operation['definition'] ?? null)
                 || array_diff(array_keys($operation), ['op', 'kind', 'definition', 'local_id'])) {
                 throw new DraftError('invalid_operation', "/operations/$i");
+            }
+            if (($operation['op'] ?? '') === 'create_world') {
+                $root = $operation['definition'];
+                $rootPath = "/operations/$i/definition";
             }
             if (array_key_exists('local_id', $operation)) {
                 $alias = $operation['local_id'];
@@ -35,6 +41,7 @@ final readonly class DraftBatch
             }
         }
         $this->aliases = $aliases;
+        $this->version = DefinitionSchema::version($root, $rootPath);
     }
 
     public function entries(): Generator
@@ -55,6 +62,7 @@ final readonly class DraftBatch
             $field = match ($kind) {
                 'world' => 'theme_id',
                 'area', 'galaxy_entry', 'story_arc', 'story_fact', 'generator_preset' => 'id',
+                'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building' => 'id',
                 'mission' => 'episode_id',
                 'cards', 'arc_overview', 'world_bible', 'dialog', 'reward', 'pokemon_catch' => null,
                 default => 'event_id',
@@ -65,6 +73,9 @@ final readonly class DraftBatch
             $existing = $field === null ? ($definition['object_id'] ?? null) : ($definition[$field] ?? null);
             if ($field === null) {
                 unset($definition['object_id']);
+            }
+            if ($fixed && is_string($existing) && ($this->aliases[$existing] ?? null) === $this->world) {
+                $existing = $alias ?? $this->world;
             }
             if ($existing !== null && (($fixed && $existing !== $this->world && $existing !== $alias)
                 || ($alias !== null && $existing !== $alias))) {
@@ -86,8 +97,11 @@ final readonly class DraftBatch
                 unset($definition['slug']);
             }
             $this->resolve($definition, "$path/definition");
-            DefinitionSchema::check($kind, $definition, "$path/definition");
-            if ($kind === 'reward' && $definition['config'] === []) {
+            if ($kind === 'reward' && isset($definition['package'], $definition['config'])) {
+                throw new DraftError('invalid_definition', "$path/definition/config", hint: 'Paket und Kartenereignis getrennt anlegen.');
+            }
+            DefinitionSchema::check($kind, $definition, "$path/definition", $this->version);
+            if ($kind === 'reward' && ($definition['config'] ?? null) === []) {
                 $definition['config'] = (object) [];
             }
             if ($kind === 'mission') {
@@ -108,7 +122,8 @@ final readonly class DraftBatch
             if (is_array($value)) {
                 $this->resolve($value, "$path/$key", $routes || $key === 'routes', (string) $key);
             } elseif (is_string($value) && str_starts_with($value, '@')
-                && ($routes || in_array($list, ['area_ids', 'mission_ids'], true)
+                && ($routes || EconomyCatalog::reference($key, $list) !== null
+                    || in_array($list, ['area_ids', 'mission_ids'], true)
                     || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref', 'revealed_by_mission'], true))) {
                 $value = $this->aliases[$value] ?? throw new DraftError('unknown_alias', "$path/$key");
             }

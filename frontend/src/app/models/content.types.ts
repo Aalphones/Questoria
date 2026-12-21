@@ -1,3 +1,6 @@
+import type { Material, Recipe } from './economy.types';
+import type { MissionRule } from './world-actions.types';
+
 /**
  * Content-Schema, verbindlich beschrieben in
  * `data/_authoring/JSON_SCHEMA_REFERENCE.md` Abschnitt 1 + 2.
@@ -178,7 +181,82 @@ export interface Achievement {
   condition: AchievementCondition;
 }
 
+type Catalog<T> = Readonly<Record<string, T>>;
+interface Named {
+  readonly name: string;
+  readonly names?: Catalog<string>;
+}
+interface Visible extends Named {
+  readonly id: string;
+  readonly icon_asset_id: string;
+}
+
+export type Condition =
+  | { mission_completed: string }
+  | { base_level_at_least: number }
+  | { building_level_at_least: { building_id: string; level: number } }
+  | { blueprint_owned: string }
+  | { all: Condition[] }
+  | { any: Condition[] };
+
+export interface Economy {
+  readonly mission: Catalog<MissionRule>;
+  readonly resource: Catalog<Visible & { capacity: number }>;
+  readonly item: Catalog<Visible>;
+  readonly medal: Catalog<Visible & { rarity: 'haeufig' | 'selten' | 'legendaer' }>;
+  readonly blueprint: Catalog<Visible & { building_id: string }>;
+  readonly building: Catalog<
+    Visible & {
+      width: number;
+      height: number;
+      max_count: number;
+      levels: {
+        level: number;
+        costs: Material[];
+        requires?: Condition;
+        storage_bonus?: Material[];
+        production?: Recipe;
+        sprite_asset_id: string;
+      }[];
+    }
+  >;
+  readonly base: Catalog<
+    Named & {
+      id: string;
+      columns: number;
+      rows: number;
+      hq_building_id: string;
+      hq_x: number;
+      hq_y: number;
+      starting_resources: Material[];
+      starting_blueprint_ids: string[];
+    }
+  >;
+  readonly progression: Catalog<
+    Named & {
+      id: string;
+      areas: { area_id: string; requires: true | Condition }[];
+      missions: { episode_id: string; requires: true | Condition }[];
+    }
+  >;
+  readonly reward: Catalog<
+    Named & {
+      resources?: Material[];
+      items?: { item_id: string; amount: number }[];
+      blueprint_ids?: string[];
+      medal_ids?: string[];
+      card_ids?: string[];
+      image_asset_id?: string;
+      feedback_asset_id?: string;
+    }
+  >;
+}
+
 export interface WorldConfig {
+  readonly schema_version?: 2;
+  readonly economy?: Economy;
+  readonly base_id?: string;
+  readonly progression_id?: string;
   theme_id: string;
   title: string;
   /** Lernfach, z.B. Sachkunde */
@@ -320,7 +398,10 @@ export interface EpisodeEvent {
   config: unknown;
 }
 
-export interface Episode {
+export interface Episode extends Pick<
+  MissionRule,
+  'objectives' | 'first_clear_reward_ids' | 'repeat_reward_ids'
+> {
   episode_id: string;
   /** muss eine maps[].id aus world_config.json sein */
   active_map_id: string;
