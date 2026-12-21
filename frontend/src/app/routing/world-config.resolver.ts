@@ -38,7 +38,7 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
         }
 
         if (atMap || route.paramMap.has('episodeId')) {
-          savegame.visit(themeId, world.release_id, {
+          void savegame.visit(themeId, world.release_id, {
             episodeId: route.paramMap.get('episodeId'),
             nodeId: atMap
               ? route.paramMap.get('mapId')

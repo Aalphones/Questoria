@@ -29,6 +29,10 @@ export type ProgressStore = Record<string, ThemeProgress>;
  */
 export interface StoredRun {
   readonly themeId: string;
+  /** Bleibt beim Fortsetzen gleich, ein neuer Versuch bekommt eine neue Kennung. */
+  readonly runId: string;
+  /** Zählt jede Speicherung dieses Laufs. Nur wer den letzten Schritt kennt, darf weiterschreiben. */
+  readonly step: number;
   readonly episodeId: string;
   readonly eventIndex: number;
   readonly scoredCount: number;

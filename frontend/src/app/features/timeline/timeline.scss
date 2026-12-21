@@ -213,6 +213,11 @@
     }
   }
 
+  &__reset-problem {
+    margin: 0 0 var(--space-4);
+    color: var(--color-status-error);
+  }
+
   &__reset-question {
     margin: 0 0 var(--space-4);
     color: var(--color-text);

@@ -1,7 +1,16 @@
-import { SavegameRun, SavegameState } from '../models/savegame.types';
+import {
+  INITIAL_GENERATION,
+  SavegameRun,
+  SavegameState,
+  SavegameSync,
+} from '../models/savegame.types';
 import { WorldProgressV2 } from '../models/world-progress.types';
 
 const MAX_BYTES = 262144;
+/** Ungefährer Platz eines Belegs. Zu wenig gekürzt heißt nur eine weitere Runde. */
+const PACKAGE_BYTES = 45;
+
+export class SaveSizeError extends Error {}
 
 function check(valid: boolean): asserts valid {
   if (!valid) throw new Error('Unbekanntes oder beschädigtes Spielstandformat.');
@@ -35,18 +44,37 @@ function ids(value: unknown = []): string[] {
 function readRun(value: unknown): SavegameRun | null {
   if (value === null) return null;
   const run = record(value, [
+    'runId',
+    'step',
     'episodeId',
     'eventIndex',
     'scoredCount',
     'correctFirstTryCount',
     'seed',
   ]);
+  const { runId, step, seed } = run;
   return {
+    // Läufe ohne Kennung bekommen auf jedem Gerät dieselbe.
+    runId: runId === undefined ? JSON.stringify([run['episodeId'], seed ?? null]) : id(runId),
+    step: count(step ?? run['eventIndex']),
     episodeId: id(run['episodeId']),
     eventIndex: count(run['eventIndex']),
     scoredCount: count(run['scoredCount']),
     correctFirstTryCount: count(run['correctFirstTryCount']),
-    ...(run['seed'] === undefined ? {} : { seed: count(run['seed']) }),
+    ...(seed === undefined ? {} : { seed: count(seed) }),
+  };
+}
+
+function readSync(value: unknown): SavegameSync {
+  if (value === undefined) return { generation: INITIAL_GENERATION, packages: [] };
+  const { generation, packages } = record(value, ['generation', 'packages']);
+  check(Array.isArray(packages));
+  return {
+    generation: id(generation),
+    packages: packages.map((entry: unknown) => {
+      check(Array.isArray(entry) && entry.length === 2);
+      return [count(entry[0]), id(entry[1])] as const;
+    }),
   };
 }
 
@@ -103,11 +131,15 @@ function readWorld(value: unknown, legacy: boolean): WorldProgressV2 {
   };
 }
 
-/** Nur im Speicher normalisieren. Unbekannte Felder dürfen beim nächsten PUT nicht verschwinden. */
-export function decodeState(value: unknown): SavegameState {
+/**
+ * Nur im Speicher normalisieren. Unbekannte Felder dürfen beim nächsten PUT nicht verschwinden.
+ * `allowUnboundRun` gilt für das Journal: Ein alter Lauf wartet dort auf die Bindung an sein Release.
+ */
+export function decodeState(value: unknown, allowUnboundRun = false): SavegameState {
   const state = record(value, [
     'version',
     'worldProgress',
+    'sync',
     'progress',
     'run',
     'settings',
@@ -119,11 +151,12 @@ export function decodeState(value: unknown): SavegameState {
   check(version === 2 || version === 3);
   const worldProgress = readWorld(state['worldProgress'], version === 2);
   const run = readRun(state['run']);
-  check(version === 2 || run === null || worldProgress.releaseId !== null);
+  check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);
   return {
     version: 3,
     worldProgress,
+    sync: readSync(state['sync']),
     progress: dictionary(state['progress'], (entry) => {
       const episode = record(entry, ['stars', 'completedAt']);
       return { stars: count(episode['stars']), completedAt: id(episode['completedAt']) };
@@ -140,14 +173,41 @@ export function decodeState(value: unknown): SavegameState {
   };
 }
 
+/** Prüft Form und Größe. Reicht der Platz nicht, entfallen zuerst die ältesten Paketbelege. */
 export function encodeState(state: SavegameState): SavegameState {
-  const normalized = decodeState(state);
-  // PHP maskiert diese beiden Zeichen auch mit JSON_UNESCAPED_UNICODE.
-  const json = JSON.stringify(normalized)
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
-  if (new TextEncoder().encode(json).length > MAX_BYTES) {
-    throw new Error('Der Spielstand ist zu groß (höchstens 256 KiB).');
+  let normalized = decodeState(state);
+  let excess = encodedBytes(normalized) - MAX_BYTES;
+  while (excess > 0) {
+    const { packages } = normalized.sync;
+    // Der jüngste Beleg gehört zum Paket selbst und muss bleiben.
+    const dropped = Math.min(Math.ceil(excess / PACKAGE_BYTES), packages.length - 1);
+    if (dropped < 1) throw new SaveSizeError('Der Spielstand ist zu groß (höchstens 256 KiB).');
+    normalized = {
+      ...normalized,
+      sync: { ...normalized.sync, packages: packages.slice(dropped) },
+    };
+    excess = encodedBytes(normalized) - MAX_BYTES;
   }
   return normalized;
+}
+
+/** Der Zustand, wie er mit diesem Paket auf dem Server stehen soll. */
+export function sealState(
+  state: SavegameState,
+  baseRevision: number,
+  packageId: string,
+): SavegameState {
+  const { generation, packages } = state.sync;
+  return encodeState({
+    ...state,
+    sync: { generation, packages: [...packages, [baseRevision + 1, packageId]] },
+  });
+}
+
+function encodedBytes(state: SavegameState): number {
+  // PHP maskiert diese beiden Zeichen auch mit JSON_UNESCAPED_UNICODE.
+  const json = JSON.stringify(state)
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+  return new TextEncoder().encode(json).length;
 }

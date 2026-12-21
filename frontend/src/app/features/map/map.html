@@ -3,6 +3,7 @@
   [worldTitle]="world()?.title ?? null"
   [levelLabel]="levelLabel()"
   [levelLink]="['/theme', themeId(), 'level']"
+  [world]="world()"
 />
 
 @if (world(); as loadedWorld) {

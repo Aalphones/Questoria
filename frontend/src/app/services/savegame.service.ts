@@ -1,11 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, of, shareReplay, tap, firstValueFrom, takeUntil } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Service, computed, inject } from '@angular/core';
+import { Observable, defer, from, map, of, shareReplay, switchMap, takeUntil, tap } from 'rxjs';
 
+import { ConfirmedSave, JournalEntry, SaveScope } from '../models/save-journal.types';
 import {
   EMPTY_SAVEGAME_STATE,
-  MirroredSavegame,
   SavegamePosition,
   SavegameResponse,
   SavegameState,
@@ -13,334 +13,185 @@ import {
 import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
-import { decodeState, encodeState } from './savegame-codec';
+import { readLegacyBuffers } from './legacy-save-import';
+import { SaveJournal, entryKey, newEntry } from './save-journal';
+import { confirmedFrom, reconcile } from './save-reconcile';
+import { SaveSync } from './save-sync.service';
+import { WorldActions, adoptLegacy, rulesFor } from './world-actions';
 
-type Entries = Record<string, MirroredSavegame>;
-interface Reply {
-  savegame: SavegameResponse;
-}
-
+/**
+ * Lesesicht auf die Spielstände des aktiven Profils. Lädt sie einmal je Sitzung und gleicht dabei
+ * das Journal ab. Geändert wird ausschließlich über `WorldActions`.
+ */
 @Service()
 export class SavegameService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly game = inject(GameStateService);
   private readonly preview = inject(DraftPreviewService);
+  private readonly journal = inject(SaveJournal);
+  private readonly sync = inject(SaveSync);
+  private readonly actions = inject(WorldActions);
   private readonly window = inject(DOCUMENT).defaultView;
-  private readonly entries = signal<Record<string, Entries>>({});
   private readonly loads = new Map<string, Observable<void>>();
-  private readonly sending = new Set<string>();
-  private readonly protectedWorlds = new Set<string>();
-  private readonly protectedBuffers = new Set<string>();
-  private readonly originals = new Map<string, unknown>();
 
   constructor() {
     this.auth.sessionChanged$.subscribe(() => {
-      this.entries.set({});
       this.loads.clear();
-      this.protectedWorlds.clear();
-      this.protectedBuffers.clear();
-      this.originals.clear();
       this.game.reset();
     });
-    this.window?.addEventListener('online', () => this.flush());
-    this.window?.addEventListener('focus', () => this.flush());
   }
 
-  private scope(): string {
-    return JSON.stringify([this.auth.currentUser()?.id, this.game.playerKey()]);
-  }
+  readonly statesByTheme = computed<Readonly<Record<string, SavegameState>>>(() =>
+    Object.fromEntries(
+      Object.entries(this.journal.current()).map(([world, entry]) => [world, entry.local.state]),
+    ),
+  );
 
-  private readonly current = computed<Entries>(() => this.entries()[this.scope()] ?? {});
-  readonly statesByTheme = computed(() =>
-    Object.fromEntries(Object.entries(this.current()).map(([id, entry]) => [id, entry.state])),
-  );
-  readonly latest = computed(
-    () =>
-      Object.entries(this.current()).sort(
-        ([, a], [, b]) =>
-          Number(b.pending) - Number(a.pending) || b.updatedAt.localeCompare(a.updatedAt),
-      )[0]?.[0] ?? null,
-  );
+  /** Zuletzt gespielte Welt. Offene Züge sind immer jünger als jeder Serverstand. */
+  readonly latest = computed<string | null>(() => {
+    const [first] = Object.values(this.journal.current())
+      .filter((entry: JournalEntry) => this.journal.blockOf(entry.world) === null)
+      .filter((entry: JournalEntry) => entry.base.revision > 0 || entry.actions.length > 0)
+      .sort(
+        (a: JournalEntry, b: JournalEntry) =>
+          Number(b.actions.length > 0) - Number(a.actions.length > 0) ||
+          playedAt(b).localeCompare(playedAt(a)),
+      );
+    return first?.world ?? null;
+  });
 
   ensureLoaded(profile: number): Observable<void> {
-    const scope = this.scope();
+    const scope = this.journal.scope();
+    if (scope === null) return of(undefined);
     if (this.preview.active()) {
       // Die Entwurfsvorschau startet leer und fragt den Server nie nach einem Spielstand.
-      this.entries.update((all) => ({ ...all, [scope]: all[scope] ?? {} }));
+      if (!this.journal.isOpen()) this.journal.open(scope, []);
       return of(undefined);
     }
-    const cached = this.loads.get(scope);
+
+    const key = entryKey(scope, '');
+    const cached = this.loads.get(key);
     if (cached) {
-      this.flush();
+      this.sync.flush();
       return cached;
     }
-    const load = this.http
-      .get<{ savegames: SavegameResponse[] }>(`/api/profiles/${profile}/savegames`)
-      .pipe(
-        takeUntil(this.auth.sessionChanged$),
-        map(({ savegames }) => {
-          const entries: Entries = Object.create(null);
-          for (const row of savegames) {
-            try {
-              entries[row.theme_id] = fromServer(row);
-            } catch {
-              this.protect(scope, row.theme_id);
-            }
-          }
-          const upgraded = new Set(
-            savegames.filter((row) => isV3(row.state)).map((row) => row.theme_id),
-          );
-          this.restorePending(scope, entries, upgraded);
-          this.entries.update((all) => ({ ...all, [scope]: entries }));
-          if (scope === this.scope()) this.flush();
-        }),
-        tap({ error: () => this.loads.delete(scope) }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
-    this.loads.set(scope, load);
+    const load = defer(() => from(this.readJournal(scope))).pipe(
+      // Zuerst das Journal: Seine Revisionen zeigen, ob die Antwort des Servers veraltet ist.
+      switchMap((stored: readonly JournalEntry[]) =>
+        this.http
+          .get<{ savegames: SavegameResponse[] }>(`/api/profiles/${profile}/savegames`)
+          .pipe(switchMap(({ savegames }) => from(this.adopt(scope, stored, savegames)))),
+      ),
+      takeUntil(this.auth.sessionChanged$),
+      map(() => undefined),
+      tap({ error: () => this.loads.delete(key) }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.loads.set(key, load);
     return load;
   }
 
-  private protect(scope: string, world: string): void {
-    this.protectedWorlds.add(scopeKey(scope, world));
-    this.window?.alert(
-      'Spielstand für ' +
-        world +
-        ' nicht lesbar. Diese Welt ist schreibgeschützt. Bitte die App aktualisieren.',
-    );
-  }
-
-  private restorePending(scope: string, entries: Entries, upgraded: ReadonlySet<string>): void {
-    let pending: unknown;
-    try {
-      const raw = this.window?.sessionStorage.getItem('questoria.save.v2.' + scope);
-      if (raw === null || raw === undefined) return;
-      pending = JSON.parse(raw);
-      if (!pending || typeof pending !== 'object' || Array.isArray(pending)) throw new Error();
-    } catch {
-      this.protectedBuffers.add(scope);
-      this.window?.alert(
-        'Lokaler Spielstand nicht lesbar. Speichern ist für dieses Profil gesperrt.',
-      );
-      return;
-    }
-
-    let separated = false;
-    for (const [world, original] of Object.entries(pending)) {
-      const key = scopeKey(scope, world);
-      try {
-        const { item, legacy } = readPending(original);
-        // Ein alter Tab könnte die aktuelle Revision kennen, aber die neuen Konten nicht.
-        const downgrade = upgraded.has(world) && legacy;
-        if (
-          !downgrade &&
-          !this.protectedWorlds.has(key) &&
-          item.revision === (entries[world]?.revision ?? 0)
-        ) {
-          entries[world] = item;
-          this.originals.set(key, original);
-          continue;
-        }
-      } catch {
-        this.protect(scope, world);
-      }
-      if (!this.separate(scope, world, original)) return;
-      separated = true;
-    }
-    if (separated) this.persist(scope, entries);
-  }
-
-  private separate(scope: string, world: string, original: unknown): boolean {
-    try {
-      this.window?.sessionStorage.setItem(
-        'questoria.save.conflict.' + scopeKey(scope, world) + '.' + crypto.randomUUID(),
-        JSON.stringify(original),
-      );
-    } catch {
-      this.protectedBuffers.add(scope);
-      this.window?.alert(
-        'Konflikt konnte nicht gesichert werden. Speichern gesperrt. Tab geöffnet lassen.',
-      );
-      return false;
-    }
-    this.window?.alert(
-      'Lokale Änderungen für ' +
-        world +
-        ' passen nicht zum Serverstand. Sie bleiben separat in diesem Tab gesichert.',
-    );
-    return true;
-  }
-
   stateFor(world: string): SavegameState {
-    return this.current()[world]?.state ?? EMPTY_SAVEGAME_STATE;
+    return this.journal.current()[world]?.local.state ?? EMPTY_SAVEGAME_STATE;
   }
 
   positionFor(world: string): SavegamePosition | null {
-    const entry = this.current()[world];
-    return entry ? { episodeId: entry.episodeId, nodeId: entry.nodeId } : null;
+    return this.journal.current()[world]?.local ?? null;
   }
 
   restore(world: string): void {
     this.game.setActiveTheme(world);
-    this.game.activeDifficultyLevel.set(this.stateFor(world).settings.difficultyLevel);
+    const { difficultyLevel } = this.stateFor(world).settings;
+    // Ließ sich die Wahl nicht ablegen, gilt sie wenigstens in diesem Tab weiter.
+    if (difficultyLevel !== null) this.game.activeDifficultyLevel.set(difficultyLevel);
   }
 
-  visit(world: string, release: string, position: SavegamePosition): void {
-    const state = this.stateFor(world);
+  async visit(world: string, releaseId: string, position: SavegamePosition): Promise<void> {
+    const { settings, worldProgress } = this.stateFor(world);
+    const { episodeId, nodeId } = position;
     const difficultyLevel = this.game.activeDifficultyLevel();
     const previous = this.positionFor(world);
     if (
-      previous?.episodeId === position.episodeId &&
-      previous.nodeId === position.nodeId &&
-      state.settings.difficultyLevel === difficultyLevel &&
-      state.worldProgress.releaseId === release &&
+      previous?.episodeId === episodeId &&
+      previous.nodeId === nodeId &&
+      settings.difficultyLevel === difficultyLevel &&
+      worldProgress.releaseId === releaseId &&
       this.latest() === world
     )
       return;
-    this.save(
+    await this.actions.dispatch(
       world,
-      {
-        ...state,
-        settings: { difficultyLevel },
-        worldProgress: { ...state.worldProgress, releaseId: release },
-      },
-      position,
+      { type: 'level_chosen', difficultyLevel },
+      { type: 'visited', releaseId, episodeId, nodeId },
     );
   }
 
-  save(world: string, state: SavegameState, position: SavegamePosition): void {
-    const profile = this.game.playerKey();
-    if (profile === null || !this.auth.currentUser() || !this.entries()[this.scope()]) return;
-    if (
-      this.protectedBuffers.has(this.scope()) ||
-      this.protectedWorlds.has(scopeKey(this.scope(), world))
-    )
-      return;
+  private async readJournal(scope: SaveScope): Promise<readonly JournalEntry[]> {
     try {
-      state = encodeState(state);
-    } catch (error) {
-      this.window?.alert(
-        (error instanceof Error ? error.message : 'Speichern fehlgeschlagen.') +
-          ' Der letzte gültige Stand bleibt erhalten.',
-      );
-      return;
-    }
-    const preview = this.preview.active();
-    this.write(this.scope(), world, {
-      ...position,
-      state,
-      revision: this.current()[world]?.revision ?? 0,
-      // Vorschau: nur im Speicher, nie als offener Eintrag auf dem Weg zum Server.
-      pending: !preview,
-      updatedAt: new Date().toISOString(),
-    });
-    if (!preview) void this.push(profile, world);
-  }
-
-  private write(scope: string, world: string, entry: MirroredSavegame): void {
-    this.originals.delete(scopeKey(scope, world));
-    const items = { ...this.entries()[scope], [world]: entry };
-    this.entries.update((all) => ({ ...all, [scope]: items }));
-    if (!this.preview.active()) this.persist(scope, items);
-  }
-
-  private persist(scope: string, items: Entries): void {
-    if (this.protectedBuffers.has(scope)) return;
-    const pending = Object.fromEntries(
-      Object.entries(items)
-        .filter(([, item]) => item.pending)
-        .map(([world, item]) => [world, this.originals.get(scopeKey(scope, world)) ?? item]),
-    );
-    try {
-      this.window?.sessionStorage.setItem('questoria.save.v2.' + scope, JSON.stringify(pending));
+      return await this.journal.readAll(scope);
     } catch {
-      this.window?.alert('Lokales Speichern fehlgeschlagen. Tab geöffnet lassen.');
+      this.journal.failure.set('storage');
+      return [];
     }
   }
 
-  private flush(): void {
-    const profile = this.game.activeProfileId();
-    if (profile !== null && !this.preview.active())
-      for (const world of Object.keys(this.current())) void this.push(profile, world);
+  private async adopt(
+    scope: SaveScope,
+    stored: readonly JournalEntry[],
+    savegames: readonly SavegameResponse[],
+  ): Promise<void> {
+    const known = new Map(stored.map((entry) => [entry.world, entry.base.revision]));
+    const upgraded = new Set<string>();
+    const confirmed = new Map<string, ConfirmedSave>();
+    for (const row of savegames) {
+      if ((row.state as { readonly version?: unknown } | null)?.version === 3) {
+        upgraded.add(row.theme_id);
+      }
+      try {
+        confirmed.set(row.theme_id, confirmedFrom(row));
+      } catch {
+        this.journal.block(scope, row.theme_id, 'update_required');
+      }
+    }
+    this.journal.open(scope, stored);
+
+    for (const [world, server] of confirmed) {
+      try {
+        await this.journal.update(scope, world, (entry) =>
+          reconcile(entry, server, known.get(world) ?? 0, rulesFor),
+        );
+      } catch {
+        this.journal.failure.set('storage');
+        this.journal.show(scope, newEntry(scope, world, server));
+      }
+    }
+
+    const listed = new Set(savegames.map((row) => row.theme_id));
+    for (const { world, base } of stored) {
+      if (base.revision > 0 && !listed.has(world)) this.journal.block(scope, world, 'unavailable');
+    }
+
+    await this.importLegacy(scope, upgraded);
+    if (this.journal.isCurrent(scope)) this.sync.flush();
   }
 
-  private async push(profile: number, world: string): Promise<void> {
-    if (this.preview.active()) return;
-    const scope = this.scope();
-    const key = scopeKey(scope, world);
-    if (this.sending.has(key)) return;
-    this.sending.add(key);
-    const url = `/api/profiles/${profile}/savegames/${encodeURIComponent(world)}`;
-    const session = this.auth.sessionChanged$;
+  /** Ein Puffer verschwindet erst, wenn alle seine Welten im Journal liegen. */
+  private async importLegacy(scope: SaveScope, upgraded: ReadonlySet<string>): Promise<void> {
+    const storage = this.window?.sessionStorage;
+    if (!storage) return;
     try {
-      while (
-        scope === this.scope() &&
-        !this.protectedBuffers.has(scope) &&
-        !this.protectedWorlds.has(key)
-      ) {
-        const sent = this.current()[world];
-        if (!sent?.pending || (sent.state.run && sent.state.worldProgress.releaseId === null))
-          return;
-        try {
-          const { savegame } = await firstValueFrom(
-            this.http
-              .put<Reply>(url, {
-                expected_revision: sent.revision,
-                episode_id: sent.episodeId,
-                node_id: sent.nodeId,
-                state: sent.state,
-              })
-              .pipe(takeUntil(session)),
-          );
-          const current = this.entries()[scope]?.[world];
-          if (!current) return;
-          const confirmed = fromServer(savegame);
-          this.write(
-            scope,
-            world,
-            current === sent ? confirmed : { ...current, revision: confirmed.revision },
-          );
-        } catch (error) {
-          if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
-            if (error instanceof HttpErrorResponse && error.status === 422) {
-              this.protectedWorlds.add(key);
-              this.window?.alert(
-                error.error?.error?.message === 'update_required'
-                  ? 'Bitte die App aktualisieren. Der Spielstand ist schreibgeschützt.'
-                  : 'Spielstand abgelehnt. ' +
-                      (error.error?.error?.message ?? 'Format oder Größe ungültig.'),
-              );
-            } else if (!(error instanceof HttpErrorResponse)) {
-              if (this.entries()[scope]) this.protect(scope, world);
-            } else if (error.status !== 0 && scope === this.scope())
-              this.window?.alert('Spielstand konnte nicht gespeichert werden.');
-            return;
-          }
-          const { savegame } = await firstValueFrom(
-            this.http.get<Reply>(url).pipe(takeUntil(session)),
-          );
-          const current = this.entries()[scope]?.[world];
-          if (!current) return;
-          let server: MirroredSavegame;
-          try {
-            server = fromServer(savegame);
-          } catch {
-            this.protect(scope, world);
-            return;
-          }
-          if (!this.separate(scope, world, current)) return;
-          this.write(scope, world, server);
-          if (scope === this.scope() && this.game.activeThemeId() === world) {
-            this.window?.location.replace(resumePath(world, server));
-            return;
-          }
+      const buffers = readLegacyBuffers(storage, scope.account, scope.profile, upgraded);
+      for (const { storageKey, saves } of buffers) {
+        for (const { id, world, input } of saves) {
+          await this.journal.update(scope, world, (entry) => adoptLegacy(entry, id, input));
         }
+        storage.removeItem(storageKey);
       }
     } catch {
-      // Bei Netzverlust während der Konfliktabfrage bleibt die ursprüngliche Basis erhalten.
-    } finally {
-      this.sending.delete(key);
+      this.window?.alert(
+        'Ein älterer Zwischenstand aus diesem Tab ließ sich nicht übernehmen. Er bleibt hier unverändert liegen. Bitte den Tab geöffnet lassen.',
+      );
     }
   }
 }
@@ -353,44 +204,6 @@ export function resumePath(world: string, position: SavegamePosition | null): st
     : root + '/timeline';
 }
 
-function fromServer(row: SavegameResponse): MirroredSavegame {
-  return {
-    state: decodeState(row.state),
-    episodeId: row.episode_id,
-    nodeId: row.node_id,
-    revision: row.revision,
-    pending: false,
-    updatedAt: row.updated_at,
-  };
-}
-
-function isV3(state: unknown): boolean {
-  return typeof state === 'object' && state !== null && 'version' in state && state.version === 3;
-}
-
-function scopeKey(scope: string, world: string): string {
-  return JSON.stringify([scope, world]);
-}
-
-function readPending(value: unknown): { item: MirroredSavegame; legacy: boolean } {
-  if (!value || typeof value !== 'object') throw new Error();
-  const item = value as Partial<MirroredSavegame>;
-  const { episodeId, nodeId, revision, updatedAt } = item;
-  if (
-    item.pending !== true ||
-    (episodeId !== null && typeof episodeId !== 'string') ||
-    (nodeId !== null && typeof nodeId !== 'string') ||
-    typeof revision !== 'number' ||
-    !Number.isSafeInteger(revision) ||
-    revision < 0 ||
-    typeof updatedAt !== 'string'
-  )
-    throw new Error();
-  const state = decodeState(item.state);
-  // Ein alter Lauf ohne Release wartet auf die Bindung im Welt-Resolver.
-  if (!state.run || state.worldProgress.releaseId !== null) encodeState(state);
-  return {
-    item: { episodeId, nodeId, revision, updatedAt, pending: true, state },
-    legacy: !isV3(item.state),
-  };
+function playedAt(entry: JournalEntry): string {
+  return entry.actions.length > 0 ? entry.touchedAt : entry.base.updatedAt;
 }

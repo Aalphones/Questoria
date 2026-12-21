@@ -30,12 +30,13 @@ export class LevelSelect {
 
   readonly activeDifficultyLevel = this.gameState.activeDifficultyLevel;
 
-  chooseDifficultyLevel(levelId: string): void {
+  async chooseDifficultyLevel(levelId: string): Promise<void> {
     this.gameState.setActiveDifficultyLevel(levelId);
 
     const world = this.world();
     if (!world) return;
-    this.saves.visit(this.themeId(), world.release_id, { episodeId: null, nodeId: null });
-    void this.router.navigate(['theme', this.themeId(), 'timeline']);
+    // Der Wächter der Karte liest die Stufe aus dem Spielstand, sie muss vorher dort stehen.
+    await this.saves.visit(this.themeId(), world.release_id, { episodeId: null, nodeId: null });
+    await this.router.navigate(['theme', this.themeId(), 'timeline']);
   }
 }

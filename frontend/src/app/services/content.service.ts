@@ -106,7 +106,8 @@ export class ContentService {
 
     const key = JSON.stringify([profileId, worldId]);
     const bound = this.bindings.get(key);
-    if (!bound && savedRelease) {
+    // Nach einem Abgleich kann der Spielstand an ein anderes Release gebunden sein als dieser Tab.
+    if (savedRelease && bound?.release_id !== savedRelease) {
       return this.getWorldConfig({ world_id: worldId, release_id: savedRelease }).pipe(
         tap((world) => this.bindings.set(key, world)),
         switchMap(() => this.openWorld(worldId, profileId, atMap, hasUnfinishedRun, null)),

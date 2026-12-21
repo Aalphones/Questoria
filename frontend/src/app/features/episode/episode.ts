@@ -13,6 +13,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import {
@@ -59,7 +60,7 @@ import { starsForRun } from '../../services/star.rules';
  */
 @Component({
   selector: 'qst-episode',
-  imports: [NgComponentOutlet, Hud, ContentError, ImageSlot, Result, ResumePrompt],
+  imports: [NgComponentOutlet, RouterLink, Hud, ContentError, ImageSlot, Result, ResumePrompt],
   templateUrl: './episode.html',
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -281,6 +282,7 @@ export class EpisodeScreen {
     untracked(() => {
       this.run.configure(themeId, episodeId);
       this.run.restart();
+      this.completion.set('open');
       this.newAchievements.set([]);
     });
   });
@@ -317,19 +319,31 @@ export class EpisodeScreen {
           return;
         }
 
-        // Beschädigt oder veraltet (Episode leer/schon durch) — still verwerfen (Plan AK 7).
-        this.runStore.clear();
+        if (stored.eventIndex === episode.events.length) {
+          // Alles gespielt, nur der Abschluss fehlt noch — etwa nach einem geschlossenen Tab.
+          void this.resumeStoredRun(stored);
+          return;
+        }
+
+        // Passt nicht mehr zur Episode — still verwerfen (Plan AK 7).
+        void this.discardStoredRun();
+        return;
       }
 
       // Kein Wiedereinstieg zu entscheiden — der Lauf startet frisch, braucht
       // also gleich seinen eigenen Startwert (Plan Phase 1, AK 3).
-      this.drawFreshSeed(episodeId);
+      void this.startFresh(episodeId);
     });
   });
 
   /** Zieht einen neuen Startwert und zählt damit den Versuch dieser Episode hoch. */
-  private drawFreshSeed(episodeId: string): void {
-    this.run.setSeed(this.runStore.startSeedFor(episodeId));
+  private async startFresh(episodeId: string): Promise<void> {
+    const { runId } = this.run;
+    const seed = await this.runStore.startSeedFor(episodeId);
+
+    if (this.run.runId === runId) {
+      this.run.begin(seed);
+    }
   }
 
   /** Die Eventliste ist durch — der Episoden-Screen zeigt ab hier den Ergebnis-Screen statt der Bühne. */
@@ -384,23 +398,48 @@ export class EpisodeScreen {
    */
   protected readonly newAchievements = signal<readonly Achievement[]>([]);
 
+  /** Das Ergebnis erscheint erst, wenn der Abschluss auf dem Gerät liegt. */
+  protected readonly completion = signal<'open' | 'saving' | 'saved' | 'failed'>('open');
+  protected readonly isRunDisplaced = this.run.isDisplaced;
+
   /** Schreibt den Fortschritt genau einmal, sobald die Eventliste durch ist. */
   private readonly completeWhenFinished = effect(() => {
-    if (!this.isEpisodeFinished()) {
+    if (this.isEpisodeFinished()) {
+      untracked(() => {
+        if (this.completion() === 'open') void this.completeRun();
+      });
+    }
+  });
+
+  protected async completeRun(): Promise<void> {
+    const world = this.world();
+    const themeId = this.themeId();
+    const { runId } = this.run;
+
+    this.completion.set('saving');
+    const token = await this.run.secure();
+    const result =
+      token === null
+        ? null
+        : await this.progressService.completeEpisode(themeId, this.episodeId(), token);
+
+    if (this.run.runId !== runId) {
       return;
     }
 
-    const stars = this.resultStars();
-    const world = this.world();
-    const themeId = this.themeId();
-    const episodeId = this.episodeId();
+    if (!result?.ok) {
+      this.run.isDisplaced.update(
+        (isDisplaced: boolean) =>
+          isDisplaced || result?.error === 'run' || result?.error === 'release',
+      );
+      this.completion.set('failed');
+      return;
+    }
 
-    untracked(() => {
-      this.progressService.completeEpisode(themeId, episodeId, stars);
-      this.evaluateAchievements(world, themeId);
-      this.reportStatistics(themeId);
-    });
-  });
+    this.evaluateAchievements(world, themeId);
+    this.reportStatistics(themeId);
+    this.completion.set('saved');
+  }
 
   /**
    * Reicht den Zuwachs dieses Laufs ein — genau einmal (Plan Phase 8,
@@ -427,22 +466,27 @@ export class EpisodeScreen {
   }
 
   /**
-   * „Weiterspielen": Lauf auf den gemerkten Stand setzen, Eintrag ist damit
-   * verbraucht. Fehlt dem gemerkten Lauf der Startwert (gespeichert vor Plan
-   * Phase 1), wird stattdessen frisch gezogen — kein Fehler, siehe Risiko 1.
+   * „Weiterspielen": Lauf auf den gemerkten Stand setzen. Der Eintrag bleibt
+   * liegen, bis der nächste Schritt ihn ablöst. Fehlt dem gemerkten Lauf der
+   * Startwert (gespeichert vor Plan Phase 1), wird frisch gezogen — kein
+   * Fehler, siehe Risiko 1.
    */
-  protected resumeStoredRun(stored: StoredRun): void {
-    this.run.setSeed(stored.seed ?? this.runStore.startSeedFor(this.episodeId()));
-    this.run.startAt(stored.eventIndex, stored.scoredCount, stored.correctFirstTryCount);
-    this.runStore.clear();
+  protected async resumeStoredRun(stored: StoredRun): Promise<void> {
     this.pendingResume.set(null);
+    const { runId } = this.run;
+    const seed = stored.seed ?? (await this.runStore.startSeedFor(stored.episodeId));
+
+    if (this.run.runId === runId) {
+      this.run.resume(stored, seed);
+    }
   }
 
   /** „Von vorn anfangen": Der Lauf steht bereits bei Event 0 (`resetOnEpisodeChange`), braucht aber noch einen eigenen Startwert. */
-  protected discardStoredRun(): void {
-    this.runStore.clear();
-    this.drawFreshSeed(this.episodeId());
+  protected async discardStoredRun(): Promise<void> {
     this.pendingResume.set(null);
+    const episodeId = this.episodeId();
+    await this.runStore.clear();
+    await this.startFresh(episodeId);
   }
 
   /**
@@ -506,9 +550,9 @@ export class EpisodeScreen {
 
   /**
    * Wertet die Erfolge der Welt gegen den (bereits geschriebenen) Fortschritt
-   * aus und schaltet neu erfüllte frei. Läuft nach `progressService.store()`
-   * synchron nach — der Spielstand-Spiegel ist ein Signal, das bereits den
-   * neuen Stand trägt (Plan Phase 7, AK 1/7).
+   * aus und schaltet neu erfüllte frei. Läuft erst nach der Ablage des
+   * Abschlusses, das Signal trägt dann schon den neuen Stand (Plan Phase 7,
+   * AK 1/7).
    */
   private evaluateAchievements(world: WorldConfig | null, themeId: string): void {
     if (world === null || world.achievements === undefined || world.achievements.length === 0) {

@@ -1,8 +1,10 @@
 import { Service, computed, inject } from '@angular/core';
 
 import { ProgressStore } from '../models/game-state.types';
-import { SavegameState } from '../models/savegame.types';
+import { DispatchResult, RunToken } from '../models/world-actions.types';
+import { ResetOutcome, SaveSync } from './save-sync.service';
 import { SavegameService } from './savegame.service';
+import { WorldActions } from './world-actions';
 
 /**
  * Der Fortschritt aller Welten. Seit Meilenstein 4 kommt er aus dem Spielstand
@@ -13,6 +15,8 @@ import { SavegameService } from './savegame.service';
 @Service()
 export class ProgressService {
   private readonly savegame = inject(SavegameService);
+  private readonly actions = inject(WorldActions);
+  private readonly sync = inject(SaveSync);
 
   /**
    * Welten mit mindestens einer geschafften Episode. Ein Spielstand ohne
@@ -40,54 +44,22 @@ export class ProgressService {
     return this.store()[themeId]?.[episodeId]?.stars ?? null;
   }
 
-  completeEpisode(themeId: string, episodeId: string, stars: number): void {
-    const state = this.savegame.stateFor(themeId);
-    const previous = state.progress[episodeId];
-    const world = state.worldProgress;
-    const claim = JSON.stringify([themeId, episodeId, 'completion']);
-    this.savegame.save(
-      themeId,
-      {
-        ...state,
-        run: null,
-        progress: {
-          ...state.progress,
-          [episodeId]: {
-            stars: Math.max(previous?.stars ?? 0, stars),
-            completedAt: previous?.completedAt ?? new Date().toISOString(),
-          },
-        },
-        worldProgress: {
-          ...world,
-          completedMissions: [...new Set([...world.completedMissions, episodeId])],
-          receipts: world.receipts.includes(claim) ? world.receipts : [...world.receipts, claim],
-        },
-      },
-      { episodeId: null, nodeId: this.savegame.positionFor(themeId)?.nodeId ?? null },
-    );
+  /** Sterne und Quittung folgen aus dem gespeicherten Lauf. Erfolg heißt: auf dem Gerät abgelegt. */
+  completeEpisode(themeId: string, episodeId: string, run: RunToken): Promise<DispatchResult> {
+    return this.actions.dispatch(themeId, { type: 'mission_completed', episodeId, run });
   }
 
   /**
-   * Setzt die Welt auf Anfang — inklusive der freigeschalteten Kacheln. Blieben
-   * die stehen, zeigte die Karte nach dem Zurücksetzen weiter die ganze Route,
-   * obwohl kein Ort mehr geschafft ist.
+   * Setzt die Welt auf Anfang, inklusive Basis, Vorräten, Quittungen und freigeschalteter Kacheln.
+   * Blieben Quittungen oder Vorräte stehen, gäbe es Belohnungen doppelt oder nie wieder.
    */
-  resetTheme(themeId: string): void {
-    const state = this.savegame.stateFor(themeId);
-
-    this.write(themeId, {
-      ...state,
-      progress: {},
-      revealedTiles: {},
-      run: null,
-      worldProgress: { ...state.worldProgress, completedMissions: [] },
-    });
+  resetTheme(themeId: string): Promise<ResetOutcome> {
+    return this.sync.reset(themeId);
   }
 
   /** Die schon aufgedeckten Kacheln eines Karten-Geltungsbereichs (ADR-020). */
   revealedTileIds(themeId: string, scope: string): readonly string[] {
-    // `?? {}`: ältere Spielstände kennen `revealedTiles` noch nicht.
-    return this.savegame.stateFor(themeId).revealedTiles?.[scope] ?? [];
+    return this.savegame.stateFor(themeId).revealedTiles[scope] ?? [];
   }
 
   /**
@@ -97,24 +69,9 @@ export class ProgressService {
    * an den Server.
    */
   syncRevealedTiles(themeId: string, scope: string, tileIds: readonly string[]): void {
-    const state = this.savegame.stateFor(themeId);
-    const revealedTiles = state.revealedTiles ?? {};
-    const existing = new Set(revealedTiles[scope] ?? []);
-    const merged = new Set([...existing, ...tileIds]);
+    const existing = new Set(this.revealedTileIds(themeId, scope));
+    if (tileIds.every((tileId: string) => existing.has(tileId))) return;
 
-    if (merged.size === existing.size) {
-      return;
-    }
-
-    this.write(themeId, {
-      ...state,
-      revealedTiles: { ...revealedTiles, [scope]: [...merged] },
-    });
-  }
-
-  private write(themeId: string, state: SavegameState): void {
-    const position = this.savegame.positionFor(themeId);
-
-    this.savegame.save(themeId, state, position ?? { episodeId: null, nodeId: null });
+    void this.actions.dispatch(themeId, { type: 'tiles_revealed', scope, tileIds });
   }
 }
