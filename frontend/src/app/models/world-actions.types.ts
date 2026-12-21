@@ -1,3 +1,4 @@
+import type { BaseCommand, BaseRule, BuildingRule } from './economy.types';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { WorldProgressV2 } from './world-progress.types';
 
@@ -39,13 +40,14 @@ export type WorldActionInput =
     }
   | { readonly type: 'run_cleared'; readonly expected: RunToken }
   | { readonly type: 'mission_completed'; readonly episodeId: string; readonly run: RunToken }
+  | BaseCommand
+  /** Alte offene Züge dürfen keine vom Aufrufer gewählte Instanz mehr anlegen. */
   | {
       readonly type: 'building_constructed';
       readonly instanceId: string;
       readonly buildingId: string;
-      readonly x: number;
-      readonly y: number;
     }
+  | { readonly type: 'settle' }
   | {
       /** Unbestätigter Komplettstand aus dem früheren Sitzungspuffer. */
       readonly type: 'legacy_state';
@@ -65,6 +67,7 @@ export interface WorldAction {
   readonly generation: string;
   readonly baseRevision: number;
   readonly atMs: number;
+  readonly expectedLevel?: number;
   readonly input: WorldActionInput;
 }
 
@@ -93,7 +96,8 @@ export interface MissionRule {
 export interface WorldRules {
   readonly missions?: Readonly<Record<string, MissionRule>>;
   readonly rewards?: Readonly<Record<string, RewardPackage>>;
-  readonly buildings: Readonly<Record<string, { readonly cost: Readonly<Record<string, number>> }>>;
+  readonly base?: BaseRule;
+  readonly buildings: Readonly<Record<string, BuildingRule>>;
 }
 
 /** Liefert `null`, wenn das Release nicht mehr verfügbar ist. */
@@ -108,7 +112,16 @@ export type WorldEffect =
       readonly gains: readonly string[];
     }
   | { readonly type: 'mission_failed'; readonly reason: string }
-  | { readonly type: 'building_constructed'; readonly instanceId: string };
+  | {
+      readonly type: 'building_constructed' | 'building_upgraded' | 'building_moved';
+      readonly instanceId: string;
+    }
+  | {
+      readonly type: 'collected';
+      readonly instanceId: string;
+      readonly resourceId: string;
+      readonly amount: number;
+    };
 
 export type RejectReason =
   | 'generation'
@@ -117,6 +130,11 @@ export type RejectReason =
   | 'run'
   | 'funds'
   | 'occupied'
+  | 'bounds'
+  | 'requirement'
+  | 'limit'
+  | 'level'
+  | 'invalid'
   | 'unknown'
   | 'dependent'
   | 'legacy'

@@ -30,8 +30,7 @@ export const BLOCK_TEXTS: Readonly<Record<BlockReason, string>> = {
     'Dieser Spielstand braucht eine neuere Version der App. Lade die Seite neu. Bis dahin wird nichts gespeichert.',
   rejected:
     'Der Server hat den Spielstand abgelehnt. Deine offenen Schritte bleiben auf diesem Gerät.',
-  release:
-    'Diese Version der Welt gibt es nicht mehr. Neue Schritte werden nicht gespeichert.',
+  release: 'Diese Version der Welt gibt es nicht mehr. Neue Schritte werden nicht gespeichert.',
   unavailable:
     'Diese Welt ist für dich gerade nicht verfügbar. Offene Schritte bleiben auf diesem Gerät.',
 };
@@ -44,6 +43,11 @@ const REASON_TEXTS: Readonly<Record<RejectReason, string>> = {
   run: 'Eine andere Mission oder ein anderer Schritt wurde inzwischen gespeichert.',
   funds: 'Dafür ist nicht mehr genug Material da.',
   occupied: 'Auf diesem Feld steht schon ein Gebäude.',
+  bounds: 'Das Gebäude passt dort nicht auf das Raster.',
+  requirement: 'Eine Voraussetzung oder ein Bauplan fehlt.',
+  limit: 'Die höchste Stufe oder Gebäudezahl ist erreicht.',
+  level: 'Die Gebäudestufe hat sich inzwischen geändert.',
+  invalid: 'Menge, Zeit oder Gebäudestufe ist ungültig.',
   unknown: 'Diese Version der Welt kennt das nicht.',
   dependent: 'Der Schritt baut auf einem anderen auf, der nicht gilt.',
   legacy: 'Der Spielstand auf dem Server ist neuer als dieser alte Zwischenstand.',
@@ -77,8 +81,15 @@ function labelOf({ action }: RejectedMove, names: MissionNames): string {
       return `${mission(input.run.episodeId)} gespielt`;
     case 'mission_completed':
       return `${mission(input.episodeId)} abgeschlossen`;
+    case 'build':
     case 'building_constructed':
       return `Gebäude „${input.buildingId}“ gebaut`;
+    case 'upgrade':
+      return 'Gebäude ausgebaut';
+    case 'move_building':
+      return 'Gebäude verschoben';
+    case 'collect':
+      return 'Produktion eingesammelt';
     case 'legacy_state':
       return 'Älterer Zwischenstand aus diesem Tab';
     default:

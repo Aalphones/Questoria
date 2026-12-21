@@ -7,7 +7,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 | 1 | [Spielstand und Versionsschutz](phase-1-speicher.md) | heikel | complete |
 | 2 | [Offene Aktionen und Konflikte](phase-2-konflikte.md) | heikel | complete |
 | 3 | [Lauf, Abschluss und Vergabe](phase-3-abschluss.md) | heikel | complete |
-| 4 | [Basisregeln und Produktion](phase-4-wirtschaft.md) | heikel | pending |
+| 4 | [Basisregeln und Produktion](phase-4-wirtschaft.md) | heikel | complete |
 | 5 | [Autorenkatalog und Auslieferung](phase-5-katalog.md) | heikel | pending |
 | 6 | [Datenpools und Referenzen](../2026-12-18_m3-dynamische-spielmechaniken/phase-1-kontext.md) | heikel | pending |
 | 7 | [Auswahl und Kombination](../2026-12-18_m3-dynamische-spielmechaniken/phase-2-auswahl.md) | heikel | pending |
