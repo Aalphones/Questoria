@@ -1,0 +1,28 @@
+# P4 · Bilder, Ton und Stimmen
+
+## Kontext
+
+[Regeln und Kontrakt](README.md) · [Figuren und Stilsatz](../2026-12-22_nachtatelier-kapitel-1/figuren.md), [Prompts für ChatGPT](../2026-12-22_nachtatelier-kapitel-1/prompts-chatgpt.md) Abschnitt „Romy für das Jump and Run“, vorhandene Figuren unter `data/themes/nachtatelier/_entwuerfe/` · Skills `krea2-bilder` und `vertonung`, `data/_authoring/image-tools/cutout.py`, `data/_authoring/ASSET_REQUIREMENTS.md` · `A/services/content.service.ts` (`assetUrl`), [ADR-029](../../decisions/029-geschuetzte-auslieferung.md), [CLIENTS.md](../../../data/_authoring/CLIENTS.md).
+
+**Von Sascha vor Beginn:** Romy steht, vier Laufbilder, springt, gleitet mit Schirm (Arm nach oben), aus ChatGPT nach den vorhandenen Prompts. Fehlt etwas, bei Sascha anfordern, bis dahin mit dem Standbild arbeiten.
+
+## Umsetzung
+
+- [ ] Figuren freistellen und einheitlich zuschneiden: Romy, Zwirn, Schnittling. Füße am unteren Rand, Blick nach rechts, gleiche Größe.
+- [ ] Mit `krea2-bilder` und dem Stilsatz wörtlich davor: fünf Hausfassaden mit gerader Dachkante, Turm, Hof, je Abschnitt ein ferner und ein naher Hintergrund, Atelierraum, dazu Schirm und Laterne je kaputt und geflickt, drei Einrichtungsstücke, Faden, Knopf, Markise, Kamin. Jedes Bild ansehen, keine Schrift im Bild.
+- [ ] Bilder liegen auf den Kacheln, die Kollision bleibt in Kacheln. Dachkante und Lauffläche stimmen auf zwei Pixel überein.
+- [ ] Hintergründe wandern mit 20 und 50 Prozent der Kamera, bei reduzierter Bewegung gar nicht.
+- [ ] Laufbilder wechseln nach gelaufener Strecke. Passen sie nach drei Anläufen nicht zusammen, wippt das Standbild.
+- [ ] Neun Zeilen mit `vertonung` aufnehmen (Romy Mia, Zwirn Felix) und Sascha je eine Probe geben, bevor alle entstehen. Klänge aus P1 behalten, Plattenspielermusik als einfache WebAudio-Schleife selbst entwerfen.
+- [ ] Nach Freigabe eine private Welt „Probestück Altstadt“ per MCP anlegen, deren Missionen alle Bilder und Aufnahmen verwenden, veröffentlichen und nur mit `aalphones` teilen. `/probe` lädt über `assetUrl` und eine Zuordnung Name zu Asset-ID in `A/features/probe/assets.ts`. Ohne Zugriff oder bei fehlendem Bild gelten die gezeichneten Formen.
+- [ ] Laden mit Fortschritt vor dem ersten Schritt, zuerst nur die Dächer, der Rest im Hintergrund. Nach Freigabe ausliefern.
+
+## Abnahmekriterien
+
+- [ ] Kein Bild und keine Aufnahme ist ohne Anmeldung abrufbar (Probe ohne Cookie ergibt 401 oder 403) oder liegt im gebauten Frontend.
+- [ ] Figur und Dach passen zusammen: kein Schweben, kein Einsinken.
+- [ ] Die Dächer starten auf dem Telefon mit höchstens 6 MB Übertragung. Bildrate wie in P2.
+- [ ] Ton aus schaltet alles stumm, jede Zeile steht zusätzlich in der Sprechblase.
+- [ ] `npm run lint` und `npm run build` sind grün.
+
+## Report-Back

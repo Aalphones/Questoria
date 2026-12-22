@@ -1,6 +1,6 @@
 # Neue Spielmodi: Memory, Lichterfolge, Jump and Run
 
-Stand 22.12.2026, freigegeben. Start nach Abschluss der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) und vor dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md), damit deren Phasen 3 und 5 die neuen Typen gleich mitnehmen. Voraussetzung ist Schemaversion 2 auf questoria.info (M3 Phase 17).
+Stand 22.12.2026, freigegeben. **Vorher läuft das [Probestück](../2026-12-22_probestueck/README.md).** Es baut die Bewegung aus Phase 3 schon mit, danach werden die Phasen 3 bis 6 neu zugeschnitten. Start nach Abschluss der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) und vor dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md), damit deren Phasen 3 und 5 die neuen Typen gleich mitnehmen. Voraussetzung ist Schemaversion 2 auf questoria.info (M3 Phase 17).
 
 Ziel: Drei neue 2D-Spiele, die jede Welt per MCP verwenden kann. Alle drei sind Lernspiele mit Sternen. Der Plan legt keine Welt und keine Geschichte fest.
 

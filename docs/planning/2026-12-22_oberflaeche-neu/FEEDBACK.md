@@ -1,6 +1,6 @@
 # Oberfläche neu planen: Feedback von Sascha
 
-Stand 22.12.2026. Noch kein Plan, sondern die Vorlage für eine eigene Planungssession. Auftrag: **Aufbau und Design der gesamten Oberfläche neu planen**, nicht einzelne Stellen ausbessern. Entstanden im Gerätetest von M3 mit der Probewelt Signalhafen auf questoria.info.
+Stand 22.12.2026. Erster Schritt daraus ist das freigegebene [Probestück](../2026-12-22_probestueck/README.md), erst danach wird die Oberfläche geplant. Diese Datei bleibt die Vorlage dafür. Auftrag: **Aufbau und Design der gesamten Oberfläche neu planen**, nicht einzelne Stellen ausbessern. Entstanden im Gerätetest von M3 mit der Probewelt Signalhafen auf questoria.info.
 
 ## Saschas Worte
 
