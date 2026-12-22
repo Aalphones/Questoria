@@ -255,7 +255,7 @@ Create one image, portrait format 1024 x 1536.
 
 Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
-Subject: Full-body design of an original character. A paper helper, a thin figure as tall as a child, folded from old grey sewing-pattern paper. Sharp folds, long pointed arms, dashed pattern lines and small notches along the edges, a few pins holding the joints together. It has no face at all, only a blank folded head.
+Subject: Full-body design of an original character. A paper helper, a thin figure as tall as a child, folded from cool ash-grey sewing-pattern paper, completely colourless, no beige or brown. Sharp folds, long pointed arms, dashed pattern lines and small notches along the edges, a few pins holding the joints together. It has no face at all, only a blank folded head.
 
 Pose: Leaning forward in mid-step, stiff and slightly clumsy like a marionette without strings, facing the viewer in a slight three-quarter turn.
 
@@ -274,23 +274,62 @@ Constraints: One character only. Fully original design that does not resemble an
 
 ## Gefühle
 
-Das neutrale Bild derselben Figur anhängen und `[AUSDRUCK]` ersetzen.
+Je Bild ein neuer Chat, die genannte Vorlage aus `_entwuerfe` anhängen. 16 Bilder, dazu die zehn vorhandenen.
+
+| Gefühl | Vorlagen |
+|---|---|
+| happy | romy_neutral, elian_neutral, jaro_neutral, tilda_neutral, august_neutral, schaum_neutral |
+| worried | romy_neutral, elian_neutral, jaro_neutral, august_neutral, zwirn_happy |
+| angry | romy_neutral, tilda_neutral, tock_neutral |
+| neutral | zwirn_happy, knurps_happy |
+
+happy:
 
 ```
-Create one image, portrait format 1024 x 1536.
+Create one image with the same format as the attached image.
 
-Image 1 is the character reference. Keep face, hair, clothes, accessories, colours, proportions, camera angle, figure size, position in the frame and the flat background identical to Image 1. Change only the expression and the posture that goes with it.
+The attached image is the character reference. Keep the face shape, hair or fur, clothes, accessories, colours, proportions, camera angle, figure size, position in the frame and the flat background identical to it. Change only the expression and the posture that goes with it.
 
-New expression: [AUSDRUCK]
+New expression: Beaming with joy, a wide open smile, bright lively eyes, chin lifted and shoulders back.
 
 No text, no additional objects, one character only.
 ```
 
-| Gefühl | Text für `[AUSDRUCK]` |
-|---|---|
-| happy | Beaming, a wide open smile, bright lively eyes, chin lifted and shoulders back. |
-| worried | The brow is furrowed, the mouth pressed into a tight line and the shoulders drawn up. |
-| angry | The brows are drawn low over a hard glare, the jaw is set and the shoulders are tense. |
+worried:
+
+```
+Create one image with the same format as the attached image.
+
+The attached image is the character reference. Keep the face shape, hair or fur, clothes, accessories, colours, proportions, camera angle, figure size, position in the frame and the flat background identical to it. Change only the expression and the posture that goes with it.
+
+New expression: Worried: the inner ends of the eyebrows raised, eyes a little wider, the mouth small and uncertain, the shoulders drawn up.
+
+No text, no additional objects, one character only.
+```
+
+angry:
+
+```
+Create one image with the same format as the attached image.
+
+The attached image is the character reference. Keep the face shape, hair or fur, clothes, accessories, colours, proportions, camera angle, figure size, position in the frame and the flat background identical to it. Change only the expression and the posture that goes with it.
+
+New expression: Angry and determined: the eyebrows drawn low, a hard glare, the jaw set, the shoulders tense. Not frightening for children.
+
+No text, no additional objects, one character only.
+```
+
+neutral:
+
+```
+Create one image with the same format as the attached image.
+
+The attached image is the character reference. Keep the face shape, hair or fur, clothes, accessories, colours, proportions, camera angle, figure size, position in the frame and the flat background identical to it. Change only the expression and the posture that goes with it.
+
+New expression: Calm and attentive: the mouth closed in a small relaxed smile, the eyebrows level.
+
+No text, no additional objects, one character only.
+```
 
 ## Romy für das Jump and Run
 
