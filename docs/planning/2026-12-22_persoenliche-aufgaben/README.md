@@ -1,0 +1,119 @@
+# Persönliche Aufgaben per MCP
+
+Stand 22.12.2026, freigegeben. Start direkt nach Abschluss von [M3](../2026-12-20_questoria-2-m3/README.md) und vor M4. Voraussetzung ist Schemaversion 2 mit Datenpools auf questoria.info (M3 Phase 17). Von der 3D-Arbeit in M4 hängt nichts ab.
+
+Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP die Ergebnisse eines Spielerprofils und hinterlegt dafür eigene Aufgaben samt Bildern und Aufnahmen. Jeder Nutzer kann das für seine Profile, der Betreiber für alle.
+
+| Nr. | Phase | Komplexität | Stand |
+|---|---|---|---|
+| 1 | [Verbindungen bleiben ohne Zusatzwahl bestehen](phase-1-verbindung.md) | standard | pending |
+| 2 | [Lernziele und Ergebnisse speichern](phase-2-protokoll.md) | standard | pending |
+| 3 | [Ergebnisse im Spiel erfassen](phase-3-erfassung.md) | heikel | pending |
+| 4 | [Ergebnisse per MCP lesen](phase-4-auswertung.md) | standard | pending |
+| 5 | [Aufnahmen und alle Aufgabentypen dynamisch](phase-5-aufgabentypen.md) | standard | pending |
+| 6 | [Medien zu einer Welt für alle Nutzer](phase-6-medien.md) | heikel | pending |
+| 6a | [Betreiber bearbeitet fremde Welten](phase-6a-fremde-welten.md) | heikel | pending |
+| 7 | [Aufgabensätze prüfen und aktivieren](phase-7-aufgabensaetze.md) | heikel | pending |
+| 8 | [Mit persönlichen Aufgaben spielen](phase-8-spielen.md) | heikel | pending |
+| 9 | [Beispiel, Toolkit und lokale Abnahme](phase-9-abnahme.md) | standard | pending |
+| 10 | [Auslieferung und Lauf aus Claude und ChatGPT](phase-10-betrieb.md) | standard | pending |
+
+Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`, T für `data/_authoring/`.
+
+## Kontrakt
+
+### Wie persönliche Aufgaben ins Spiel kommen
+
+Eine Mission bleibt unverändert und zieht ihre Aufgaben wie bisher mit `generate` aus einem `data_pool`. Der Pool im Release enthält die Standardaufgaben. Ein **Aufgabensatz** ersetzt für ein Profil den Inhalt genau eines Pools (`entries`). Ablauf, Aufgabentyp, Anzahl und Belohnung legt weiter die Mission fest. Ohne passenden Satz spielt die Standardfassung.
+
+Pools, in denen ein `$content`-Verweis vorkommt (Karten, Belohnungspakete), sind nicht anpassbar, und ein Satz darf keinen enthalten. Sonst ließen sich über Aufgaben Belohnungen ändern.
+
+### Rechte
+
+| Wer | Darf |
+|---|---|
+| Jeder Nutzer | Ergebnisse, Aufgabensätze aller Profile des eigenen Kontos lesen und ändern, Medien zu jeder Welt hinzufügen, die er spielen darf, Lernziele anlegen |
+| Betreiber (`OPERATOR_USER_IDS`, vorhandene Prüfung `Scopes::isOperator`) | dasselbe für alle Konten, Profile und Welten, dazu fremde Lernziele ändern, hinzugefügte Medien entfernen und Geschichte, Missionen und Karten fremder Welten bearbeiten und veröffentlichen (Phase 6a) |
+
+Zwei neue OAuth-Rechte: `learning:read` und `learning:write`, beide vorausgewählt. Medien laufen über das vorhandene `assets:write`. Für den Betreiber gibt es kein eigenes OAuth-Recht, das Konto entscheidet. Fremde Profile antworten für Nichtbetreiber wie nicht vorhandene (`not_found`). MCP-Antworten enthalten Profilnummer und Kontonummer, nie Anzeigename, Benutzername oder E-Mail.
+
+### Datenbank
+
+Drei Migrationen, Nummern ab der nächsten freien (Stand heute 039). IDs wie im Bestand `ascii_bin`, JSON als `LONGTEXT` mit `JSON_VALID`, kein Typ `JSON` (MySQL sortiert sonst Schlüssel um).
+
+- `learning_objectives`: `objective_id` PK, `subject`, `grade` null, `title`, `is_arithmetic`, `created_by` null, `updated_at`.
+- `learning_runs`: PK `(profile_id, run_id)`, `world_id`, `release_id`, `episode_id`, `status` open|completed, `started_at`, `updated_at`. FK Profil mit `ON DELETE CASCADE`.
+- `learning_results`: PK `(profile_id, run_id, step, round)`, `event_type`, `set_id` null, `entries` JSON-Liste aus `{pool_id, entry_id}`, `objectives` JSON-Liste, `question`, `given` null, `expected` null, `correct`, `retries`, `duration_ms`, `occurred_at`. FK auf `learning_runs` mit Cascade.
+- `task_sets`: `set_id` PK, `profile_id` (Cascade), `world_id`, `pool_id`, `version`, `entries`, `note`, `status` waiting|ready|rejected, `problem` null, `created_by`, `created_at`, UNIQUE `(profile_id, world_id, pool_id, version)`. Inhalt ist nach `ready` unveränderlich.
+- `task_set_active`: PK `(profile_id, world_id, pool_id)`, `set_id` null, `updated_by`, `updated_at`.
+- `task_set_checks`: PK `(set_id, release_id)`, `passed`, `problem` null, `checked_at`.
+- `world_assets.shared` TINYINT, Vorgabe 0. `asset_uploads.draft_id`, `jobs.draft_id`, `jobs.draft_revision` werden nullbar, `asset_uploads.job_id` kommt dazu.
+
+### Routen für den Browser
+
+Sitzung und eigenes Profil wie in `StatisticsController::requireOwnProfile`. Es sind Speicher- und Leserouten, keine Spielregeln.
+
+- `POST /api/profiles/{profileId}/learning-results` mit `{run_id, world_id, release_id, episode_id, status, results: [...]}`, höchstens 50 Ergebnisse. Antwort `{"ok": true}`. Wiederholung ist wirkungslos.
+- `GET /api/profiles/{profileId}/task-sets?world_id=…&release_id=…` → `{"sets": [{"pool_id", "set_id"}]}`, nur aktive und zu diesem Release passende.
+- `GET /api/profiles/{profileId}/task-sets/{setId}` → `{"id": <pool_id>, "entries": [...]}` wie eine Pool-Antwort.
+
+### MCP-Werkzeuge
+
+| Werkzeug | Eingabe | Ergebnis |
+|---|---|---|
+| `get_learning_guide` | – | Leitfaden als Markdown, für jeden Client gleich |
+| `list_learners` | `cursor?` | Profilnummer, Kontonummer, `own`, gespielte Welten, letzte Aktivität |
+| `get_learning_results` | `profile_id`, `view` summary\|items, `world_id?`, `objective_id?`, `days?` (Vorgabe 30, höchstens 365), `cursor?` | Zusammenfassung je Lernziel oder einzelne Antworten, dazu begonnene und beendete Läufe |
+| `get_task_sets` | `profile_id`, `world_id`, `pool_id?` | ohne Pool die anpassbaren Pools samt Zustand, mit Pool Standardaufgaben, aktiver Satz, Versionen, Verwendung in Missionen |
+| `save_task_set` | `profile_ids` (1–50), `world_id`, `pool_id`, `entries`, `note`, `dry_run?`, `idempotency_key` | Prüfergebnis, je Profil `set_id`, Version, Status, `warnings` |
+| `activate_task_set` | `profile_id`, `world_id`, `pool_id`, `set_id` oder `null` | frühere Version wieder aktiv, bei `null` Standardaufgaben |
+| `list_learning_objectives` | `subject?`, `grade?`, `query?`, `cursor?` | Katalog |
+| `save_learning_objective` | `objective_id`, `subject`, `grade?`, `title`, `is_arithmetic` | angelegt oder geändert |
+| `remove_shared_asset` | `asset_id`, `reason` | Medium gesperrt, betroffene Sätze fallen auf Standard zurück |
+
+Bestehende Werkzeuge: `prepare_asset_upload`, `finalize_asset_upload`, `import_asset` und `request_asset_generation` nehmen statt `draft_id` auch `world_id`. Die Upload-Werkzeuge nehmen zusätzlich `job_id`. Genau eine der Angaben ist Pflicht. `search_assets` zeigt Mitspielenden die hinzugefügten Medien und die des aktiven Release.
+
+### Zusätzliche Felder eines Pool-Eintrags (Schema v2, optional)
+
+- `learning_objective`: ID aus dem Katalog.
+- `check`: `{"expression": "7 + 5", "answer_field": "value.loesung"}` oder statt `answer_field` das Paar `options_field` und `index_field`. Der Server rechnet nach.
+
+## Finale Abnahmekriterien
+
+- [ ] Ein Profil spielt eine Mission mit Standardaufgaben. Ein Agent liest per MCP Lernziel, Frage, gegebene Antwort, Versuche und Dauer dieser Aufgaben und findet keinen Namen in den Antworten.
+- [ ] Derselbe Agent hinterlegt für dieses Profil neue Aufgaben mit eigenem Bild und eigener Aufnahme. Ab der nächsten Mission erscheinen sie dort. Ein zweites Profil sieht weiter die Standardaufgaben.
+- [ ] Der Betreiber kann dasselbe für ein Profil eines fremden Kontos. Ein anderer Nutzer kann es nicht und erfährt nicht, dass es das Profil gibt.
+- [ ] Der Betreiber ändert Geschichte und Karte einer Welt eines anderen Kontos und veröffentlicht sie. Andere Nutzer können das nicht.
+- [ ] Eine falsche Rechnung, ein fehlendes Medium, eine unspielbare Aufgabe und ein Belohnungsverweis werden mit Pfad und Abhilfe abgelehnt. Der bisherige Satz bleibt aktiv.
+- [ ] Wechselt der Satz mitten in einer Mission, läuft sie mit ihren bisherigen Aufgaben zu Ende, auch nach Neuladen.
+- [ ] Der Ablauf „Ergebnisse lesen, Aufgaben samt Medien einstellen“ gelingt aus Claude und aus ChatGPT mit OAuth, auch am nächsten Tag ohne neue Anmeldung.
+- [ ] Welten ohne Lernaufgaben, bestehende Spielstände und Missionen ohne Pools verhalten sich wie vorher.
+
+## Unsicherste Stellen
+
+- 🟡 **ChatGPT unbeaufsichtigt.** Ob ein geplanter ChatGPT-Lauf Schreibwerkzeuge ohne Bestätigung ausführt, ist nicht belegt. Phase 10 prüft das mit einem echten geplanten Lauf. Fällt es durch, übernimmt Claude den Zeitplan, ChatGPT arbeitet im Chat.
+- 🟡 **Prüfdauer auf Strato.** Die Vollprüfung spielt alle betroffenen Missionen durch. Phase 7 misst sie lokal, Phase 10 auf dem Server mit einem Pool aus 100 Aufgaben. Über 5 Sekunden wird die Stichprobe in `MissionFlow` für Aufgabensätze verkleinert.
+- 🟡 **Medien brauchen deinen Rechner.** Bilder und Aufnahmen entstehen über den Desktop-Worker. Ist er aus, bleibt der neue Satz wartend und der alte aktiv.
+
+## Von mir gesetzt
+
+- In fremden Welten handelt der Betreiber als deren Besitzer. Der Besitzer sieht die Änderungen als eigenen Entwurf, das Protokoll nennt den Betreiber.
+- Aufgabensätze werden nach bestandener Prüfung sofort aktiv, ohne Freigabe von Hand. Der Weg zurück ist `activate_task_set`.
+- Hinzugefügte Medien sind für alle sichtbar, die die Welt spielen dürfen. Eine Trennung je Profil gibt es nicht, weil sie nur Rechteaufwand brächte.
+- Dynamische Aufnahmen gelten für die Aufgabenfrage. Dialogzeilen behalten feste Aufnahmen.
+- Den Schwierigkeitsgrad steuert der Agent über die Aufgaben. Die gewählte Lernstufe im Spielstand ändert er nicht, sonst widersprächen sich Server und Browser.
+- Ergebnisse bleiben, bis das Profil gelöscht wird.
+
+## Erwogene Alternative
+
+Persönliche Kopien ganzer Missionen oder Releases je Nutzer. Damit ließe sich auch der Ablauf anpassen, aber jede Weltänderung müsste in alle Kopien nachgezogen werden, und Spielstände hingen an abweichenden Releases. Der Ersatz einzelner Pools nutzt Ziehung, Prüfung und Fortsetzen aus M3 unverändert.
+
+## Summary
+
+## Files touched
+
+## Commits
+
+## Deviations from plan
+
+## Follow-ups
