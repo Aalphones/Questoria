@@ -238,6 +238,8 @@ export interface Economy {
       id: string;
       areas: { area_id: string; requires: true | Condition }[];
       missions: { episode_id: string; requires: true | Condition }[];
+      /** Fehlt in Releases, deren Projektion noch keine Übergänge lieferte. */
+      transitions?: { episode_id: string; reward_ids: string[] }[];
     }
   >;
   readonly reward: Catalog<

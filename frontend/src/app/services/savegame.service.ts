@@ -10,6 +10,8 @@ import {
   SavegameResponse,
   SavegameState,
 } from '../models/savegame.types';
+import type { DispatchResult, RulesFor } from '../models/world-actions.types';
+import type { WorldProgressV2 } from '../models/world-progress.types';
 import { AuthService } from './auth.service';
 import { ContentService } from './content.service';
 import { DraftPreviewService } from './draft-preview.service';
@@ -18,7 +20,7 @@ import { readLegacyBuffers } from './legacy-save-import';
 import { RulesUnavailable, SaveJournal, entryKey, newEntry } from './save-journal';
 import { confirmedFrom, reconcile } from './save-reconcile';
 import { SaveSync } from './save-sync.service';
-import { WorldActions, adoptLegacy } from './world-actions';
+import { WorldActions, adoptLegacy, previewVisit } from './world-actions';
 
 /**
  * Lesesicht auf die Spielstände des aktiven Profils. Lädt sie einmal je Sitzung und gleicht dabei
@@ -124,7 +126,31 @@ export class SavegameService {
     if (difficultyLevel !== null) this.game.activeDifficultyLevel.set(difficultyLevel);
   }
 
-  async visit(world: string, releaseId: string, position: SavegamePosition): Promise<void> {
+  /** Züge, die noch auf den Versand warten. Solange welche da sind, wechselt die Welt kein Release. */
+  hasPendingActions(world: string): boolean {
+    return (this.journal.current()[world]?.actions.length ?? 0) > 0;
+  }
+
+  /**
+   * Der Stand, den ein Besuch von `releaseId` ergäbe, samt Übergängen und Freischaltungen, ohne ihn
+   * abzulegen. Fehlen Regeln im Speicher, bleibt der bisherige Stand die Grundlage.
+   */
+  projectedProgress(world: string, releaseId: string): WorldProgressV2 {
+    const scope = this.journal.scope();
+    const entry = this.journal.current()[world] ?? (scope === null ? null : newEntry(scope, world));
+    const fallback = this.stateFor(world).worldProgress;
+    if (entry === null) return fallback;
+    const rules: RulesFor = (id: string | null) =>
+      id === null ? null : (this.content.rulesFor(world, id) ?? null);
+    return previewVisit(entry, releaseId, rules, this.actions.nowMs())?.state.worldProgress ?? fallback;
+  }
+
+  /** `null`, wenn nichts zu sichern war. */
+  async visit(
+    world: string,
+    releaseId: string,
+    position: SavegamePosition,
+  ): Promise<DispatchResult | null> {
     const { settings, worldProgress } = this.stateFor(world);
     const { episodeId, nodeId } = position;
     const difficultyLevel = this.game.activeDifficultyLevel();
@@ -137,9 +163,9 @@ export class SavegameService {
       this.latest() === world
     ) {
       await this.settleOnReturn(world);
-      return;
+      return null;
     }
-    await this.actions.dispatch(
+    return this.actions.dispatch(
       world,
       { type: 'level_chosen', difficultyLevel },
       { type: 'visited', releaseId, episodeId, nodeId },

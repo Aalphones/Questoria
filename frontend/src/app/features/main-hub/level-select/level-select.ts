@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { WorldContext } from '../../../models/content.types';
 import { GameStateService } from '../../../services/game-state.service';
+import { offersLevelChoice } from '../../../services/progress.rules';
 import { SavegameService } from '../../../services/savegame.service';
 import { ContentError } from '../../../ui/content-error/content-error';
 import { Hud } from '../../../ui/hud/hud';
@@ -30,13 +31,23 @@ export class LevelSelect {
 
   readonly activeDifficultyLevel = this.gameState.activeDifficultyLevel;
 
-  async chooseDifficultyLevel(levelId: string): Promise<void> {
+  /** Ohne Wahl wird die einzige Stufe gesetzt und der Bildschirm übersprungen. */
+  private readonly skipWithoutChoice = effect(() => {
+    const world = this.world();
+    const [only] = world?.difficulty_levels ?? [];
+    if (world && only && !offersLevelChoice(world)) {
+      void this.chooseDifficultyLevel(only.id, true);
+    }
+  });
+
+  /** `isSkipped`: Der Bildschirm war nie zu sehen und bleibt nicht im Verlauf. */
+  async chooseDifficultyLevel(levelId: string, isSkipped = false): Promise<void> {
     this.gameState.setActiveDifficultyLevel(levelId);
 
     const world = this.world();
     if (!world) return;
     // Der Wächter der Karte liest die Stufe aus dem Spielstand, sie muss vorher dort stehen.
     await this.saves.visit(this.themeId(), world.release_id, { episodeId: null, nodeId: null });
-    await this.router.navigate(['theme', this.themeId(), 'timeline']);
+    await this.router.navigate(['theme', this.themeId(), 'timeline'], { replaceUrl: isSkipped });
   }
 }

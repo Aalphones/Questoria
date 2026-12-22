@@ -12,6 +12,7 @@ import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
 import { stageStates } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
+import { arrivalNotice } from '../../routing/world-config.resolver';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { GalaxyCanvas } from '../../ui/galaxy-canvas/galaxy-canvas';
 import { GalaxyWorld } from '../../ui/galaxy-canvas/galaxy-canvas.types';
@@ -160,7 +161,14 @@ export class MainHub {
   /** Entfernung der Bildmitte zur Heimatwelt in Weltpixeln — `null`, solange die Heimat nah ist. */
   protected readonly homeDistance = signal<number | null>(null);
 
+  /** Warum eine Welt hierher zurückgeführt hat, etwa weil ihre gespeicherte Fassung fehlt. */
+  private readonly arrivalNotice = arrivalNotice(this.router);
+
   protected readonly panelHint = computed<string>(() => {
+    if (this.arrivalNotice !== null) {
+      return this.arrivalNotice;
+    }
+
     if (this.hasNoWorlds()) {
       return 'Für dieses Konto ist noch keine Welt freigegeben.';
     }

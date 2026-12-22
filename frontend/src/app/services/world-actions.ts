@@ -7,6 +7,7 @@ import {
   SaveConflict,
 } from '../models/save-journal.types';
 import { SavegameRun, WorldSave } from '../models/savegame.types';
+import type { WorldProgressV2 } from '../models/world-progress.types';
 import {
   DispatchResult,
   Reduction,
@@ -24,8 +25,10 @@ import { RulesUnavailable, SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
 import { followsContent } from './award.rules';
 import { completeMission } from './reward.rules';
+import { keepsEconomy } from './catalog.rules';
 import { applyBaseCommand, openBase } from './economy.rules';
 import type { Settlement } from './production.rules';
+import { deriveUnlocks, grantTransitions } from './progression.rules';
 import { deriveRunSeed } from './variation';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
@@ -82,7 +85,29 @@ export function reduce(
     if (result.world !== world)
       save = { ...save, state: { ...save.state, worldProgress: result.world } };
   }
-  return applyAction(save, action, rules, destination, settled);
+  const outcome = applyAction(save, action, rules, destination, settled);
+  if ('error' in outcome) return outcome;
+  const { input } = action;
+  return input.type === 'visited'
+    ? withUnlocks(outcome, destination, input.releaseId)
+    : withUnlocks(outcome, rules, action.releaseId);
+}
+
+/** Jeder erfolgreiche Zug sichert die Zugänge, die er neu erfüllt, im selben Stand. */
+function withUnlocks(
+  outcome: Exclude<Reduction, Rejection>,
+  rules: WorldRules | null,
+  releaseId: string | null,
+): Reduction {
+  const world = outcome.state.state.worldProgress;
+  // Ein übernommener Altstand kann an einem anderen Release hängen als die Regeln.
+  if (!rules?.progression || world.releaseId === null || world.releaseId !== releaseId) {
+    return outcome;
+  }
+  const unlocked = deriveUnlocks(world, rules);
+  if (unlocked === world) return outcome;
+  const { state } = outcome;
+  return { ...outcome, state: { ...state, state: { ...state.state, worldProgress: unlocked } } };
 }
 
 function applyAction(
@@ -106,17 +131,39 @@ function applyAction(
       // Laufende Missionen halten ihr Release.
       if (!isSame && bound !== null && state.run) return reject('run', 'run');
       if (!destination || (settled && !destination.base)) return reject('release', 'base');
-      let next = { ...worldProgress, releaseId };
-      if (!isSame && destination.base) {
-        const opened = openBase(next, destination, action.atMs, settled);
-        if ('error' in opened) return opened;
-        next = { ...opened.world, releaseId };
+      // Auch ein Rückruf auf ein älteres Release wechselt nur, wenn nichts seine Bedeutung verliert.
+      if (!isSame && rules && !keepsEconomy(rules, destination, worldProgress)) {
+        return reject('release', 'economy');
       }
-      return done({
-        state: { ...state, worldProgress: next },
-        episodeId,
-        nodeId,
-      });
+      let next: WorldProgressV2 = { ...worldProgress, releaseId };
+      const effects: WorldEffect[] = [];
+      // Alte Raten sind in `settled` bis jetzt abgerechnet, die neuen gelten ab diesem Zug.
+      const opened =
+        !isSame && destination.base ? openBase(next, destination, action.atMs, settled) : settled;
+      if (opened && 'error' in opened) return opened;
+      if (opened) {
+        next = { ...opened.world, releaseId };
+        const granted = grantTransitions(
+          { ...opened, world: next },
+          state.progress,
+          action.worldId,
+          destination,
+          action.atMs,
+        );
+        if (granted && 'error' in granted) return granted;
+        if (granted) {
+          next = granted.world;
+          effects.push(granted.effect);
+        }
+      }
+      return done(
+        {
+          state: { ...state, worldProgress: next },
+          episodeId,
+          nodeId,
+        },
+        effects,
+      );
     }
     case 'level_chosen': {
       const { difficultyLevel } = input;
@@ -413,6 +460,25 @@ export function append(
     },
     result,
   };
+}
+
+/** Was ein Besuch bewirken würde, ohne ihn abzulegen. `null`, wenn er abgewiesen würde. */
+export function previewVisit(
+  entry: JournalEntry,
+  releaseId: string,
+  rules: RulesFor,
+  nowMs: number,
+): WorldSave | null {
+  const { local } = entry;
+  const input: WorldActionInput = {
+    type: 'visited',
+    releaseId,
+    episodeId: local.episodeId,
+    nodeId: local.nodeId,
+  };
+  const action = envelope(entry, local, input, nowMs);
+  const outcome = reduce(local, action, rules(action.releaseId), rules(releaseId));
+  return 'error' in outcome ? null : outcome.state;
 }
 
 function envelope(

@@ -11,16 +11,19 @@ import { RouterLink } from '@angular/router';
 
 import { MapEntry, WorldContext } from '../../models/content.types';
 import { ProgressState } from '../../models/game-state.types';
+import type { WorldRules } from '../../models/world-actions.types';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
 import {
   derivedUnlockedTileIds,
   nodeRevealStates,
+  offersLevelChoice,
   RevealState,
   stageStars,
   stageStates,
   worldProgress,
 } from '../../services/progress.rules';
+import { areaBlocker, areaStates, missingText } from '../../services/progression.rules';
 import { ProgressService } from '../../services/progress.service';
 import { ResetOutcome } from '../../services/save-sync.service';
 import { ContentError } from '../../ui/content-error/content-error';
@@ -95,11 +98,39 @@ export class Timeline {
   private readonly starsFor = (episodeId: string): number | null =>
     this.progressService.starsFor(this.themeId(), episodeId);
 
+  /** Regeln einer Basiswelt. Ohne sie gelten die bisherigen Etappen- und Kachelregeln. */
+  private readonly progressionRules = computed<WorldRules | null>(() => {
+    const world = this.world();
+    const rules = world === null ? undefined : this.content.rulesFor(world.world_id, world.release_id);
+
+    return rules?.progression === undefined ? null : rules;
+  });
+
   protected readonly stageStateMap = computed<Map<string, ProgressState>>(() => {
     const world = this.world();
+    const rules = this.progressionRules();
 
-    return world === null ? new Map() : stageStates(world, this.isEpisodeCompleted);
+    if (world === null) {
+      return new Map();
+    }
+    if (rules !== null) {
+      const progress = this.progressService.worldProgressOf(this.themeId());
+      return areaStates(world, progress, rules, this.isEpisodeCompleted);
+    }
+    return stageStates(world, this.isEpisodeCompleted);
   });
+
+  /** In Basiswelten nennt eine gesperrte Etappe genau die fehlende Mission oder Gebäudestufe. */
+  protected lockLabel(mapId: string): string {
+    const world = this.world();
+    const rules = this.progressionRules();
+    if (world === null || rules === null) {
+      return 'noch verschlossen';
+    }
+    const missing = areaBlocker(this.progressService.worldProgressOf(this.themeId()), rules, mapId);
+
+    return missing === null ? 'noch verschlossen' : missingText(missing, world);
+  }
 
   /** Reihenfolge aus dem Content — dieselbe, auf der `stageStates` schon läuft. */
   private readonly orderedStageIds = computed<readonly string[]>(
@@ -171,6 +202,13 @@ export class Timeline {
     const world = this.world();
 
     return world === null ? null : worldProgress(world, this.isEpisodeCompleted);
+  });
+
+  /** Ohne Stufenwahl führte der Weg zur Stufe sofort wieder hierher. */
+  protected readonly backLink = computed<readonly string[]>(() => {
+    const world = this.world();
+
+    return world !== null && !offersLevelChoice(world) ? ['/'] : ['/theme', this.themeId(), 'level'];
   });
 
   protected readonly levelLabel = computed<string | null>(() => {

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   EMPTY,
   Observable,
+  catchError,
   defer,
   firstValueFrom,
   forkJoin,
@@ -13,6 +14,7 @@ import {
   switchMap,
   takeUntil,
   tap,
+  throwError,
 } from 'rxjs';
 
 import type {
@@ -28,13 +30,32 @@ import type {
 } from '../models/content.types';
 import type { DataPool } from '../models/dynamic-data.types';
 import type { WorldRules } from '../models/world-actions.types';
+import type { WorldProgressV2 } from '../models/world-progress.types';
 import { AuthService } from './auth.service';
-import { catalogRules } from './catalog.rules';
+import { catalogRules, keepsEconomy } from './catalog.rules';
 import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
 import { DraftPreviewService } from './draft-preview.service';
 
 /** Obergrenze der Katalogseiten zu je 50 Welten — schützt vor einem Cursor, der nie endet. */
 const MAX_CATALOG_PAGES = 10;
+
+/** Was beim Öffnen einer Welt über einen möglichen Releasewechsel entscheidet. */
+export interface WorldOpening {
+  /** Karten prüfen das aktive Release, Missionen bleiben beim gebundenen. */
+  readonly atMap: boolean;
+  readonly hasUnfinishedRun: boolean;
+  readonly hasPendingActions: boolean;
+  readonly savedRelease: string | null;
+  /** Was das Profil besitzt und gebaut hat. Daran misst sich, ob ein Katalog verträglich ist. */
+  readonly savedProgress: WorldProgressV2;
+}
+
+/** Das Release, an dem der Spielstand hängt, ist für dieses Konto nicht mehr abrufbar. */
+export class ReleaseUnavailable extends Error {
+  constructor() {
+    super('Die gespeicherte Weltversion ist nicht mehr erreichbar.');
+  }
+}
 
 @Service()
 export class ContentService {
@@ -133,12 +154,16 @@ export class ContentService {
     return rules;
   }
 
+  /**
+   * Das Release, auf dem dieses Profil die Welt spielt. Ein neueres aktives Release (oder ein
+   * Rückruf auf ein älteres) wird nur angeboten, wenn kein Lauf offen ist, keine Züge auf den
+   * Versand warten und Karten- wie Wirtschaftskatalog verträglich sind. Sonst bleibt das bisherige
+   * Release mit einem Hinweis. Fehlt der Zugriff darauf, endet das mit `ReleaseUnavailable`.
+   */
   openWorld(
     worldId: string,
     profileId: number | null,
-    atMap: boolean,
-    hasUnfinishedRun: boolean,
-    savedRelease: string | null,
+    opening: WorldOpening,
   ): Observable<WorldContext | null> {
     const session = this.preview.session();
     if (session !== null) {
@@ -149,16 +174,17 @@ export class ContentService {
 
     const key = JSON.stringify([profileId, worldId]);
     const bound = this.bindings.get(key);
+    const { savedRelease } = opening;
     // Nach einem Abgleich kann der Spielstand an ein anderes Release gebunden sein als dieser Tab.
     if (savedRelease && bound?.release_id !== savedRelease) {
-      return this.getWorldConfig({ world_id: worldId, release_id: savedRelease }).pipe(
+      return this.boundConfig({ world_id: worldId, release_id: savedRelease }).pipe(
         tap((world) => this.bindings.set(key, world)),
-        switchMap(() => this.openWorld(worldId, profileId, atMap, hasUnfinishedRun, null)),
+        switchMap(() => this.openWorld(worldId, profileId, { ...opening, savedRelease: null })),
       );
     }
 
-    if (bound !== undefined && !atMap) {
-      return this.getWorldConfig(bound);
+    if (bound !== undefined && !opening.atMap) {
+      return this.boundConfig(bound);
     }
 
     return this.getInstalledThemes().pipe(
@@ -168,28 +194,77 @@ export class ContentService {
         return entry === undefined ? of(null) : this.getWorldConfig(entry);
       }),
       switchMap((candidate) => {
-        if (
-          candidate === null ||
-          bound === undefined ||
-          bound.release_id === candidate.release_id ||
-          (!hasUnfinishedRun && keepsProgressIds(bound, candidate))
-        ) {
+        if (candidate === null || bound === undefined || bound.release_id === candidate.release_id) {
+          return of(candidate);
+        }
+        const notice = this.switchNotice(bound, candidate, opening);
+        if (notice === null) {
           return of(candidate);
         }
 
-        return this.getWorldConfig(bound).pipe(
-          map((world): WorldContext => ({
-            ...world,
-            releaseNotice: hasUnfinishedRun
-              ? 'Auf der bisherigen Karte kannst du deine angefangene Mission fortsetzen.'
-              : 'Die neue Weltversion passt nicht zu deinem bisherigen Stand. Du spielst auf der bisherigen Karte weiter.',
-          })),
+        return this.boundConfig(bound).pipe(
+          map((world): WorldContext => ({ ...world, releaseNotice: notice })),
         );
       }),
       tap((world) => {
         if (world !== null) {
           this.bindings.set(key, world);
         }
+      }),
+    );
+  }
+
+  /**
+   * Bleibt auf `releaseId`, wenn der Spielstand den Wechsel nicht übernommen hat. Die Bindung des
+   * Tabs folgt erst dem gesicherten Stand.
+   */
+  keepRelease(
+    worldId: string,
+    profileId: number | null,
+    releaseId: string,
+    notice: string,
+  ): Observable<WorldContext> {
+    const key = JSON.stringify([profileId, worldId]);
+
+    return this.boundConfig({ world_id: worldId, release_id: releaseId }).pipe(
+      map((world): WorldContext => ({ ...world, releaseNotice: notice })),
+      tap((world) => this.bindings.set(key, world)),
+    );
+  }
+
+  /** `null`: Der Wechsel ist erlaubt. Sonst der Grund, warum das bisherige Release bleibt. */
+  private switchNotice(
+    bound: WorldContext,
+    candidate: WorldContext,
+    opening: WorldOpening,
+  ): string | null {
+    if (opening.hasUnfinishedRun) {
+      return 'Auf der bisherigen Karte kannst du deine angefangene Mission fortsetzen.';
+    }
+    if (opening.hasPendingActions) {
+      return 'Dein Stand wird noch gesichert. Die neue Weltversion übernimmst du danach.';
+    }
+    const before = this.rulesFor(bound.world_id, bound.release_id);
+    const after = this.rulesFor(candidate.world_id, candidate.release_id);
+    if (
+      before !== undefined &&
+      after !== undefined &&
+      keepsProgressIds(bound, candidate) &&
+      keepsEconomy(before, after, opening.savedProgress)
+    ) {
+      return null;
+    }
+    return 'Die neue Weltversion passt nicht zu deinem bisherigen Stand. Du spielst auf der bisherigen Karte weiter.';
+  }
+
+  /** Das gebundene Release. Ohne Zugriff darauf bleibt der Spielstand unberührt liegen. */
+  private boundConfig(release: WorldRelease): Observable<WorldContext> {
+    return this.getWorldConfig(release).pipe(
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && (error.status === 403 || error.status === 404)) {
+          return throwError(() => new ReleaseUnavailable());
+        }
+        return throwError(() => error);
       }),
     );
   }

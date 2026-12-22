@@ -1,4 +1,4 @@
-import type { BaseCommand, BaseRule, BuildingRule } from './economy.types';
+import type { BaseCommand, BaseRule, BuildingRule, Requirement } from './economy.types';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { WorldProgressV2 } from './world-progress.types';
 
@@ -124,6 +124,26 @@ export interface MissionRule {
   readonly awards?: Readonly<Record<string, AwardSource>>;
 }
 
+/** `true` steht für „von Anfang an offen“. */
+export type Gate = true | Requirement;
+
+/** Ersatzausstattung für eine Mission, die ein Profil schon vor der Basis abgeschlossen hat. */
+export interface TransitionRule {
+  readonly episodeId: string;
+  readonly rewardIds: readonly string[];
+}
+
+/** Zugänge einer Basiswelt. Kartenreihenfolge und Bedingung sperren gemeinsam, wie im Validator. */
+export interface ProgressionRule {
+  readonly areas: Readonly<Record<string, Gate>>;
+  readonly missions: Readonly<Record<string, Gate>>;
+  /** Gebiet je Mission, aus den Kartenknoten. */
+  readonly missionAreas: Readonly<Record<string, string>>;
+  /** Vorige Mission in der Kette über alle Etappen (`StoryCanon::order`). */
+  readonly predecessors: Readonly<Record<string, string>>;
+  readonly transitions: readonly TransitionRule[];
+}
+
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
   readonly missions?: Readonly<Record<string, MissionRule>>;
@@ -131,6 +151,7 @@ export interface WorldRules {
   readonly labels?: Labels;
   readonly cards?: ReadonlySet<string>;
   readonly base?: BaseRule;
+  readonly progression?: ProgressionRule;
   readonly buildings: Readonly<Record<string, BuildingRule>>;
 }
 
@@ -146,6 +167,11 @@ export type WorldEffect =
       readonly gains: readonly string[];
     }
   | { readonly type: 'mission_failed'; readonly reason: string }
+  | {
+      readonly type: 'transition_granted';
+      readonly episodeIds: readonly string[];
+      readonly gains: readonly string[];
+    }
   | {
       readonly type: 'building_constructed' | 'building_upgraded' | 'building_moved';
       readonly instanceId: string;

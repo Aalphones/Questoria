@@ -1,5 +1,5 @@
 <qst-hud
-  [backLink]="['/theme', themeId(), 'level']"
+  [backLink]="backLink()"
   [worldTitle]="world()?.title ?? null"
   [levelLabel]="levelLabel()"
   [levelLink]="['/theme', themeId(), 'level']"
@@ -56,7 +56,7 @@
                 }
               </span>
               @if (revealOf(stage.map_id) === 'hinted') {
-                <span class="timeline__label-status">noch verschlossen</span>
+                <span class="timeline__label-status">{{ lockLabel(stage.map_id) }}</span>
               }
             </span>
           </div>

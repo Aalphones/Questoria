@@ -176,6 +176,14 @@ export function stageStars(
   return Math.floor(total / completedStars.length);
 }
 
+/**
+ * Bestehende Welten bieten ihre Lernstufen weiter an. Eine Welt ab Version 2 mit nur einer Stufe
+ * hat nichts zu wählen und führt direkt zum Einstieg.
+ */
+export function offersLevelChoice(world: WorldConfig): boolean {
+  return world.schema_version !== 2 || world.difficulty_levels.length > 1;
+}
+
 /** Geschaffte Orte / Orte gesamt der Welt — eine Regel für alle Screens. */
 export function worldProgress(
   world: WorldConfig,
