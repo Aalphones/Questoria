@@ -17,3 +17,9 @@ Options -Indexes
 <IfModule !mod_rewrite.c>
     Require all denied
 </IfModule>
+# Ohne Vorgabe rät der Browser die Haltbarkeit und startet nach einem Deploy stundenlang die alte App.
+<IfModule mod_headers.c>
+    <Files "index.html">
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>
