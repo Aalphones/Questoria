@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { MapEntry, MapNode, WorldContext } from '../../models/content.types';
 import { ProgressState } from '../../models/game-state.types';
+import type { WorldRules } from '../../models/world-actions.types';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
 import {
@@ -12,6 +13,7 @@ import {
   RevealState,
   stageStates,
 } from '../../services/progress.rules';
+import { missingText, missionBlocker, missionStates } from '../../services/progression.rules';
 import { ProgressService } from '../../services/progress.service';
 import { ContentError } from '../../ui/content-error/content-error';
 import { Hud } from '../../ui/hud/hud';
@@ -57,6 +59,14 @@ export class MapScreen {
     return world?.difficulty_levels.find((level) => level.id === levelId)?.label ?? null;
   });
 
+  /** Regeln einer Basiswelt. Ohne sie gelten die bisherigen Orts- und Kachelregeln. */
+  private readonly progressionRules = computed<WorldRules | null>(() => {
+    const world = this.world();
+    const rules = world === null ? undefined : this.content.rulesFor(world.world_id, world.release_id);
+
+    return rules?.progression === undefined ? null : rules;
+  });
+
   private readonly stageState = computed<ProgressState>(() => {
     const world = this.world();
 
@@ -65,9 +75,30 @@ export class MapScreen {
 
   protected readonly nodeStateMap = computed<Map<string, ProgressState>>(() => {
     const map = this.mapEntry();
+    const rules = this.progressionRules();
 
-    return map === null ? new Map() : nodeStates(map, this.isEpisodeCompleted, this.stageState());
+    if (map === null) {
+      return new Map();
+    }
+    if (rules !== null) {
+      const progress = this.progressService.worldProgressOf(this.themeId());
+      return missionStates(map, progress, rules, this.isEpisodeCompleted);
+    }
+    return nodeStates(map, this.isEpisodeCompleted, this.stageState());
   });
+
+  /** In Basiswelten nennt ein gesperrter Ort genau die fehlende Mission oder Gebäudestufe. */
+  protected lockLabel(node: MapNode): string {
+    const world = this.world();
+    const rules = this.progressionRules();
+    if (world === null || rules === null || node.episode_ref === undefined) {
+      return 'noch verschlossen';
+    }
+    const progress = this.progressService.worldProgressOf(this.themeId());
+    const missing = missionBlocker(progress, rules, node.episode_ref);
+
+    return missing === null ? 'noch verschlossen' : missingText(missing, world);
+  }
 
   /** Zwischenstand fürs Karten-Panel: erkundete Orte / Orte mit eigener Episode. */
   protected readonly mapProgress = computed<{ done: number; total: number }>(() => {

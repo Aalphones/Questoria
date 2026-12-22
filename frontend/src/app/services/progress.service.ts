@@ -2,6 +2,7 @@ import { Service, computed, inject } from '@angular/core';
 
 import { ProgressStore } from '../models/game-state.types';
 import { DispatchResult, RunToken } from '../models/world-actions.types';
+import type { WorldProgressV2 } from '../models/world-progress.types';
 import { ResetOutcome, SaveSync } from './save-sync.service';
 import { SavegameService } from './savegame.service';
 import { WorldActions } from './world-actions';
@@ -38,6 +39,11 @@ export class ProgressService {
 
   isEpisodeCompleted(themeId: string, episodeId: string): boolean {
     return this.store()[themeId]?.[episodeId] !== undefined;
+  }
+
+  /** Basis, Bestände und dauerhaft erreichte Zugänge des aktiven Profils. */
+  worldProgressOf(themeId: string): WorldProgressV2 {
+    return this.savegame.stateFor(themeId).worldProgress;
   }
 
   starsFor(themeId: string, episodeId: string): number | null {

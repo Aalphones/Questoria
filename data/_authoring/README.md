@@ -53,6 +53,10 @@ Eine Welt mit `base_id` braucht in `progression` eine Bedingung für jedes Gebie
 
 Eine bestehende Welt ohne Basis hebt `upgrade_world` auf v2 und setzt `base_id` und `progression_id`, alle IDs bleiben. Jede schon gespielte Mission braucht in `progression.transitions` eine einmalige Ersatzausstattung, weil bestehende Profile ihren Erstbonus nicht mehr bekommen. [migration.json](schemas/v2/migration.json) zeigt das an der Kompassstation.
 
+Im Spiel gilt: Ein Gebiet öffnet seine Bedingung, eine Mission ihr Gebiet, ihr Kartenvorgänger und ihre Bedingung. Was einmal erreicht war, bleibt offen, auch wenn ein späterer Release die Bedingung verschärft. Gesperrte Orte auf Etappen- und Ortskarte nennen die fehlende Mission oder Gebäudestufe, ein Direktlink auf ein gesperrtes Ziel führt mit „Noch verschlossen. …“ auf die erreichbare Karte. Erledigte und angefangene Missionen bleiben spielbar. Eine v2-Welt mit nur einer Lernstufe überspringt die Stufenwahl.
+
+Ein Profil wechselt erst auf einen neuen aktiven Release (oder nach einem Rückruf auf einen älteren), wenn kein Lauf offen ist, keine Züge auf den Versand warten und nichts, was das Profil gebaut, besitzt oder abgeschlossen hat, seine Bedeutung verliert: Basisraster, Zentrale und Lagergrößen dürfen nur wachsen. Gebaute Gebäude behalten Fläche, Bauplan und für die gebauten Stufen Kosten, Lagerbonus und Rohstoff, ihre Anzahl muss erlaubt bleiben. Vorräte, Gegenstände, Medaillen und Baupläne des Profils und die Pflichtziele abgeschlossener Missionen müssen bleiben. Raten dürfen sich ändern. Die alte Rate gilt bis zum Wechsel, die neue ab dann. Sonst spielt das Profil mit einem Hinweis auf dem bisherigen Release weiter. Ist dieser nicht mehr abrufbar, führt die Welt mit Hinweis zur Galaxie zurück und der Spielstand bleibt unverändert. Übergänge werden beim ersten Besuch des Release mit Basis gebucht, je Mission einmal, und zählen sie als erledigt.
+
 Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `asset_hashes` der Medien, `steps` mit dem Status jedes Prüfschritts und `preview_ref` für genau die geprüfte Revision.
 
 ## Eine Welt auf questoria.info bauen

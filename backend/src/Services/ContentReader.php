@@ -73,7 +73,8 @@ final readonly class ContentReader
             'blueprint' => ['building_id'],
             'building' => ['width', 'height', 'max_count', 'levels'],
             'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids'],
-            'progression' => ['areas', 'missions'],
+            // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
+            'progression' => ['areas', 'missions', 'transitions'],
             'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids'],
             'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],
         ];

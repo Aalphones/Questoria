@@ -31,7 +31,7 @@ function nameOf(labels: Labels | undefined, group: string, id: string): string {
 }
 
 /** Nur lokale Kopien ändern. Auch ein Fehler im letzten Paket verwirft die ganze Buchung. */
-function credit(
+export function credit(
   world: WorldProgressV2,
   packages: readonly RewardPackage[],
   free?: ReadonlyMap<string, number>,

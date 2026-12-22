@@ -1,6 +1,14 @@
-import type { Condition, Economy, WorldConfig } from '../models/content.types';
+import type { Condition, Economy, MapEntry, WorldConfig } from '../models/content.types';
 import type { BuildingRule, Material, Requirement } from '../models/economy.types';
-import type { Label, Labels, RewardPackage, WorldRules } from '../models/world-actions.types';
+import type {
+  Gate,
+  Label,
+  Labels,
+  ProgressionRule,
+  RewardPackage,
+  WorldRules,
+} from '../models/world-actions.types';
+import type { WorldProgressV2 } from '../models/world-progress.types';
 
 function requirement(condition: Condition): Requirement {
   if ('mission_completed' in condition)
@@ -13,6 +21,42 @@ function requirement(condition: Condition): Requirement {
     return { type: 'blueprint_owned', blueprint_id: condition.blueprint_owned };
   if ('all' in condition) return { type: 'all', conditions: condition.all.map(requirement) };
   return { type: 'any', conditions: condition.any.map(requirement) };
+}
+
+function gate(condition: true | Condition): Gate {
+  return condition === true ? true : requirement(condition);
+}
+
+/** Kette über alle Etappen wie `StoryCanon::order`: Jede Mission folgt der vorigen mit Episode. */
+function progressionOf(
+  config: WorldConfig,
+  row: Economy['progression'][string],
+): ProgressionRule {
+  const missionAreas: Record<string, string> = {};
+  const predecessors: Record<string, string> = {};
+  let previous: string | null = null;
+  for (const stage of config.arc_overview.stages) {
+    const map = config.maps.find((entry: MapEntry) => entry.id === stage.map_id);
+    for (const node of map?.nodes ?? []) {
+      const episodeId = node.episode_ref;
+      if (episodeId === undefined) continue;
+      missionAreas[episodeId] = stage.map_id;
+      if (previous !== null) predecessors[episodeId] = previous;
+      previous = episodeId;
+    }
+  }
+  return {
+    areas: Object.fromEntries(row.areas.map(({ area_id, requires }) => [area_id, gate(requires)])),
+    missions: Object.fromEntries(
+      row.missions.map(({ episode_id, requires }) => [episode_id, gate(requires)]),
+    ),
+    missionAreas,
+    predecessors,
+    transitions: (row.transitions ?? []).map(({ episode_id, reward_ids }) => ({
+      episodeId: episode_id,
+      rewardIds: reward_ids,
+    })),
+  };
 }
 
 function amounts(rows: Material[]): Record<string, number> {
@@ -87,10 +131,11 @@ export function catalogRules(config: WorldConfig): WorldRules {
   const rules = { buildings, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
-  if (!base || !config.progression_id || !data.progression[config.progression_id])
-    throw new Error('Basis oder Spielfortschritt fehlt.');
+  const progression = config.progression_id ? data.progression[config.progression_id] : undefined;
+  if (!base || !progression) throw new Error('Basis oder Spielfortschritt fehlt.');
   return {
     ...rules,
+    progression: progressionOf(config, progression),
     base: {
       width: base.columns,
       height: base.rows,
@@ -102,4 +147,111 @@ export function catalogRules(config: WorldConfig): WorldRules {
       startingBlueprints: base.starting_blueprint_ids,
     },
   };
+}
+
+function totals(rows: readonly Material[] | undefined): Map<string, number> {
+  const sums = new Map<string, number>();
+  for (const { resource_id, amount } of rows ?? []) {
+    sums.set(resource_id, (sums.get(resource_id) ?? 0) + amount);
+  }
+  return sums;
+}
+
+function covers(
+  ids: readonly string[],
+  next: Readonly<Record<string, unknown>> | undefined,
+): boolean {
+  return ids.every((id: string) => next !== undefined && Object.hasOwn(next, id));
+}
+
+/** Gebaute Stufen behalten Fläche, Kosten, Plan, Lager und Rohstoff. Die gebaute Zahl muss erlaubt bleiben. */
+function keepsBuilding(
+  previous: BuildingRule,
+  next: BuildingRule | undefined,
+  count: number,
+  builtLevel: number,
+): boolean {
+  if (
+    next === undefined ||
+    next.width !== previous.width ||
+    next.height !== previous.height ||
+    next.blueprint_id !== previous.blueprint_id ||
+    next.max_count < count ||
+    next.levels.length < builtLevel
+  ) {
+    return false;
+  }
+  return previous.levels.slice(0, builtLevel).every((level, index: number) => {
+    const replacement = next.levels[index];
+    const costs = totals(level.costs);
+    const newCosts = totals(replacement.costs);
+    const storage = totals(replacement.effects.storage);
+    const recipe = level.effects.production;
+    return (
+      costs.size === newCosts.size &&
+      [...costs].every(([id, amount]: [string, number]) => newCosts.get(id) === amount) &&
+      [...totals(level.effects.storage)].every(
+        ([id, amount]: [string, number]) => (storage.get(id) ?? 0) >= amount,
+      ) &&
+      (recipe === undefined || replacement.effects.production?.resource_id === recipe.resource_id)
+    );
+  });
+}
+
+/**
+ * Darf der Stand `world` von den Regeln `previous` auf `next` wechseln? Was das Profil besitzt,
+ * gebaut oder abgeschlossen hat, behält seine Bedeutung. Basisraster, Zentrale und Lager dürfen nur
+ * wachsen. Raten dürfen sich ändern, sie gelten ab dem Wechsel. Ohne Basis vorher gibt es nichts zu
+ * bewahren, ohne Basis danach ginge sie verloren.
+ */
+export function keepsEconomy(
+  previous: WorldRules,
+  next: WorldRules,
+  world: WorldProgressV2,
+): boolean {
+  const before = previous.base;
+  const after = next.base;
+  if (before === undefined) return true;
+  if (
+    after === undefined ||
+    after.hq.building_id !== before.hq.building_id ||
+    after.hq.x !== before.hq.x ||
+    after.hq.y !== before.hq.y ||
+    after.width < before.width ||
+    after.height < before.height ||
+    Object.entries(before.capacity).some(
+      ([id, capacity]: [string, number]) =>
+        !Object.hasOwn(after.capacity, id) || after.capacity[id] < capacity,
+    )
+  ) {
+    return false;
+  }
+  const built = new Map<string, { count: number; level: number }>();
+  for (const { buildingId, level } of world.base.buildings) {
+    const known = built.get(buildingId) ?? { count: 0, level: 0 };
+    built.set(buildingId, { count: known.count + 1, level: Math.max(known.level, level) });
+  }
+  const buildingsKept = [...built].every(([id, { count, level }]) => {
+    const rule = Object.hasOwn(previous.buildings, id) ? previous.buildings[id] : undefined;
+    const replacement = Object.hasOwn(next.buildings, id) ? next.buildings[id] : undefined;
+    return rule !== undefined && keepsBuilding(rule, replacement, count, level);
+  });
+  const missionsKept = world.completedMissions.every((id: string) => {
+    const mission = previous.missions?.[id];
+    const replacement = next.missions?.[id];
+    // Missionen, die nur noch über die Karte bekannt sind, prüft der Kartenabgleich.
+    return (
+      mission === undefined ||
+      (replacement !== undefined &&
+        JSON.stringify(replacement.objectives ?? []) === JSON.stringify(mission.objectives ?? []))
+    );
+  });
+  return (
+    buildingsKept &&
+    missionsKept &&
+    covers(Object.keys(world.resources), after.capacity) &&
+    covers(Object.keys(world.items), next.labels?.['items']) &&
+    covers(world.medals, next.labels?.['medals']) &&
+    covers(world.blueprints, next.labels?.['blueprints'])
+  );
 }
