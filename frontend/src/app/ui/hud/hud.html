@@ -2,7 +2,7 @@
   @if (backLink(); as link) {
     <a class="hud__back" [routerLink]="link">
       <span class="hud__back-chevron" aria-hidden="true">‹</span>
-      Zurück
+      <span class="hud__back-label">Zurück</span>
     </a>
   }
 
@@ -32,10 +32,10 @@
             }
           }
         </span>
-        {{ profile.display_name }}
+        <span class="hud__profile-name">{{ profile.display_name }}</span>
       } @else {
         <span class="hud__profile-avatar" aria-hidden="true"></span>
-        Gast
+        <span class="hud__profile-name">Gast</span>
       }
     </button>
 
@@ -57,101 +57,128 @@
         >
           Verbundene Apps
         </a>
-        <button
-          type="button"
-          class="hud__profile-menu-item"
-          role="menuitem"
-          (click)="logout()"
-        >
+        <button type="button" class="hud__profile-menu-item" role="menuitem" (click)="logout()">
           Abmelden
         </button>
       </div>
     }
   </div>
 
-  @if (levelLink(); as link) {
-    <a
-      class="hud__level"
-      [routerLink]="link"
-      [title]="levelExplanation"
-      [attr.aria-label]="levelExplanation"
-    >
-      <span class="hud__level-marker" aria-hidden="true"></span>
-      {{ levelLabel() ?? 'Stufe wählen' }}
-    </a>
-  }
-
   @if (baseLink(); as link) {
     <a class="hud__base" [routerLink]="link" [queryParams]="baseQuery()">Basis</a>
   }
 
-  @if (progress(); as state) {
-    <span class="hud__progress" [title]="progressExplanation" [attr.aria-label]="progressExplanation">
-      <progress class="hud__progress-bar" [value]="state.done" [max]="state.total"></progress>
-      <span class="hud__progress-label">{{ state.done }} von {{ state.total }} Orten</span>
-    </span>
-  }
-
   <qst-save-status [world]="world()" />
 
-  <div class="hud__mode" role="radiogroup" aria-label="Vorlesemodus">
+  <div class="hud__more" #moreWrapper>
     <button
       type="button"
-      role="radio"
-      class="hud__mode-option"
-      [class.hud__mode-option--active]="mode() === 'listen'"
-      [attr.aria-checked]="mode() === 'listen'"
-      title="Bilder & Vorlesen liest dir alles vor"
-      aria-label="Bilder & Vorlesen liest dir alles vor"
-      (click)="setMode('listen')"
+      #moreButton
+      class="hud__more-toggle"
+      aria-controls="hud-more-panel"
+      aria-label="Einstellungen"
+      title="Einstellungen"
+      [attr.aria-expanded]="moreOpen()"
+      (click)="toggleMore()"
     >
-      Bilder & Vorlesen
+      <svg
+        class="hud__sound-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.75"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
     </button>
-    <button
-      type="button"
-      role="radio"
-      class="hud__mode-option"
-      [class.hud__mode-option--active]="mode() === 'read'"
-      [attr.aria-checked]="mode() === 'read'"
-      title="Selbst lesen"
-      aria-label="Selbst lesen"
-      (click)="setMode('read')"
-    >
-      Selbst lesen
-    </button>
-  </div>
 
-  <button
-    type="button"
-    class="hud__sound"
-    [class.hud__sound--off]="!soundOn()"
-    [attr.aria-label]="soundOn() ? 'Ton ausschalten' : 'Ton einschalten'"
-    [attr.title]="soundOn() ? 'Ton ausschalten' : 'Ton einschalten'"
-    (click)="toggleSound()"
-  >
-    <svg
-      class="hud__sound-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.75"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      @if (soundOn()) {
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-      } @else {
-        <line x1="16" y1="9" x2="22" y2="15" />
-        <line x1="22" y1="9" x2="16" y2="15" />
+    <!-- Breit liegt der Inhalt offen in der Leiste, auf dem Telefon klappt er darunter auf. -->
+    <div id="hud-more-panel" class="hud__more-panel" [class.hud__more-panel--open]="moreOpen()">
+      @if (levelLink(); as link) {
+        <a
+          class="hud__level"
+          [routerLink]="link"
+          [title]="levelExplanation"
+          [attr.aria-label]="levelExplanation"
+        >
+          <span class="hud__level-marker" aria-hidden="true"></span>
+          {{ levelLabel() ?? 'Stufe wählen' }}
+        </a>
       }
-    </svg>
-  </button>
 
-  <qst-info-hint topic="Vorlesemodus" [text]="modeInfo" />
-  <qst-info-hint topic="Ton" [text]="soundInfo" />
+      @if (progress(); as state) {
+        <span
+          class="hud__progress"
+          [title]="progressExplanation"
+          [attr.aria-label]="progressExplanation"
+        >
+          <progress class="hud__progress-bar" [value]="state.done" [max]="state.total"></progress>
+          <span class="hud__progress-label">{{ state.done }} von {{ state.total }} Orten</span>
+        </span>
+      }
+
+      <div class="hud__mode" role="radiogroup" aria-label="Vorlesemodus">
+        <button
+          type="button"
+          role="radio"
+          class="hud__mode-option"
+          [class.hud__mode-option--active]="mode() === 'listen'"
+          [attr.aria-checked]="mode() === 'listen'"
+          title="Bilder & Vorlesen liest dir alles vor"
+          aria-label="Bilder & Vorlesen liest dir alles vor"
+          (click)="setMode('listen')"
+        >
+          Bilder & Vorlesen
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="hud__mode-option"
+          [class.hud__mode-option--active]="mode() === 'read'"
+          [attr.aria-checked]="mode() === 'read'"
+          title="Selbst lesen"
+          aria-label="Selbst lesen"
+          (click)="setMode('read')"
+        >
+          Selbst lesen
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="hud__sound"
+        [class.hud__sound--off]="!soundOn()"
+        [attr.aria-label]="soundOn() ? 'Ton ausschalten' : 'Ton einschalten'"
+        [attr.title]="soundOn() ? 'Ton ausschalten' : 'Ton einschalten'"
+        (click)="toggleSound()"
+      >
+        <svg
+          class="hud__sound-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          @if (soundOn()) {
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          } @else {
+            <line x1="16" y1="9" x2="22" y2="15" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+          }
+        </svg>
+      </button>
+
+      <qst-info-hint topic="Vorlesemodus" [text]="modeInfo" />
+      <qst-info-hint topic="Ton" [text]="soundInfo" />
+    </div>
+  </div>
 
   <!-- Hier hängt der Karten-Knopf (Meilenstein 5) ein. Keine leeren
        Attrappen bauen — ein Knopf, der nichts tut, ist für ein Kind

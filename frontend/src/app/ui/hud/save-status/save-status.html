@@ -8,7 +8,7 @@
     (click)="open(dialog)"
   >
     <span class="save-status__marker" aria-hidden="true"></span>
-    <span role="status">{{ label() }}</span>
+    <span class="save-status__label" role="status">{{ label() }}</span>
   </button>
 }
 
@@ -47,7 +47,9 @@
         }
       </ul>
       @if (discarding() === conflict.id) {
-        <p class="save-status__text">Wirklich verwerfen? Diese Schritte sind danach endgültig weg.</p>
+        <p class="save-status__text">
+          Wirklich verwerfen? Diese Schritte sind danach endgültig weg.
+        </p>
         <div class="save-status__actions">
           <button type="button" class="save-status__action" (click)="discarding.set(null)">
             Behalten
