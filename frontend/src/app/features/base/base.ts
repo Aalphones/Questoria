@@ -426,6 +426,8 @@ export class Base {
   protected async collectAll(): Promise<void> {
     const ready = (this.snapshot()?.placed ?? []).filter((view: PlacedView) => view.ready > 0);
     if (this.isSaving() || ready.length === 0) return;
+    // Jeder Zug meldet nur sich selbst; am Ende steht alles Eingesammelte zusammen da.
+    const collected: string[] = [];
     for (const building of ready) {
       const ok = await this.run(
         { type: 'collect', id: building.instance.id },
@@ -433,7 +435,12 @@ export class Base {
         building.instance,
       );
       if (!ok) return;
+      collected.push(this.message()?.text ?? '');
     }
+    if (collected.length < 2) return;
+    const text = collected.join(' ');
+    this.message.set({ kind: 'done', text });
+    if (this.narration.mode() === 'listen') this.narration.speak(text);
   }
 
   protected openCollection(): void {
