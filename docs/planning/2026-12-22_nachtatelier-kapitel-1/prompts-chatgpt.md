@@ -21,7 +21,7 @@ Subject: Full-body design of an original character. Romy, a fashion-conscious 14
 
 Pose: Standing upright, facing the viewer in a slight three-quarter turn, toes pointing a little inwards, one hand lightly holding the edge of her jacket cuff. Both hands visible.
 
-Expression: Calm and friendly, but a bit unsure of herself, as if she were about to apologise for something.
+Expression: Calm and friendly, brows level, a small shy smile. Not worried.
 
 Style: Contemporary 3D animated feature film look set in a present-day European city, original character designs, expressive faces, clean modern shapes, clear silhouettes and slightly exaggerated gestures, vivid colours, warm evening light against deep teal shadows, fine realistic fabric textures.
 
@@ -32,34 +32,6 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
 Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
-```
-
-### Vorhandene Bilder umkleiden
-
-Die ersten Bilder von Romy und Elian wirkten altmodisch. Gesicht und Haare bleiben, die Kleidung wird getauscht. Jeweils im Chat der Figur nachschieben.
-
-Romy:
-
-```
-Edit the last image. Keep her face, hair, skin tone, body proportions, framing and the flat grey background. The outfit looks old-fashioned, so replace all of it with present-day clothes.
-
-New outfit: She wears a cropped, slightly boxy mustard-yellow bomber jacket that she designed and sewed herself, with teal colour-block sleeves, a clean ribbed collar, turned-back cuffs that show a small floral lining, and a teal zip with one bright red zip pull. Under it a plain cream hoodie, with high-waisted wide-leg dark teal jeans and chunky white sneakers, one with a yellow lace and one with a red lace. A smartphone with a small yarn charm sticks out of her jacket pocket. Around her left wrist a bracelet: one round red button on a slim teal ribbon, clearly visible. The brass thimble stays on her finger like a ring, the yellow pencil stays in her hair.
-
-Everything looks like a stylish teenager in the 2020s. Nothing vintage, retro or historical: no lapels, no tailored coat, no turtleneck, no tweed, no leather boots.
-
-Pose: Relaxed and natural, weight on one leg, both hands visible, five fingers each. Expression: calm, brows level, a small shy smile.
-```
-
-Elian:
-
-```
-Edit the last image. Keep his face, hair, skin tone, body proportions, framing and the flat grey background. The outfit looks old-fashioned, so replace all of it with present-day clothes.
-
-New outfit: He wears an oversized wine-red hoodie under an open, light charcoal zip jacket, black tapered joggers with a thin amber side stripe and white and wine-red high-top sneakers. Modern matte-black wireless headphones around his neck, a slim smartwatch, a small black sling bag across his chest. Clipped to the bag like a keychain hangs a palm-sized wooden metronome with a visible glued crack, the only old thing about him.
-
-Everything looks like a stylish teenager in the 2020s. Nothing vintage, retro or historical: no lapels, no tailored coat, no turtleneck, no tweed, no leather boots.
-
-Pose: Relaxed like a dancer at rest, one hand in the hoodie pocket, the other hand visible with five fingers. Expression: confident, a small warm smile.
 ```
 
 ## Weitere Figuren
