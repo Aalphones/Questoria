@@ -8,6 +8,7 @@ Stand 22.12.2026. Noch kein Plan, sondern die Vorlage für eine eigene Planungss
 - „Und was zur hölle soll diese topbar die einfach IMMER 1/3 des gesamten bildschirms einnimmt auf dem smartphone“
 - „Wow ein lahmes rätsel lösen und dann kommt man nicht weiter wegen Dir fehlt: 4 Stein, 2 Glas... Was eine bodenlos langweilige kacke“
 - „Meine fresse die alte klingt als würde sie einschlafen beim sprechen.“
+- „Abgeschnittene komische charaktere. Was sollen diese komischen leeren Kästen über den antworten? Deadlock bei falscher antwort. Übergroße Gebietskreise und viel zu nah rangezoomt.“
 
 ## Was auf den Bildschirmen zu sehen ist
 
@@ -38,6 +39,18 @@ Beobachtungen der Umsetzungssession an Saschas Fotos, keine Lösungsvorschläge.
 - Fast alles hat dieselbe Form: beige Pille oder beiger Kasten mit Rand. Knopf, Anzeige und Hinweis sind nicht zu unterscheiden, es gibt keine Hauptsache.
 - Der Bildschirm wirkt wie eine Verwaltungsmaske, nicht wie ein Ort im Spiel.
 
+### Dialog und Aufgabe
+
+![Dialog am Desktop](dialog-desktop.png)
+
+![Quiz am Desktop](quiz-desktop.png)
+
+- Der Dialogkasten geht über die ganze Fensterbreite, der Text füllt davon nicht die Hälfte. Der Knopf „Weiter“ liegt am anderen Bildschirmrand, weit weg vom Text.
+- Die Figur ist klein und klebt am linken Rand, der Zähler „1 / 3“ ist auf dem Hintergrund kaum zu lesen.
+- Die Figur steht wie ausgeschnitten vor dem Hintergrund, Licht und Größe passen nicht zur Szene.
+- Das Quiz ist eine Formularkarte vor einer schönen Szene, mit der Szene hat die Aufgabe nichts zu tun.
+- Drei Antworten im Raster aus zwei Spalten lassen ein Loch.
+
 ### Spielfluss
 
 - Nach der ersten Mission endet der Weg an einer Sperre. Der nächste Zug wäre möglich (Glaswerkstatt bauen, dann „Der Kai“), steht aber nur als Randtext da. Wer die Zentrale antippt, liest stattdessen, was fehlt.
@@ -50,6 +63,11 @@ Beobachtungen der Umsetzungssession an Saschas Fotos, keine Lösungsvorschläge.
 
 - **Kopfleiste auf dem Telefon:** eine Zeile von 56 Pixeln statt 322, der Rest klappt über einen Menüknopf auf. Tablet und Desktop sind unverändert, dort bricht die Leiste je nach Breite weiter auf zwei Zeilen um.
 - **Vorlesestimme:** Die Bremse beim Sprechtempo ist entfernt, und das Spiel nimmt die natürlichste deutsche Stimme des Geräts. Wie gut sie klingt, hängt weiter vom Gerät ab. Der Medaillensatz in Signalhafen ist eine Aufnahme der alten Windows-Stimme und klingt unverändert.
+
+- **Stillstand nach falscher Antwort:** Die Rückmeldung lag bei Quiz und Texteingabe über allen Antworten und fing jeden Klick ab. Sie steht jetzt darunter, erst die gelöste Aufgabe legt sich darüber.
+- **Leere Kästen über den Antworten:** Bildplätze erscheinen nur noch, wenn die Aufgabe Bilder mitbringt.
+- **Abgeschnittene Figuren:** Sie werden eingepasst statt beschnitten. Die Figuren selbst sind unverändert.
+- **Gebietskreise und Startzoom:** Die Kreisgröße rechnete mit der Fensterbreite statt mit der Karte und wuchs mit dem Zoom noch einmal. Jetzt höchstens 72 Pixel, solange man nicht hineinzoomt. Karten öffnen sich fast vollständig sichtbar statt formatfüllend, dafür bleibt auf breiten Bildschirmen seitlich Rand.
 
 Nicht mehr einzeln umgebaut wird der Hinweis auf fehlendes Material, er gehört in die Neuplanung.
 
