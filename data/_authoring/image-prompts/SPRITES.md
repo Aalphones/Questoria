@@ -14,6 +14,8 @@ Emotionsset. Einstellungen: [MODEL_SETTINGS.md](MODEL_SETTINGS.md).
 🟡 GPT Image lehnt geschützte Figuren unvorhersehbar ab. Für Fandom-Charaktere
 also lokal arbeiten.
 
+Für eigene Figuren hat sich die Teilung bewährt: Grundbild in ChatGPT entwerfen, Gefühle lokal ableiten. Je Figur ein eigener Chat, sonst färben Kleidung und Gesicht ab. Das erste gelungene Bild hängt bei allen weiteren Figuren als Stilvorlage an, mit dem Satz, dass Gesicht, Haare und Kleidung nicht übernommen werden. Wörter wie „hand-crafted“, „tailored“ oder „vintage“ und Rollkragen, Revers und Lederstiefel machen eine Figur altmodisch; für die Gegenwart Kleidung und Jahrzehnt ausdrücklich nennen.
+
 ---
 
 ## Vorlage — lokale Modelle (ein Absatz)
@@ -84,7 +86,7 @@ jede Umformulierung an anderer Stelle verändert auch das Gesicht.
 | `worried` | „Their brow is furrowed, the mouth pressed into a tight line and the shoulders drawn up — they look worried." |
 | `angry` | „Their teeth are gritted, the brows drawn low over a hard glare, and both fists are clenched at their sides." |
 
-Drei Wege zur Konsistenz, in dieser Reihenfolge:
+Lokal ist der verlässlichste Weg, nur den Kopf neu zu rechnen: [`swap_expression.py`](../image-tools/README.md#gesichtsausdruck-ändern). Beim Neuerzeugen des ganzen Bildes sind trotz Referenz Hände, ein Schnurrbart und Knopfaugen verschwunden. Muss das ganze Bild neu entstehen, etwa für eine andere Haltung, gelten drei Wege in dieser Reihenfolge:
 
 1. **Referenzbild (belastbar) — und zwar mit Index benannt, auch lokal.** Das
    erste gelungene Sprite als Referenzbild in die drei weiteren Läufe geben.

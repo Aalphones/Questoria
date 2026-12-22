@@ -188,6 +188,7 @@ Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die 
 | `backend/storage/drafts/`, `quarantine/` | Registrierte Entwurfsmedien und temporäre Uploads außerhalb des Webroots |
 | `backend/storage/packages/`, `releases/`, `builds/` | Geprüfte Pakete, unveränderliche Releases und zwischengespeicherte GLB-Builds |
 | `backend/resources/engine/` | Feste Ansagen aus `generate_engine_lines.py` unter `/content/audio/engine/` |
+| `data/themes/nachtatelier/` | Arbeitsbilder der Welt Nachtatelier, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\nachtatelier` (nicht in Git) |
 | `data/avatars/` | Profil-Avatare, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (nicht im öffentlichen Repo), ausgeliefert über `GET /content/avatars/<datei>` — Auswahl in `AVAILABLE_AVATARS` (`frontend/src/app/models/auth.types.ts`) |
 | `data/themes/…` (alle folgenden Zeilen) | **Altbestand, lokal seit 15.12.2026 gelöscht.** Welten kommen ab M1 über MCP; die Zeilen beschreiben das alte Format, das M1 zurückbaut |
 | `data/themes/<theme_id>/world_config.json` | Lernstufen, Etappenkarte, Ortskarten mit Node-Koordinaten, Erfolgs-Katalog (`achievements[]`, ADR-010) |

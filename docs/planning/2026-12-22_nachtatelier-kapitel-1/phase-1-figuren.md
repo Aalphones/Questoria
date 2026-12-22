@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Figuren](figuren.md), [Drehbuch](drehbuch.md), [Prompts für ChatGPT](prompts-chatgpt.md) · T/`ASSET_REQUIREMENTS.md` Abschnitte 2 und 10 und die Vorgaben für Jump-and-Run-Figuren, T/image-prompts/. Alle 26 Bilder liegen als `<figur>_<gefühl>.png` unter `data/themes/nachtatelier/_entwuerfe/`, noch mit einfarbigem Hintergrund. Die Grundbilder kommen aus ChatGPT, die Gefühle aus FLUX.2 klein. Die Phase stellt frei (`cutout.py`), schneidet einheitlich zu und spielt ein. Arbeitsbilder liegen lokal unter `data/themes/nachtatelier/` und nicht in Git.
+[Figuren](figuren.md), [Drehbuch](drehbuch.md), [Prompts für ChatGPT](prompts-chatgpt.md) · T/`ASSET_REQUIREMENTS.md` Abschnitte 2 und 10 und die Vorgaben für Jump-and-Run-Figuren, T/image-prompts/. Alle 26 Bilder liegen als `<figur>_<gefühl>.png` unter `data/themes/nachtatelier/_entwuerfe/`, noch mit einfarbigem Hintergrund. Die Grundbilder kommen aus ChatGPT, die Gefühle aus FLUX.2 klein. Die Phase stellt frei (`cutout.py`), schneidet einheitlich zu und spielt ein. Arbeitsbilder liegen unter `data/themes/nachtatelier/`, einer Verknüpfung ins Google Drive (`U105_Questoria\nachtatelier`), und nicht in Git.
 
 ## Umsetzung
 
@@ -25,6 +25,5 @@
 
 Vorab am 22.12.2026 erledigt: 26 Bilder erzeugt und einzeln angesehen, noch nicht freigestellt.
 
-- Lässt man FLUX.2 klein das ganze Bild ändern, verschwinden Hände, Schnurrbart oder Knopfaugen. Verlässlich ist nur der Weg über den Kopf: quadratischen Kopfausschnitt auf 832 × 832 vergrößern, nur den Ausdruck ändern lassen (4 Schritte, Führungsstärke 1.0, Ausschnitt als Referenz), dann allein die veränderten Stellen mit weichem Rand auf das Originalbild setzen. Der Körper bleibt so in allen Gefühlen gleich.
-- Wörter wie „blush“ weglassen, auch verneint: Sie erzeugen rote Wangen. Wesen ohne Nase bekommen leicht eine, das im Prompt ausschließen.
+- Lässt man FLUX.2 klein das ganze Bild ändern, verschwinden Hände, Schnurrbart oder Knopfaugen. Verlässlich ist nur der Weg über den Kopf mit `data/_authoring/image-tools/swap_expression.py`, Regeln im Skill `flux2-bilder`. Ausschnitte (`--box`): Romy 254,0,448 · Elian 300,0,400 · Jaro 313,0,448 · Tilda 251,0,448 · August 280,0,448 · Schaum 200,500,512 · Knurps 190,300,640 · Zwirn 500,130,640 (Bild vorher auf 1200 × 1312) · Tock 290,330,500.
 - Der Schnittling war beige und wurde rechnerisch entfärbt.

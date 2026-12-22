@@ -121,7 +121,7 @@ Die verbindlichen Vorgaben stehen in `data/_authoring/ASSET_REQUIREMENTS.md`:
 | Bildantwort | `.png` | siehe Vorgaben | `data/themes/<welt>/answers/antwort_<slug>.png` |
 | Erfolgs-Icon | `.png` | 128×128 | `data/themes/<welt>/achievements/` |
 
-`data/themes/` liegt auf Google Drive hinter einer Junction — Dateien dort landen automatisch im Backup, aber nicht in Git.
+Bilder einer Welt unter `data/themes/<welt>/` liegen nicht in Git. Gesichert sind sie nur, wenn der Welt-Ordner eine Verknüpfung auf `Meine Ablage\U105_Questoria\<welt>` im Google Drive ist, wie bei `nachtatelier`. Bei einer neuen Welt den Ordner im Drive anlegen und verknüpfen.
 
 ## Fallstricke
 
