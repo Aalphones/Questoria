@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input }
 /**
  * Setzt ein beliebiges Kind auf eine Weltposition (Pixel) der Kartenfläche.
  *
- * Die Größe kommt als Anteil der sichtbaren Bildschirmbreite (`cqw`) heraus,
- * bezogen auf die unskalierte Kartenfläche — ein Knoten ist dadurch Teil der
+ * Die Größe kommt als Anteil der umgebenden Fläche (`cqw`) heraus, auf Karten
+ * eine unskalierte Kachel, in der Bildsuche das Bild — ein Knoten ist dadurch Teil der
  * Welt und wächst/schrumpft beim Zoomen mit ihr, wie ein Objekt auf dem
  * Terrain (Sascha, 07.09.2026: „ein Planet, der beim Zoomen seine Größe
  * ändert, widerspricht dem Pan&Zoom"). Ein Mindestmaß gegen zu kleine
@@ -30,7 +30,7 @@ export class MapPoint {
   readonly x = input.required<number>();
   /** vertikale Weltposition, in Pixeln */
   readonly y = input.required<number>();
-  /** Durchmesser des Knotens, in % der sichtbaren Bildschirmbreite */
+  /** Durchmesser des Knotens, in % der Kachel- oder Bildbreite */
   readonly size = input<number | null>(null);
 
   /**

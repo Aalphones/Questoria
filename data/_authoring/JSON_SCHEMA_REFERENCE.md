@@ -238,7 +238,7 @@ Enthält die Lernstufen und **zwei Kartenebenen**: die Etappenkarte (Übersicht
         "tile_id": "string — welche arc_overview.tiles[].id diese Etappe trägt",
         "x": "number 0–100 — % der Kachelbreite",
         "y": "number 0–100 — % der Kachelhöhe",
-        "size": "number 0–100 — Breite der Etappeninsel in % der Kartenbreite",
+        "size": "number 0–100 — Breite der Etappeninsel in % der Kachelbreite, 7 ist ein guter Wert. Die Oberfläche deckelt sie bei 72 Pixeln, solange man nicht hineinzoomt, damit die Karte sichtbar bleibt",
         "aspect": "number — Höhe/Breite der Insel, z. B. 0.72",
         "shape": "string — CSS border-radius-Wert für die Inselform, z. B. 46% 56% 40% 60%",
         "illustration": "string — Dateiname unter maps/, z. B. ep_02.webp"
@@ -764,9 +764,7 @@ Datei `events/kompass_001.json`:
 }
 ```
 
-Genau vier Optionen (2×2-Raster im Design). Im Vorlesemodus wird über jeder
-Antwort das Bild aus `image` angezeigt und die Antworten sind mit Ziffern 1–4
-markiert; im Lesemodus entfällt das Bild und es sind Buchstaben A–D.
+Genau vier Optionen (2×2-Raster im Design). Im Vorlesemodus wird über jeder Antwort das Bild aus `image` angezeigt und die Antworten sind mit Ziffern 1–4 markiert; im Lesemodus entfällt das Bild und es sind Buchstaben A–D. Bringt keine Option ein Bild mit, entfallen die Bildplätze. Gib entweder allen Optionen ein Bild oder keiner, sonst bleiben einzelne Plätze leer.
 
 **`image` ist ein echter Dateiname, kein abgeleiteter.** Wer den Bildnamen aus
 dem Antworttext berechnet, verliert das Bild bei jeder Textkorrektur.

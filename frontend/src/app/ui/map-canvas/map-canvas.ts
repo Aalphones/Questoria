@@ -23,6 +23,8 @@ const MAX_BOW = 110;
 
 /** Ein Weltpixel ist ein Bildschirmpixel — eine Kachel erreicht ihre native Größe. */
 const NATIVE_SCALE = 1;
+/** So weit vergrößert der Startzustand über die ganze Karte hinaus, um Rand zu sparen. */
+const START_ZOOM_LIMIT = 1.25;
 
 /** Sichtbarer Nebelrand um die freigeschaltete Fläche, damit „hier geht es weiter" lesbar ist. */
 const FOG_MARGIN = TILE_SIZE;
@@ -80,8 +82,8 @@ const BUTTON_FACTOR = 1.4;
  *
  * Ziehen und Zoomen laufen ohne Fremdbibliothek (ADR-019) und sind auf diese
  * Fläche geklemmt. Der herausgezoomte Anschlag zeigt sie vollständig
- * (`fitScale`), der Startzustand füllt die Bühne randlos (`coverScale`,
- * ADR-017), und hinein geht es bis zur nativen Kachelgröße.
+ * (`fitScale`), der Startzustand vergrößert sie höchstens leicht, um Rand zu
+ * sparen (`startScale`), und hinein geht es bis zur nativen Kachelgröße.
  */
 @Component({
   selector: 'qst-map-canvas',
@@ -110,7 +112,6 @@ export class MapCanvas {
   readonly unlockedTileIds = input<readonly string[]>([]);
   /** Punkt, auf den beim Laden/Wechsel animiert zentriert wird — `null` heißt keine Zentrierung. */
   readonly focusPointId = input<string | null>(null);
-  readonly focusZoom = input<number>(1.6);
   /** Minikarte oben rechts einblenden — Anzeige, kein Bedienelement (E4). */
   readonly showMinimap = input<boolean>(true);
 
@@ -340,6 +341,11 @@ export class MapCanvas {
     Math.min(this.viewportWidth() / this.worldWidth(), this.viewportHeight() / this.worldHeight()),
   );
 
+  /** Zeigt beim Öffnen fast die ganze Karte, auch wenn sie nicht zum Fenster passt. */
+  private readonly startScale = computed<number>(() =>
+    Math.min(this.coverScale(), this.fitScale() * START_ZOOM_LIMIT),
+  );
+
   /**
    * Hinein bis zur nativen Kachelgröße. `coverScale` ist die Untergrenze
    * davon: eine kleine Karte auf einem großen Bildschirm füllt schon über
@@ -353,7 +359,7 @@ export class MapCanvas {
   protected readonly scale = computed<number>(() => {
     const requested = this.requestedScale();
 
-    return clamp(requested ?? this.coverScale(), this.fitScale(), this.maxScale());
+    return clamp(requested ?? this.startScale(), this.fitScale(), this.maxScale());
   });
 
   /**
@@ -620,10 +626,7 @@ export class MapCanvas {
   });
 
   private applyFocus(worldPosition: { x: number; y: number }): void {
-    // `focusZoom` ist ein Vielfaches des randlos füllenden Startzustands,
-    // nicht des herausgezoomten Anschlags — sonst würde die Zentrierung mit
-    // dem Zoom-Boden aus ADR-022 stillschweigend weiter wegrücken.
-    this.requestedScale.set(this.coverScale() * this.focusZoom());
+    this.requestedScale.set(this.startScale());
 
     const scale = this.scale();
     const origin = this.worldOriginOffset();

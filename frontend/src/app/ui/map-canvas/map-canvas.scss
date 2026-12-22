@@ -6,7 +6,7 @@
   inline-size: 100%;
   block-size: 100%;
   overflow: clip; // ADR-017: niemals `hidden`
-  container-type: inline-size; // Bezugsgröße für Panel-Breakpoints der Screens
+  container: map-view / inline-size; // Bezugsgröße für die Breakpoints der Screens
   touch-action: none; // sonst scrollt der Browser statt die Karte zu ziehen
   background: var(--color-map-void); // Fläche außerhalb der Karte, voll herausgezoomt
 }
@@ -16,6 +16,10 @@
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
+    // Eine Kachel breit und eigener Bezugsrahmen: Größen in `cqw` meinen damit
+    // die Karte. Am Fenster gemessen wüchsen sie mit Fenster und Zoom doppelt.
+    inline-size: 1024px;
+    container-type: inline-size;
     transform-origin: 0 0;
     user-select: none; // kein Textmarkieren beim Ziehen
 
@@ -250,7 +254,7 @@
   }
 }
 
-@container (max-width: #{bp.$map-narrow}) {
+@container map-view (max-width: #{bp.$map-narrow}) {
   // Auf einer schmalen Karte ist der Ausschnitt ohnehin fast die ganze Karte
   // (E6) — Zoom- und Legenden-Knopf bleiben, wie bei der Kompassrose auf der
   // Ortskarte (map.scss).

@@ -34,6 +34,16 @@
     gap: var(--space-2);
   }
 
+  // Der Deckel hält die Etappe so klein, dass die Karte darunter sichtbar
+  // bleibt, egal welche Größe der Content angibt.
+  &__stage,
+  &__stage-unknown {
+    --stage-size: min(
+      var(--map-point-size),
+      calc(var(--size-map-stage-max) * max(1, var(--map-inverse-scale, 1)))
+    );
+  }
+
   // Wächst/schrumpft mit der Karte (kein Gegen-Zoom mehr, siehe
   // map-point.scss) — der Mindest-Boden hält das Antippziel über
   // --size-touch-target, auch weit herausgezoomt; --stage-aspect hält dabei
@@ -44,8 +54,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--map-point-size);
-    block-size: calc(var(--map-point-size) * var(--stage-aspect));
+    inline-size: var(--stage-size);
+    block-size: calc(var(--stage-size) * var(--stage-aspect));
     min-inline-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1));
     min-block-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1) * var(--stage-aspect));
     padding: 0;
@@ -96,6 +106,7 @@
     inline-size: var(--size-map-badge);
     block-size: var(--size-map-badge);
     border-radius: 50%;
+    scale: max(1, var(--map-inverse-scale, 1));
     background: var(--color-progress-done-strong);
     box-shadow: var(--shadow-sm);
     color: var(--color-text-on-accent);
@@ -109,8 +120,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--map-point-size);
-    block-size: calc(var(--map-point-size) * var(--stage-aspect));
+    inline-size: var(--stage-size);
+    block-size: calc(var(--stage-size) * var(--stage-aspect));
     min-inline-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1));
     min-block-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1) * var(--stage-aspect));
     border-radius: var(--stage-shape);
@@ -121,7 +132,7 @@
   &__stage-unknown-mark {
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-card-title);
+    font-size: calc(var(--font-size-card-title) * max(1, var(--map-inverse-scale, 1)));
     color: var(--color-text-muted);
   }
 
@@ -129,17 +140,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--size-map-chip);
-    block-size: var(--size-map-chip);
+    inline-size: calc(var(--stage-size) * 0.55);
+    block-size: calc(var(--stage-size) * 0.55);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
     color: var(--color-text);
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-card-title);
+    font-size: calc(var(--font-size-body) * max(1, var(--map-inverse-scale, 1)));
   }
 
   &__label {
+    // Herausgezoomt behält die Beschriftung ihre Lesegröße.
+    scale: max(1, var(--map-inverse-scale, 1));
+    transform-origin: top center;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -242,7 +256,7 @@
 
 // Schmale Kartenfläche: nur noch die Etappen-Beschriftung selbst schrumpft —
 // das Panel regelt sein eigenes Umbrechen in `ui/map-panel/map-panel.scss`.
-@container (max-width: #{bp.$map-narrow}) {
+@container map-view (max-width: #{bp.$map-narrow}) {
   .timeline__label {
     padding-inline: var(--space-2);
   }
