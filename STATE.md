@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
 
-**Phase:** 15/18 · Zwei Basiswelten und ein Beitrag lokal abgeschlossen. [Bericht und Belege](docs/planning/2026-12-20_questoria-2-m3/phase-15-welten.md#report-back). Signalhafen (4 × 3, vier Missionen, fünf Gebäudetypen) und Wolkengarten (3 × 3, Folgerelease nur mit neuen Medien) samt Beitrag, Negativfall und Übernahme sind als MCP-Eingaben unter `data/_authoring/examples/m3/` festgehalten, `tools/m3/run.sh` baut und spielt sie in der Wegwerf-Datenbank mit den Browser-Regeln durch (41 Prüfungen). Die Medien (50 Dateien) liegen nur lokal unter `data/themes/m3-beispiele/`, nicht in Git. Kein Browserlauf, kein HTTP/OAuth, nichts deployt.
+**Phase:** 16/18 · Gesamtabnahme dokumentiert, Freigabe offen. [Matrix, Probedaten und Rückweg](docs/operations/m3.md). M3 ist samt Migration 038 auf questoria.info ausgeliefert, ohne vorherige Sicherung. Offen: echtes Tablet und Telefon, Ton und Vorlesen anhören, Programm-Rückweg.
 
-**Nächster Schritt:** [Phase 16 · Lokale Gesamtabnahme und Rückweg](docs/planning/2026-12-20_questoria-2-m3/phase-16-abnahme.md) beginnen und die Befunde für Phase 16 in FINDINGS einarbeiten, darunter den Browserlauf beider Welten, Upload über HTTP mit OAuth und die Browserbelege der Phasen 13 und 14. Beide Übersichten synchron halten, Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren. Betrieb separat freigeben.
+**Nächster Schritt:** [Phase 17 · Sicherung, Auslieferung und Live-Abnahme](docs/planning/2026-12-20_questoria-2-m3/phase-17-betrieb.md), mit dem Stand aus der Matrix statt einer Erstauslieferung. Beide Übersichten synchron halten, Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 

@@ -19,7 +19,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 | 13 | [Weltwechsel und Freischaltungen](phase-13-wechsel.md) | heikel | complete |
 | 14 | [2D-Basis, Sammlung und Feedback](phase-14-basis.md) | standard | complete |
 | 15 | [Zwei Basiswelten und ein Beitrag](phase-15-welten.md) | standard | complete |
-| 16 | [Lokale Gesamtabnahme und Rückweg](phase-16-abnahme.md) | standard | pending |
+| 16 | [Lokale Gesamtabnahme und Rückweg](phase-16-abnahme.md) | standard | complete, Freigabe offen |
 | 17 | [Sicherung, Auslieferung und Live-Abnahme](phase-17-betrieb.md) | heikel | pending |
 | 18 | [Bereinigung und Abschluss](phase-18-abschlussbericht.md) | standard | pending |
 
@@ -51,10 +51,10 @@ Alle Phasen laufen nacheinander. 6–11 verwenden die sechs Originaldateien des 
 
 ## Finale Abnahmekriterien
 
-- [ ] Zwei Profile starten unabhängig. In zwei Gebieten finanzieren vier verbundene Missionen mit drei Ressourcen, fünf Gebäudetypen, zwei HQ-Stufen und Produktion den Ausbau. Erste Mission gibt Material und Bauplan. Das nächste Gebiet verlangt Story und HQ. Medaille und Gegenstand sind sichtbar. Alte Missionen bleiben spielbar.
-- [ ] Bau, Bewegung, Ausbau, Einsammeln und Wiederholen halten Bestände nichtnegativ. Offline-Zeit bis zum Lagerlimit, Neustart, Konflikt, Timeout und Releasewechsel ergeben nachvollziehbare Salden ohne doppelte Vergabe oder stillen Verlust. Altwelten und bisherige Spielstände bleiben nutzbar.
+- [x] Zwei Profile starten unabhängig. In zwei Gebieten finanzieren vier verbundene Missionen mit drei Ressourcen, fünf Gebäudetypen, zwei HQ-Stufen und Produktion den Ausbau. Erste Mission gibt Material und Bauplan. Das nächste Gebiet verlangt Story und HQ. Medaille und Gegenstand sind sichtbar. Alte Missionen bleiben spielbar.
+- [x] Bau, Bewegung, Ausbau, Einsammeln und Wiederholen halten Bestände nichtnegativ. Offline-Zeit bis zum Lagerlimit, Neustart, Konflikt, Timeout und Releasewechsel ergeben nachvollziehbare Salden ohne doppelte Vergabe oder stillen Verlust. Altwelten und bisherige Spielstände bleiben nutzbar.
 - [ ] Ein Agent erstellt über MCP eine zweite spielbare Konfiguration, tauscht Gebäude-, Medaillen- und Belohnungsmedien und ergänzt als Beitrag eine Anschlussmission. Sackgassen und neue Community-Releases ohne Basisvertrag werden abgewiesen. Bestehende Releases bleiben zugänglich.
-- [ ] Fantasienamen lesen, Rechenschatz und Farbenlabor funktionieren allein über Content. Fortsetzen bewahrt Ziehung und Ergebnis. Dynamische Vergaben und Bildebenen sind nach der Pflichtabnahme belegt.
+- [x] Fantasienamen lesen, Rechenschatz und Farbenlabor funktionieren allein über Content. Fortsetzen bewahrt Ziehung und Ergebnis. Dynamische Vergaben und Bildebenen sind nach der Pflichtabnahme belegt.
 - [ ] Touch am Tablet, Telefon, Tastatur, reduzierte Bewegung, Ton und Vorlesen sind nachvollziehbar belegt. Lokale und produktive Befunde, Sicherung, Rückweg und Verbleib der Probedaten sind getrennt dokumentiert. Keine ungeprüfte Pflicht als erledigt markieren.
 
 ## Summary
