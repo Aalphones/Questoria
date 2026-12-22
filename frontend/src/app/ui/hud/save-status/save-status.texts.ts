@@ -1,3 +1,4 @@
+import { Economy } from '../../../models/content.types';
 import { BlockReason, LocalFailure, RejectedMove } from '../../../models/save-journal.types';
 import { SavegameState } from '../../../models/savegame.types';
 import { RejectReason } from '../../../models/world-actions.types';
@@ -62,17 +63,22 @@ export function formatTime(atMs: number): string {
 export function describeMoves(
   moves: readonly RejectedMove[],
   names: MissionNames,
+  economy: Economy | undefined,
 ): readonly MoveText[] {
   const texts = new Map<string, MoveText>();
   for (const move of moves) {
     if (!isSubstantive(move.action)) continue;
-    const text = { label: labelOf(move, names), reason: REASON_TEXTS[move.reason] };
+    const text = { label: labelOf(move, names, economy), reason: REASON_TEXTS[move.reason] };
     texts.set(text.label, texts.get(text.label) ?? text);
   }
   return [...texts.values()];
 }
 
-function labelOf({ action }: RejectedMove, names: MissionNames): string {
+function labelOf(
+  { action }: RejectedMove,
+  names: MissionNames,
+  economy: Economy | undefined,
+): string {
   const { input } = action;
   const mission = (episodeId: string): string => `Mission „${names.get(episodeId) ?? episodeId}“`;
 
@@ -83,7 +89,7 @@ function labelOf({ action }: RejectedMove, names: MissionNames): string {
       return `${mission(input.episodeId)} abgeschlossen`;
     case 'build':
     case 'building_constructed':
-      return `Gebäude „${input.buildingId}“ gebaut`;
+      return `Gebäude „${economy?.building[input.buildingId]?.name ?? input.buildingId}“ gebaut`;
     case 'upgrade':
       return 'Gebäude ausgebaut';
     case 'move_building':
@@ -97,7 +103,11 @@ function labelOf({ action }: RejectedMove, names: MissionNames): string {
   }
 }
 
-export function describeState(state: SavegameState, names: MissionNames): readonly string[] {
+export function describeState(
+  state: SavegameState,
+  names: MissionNames,
+  economy: Economy | undefined,
+): readonly string[] {
   const completed = Object.keys(state.progress).length;
   const lines = [completed === 1 ? '1 Mission geschafft' : `${completed} Missionen geschafft`];
   if (state.run !== null) {
@@ -105,7 +115,7 @@ export function describeState(state: SavegameState, names: MissionNames): readon
     lines.push(`Angefangen: Mission „${names.get(episodeId) ?? episodeId}“`);
   }
   for (const [resourceId, amount] of Object.entries(state.worldProgress.resources)) {
-    lines.push(`${resourceId}: ${amount}`);
+    lines.push(`${economy?.resource[resourceId]?.name ?? resourceId}: ${amount}`);
   }
   return lines;
 }

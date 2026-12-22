@@ -91,13 +91,15 @@ export class SaveStatus {
     (this.entry()?.conflicts ?? []).map((conflict: SaveConflict) => ({
       id: conflict.id,
       time: formatTime(conflict.atMs),
-      moves: describeMoves(conflict.moves, this.missionNames()),
+      moves: describeMoves(conflict.moves, this.missionNames(), this.world()?.economy),
     })),
   );
 
   protected readonly currentState = computed<readonly string[]>(() => {
     const entry = this.entry();
-    return entry === null ? [] : describeState(entry.local.state, this.missionNames());
+    return entry === null
+      ? []
+      : describeState(entry.local.state, this.missionNames(), this.world()?.economy);
   });
 
   protected readonly retryInfo =
