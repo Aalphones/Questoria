@@ -153,7 +153,7 @@ Fragen tragen `frage_` im Namen, weil `event_id` und `episode_id` in getrennten 
 
 Die laufende Nummer zählt **alle** Dialogzeilen der Episode durch, über alle `dialog`-Events hinweg — nicht pro Event neu. Bei Fragen zählt sie alle Fragetexte **einer Event-Datei** durch, über alle Lernstufen und Pool-Einträge hinweg. **Deshalb verschiebt das Einfügen eines Pool-Eintrags in der Mitte alle folgenden Nummern** — dann einmal mit `--force` durchlaufen, sonst zeigt der Rückverweis auf die Aufnahme der Nachbarfrage. Verbindliche Vorgaben: `data/_authoring/ASSET_REQUIREMENTS.md` Abschnitt 3.
 
-`data/themes/` liegt auf Google Drive hinter einer Junction — die Dateien landen im Backup, aber nicht in Git.
+Aufnahmen einer Welt unter `data/themes/<welt>/` liegen nicht in Git. Gesichert sind sie nur, wenn der Welt-Ordner eine Verknüpfung auf `Meine Ablage\U105_Questoria\<welt>` im Google Drive ist, wie bei `nachtatelier`. Bei einer neuen Welt den Ordner im Drive anlegen und verknüpfen.
 
 ## Fallstricke
 

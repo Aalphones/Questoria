@@ -39,7 +39,18 @@ Der Weg zum konsistenten Set:
 
 1. **`neutral` zuerst** erzeugen, ohne Referenzbild. So lange wiederholen, bis die Figur wirklich sitzt — dieses Bild ist der Anker für alle weiteren.
 2. Das fertige `neutral`-Bild in den Eingabeordner legen: `F:\Comfy-Desktop\ComfyUI-Shared\input\`.
-3. Die drei übrigen Emotionen **mit dem `neutral`-Bild als Referenz** erzeugen, im Prompt nur den Ausdruckssatz austauschen. Alles andere im Prompt bleibt wortgleich — jede Abweichung verschiebt Kleidung oder Gesicht.
+3. Die übrigen Emotionen mit `data/_authoring/image-tools/swap_expression.py` aus dem `neutral`-Bild ableiten (rund 40 Sekunden je Bild). Es rechnet nur den Kopf neu und lässt den Körper pixelgleich. Nicht das ganze Bild neu erzeugen: Dabei verschwinden Hände, Bärte und Zubehör.
+
+```bat
+data\_authoring\image-tools\.venv\Scripts\python.exe data\_authoring\image-tools\swap_expression.py romy_neutral.png --box 254,0,448 --prompt "Edit image 1: change only the expression to a happy, natural open smile with raised cheeks." --out romy_happy.png
+```
+
+- `--box` ist `links,oben,kantenlänge`: ein Quadrat um den ganzen Kopf mit Haaren und etwas Hintergrund ringsum.
+- Im Prompt nur die Änderung nennen und die Merkmale, die gern verloren gehen: Sommersprossen, Schnurrbart, Falten, Augenfarbe, dunkle Haut, Knopfaugen.
+- Rote Wangen gar nicht erwähnen, auch nicht verneint, sonst entstehen sie. Hat ein Wesen keine Nase, das ausdrücklich schreiben.
+- Grinst schon das Ausgangsbild, ist es `happy`, und `neutral` wird daraus abgeleitet.
+- Verschiebt sich etwas vor dem Hintergrund, etwa abstehende Brauen, bleiben Reste stehen. Dann `--threshold 10` setzen und den Rand ansehen.
+- **Jedes Ergebnis neben dem Ausgangsbild ansehen:** Hände, Finger, Augenfarbe, Hautton, Bart, Zubehör.
 
 ## Prompt schreiben
 
@@ -133,7 +144,7 @@ Erst freistellen, dann formatieren — andersherum schneidet die Formatierung an
 
 Zielgröße rund 1024×1536 (2:3 hoch), Format `.png` mit Transparenz. Vollständige Vorgaben: `data/_authoring/ASSET_REQUIREMENTS.md`.
 
-`data/themes/` liegt auf Google Drive hinter einer Junction — Dateien dort landen im Backup, aber nicht in Git.
+Bilder einer Welt unter `data/themes/<welt>/` liegen nicht in Git. Gesichert sind sie nur, wenn der Welt-Ordner eine Verknüpfung auf `Meine Ablage\U105_Questoria\<welt>` im Google Drive ist, wie bei `nachtatelier`. Bei einer neuen Welt den Ordner im Drive anlegen und verknüpfen.
 
 ## Fallstricke
 

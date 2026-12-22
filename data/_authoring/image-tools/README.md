@@ -1,6 +1,6 @@
 # Bild-Werkstatt — Nachbearbeitung
 
-Zwei lokale Werkzeuge, die aus einem Rohbild der Bildmaschine eine Datei machen, die die Engine direkt ausliefern kann. Die Erzeugung selbst steht nebenan in [../image-prompts/GENERATING.md](../image-prompts/GENERATING.md).
+Lokale Werkzeuge, die aus einem Rohbild der Bildmaschine eine Datei machen, die die Engine direkt ausliefern kann. Die Erzeugung selbst steht nebenan in [../image-prompts/GENERATING.md](../image-prompts/GENERATING.md).
 
 **Warum das lokal passiert und nicht auf dem Server:** Die App soll später offline laufen. Alles, was der Browser braucht, muss fertig auf der Platte liegen — keine Bildverarbeitung zur Laufzeit, keine Abhängigkeit von PHP-Erweiterungen, die auf einem Shared Host da sind oder eben nicht. Ein Bild wird genau einmal umgerechnet: hier, vor dem Hochladen.
 
@@ -8,6 +8,7 @@ Zwei lokale Werkzeuge, die aus einem Rohbild der Bildmaschine eine Datei machen,
 |---|---|
 | `format_assets.py` | Größe und Dateiformat ins Ziel bringen — webp für Szenen, feste Pixelmaße für Karten, Antwortbilder und Icons |
 | `cutout.py` | Hintergrund entfernen, echten Alphakanal setzen — für Charakter-Sprites und Erfolgs-Icons |
+| `swap_expression.py` | Gesichtsausdruck einer Figur ändern, Körper bleibt pixelgleich — braucht die laufende ComfyUI mit FLUX.2 klein |
 
 ## Einrichten
 
@@ -52,6 +53,14 @@ Den Zieltyp leitet das Werkzeug **aus dem Zielpfad** ab — `backgrounds/` heiß
 Der Unterschied ist wichtig: Eine freigestellte Figur hat nach `cutout.py --trim` ein beliebiges Seitenverhältnis. Würde sie auf 2:3 zugeschnitten, verlöre eine schmale Figur Kopf oder Füße — genau das, was die Prompt-Vorlagen mühsam verhindern. Wo Transparenz erlaubt ist, darf Rand dazukommen; wo nicht, muss geschnitten werden.
 
 Ist die Quelle kleiner als das Ziel, sagt das Werkzeug das ausdrücklich — dann lieber neu erzeugen als hochskalieren.
+
+## Gesichtsausdruck ändern
+
+```bat
+.venv\Scripts\python.exe swap_expression.py romy_neutral.png --box 254,0,448 --prompt "Edit image 1: change only the expression to ..." --out romy_happy.png
+```
+
+Der Kopfausschnitt (`links,oben,kantenlänge`) geht vergrößert als Referenzbild an FLUX.2 klein. Vom Ergebnis kommen nur die veränderten Stellen mit weichem Rand zurück ins Original. Das Ausgangsbild muss noch seinen einfarbigen Hintergrund haben, also **vor** dem Freistellen. Regeln für den Prompt stehen im Skill `flux2-bilder`.
 
 ## Freistellen
 
