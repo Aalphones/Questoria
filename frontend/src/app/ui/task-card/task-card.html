@@ -21,6 +21,6 @@
   <ng-content />
 </div>
 
-<div class="task-card__feedback">
+<div class="task-card__feedback" [class.task-card__feedback--solved]="solved()">
   <ng-content select="[task-card-feedback]" />
 </div>

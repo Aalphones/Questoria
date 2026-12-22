@@ -15,6 +15,8 @@
   }
 
   &__figure {
+    --image-slot-position: bottom;
+
     inline-size: var(--size-dialog-figure-inline);
     block-size: var(--size-dialog-figure-block);
     border-start-start-radius: var(--radius-lg);

@@ -97,7 +97,9 @@
   // sechs Aufgaben-Typen fest im Template — nur SEIN Inhalt ist `@if`-gated.
   // `&__feedback` (dieser Wrapper) hat also immer genau ein Kind-Element und
   // wäre nie `:empty`. Geprüft wird deshalb, ob der projizierte Knoten selbst
-  // leer ist (`:has()` reicht durch die Projektion). Erst bei Erfolg legt
+  // leer ist (`:has()` reicht durch die Projektion). Nach einer falschen
+  // Antwort steht die Rückmeldung unter den Antworten, sonst fängt sie jeden
+  // weiteren Versuch ab. Erst bei Erfolg legt
   // sich das Ergebnis als eigene Ebene über die ganze Karte, statt sich nur
   // darunterzuschieben: Das Board bleibt sichtbar (abgedunkelt), aber der
   // Blick geht eindeutig auf „Alles richtig!" statt auf zwei gleichrangige
@@ -106,7 +108,7 @@
     display: none;
   }
 
-  &__feedback:has([task-card-feedback]:not(:empty)) {
+  &__feedback--solved:has([task-card-feedback]:not(:empty)) {
     display: grid;
     position: absolute;
     inset: 0;
