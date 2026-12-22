@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { WorldContext } from '../../../models/content.types';
@@ -36,7 +36,8 @@ export class LevelSelect {
     const world = this.world();
     const [only] = world?.difficulty_levels ?? [];
     if (world && only && !offersLevelChoice(world)) {
-      void this.chooseDifficultyLevel(only.id, true);
+      // Das Sichern liest den Spielstand; verfolgt, löste jeder Zug den Effekt und die Navigation erneut aus.
+      untracked(() => void this.chooseDifficultyLevel(only.id, true));
     }
   });
 
