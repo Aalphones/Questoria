@@ -8,7 +8,7 @@
 
 - [ ] Welt „Nachtatelier“ in Schemaversion 2 anlegen, `art_style` wörtlich aus der Figurendatei, Lernstufen `lehrling` und `meister` mit Bildern.
 - [ ] Weltkanon mit `upsert_content`: `world_bible` (Regeln der Herzstücke, Flicklinge, Spiegel), je ein `story_arc` für die fünf Kapitel, `story_fact` für alles, was der Spieler noch nicht weiß (Opas Doppelrolle, Linus, Briefschreiberin). Beiträge anderer bleiben ausgeschaltet.
-- [ ] Bilder: Weltkugel für die Galaxie, eine Etappenkarte, eine Ortskarte der Altstadt mit fünf Orten, sieben Hintergründe (Werkstatt abends, Waschsalon, Theater, Dächer, Fadengasse grau, Fadengasse bunt, Werkstatt nachts mit Nadel). Beide Fassungen der Fadengasse aus derselben Vorlage, ebenso beide der Werkstatt.
+- [ ] Bilder: Weltkugel für die Galaxie, eine Etappenkarte, eine Ortskarte der Altstadt mit fünf Orten, sieben Hintergründe (Werkstatt abends, Waschsalon, Theater, Dächer, Fadengasse grau, Fadengasse bunt, Werkstatt nachts mit Nadel). Alle zeigen eine Stadt von heute: LED-Schilder, moderne Straßenlampen, Fahrräder und E-Roller, nichts Historisches. Beide Fassungen der Fadengasse aus derselben Vorlage, ebenso beide der Werkstatt.
 - [ ] Für das Jump and Run: zwei seitlich nahtlose Ebenen Dächer und Himmel, sieben Kacheln (Ziegeldach, Wäscheleine, Schornsteinspitzen, Fadenspule, Schnittling, Laterne, Fahnenmast).
 - [ ] Fünf Sammelkarten und vier Erfolge (alle Missionen, alle Fäden im Jump and Run, drei Sterne in Mission 5, alle Karten).
 - [ ] Bilder hochladen, Asset-IDs einsetzen, Entwurf ohne Missionen mit `validate_draft` in der schnellen Stufe prüfen.

@@ -32,9 +32,9 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 **Ort:** Tildas Waschsalon, runde Maschinen wie Bullaugen, draußen eine Straße, die blass wird.
 
 - Tilda (happy): Romy! Du siehst aus, als hättest du einen Geist gesehen.
-- Romy: Nein. Nein! Alles normal. Ganz normaler Mantel. Nichts drin.
+- Romy: Nein. Nein! Alles normal. Ganz normale Jacke. Nichts drin.
 - Zwirn: Hallo!
-- Tilda (happy): Du hast einen Drachen im Mantel und sagst mir das nicht SOFORT?
+- Tilda (happy): Du hast einen Drachen in der Jacke und sagst mir das nicht SOFORT?
 - Romy (worried): Du kannst doch nicht lügen, Tilda.
 - Tilda: Stimmt. Also darf mich niemand fragen. Problem gelöst.
 

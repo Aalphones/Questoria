@@ -16,7 +16,7 @@ Jede Phase liest diese Datei, die eigene Phase, [Figuren](figuren.md), [Drehbuch
 
 ## Die Geschichte
 
-In der Stadt Belmira tragen reparierte Dinge eine Kraft: Wo etwas zerbrach und mit Liebe geflickt wurde, leuchtet die Nahtstelle. Vier Jugendliche entdecken das, als jemand beginnt, der Stadt die Farben zu stehlen. Wer seine Farbe verliert, verliert auch den Mut.
+Belmira ist eine Großstadt von heute, mit Smartphones, E-Rollern und Leuchtreklame zwischen den Altbauten. Dort tragen reparierte Dinge eine Kraft: Wo etwas zerbrach und mit Liebe geflickt wurde, leuchtet die Nahtstelle. Vier Jugendliche entdecken das, als jemand beginnt, der Stadt die Farben zu stehlen. Wer seine Farbe verliert, verliert auch den Mut.
 
 Der Dieb ist Romys Opa August, der Einzige, der immer an sie geglaubt hat. Er sammelt Farben, um seinen Zwillingsbruder Linus aus der Welt hinter einem zerbrochenen Spiegel zu holen. Der Spiegel wirft jede einzelne Kraft zurück, zwei zugleich nicht. Deshalb gewinnen die vier nur gemeinsam.
 
