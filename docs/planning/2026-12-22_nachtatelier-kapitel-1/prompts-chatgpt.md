@@ -31,7 +31,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ## Weitere Figuren
@@ -45,7 +45,7 @@ Gebraucht: neutral, happy, worried.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. Elian, a 15-year-old boy who makes music and dances, tall and long-limbed. Dark brown skin, short twists, high cheekbones, amber-brown eyes. He wears an oversized wine-red hoodie under an open, light charcoal zip jacket, black tapered joggers with a thin amber side stripe and white and wine-red high-top sneakers. Modern matte-black wireless headphones around his neck, a slim smartwatch, a small black sling bag across his chest. Clipped to the bag like a keychain hangs a palm-sized wooden metronome with a visible glued crack, the only old thing about him.
 
@@ -61,7 +61,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Jaro
@@ -71,9 +71,9 @@ Gebraucht: neutral, happy, worried.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
-Subject: Full-body design of an original character. Jaro, a 15-year-old boy who works as a bicycle courier, wiry and quick. Thick tousled black hair, olive skin, dark eyes, a small gap between his front teeth. He wears a petrol-blue windbreaker, a plain orange T-shirt, slim dark cargo joggers and clean white and orange running shoes. A big modern roll-top courier bag made of waterproof fabric hangs across his body, slightly open at the top. A dented silver bicycle bell is strapped to the bag strap at his chest.
+Subject: Full-body design of an original character. Jaro, a 15-year-old boy who works as a bicycle courier, wiry and quick. Thick tousled black hair, olive skin, dark eyes, a small gap between his front teeth. He wears a bright leaf-green windbreaker with white panels, a plain orange T-shirt, slim dark cargo joggers and clean white and orange running shoes. A big modern roll-top courier bag made of waterproof fabric hangs across his body, slightly open at the top, with a white bicycle helmet clipped to it. A dented silver bicycle bell is strapped to the bag strap at his chest.
 
 Pose: Standing on the balls of his feet as if about to run off, facing the viewer in a slight three-quarter turn, one hand on the bag strap, both hands visible.
 
@@ -87,7 +87,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tilda
@@ -97,7 +97,7 @@ Gebraucht: neutral, happy, angry.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. Tilda, a 14-year-old girl who builds and repairs machines, sturdy and strong. White-blonde hair in one thick, slightly crooked side braid tied with a piece of cable, lots of freckles, grey-green eyes. She wears modern loose-fit rust-red dungarees with neat tool pockets, a plain white T-shirt and chunky navy and yellow sneakers. A round red button on a slim teal ribbon as a bracelet around her right wrist. In one hand she holds a big wrench with a clearly visible weld seam in the middle of its handle.
 
@@ -113,7 +113,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Opa August
@@ -123,7 +123,7 @@ Gebraucht: neutral, happy, worried.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. August, a 72-year-old tailor and grandfather, slim and slightly stooped. Thin white hair, a neat white moustache, warm pale eyes with deep laughter lines, reading glasses pushed up on his forehead. He wears a modern plum utility vest with a great many small pockets over a light blue casual shirt with rolled-up sleeves, dark jeans and comfortable grey sneakers, a yellow measuring tape around his neck. He is a grandfather of today, not from a past century. His hands are slender, with many tiny old needle marks on the fingertips.
 
@@ -139,7 +139,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Zwirn
@@ -149,7 +149,7 @@ Gebraucht: neutral, happy, worried.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. Zwirn, a tiny dragon the size of a hedgehog, wound entirely from colourful leftover yarn. Rounded body of wool in rust, turquoise, mustard and berry red, short stubby legs, little crocheted wings that are far too small for flying, a long tail that ends in a loose, unravelling thread. His eyes are two coat buttons of clearly different sizes. A few stitches are crooked and one patch is darned.
 
@@ -165,7 +165,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tock
@@ -175,7 +175,7 @@ Gebraucht: neutral, angry.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. Tock, a small wolpertinger the size of a hedgehog. Fluffy cinnamon-brown fur, long upright hare ears, one of them with a notch, a tiny pair of antlers and two small mechanical wings made of polished brass plates with fine rivets. A clock-hand-shaped tuft of fur on his chest.
 
@@ -191,7 +191,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Knurps
@@ -201,7 +201,7 @@ Gebraucht: neutral, happy.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. Knurps, a small round pothole troll the size of a hedgehog, made of cobblestones and moss. A squat body of rounded grey-brown stones with moss growing in the joints, a thick mop of moss as hair with one tiny daisy in it, stubby arms and legs, a broad nose made from a pebble, sleepy amber eyes.
 
@@ -217,7 +217,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schaum
@@ -227,7 +227,7 @@ Gebraucht: neutral, happy.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. Schaum, a small water spirit the size of a hedgehog. A drop-shaped body of clear aquamarine water that is mostly opaque, a towering hairstyle of iridescent soap bubbles, big dark-blue eyes, small arms and two short feet that end in little puddles. The tip of a striped sock is sticking out from behind its back.
 
@@ -243,7 +243,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schnittling
@@ -253,7 +253,7 @@ Gebraucht: ein Bild.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face, hair or clothes.
 
 Subject: Full-body design of an original character. A paper helper, a thin figure as tall as a child, folded from old grey sewing-pattern paper. Sharp folds, long pointed arms, dashed pattern lines and small notches along the edges, a few pins holding the joints together. It has no face at all, only a blank folded head.
 
@@ -269,7 +269,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ## Gefühle
