@@ -1,0 +1,47 @@
+{
+  "$comment": "Folgerelease des Wolkengartens: Gebäudesprite der Quelle, Belohnungsbild und Medaillengrafik werden nur über MCP ausgetauscht, ohne neuen Frontend-Build. begin_draft mit world_id und dem aktiven Release, dann apply_changes mit expected_revision 0. Die Platzhalter <id:...> durch die dauerhaften IDs aus local_ids des ersten Batches ersetzen (get_content liefert sie ebenfalls). Alles außer den drei Medienverweisen bleibt gleich, damit bestehende Profile den Release ohne Hinweis übernehmen (keepsEconomy).",
+  "media": {
+    "wg_bau_quelle2.png": "sprite",
+    "wg_belohnung2.png": "answer",
+    "wg_icon_medaille2.png": "achievement"
+  },
+  "operations": [
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "definition": {
+        "id": "<id:quelle>",
+        "name": "Quelle",
+        "icon_asset_id": "wg_icon_quelle.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [{ "resource_id": "<id:saatgut>", "amount": 2 }],
+            "sprite_asset_id": "wg_bau_quelle2.png",
+            "production": { "resource_id": "<id:wasser>", "units": 1, "period_ms": 60000 }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "definition": {
+        "object_id": "<id:regen_erst>",
+        "package": { "name": "Blütenmedaille", "medal_ids": ["<id:medaille>"], "image_asset_id": "wg_belohnung2.png" }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "medal",
+      "definition": { "id": "<id:medaille>", "name": "Blütenmedaille", "icon_asset_id": "wg_icon_medaille2.png", "rarity": "selten" }
+    }
+  ],
+  "expected": {
+    "salden": "Unverändert gegenüber dem ersten Release. Profile mit Quelle behalten Bestand, Instanz und Produktion, sehen aber das neue Sprite. Wer die Blütenmedaille schon besitzt, bekommt sie nicht noch einmal und sieht die neue Grafik in der Sammlung.",
+    "build": "Kein neuer Frontend-Build, kein Backend-Deploy. Nur ein neuer Release über submit_for_review und publish_release."
+  }
+}

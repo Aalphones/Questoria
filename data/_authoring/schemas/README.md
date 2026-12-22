@@ -16,6 +16,8 @@ Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale
 
 [Referenzmissionen](v2/referenzmissionen.json) zeigt drei vollständige dynamische Missionen mit Welt, Karte und Pools. Beschreibung der Quellen, Mechaniken, Darstellung, Interaktion, Vergabe und der Medienrollen: [Drei Referenzmissionen](../README.md#drei-referenzmissionen).
 
+Zwei vollständige Basiswelten mit Beitrag, Negativfall und Folgerelease, Salden und Berichten stehen in [examples/m3](../examples/m3/README.md).
+
 [Mechaniken](v2/mechanics.json) beschreibt die zwölf Eventtypen, `data_pool` und `mission`: Zweck, Zusammenspiel, Besonderheiten, Standardwerte und je zwei Beispiele als `operations` für `apply_changes` (`reward` und `reveal` haben ein drittes für Vergabeauswahl und Bildstapel). Felder, Grenzen und Ausgaben stehen dort nicht, `get_schema` leitet sie bei jeder Abfrage aus Schema und Prüfcode ab. Ein neuer Eventtyp braucht hier einen Eintrag, dessen Beispiele die Vollprüfung ohne Blocker und ohne `limited_coverage` bestehen. Ob Entwicklung und Auslieferung denselben Vertrag haben, zeigt `schema_hashes` in `get_capabilities`.
 
 ## Version 1

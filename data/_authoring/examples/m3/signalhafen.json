@@ -1,0 +1,441 @@
+{
+  "$comment": "Referenzwelt Signalhafen (Basiswelt v2) für begin_draft ohne world_id und apply_changes mit expected_revision 0. Die Etappenübersicht steht einmal als Pflichtfeld in der Welt und einmal als eigenes Objekt arc_overview, damit ein Beitrag ein neues Gebiet anhängen darf (ein Beitrag ersetzt nur bestehende Objekte, nie eingebettete Startwerte). Alle Namen unter media durch Asset-IDs der eigenen Welt mit der angegebenen Rolle ersetzen (Herkunft und Prompts: medien.json). Aliase mit @ bleiben, die Werkzeuge vergeben die dauerhaften IDs. Weltkanon, Gebiete, vier Missionen mit Dialogen und Aufgaben, fünf Gebäudetypen, drei Ressourcen und der Pflichtpfad stehen in einem einzigen Batch. Erwartete Salden: README.md in diesem Ordner.",
+  "media": {
+    "sh_karte_welt.png": "map",
+    "sh_karte_hafen.png": "map",
+    "sh_karte_insel.png": "map",
+    "sh_marker.png": "illustration",
+    "sh_bg_hafen.png": "background",
+    "sh_bg_insel.png": "background",
+    "sh_fig_mira.png": "sprite",
+    "sh_fig_tobi.png": "sprite",
+    "sh_icon_holz.png": "achievement",
+    "sh_icon_stein.png": "achievement",
+    "sh_icon_glas.png": "achievement",
+    "sh_icon_bauplan.png": "achievement",
+    "sh_icon_medaille.png": "achievement",
+    "sh_icon_kompass.png": "achievement",
+    "sh_icon_hq.png": "achievement",
+    "sh_icon_werkstatt.png": "achievement",
+    "sh_icon_lager.png": "achievement",
+    "sh_icon_steinbruch.png": "achievement",
+    "sh_icon_saegewerk.png": "achievement",
+    "sh_bau_hq1.png": "sprite",
+    "sh_bau_hq2.png": "sprite",
+    "sh_bau_werkstatt1.png": "sprite",
+    "sh_bau_werkstatt2.png": "sprite",
+    "sh_bau_lager.png": "sprite",
+    "sh_bau_steinbruch.png": "sprite",
+    "sh_bau_saegewerk.png": "sprite",
+    "sh_belohnung.png": "answer",
+    "sh_lob.wav": "voice"
+  },
+  "operations": [
+    {
+      "op": "create_world",
+      "local_id": "@welt",
+      "definition": {
+        "title": "Signalhafen",
+        "subject": "Entdecken",
+        "art_style": "Hand-painted gouache harbor scenery with deep teal water, warm lantern glow and chunky, readable shapes.",
+        "difficulty_levels": [{ "id": "basis", "label": "Basis" }],
+        "arc_overview": {
+          "title": "Signalhafen und Leuchtfeuerinsel",
+          "tiles": [{ "id": "welt", "row": 0, "col": 0, "background": "sh_karte_welt.png" }],
+          "stages": [
+            { "map_id": "hafen", "name": "Hafen", "tile_id": "welt", "x": 26, "y": 58, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" },
+            { "map_id": "insel", "name": "Leuchtfeuerinsel", "tile_id": "welt", "x": 74, "y": 36, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" }
+          ],
+          "routes": [["hafen", "insel"]]
+        },
+        "maps": [
+          {
+            "id": "hafen",
+            "name": "Hafen",
+            "tiles": [{ "id": "karte", "row": 0, "col": 0, "background": "sh_karte_hafen.png" }],
+            "nodes": [
+              { "id": "sturm", "name": "Der Sturm", "tile_id": "karte", "x": 30, "y": 62, "illustration": "sh_marker.png", "illustration_label": "Signalboje", "episode_ref": "@sturm" },
+              { "id": "kai", "name": "Der Kai", "tile_id": "karte", "x": 68, "y": 42, "illustration": "sh_marker.png", "illustration_label": "Kaimauer", "episode_ref": "@kai" }
+            ],
+            "routes": [["sturm", "kai"]]
+          },
+          {
+            "id": "insel",
+            "name": "Leuchtfeuerinsel",
+            "tiles": [{ "id": "karte", "row": 0, "col": 0, "background": "sh_karte_insel.png" }],
+            "nodes": [
+              { "id": "feuer", "name": "Das Leuchtfeuer", "tile_id": "karte", "x": 62, "y": 30, "illustration": "sh_marker.png", "illustration_label": "Leuchtturm", "episode_ref": "@feuer" },
+              { "id": "heimkehr", "name": "Die Heimkehr", "tile_id": "karte", "x": 28, "y": 68, "illustration": "sh_marker.png", "illustration_label": "Ruderboot", "episode_ref": "@heimkehr" }
+            ],
+            "routes": [["feuer", "heimkehr"]]
+          }
+        ],
+        "schema_version": 2,
+        "base_id": "@welt",
+        "progression_id": "@welt"
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "arc_overview",
+      "definition": {
+        "title": "Signalhafen und Leuchtfeuerinsel",
+        "tiles": [{ "id": "welt", "row": 0, "col": 0, "background": "sh_karte_welt.png" }],
+        "stages": [
+          { "map_id": "hafen", "name": "Hafen", "tile_id": "welt", "x": 26, "y": 58, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" },
+          { "map_id": "insel", "name": "Leuchtfeuerinsel", "tile_id": "welt", "x": 74, "y": 36, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" }
+        ],
+        "routes": [["hafen", "insel"]]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "world_bible",
+      "definition": {
+        "premise": "Nach einem Sturm liegt der Signalhafen in Trümmern. Kapitänin Mira baut ihn mit den Spielern wieder auf, bis das Leuchtfeuer auf der Insel wieder Schiffe nach Hause führt.",
+        "tone": "Warm, ruhig und hilfsbereit, ohne Gefahr für Figuren.",
+        "art_direction": "Hand-painted gouache harbor scenery with deep teal water, warm lantern glow and chunky, readable shapes.",
+        "facts": [
+          { "id": "mira", "text": "Kapitänin Mira leitet den Wiederaufbau, trägt eine gelbe Laterne und spricht kurz und freundlich." },
+          { "id": "tobi", "text": "Tobi ist der junge Wächter des Leuchtfeuers und trägt ein Messingfernrohr." },
+          { "id": "werkstatt", "text": "Nur die Glaswerkstatt braucht einen Bauplan, alle anderen Gebäude baut der Hafen aus Holz und Stein." }
+        ],
+        "open_threads": [
+          { "id": "anschluss", "summary": "Was passiert nach der Heimkehr der Schiffe? Hier können Beiträge anknüpfen." }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_arc",
+      "definition": {
+        "title": "Nach dem Sturm",
+        "summary": "Der Hafen wird aufgeräumt und die Werkstatt öffnet den Weg zur Insel.",
+        "area_ids": ["hafen"],
+        "mission_ids": ["@sturm", "@kai"]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_arc",
+      "definition": {
+        "title": "Das Leuchtfeuer",
+        "summary": "Auf der Insel brennt das Feuer wieder und die Schiffe kehren heim.",
+        "area_ids": ["insel"],
+        "mission_ids": ["@feuer", "@heimkehr"]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_fact",
+      "definition": {
+        "text": "Das Leuchtfeuer brennt wieder. Wer es entzündet hat, trägt die Medaille des Hafens.",
+        "revealed_by_mission": "@feuer"
+      }
+    },
+    { "op": "upsert_content", "kind": "resource", "local_id": "@holz", "definition": { "name": "Holz", "icon_asset_id": "sh_icon_holz.png", "capacity": 20 } },
+    { "op": "upsert_content", "kind": "resource", "local_id": "@stein", "definition": { "name": "Stein", "icon_asset_id": "sh_icon_stein.png", "capacity": 20 } },
+    { "op": "upsert_content", "kind": "resource", "local_id": "@glas", "definition": { "name": "Glas", "icon_asset_id": "sh_icon_glas.png", "capacity": 20 } },
+    { "op": "upsert_content", "kind": "item", "local_id": "@kompass", "definition": { "name": "Kompass", "icon_asset_id": "sh_icon_kompass.png" } },
+    { "op": "upsert_content", "kind": "medal", "local_id": "@medaille", "definition": { "name": "Medaille des Leuchtfeuers", "icon_asset_id": "sh_icon_medaille.png", "rarity": "selten" } },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@hq",
+      "definition": {
+        "name": "Hafenzentrale",
+        "icon_asset_id": "sh_icon_hq.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          { "level": 1, "costs": [], "sprite_asset_id": "sh_bau_hq1.png" },
+          {
+            "level": 2,
+            "costs": [
+              { "resource_id": "@holz", "amount": 2 },
+              { "resource_id": "@stein", "amount": 4 },
+              { "resource_id": "@glas", "amount": 2 }
+            ],
+            "sprite_asset_id": "sh_bau_hq2.png"
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@werkstatt",
+      "definition": {
+        "name": "Glaswerkstatt",
+        "icon_asset_id": "sh_icon_werkstatt.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [{ "resource_id": "@holz", "amount": 4 }],
+            "sprite_asset_id": "sh_bau_werkstatt1.png",
+            "production": { "resource_id": "@glas", "units": 1, "period_ms": 60000 }
+          },
+          {
+            "level": 2,
+            "costs": [{ "resource_id": "@holz", "amount": 2 }],
+            "sprite_asset_id": "sh_bau_werkstatt2.png",
+            "production": { "resource_id": "@glas", "units": 1, "period_ms": 30000 }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@lager",
+      "definition": {
+        "name": "Lagerschuppen",
+        "icon_asset_id": "sh_icon_lager.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [{ "resource_id": "@holz", "amount": 2 }],
+            "sprite_asset_id": "sh_bau_lager.png",
+            "storage_bonus": [
+              { "resource_id": "@holz", "amount": 5 },
+              { "resource_id": "@stein", "amount": 5 },
+              { "resource_id": "@glas", "amount": 5 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@steinbruch",
+      "definition": {
+        "name": "Steinbruch",
+        "icon_asset_id": "sh_icon_steinbruch.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [{ "resource_id": "@holz", "amount": 2 }],
+            "sprite_asset_id": "sh_bau_steinbruch.png",
+            "production": { "resource_id": "@stein", "units": 1, "period_ms": 60000 }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@saegewerk",
+      "definition": {
+        "name": "Sägewerk",
+        "icon_asset_id": "sh_icon_saegewerk.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [{ "resource_id": "@stein", "amount": 2 }],
+            "sprite_asset_id": "sh_bau_saegewerk.png",
+            "production": { "resource_id": "@holz", "units": 1, "period_ms": 60000 }
+          }
+        ]
+      }
+    },
+    { "op": "upsert_content", "kind": "blueprint", "local_id": "@werkplan", "definition": { "name": "Bauplan Glaswerkstatt", "icon_asset_id": "sh_icon_bauplan.png", "building_id": "@werkstatt" } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@sturm_erst", "definition": { "package": { "name": "Sturmhilfe", "resources": [{ "resource_id": "@holz", "amount": 6 }], "blueprint_ids": ["@werkplan"] } } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@sturm_wdh", "definition": { "package": { "name": "Strandgut", "resources": [{ "resource_id": "@holz", "amount": 3 }] } } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@kai_erst", "definition": { "package": { "name": "Kailieferung", "resources": [{ "resource_id": "@stein", "amount": 4 }] } } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@kai_wdh", "definition": { "package": { "name": "Bruchsteine", "resources": [{ "resource_id": "@stein", "amount": 2 }] } } },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@feuer_erst",
+      "definition": { "package": { "name": "Medaille des Leuchtfeuers", "medal_ids": ["@medaille"], "image_asset_id": "sh_belohnung.png", "feedback_asset_id": "sh_lob.wav" } }
+    },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@heim_erst", "definition": { "package": { "name": "Kompass der Heimkehr", "items": [{ "item_id": "@kompass", "amount": 1 }] } } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@treibholz", "definition": { "package": { "name": "Treibholz", "resources": [{ "resource_id": "@holz", "amount": 1 }] } } },
+    {
+      "op": "upsert_mission",
+      "local_id": "@sturm",
+      "definition": {
+        "active_map_id": "hafen",
+        "node_id": "sturm",
+        "background": "sh_bg_hafen.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@sturm_erst"],
+        "repeat_reward_ids": ["@sturm_wdh"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Der Sturm hat den ganzen Hafen durcheinandergewirbelt. Zum Glück sind alle Boote heil." },
+                { "position": "right", "sprite": "sh_fig_tobi.png", "name": "Tobi", "text": "Vom Leuchtturm aus habe ich gesehen, wie viel Holz angeschwemmt wurde. Das können wir gut brauchen!" },
+                { "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Dann sammeln wir es ein und bauen die Glaswerkstatt auf. Hier ist der Plan dafür." }
+              ]
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "question": "Was braucht ein Hafen nach dem Sturm zuerst?",
+              "options": [{ "label": "Holz zum Reparieren" }, { "label": "Noch mehr Wind" }, { "label": "Leere Fässer" }],
+              "correct_index": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@kai",
+      "definition": {
+        "active_map_id": "hafen",
+        "node_id": "kai",
+        "background": "sh_bg_hafen.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@kai_erst"],
+        "repeat_reward_ids": ["@kai_wdh"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Die Werkstatt steht. Für die Zentrale brauchen wir jetzt Stein, Holz und Glas." },
+                { "position": "right", "sprite": "sh_fig_tobi.png", "name": "Tobi", "text": "Am Kai liegen drei Reihen mit je drei Planken. Kannst du sie zählen?" }
+              ]
+            }
+          },
+          {
+            "type": "text_input",
+            "config": { "question": "Wie viele Planken liegen am Kai? Rechne 3 + 3 + 3.", "input_type": "number", "accepted_answers": ["9"] }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@feuer",
+      "definition": {
+        "active_map_id": "insel",
+        "node_id": "feuer",
+        "background": "sh_bg_insel.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@feuer_erst"],
+        "repeat_reward_ids": ["@treibholz"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "right", "sprite": "sh_fig_tobi.png", "name": "Tobi", "text": "Willkommen auf der Insel! Das Leuchtfeuer ist kalt geworden, aber die Lampe ist unversehrt." },
+                { "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Dann zünden wir es gemeinsam wieder an." }
+              ]
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "question": "Wozu dient ein Leuchtfeuer?",
+              "options": [{ "label": "Es zeigt Schiffen den Weg" }, { "label": "Es wärmt den Fischmarkt" }, { "label": "Es ruft den Regen" }],
+              "correct_index": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@heimkehr",
+      "definition": {
+        "active_map_id": "insel",
+        "node_id": "heimkehr",
+        "background": "sh_bg_insel.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@heim_erst"],
+        "repeat_reward_ids": ["@treibholz"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Siehst du die Segel am Horizont? Alle Schiffe finden zurück." },
+                { "position": "right", "sprite": "sh_fig_tobi.png", "name": "Tobi", "text": "Nimm diesen Kompass. Er zeigt dir immer den Weg zum Signalhafen." }
+              ]
+            }
+          },
+          {
+            "type": "text_input",
+            "config": { "question": "Wie viele Schiffe kehren heim, wenn 4 Boote und 3 Fähren kommen?", "input_type": "number", "accepted_answers": ["7"] }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "base",
+      "definition": {
+        "name": "Signalhafen",
+        "columns": 4,
+        "rows": 3,
+        "hq_building_id": "@hq",
+        "hq_x": 0,
+        "hq_y": 0,
+        "starting_resources": [],
+        "starting_blueprint_ids": []
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "progression",
+      "definition": {
+        "name": "Weg des Signalhafens",
+        "areas": [
+          { "area_id": "hafen", "requires": true },
+          { "area_id": "insel", "requires": { "all": [{ "mission_completed": "@kai" }, { "base_level_at_least": 2 }] } }
+        ],
+        "missions": [
+          { "episode_id": "@sturm", "requires": true },
+          { "episode_id": "@kai", "requires": { "all": [{ "mission_completed": "@sturm" }, { "building_level_at_least": { "building_id": "@werkstatt", "level": 1 } }] } },
+          { "episode_id": "@feuer", "requires": { "mission_completed": "@kai" } },
+          { "episode_id": "@heimkehr", "requires": { "mission_completed": "@feuer" } }
+        ],
+        "required_path": [
+          { "mission": "@sturm", "count": 1 },
+          { "build": "@werkstatt", "instance": "werkstatt1", "x": 1, "y": 0 },
+          { "mission": "@kai", "count": 1 },
+          { "wait_ms": 120000 },
+          { "collect": "werkstatt1" },
+          { "upgrade": "hq" },
+          { "mission": "@feuer", "count": 1 },
+          { "mission": "@heimkehr", "count": 1 }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "start": "Nur die Hafenzentrale Stufe 1 bei (0,0), alle Bestände 0, kein Bauplan. Lager je Ressource 20.",
+    "pflichtpfad": [
+      "Der Sturm (erstmals): +6 Holz, Bauplan Glaswerkstatt. Bestand Holz 6.",
+      "Glaswerkstatt bei (1,0) bauen: -4 Holz. Holz 2.",
+      "Der Kai (erstmals, verlangt Der Sturm und Werkstatt): +4 Stein. Stein 4.",
+      "Zwei Minuten warten, Werkstatt einsammeln: +2 Glas. Glas 2.",
+      "Zentrale Stufe 2: -2 Holz, -4 Stein, -2 Glas. Holz 0, Stein 0, Glas 0.",
+      "Das Leuchtfeuer (verlangt Der Kai und Zentrale 2): Medaille mit Bild und Ton.",
+      "Die Heimkehr (verlangt Das Leuchtfeuer): Kompass."
+    ],
+    "wiederholung": "Der Sturm +3 Holz, Der Kai +2 Stein, Das Leuchtfeuer und Die Heimkehr je +1 Holz. Medaille und Kompass kommen nicht erneut.",
+    "optional": "Lagerschuppen (2 Holz, alle Grenzen +5), Steinbruch (2 Holz, 1 Stein/min), Sägewerk (2 Stein, 1 Holz/min), Werkstatt Stufe 2 (2 Holz, 1 Glas alle 30 s). Alles Optionale lässt sich über die Wiederholungen von Der Sturm und Der Kai sowie die Produktion ausgleichen."
+  }
+}

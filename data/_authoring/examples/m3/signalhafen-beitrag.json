@@ -1,0 +1,111 @@
+{
+  "$comment": "Beitrag eines zweiten Kontos zu Signalhafen nach Die Heimkehr: neue Anschlussmission Das Echo mit erreichbarer Vergabe (zwei Glas und ein eigenes Belohnungsbild). Ablauf: Der Eigentümer lässt Beiträge mit den Arten mission, area, arc_overview, reward, progression, story_fact und blueprint zu (set_contribution_policy) und teilt die Welt mit dem beitragenden Konto (share_world). Das beitragende Konto ruft begin_contribution mit dem aktiven Release auf, lädt sein Medium mit prepare_asset_upload und finalize_asset_upload in den Beitragsentwurf und schreibt operations mit apply_changes. Die Platzhalter <id:...> stehen für die dauerhaften IDs des Basisreleases (get_world und get_content mit release_id), die Mediennamen unter base_media für dessen Medien. Danach validate_draft mit full, submit_contribution mit asset_rights für das neue Medium.",
+  "media": {
+    "sh_beitrag_belohnung.png": "answer",
+    "sh_beitrag_karte.png": "map"
+  },
+  "base_media": ["sh_karte_welt.png", "sh_marker.png", "sh_bg_insel.png", "sh_fig_mira.png", "sh_fig_tobi.png"],
+  "allowed_kinds": ["mission", "area", "arc_overview", "reward", "progression", "story_fact", "blueprint"],
+  "operations": [
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@echo_erst",
+      "definition": { "package": { "name": "Echo der Schiffe", "resources": [{ "resource_id": "<id:glas>", "amount": 2 }], "image_asset_id": "sh_beitrag_belohnung.png" } }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@echo",
+      "definition": {
+        "active_map_id": "@bucht",
+        "node_id": "echo",
+        "background": "sh_bg_insel.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@echo_erst"],
+        "repeat_reward_ids": ["<id:treibholz>"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "right", "sprite": "sh_fig_tobi.png", "name": "Tobi", "text": "Hörst du das? Das Echo der Schiffsglocken kommt von jenseits der Bucht zurück." },
+                { "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Dann zählen wir die Glocken, damit wir wissen, wie viele Schiffe heimgekehrt sind." }
+              ]
+            }
+          },
+          {
+            "type": "text_input",
+            "config": { "question": "Das Echo läutet zweimal vier Glocken. Wie viele Glocken sind das?", "input_type": "number", "accepted_answers": ["8"] }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_area",
+      "local_id": "@bucht",
+      "definition": {
+        "id": "@bucht",
+        "name": "Echobucht",
+        "tiles": [{ "id": "karte", "row": 0, "col": 0, "background": "sh_beitrag_karte.png" }],
+        "nodes": [
+          { "id": "echo", "name": "Das Echo", "tile_id": "karte", "x": 50, "y": 55, "illustration": "sh_marker.png", "illustration_label": "Schiffsglocke", "episode_ref": "@echo" }
+        ],
+        "routes": []
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "arc_overview",
+      "definition": {
+        "title": "Signalhafen und Leuchtfeuerinsel",
+        "tiles": [{ "id": "welt", "row": 0, "col": 0, "background": "sh_karte_welt.png" }],
+        "stages": [
+          { "map_id": "hafen", "name": "Hafen", "tile_id": "welt", "x": 26, "y": 58, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" },
+          { "map_id": "insel", "name": "Leuchtfeuerinsel", "tile_id": "welt", "x": 74, "y": 36, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" },
+          { "map_id": "@bucht", "name": "Echobucht", "tile_id": "welt", "x": 78, "y": 78, "size": 18, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" }
+        ],
+        "routes": [["hafen", "insel"], ["insel", "@bucht"]]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_fact",
+      "definition": { "text": "Das Echo der Schiffsglocken beweist, dass alle Schiffe sicher im Hafen liegen.", "revealed_by_mission": "@echo" }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "progression",
+      "definition": {
+        "id": "<id:welt>",
+        "name": "Weg des Signalhafens",
+        "areas": [
+          { "area_id": "hafen", "requires": true },
+          { "area_id": "insel", "requires": { "all": [{ "mission_completed": "<id:kai>" }, { "base_level_at_least": 2 }] } },
+          { "area_id": "@bucht", "requires": { "mission_completed": "<id:heimkehr>" } }
+        ],
+        "missions": [
+          { "episode_id": "<id:sturm>", "requires": true },
+          { "episode_id": "<id:kai>", "requires": { "all": [{ "mission_completed": "<id:sturm>" }, { "building_level_at_least": { "building_id": "<id:werkstatt>", "level": 1 } }] } },
+          { "episode_id": "<id:feuer>", "requires": { "mission_completed": "<id:kai>" } },
+          { "episode_id": "<id:heimkehr>", "requires": { "mission_completed": "<id:feuer>" } },
+          { "episode_id": "@echo", "requires": { "mission_completed": "<id:heimkehr>" } }
+        ],
+        "required_path": [
+          { "mission": "<id:sturm>", "count": 1 },
+          { "build": "<id:werkstatt>", "instance": "werkstatt1", "x": 1, "y": 0 },
+          { "mission": "<id:kai>", "count": 1 },
+          { "wait_ms": 120000 },
+          { "collect": "werkstatt1" },
+          { "upgrade": "hq" },
+          { "mission": "<id:feuer>", "count": 1 },
+          { "mission": "<id:heimkehr>", "count": 1 },
+          { "mission": "@echo", "count": 1 }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "salden": "Der Beitrag ändert keinen Preis, keine Produktion und kein Raster. Das Echo wird nach Die Heimkehr frei, vergibt einmalig 2 Glas samt Belohnungsbild und danach wie jede Wiederholung 1 Holz.",
+    "profile": "Profile, die M1 bis M4 schon im ersten Release abgeschlossen haben, wechseln auf den Folgerelease, finden Das Echo offen und erhalten Medaille und Kompass nicht noch einmal."
+  }
+}

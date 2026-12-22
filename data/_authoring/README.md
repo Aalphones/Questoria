@@ -68,6 +68,10 @@ Eine v2-Welt mit `base_id` bekommt unter „Basis“ einen eigenen Bildschirm, e
 
 Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `asset_hashes` der Medien, `steps` mit dem Status jedes Prüfschritts und `preview_ref` für genau die geprüfte Revision.
 
+### Zwei Basiswelten und ein Beitrag
+
+[examples/m3](examples/m3/README.md) enthält zwei vollständige Basiswelten und einen fremden Beitrag als reproduzierbare MCP-Eingaben: „Signalhafen“ (Raster 4 × 3, vier Missionen, fünf Gebäudetypen, Pflichtpfad mit Salden), „Wolkengarten“ (Raster 3 × 3, eigene Bildsprache, Folgerelease nur mit neuen Medien), einen Beitrag mit Anschlussmission und einen abgelehnten Negativentwurf. Die Dateien nennen Medien samt Herkunft und Lizenz, erwartete Salden und die Berichte der Vollprüfung je Revision. Der Beitrag legt ein neues Gebiet mit `upsert_area` unter einem Alias an, weil eingebettete Gebiete der Welt für Beitragende nicht ersetzbar sind. Wer eine Welt für Beiträge öffnet, legt die Etappenkarte (`arc_overview`) zusätzlich als eigenes Objekt an und teilt die Welt mit `share_world` mit dem beitragenden Konto.
+
 ## Eine Welt auf questoria.info bauen
 
 1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.
@@ -162,6 +166,7 @@ Als Eigentümer entscheidest du über jede eingereichte Revision einzeln. Prüfe
 | `ASSET_REQUIREMENTS.md` | Welche Dateien (Bilder, Audio) in welchem Format wo liegen müssen |
 | `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, Karten, Sammelkarten und Bildantworten |
 | `voice-tools/` | Sprach-Werkstatt: Skripte, die aus den Dialogtexten lokal Sprachdateien erzeugen |
+| `examples/m3/` | Zwei Basiswelten (Signalhafen, Wolkengarten), ein Beitrag mit Negativfall und ein Folgerelease als MCP-Eingaben samt Salden, Medienherkunft und Berichten |
 
 Für das Erzeugen selbst gibt es drei Skills, die eine frische Sitzung ohne
 Vorwissen bedienen kann: `krea2-bilder` und `flux2-bilder` für die Bilder,
