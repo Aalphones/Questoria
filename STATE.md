@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
 
-**Phase:** 16/18 · Gesamtabnahme dokumentiert, Freigabe offen. [Matrix, Probedaten und Rückweg](docs/operations/m3.md). M3 ist samt Migration 038 auf questoria.info ausgeliefert, ohne vorherige Sicherung. Offen: echtes Tablet und Telefon, Ton und Vorlesen anhören, Programm-Rückweg.
+**Phase:** 17/18 · in Arbeit. Server gleicht dem Repository, Sicherung und Programm-Rückweg sind geprobt, Community-Sichtbarkeit ist belegt ([Matrix und Rückweg](docs/operations/m3.md)). Offen: Saschas Test auf echtem Tablet und Telefon samt Ton und Vorlesen.
 
-**Nächster Schritt:** [Phase 17 · Sicherung, Auslieferung und Live-Abnahme](docs/planning/2026-12-20_questoria-2-m3/phase-17-betrieb.md), mit dem Stand aus der Matrix statt einer Erstauslieferung. Beide Übersichten synchron halten, Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
+**Nächster Schritt:** Ergebnis des Gerätetests in Abschnitt 5 der Matrix eintragen, Fehler beheben, dann [Phase 17](docs/planning/2026-12-20_questoria-2-m3/phase-17-betrieb.md) abschließen. Beide Übersichten synchron halten, Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 

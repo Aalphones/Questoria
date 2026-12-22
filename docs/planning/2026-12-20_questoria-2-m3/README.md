@@ -20,7 +20,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 | 14 | [2D-Basis, Sammlung und Feedback](phase-14-basis.md) | standard | complete |
 | 15 | [Zwei Basiswelten und ein Beitrag](phase-15-welten.md) | standard | complete |
 | 16 | [Lokale Gesamtabnahme und Rückweg](phase-16-abnahme.md) | standard | complete, Freigabe offen |
-| 17 | [Sicherung, Auslieferung und Live-Abnahme](phase-17-betrieb.md) | heikel | pending |
+| 17 | [Sicherung, Auslieferung und Live-Abnahme](phase-17-betrieb.md) | heikel | in Arbeit, Gerätetest offen |
 | 18 | [Bereinigung und Abschluss](phase-18-abschlussbericht.md) | standard | pending |
 
 ## Kontrakt
