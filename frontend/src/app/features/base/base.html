@@ -100,7 +100,7 @@
           (confirmRequest)="confirm()"
         />
 
-        <aside class="base__aside" aria-label="Aktionen">
+        <aside class="base__aside" [class.base__aside--idle]="panel() === 'none'" aria-label="Aktionen">
           @switch (panel()) {
             @case ('none') {
               <h2 class="base__aside-title">Deine Basis</h2>

@@ -408,5 +408,11 @@
       border-end-end-radius: 0;
       box-shadow: var(--shadow-lg);
     }
+
+    // Ohne Auswahl steht dort nur die Anleitung; angeheftet würde sie das Raster beim Öffnen verdecken.
+    &__aside--idle {
+      position: static;
+      box-shadow: none;
+    }
   }
 }
