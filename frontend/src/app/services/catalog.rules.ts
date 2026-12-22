@@ -1,6 +1,6 @@
-import type { Condition, WorldConfig } from '../models/content.types';
+import type { Condition, Economy, WorldConfig } from '../models/content.types';
 import type { BuildingRule, Material, Requirement } from '../models/economy.types';
-import type { RewardPackage, WorldRules } from '../models/world-actions.types';
+import type { Label, Labels, RewardPackage, WorldRules } from '../models/world-actions.types';
 
 function requirement(condition: Condition): Requirement {
   if ('mission_completed' in condition)
@@ -17,6 +17,28 @@ function requirement(condition: Condition): Requirement {
 
 function amounts(rows: Material[]): Record<string, number> {
   return Object.fromEntries(rows.map(({ resource_id, amount }) => [resource_id, amount]));
+}
+
+/** Namen und Bilder für die Anzeige von Vergaben. Spielregeln lesen sie nie. */
+function labelsOf(config: WorldConfig, data: Economy): Labels {
+  const named = (
+    rows: readonly { id?: string; name?: string; icon_asset_id?: string; asset?: string; image_asset_id?: string }[],
+  ): Record<string, Label> =>
+    Object.fromEntries(
+      rows.flatMap((row) =>
+        row.id && row.name
+          ? [[row.id, { name: row.name, image: row.icon_asset_id ?? row.asset ?? row.image_asset_id }]]
+          : [],
+      ),
+    );
+  return {
+    resources: named(Object.values(data.resource)),
+    items: named(Object.values(data.item)),
+    blueprints: named(Object.values(data.blueprint)),
+    medals: named(Object.values(data.medal)),
+    cards: named(config.cards?.cards ?? []),
+    rewards: named(Object.entries(data.reward).map(([id, row]) => ({ ...row, id }))),
+  };
 }
 
 /** Medien und Texte bleiben im Katalog. Für Replay genügen die Regeln des gebundenen Releases. */
@@ -62,7 +84,7 @@ export function catalogRules(config: WorldConfig): WorldRules {
     }),
   );
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
-  const rules = { buildings, rewards, cards, missions: data.mission };
+  const rules = { buildings, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
   if (!base || !config.progression_id || !data.progression[config.progression_id])

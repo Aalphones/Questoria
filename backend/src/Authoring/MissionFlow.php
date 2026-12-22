@@ -363,8 +363,10 @@ final class MissionFlow
             return $config;
         }
         $config = DataValues::resolve($config, $context, $path);
-        if (isset($config['card_id']['$content'])) {
-            $config['card_id'] = $config['card_id']['$content']['id'];
+        foreach (['card_id', 'reward_id'] as $field) {
+            if (isset($config[$field]['$content'])) {
+                $config[$field] = $config[$field]['$content']['id'];
+            }
         }
         foreach ($config['accepted_answers'] ?? [] as $index => $answer) {
             if (is_int($answer) || is_float($answer)) {
@@ -399,8 +401,8 @@ final class MissionFlow
             DefinitionSchema::validate($defs, $rule, $probe, $path);
         }
         VariantRules::config($config, $path);
-        if (isset($config['card_id']) && !isset($this->cards[$config['card_id']])) {
-            throw new DraftError('missing_card', "$path/card_id", hint: "Karte {$config['card_id']} gehört nicht zu dieser Welt.");
+        if ($type === 'reward') {
+            AwardRules::check($config, $path, $this->cards, array_filter($this->objects['reward'] ?? [], static fn (array $row): bool => isset($row['package'])));
         }
         if ($type === 'multiple_choice') {
             $matches = array_keys($config['options'], $config['options'][$config['correct_index']]);

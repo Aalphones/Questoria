@@ -52,7 +52,7 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   text_input: ['question', 'question_simple', 'accepted_answers'],
   sorting: ['question', 'question_simple', 'categories', 'items'],
   word_match: ['question', 'question_simple', 'pairs'],
-  reward: ['card_id'],
+  reward: ['card_id', 'reward_id'],
   compose: ['inputs', 'cases', 'default'],
 };
 
@@ -61,11 +61,12 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 function playableValue(key: string, value: unknown, original: unknown): unknown {
-  if (key === 'card_id' && object(value)) {
+  if ((key === 'card_id' || key === 'reward_id') && object(value)) {
+    const kind = key === 'card_id' ? 'card' : 'reward';
     const target = value['$content'];
-    if (object(target) && target['kind'] === 'card' && typeof target['id'] === 'string')
+    if (object(target) && target['kind'] === kind && typeof target['id'] === 'string')
       return target['id'];
-    throw new DataError('type_mismatch', key, 'Kartenverweis verwenden.');
+    throw new DataError('type_mismatch', key, kind === 'card' ? 'Kartenverweis verwenden.' : 'Paketverweis verwenden.');
   }
   if (key === 'accepted_answers' && Array.isArray(value)) {
     return value.map((answer: unknown) =>

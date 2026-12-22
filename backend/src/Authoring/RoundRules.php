@@ -8,6 +8,8 @@ final class RoundRules
 {
     /** Jedes Ergebnis bleibt bis zum Abschluss im Spielstand, der 256 KiB fasst. */
     public const MAX_RESULTS = 2000;
+    /** Medienrollen, aus denen ein Bildstapel (`layered_image`) bestehen darf. */
+    public const LAYER_ROLES = ['sprite', 'illustration', 'prop', 'answer', 'background'];
     public const SCORED = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search'];
 
     public static function check(array $mission, string $path): void
@@ -54,12 +56,15 @@ final class RoundRules
                 if (!$face) {
                     continue;
                 }
-                if (($face['layout'] ?? '') === 'single' && count($face['items']) !== 1) {
+                if (($face['layout'] ?? '') === 'single' && count($face['items'] ?? []) !== 1) {
                     throw new DraftError('invalid_count', "$base/$side/items", hint: 'Für single genau ein Feld setzen.');
                 }
                 self::role($face['background'] ?? [], 'background', "$base/$side/background");
                 self::role($face['sound'] ?? [], 'voice', "$base/$side/sound");
-                foreach ($face['items'] as $i => $item) {
+                foreach ($face['layers'] ?? [] as $i => $layer) {
+                    self::role($layer['image'], self::LAYER_ROLES, "$base/$side/layers/$i/image");
+                }
+                foreach ($face['items'] ?? [] as $i => $item) {
                     self::role($item['image'] ?? [], 'answer', "$base/$side/items/$i/image");
                     if (isset($face['sound']) && ($item['hidden'] ?? false)) {
                         throw new DraftError('hidden_audio', "$base/$side/sound", hint: 'Bei verdeckten Feldern keine Aufnahme abspielen.');
@@ -72,10 +77,12 @@ final class RoundRules
         }
     }
 
-    private static function role(array $asset, string $role, string $path): void
+    /** @param string|list<string> $roles */
+    private static function role(array $asset, string|array $roles, string $path): void
     {
-        if (isset($asset['$asset']) && $asset['$asset']['role'] !== $role) {
-            throw new DraftError('invalid_asset', $path, hint: "Medium mit Rolle $role verwenden.");
+        $roles = (array) $roles;
+        if (isset($asset['$asset']) && !in_array($asset['$asset']['role'], $roles, true)) {
+            throw new DraftError('invalid_asset', $path, hint: 'Medium mit Rolle ' . implode(', ', $roles) . ' verwenden.');
         }
     }
 }

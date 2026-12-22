@@ -19,6 +19,23 @@
   flex-wrap: wrap;
   gap: var(--space-4);
 }
+/* Bezugsfläche eines Bildstapels: Das Seitenverhältnis kommt aus dem Content, die Höhe bleibt begrenzt. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  margin-inline: auto;
+  margin-block-end: var(--space-4);
+  inline-size: min(100%, calc(var(--size-layered-stage-block) * var(--stage-ratio)));
+  aspect-ratio: var(--stage-ratio);
+  border-radius: var(--radius-md);
+}
+.layer {
+  position: absolute;
+  block-size: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
 .items { font-size: var(--font-size-label); }
 .compact { gap: var(--space-1); }
 .large { font-size: var(--font-size-title); }
@@ -65,7 +82,7 @@ button {
 [data-animation='spin'] { animation: spin .4s ease-out; }
 [data-animation='pop'] { animation: pop .4s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .items[data-animation] { animation: none; }
+  .items[data-animation], .stage[data-animation] { animation: none; }
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes flip { from { transform: rotateY(90deg); } }

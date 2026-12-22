@@ -26,6 +26,18 @@
     font-size: var(--font-size-display);
   }
 
+  &__image {
+    max-inline-size: 100%;
+    max-block-size: var(--size-reward-image);
+    object-fit: contain;
+  }
+
+  &__pending {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-body);
+  }
+
   &__message {
     display: flex;
     align-items: center;
@@ -55,6 +67,11 @@
 
     &:hover {
       background: var(--color-accent-hover);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
     }
 
     &:focus-visible {

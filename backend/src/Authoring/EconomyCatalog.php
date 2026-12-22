@@ -12,7 +12,7 @@ final class EconomyCatalog
     public static function reference(string|int $key, string $list): ?string
     {
         return match ($list) {
-            'first_clear_reward_ids', 'repeat_reward_ids' => 'reward',
+            'first_clear_reward_ids', 'repeat_reward_ids', 'reward_ids' => 'reward',
             'starting_blueprint_ids', 'blueprint_ids' => 'blueprint',
             'card_ids' => 'card',
             'medal_ids' => 'medal',
@@ -24,6 +24,7 @@ final class EconomyCatalog
                 'building_id', 'hq_building_id', 'build' => 'building',
                 'resource_id' => 'resource',
                 'item_id' => 'item',
+                'reward_id' => 'reward',
                 'blueprint_owned' => 'blueprint',
                 'mission', 'mission_completed', 'episode_id' => 'mission',
                 'area_id' => 'area',

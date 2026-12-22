@@ -37,6 +37,7 @@ final class DraftGraph
             }
         }
         $missions = $objects['mission'] ?? [];
+        $packages = array_filter($objects['reward'] ?? [], static fn (array $row): bool => isset($row['package']));
         $visited = [];
         foreach ($maps as $id => $map) {
             $path = $paths[$id];
@@ -75,8 +76,8 @@ final class DraftGraph
                 if (isset($config['ref']) && !isset($objects[$event['type']][$config['ref']])) {
                     throw new DraftError('missing_event', "$path/ref");
                 }
-                if (is_string($config['card_id'] ?? null) && !isset($cards[$config['card_id']])) {
-                    throw new DraftError('missing_card', "$path/card_id");
+                if ($event['type'] === 'reward') {
+                    AwardRules::check($config, $path, $cards, $packages);
                 }
             }
         }

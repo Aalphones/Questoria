@@ -154,9 +154,9 @@ für spätere Phasen.
 
 `data/_authoring/schemas/v2/referenzmissionen.json` enthält die drei Referenzmissionen (Fantasienamen, Rechenschatz, Farbenlabor) samt Welt, Karte und Pools als `operations` für `apply_changes`. Sie dürfen nur Content und Mechaniken nutzen, die `get_schema(type, 2)` beschreibt.
 
-`frontend/src/app/services/award.rules.ts` vergleicht jede vorgemerkte Karte mit den Vergabestellen, die `ContentReader::economy` je Mission ausliefert. Siehe [ADR-039](decisions/039-durchrechnung-und-vergabestellen.md).
+`frontend/src/app/services/award.rules.ts` vergleicht jede vorgemerkte Karte oder jedes Paket mit den Vergabestellen, die `ContentReader::economy` je Mission ausliefert, und wählt Vergaben aus einer freigegebenen Auswahl (`choice`). `EpisodeRun.offerAward` sichert die Wahl vor der Anzeige im Schrittzustand, `features/events/reward/` zeigt sie mit Name und Bild aus `rules.labels` (`catalog.rules.ts`). `backend/src/Authoring/AwardRules.php` prüft Karten, Pakete und Grenzen der Auswahl in `DraftGraph` und `MissionFlow`. Siehe [ADR-039](decisions/039-durchrechnung-und-vergabestellen.md) und [ADR-040](decisions/040-dynamische-vergaben-und-bildebenen.md).
 
-Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die Auslöser. `features/episode/rounds.ts` berechnet Übergänge und Aufgabenzahl. `EpisodeRun` sichert Rundenwechsel, Eingaben und Enthüllungen über das Journal. `features/events/data-step/presentation.ts` löst die beiden Seiten für sichtbare Ziehungen und `reveal` auf.
+Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die Auslöser. `features/episode/rounds.ts` berechnet Übergänge und Aufgabenzahl. `EpisodeRun` sichert Rundenwechsel, Eingaben und Enthüllungen über das Journal. `features/events/data-step/presentation.ts` löst die beiden Seiten für sichtbare Ziehungen und `reveal` auf, auch den Bildstapel `layered_image` (`layers`, geordnet nach `z_index` und Listenreihenfolge, Maße in Prozent der Bezugsfläche). `RoundRules::LAYER_ROLES` und `DataFlow` prüfen seine Medienrollen.
 
 ## Projektstamm
 

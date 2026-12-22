@@ -19,9 +19,10 @@ final class DataFlow
         'reveal' => [
             '/items/*/text' => 'text|number', '/items/*/simple' => 'text', '/button' => 'text',
             '/items/*/image' => 'answer', '/background' => 'background', '/sound' => 'voice',
+            '/layers/*/image' => 'layer',
         ],
         'dialog' => ['/lines/*/text' => 'text', '/lines/*/text_simple' => 'text'],
-        'reward' => ['/card_id' => 'card'],
+        'reward' => ['/card_id' => 'card', '/reward_id' => 'reward'],
         'multiple_choice' => self::QUESTION + [
             '/options' => 'list', '/options/*/label' => 'text', '/options/*/image' => 'answer', '/correct_index' => 'number',
         ],
@@ -203,7 +204,8 @@ final class DataFlow
             }
             $matchesType = match ($expected) {
                 '*' => true,
-                'card' => $type['type'] === 'content' && $type['kind'] === 'card',
+                'card', 'reward' => $type['type'] === 'content' && $type['kind'] === $expected,
+                'layer' => $type['type'] === 'asset' && in_array($type['role'], RoundRules::LAYER_ROLES, true),
                 'answer', 'background', 'voice' => $type['type'] === 'asset' && $type['role'] === $expected,
                 default => in_array($type['type'], explode('|', $expected), true),
             };

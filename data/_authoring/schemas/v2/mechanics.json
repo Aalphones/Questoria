@@ -1463,14 +1463,19 @@
     "reward": {
       "since": 1,
       "placement": "inline",
-      "summary": "Zeigt eine Sammelkarte und merkt sie bis zum Missionsabschluss vor.",
+      "summary": "Zeigt eine Sammelkarte oder ein Belohnungspaket und merkt es bis zum Missionsabschluss vor. Fest, aus einem Pool gelesen oder aus einer freigegebenen Auswahl gezogen.",
       "combines": [
-        "card_id aus einem Pool mit {\"$content\": {\"kind\": \"card\", \"id\"}} lesen.",
-        "Pakete kommen über first_clear_reward_ids und repeat_reward_ids der Mission."
+        "card_id oder reward_id aus einem Pool mit {\"$content\": {\"kind\": \"card\" bzw. \"reward\", \"id\"}} lesen.",
+        "choice zieht aus card_ids und reward_ids (zusammen höchstens 50). pick random wählt aus Lauf, Schritt und Runde, listed nimmt den ersten Treffer der Liste. exclude_owned schließt vorhandene Karten und Pakete aus.",
+        "Steht der Schritt im rounds-Abschnitt, gibt es die Vergabe je Runde, danach einmal nach dem Abschluss.",
+        "Pakete können zusätzlich über first_clear_reward_ids und repeat_reward_ids der Mission kommen."
       ],
       "notes": [
-        "Gutgeschrieben wird erst beim Abschluss. Eine vorhandene Karte zählt nicht doppelt.",
-        "Die Karte steht nur im Content. Ein abweichender Wert aus dem Browser wird abgelehnt."
+        "Genau eine Vergabeart je Schritt: card_id, reward_id oder choice.",
+        "Gutgeschrieben wird erst beim erfolgreichen Abschluss, alle Rundengewinne gemeinsam. Eine vorhandene Karte zählt nicht doppelt.",
+        "Die Wahl aus choice wird gesichert, bevor sie angezeigt wird. Neuladen, Wiederholung und Gerätewechsel zeigen dieselbe Vergabe.",
+        "Ist die Auswahl erschöpft, schließt der Schritt ohne Vergabe ab und zeigt eine entsprechende Meldung.",
+        "Karte und Paket stehen nur im Content. Ein abweichender Wert aus dem Browser wird abgelehnt."
       ],
       "examples": {
         "minimal": {
@@ -1581,6 +1586,62 @@
                         }
                       }
                     ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "choice": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@holz",
+              "definition": {
+                "name": "Holz",
+                "icon_asset_id": "symbol.png",
+                "capacity": 50
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@nachschub",
+              "definition": {
+                "package": {
+                  "name": "Nachschub",
+                  "resources": [
+                    {
+                      "resource_id": "@holz",
+                      "amount": 2
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "reward",
+                    "config": {
+                      "choice": {
+                        "card_ids": [
+                          "kompass"
+                        ],
+                        "reward_ids": [
+                          "@nachschub"
+                        ],
+                        "pick": "random",
+                        "exclude_owned": true
+                      }
+                    }
                   }
                 ]
               }
@@ -2307,15 +2368,19 @@
     "reveal": {
       "since": 2,
       "placement": "inline",
-      "summary": "Zeigt Text und Bilder, auf Wunsch erst verdeckt und dann aufgedeckt.",
+      "summary": "Zeigt Text und Bilder, auf Wunsch erst verdeckt und dann aufgedeckt. Mit layout layered_image als Bildstapel aus transparenten Ebenen.",
       "combines": [
         "Zeigt Ausgaben früherer Schritte.",
-        "successful_interaction verweist mit step auf eine Aufgabe derselben Runde."
+        "successful_interaction verweist mit step auf eine Aufgabe derselben Runde.",
+        "layered_image legt 1 bis 12 Bilder (layers) auf eine gemeinsame Fläche mit festem Seitenverhältnis (aspect_ratio, Standard 16:9). Je Ebene: x und y als Prozent der Fläche (Mitte des Bildes, Standard 50), scale als Breite im Verhältnis zur Fläche (0,05 bis 4, Standard 1), opacity 0 bis 1, z_index −100 bis 100."
       ],
       "notes": [
         "automatic zeigt sofort, confirmation nach Knopfdruck, delay nach delay_ms, successful_interaction nach einer beim ersten Versuch gelösten Aufgabe.",
         "Die Zeit läuft auch beim Neuladen weiter.",
-        "layout single erlaubt genau ein Feld. Verdeckte Felder und sound schließen sich aus."
+        "layout single erlaubt genau ein Feld. Verdeckte Felder und sound schließen sich aus.",
+        "layered_image verlangt layers und erlaubt keine items. Alle anderen Layouts verlangen items und erlauben weder layers noch aspect_ratio.",
+        "Ebenen sortieren nach z_index, bei Gleichstand gilt die Reihenfolge der Liste, spätere liegen oben.",
+        "Ebenenbilder sind Medien der Rollen sprite, illustration, prop, answer oder background aus demselben Release. Ihre Größe folgt der Fläche, nicht dem Bildschirm."
       ],
       "defaults": {
         "/animation": "none",
@@ -2468,6 +2533,75 @@
                               "$bind": "${round.funde.1}"
                             },
                             "simple": "Noch ein Fund"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "layered": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "reveal",
+                    "config": {
+                      "trigger": "automatic",
+                      "visible": {
+                        "layout": "layered_image",
+                        "aspect_ratio": 1.5,
+                        "frame": true,
+                        "button": "Weiter",
+                        "layers": [
+                          {
+                            "image": {
+                              "$asset": {
+                                "role": "answer",
+                                "id": "karte.png"
+                              }
+                            },
+                            "x": 50,
+                            "y": 50,
+                            "scale": 1,
+                            "z_index": 0,
+                            "label": "Seekarte"
+                          },
+                          {
+                            "image": {
+                              "$asset": {
+                                "role": "answer",
+                                "id": "planet.png"
+                              }
+                            },
+                            "x": 70,
+                            "y": 35,
+                            "scale": 0.4,
+                            "opacity": 0.9,
+                            "z_index": 2,
+                            "label": "Planet"
+                          },
+                          {
+                            "image": {
+                              "$asset": {
+                                "role": "answer",
+                                "id": "punkt.png"
+                              }
+                            },
+                            "x": 30,
+                            "y": 60,
+                            "scale": 0.15,
+                            "z_index": 1,
+                            "label": "Markierung"
                           }
                         ]
                       }

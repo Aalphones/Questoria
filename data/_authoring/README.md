@@ -18,7 +18,7 @@ In Version 2 mit `generate` aus den genannten Pools ziehen und mit `compose` kom
 
 ### Eine Mechanik nachschlagen und prüfen
 
-`get_capabilities` nennt die spielbaren Eventtypen mit Kurzbeschreibung, die Versionen und alle Grenzen. `get_schema(type, 2)` liefert zu jedem Eventtyp sowie zu `data_pool` und `mission` unter `mechanic` die Felder mit Pflicht, Standardwert und Wertebereich, die bindbaren Stellen, die Ausgaben, das Zusammenspiel und je ein kleines und ein größeres Beispiel. `generate`, `compose` und `reveal` sind dort ebenfalls abrufbar, obwohl es sie nur als Schritt einer Mission gibt.
+`get_capabilities` nennt die spielbaren Eventtypen mit Kurzbeschreibung, die Versionen und alle Grenzen. `get_schema(type, 2)` liefert zu jedem Eventtyp sowie zu `data_pool` und `mission` unter `mechanic` die Felder mit Pflicht, Standardwert und Wertebereich, die bindbaren Stellen, die Ausgaben, das Zusammenspiel und je ein kleines und ein größeres Beispiel (bei `reward` und `reveal` zusätzlich `choice` und `layered`). `generate`, `compose` und `reveal` sind dort ebenfalls abrufbar, obwohl es sie nur als Schritt einer Mission gibt.
 
 1. `operations` eines Beispiels übernehmen. `erste_runde`, `dock`, `start`, `kompass` und die Mediennamen durch IDs der eigenen Welt ersetzen. Aliase mit `@` bleiben.
 2. Mit `apply_changes` schreiben. Pool und Mission dürfen im selben Aufruf stehen.
@@ -39,7 +39,7 @@ In Version 2 mit `generate` aus den genannten Pools ziehen und mit `compose` kom
 | Runden | 3 | genau 5 | 3 |
 | Vergabe | bewusst keine | bewusst keine | statisches `reward` mit der Karte `laborkarte` nach den Runden |
 
-Der Aufdeck-Zeitpunkt der Namen ist eine Wahl im Content: `automatic` deckt nach „Laut gelesen“ sofort auf, `confirmation` mit `covered` verlangt eine zweite Bestätigung. Fantasienamen und Rechenschatz vergeben nichts, weil sie weder Karte noch Paket in `first_clear_reward_ids` nennen. Das Farbenlabor vergibt die Karte beim Abschluss einmal je Profil, bei Wiederholung nicht erneut. Dynamische Vergaben folgen später.
+Der Aufdeck-Zeitpunkt der Namen ist eine Wahl im Content: `automatic` deckt nach „Laut gelesen“ sofort auf, `confirmation` mit `covered` verlangt eine zweite Bestätigung. Fantasienamen und Rechenschatz vergeben nichts, weil sie weder Karte noch Paket in `first_clear_reward_ids` nennen. Das Farbenlabor vergibt die Karte beim Abschluss einmal je Profil, bei Wiederholung nicht erneut. Dynamische Vergaben (`reward` mit `reward_id` oder `choice`, je Runde oder einmal nach dem Abschluss) und Bildstapel (`reveal` mit `layout: "layered_image"`) stehen in den Beispielen `choice` und `layered` von `get_schema("reward", 2)` und `get_schema("reveal", 2)`.
 
 Die Vollprüfung bleibt für Fantasienamen bei `limited_coverage`. Aus 15 Silben ergeben sich 2730 Dreiergruppen je Runde, geprüft wird eine Stichprobe. Dass jede Gruppe spielbar ist, erzwingt zusätzlich die Laufzeit. Wer das Hinweiszeichen loswerden will, verkleinert den Pool oder die Anzahl.
 

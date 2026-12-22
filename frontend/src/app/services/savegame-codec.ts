@@ -89,9 +89,16 @@ function readInteraction(value: unknown) {
   }));
 }
 
+function readOffer(value: unknown): { kind: 'card' | 'package'; id: string } | null {
+  if (value === null) return null;
+  const { kind, id: key } = record(value, ['kind', 'id']);
+  check(kind === 'card' || kind === 'package');
+  return { kind, id: id(key) };
+}
+
 function readCursor(value: unknown): NonNullable<SavegameRun['cursor']> {
-  const { version, section, round, phase, due, interaction } = record(value, [
-    'version', 'section', 'round', 'phase', 'due', 'interaction',
+  const { version, section, round, phase, due, interaction, award } = record(value, [
+    'version', 'section', 'round', 'phase', 'due', 'interaction', 'award',
   ]);
   check(version === 1);
   check(phase === 'playing' || phase === 'between' || phase === 'covered' ||
@@ -100,6 +107,7 @@ function readCursor(value: unknown): NonNullable<SavegameRun['cursor']> {
     version, phase, round: count(round),
     ...(due === undefined ? {} : { due: count(due) }),
     ...(interaction === undefined ? {} : { interaction: readInteraction(interaction) }),
+    ...(award === undefined ? {} : { award: readOffer(award) }),
   } as const;
   if (section === undefined) {
     check(cursor.round === 0 && phase !== 'between');
