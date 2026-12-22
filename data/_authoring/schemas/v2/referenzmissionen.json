@@ -1,0 +1,293 @@
+{
+  "$comment": "Drei Referenzmissionen der Werkstatt der Zeichen für apply_changes, ausschließlich aus den Mechanikbeschreibungen von get_schema(type, 2) abgeleitet. Die Medienplatzhalter in media durch Asset-IDs der eigenen Welt ersetzen, die Rollen stehen daneben. Alle Namen mit Rolle wie cards.laborkarte, werkstatt oder die Aliase mit @ bleiben. Ablauf: docs in data/_authoring/README.md unter „Drei Referenzmissionen“.",
+  "media": {
+    "karte.png": "map",
+    "punkt.png": "illustration",
+    "hintergrund.png": "background",
+    "figur.png": "answer",
+    "schatz.png": "answer",
+    "labor.png": "card"
+  },
+  "operations": [
+    {
+      "op": "create_world",
+      "local_id": "@welt",
+      "definition": {
+        "title": "Werkstatt der Zeichen",
+        "subject": "Entdecken",
+        "art_style": "Warm hand-painted workshop scenery with soft lamplight and clean, readable shapes.",
+        "difficulty_levels": [{ "id": "basis", "label": "Basis" }],
+        "arc_overview": {
+          "title": "Werkstatt",
+          "tiles": [{ "id": "mitte", "row": 0, "col": 0, "background": "karte.png" }],
+          "stages": [
+            { "map_id": "werkstatt", "name": "Werkstatt", "tile_id": "mitte", "x": 50, "y": 50, "size": 20, "aspect": 1, "shape": "50%", "illustration": "punkt.png" }
+          ],
+          "routes": []
+        },
+        "maps": [
+          {
+            "id": "werkstatt",
+            "name": "Werkstatt",
+            "tiles": [{ "id": "mitte", "row": 0, "col": 0, "background": "karte.png" }],
+            "nodes": [
+              { "id": "namen", "name": "Namen", "tile_id": "mitte", "x": 20, "y": 55, "illustration": "punkt.png", "illustration_label": "Namensschild", "episode_ref": "@namen" },
+              { "id": "schatz", "name": "Schatz", "tile_id": "mitte", "x": 50, "y": 35, "illustration": "punkt.png", "illustration_label": "Schatzkiste", "episode_ref": "@schatz" },
+              { "id": "labor", "name": "Labor", "tile_id": "mitte", "x": 80, "y": 55, "illustration": "punkt.png", "illustration_label": "Farbtöpfe", "episode_ref": "@labor" }
+            ],
+            "routes": [["namen", "schatz"], ["schatz", "labor"]]
+          }
+        ],
+        "schema_version": 2
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "cards",
+      "definition": {
+        "card_format": { "width_mm": 63, "height_mm": 88, "canvas": [630, 880], "dpi": 300, "sheet": "A4", "grid": [3, 3] },
+        "cards": [
+          { "id": "laborkarte", "name": "Farbmischer", "set": "Werkstatt", "rarity": "haeufig", "asset": "labor.png", "flavor": "Aus zwei Farben wird eine dritte.", "hint": "Löse das Farbenlabor." }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "data_pool",
+      "local_id": "@silben",
+      "definition": {
+        "name": "Silben für Fantasienamen",
+        "entries": [
+          { "id": "ma", "value": "MA" }, { "id": "me", "value": "ME" }, { "id": "mi", "value": "MI" },
+          { "id": "mo", "value": "MO" }, { "id": "mu", "value": "MU" },
+          { "id": "la", "value": "LA" }, { "id": "le", "value": "LE" }, { "id": "li", "value": "LI" },
+          { "id": "lo", "value": "LO" }, { "id": "lu", "value": "LU" },
+          { "id": "fa", "value": "FA" }, { "id": "fe", "value": "FE" }, { "id": "fi", "value": "FI" },
+          { "id": "fo", "value": "FO" }, { "id": "fu", "value": "FU" }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "data_pool",
+      "local_id": "@zahlen",
+      "definition": {
+        "name": "Zahlen von 1 bis 9",
+        "entries": [
+          { "id": "z1", "value": 1 }, { "id": "z2", "value": 2 }, { "id": "z3", "value": 3 },
+          { "id": "z4", "value": 4 }, { "id": "z5", "value": 5 }, { "id": "z6", "value": 6 },
+          { "id": "z7", "value": 7 }, { "id": "z8", "value": 8 }, { "id": "z9", "value": 9 }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "data_pool",
+      "local_id": "@farben",
+      "definition": {
+        "name": "Grundfarben",
+        "entries": [
+          { "id": "rot", "value": "Rot", "metadata": { "name": "Rot" } },
+          { "id": "gelb", "value": "Gelb", "metadata": { "name": "Gelb" } },
+          { "id": "blau", "value": "Blau", "metadata": { "name": "Blau" } }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@namen",
+      "definition": {
+        "active_map_id": "werkstatt",
+        "node_id": "namen",
+        "background": "hintergrund.png",
+        "data_pool_ids": ["@silben"],
+        "rounds": { "start": 0, "end": 2, "count": 3 },
+        "objectives": [{ "type": "completed" }],
+        "events": [
+          {
+            "type": "generate",
+            "config": {
+              "mode": "random",
+              "count": 3,
+              "sources": [{ "pool": "@silben" }],
+              "presentation": {
+                "trigger": "automatic",
+                "animation": "pop",
+                "visible": {
+                  "layout": "row",
+                  "palette": "alternate",
+                  "font": "heading",
+                  "size": "large",
+                  "gap": "wide",
+                  "frame": true,
+                  "button": "Laut gelesen",
+                  "items": [
+                    { "text": { "$bind": "${round.silben.0}" } },
+                    { "text": { "$bind": "${round.silben.1}" } },
+                    { "text": { "$bind": "${round.silben.2}" } }
+                  ]
+                }
+              }
+            },
+            "outputs": [{ "scope": "round", "name": "silben", "type": { "type": "list", "items": { "type": "text" }, "min_items": 3 } }]
+          },
+          {
+            "type": "compose",
+            "config": { "operation": "concatenate", "inputs": { "$bind": "${round.silben}" } },
+            "outputs": [{ "scope": "round", "name": "name", "type": { "type": "text" } }]
+          },
+          {
+            "type": "reveal",
+            "config": {
+              "trigger": "automatic",
+              "animation": "pop",
+              "visible": {
+                "layout": "single",
+                "font": "heading",
+                "size": "large",
+                "palette": "moss",
+                "frame": true,
+                "button": "Nächster Name",
+                "items": [{ "text": { "$bind": "${round.name}" }, "image": { "$asset": { "role": "answer", "id": "figur.png" } } }]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@schatz",
+      "definition": {
+        "active_map_id": "werkstatt",
+        "node_id": "schatz",
+        "background": "hintergrund.png",
+        "data_pool_ids": ["@zahlen"],
+        "rounds": { "start": 0, "end": 4, "count": 5 },
+        "objectives": [{ "type": "completed" }],
+        "events": [
+          {
+            "type": "generate",
+            "config": { "mode": "random", "count": 2, "replacement": true, "sources": [{ "pool": "@zahlen" }] },
+            "outputs": [{ "scope": "round", "name": "zahlen", "type": { "type": "list", "items": { "type": "number" }, "min_items": 2 } }]
+          },
+          {
+            "type": "compose",
+            "config": { "operation": "template", "inputs": [{ "$bind": "Wie viel ist ${round.zahlen.0} + ${round.zahlen.1}?" }] },
+            "outputs": [{ "scope": "round", "name": "frage", "type": { "type": "text" } }]
+          },
+          {
+            "type": "compose",
+            "config": { "operation": "sum", "inputs": { "$bind": "${round.zahlen}" } },
+            "outputs": [{ "scope": "round", "name": "loesung", "type": { "type": "number" } }]
+          },
+          {
+            "type": "text_input",
+            "config": {
+              "question": { "$bind": "${round.frage}" },
+              "input_type": "number",
+              "accepted_answers": [{ "$bind": "${round.loesung}" }]
+            }
+          },
+          {
+            "type": "reveal",
+            "config": {
+              "trigger": "successful_interaction",
+              "step": 3,
+              "animation": "pop",
+              "covered": { "items": [{ "text": "Der Schatz bleibt verborgen", "hidden": true }] },
+              "visible": {
+                "layout": "single",
+                "size": "large",
+                "frame": true,
+                "button": "Weiter",
+                "items": [{ "text": "Schatz gefunden", "image": { "$asset": { "role": "answer", "id": "schatz.png" } } }]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@labor",
+      "definition": {
+        "active_map_id": "werkstatt",
+        "node_id": "labor",
+        "background": "hintergrund.png",
+        "data_pool_ids": ["@farben"],
+        "rounds": { "start": 0, "end": 5, "count": 3 },
+        "objectives": [{ "type": "completed" }],
+        "events": [
+          {
+            "type": "generate",
+            "config": { "mode": "random", "count": 2, "field": "metadata", "sources": [{ "pool": "@farben" }] },
+            "outputs": [{ "scope": "round", "name": "farben", "type": { "type": "list", "items": { "type": "object", "fields": { "name": { "type": "text" } } }, "min_items": 2 } }]
+          },
+          {
+            "type": "compose",
+            "config": {
+              "operation": "lookup",
+              "order": "multiset",
+              "inputs": { "$bind": "${round.farben}" },
+              "field": "name",
+              "cases": [
+                { "keys": ["Rot", "Gelb"], "value": "Orange" },
+                { "keys": ["Blau", "Gelb"], "value": "Grün" },
+                { "keys": ["Rot", "Blau"], "value": "Violett" }
+              ]
+            },
+            "outputs": [{ "scope": "round", "name": "mischung", "type": { "type": "text" } }]
+          },
+          {
+            "type": "compose",
+            "config": {
+              "operation": "lookup",
+              "order": "multiset",
+              "inputs": { "$bind": "${round.farben}" },
+              "field": "name",
+              "cases": [
+                { "keys": ["Rot", "Gelb"], "value": 0 },
+                { "keys": ["Blau", "Gelb"], "value": 1 },
+                { "keys": ["Rot", "Blau"], "value": 2 }
+              ]
+            },
+            "outputs": [{ "scope": "round", "name": "richtig", "type": { "type": "number" } }]
+          },
+          {
+            "type": "compose",
+            "config": { "operation": "join", "inputs": { "$bind": "${round.farben}" }, "field": "name", "separator": " + " },
+            "outputs": [{ "scope": "round", "name": "rezept", "type": { "type": "text" } }]
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "question": { "$bind": "Was entsteht aus ${round.rezept}?" },
+              "options": [{ "label": "Orange" }, { "label": "Grün" }, { "label": "Violett" }],
+              "correct_index": { "$bind": "${round.richtig}" }
+            }
+          },
+          {
+            "type": "reveal",
+            "config": {
+              "trigger": "successful_interaction",
+              "step": 4,
+              "animation": "fade",
+              "covered": { "items": [{ "text": "Das Ergebnis bleibt verborgen", "hidden": true }] },
+              "visible": {
+                "layout": "single",
+                "font": "heading",
+                "size": "large",
+                "palette": "moss",
+                "frame": true,
+                "button": "Weiter",
+                "items": [{ "text": { "$bind": "${round.rezept} = ${round.mischung}" } }]
+              }
+            }
+          },
+          { "type": "reward", "config": { "card_id": "laborkarte" } }
+        ]
+      }
+    }
+  ]
+}

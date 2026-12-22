@@ -12,6 +12,8 @@ In `apply_changes` jede Neuanlage mit `local_id` versehen, etwa `@holz`. Die eig
 
 Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale Bildvorlagen, `example_roles` die Rollen der zusätzlichen Platzhalter. Für `lob.mp3` eine eigene Sprachaufnahme wählen oder das optionale Feld weglassen. Im Diff offene Verweise korrigieren, anschließend dieselbe Revision vollständig validieren und lokal exportieren.
 
+[Referenzmissionen](v2/referenzmissionen.json) zeigt drei vollständige dynamische Missionen mit Welt, Karte und Pools. Beschreibung der Quellen, Mechaniken, Darstellung, Interaktion, Vergabe und der Medienrollen: [Drei Referenzmissionen](../README.md#drei-referenzmissionen).
+
 [Mechaniken](v2/mechanics.json) beschreibt die zwölf Eventtypen, `data_pool` und `mission`: Zweck, Zusammenspiel, Besonderheiten, Standardwerte und je zwei Beispiele als `operations` für `apply_changes`. Felder, Grenzen und Ausgaben stehen dort nicht, `get_schema` leitet sie bei jeder Abfrage aus Schema und Prüfcode ab. Ein neuer Eventtyp braucht hier einen Eintrag, dessen Beispiele die Vollprüfung ohne Blocker und ohne `limited_coverage` bestehen. Ob Entwicklung und Auslieferung denselben Vertrag haben, zeigt `schema_hashes` in `get_capabilities`.
 
 ## Version 1

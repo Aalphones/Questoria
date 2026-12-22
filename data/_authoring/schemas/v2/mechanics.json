@@ -158,7 +158,7 @@
       "notes": [
         "answer ist der Index des ersten Tipps ab 0.",
         "Die richtige Antwort darf unter den eingesetzten Optionen nur einmal vorkommen.",
-        "Die Reihenfolge der Optionen bleibt wie angegeben."
+        "options und correct_index zählen in der angegebenen Reihenfolge. Angezeigt werden die Antworten je Lauf gemischt, derselbe Lauf zeigt dieselbe Mischung."
       ],
       "examples": {
         "minimal": {
