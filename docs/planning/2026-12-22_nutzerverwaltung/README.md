@@ -2,7 +2,7 @@
 
 Stand 22.12.2026, freigegeben. Start direkt nach der Auslieferung und dem Abschluss von [M3](../2026-12-20_questoria-2-m3/README.md), vor den [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md), dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md).
 
-Ziel: Ein Nutzer ist ein Spieler. Die Profilauswahl entfällt. Der Betreiber legt Nutzer mit Passwort in der Oberfläche an und verwaltet sie. Jeder Nutzer bearbeitet sein eigenes Profil samt Bild und Passwort.
+Ziel: Ein Nutzer ist ein Spieler. Die Profilauswahl entfällt. Der Betreiber legt Nutzer mit Passwort in der Oberfläche an und verwaltet sie. Jeder Nutzer bearbeitet sein eigenes Profil samt Bild und Passwort. Der Betreiber sieht und spielt außerdem alle veröffentlichten Welten, auch private anderer Nutzer.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -20,6 +20,10 @@ Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [
 `users` ist der Nutzer, `player_profiles` bleibt als interne Zeile mit Anzeigename und Bild, genau eine je Nutzer. Spielstände, Statistik und Erfolge hängen unverändert an deren Nummer. Die Tabelle wird nicht aufgelöst, das brächte nur Risiko für Spielstände.
 
 Betreiber ist, wer in `OPERATOR_USER_IDS` steht (`Scopes::isOperator`). Die Spalte `users.role` steuert nichts und bleibt unberührt.
+
+### Weltzugriff des Betreibers
+
+Auftrag vom 22.12.2026: Der Admin sieht alles, ohne dass ihm jemand eine Welt teilt. Bisher war das bewusst nicht so ([Moderation](../../operations/moderation.md): „Das Betreiberrecht gibt kein zusätzliches Spielrecht“). Für Betreiber entfallen beim Spielen und Lesen veröffentlichter Welten die Prüfungen auf Besitz, Freigabe und Community. Release und Status werden weiter geprüft. Im Katalog tragen Welten, die nur dadurch sichtbar sind, `relation: 'operator'`. Der Zugriff wird über `Scopes::isOperator` je Anfrage bestimmt und nie als Freigabe gespeichert. Schreibende Vorgänge, fremde Entwürfe, privater Kanon und Freigaben bleiben beim Eigentümer.
 
 ### Datenbank
 
@@ -57,6 +61,7 @@ Alle verlangen eine Sitzung. `/api/admin/*` antwortet Nichtbetreibern mit 404.
 - [ ] Der Betreiber ändert Name und Bild, setzt ein Passwort neu, sperrt, entsperrt und löscht. Ein gesperrter Nutzer ist auf allen Geräten und in allen verbundenen Apps sofort draußen.
 - [ ] Jeder Nutzer ändert Anzeigename, Bild, E-Mail und Passwort selbst. Ein eigenes Foto wird hochgeladen und zugeschnitten.
 - [ ] Ein normaler Nutzer sieht die Seite „Nutzer“ nicht und erhält auf deren Adressen 404.
+- [ ] Der Betreiber sieht in der Galaxie ohne Freigabe jede veröffentlichte Welt, erkennt fremde private als solche und kann sie spielen. Für normale Nutzer ändert sich nichts.
 - [ ] Saschas bestehender Nutzer behält Spielstand, Bild, Welten und verbundene Apps.
 
 ## Unsicherste Stellen
@@ -73,6 +78,7 @@ Alle verlangen eine Sitzung. `/api/admin/*` antwortet Nichtbetreibern mit 404.
 - Der Anmeldename ist nur durch den Betreiber änderbar, weil Teilen von Welten ihn verwendet.
 - Betreiber können sich selbst und andere Betreiber weder sperren noch löschen.
 - Eigene Profilbilder sehen nur der Nutzer selbst und der Betreiber.
+- „Alles sehen“ heißt: veröffentlichte Welten aller Nutzer ansehen und spielen, auch gesperrte. Unveröffentlichte Entwürfe sind nicht enthalten. Sollen sie dazu, braucht es eine eigene Leseansicht.
 - Zu den vier vorhandenen Bildern kommen acht neutrale dazu.
 
 ## Erwogene Alternative

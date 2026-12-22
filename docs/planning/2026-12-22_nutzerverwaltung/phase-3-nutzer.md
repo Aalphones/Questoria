@@ -12,13 +12,15 @@
 - [ ] Dialog „Nutzer bearbeiten“: Bild, Anzeigename, Anmeldename, E-Mail, „Neues Passwort setzen“, „Sperren“ oder „Entsperren“, „Löschen“. Sperren und Passwort nennen die Folge: „Wird überall sofort abgemeldet, auch in verbundenen Apps.“ Löschen verlangt das Eintippen des Anmeldenamens und nennt, dass der Spielstand mitgeht. 409 zeigt die Meldung des Servers und bietet „Sperren“ an.
 - [ ] Klein die Nummer aus `profile_id` mit Info-Knopf: „Diese Nummer nennst du Claude oder ChatGPT, wenn Aufgaben für diesen Nutzer angepasst werden sollen.“ Dieselbe Zeile auf „Mein Profil“. Beides erst mit dem Plan persönliche Aufgaben einblenden, hier nur den Platz in der Vorlage vorsehen, kein leeres Element.
 - [ ] Bei Betreibern fehlen „Sperren“, „Löschen“ und das Feld Anmeldename. Das eigene Passwort ändert der Betreiber unter „Mein Profil“.
+- [ ] Galaxie: `WorldRelation` in A/models/content.types.ts und `GalaxyFilterId` in A/features/main-hub/galaxy-filter/ um `operator` ergänzen. Filter „Alle Nutzer“ nur bei `is_admin`. Fremde private Welten tragen den Namen des Eigentümers und das Kennzeichen „Privat“, gesperrte „Gesperrt“.
 - [ ] Menüeintrag „Nutzer“ in der Kopfleiste, nur bei `is_admin`. `docs/code-map.md` ergänzen.
 
 ## Abnahmekriterien
 
 - [ ] Vollständiger Weg im Browser: anlegen, kopieren, in zweitem Browserfenster anmelden, spielen, Passwort neu setzen (zweites Fenster fliegt raus), sperren, entsperren, löschen.
 - [ ] Doppelter Name, zu kurzes Passwort und Netzfehler zeigen eine verständliche Meldung, Eingaben bleiben stehen.
-- [ ] Ein normaler Nutzer sieht weder Menüeintrag noch Seite.
+- [ ] Ein normaler Nutzer sieht weder Menüeintrag noch Seite noch den Filter „Alle Nutzer“.
+- [ ] Der Betreiber öffnet und spielt im Browser eine private Welt eines anderen Nutzers ohne Freigabe.
 - [ ] Ein Erstnutzer kann ohne Erklärung einen Nutzer anlegen: höchstens zwei Pflichtfelder, ein Hauptknopf.
 - [ ] Bedienbar mit Tastatur und bei 360 Pixel Breite. `npm run lint` und `npm run build` sind grün.
 

@@ -20,6 +20,7 @@
 - [ ] `AccountController`: E-Mail und Passwort nach Kontrakt, beide verlangen das aktuelle Passwort. Das falsche aktuelle Passwort ergibt 422, nicht 401, sonst wirft `session-expired.interceptor.ts` den Nutzer raus.
 - [ ] `B/Controllers/UserAdminController.php` mit den fünf Admin-Routen. Eine private Methode `requireOperator()` steht am Anfang jeder Methode und antwortet 404. Anmeldename 2–50 Zeichen ohne `@` und ohne Leerzeichen am Rand. Anlegen von Nutzer und Profilzeile in einer Transaktion. Sperren, Löschen und Umbenennen von Betreibern über diese Seite ergibt 409, das eigene Bild und der eigene Anzeigename bleiben änderbar.
 - [ ] Löschen: in einer Transaktion `world_grants` des Nutzers entfernen, dann `users`. Scheitert der Fremdschlüssel (`23000`), zurückrollen und 409 „Dieser Nutzer hat eigene Welten oder Beiträge. Sperre ihn stattdessen.“ Danach das eigene Bild löschen.
+- [ ] Weltzugriff des Betreibers nach Kontrakt: `B/Authoring/Access.php::visibleRelease` lässt Betreiber ohne Besitz, Freigabe und Community zu, auch bei `blocked = 1`, aber nur für Spielersitzungen und lesende MCP-Aufrufe. `contributable` und `contributionDraft` nutzen dieselbe Methode und behalten die strenge Prüfung, sonst dürfte der Betreiber zu fremden privaten Welten beitragen. `role` liefert `operator` statt `community`. `B/Services/ContentService.php::themes`: gleiche Regel in der Abfrage, neue Beziehung und Filter `operator`. Medien laufen über dieselbe Prüfung. [ADR-029](../../decisions/029-geschuetzte-auslieferung.md), Critical Rule 6 in `AGENTS.md` und `docs/operations/moderation.md` im selben Commit ergänzen.
 - [ ] Jede Admin-Änderung über `Audit` protokollieren (`user.create`, `user.update`, `user.password`, `user.block`, `user.unblock`, `user.delete`), nie mit Passwort oder E-Mail.
 - [ ] `POST /api/setup/user` bleibt für den ersten Nutzer einer leeren Installation, antwortet aber 404, sobald ein Nutzer existiert. `docs/knowledge/erster-account.md` entsprechend kürzen.
 
@@ -28,6 +29,7 @@
 - [ ] Gegen die Wegwerf-Datenbank: Anlegen ohne E-Mail, Anmelden mit Name und mit E-Mail, doppelte Namen auch in anderer Schreibweise 409.
 - [ ] Sperren und Zurücksetzen beenden Sitzung und MCP-Zugriff mit dem nächsten Aufruf. Eigener Passwortwechsel meldet andere Geräte ab, das eigene nicht.
 - [ ] Alle Admin-Routen antworten einem normalen Nutzer 404, ohne Sitzung 401. Fremdes eigenes Bild antwortet 404.
+- [ ] Private Welt von Nutzer B ohne Freigabe: Der Betreiber erhält Katalogeintrag, Manifest, Episode und Medium, Nutzer C überall 404. Beitrag, Entwurf und Veröffentlichen an dieser Welt bleiben dem Betreiber verwehrt.
 - [ ] Löschen eines Nutzers mit Welt ergibt 409 und ändert nichts, ohne Welt verschwinden Spielstände und Bild.
 - [ ] Eine Textdatei mit Bildendung, ein Bild über 2 MB und ein übergroßes Bild werden mit verständlicher Meldung abgelehnt.
 - [ ] Die Migration läuft zweimal, `composer lint` ist grün.
