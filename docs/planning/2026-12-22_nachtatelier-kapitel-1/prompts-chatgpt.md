@@ -149,9 +149,9 @@ Gebraucht: neutral, happy, worried.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face shape, freckle pattern, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
-Subject: Full-body design of an original character. Zwirn, a tiny dragon the size of a hedgehog, wound entirely from colourful leftover yarn. Rounded body of wool in rust, turquoise, mustard and berry red, short stubby legs, little crocheted wings that are far too small for flying, a long tail that ends in a loose, unravelling thread. His eyes are two coat buttons of clearly different sizes. A few stitches are crooked and one patch is darned.
+Subject: Full-body design of an original character. Zwirn, a tiny dragon the size of a hedgehog, wound entirely from colourful leftover yarn. Rounded body of wool in rust, turquoise, mustard and berry red, short stubby legs, little crocheted wings that are far too small for flying, a long tail that ends in a loose, unravelling thread. His eyes are two coat buttons of clearly different sizes. A few stitches are crooked and one patch is darned. Despite the button eyes his face is very expressive, with movable woollen eyebrows and a wide mouth.
 
 Pose: Standing on all fours, facing the viewer in a slight three-quarter turn, the loose thread of his tail curling next to him.
 
@@ -165,7 +165,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Not a human, no clothes. Lovable and full of personality, not a plain toy. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tock
@@ -175,7 +175,7 @@ Gebraucht: neutral, angry.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face shape, freckle pattern, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
 Subject: Full-body design of an original character. Tock, a small wolpertinger the size of a hedgehog. Fluffy cinnamon-brown fur, long upright hare ears, one of them with a notch, a tiny pair of antlers and two small mechanical wings made of polished brass plates with fine rivets. A clock-hand-shaped tuft of fur on his chest.
 
@@ -191,7 +191,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Not a human, no clothes. Lovable and full of personality, not a plain toy. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Knurps
@@ -201,7 +201,7 @@ Gebraucht: neutral, happy.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face shape, freckle pattern, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
 Subject: Full-body design of an original character. Knurps, a small round pothole troll the size of a hedgehog, made of cobblestones and moss. A squat body of rounded grey-brown stones with moss growing in the joints, a thick mop of moss as hair with one tiny daisy in it, stubby arms and legs, a broad nose made from a pebble, sleepy amber eyes.
 
@@ -217,7 +217,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Not a human, no clothes. Lovable and full of personality, not a plain toy. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schaum
@@ -227,7 +227,7 @@ Gebraucht: neutral, happy.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face shape, freckle pattern, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
 Subject: Full-body design of an original character. Schaum, a small water spirit the size of a hedgehog. A drop-shaped body of clear aquamarine water that is mostly opaque, a towering hairstyle of iridescent soap bubbles, big dark-blue eyes, small arms and two short feet that end in little puddles. The tip of a striped sock is sticking out from behind its back.
 
@@ -243,7 +243,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Not a human, no clothes. Lovable and full of personality, not a plain toy. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schnittling
@@ -253,7 +253,7 @@ Gebraucht: ein Bild.
 ```
 Create one image, portrait format 1024 x 1536.
 
-Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality, eye size, degree of stylisation and head-to-body proportions. Do not copy her face shape, freckle pattern, hair or clothes.
+Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
 Subject: Full-body design of an original character. A paper helper, a thin figure as tall as a child, folded from old grey sewing-pattern paper. Sharp folds, long pointed arms, dashed pattern lines and small notches along the edges, a few pins holding the joints together. It has no face at all, only a blank folded head.
 
@@ -269,7 +269,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Present-day clothes, clean and in good condition, nothing vintage, retro or historical, no shoe or clothing designs that recall a real brand. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Not a human, no clothes. Lovable and full of personality, not a plain toy. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ## Gefühle
