@@ -14,13 +14,15 @@ Keine Figur lehnt sich an bestehende Film-, Serien- oder Spielfiguren an, weder 
 |---|---|---|---|---|
 | Eigenheit | näht, schusselig, zweifelt an allem, entschuldigt sich bei Türen | Musik und Tanz, wirkt mutig, hat Lampenfieber und kommt deshalb zu spät | Fahrradkurier, kennt jede Abkürzung, macht Witze, wenn es ernst wird | bastelt, laut und treu, kann nicht lügen |
 | Will | endlich etwas perfekt machen | dass keiner seine Angst bemerkt | dass man ihn ernst nimmt | dass Romy sich sieht, wie sie sie sieht |
-| Aussehen | schmal, kupferroter Lockenknoten mit steckendem Bleistift, zu großer senfgelber Mantel mit Flicken, zwei verschiedene Schuhe | groß, dunkle Haut, kurze Twists, weinroter Rollkragen, Kopfhörer um den Hals | drahtig, schwarzer Wuschelkopf, Zahnlücke, petrolfarbene Windjacke, Kuriertasche | kräftig, weißblonder Zopf, Sommersprossen, Latzhose, hochgekrempelte Ärmel |
+| Aussehen | schmal, kupferroter Lockenknoten mit steckendem Bleistift, kurzer, gut sitzender senfgelber Mantel aus eigener Werkstatt mit petrolfarbenen Nähten und Sternenfutter, ein roter Knopf zwischen lauter petrolfarbenen, Stiefeletten mit einem gelben und einem roten Schnürsenkel | groß, dunkle Haut, kurze Twists, weinroter Rollkragen, Kopfhörer um den Hals | drahtig, schwarzer Wuschelkopf, Zahnlücke, petrolfarbene Windjacke, Kuriertasche | kräftig, weißblonder Zopf, Sommersprossen, Latzhose, hochgekrempelte Ärmel |
 | Herzstück | gesprungener Fingerhut, mit Golddraht geflickt | geleimtes Metronom der Großmutter | verbeulte Fahrradklingel | geschweißter Schraubenschlüssel |
 | Kraft | Genähtes wird für kurze Zeit lebendig, samt aller Fehler | Bewegungen hallen als Doppelgänger nach | ruft Rückenwind | Maschinen hören auf sie |
 | Grenze | zweifelt sie, gehen die Nähte auf | verliert er den Takt, stolpern alle Echos | der Wind dreht, wenn er lügt | Maschinen nehmen sie wörtlich |
 | Gefühle in Kapitel 1 | neutral, happy, worried, angry | neutral, happy, worried | neutral, happy, worried | neutral, happy, angry |
 
 Romy und Tilda tragen je einen Knopf vom selben alten Mantel am Handgelenk. Drückt eine ihren Knopf, heißt das „Ich bin da“.
+
+Alle vier sind normal, sauber und gut angezogen. Romy ist modebewusst, entwirft ihre Sachen selbst und ist die am besten angezogene der vier. Romys Schusseligkeit zeigt sich in kleinen Details wie Knopf und Schnürsenkeln, nie in abgetragener Kleidung.
 
 ## Die Flicklinge
 

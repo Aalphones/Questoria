@@ -17,9 +17,9 @@ Gebraucht: neutral, happy, worried, angry, dazu die Bilder für das Jump and Run
 ```
 Create one image, portrait format 1024 x 1536.
 
-Subject: Full-body design of an original character. Romy, a 14-year-old girl who sews, slim and a little lanky. Copper-red curls twisted into a messy bun with a pencil stuck through it, a few curls escaping around the face. Warm brown eyes, round cheeks, a small plaster on one fingertip. She wears a mustard-yellow coat that is clearly too big for her, with rolled-up sleeves and hand-sewn patches in different fabrics, over a cream knitted jumper and dark teal trousers. Two different shoes: a brown lace-up boot on her right foot, a green canvas shoe on her left. A large old coat button on a thread around her left wrist. On her right middle finger a cracked brass thimble, the crack mended with a fine line of gold.
+Subject: Full-body design of an original character. Romy, a fashion-conscious 14-year-old girl who designs and sews her own clothes, slim and a little lanky. She has a strong personal style, and every piece of her outfit is deliberately chosen and colour-matched. Glossy copper-red curls in a high, loose bun held by a yellow pencil, a few soft curls framing the face. Warm brown eyes, round cheeks, light freckles. She wears a short, neatly tailored mustard-yellow swing coat that she designed and sewed herself: it fits perfectly at the shoulders, flares slightly at the hip, has a small stand-up collar, fine teal contrast stitching and turned-back cuffs that show a teal lining with a pattern of tiny golden stars. The coat has one row of matching teal buttons, except for a single red one. Under it a cream top, with slim dark teal trousers and clean brown ankle boots, one tied with a yellow lace and one with a red lace. A round red button on a slim teal ribbon as a bracelet around her left wrist. On her right middle finger a polished brass thimble with one fine golden crack line, worn like a ring. Her outfit is clean, well-fitting and in perfect condition, stylish but something a real girl would wear to school: no patches, no holes, no frayed edges, no dirt.
 
-Pose: Standing upright, facing the viewer in a slight three-quarter turn, toes pointing a little inwards, one hand holding on to the hem of the coat sleeve. Both hands visible.
+Pose: Standing upright, facing the viewer in a slight three-quarter turn, toes pointing a little inwards, one hand lightly holding the edge of her coat cuff. Both hands visible.
 
 Expression: Calm and friendly, but a bit unsure of herself, as if she were about to apologise for something.
 
@@ -31,7 +31,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ## Weitere Figuren
@@ -47,7 +47,7 @@ Create one image, portrait format 1024 x 1536.
 
 Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
 
-Subject: Full-body design of an original character. Elian, a 15-year-old boy who makes music and dances, tall and long-limbed. Dark brown skin, short twists, high cheekbones, amber-brown eyes. He wears a wine-red turtleneck, a short charcoal jacket with the sleeves pushed up, loose dark trousers and worn dance shoes. Large headphones around his neck. In one hand he holds a small old wooden metronome with a visible glued crack across its case.
+Subject: Full-body design of an original character. Elian, a 15-year-old boy who makes music and dances, tall and long-limbed. Dark brown skin, short twists, high cheekbones, amber-brown eyes. He wears a wine-red turtleneck, a short charcoal jacket with the sleeves pushed up, well-cut dark trousers and clean black dance shoes. Large headphones around his neck. In one hand he holds a small old wooden metronome with a visible glued crack across its case.
 
 Pose: Standing upright, facing the viewer in a slight three-quarter turn, weight on one leg like a dancer at rest, both hands visible.
 
@@ -61,7 +61,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Jaro
@@ -73,7 +73,7 @@ Create one image, portrait format 1024 x 1536.
 
 Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
 
-Subject: Full-body design of an original character. Jaro, a 15-year-old boy who works as a bicycle courier, wiry and quick. Thick tousled black hair, olive skin, dark eyes, a gap between his front teeth, a scraped chin. He wears a petrol-blue windbreaker, a striped shirt, knee-length cargo trousers over leggings and scuffed trainers. A big worn canvas courier bag hangs across his body, its flap slightly open. A dented silver bicycle bell is strapped to the bag strap at his chest.
+Subject: Full-body design of an original character. Jaro, a 15-year-old boy who works as a bicycle courier, wiry and quick. Thick tousled black hair, olive skin, dark eyes, a small gap between his front teeth. He wears a petrol-blue windbreaker, a striped shirt, slim dark cargo trousers and clean white and orange trainers. A big sturdy canvas courier bag hangs across his body, its flap slightly open. A dented silver bicycle bell is strapped to the bag strap at his chest.
 
 Pose: Standing on the balls of his feet as if about to run off, facing the viewer in a slight three-quarter turn, one hand on the bag strap, both hands visible.
 
@@ -87,7 +87,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tilda
@@ -99,7 +99,7 @@ Create one image, portrait format 1024 x 1536.
 
 Reference: The attached image shows Romy from the same story. Match its rendering style, level of detail, line quality and head-to-body proportions. Do not copy her face, hair or clothes.
 
-Subject: Full-body design of an original character. Tilda, a 14-year-old girl who builds and repairs machines, sturdy and strong. White-blonde hair in one thick, slightly crooked side braid tied with a piece of cable, lots of freckles, grey-green eyes, a smear of oil on one cheek. She wears rust-red dungarees with bulging pockets, a white shirt with rolled-up sleeves and heavy work boots. A large old coat button on a thread around her right wrist. In one hand she holds a big wrench with a clearly visible weld seam in the middle of its handle.
+Subject: Full-body design of an original character. Tilda, a 14-year-old girl who builds and repairs machines, sturdy and strong. White-blonde hair in one thick, slightly crooked side braid tied with a piece of cable, lots of freckles, grey-green eyes. She wears well-fitting rust-red dungarees with neat tool pockets, a white and navy striped shirt with rolled-up sleeves and sturdy navy boots. A round red button on a slim teal ribbon as a bracelet around her right wrist. In one hand she holds a big wrench with a clearly visible weld seam in the middle of its handle.
 
 Pose: Standing with both feet planted firmly, facing the viewer in a slight three-quarter turn, free hand on her hip, both hands visible.
 
@@ -113,7 +113,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Opa August
@@ -139,7 +139,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Zwirn
@@ -165,7 +165,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tock
@@ -191,7 +191,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Knurps
@@ -217,7 +217,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schaum
@@ -243,7 +243,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schnittling
@@ -269,7 +269,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ## Gefühle
@@ -313,4 +313,4 @@ Same figure size and same eye level as in the previous images of this chat. Whol
 | läuft 2 | Running, right foot flat under the body, left knee passing next to it. |
 | läuft 3 | Running, left leg stretched forward with the heel touching the ground, right leg pushing off behind. |
 | läuft 4 | Running, left foot flat under the body, right knee passing next to it. |
-| springt | In mid-jump, both knees bent, arms raised, coat billowing up behind her. |
+| springt | In mid-jump, both knees bent, arms raised, coat hem swinging up. |
