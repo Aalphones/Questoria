@@ -370,6 +370,8 @@ export class Base {
     const selection = this.selection();
     if (selection.kind !== 'cell' || option.blocker !== null) return;
     this.selection.set({ kind: 'place', buildingId: option.buildingId, x: selection.x, y: selection.y });
+    // Der gedrückte Knopf verschwindet mit der Auswahlliste; ohne das fiele der Fokus auf den Seitenanfang.
+    this.focusCell(selection.x, selection.y);
   }
 
   protected startMove(building: PlacedView): void {
