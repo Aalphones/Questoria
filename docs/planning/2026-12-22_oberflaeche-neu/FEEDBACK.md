@@ -84,3 +84,27 @@ Nicht mehr einzeln umgebaut wird der Hinweis auf fehlendes Material, er gehört 
 3. Welches Gerät ist der Maßstab, Telefon, Tablet oder Desktop?
 4. Bekommt die 2D-Basis ein neues Gesicht, oder wird gleich auf die 3D-Basis aus M4 hin geplant?
 5. Vorbilder: Welche Spiele sehen so aus, wie es sich hier anfühlen soll?
+
+## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
+
+Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
+
+Die fünf Entscheidungen oben sind damit nachrangig. Zuerst steht fest, was der Spieler tut und warum er weiterspielt, danach folgen Bildschirme.
+
+### Was gute Spiele ausmacht
+
+| Merkmal | Beleg | Stand bei uns (Signalhafen) |
+|---|---|---|
+| Man entscheidet selbst und wird spürbar besser | Autonomie und Kompetenz hängen je für sich mit Spaß und Weiterspielen zusammen ([Ryan, Rigby, Przybylski 2006](https://www.doi.org/10.1007/S11031-006-9051-8), Befragungen, kein Ursachenbeweis) | Ein einziger Pflichtweg, jedes Gebäude höchstens einmal, der Bauplatz hat keine Wirkung |
+| Zwei Schleifen füttern sich gegenseitig | Dave the Diver: tagsüber tauchen, abends bewirten. Der erste Prototyp mischte beides und trug nicht, erst die Trennung half ([Interview](https://gamedeveloper.com/design/dave-the-diver)) | Mission gibt Material, Basis gibt nur ein offenes Tor zurück |
+| Ausbau verändert das Spielen selbst | Bessere Ausrüstung öffnet tiefere Gebiete (Dave the Diver, [Besprechung](https://www.avclub.com/dave-the-diver-review-gameplay-loop-roguelike-fish-restaurant-management)) | Gebäude können laut Format nur produzieren, Lager vergrößern oder Bedingung sein. Keines ändert eine Mission |
+| Ein Ziel, das man will, nicht nur eine Zahl | SimCity BuildIt: guter kurzer Takt, langfristig wenig Anreiz ([Analyse](https://deconstructoroffun.com/blog//2015/02/simcity-buildit-nice-town-but-would-you.html), zum Teil nur als Zusammenfassung gelesen) | Nach dem Ausbau stehen alle Vorräte auf 0, es gibt nichts, worauf man spart |
+| Eine Idee je Abschnitt: sicher zeigen, steigern, überraschend drehen, abschließen | Super Mario 3D World ([Engadget](https://www.engadget.com/2015/03/17/super-mario-3d-world-design/)) | Eine Mission ist ein kurzer Dialog und genau eine Frage |
+| Der Spaß kommt sofort | [Roblox-Leitfaden](https://create.roblox.com/docs/production/game-design/onboarding): schnell zum Spaß, kurze, mittlere und lange Ziele sichtbar machen | Erst Text, dann Frage, dann Materialsperre samt zwei Minuten Wartezeit |
+| Aufgaben stecken in der Spielhandlung | Kinder spielten die Fassung mit eingebautem Rechnen in freier Zeit siebenmal so lange ([Habgood, Ainsworth 2011](https://nottingham-repository.worktribe.com/output/23577510/motivating-children-to-learn-effectively-exploring-the-value-of-intrinsic-integration-in-educational-games)) | Die Frage steht als Formular vor der Szene |
+
+### Was das für die geparkten Pläne heißt
+
+- Jump and Run bringt die fehlende Handlung, schließt aber „Gesammeltes als Material für die Basis“ aus. Die Schleife bliebe offen.
+- Das Nachtatelier ist ohne Basis und ohne Rohstoffe geplant, obwohl die Geschichte beides anbietet: reparierte Dinge verleihen Kräfte, das Atelier ist der Ort dafür.
+- Ohne Kursänderung entstünden also wieder Teile, die nicht ineinandergreifen.
