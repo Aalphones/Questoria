@@ -203,7 +203,7 @@ Create one image, portrait format 1024 x 1536.
 
 Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
-Subject: Full-body design of an original character. Knurps, a small round pothole troll the size of a hedgehog, made of cobblestones and moss. A squat body of rounded grey-brown stones with moss growing in the joints, a thick mop of moss as hair with one tiny daisy in it, stubby arms and legs, a broad nose made from a pebble, sleepy amber eyes.
+Subject: Full-body design of an original character. Knurps, a small round pothole troll the size of a hedgehog, a creature of the modern street. His body is one single squat, crumbly chunk of dark asphalt with a broad stripe of worn yellow road paint running across his belly. He wears a small orange traffic cone tilted like a nightcap, one dandelion grows out of a crack on his shoulder, and a red bicycle reflector sits on his chest like a brooch. Short thick arms and legs, a wide mouth with one crooked tooth, sleepy amber eyes.
 
 Pose: Standing a little lopsided as if he had just woken up, facing the viewer in a slight three-quarter turn, one hand scratching his belly.
 
@@ -229,7 +229,7 @@ Create one image, portrait format 1024 x 1536.
 
 Reference: The attached image shows Romy from the same story. Match only its rendering style, level of detail and colour mood. This new character is not a human and shares no features with her.
 
-Subject: Full-body design of an original character. Schaum, a small water spirit the size of a hedgehog. A drop-shaped body of clear aquamarine water that is mostly opaque, a towering hairstyle of iridescent soap bubbles, big dark-blue eyes, small arms and two short feet that end in little puddles. The tip of a striped sock is sticking out from behind its back.
+Subject: Full-body design of an original character. Schaum, a small water spirit the size of a hedgehog. A drop-shaped body of clear aquamarine water that is mostly opaque, a towering hairstyle of iridescent, mostly opaque soap bubbles, big dark-blue eyes, small arms and two short feet that end in little puddles. The tip of a striped sock is sticking out from behind its back.
 
 Pose: Standing upright, facing the viewer in a slight three-quarter turn, arms behind its back as if hiding something.
 
