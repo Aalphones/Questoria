@@ -114,9 +114,12 @@ export class Hud {
   });
 
   protected readonly profileMenuOpen = signal(false);
+  protected readonly moreOpen = signal(false);
 
   private readonly profileWrapper = viewChild<ElementRef<HTMLElement>>('profileWrapper');
   private readonly profileButton = viewChild<ElementRef<HTMLButtonElement>>('profileButton');
+  private readonly moreWrapper = viewChild<ElementRef<HTMLElement>>('moreWrapper');
+  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('moreButton');
 
   protected setMode(mode: ReadingMode): void {
     this.narration.setMode(mode);
@@ -138,13 +141,20 @@ export class Hud {
     this.profileMenuOpen.set(false);
   }
 
+  protected toggleMore(): void {
+    this.moreOpen.update((open: boolean) => !open);
+  }
+
   protected onEscapeKeydown(): void {
-    if (!this.profileMenuOpen()) {
-      return;
+    if (this.profileMenuOpen()) {
+      this.closeProfileMenu();
+      this.profileButton()?.nativeElement.focus();
     }
 
-    this.closeProfileMenu();
-    this.profileButton()?.nativeElement.focus();
+    if (this.moreOpen()) {
+      this.moreOpen.set(false);
+      this.moreButton()?.nativeElement.focus();
+    }
   }
 
   protected logout(): void {
@@ -162,14 +172,16 @@ export class Hud {
   }
 
   protected onDocumentClick(event: Event): void {
-    if (!this.profileMenuOpen()) {
-      return;
-    }
-
-    const wrapper = this.profileWrapper()?.nativeElement;
-
-    if (wrapper !== undefined && !wrapper.contains(event.target as Node)) {
+    if (this.profileMenuOpen() && this.isOutside(event, this.profileWrapper())) {
       this.closeProfileMenu();
     }
+
+    if (this.moreOpen() && this.isOutside(event, this.moreWrapper())) {
+      this.moreOpen.set(false);
+    }
+  }
+
+  private isOutside(event: Event, wrapper: ElementRef<HTMLElement> | undefined): boolean {
+    return wrapper !== undefined && !wrapper.nativeElement.contains(event.target as Node);
   }
 }

@@ -14,6 +14,10 @@ $map-narrow: 42rem;
 // Kopfleiste zusammen, damit die Karte die Breite bekommt. ≈ 640px Fenster.
 $screen-narrow: 40rem;
 
+// Bezug: FENSTERHÖHE (Media Query). Darunter liegt ein Telefon quer, und jede
+// Zeile der Kopfleiste fehlt dem Spiel. ≈ 480px Fenster.
+$screen-low: 30rem;
+
 // Bezug: BREITE DES AUFGABEN-KÖRPERS (Container Query in word-match).
 // Darunter passen Bilderspalte und Wortspalte nicht mehr nebeneinander — sie
 // rücken untereinander. ≈ 544px Aufgabenbreite.

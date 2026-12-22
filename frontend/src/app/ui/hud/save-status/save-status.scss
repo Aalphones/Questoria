@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 :host {
   display: contents;
 }
@@ -122,6 +124,37 @@
     &--final {
       background: var(--color-accent-active);
       color: var(--color-text-on-accent);
+    }
+  }
+}
+
+// In der einzeiligen Kopfleiste bleibt nur der Punkt, bei einem Problem ein
+// Ausrufezeichen. Der Text bleibt für Vorleseprogramme und steht im Dialog.
+@media (max-width: #{bp.$screen-narrow}), (max-height: #{bp.$screen-low}) {
+  .save-status {
+    flex: none;
+    justify-content: center;
+    min-inline-size: var(--size-touch-target);
+    padding-inline: 0;
+
+    &__label {
+      position: absolute;
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    &--alert &__marker {
+      inline-size: auto;
+      block-size: auto;
+      background: none;
+
+      &::before {
+        content: '!';
+        font-size: var(--font-size-section);
+      }
     }
   }
 }

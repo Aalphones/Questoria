@@ -5,6 +5,7 @@
 // stapeln auch ohne `position`, und das Profilmenü muss über den Inhalt.
 :host {
   display: block;
+  min-inline-size: 0;
   z-index: 40;
 }
 
@@ -277,23 +278,119 @@
     inline-size: var(--space-6);
     block-size: var(--space-6);
   }
+
+  &__more,
+  &__more-panel {
+    display: contents;
+  }
+
+  &__more-toggle {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+    color: var(--color-text);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-hover-wash);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+  }
 }
 
-// Schmales Fenster: die Kopfleiste bricht ohnehin um (flex-wrap) — hier rücken
-// nur die Abstände zusammen und die Fortschrittsleiste nimmt die Restbreite,
-// damit die Zeile nicht dreireihig wird.
-@media (max-width: #{bp.$screen-narrow}) {
+// Telefon, hoch oder quer: genau eine Zeile. Sichtbar bleibt, was man beim
+// Spielen braucht, alles andere klappt über den Menüknopf auf.
+@media (max-width: #{bp.$screen-narrow}), (max-height: #{bp.$screen-low}) {
   .hud {
+    position: relative;
+    flex-wrap: nowrap;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-  }
+    padding: var(--space-1) var(--space-2);
 
-  .hud__progress {
-    flex: 1 1 100%;
-  }
+    &__back,
+    &__profile-trigger {
+      flex: none;
+      justify-content: center;
+      min-inline-size: var(--size-touch-target);
+      padding-inline: 0;
+    }
 
-  .hud__progress-bar {
-    flex: 1 1 auto;
-    inline-size: auto;
+    // Nur optisch weg, Vorleseprogramme nennen den Knopf weiter beim Namen.
+    &__back-label,
+    &__profile-name {
+      position: absolute;
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    &__world-title {
+      flex: 1 1 0;
+      overflow: hidden;
+      min-inline-size: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // Beide Menüs richten sich an der Leiste aus, sonst ragen sie aus dem Bild.
+    &__profile {
+      position: static;
+    }
+
+    &__profile-menu {
+      inset-inline: auto var(--space-2);
+    }
+
+    &__base {
+      flex: none;
+      padding-inline: var(--space-3);
+    }
+
+    &__more-toggle {
+      display: inline-flex;
+    }
+
+    &__more-panel {
+      display: none;
+
+      &--open {
+        position: absolute;
+        inset-block-start: calc(100% + var(--space-1));
+        inset-inline: var(--space-2);
+        z-index: 41;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        overflow-y: auto;
+        max-block-size: 70dvh;
+        padding: var(--space-3);
+        border: 1px solid var(--color-divider);
+        border-radius: var(--radius-md);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-md);
+      }
+    }
+
+    &__progress {
+      flex: 1 1 100%;
+    }
+
+    &__progress-bar {
+      flex: 1 1 auto;
+      inline-size: auto;
+    }
   }
 }
