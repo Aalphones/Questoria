@@ -1,0 +1,68 @@
+# Oberfläche neu planen: Feedback von Sascha
+
+Stand 22.12.2026. Noch kein Plan, sondern die Vorlage für eine eigene Planungssession. Auftrag: **Aufbau und Design der gesamten Oberfläche neu planen**, nicht einzelne Stellen ausbessern. Entstanden im Gerätetest von M3 mit der Probewelt Signalhafen auf questoria.info.
+
+## Saschas Worte
+
+- „Außerdem mal wieder komplett überladene ai slop bildschirme! Bitte halte mein feedback fest. Ich möchte in einer separaten session den gesamten aufbau / design etc neu planen!“
+- „Und was zur hölle soll diese topbar die einfach IMMER 1/3 des gesamten bildschirms einnimmt auf dem smartphone“
+- „Wow ein lahmes rätsel lösen und dann kommt man nicht weiter wegen Dir fehlt: 4 Stein, 2 Glas... Was eine bodenlos langweilige kacke“
+- „Meine fresse die alte klingt als würde sie einschlafen beim sprechen.“
+
+## Was auf den Bildschirmen zu sehen ist
+
+Beobachtungen der Umsetzungssession an Saschas Fotos, keine Lösungsvorschläge.
+
+### Etappenkarte
+
+![Etappenkarte am Desktop](etappenkarte-desktop.png)
+
+- Die Karte ist das Schönste am Bildschirm und wird von drei großen, fast deckenden Kreisen verdeckt. Vom Leuchtturm bleibt ein Schleier, vom dritten Ort fast nichts.
+- Die Karte füllt nur die mittleren gut 40 Prozent der Breite, links und rechts ist leere Fläche.
+- „Basis“ steht zweimal nebeneinander und meint Verschiedenes: links die Lernstufe dieser Welt, rechts der Knopf zur Basis.
+- Der Fortschritt steht doppelt da (Kopfleiste und Infokarte), der Weltname dreifach.
+- „1 von 5 Orten“, auf der Karte sind aber nur drei Orte zu sehen.
+- „Fortschritt zurücksetzen“ ist der einzige beschriftete Knopf der Infokarte. Der auffälligste Handgriff wirft den Fortschritt weg, was als Nächstes zu tun ist, steht nur als allgemeiner Satz da.
+- Die Kopfleiste zeigt rund zehn Dinge gleichrangig nebeneinander, darunter Einstellungen, die man einmal setzt (Vorlesemodus, Ton), und zwei gleich aussehende „i“-Knöpfe.
+- Dazu kommen Minikarte ohne Kartenbild, drei Zoomknöpfe und ein Fragezeichen, obwohl die ganze Karte ohnehin sichtbar ist.
+
+### Basis
+
+![Basis am Desktop](basis-desktop.png)
+
+- Die Basis selbst ist rund 180 Pixel breit auf einem Bildschirm von 1915. Der Rest sind Leiste, Kästen und Leerfläche.
+- Sechs „i“-Knöpfe auf einem Bildschirm. Erklärt wird über Hinweise statt über die Gestaltung.
+- Was für den Ausbau fehlt, steht dreimal untereinander: als Kosten, als „Dir fehlt“ und als Fundorte.
+- Der Gebäudename ist abgeschnitten („Hafe…“).
+- „Deine Basis ist noch leer“, während die Hafenzentrale auf dem Feld steht.
+- Fast alles hat dieselbe Form: beige Pille oder beiger Kasten mit Rand. Knopf, Anzeige und Hinweis sind nicht zu unterscheiden, es gibt keine Hauptsache.
+- Der Bildschirm wirkt wie eine Verwaltungsmaske, nicht wie ein Ort im Spiel.
+
+### Spielfluss
+
+- Nach der ersten Mission endet der Weg an einer Sperre. Der nächste Zug wäre möglich (Glaswerkstatt bauen, dann „Der Kai“), steht aber nur als Randtext da. Wer die Zentrale antippt, liest stattdessen, was fehlt.
+- Die Fundorte nennen Missionen als „noch verschlossen“ und Produktionsgebäude, die noch nicht gebaut sind, ohne zu sagen, was sie öffnet. Aus der Sperre führt kein Knopf zum nächsten Zug.
+- Eine Mission aus einem einzelnen Rätsel trägt nicht. Signalhafen ist eine Probewelt, dieselbe Folge aus Rätsel und Materialsperre droht aber jeder echten Welt.
+
+## Was schon behoben ist
+
+Übergangslösungen, die Neuplanung darf sie verwerfen.
+
+- **Kopfleiste auf dem Telefon:** eine Zeile von 56 Pixeln statt 322, der Rest klappt über einen Menüknopf auf. Tablet und Desktop sind unverändert, dort bricht die Leiste je nach Breite weiter auf zwei Zeilen um.
+- **Vorlesestimme:** Die Bremse beim Sprechtempo ist entfernt, und das Spiel nimmt die natürlichste deutsche Stimme des Geräts. Wie gut sie klingt, hängt weiter vom Gerät ab. Der Medaillensatz in Signalhafen ist eine Aufnahme der alten Windows-Stimme und klingt unverändert.
+
+Nicht mehr einzeln umgebaut wird der Hinweis auf fehlendes Material, er gehört in die Neuplanung.
+
+## Für die Planungssession
+
+**Betroffen:** alle Bildschirme, mindestens Kopfleiste, Etappenkarte, Ortskarte, Basis und Ergebnis. Anmeldung, Profilwahl, Galaxie, Dialog, Aufgaben und Sammlung hat Sascha hier nicht gezeigt, sie gehören zum Auftrag „gesamter Aufbau“ und sind zuerst anzusehen.
+
+**Bestehende Festlegungen, die dafür auf den Tisch müssen:** [docs/design/](../../design/README.md) erklärt Farben, Schrift und Bildschirmaufbau des Prototyps für verbindlich. Dazu kommen das Vollbildgerüst aus [ADR-017](../../decisions/017-vollbild-doktrin.md) und die 3D-Basis, die M4 im [Masterplan](../QUESTORIA_2_MASTERPLAN.md) vorsieht.
+
+**Von Sascha zu entscheiden:**
+
+1. Reihenfolge: vor oder nach Nutzerverwaltung (M3a), neuen Spielmodi (M3b) und Nachtatelier (M3c)? Alle drei bauen neue Oberfläche auf dem heutigen Aussehen auf.
+2. Bleiben Farben und Schrift des Prototyps, oder steht auch das zur Wahl?
+3. Welches Gerät ist der Maßstab, Telefon, Tablet oder Desktop?
+4. Bekommt die 2D-Basis ein neues Gesicht, oder wird gleich auf die 3D-Basis aus M4 hin geplant?
+5. Vorbilder: Welche Spiele sehen so aus, wie es sich hier anfühlen soll?

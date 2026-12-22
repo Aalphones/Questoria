@@ -28,4 +28,6 @@
 
 **Weiterverwendet:** Probewelten, Beitrag, Medienwechsel und Salden stammen aus Phase 16 (IDs in der Matrix), es wurden keine neuen Welten angelegt. Die Betreibersperre wurde nicht erneut geprüft.
 
+**Erste Rückmeldung aus dem Gerätetest (22.12.2026):** Kopfleiste auf dem Telefon und Vorlesestimme sind behoben, aber noch nicht ausgeliefert. Überladene Bildschirme und zäher Spielfluss gehen in eine [eigene Neuplanung der Oberfläche](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
+
 **Offen:** echtes Tablet und Telefon, Ton und Vorlesen, zwei echte Geräte am selben Spielstand. Sascha testet, das Ergebnis kommt in die Matrix. Bis dahin ist die Phase nicht fertig.
