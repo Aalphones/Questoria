@@ -6,6 +6,8 @@ import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 
 const STORAGE_KEY = 'questoria.narration.v1';
+/** Namenszusätze der natürlich klingenden Stimmen in Edge, Chrome und Safari. */
+const NATURAL_VOICE = /natural|neural|google|premium|enhanced|erweitert/i;
 
 export type ReadingMode = 'listen' | 'read';
 
@@ -39,9 +41,13 @@ export class NarrationService {
   private unlockListenerAttached = false;
 
   constructor() {
-    inject(AuthService).sessionChanged$.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.stop();
-    });
+    // Chrome lädt die Stimmenliste erst nach der ersten Abfrage.
+    this.window?.speechSynthesis?.getVoices();
+    inject(AuthService)
+      .sessionChanged$.pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.stop();
+      });
   }
 
   setMode(mode: ReadingMode): void {
@@ -140,13 +146,23 @@ export class NarrationService {
 
     const utterance = new utteranceCtor(text);
     utterance.lang = 'de-DE';
-    utterance.pitch = 1.05;
-    utterance.rate = this.mode() === 'listen' ? 0.86 : 0.95;
+    utterance.voice = this.germanVoice(speechSynthesis);
     speechSynthesis.speak(utterance);
 
     if (!speechSynthesis.speaking) {
       this.markAutoplayBlocked(text);
     }
+  }
+
+  /** Ohne Auswahl nimmt der Browser oft die älteste Systemstimme. `null` überlässt ihm die Wahl. */
+  private germanVoice(speechSynthesis: SpeechSynthesis): SpeechSynthesisVoice | null {
+    const voices = speechSynthesis
+      .getVoices()
+      .filter((voice: SpeechSynthesisVoice): boolean => /^de\b/i.test(voice.lang));
+
+    return (
+      voices.find((voice: SpeechSynthesisVoice): boolean => NATURAL_VOICE.test(voice.name)) ?? null
+    );
   }
 
   private markAutoplayBlocked(text: string, audioUrl?: string): void {
