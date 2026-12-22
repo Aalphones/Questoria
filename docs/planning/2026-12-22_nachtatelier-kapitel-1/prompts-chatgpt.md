@@ -31,7 +31,19 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+```
+
+### Korrektur am gewählten Bild
+
+Das gewählte Bild ist `romy_neutral.png`. Im selben Chat nachschieben, das unkorrigierte Bild taugt als Vorlage für worried.
+
+```
+Edit the last image. Keep face shape, hair, coat, trousers, boots, pose, framing and background exactly as they are. Change only these four things:
+1. Add a bracelet on her left wrist, the arm that crosses her body: one round red button on a slim teal ribbon, clearly visible.
+2. Make the second coat button from the top red. All other buttons stay teal.
+3. Make her hanging right hand slightly smaller, in natural proportion to her face, with five fingers.
+4. Relax her expression: brows level, calm friendly eyes, a small shy smile. She no longer looks worried.
 ```
 
 ## Weitere Figuren
@@ -51,7 +63,7 @@ Subject: Full-body design of an original character. Elian, a 15-year-old boy who
 
 Pose: Standing upright, facing the viewer in a slight three-quarter turn, weight on one leg like a dancer at rest, both hands visible.
 
-Expression: Calm and confident at first glance, with a trace of nervousness around the eyes.
+Expression: Relaxed and confident, brows level, a small warm smile. Not worried.
 
 Style: Warm hand-crafted animated feature film look with original character designs, expressive faces, clear silhouettes and slightly exaggerated gestures, soft amber light at dusk against deep teal shadows, visible fabric, thread and paint textures.
 
@@ -61,7 +73,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Jaro
@@ -87,7 +99,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tilda
@@ -113,7 +125,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Opa August
@@ -139,7 +151,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Zwirn
@@ -165,7 +177,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Tock
@@ -191,7 +203,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Knurps
@@ -217,7 +229,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schaum
@@ -243,7 +255,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform mid grey, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ### Schnittling
@@ -269,7 +281,7 @@ Composition: The whole figure is inside the frame, centred, with a small margin 
 
 Background: One completely flat, uniform pale pink, nothing else in the scene.
 
-Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
+Constraints: One character only. Fully original design that does not resemble any existing film, series, comic or game character. Clothes are clean, well-fitting and in good condition. Five fingers on each human hand, hands in natural proportion to the face. No text, no logo, no watermark, no frame. Crisp silhouette edges for a later cut-out.
 ```
 
 ## Gefühle
