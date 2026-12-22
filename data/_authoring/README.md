@@ -57,6 +57,15 @@ Im Spiel gilt: Ein Gebiet öffnet seine Bedingung, eine Mission ihr Gebiet, ihr 
 
 Ein Profil wechselt erst auf einen neuen aktiven Release (oder nach einem Rückruf auf einen älteren), wenn kein Lauf offen ist, keine Züge auf den Versand warten und nichts, was das Profil gebaut, besitzt oder abgeschlossen hat, seine Bedeutung verliert: Basisraster, Zentrale und Lagergrößen dürfen nur wachsen. Gebaute Gebäude behalten Fläche, Bauplan und für die gebauten Stufen Kosten, Lagerbonus und Rohstoff, ihre Anzahl muss erlaubt bleiben. Vorräte, Gegenstände, Medaillen und Baupläne des Profils und die Pflichtziele abgeschlossener Missionen müssen bleiben. Raten dürfen sich ändern. Die alte Rate gilt bis zum Wechsel, die neue ab dann. Sonst spielt das Profil mit einem Hinweis auf dem bisherigen Release weiter. Ist dieser nicht mehr abrufbar, führt die Welt mit Hinweis zur Galaxie zurück und der Spielstand bleibt unverändert. Übergänge werden beim ersten Besuch des Release mit Basis gebucht, je Mission einmal, und zählen sie als erledigt.
 
+### Die Basis im Spiel
+
+Eine v2-Welt mit `base_id` bekommt unter „Basis“ einen eigenen Bildschirm, erreichbar von der Kopfzeile jeder Weltansicht. Welten ohne Basis zeigen den Zugang nicht. Das Spiel liest alles aus dem Content: Raster, Gebäude, Kosten und Raten, Ressourcen, Gegenstände, Baupläne, Medaillen und Karten samt Namen und Bildern.
+
+- **Beispiel-Sprites:** Jede Gebäudestufe kann ein freigestelltes Bild `levels[].sprite_asset_id` (Rolle `sprite`, Ziel 512 × 512) haben, Ressourcen, Gegenstände, Baupläne und Medaillen ein `icon_asset_id` (Rolle `achievement`, Ziel 128 × 128). Ohne Bild zeigt das Spiel Rahmen, Namen und Stufe, bedienbar bleibt alles. Gebäude erscheinen auf dem Raster mit Rahmen und Namensschild, nie nur durch ihre Farbe.
+- **Tonrollen:** Gesprochenes hat immer die Rolle `voice`. `package.feedback_asset_id` eines Belohnungspakets spielt das Spiel nach dem Abschluss einer Mission, die dieses Paket tatsächlich vergeben hat. Nichts davon läuft, wenn der Spieler „Lesen“ oder Ton aus gewählt hat. Rückmeldungen der Basis (Bau, Ausbau, Einsammeln, Verschieben) sind Text und werden im Vorlesemodus mit der Computerstimme gesprochen. Dafür gibt es keine eigene Aufnahme.
+- **Erklärungen im Spiel:** An Produktion, Kosten, Einsammeln, Verschieben, Ausbau, Lager, Sammlung, Reset und den Einstellungen für Vorlesen und Ton steht ein „i“-Knopf, der einen kurzen Text zeigt und vorliest. Texte stammen aus dem Spiel und brauchen keinen Content.
+- **Rückmeldungen für Screenreader:** Ergebnis, Lade-, Offline-, Lager-voll-, Leer- und Fehlerzustände stehen in einer Statuszeile (`role="status"`). Fehler melden sich zusätzlich als Warnung (`role="alert"`). Jeder Fehler nennt den Grund, etwa fehlendes Material mit Quelle oder die Stelle, an der ein Gebäude nicht passt.
+
 Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `asset_hashes` der Medien, `steps` mit dem Status jedes Prüfschritts und `preview_ref` für genau die geprüfte Revision.
 
 ## Eine Welt auf questoria.info bauen

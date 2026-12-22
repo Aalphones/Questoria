@@ -1,0 +1,147 @@
+@use '../../../../styles/breakpoints' as bp;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+// Ist das Raster größer als der Platz, rollt nur dieser Ausschnitt.
+.base-grid {
+  &__scroll {
+    max-block-size: 70dvh;
+    overflow: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-base-ground);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--base-columns), var(--size-base-cell));
+    grid-auto-rows: var(--size-base-cell);
+    inline-size: max-content;
+    margin-inline: auto;
+  }
+
+  &__cell,
+  &__building,
+  &__preview {
+    grid-column: var(--cell-x);
+    grid-row: var(--cell-y);
+  }
+
+  // Alles liegt explizit auf dem Raster, damit sich Zellen, Gebäude und Vorschau überdecken dürfen.
+  &__cell {
+    z-index: 2;
+    min-inline-size: var(--size-base-cell);
+    min-block-size: var(--size-base-cell);
+    padding: 0;
+    border: var(--border-width-base-cell) solid var(--color-base-cell-line);
+    background: var(--color-base-cell);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-hover-wash);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-focus-ring);
+      outline-offset: -3px;
+    }
+
+    // Ein belegtes Feld zeigt das Gebäude darunter, nicht die Feldfarbe.
+    &--taken {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    &--selected {
+      outline: var(--border-width-base-building) double var(--color-text);
+      outline-offset: -3px;
+    }
+
+    &[aria-disabled='true'] {
+      cursor: progress;
+    }
+  }
+
+  &__building {
+    display: grid;
+    z-index: 1;
+    position: relative;
+    grid-column: var(--cell-x) / span var(--cell-w);
+    grid-row: var(--cell-y) / span var(--cell-h);
+    border: var(--border-width-base-building) solid var(--color-text);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    pointer-events: none;
+
+    &--moving {
+      border-style: dashed;
+      opacity: 0.45;
+    }
+
+    &--ready {
+      border-color: var(--color-accent);
+    }
+  }
+
+  &__building-tag {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding: 0 var(--space-1);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+    font-size: var(--font-size-kicker);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__building-ready {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-text-on-accent);
+    font-size: var(--font-size-kicker);
+    font-weight: 700;
+  }
+
+  // Gültig: durchgezogener Rahmen und Haken. Ungültig: gestrichelter Rahmen und Kreuz.
+  &__preview {
+    display: grid;
+    z-index: 3;
+    position: relative;
+    grid-column: var(--cell-x) / span var(--cell-w);
+    grid-row: var(--cell-y) / span var(--cell-h);
+    border: var(--border-width-base-preview) solid var(--color-base-valid);
+    border-radius: var(--radius-sm);
+    background: var(--color-base-valid-wash);
+    pointer-events: none;
+
+    &--invalid {
+      border-style: dashed;
+      border-color: var(--color-base-invalid);
+      background: var(--color-base-invalid-wash);
+    }
+  }
+
+  &__preview-mark {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    padding: 0 var(--space-1);
+    background: var(--color-bg);
+    font-weight: 700;
+  }
+}
+
+@media (max-width: #{bp.$screen-narrow}) {
+  .base-grid__scroll {
+    max-block-size: 52dvh;
+  }
+}

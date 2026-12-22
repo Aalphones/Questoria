@@ -28,6 +28,7 @@ import { ProgressService } from '../../services/progress.service';
 import { ResetOutcome } from '../../services/save-sync.service';
 import { ContentError } from '../../ui/content-error/content-error';
 import { Hud } from '../../ui/hud/hud';
+import { InfoHint } from '../../ui/info-hint/info-hint';
 import { MapCanvas, TILE_SIZE, resolveTileOrigin } from '../../ui/map-canvas/map-canvas';
 import { MapCanvasPoint, MapCanvasTile } from '../../ui/map-canvas/map-canvas.types';
 import { MapPoint } from '../../ui/map-canvas/map-point/map-point';
@@ -50,7 +51,7 @@ const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = 
  */
 @Component({
   selector: 'qst-timeline',
-  imports: [RouterLink, Hud, ContentError, MapCanvas, MapPoint, MapPanel],
+  imports: [RouterLink, Hud, ContentError, InfoHint, MapCanvas, MapPoint, MapPanel],
   templateUrl: './timeline.html',
   styleUrl: './timeline.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -236,6 +237,8 @@ export class Timeline {
     return `${this.starsOf(mapId)} von 3 Sternen`;
   }
 
+  protected readonly resetInfo =
+    'Zurücksetzen löscht deinen Fortschritt in dieser Welt: Missionen, Sterne, Vorräte, Gebäude und Sammlung. Du wirst vorher noch einmal gefragt. Andere Welten bleiben unberührt.';
   protected readonly isResetting = signal(false);
   protected readonly resetProblem = signal<string | null>(null);
 

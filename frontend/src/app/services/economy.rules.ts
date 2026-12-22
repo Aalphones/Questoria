@@ -32,8 +32,11 @@ export function meets(world: WorldProgressV2, rules: WorldRules, condition: Requ
   }
 }
 
-/** Prüft das fertige Raster. Beim Verschieben ist das alte Rechteck bereits ersetzt. */
-function layout(buildings: readonly BuildingInstance[], rules: WorldRules): Rejection | null {
+/**
+ * Prüft das fertige Raster. Beim Verschieben ist das alte Rechteck bereits ersetzt. Auch die
+ * Vorschau der Basisansicht fragt hier, damit sie genau so ablehnt wie der Zug.
+ */
+export function layout(buildings: readonly BuildingInstance[], rules: WorldRules): Rejection | null {
   const base = rules.base;
   if (!base || !natural(base.width) || !natural(base.height))
     return { error: 'invalid', path: 'base' };

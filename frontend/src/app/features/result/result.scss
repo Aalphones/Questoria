@@ -103,6 +103,44 @@
     font-size: clamp(2rem, 4.4vw, 3.25rem);
   }
 
+  &__rewards {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    text-align: center;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__clear {
+    font-weight: 600;
+  }
+
+  // Verlust zusätzlich zur Farbe durch das ▲ im Text und den gestrichelten Rahmen markiert.
+  &__loss {
+    padding: 0 var(--space-3);
+    border: 1px dashed var(--color-status-error);
+    border-radius: var(--radius-sm);
+    color: var(--color-status-error);
+    font-weight: 600;
+  }
+
+  &__next-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    margin-inline-start: var(--space-2);
+    color: var(--color-text-accent);
+    font-weight: 600;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
   &__hint {
     display: flex;
     align-items: center;

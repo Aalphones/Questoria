@@ -34,13 +34,16 @@ import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
 import { evaluate } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
+import { baseSnapshot, nextGoal, nextStepOf, type NextStep } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
+import { NarrationService } from '../../services/narration.service';
 import { ProgressService } from '../../services/progress.service';
 import { RunStoreService } from '../../services/run-store.service';
 import { StatisticsService } from '../../services/statistics.service';
 import { VariantHistoryService } from '../../services/variant-history.service';
 import { seededRandom } from '../../services/variation';
+import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { Hud } from '../../ui/hud/hud';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
@@ -78,6 +81,8 @@ export class EpisodeScreen {
   private readonly statisticsService = inject(StatisticsService);
   private readonly runStore = inject(RunStoreService);
   private readonly variantHistory = inject(VariantHistoryService);
+  private readonly actions = inject(WorldActions);
+  private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
 
   readonly themeId = input.required<string>();
@@ -295,6 +300,9 @@ export class EpisodeScreen {
   protected readonly missedGoal = signal<string | null>(null);
   protected readonly gains = signal<readonly string[]>([]);
   protected readonly resultStars = signal(0);
+  /** `null`: kein Belohnungssystem in dieser Welt, also keine Aussage darüber. */
+  protected readonly isFirstClear = signal<boolean | null>(null);
+  protected readonly nextStep = signal<NextStep | null>(null);
 
   private readonly checkForResumableRun = effect(() => {
     const episode = this.loadedEpisode();
@@ -443,10 +451,51 @@ export class EpisodeScreen {
     } else {
       this.resultStars.set(effect.stars);
       this.gains.set(effect.gains);
+      const nextStep = this.describeNextStep(world, themeId);
+      this.nextStep.set(nextStep);
+      this.isFirstClear.set(nextStep === null ? null : effect.isFirst);
       this.evaluateAchievements(world, themeId);
+      this.speakRewardFeedback(world, effect.isFirst, effect.gains);
     }
     this.reportStatistics(themeId);
     this.completion.set('saved');
+  }
+
+  /**
+   * Spricht die aufgenommene Rückmeldung eines Pakets, das dieser Abschluss tatsächlich
+   * vergeben hat. Ohne Aufnahme bleibt die Ergebnisansicht beim Text, damit nichts
+   * Ungesagtes vertont wird. Bei „Lesen“ oder ausgeschaltetem Ton bleibt es still.
+   */
+  private speakRewardFeedback(
+    world: WorldContext | null,
+    isFirst: boolean,
+    gains: readonly string[],
+  ): void {
+    if (world === null || this.narration.mode() !== 'listen') return;
+    const rules = this.content.rulesFor(world.world_id, world.release_id);
+    const mission = rules?.missions?.[this.episodeId()];
+    const ids = (isFirst ? mission?.first_clear_reward_ids : mission?.repeat_reward_ids) ?? [];
+    const assetId = ids
+      .map((id: string) => world.economy?.reward[id]?.feedback_asset_id)
+      .find((entry: string | undefined): entry is string => entry !== undefined);
+    if (assetId === undefined || gains.length === 0) return;
+    this.narration.speak(gains.join('. '), this.content.assetUrl(world, assetId));
+  }
+
+  /** Nur Welten mit Basis nennen ein nächstes Ziel, Altwelten behalten ihre bisherige Ergebnisansicht. */
+  private describeNextStep(world: WorldContext | null, themeId: string): NextStep | null {
+    const rules = world === null ? undefined : this.content.rulesFor(world.world_id, world.release_id);
+    if (world === null || rules?.base === undefined) {
+      return null;
+    }
+    const snapshot = baseSnapshot(
+      world,
+      rules,
+      this.progressService.worldProgressOf(themeId),
+      this.actions.nowMs(),
+    );
+
+    return snapshot === null ? null : nextStepOf(nextGoal(world, rules, snapshot), themeId);
   }
 
   /**

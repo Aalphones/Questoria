@@ -157,6 +157,28 @@
     transform: rotate(45deg);
   }
 
+  &__base {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-text-on-accent);
+    font-size: var(--font-size-control);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--color-accent-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
   &__progress {
     display: inline-flex;
     align-items: center;

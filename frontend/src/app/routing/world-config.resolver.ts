@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, RedirectCommand, ResolveFn, Router } from '@ang
 import { Observable, catchError, from, of, switchMap } from 'rxjs';
 
 import { WorldContext } from '../models/content.types';
+import type { DispatchResult, WorldEffect } from '../models/world-actions.types';
 import { ContentService, ReleaseUnavailable } from '../services/content.service';
 import { GameStateService } from '../services/game-state.service';
 import { areaBlocker, missingText, missionBlocker } from '../services/progression.rules';
@@ -13,6 +14,7 @@ const ACCESS_NOTICE = 'accessNotice';
 
 const UNAVAILABLE_NOTICE =
   'Die Weltversion deines Spielstands ist nicht mehr erreichbar. Dein Stand bleibt gesichert, bis sie wieder freigegeben ist.';
+const NO_BASE_NOTICE = 'Diese Welt hat keine Basis.';
 const NOT_ADOPTED_NOTICE =
   'Die neue Weltversion ließ sich nicht übernehmen. Du spielst auf der bisherigen Karte weiter.';
 
@@ -78,17 +80,15 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
           return of(shown);
         }
 
-        const visit = savegame.visit(themeId, world.release_id, {
-          episodeId: route.paramMap.get('episodeId'),
-          nodeId: atMap ? route.paramMap.get('mapId') : (savegame.positionFor(themeId)?.nodeId ?? null),
-        });
+        const visit = savegame.visit(themeId, world.release_id, visitedPosition(route, themeId, savegame));
         return from(visit).pipe(
           switchMap((result) => {
             // Die neue Bindung gilt erst, wenn der Spielstand den Wechsel gesichert hat.
             if (result?.ok === false && savedRelease !== null && savedRelease !== world.release_id) {
               return content.keepRelease(themeId, activeProfileId, savedRelease, NOT_ADOPTED_NOTICE);
             }
-            return of(shown);
+            const granted = transitionNotice(result);
+            return of(granted === null ? shown : withNotice(shown, granted));
           }),
         );
       }),
@@ -97,6 +97,43 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
       ),
     );
 };
+
+/**
+ * Die Basis ändert die Position des Profils nicht: Wer von einer Mission aus hineinschaut, setzt
+ * sie danach fort. Alle anderen Ansichten merken sich ihr Ziel.
+ */
+function visitedPosition(
+  route: ActivatedRouteSnapshot,
+  themeId: string,
+  savegame: SavegameService,
+): { episodeId: string | null; nodeId: string | null } {
+  if (route.data['isBase'] === true) {
+    const position = savegame.positionFor(themeId);
+
+    return { episodeId: position?.episodeId ?? null, nodeId: position?.nodeId ?? null };
+  }
+  const atMap = route.data['checkRelease'] === true;
+
+  return {
+    episodeId: route.paramMap.get('episodeId'),
+    nodeId: atMap ? route.paramMap.get('mapId') : (savegame.positionFor(themeId)?.nodeId ?? null),
+  };
+}
+
+/** Die Ersatzausstattung für Missionen aus der Zeit vor der Basis, die dieser Besuch gutgeschrieben hat. */
+function transitionNotice(result: DispatchResult | null): string | null {
+  if (result?.ok !== true) {
+    return null;
+  }
+  const granted = result.effects.find(
+    (effect: WorldEffect): effect is Extract<WorldEffect, { type: 'transition_granted' }> =>
+      effect.type === 'transition_granted',
+  );
+
+  return granted === undefined || granted.gains.length === 0
+    ? null
+    : `Für deine früheren Missionen hast du erhalten: ${granted.gains.join(' · ')}.`;
+}
 
 function withNotice(world: WorldContext, notice: string | null): WorldContext {
   if (notice === null) {
@@ -119,6 +156,12 @@ function blockedTarget(
   savegame: SavegameService,
 ): Blocked | null {
   const rules = content.rulesFor(world.world_id, world.release_id);
+  if (route.data['isBase'] === true) {
+    // Ohne Basisvertrag, auch per Direktlink, gibt es nichts zu zeigen: zurück zur Etappenkarte.
+    return rules?.base === undefined
+      ? { commands: ['/theme', world.world_id, 'timeline'], notice: NO_BASE_NOTICE }
+      : null;
+  }
   const progression = rules?.progression;
   if (rules === undefined || progression === undefined) {
     return null;

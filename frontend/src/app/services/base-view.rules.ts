@@ -1,0 +1,623 @@
+import type { MapEntry, MapNode, WorldConfig } from '../models/content.types';
+import type { Material } from '../models/economy.types';
+import type { Label, WorldEffect, WorldRules, DispatchError } from '../models/world-actions.types';
+import type { BuildingInstance, WorldProgressV2 } from '../models/world-progress.types';
+import { layout, openBase } from './economy.rules';
+import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
+import type { Settlement } from './production.rules';
+
+/**
+ * Was die Basisansicht anzeigt und prüft, rein und ohne Speicher. Beträge, Grenzen und Zeitrechnung
+ * kommen aus denselben Funktionen wie beim Ausführen des Zuges (`economy.rules`, `production.rules`).
+ * Die Ansicht zeigt nur eine Projektion und schreibt nie.
+ */
+
+const MAX_SOURCES = 3;
+
+export interface ResourceView {
+  readonly id: string;
+  readonly name: string;
+  readonly image: string | undefined;
+  readonly stock: number;
+  /** Fertig produziert und noch nicht eingesammelt. Die Menge liegt bereits im Lager. */
+  readonly ready: number;
+  readonly limit: number;
+}
+
+export type MaterialSource =
+  | {
+      readonly kind: 'mission';
+      readonly episodeId: string;
+      readonly name: string;
+      readonly isRepeatable: boolean;
+      readonly isReachable: boolean;
+    }
+  | { readonly kind: 'production'; readonly buildingId: string; readonly name: string };
+
+export interface Shortfall {
+  readonly resourceId: string;
+  readonly name: string;
+  readonly missing: number;
+  readonly sources: readonly MaterialSource[];
+}
+
+export interface CostView {
+  readonly resourceId: string;
+  readonly name: string;
+  readonly amount: number;
+  readonly have: number;
+}
+
+/** Warum etwas nicht geht, in einem Satz. `null`: es geht. */
+export interface Blocker {
+  readonly text: string;
+  readonly shortfalls: readonly Shortfall[];
+}
+
+export interface BuildOption {
+  readonly buildingId: string;
+  readonly name: string;
+  readonly image: string | undefined;
+  readonly width: number;
+  readonly height: number;
+  readonly costs: readonly CostView[];
+  readonly yieldText: string | null;
+  readonly blocker: Blocker | null;
+}
+
+export interface PlacedView {
+  readonly instance: BuildingInstance;
+  readonly name: string;
+  readonly image: string | undefined;
+  readonly width: number;
+  readonly height: number;
+  readonly maxLevel: number;
+  readonly isHq: boolean;
+  readonly readyResourceId: string | null;
+  readonly ready: number;
+  readonly yieldText: string | null;
+}
+
+export interface UpgradeView {
+  readonly costs: readonly CostView[];
+  readonly nextYieldText: string | null;
+  readonly blocker: Blocker | null;
+}
+
+export interface BaseSnapshot {
+  readonly world: WorldProgressV2;
+  readonly settlement: Settlement;
+  readonly resources: readonly ResourceView[];
+  readonly placed: readonly PlacedView[];
+}
+
+export type NextGoal =
+  | { readonly kind: 'mission'; readonly episodeId: string; readonly name: string }
+  | {
+      readonly kind: 'blocked';
+      readonly episodeId: string;
+      readonly name: string;
+      readonly blocker: Blocker;
+    }
+  | { readonly kind: 'done' };
+
+export interface CollectionEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly image: string | undefined;
+  readonly detail: string | null;
+}
+
+export interface Collection {
+  readonly medals: readonly CollectionEntry[];
+  readonly items: readonly CollectionEntry[];
+  readonly blueprints: readonly CollectionEntry[];
+  readonly cards: readonly CollectionEntry[];
+}
+
+function entryOf<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+function labelOf(rules: WorldRules, group: string, id: string): Label {
+  const label = entryOf(entryOf(rules.labels, group), id);
+  return label ?? { name: id };
+}
+
+function buildingEntry(config: WorldConfig, buildingId: string) {
+  return entryOf(config.economy?.building, buildingId);
+}
+
+function buildingName(config: WorldConfig, buildingId: string): string {
+  return buildingEntry(config, buildingId)?.name ?? buildingId;
+}
+
+/** Sprite der Stufe, sonst das Symbol des Gebäudes. */
+function buildingImage(config: WorldConfig, buildingId: string, level: number): string | undefined {
+  const entry = buildingEntry(config, buildingId);
+  const sprite = entry?.levels[level - 1]?.sprite_asset_id;
+  return sprite ?? entry?.icon_asset_id;
+}
+
+/** `30 s`, `2 min`, `1 h`: ganze Einheiten, auf die nächste ganze Zahl gerundet. */
+export function periodText(periodMs: number): string {
+  if (periodMs < 60_000) return `${Math.max(1, Math.round(periodMs / 1000))} s`;
+  if (periodMs < 3_600_000) return `${Math.round(periodMs / 60_000)} min`;
+  return `${Math.round(periodMs / 3_600_000)} h`;
+}
+
+function yieldTextOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  buildingId: string,
+  level: number,
+): string | null {
+  const effects = rules.buildings[buildingId]?.levels[level - 1]?.effects;
+  if (effects === undefined) return null;
+  const parts: string[] = [];
+  if (effects.production) {
+    const { resource_id, units, period_ms } = effects.production;
+    parts.push(`+${units} ${labelOf(rules, 'resources', resource_id).name} alle ${periodText(period_ms)}`);
+  }
+  for (const { resource_id, amount } of effects.storage ?? []) {
+    if (amount > 0) parts.push(`+${amount} Lager ${labelOf(rules, 'resources', resource_id).name}`);
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/**
+ * Stand für die Anzeige zur Zeit `nowMs`. Eine noch leere Basis erscheint mit Zentrale und
+ * Startausstattung, so wie der erste Zug sie anlegt. `null`, wenn die Regeln den Stand nicht tragen.
+ */
+export function baseSnapshot(
+  config: WorldConfig,
+  rules: WorldRules,
+  stored: WorldProgressV2,
+  nowMs: number,
+): BaseSnapshot | null {
+  const settlement = openBase(stored, rules, nowMs);
+  if ('error' in settlement) return null;
+  const { world, free, recipes } = settlement;
+
+  const readyBy = new Map<string, number>();
+  for (const [instanceId, recipe] of recipes) {
+    const ready = world.production[instanceId]?.ready ?? 0;
+    readyBy.set(recipe.resource_id, (readyBy.get(recipe.resource_id) ?? 0) + ready);
+  }
+  const resources: ResourceView[] = Object.keys(rules.base?.capacity ?? {}).map((id: string) => {
+    const stock = world.resources[id] ?? 0;
+    const ready = readyBy.get(id) ?? 0;
+    const label = labelOf(rules, 'resources', id);
+    return {
+      id,
+      name: label.name,
+      image: label.image,
+      stock,
+      ready,
+      limit: stock + ready + (free.get(id) ?? 0),
+    };
+  });
+
+  const placed = world.base.buildings.flatMap((instance: BuildingInstance): PlacedView[] => {
+    const rule = rules.buildings[instance.buildingId];
+    if (rule === undefined) return [];
+    const recipe = recipes.get(instance.id);
+    return [
+      {
+        instance,
+        name: buildingName(config, instance.buildingId),
+        image: buildingImage(config, instance.buildingId, instance.level),
+        width: rule.width,
+        height: rule.height,
+        maxLevel: rule.levels.length,
+        isHq: instance.buildingId === rules.base?.hq.building_id,
+        readyResourceId: recipe?.resource_id ?? null,
+        ready: world.production[instance.id]?.ready ?? 0,
+        yieldText: yieldTextOf(config, rules, instance.buildingId, instance.level),
+      },
+    ];
+  });
+
+  return { world, settlement, resources, placed };
+}
+
+function costViews(
+  rules: WorldRules,
+  world: WorldProgressV2,
+  costs: readonly Material[],
+): CostView[] {
+  return costs.map(({ resource_id, amount }: Material) => ({
+    resourceId: resource_id,
+    name: labelOf(rules, 'resources', resource_id).name,
+    amount,
+    have: world.resources[resource_id] ?? 0,
+  }));
+}
+
+/** Woher ein Material kommt: wiederholbare Missionen zuerst, dann Produktionsgebäude. */
+function sourcesOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgressV2,
+  resourceId: string,
+): MaterialSource[] {
+  const gives = (packageIds: readonly string[] | undefined): boolean =>
+    (packageIds ?? []).some(
+      (id: string) => (entryOf(rules.rewards, id)?.resources?.[resourceId] ?? 0) > 0,
+    );
+  const sources: MaterialSource[] = [];
+  for (const [episodeId, mission] of Object.entries(rules.missions ?? {})) {
+    const isRepeatable = gives(mission.repeat_reward_ids);
+    const isOpenFirstClear =
+      gives(mission.first_clear_reward_ids) && !world.completedMissions.includes(episodeId);
+    if (!isRepeatable && !isOpenFirstClear) continue;
+    sources.push({
+      kind: 'mission',
+      episodeId,
+      name: missionName(config, episodeId),
+      isRepeatable,
+      isReachable: missionBlocker(world, rules, episodeId) === null,
+    });
+  }
+  sources.sort(
+    (a: MaterialSource, b: MaterialSource) =>
+      Number(b.kind === 'mission' && b.isRepeatable) - Number(a.kind === 'mission' && a.isRepeatable),
+  );
+  for (const [buildingId, rule] of Object.entries(rules.buildings)) {
+    if (rule.levels.some((level) => level.effects.production?.resource_id === resourceId)) {
+      sources.push({ kind: 'production', buildingId, name: buildingName(config, buildingId) });
+    }
+  }
+  return sources.slice(0, MAX_SOURCES);
+}
+
+function shortfallsOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgressV2,
+  costs: readonly Material[],
+): Shortfall[] {
+  const needed = new Map<string, number>();
+  for (const { resource_id, amount } of costs) {
+    needed.set(resource_id, (needed.get(resource_id) ?? 0) + amount);
+  }
+  const result: Shortfall[] = [];
+  for (const [resourceId, amount] of needed) {
+    const missing = amount - (world.resources[resourceId] ?? 0);
+    if (missing > 0) {
+      result.push({
+        resourceId,
+        name: labelOf(rules, 'resources', resourceId).name,
+        missing,
+        sources: sourcesOf(config, rules, world, resourceId),
+      });
+    }
+  }
+  return result;
+}
+
+function shortfallText(shortfalls: readonly Shortfall[]): string {
+  return `Dir fehlt: ${shortfalls.map((entry: Shortfall) => `${entry.missing} ${entry.name}`).join(', ')}.`;
+}
+
+function missionName(config: WorldConfig, episodeId: string): string {
+  for (const map of config.maps) {
+    const node = map.nodes.find((entry: MapNode) => entry.episode_ref === episodeId);
+    if (node !== undefined) return node.name;
+  }
+  return episodeId;
+}
+
+/**
+ * Spiegelt die Prüfreihenfolge von `applyBaseCommand`: Plan, Voraussetzung, Material. Die Grenze
+ * der Anzahl und das Raster prüft der Aufrufer, sie hängen am Ort.
+ */
+function levelBlocker(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgressV2,
+  buildingId: string,
+  level: number,
+): Blocker | null {
+  const rule = rules.buildings[buildingId];
+  const entry = rule?.levels[level - 1];
+  if (rule === undefined || entry === undefined) {
+    return { text: 'Diese Stufe gibt es nicht.', shortfalls: [] };
+  }
+  if (rule.blueprint_id && !world.blueprints.includes(rule.blueprint_id)) {
+    return {
+      text: missingText({ type: 'blueprint_owned', blueprint_id: rule.blueprint_id }, config),
+      shortfalls: [],
+    };
+  }
+  const unmet: Missing | null = entry.requires ? firstUnmet(world, rules, entry.requires) : null;
+  if (unmet !== null) return { text: missingText(unmet, config), shortfalls: [] };
+  const shortfalls = shortfallsOf(config, rules, world, entry.costs);
+  return shortfalls.length > 0 ? { text: shortfallText(shortfalls), shortfalls } : null;
+}
+
+export function buildOptions(
+  config: WorldConfig,
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+): BuildOption[] {
+  const { world } = snapshot;
+  return Object.entries(rules.buildings)
+    .filter(([buildingId]: [string, unknown]) => buildingId !== rules.base?.hq.building_id)
+    .map(([buildingId, rule]): BuildOption => {
+      const count = world.base.buildings.filter((entry) => entry.buildingId === buildingId).length;
+      const first = rule.levels[0];
+      const blocker: Blocker | null =
+        count >= rule.max_count
+          ? {
+              text: rule.max_count === 1 ? 'Das steht schon in deiner Basis.' : 'Mehr davon passen nicht in deine Basis.',
+              shortfalls: [],
+            }
+          : levelBlocker(config, rules, world, buildingId, 1);
+      return {
+        buildingId,
+        name: buildingName(config, buildingId),
+        image: buildingImage(config, buildingId, 1),
+        width: rule.width,
+        height: rule.height,
+        costs: costViews(rules, world, first?.costs ?? []),
+        yieldText: yieldTextOf(config, rules, buildingId, 1),
+        blocker,
+      };
+    });
+}
+
+/** `null` auf der höchsten Stufe. */
+export function upgradeOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+  instance: BuildingInstance,
+): UpgradeView | null {
+  const rule = rules.buildings[instance.buildingId];
+  const next = rule?.levels[instance.level];
+  if (rule === undefined || next === undefined) return null;
+  return {
+    costs: costViews(rules, snapshot.world, next.costs),
+    nextYieldText: yieldTextOf(config, rules, instance.buildingId, instance.level + 1),
+    blocker: levelBlocker(config, rules, snapshot.world, instance.buildingId, instance.level + 1),
+  };
+}
+
+const PLACEMENT_TEXTS: Readonly<Record<string, string>> = {
+  bounds: 'Das passt nicht mehr auf das Raster. Wähle ein Feld weiter innen.',
+  occupied: 'Dort steht schon etwas. Wähle ein freies Feld.',
+  limit: 'Mehr davon passen nicht in deine Basis.',
+};
+
+/**
+ * Prüft einen Platz mit der Regel, die auch der Zug anwendet. `movingId` nimmt das alte Rechteck
+ * eines verschobenen Gebäudes aus der Rechnung. `null`: der Platz ist gültig.
+ */
+export function placementProblem(
+  rules: WorldRules,
+  buildings: readonly BuildingInstance[],
+  candidate: { readonly buildingId: string; readonly x: number; readonly y: number },
+  movingId: string | null,
+): string | null {
+  const level = movingId === null ? 1 : (buildings.find((entry) => entry.id === movingId)?.level ?? 1);
+  const preview: BuildingInstance = {
+    id: movingId ?? '(vorschau)',
+    buildingId: candidate.buildingId,
+    x: candidate.x,
+    y: candidate.y,
+    level,
+  };
+  const next =
+    movingId === null
+      ? [...buildings, preview]
+      : buildings.map((entry: BuildingInstance) => (entry.id === movingId ? preview : entry));
+  const rejection = layout(next, rules);
+  if (rejection === null) return null;
+  return entryOf(PLACEMENT_TEXTS, rejection.error) ?? 'Dort lässt sich nichts platzieren.';
+}
+
+/** Das Gebäude, dessen Rechteck das Feld enthält. */
+export function placedAt(
+  placed: readonly PlacedView[],
+  x: number,
+  y: number,
+): PlacedView | null {
+  return (
+    placed.find(
+      ({ instance, width, height }: PlacedView) =>
+        x >= instance.x && x < instance.x + width && y >= instance.y && y < instance.y + height,
+    ) ?? null
+  );
+}
+
+/** Der Schritt in der Basis, der die fehlende Bedingung erfüllen würde, samt fehlendem Material. */
+function stepFor(
+  config: WorldConfig,
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+  missing: Missing,
+): Blocker | null {
+  const { world } = snapshot;
+  let buildingId: string | null = null;
+  let level = 1;
+  if (missing.type === 'base_level_at_least') {
+    buildingId = rules.base?.hq.building_id ?? null;
+    level = missing.level;
+  } else if (missing.type === 'building_level_at_least') {
+    buildingId = missing.building_id;
+    level = missing.level;
+  }
+  if (buildingId === null) return null;
+
+  const built = world.base.buildings.find((entry) => entry.buildingId === buildingId);
+  const target = Math.min(level, (built?.level ?? 0) + 1);
+  const blocker = levelBlocker(config, rules, world, buildingId, target);
+  if (blocker === null) return null;
+  const action = built === undefined ? 'bauen' : `auf Stufe ${target} ausbauen`;
+  return {
+    text: `Nächster Schritt: „${buildingName(config, buildingId)}“ ${action}. ${blocker.text}`,
+    shortfalls: blocker.shortfalls,
+  };
+}
+
+/** Die erste Mission in Kartenreihenfolge, die noch nicht geschafft ist. */
+export function nextGoal(
+  config: WorldConfig,
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+): NextGoal {
+  const { world } = snapshot;
+  for (const { map_id } of config.arc_overview.stages) {
+    const map = config.maps.find((entry: MapEntry) => entry.id === map_id);
+    for (const node of map?.nodes ?? []) {
+      const episodeId = node.episode_ref;
+      if (episodeId === undefined || world.completedMissions.includes(episodeId)) continue;
+      const missing = missionBlocker(world, rules, episodeId);
+      if (missing === null) return { kind: 'mission', episodeId, name: node.name };
+      const step = stepFor(config, rules, snapshot, missing);
+      return {
+        kind: 'blocked',
+        episodeId,
+        name: node.name,
+        blocker: step ?? { text: missingText(missing, config), shortfalls: [] },
+      };
+    }
+  }
+  return { kind: 'done' };
+}
+
+/** Das nächste Ziel als Satz mit Weg dorthin, für Ergebnisansicht und Basis. */
+export interface NextStep {
+  readonly text: string;
+  readonly link: readonly string[] | null;
+  readonly linkLabel: string | null;
+}
+
+export function nextStepOf(goal: NextGoal, themeId: string): NextStep {
+  switch (goal.kind) {
+    case 'mission':
+      return {
+        text: `Als Nächstes wartet die Mission „${goal.name}“.`,
+        link: ['/theme', themeId, 'episode', goal.episodeId],
+        linkLabel: 'Zur Mission',
+      };
+    case 'blocked':
+      return {
+        text: `Die Mission „${goal.name}“ ist noch verschlossen. ${goal.blocker.text}`,
+        link: ['/theme', themeId, 'base'],
+        linkLabel: 'Zur Basis',
+      };
+    case 'done':
+      return { text: 'Du hast alle Missionen dieser Welt geschafft.', link: null, linkLabel: null };
+  }
+}
+
+function entriesOf(
+  rules: WorldRules,
+  group: string,
+  ids: readonly string[],
+  detail: (id: string) => string | null,
+): CollectionEntry[] {
+  return ids.map((id: string) => {
+    const label = labelOf(rules, group, id);
+    return { id, name: label.name, image: label.image, detail: detail(id) };
+  });
+}
+
+const RARITY_TEXTS: Readonly<Record<string, string>> = {
+  haeufig: 'häufig',
+  selten: 'selten',
+  legendaer: 'legendär',
+};
+
+export function collectionOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgressV2,
+): Collection {
+  const rarityOf = (id: string): string | null => {
+    const rarity = entryOf(config.economy?.medal, id)?.rarity;
+    return rarity === undefined ? null : (entryOf(RARITY_TEXTS, rarity) ?? rarity);
+  };
+  const buildingOf = (id: string): string | null => {
+    const buildingId = entryOf(config.economy?.blueprint, id)?.building_id;
+    return buildingId === undefined ? null : `Schaltet „${buildingName(config, buildingId)}“ frei`;
+  };
+  return {
+    medals: entriesOf(rules, 'medals', world.medals, rarityOf),
+    items: entriesOf(rules, 'items', Object.keys(world.items).filter((id: string) => (world.items[id] ?? 0) > 0), (id: string) => `× ${world.items[id] ?? 0}`),
+    blueprints: entriesOf(rules, 'blueprints', world.blueprints, buildingOf),
+    cards: entriesOf(rules, 'cards', world.cards, () => null),
+  };
+}
+
+function balanceText(
+  rules: WorldRules,
+  resourceId: string,
+  before: WorldProgressV2,
+  after: WorldProgressV2,
+): string {
+  const name = labelOf(rules, 'resources', resourceId).name;
+  return `${name}: ${before.resources[resourceId] ?? 0} → ${after.resources[resourceId] ?? 0}`;
+}
+
+/** Was ein tatsächlich ausgeführter Zug bewirkt hat, mit Saldo und Bauzustand. */
+export function feedbackText(
+  effect: WorldEffect,
+  config: WorldConfig,
+  rules: WorldRules,
+  before: WorldProgressV2,
+  after: WorldProgressV2,
+): string | null {
+  switch (effect.type) {
+    case 'building_constructed':
+    case 'building_upgraded': {
+      const instance = after.base.buildings.find((entry) => entry.id === effect.instanceId);
+      if (instance === undefined) return null;
+      const spent = Object.keys(before.resources)
+        .filter((id: string) => (before.resources[id] ?? 0) !== (after.resources[id] ?? 0))
+        .map((id: string) => balanceText(rules, id, before, after));
+      const name = buildingName(config, instance.buildingId);
+      const state =
+        effect.type === 'building_constructed'
+          ? `„${name}“ ist gebaut, Stufe ${instance.level}.`
+          : `„${name}“ ist jetzt Stufe ${instance.level}.`;
+      return spent.length > 0 ? `${state} Vorrat: ${spent.join(', ')}.` : state;
+    }
+    case 'building_moved': {
+      const instance = after.base.buildings.find((entry) => entry.id === effect.instanceId);
+      if (instance === undefined) return null;
+      return `„${buildingName(config, instance.buildingId)}“ steht jetzt auf Feld ${instance.x + 1}/${instance.y + 1}.`;
+    }
+    case 'collected':
+      return `+${effect.amount} ${labelOf(rules, 'resources', effect.resourceId).name} eingesammelt. ${balanceText(rules, effect.resourceId, before, after)}.`;
+    default:
+      return null;
+  }
+}
+
+const REJECTION_TEXTS: Readonly<Record<DispatchError, string>> = {
+  generation: 'Dein Stand hat sich auf einem anderen Gerät geändert. Lade die Seite neu.',
+  history: 'Dieser Zug passt nicht mehr zum gespeicherten Stand.',
+  release: 'Diese Weltversion erlaubt den Zug gerade nicht.',
+  run: 'Eine angefangene Mission blockiert den Zug.',
+  funds: 'Dafür reicht das Material noch nicht.',
+  occupied: 'Dort steht schon etwas.',
+  bounds: 'Das passt nicht mehr auf das Raster.',
+  requirement: 'Dafür fehlt noch eine Voraussetzung.',
+  limit: 'Mehr davon passen nicht in deine Basis.',
+  level: 'Das Gebäude hat sich zwischenzeitlich geändert. Schau es dir noch einmal an.',
+  invalid: 'Der Zug ist nicht gültig.',
+  unknown: 'Das gibt es in dieser Weltversion nicht.',
+  dependent: 'Andere Schritte hängen davon ab.',
+  legacy: 'Dieser alte Zug wird nicht mehr ausgeführt.',
+  unreadable: 'Der gespeicherte Stand ist nicht lesbar.',
+  storage: 'Der Zug ließ sich auf diesem Gerät nicht ablegen. Versuche es noch einmal.',
+  size: 'Dein Spielstand ist zu groß geworden, um ihn weiter zu sichern.',
+  closed: 'Dein Spielstand ist gerade gesperrt oder noch nicht geladen.',
+};
+
+export function rejectionText(error: DispatchError): string {
+  return REJECTION_TEXTS[error];
+}

@@ -1,0 +1,17 @@
+@for (shortfall of shortfalls(); track shortfall.resourceId) {
+  <p class="shortfalls__line">
+    {{ shortfall.name }} findest du hier:
+    @for (source of shortfall.sources; track $index) {
+      @if (episodeLink(source); as link) {
+        <a class="shortfalls__link" [routerLink]="link">{{ sourceText(source) }}</a>
+      } @else {
+        <span>{{ sourceText(source) }}</span>
+      }
+      @if (!$last) {
+        <span aria-hidden="true"> · </span>
+      }
+    } @empty {
+      <span>Noch keine Quelle bekannt.</span>
+    }
+  </p>
+}

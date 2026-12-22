@@ -1,0 +1,24 @@
+@for (group of groups(); track group.title) {
+  <section class="collection-list__group">
+    <h3 class="collection-list__title">{{ group.title }}</h3>
+    <ul class="collection-list__entries">
+      @for (entry of group.entries; track entry.id) {
+        <li class="collection-list__entry">
+          <span class="collection-list__image">
+            <qst-image-slot [src]="imageUrl(entry.image)" [label]="entry.name" fit="contain" />
+          </span>
+          <span class="collection-list__copy">
+            <strong class="collection-list__name">{{ entry.name }}</strong>
+            @if (entry.detail; as detail) {
+              <span class="collection-list__detail">{{ detail }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+} @empty {
+  <p class="collection-list__empty">
+    Noch nichts gesammelt. Schließe Missionen ab, um Medaillen, Gegenstände und Baupläne zu bekommen.
+  </p>
+}

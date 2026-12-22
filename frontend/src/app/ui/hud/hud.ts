@@ -20,6 +20,7 @@ import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
 import { NarrationService, ReadingMode } from '../../services/narration.service';
 import { ProfileService } from '../../services/profile.service';
+import { InfoHint } from '../info-hint/info-hint';
 import { SaveStatus } from './save-status/save-status';
 
 /**
@@ -33,7 +34,7 @@ import { SaveStatus } from './save-status/save-status';
  */
 @Component({
   selector: 'qst-hud',
-  imports: [RouterLink, SaveStatus],
+  imports: [RouterLink, SaveStatus, InfoHint],
   templateUrl: './hud.html',
   styleUrl: './hud.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,9 +59,34 @@ export class Hud {
   /** Nur für Ortsnamen in der Anzeige des Spielstands. */
   readonly world = input<WorldContext | null>(null);
   readonly progress = input<{ done: number; total: number } | null>(null);
+  /** Gebiet, von dem aus die Basis geöffnet wird. Der Rückweg der Basis führt dorthin zurück. */
+  readonly baseOrigin = input<string | null>(null);
+  /** Die Basisansicht selbst blendet ihren eigenen Zugang aus. */
+  readonly showsBaseLink = input(true);
 
   protected readonly levelExplanation = 'Die Lernstufe bestimmt, wie schwer die Aufgaben sind';
+  protected readonly modeInfo =
+    '„Bilder & Vorlesen“ liest dir Texte vor und zeigt kurze Fassungen. „Selbst lesen“ zeigt den ganzen Text, ohne dass etwas von allein gesprochen wird.';
+  protected readonly soundInfo =
+    'Der Ton spielt Aufnahmen und Computerstimme ab. Ist er aus, bleibt alles stumm, und du kannst trotzdem alles lesen und spielen.';
   protected readonly progressExplanation = 'Geschaffte Orte in dieser Welt';
+
+  /** Nur Welten mit Basisvertrag haben einen Zugang, nie ein leerer Link in Altwelten. */
+  protected readonly baseLink = computed<readonly string[] | null>(() => {
+    const world = this.world();
+    if (world === null || !this.showsBaseLink()) {
+      return null;
+    }
+    const hasBase = this.content.rulesFor(world.world_id, world.release_id)?.base !== undefined;
+
+    return hasBase ? ['/theme', world.world_id, 'base'] : null;
+  });
+
+  protected readonly baseQuery = computed<Record<string, string> | null>(() => {
+    const origin = this.baseOrigin();
+
+    return origin === null ? null : { from: origin };
+  });
 
   protected readonly mode = this.narration.mode;
   protected readonly soundOn = this.narration.soundOn;

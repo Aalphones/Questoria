@@ -53,6 +53,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),
   },
   {
+    path: 'theme/:themeId/base',
+    data: { checkRelease: true, isBase: true },
+    canActivate: [authGuard, profileChosenGuard],
+    resolve: { world: worldConfigResolver },
+    loadComponent: () => import('./features/base/base').then((module) => module.Base),
+  },
+  {
     path: 'theme/:themeId/episode/:episodeId',
     canActivate: [authGuard, profileChosenGuard],
     resolve: { world: worldConfigResolver },
