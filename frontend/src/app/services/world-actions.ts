@@ -206,7 +206,7 @@ function applyAction(
       )
         return reject('run', 'run');
       // Welten im Altformat kennen keine Regeln je Mission.
-      if (state.run && rules?.missions && !followsContent(state.run, run, rules)) {
+      if (state.run && rules?.missions && !followsContent(state.run, run, rules, worldProgress)) {
         return reject('invalid', 'run.pendingRewards');
       }
       const step = expected?.runId === run.runId ? expected.step + 1 : 1;

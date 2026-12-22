@@ -84,20 +84,51 @@ export type RewardPackage = Partial<
   >
 >;
 
+/** Art einer Vergabe im Content. In der Vormerkung heißt ein Paket `package`. */
+export type AwardKind = 'card' | 'reward';
+
+/** Freigegebene Auswahl einer Vergabestelle. Karten stehen vor den Paketen. */
+export interface AwardChoice {
+  readonly card_ids?: readonly string[];
+  readonly reward_ids?: readonly string[];
+  readonly pick?: 'random' | 'listed';
+  readonly exclude_owned?: boolean;
+}
+
+/**
+ * Was ein Schritt vergibt: eine feste Karte (nackte ID), eine feste Karte oder ein festes Paket,
+ * ein Wert des Laufs oder eine Auswahl.
+ */
+export type AwardSource =
+  | string
+  | { readonly kind: AwardKind; readonly id: string }
+  | { readonly $bind: string; readonly kind?: AwardKind }
+  | { readonly choice: AwardChoice };
+
+/** Anzeigename und Bild einer ID, so wie der Katalog sie nennt. */
+export interface Label {
+  readonly name: string;
+  readonly image?: string;
+}
+
+/** Anzeigedaten nach Art: `resources`, `items`, `blueprints`, `medals`, `cards`, `rewards`. */
+export type Labels = Readonly<Record<string, Readonly<Record<string, Label>>>>;
+
 export interface MissionRule {
   readonly eventCount: number;
   readonly objectives?: readonly Objective[];
   readonly first_clear_reward_ids?: readonly string[];
   readonly repeat_reward_ids?: readonly string[];
   readonly unlocks?: Pick<RewardPackage, 'unlockedAreas' | 'unlockedMissions'>;
-  /** Vergabestellen nach Schritt: Karten-ID oder Verweis auf einen Wert des Laufs. */
-  readonly awards?: Readonly<Record<string, string | { readonly $bind: string }>>;
+  /** Vergabestellen nach Schritt. */
+  readonly awards?: Readonly<Record<string, AwardSource>>;
 }
 
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
   readonly missions?: Readonly<Record<string, MissionRule>>;
   readonly rewards?: Readonly<Record<string, RewardPackage>>;
+  readonly labels?: Labels;
   readonly cards?: ReadonlySet<string>;
   readonly base?: BaseRule;
   readonly buildings: Readonly<Record<string, BuildingRule>>;

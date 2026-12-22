@@ -1,5 +1,6 @@
 import type { WorldSave } from '../models/savegame.types';
 import type {
+  Labels,
   Reduction,
   RewardPackage,
   WorldAction,
@@ -21,11 +22,20 @@ const LABELS = {
   unlockedMissions: 'Mission',
 };
 
+/** Der Katalog nennt einen Namen, sonst bleibt die ID sichtbar. */
+function nameOf(labels: Labels | undefined, group: string, id: string): string {
+  const label = labels && Object.hasOwn(labels, group) && Object.hasOwn(labels[group], id)
+    ? labels[group][id]
+    : undefined;
+  return label?.name ?? id;
+}
+
 /** Nur lokale Kopien ändern. Auch ein Fehler im letzten Paket verwirft die ganze Buchung. */
 function credit(
   world: WorldProgressV2,
   packages: readonly RewardPackage[],
   free?: ReadonlyMap<string, number>,
+  labels?: Labels,
 ): {
   world: WorldProgressV2;
   gains: string[];
@@ -49,8 +59,9 @@ function credit(
       const balance = (balances[id] ?? 0) + added;
       if (!natural(balance)) return null;
       balances[id] = balance;
-      if (added) gains.push(`${LABELS[kind]} ${id} +${added}`);
-      if (total > added) gains.push(`Lager voll · ${id}: ${total - added} nicht eingelagert`);
+      const name = nameOf(labels, kind, id);
+      if (added) gains.push(`${LABELS[kind]} ${name} +${added}`);
+      if (total > added) gains.push(`Lager voll · ${name}: ${total - added} nicht eingelagert`);
     }
     next[kind] = balances;
   }
@@ -66,7 +77,7 @@ function credit(
       for (const id of grant[kind] ?? []) {
         if (owned.has(id)) continue;
         owned.add(id);
-        gains.push(`${LABELS[kind]} · ${id}`);
+        gains.push(`${LABELS[kind]} · ${nameOf(labels, kind, id)}`);
       }
     }
     next[kind] = [...owned];
@@ -137,8 +148,8 @@ export function completeMission(
     if (!result.results.some((r) => r.step === step && r.round === round)) {
       return { error: 'run', path: 'run.pendingRewards' };
     }
-    if (mission && kind === 'card' && !isKnownAward(reward, episodeId, rules)) {
-      return { error: 'unknown', path: 'cards.' + id };
+    if (mission && !isKnownAward(reward, episodeId, rules)) {
+      return { error: 'unknown', path: (kind === 'card' ? 'cards.' : 'rewards.') + id };
     }
     if (kind === 'card') grants.push({ cards: [id] });
     else pending.set(JSON.stringify([run.runId, step, round, id]), id);
@@ -149,7 +160,7 @@ export function completeMission(
     grants.push(grant);
   }
   if (rules.base && !free) return { error: 'invalid', path: 'base' };
-  const payout = credit(world, grants, free);
+  const payout = credit(world, grants, free, rules.labels);
   if (!payout) return { error: 'unknown', path: 'rewards' };
   if (rules.base) {
     const after = settle(payout.world, rules, action.atMs);

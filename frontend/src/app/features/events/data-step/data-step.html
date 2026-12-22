@@ -3,21 +3,34 @@
     @if (side.background; as id) {
       <img class="back" [src]="url(id)" alt="" />
     }
-    <div tabindex="-1" aria-live="polite" class="items"
-      [class.compact]="side.gap === 'compact'" [class.frame]="side.frame"
-      [class.large]="side.size === 'large'" [class.heading]="side.font === 'heading'"
-      [attr.data-layout]="side.layout" [attr.data-animation]="phase === 'visible' ? display()?.animation : null">
-      @for (item of side.items; track $index) {
-        <div class="tile">
-          @if (item.hidden) {
-            <span aria-label="Verdeckt">?</span>
-          } @else {
-            @if (item.image; as image) { <img [src]="url(image)" alt="" /> }
-            <span>{{ narration.textFor(item.text, item.simple) }}</span>
-          }
-        </div>
-      }
-    </div>
+    @if (side.layers; as layers) {
+      <div tabindex="-1" class="stage" role="group" [attr.aria-label]="stageLabel(side)"
+        [style.--stage-ratio]="side.aspect_ratio"
+        [attr.data-animation]="phase === 'visible' ? display()?.animation : null">
+        @for (layer of layers; track $index) {
+          <img class="layer" [src]="url(layer.image)" alt="" draggable="false"
+            [style.left.%]="layer.x" [style.top.%]="layer.y" [style.width.%]="layer.width"
+            [style.opacity]="layer.opacity" [style.z-index]="$index" />
+        }
+      </div>
+    }
+    @if (side.items.length) {
+      <div [attr.tabindex]="side.layers ? null : -1" aria-live="polite" class="items"
+        [class.compact]="side.gap === 'compact'" [class.frame]="side.frame"
+        [class.large]="side.size === 'large'" [class.heading]="side.font === 'heading'"
+        [attr.data-layout]="side.layout" [attr.data-animation]="phase === 'visible' && !side.layers ? display()?.animation : null">
+        @for (item of side.items; track $index) {
+          <div class="tile">
+            @if (item.hidden) {
+              <span aria-label="Verdeckt">?</span>
+            } @else {
+              @if (item.image; as image) { <img [src]="url(image)" alt="" /> }
+              <span>{{ narration.textFor(item.text, item.simple) }}</span>
+            }
+          </div>
+        }
+      </div>
+    }
     @if (phase === 'blocked') { <p>Diesmal bleibt das Ergebnis verdeckt.</p> }
     <div class="actions">
       @if (phase === 'covered') {

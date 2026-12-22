@@ -3,7 +3,8 @@ import type { RoundSection } from '../../models/content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from '../../models/dynamic-data.types';
 import type { EventOutcome } from '../../models/event-runtime.types';
 import type { StepState, StoredRun } from '../../models/game-state.types';
-import type { DispatchResult, RunToken } from '../../models/world-actions.types';
+import type { AwardChoice, DispatchResult, RunToken, WorldRules } from '../../models/world-actions.types';
+import { eligibleAwards, pickAward } from '../../services/award.rules';
 import { recordOutcome } from '../../services/mission-result';
 import { RunStoreService } from '../../services/run-store.service';
 import { deriveEventSeed } from '../../services/variation';
@@ -43,6 +44,7 @@ export class EpisodeRun {
     return this.section.start === run.eventIndex && !run.cursor?.section ? 'start' : null;
   });
   readonly data = computed(() => this.current()?.data);
+  readonly pending = computed(() => this.current()?.pendingRewards ?? []);
   readonly dataError = signal(false);
   readonly isDisplaced = signal(false);
   readonly saveFailed = signal(false);
@@ -150,6 +152,31 @@ export class EpisodeRun {
       return;
     }
     const cursor = { ...playing(step.cursor?.section, this.round()), interaction };
+    this.write(step.themeId, () => this.runStore.save({ ...step, cursor }, tokenOf(step), null), true);
+  }
+
+  /**
+   * Wählt die Vergabe einer Auswahl und sichert sie, bevor der Schritt sie zeigt. Gleicher Lauf, gleicher Schritt
+   * und gleicher Bestand ergeben dieselbe Wahl. Nach dem Neuladen gilt die gesicherte.
+   */
+  offerAward(choice: AwardChoice, rules: WorldRules): void {
+    const step = this.current();
+    if (!step || step.cursor?.award !== undefined || this.retry || this.isDisplaced()) return;
+    if (this.saving) {
+      this.queued = () => this.offerAward(choice, rules);
+      return;
+    }
+    const seed = this.eventSeed();
+    const world = this.runStore.worldProgress();
+    const available = world && eligibleAwards(choice, rules, world, step.pendingRewards ?? []);
+    if (seed === null || !available) {
+      this.dataError.set(true);
+      return;
+    }
+    const cursor: StepState = {
+      ...playing(step.cursor?.section, this.round()),
+      award: pickAward(choice, available, seed),
+    };
     this.write(step.themeId, () => this.runStore.save({ ...step, cursor }, tokenOf(step), null), true);
   }
 

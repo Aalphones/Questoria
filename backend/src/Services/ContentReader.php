@@ -94,15 +94,36 @@ final readonly class ContentReader
                 $result[$kind][$id]['eventCount'] = count($row['events']);
                 // Vergabestellen nach Schritt. Der Browser prüft jede Vormerkung dagegen.
                 $result[$kind][$id]['awards'] = (object) array_filter(array_map(
-                    static fn (array $event): mixed => $event['type'] === 'reward' ? $event['config']['card_id'] ?? null : null,
+                    static fn (array $event): mixed => $event['type'] === 'reward' ? self::award($event['config']) : null,
                     $row['events'],
-                ), static fn (mixed $card): bool => $card !== null);
+                ), static fn (mixed $award): bool => $award !== null);
             }
         }
         foreach ($fields as $kind => $_) {
             $result[$kind] = (object) ($result[$kind] ?? []);
         }
         return $result;
+    }
+
+    /**
+     * Was ein Schritt vergibt: nackte Karten-ID, Verweis auf einen Wert des Laufs, festes Paket oder Auswahl.
+     * Der Browser prüft jede Vormerkung gegen genau diese Form.
+     */
+    private static function award(array $config): string|array|null
+    {
+        if (isset($config['card_id'])) {
+            return $config['card_id'];
+        }
+        if (isset($config['reward_id'])) {
+            return is_string($config['reward_id'])
+                ? ['kind' => 'reward', 'id' => $config['reward_id']]
+                : $config['reward_id'] + ['kind' => 'reward'];
+        }
+        if (isset($config['choice'])) {
+            return ['choice' => array_intersect_key($config['choice'], array_flip(['card_ids', 'reward_ids', 'pick', 'exclude_owned']))];
+        }
+
+        return null;
     }
 
     public function episode(string $id): array

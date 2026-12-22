@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [M3 · Von der ersten Mission zur eigenen Basis](docs/planning/2026-12-20_questoria-2-m3/README.md)
 
-**Phase:** 10/18 · Drei dynamische Missionen lokal abgeschlossen. [Abnahme und Belege](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-5-missionen.md#report-back). V2 bleibt bis zum spielbaren Basisbildschirm auf die isolierte lokale Umgebung beschränkt.
+**Phase:** 11/18 · Dynamische Vergaben und Bildebenen lokal abgeschlossen. [Bericht und Belege](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-6-erweiterungen.md#report-back), [ADR-040](docs/decisions/040-dynamische-vergaben-und-bildebenen.md). Browseransicht von Vergabeanzeige und Bildstapel steht aus (Phase 16). V2 bleibt bis zum spielbaren Basisbildschirm auf die isolierte lokale Umgebung beschränkt.
 
-**Nächster Schritt:** [Phase 11 · Dynamische Vergaben und Bildebenen](docs/planning/2026-12-18_m3-dynamische-spielmechaniken/phase-6-erweiterungen.md) beginnen. Referenzmissionen liegen in `data/_authoring/schemas/v2/referenzmissionen.json`. Beide Übersichten synchron halten, Teilplan erst in Phase 18 archivieren. Geräte, Speicherlast und mehrere Tabs in Phase 16, Betrieb separat freigeben.
+**Nächster Schritt:** [Phase 12 · Story, Erreichbarkeit und Community](docs/planning/2026-12-20_questoria-2-m3/phase-12-progression.md) beginnen. Beide Übersichten synchron halten, Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren. Geräte, Speicherlast und mehrere Tabs in Phase 16, Betrieb separat freigeben.
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
 

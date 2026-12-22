@@ -46,6 +46,8 @@ export interface StepState {
   readonly phase: 'playing' | 'between' | 'covered' | 'visible' | 'blocked';
   readonly due?: number;
   readonly interaction?: import('./dynamic-data.types').DataObject;
+  /** Gewählte Vergabe dieses Schritts, `null` bei erschöpfter Auswahl. Fehlt, solange nicht gewählt wurde. */
+  readonly award?: Pick<PendingReward, 'kind' | 'id'> | null;
 }
 
 export interface StoredRun {

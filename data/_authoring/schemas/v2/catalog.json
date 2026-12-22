@@ -45,6 +45,8 @@
     "reward": {
       "reference_rules": {
         "/card_id": "ID aus cards.cards[].id. Ohne ID nur Sterne.",
+        "/reward_id": "Objekt-ID einer reward-Definition mit package. Nur eine Vergabeart je Schritt.",
+        "/choice": "Freigegebene Auswahl aus card_ids und reward_ids. Nur eine Vergabeart je Schritt.",
         "/package": "Objekt-ID beim Anlegen über local_id referenzieren, zum Ersetzen object_id angeben. Kein config ergänzen.",
         "/package/image_asset_id": "Bild der Rolle answer einsetzen.",
         "/package/feedback_asset_id": "Gesprochenes Feedback der Rolle voice einsetzen."
@@ -139,7 +141,12 @@
         "/rounds": "Ein flacher Abschnitt von start bis end einschließlich, Schritte ab 0. count positiv oder free. Ausgaben darin nur in round.",
         "/events/*/config/presentation": "Optional für generate. Gleiches Format wie reveal. Die eigene Ziehung ist hier bereits verfügbar.",
         "/events/*/config/trigger": "Bei delay zusätzlich delay_ms, bei successful_interaction den bewerteten Vorgänger step derselben Runde ab 0 angeben.",
-        "/events/*/config/visible": "Felder in items mit Text und optionalem Antwortbild. Medien als $asset oder gebundene Referenz. Hintergrund background, Ton voice.",
+        "/events/*/config/visible": "Felder in items mit Text und optionalem Antwortbild. Medien als $asset oder gebundene Referenz. Hintergrund background, Ton voice. Mit layout layered_image statt items layers (Bildstapel) angeben.",
+        "/events/*/config/visible/layers": "Bei layout layered_image 1 bis 12 Ebenen auf einer gemeinsamen Bezugsfläche. image als $asset der Rollen sprite, illustration, prop, answer oder background aus derselben Welt. x, y in Prozent der Fläche (Mitte der Ebene), scale als Bruchteil der Flächenbreite, opacity 0 bis 1, z_index −100 bis 100. Bei Gleichstand liegt der spätere Eintrag oben.",
+        "/events/*/config/presentation/visible/layers": "Bei layout layered_image 1 bis 12 Ebenen auf einer gemeinsamen Bezugsfläche. image als $asset der Rollen sprite, illustration, prop, answer oder background aus derselben Welt. x, y in Prozent der Fläche (Mitte der Ebene), scale als Bruchteil der Flächenbreite, opacity 0 bis 1, z_index −100 bis 100. Bei Gleichstand liegt der spätere Eintrag oben.",
+        "/events/*/config/card_id": "Feste Karte aus cards.cards[].id oder gebundener Kartenverweis. Genau eine Vergabeart je reward: card_id, reward_id oder choice.",
+        "/events/*/config/reward_id": "Festes Paket (Objekt-ID einer reward-Definition) oder gebundener Paketverweis. Das Paket wird beim erfolgreichen Abschluss der Mission gebucht, in einer Runde je Runde.",
+        "/events/*/config/choice": "Freigegebene Auswahl aus card_ids (Karten) und reward_ids (Pakete), zusammen höchstens 50. Das Spiel wählt vor der Anzeige genau eine Vergabe (pick random oder listed) und merkt sie vor. exclude_owned lässt bereits Erworbenes weg. Ist nichts mehr übrig, vergibt der Schritt nichts.",
         "/data_pool_ids/*": "Pool dieser Welt, jede ID einmal. Mehrere Missionen dürfen denselben Pool nennen.",
         "/events/*/outputs": "generate und compose verlangen eine Ausgabe. Dialog und reward liefern optional completed. Bewertete Interaktionen liefern zusätzlich correct, attempts, score und answer. Nur benötigte Felder als object deklarieren.",
         "/events/*/config/sources": "Ein Eintrag für alle oder einer je Position. Nur Pools aus data_pool_ids. Standard ohne Zurücklegen. field liest value oder einen Punktpfad am Eintrag.",

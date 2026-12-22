@@ -20,7 +20,7 @@ An einer Stelle ist PHP absichtlich strenger. Ein Element, das die Quelle zuläs
 
 Der Release nennt je Mission die Schritte, die eine Karte vergeben, mit fester Karten-ID oder mit dem Verweis auf einen Wert des Laufs. Der Reducer vergleicht jeden gespeicherten Schritt damit. Ein Zug darf genau ein Ergebnis für den laufenden Schritt und die laufende Runde anfügen und dazu genau die Karte vormerken, die der Content an dieser Stelle nennt. Eine andere, zusätzliche oder fehlende Karte, ein Paket oder ein verändertes früheres Ergebnis verwirft den Zug, bevor etwas gespeichert ist. Der Abschluss prüft das Ziel der Vormerkung noch einmal gegen Vergabestelle und Kartenset. Buchung, Quittung und Erstabschlusssperre folgen unverändert ADR-035.
 
-Pakete aus Schritten sind noch nicht vorgesehen und werden abgelehnt. Eine neue Vergabeart erweitert `economy.mission.*.awards` und `award.rules.ts` gemeinsam.
+Pakete und Auswahlen aus Schritten kamen mit [ADR-040](040-dynamische-vergaben-und-bildebenen.md) dazu. Eine neue Vergabeart erweitert `economy.mission.*.awards` und `award.rules.ts` gemeinsam.
 
 Welten der Version 1 haben keine Missionsregeln und behalten ihr bisheriges Verhalten.
 

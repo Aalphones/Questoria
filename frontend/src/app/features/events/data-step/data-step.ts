@@ -69,9 +69,18 @@ export class DataStep implements OnInit {
     return this.content.assetUrl(this.context(), id);
   }
 
+  /** Der Bildstapel ist ein Bild für Hilfstechnik. Die Namen der Ebenen beschreiben es. */
+  protected stageLabel(face: Face): string {
+    const labels = (face.layers ?? []).flatMap(layer => layer.label ? [layer.label] : []);
+    return labels.length ? labels.join(', ') : 'Bild';
+  }
+
   protected speak(face: Face): void {
-    const words = face.items.map(item => item.hidden ? 'Verdeckt' :
-      this.narration.textFor(item.text, item.simple));
+    const words = [
+      ...(face.layers ?? []).flatMap(layer => layer.label ? [layer.label] : []),
+      ...face.items.map(item => item.hidden ? 'Verdeckt' : this.narration.textFor(item.text, item.simple)),
+    ];
+    if (!words.length && !face.sound) return;
     this.narration.speak(words.join('. '), face.sound ? this.url(face.sound) : undefined);
   }
 

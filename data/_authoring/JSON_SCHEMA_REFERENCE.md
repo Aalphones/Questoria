@@ -446,7 +446,7 @@ schaltet frei, zeigt an, lässt auswählen und druckt. Kinder gewinnen Karten ü
 - `hint` ist Pflicht für jede Karte, die nicht sofort verfügbar ist. Fehlt er,
   zeigt die verschlossene Karte nur einen Standardsatz und das Kind weiß nicht,
   wo es suchen soll.
-- Jede Karte, die ein `reward`-Event als `card_id` nennt, muss hier existieren.
+- Jede Karte, die ein `reward`-Event als `card_id` oder in `choice.card_ids` nennt, muss hier existieren.
 
 **Nicht in dieser Datei:** ob ein Kind eine Karte besitzt und wann es sie
 bekommen hat. Das ist Fortschritt, kein Content — siehe Abschnitt 7.
@@ -590,7 +590,9 @@ Ein `reveal` liest aus dem Kontext und hat keine Ausgabe. Seine `config` kann eb
 
 `visible` ist Pflicht, `covered` optional. Pro Seite bestimmt die Liste `items` Anzahl und Reihenfolge. Jedes Feld enthält `text` (bei Bildern die Beschreibung), optional `simple` für den Vorlesemodus und `image` für ein Antwortbild. `hidden: true` ersetzt das Feld durch ein Fragezeichen. Texte, `button` und Medien dürfen `$bind` verwenden. Medien sind typisierte Referenzen wie `{"$asset":{"role":"answer","id":"kompass"}}`. Für `background` gilt die Rolle background, für `sound` voice. Bei verdeckten Einzelfeldern keine Aufnahme verwenden. Für die verdeckte Seite ausschließlich neutrale Texte, Bilder und Töne wählen. Die sichtbare Seite gelangt erst nach der Freigabe auf die Bühne und in die Sprachausgabe.
 
-`layout` ist single (genau ein Feld), row, grid oder cards. `font` ist body oder heading, `size` normal oder large. `palette` ist paper, moss oder alternate (abwechselnd nach Position), `gap` compact oder wide und `frame` ein Wahrheitswert. `animation` steht neben `trigger` und erlaubt none, fade, flip, spin oder pop. Bei reduzierter Bewegung entfällt die Animation. Alle Schaltflächen lassen sich antippen, anklicken oder mit Tab und Eingabe bedienen.
+`layout: "layered_image"` ersetzt `items` durch `layers`, einen Bildstapel aus 1 bis 12 transparenten Bildern auf einer gemeinsamen Bezugsfläche. `items` sind dann nicht erlaubt, `layers` und `aspect_ratio` (0,5 bis 3, Standard 16:9) nur mit diesem Layout. Jede Ebene hat `image` (`{"$asset": {"role": "answer", "id": "…"}}` mit Rolle sprite, illustration, prop, answer oder background aus derselben Welt), optional `x` und `y` (Mitte des Bildes in Prozent der Fläche, Standard 50), `scale` (Breite als Anteil der Fläche, 0,05 bis 4, Standard 1), `opacity` (0 bis 1, Standard 1), `z_index` (ganze Zahl −100 bis 100, Standard 0) und `label` für die Vorlesung. Bei gleichem `z_index` liegt der spätere Eintrag oben. Die fertige Anordnung ist für dieselben Eingaben auf jeder Bildschirmgröße gleich, nur die Fläche skaliert.
+
+`layout` ist single (genau ein Feld), row, grid, cards oder layered_image. `font` ist body oder heading, `size` normal oder large. `palette` ist paper, moss oder alternate (abwechselnd nach Position), `gap` compact oder wide und `frame` ein Wahrheitswert. `animation` steht neben `trigger` und erlaubt none, fade, flip, spin oder pop. Bei reduzierter Bewegung entfällt die Animation. Alle Schaltflächen lassen sich antippen, anklicken oder mit Tab und Eingabe bedienen.
 
 ### 5.0 Verbindliche Typ-Tabelle
 
@@ -701,7 +703,33 @@ Zeigt die optionale `card_id` als vorgemerkte Sammelkarte an. Erst der erfolgrei
 }
 ```
 
-In Version 2 darf `card_id` eine gezogene Karte nennen: `{"$bind": "${round.preis.0}"}`, die Liste `preis` hat dafür Elemente vom Typ `{"type": "content", "kind": "card"}`. Vorgemerkt wird genau die Karte, die der Content an diesem Schritt nennt. Jede andere verwirft das Spiel beim Speichern des Schritts, und ein Schritt, der sich nicht auflösen lässt, vergibt nichts. Beträge und Pakete nimmt der Schritt nicht an, sie stehen in `first_clear_reward_ids` und `repeat_reward_ids` der Mission.
+In Version 2 darf `card_id` eine gezogene Karte nennen: `{"$bind": "${round.preis.0}"}`, die Liste `preis` hat dafür Elemente vom Typ `{"type": "content", "kind": "card"}`. Vorgemerkt wird genau die Karte, die der Content an diesem Schritt nennt. Jede andere verwirft das Spiel beim Speichern des Schritts, und ein Schritt, der sich nicht auflösen lässt, vergibt nichts. Beträge stehen nicht im Schritt.
+
+Statt `card_id` nimmt der Schritt in Version 2 genau eine von drei Vergabearten:
+
+| Feld | Vergabe |
+|---|---|
+| `card_id` | Eine Sammelkarte, fest oder per `$bind` aus einer Ziehung |
+| `reward_id` | Ein Belohnungspaket (reward-Objekt mit `package`), fest oder per `$bind` auf ein `{"type": "content", "kind": "reward"}` |
+| `choice` | Eine freigegebene Auswahl aus `card_ids` und `reward_ids` (zusammen 1 bis 50 verschiedene IDs) |
+
+`choice` kennt zwei Verfahren: `pick: "random"` (Standard) wählt aus Lauf, Schritt und Runde, `pick: "listed"` nimmt den ersten passenden Eintrag, Karten vor Paketen. Mit `exclude_owned: true` scheiden vorhandene Karten und bereits vorgemerkte Vergaben dieser Mission aus, ein Paket nur, wenn es keine Ressourcen und Gegenstände enthält und alles darin schon besessen wird. Ist die Auswahl erschöpft, schließt der Schritt ohne Vergabe ab. Die Wahl wird gesichert, bevor sie angezeigt wird, und bleibt nach Neuladen, Wiederholung und Gerätewechsel dieselbe.
+
+Steht der Schritt im `rounds`-Abschnitt, vergibt er je Runde. Danach vergibt er einmal beim Abschluss. Vorgemerkt wird sichtbar, gebucht erst beim erfolgreichen Abschluss, alle Rundengewinne gemeinsam. Lange Freispiele lassen die Vormerkungen bis zum Spielstandlimit von 256 KiB wachsen. Pakete aus `first_clear_reward_ids` und `repeat_reward_ids` der Mission bleiben davon getrennt.
+
+```json
+{
+  "type": "reward",
+  "config": {
+    "choice": {
+      "card_ids": ["kompass"],
+      "reward_ids": ["nachschub"],
+      "pick": "random",
+      "exclude_owned": true
+    }
+  }
+}
+```
 
 ### 5.3 `multiple_choice` (ausgelagert)
 

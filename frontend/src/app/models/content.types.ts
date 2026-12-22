@@ -1,6 +1,6 @@
 import type { DataOutput } from './dynamic-data.types';
 import type { Material, Recipe } from './economy.types';
-import type { MissionRule } from './world-actions.types';
+import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
  * Content-Schema, verbindlich beschrieben in
@@ -256,7 +256,9 @@ export interface Economy {
 export interface WorldConfig {
   readonly schema_version?: 2;
   readonly economy?: Economy;
-  readonly cards?: { readonly cards?: readonly { readonly id: string }[] };
+  readonly cards?: {
+    readonly cards?: readonly { readonly id: string; readonly name?: string; readonly asset?: string }[];
+  };
   readonly base_id?: string;
   readonly progression_id?: string;
   theme_id: string;
@@ -372,6 +374,10 @@ export interface ImageSearchConfig {
 export interface RewardConfig {
   /** Karten-ID, die beim erfolgreichen Abschluss einmal in die Sammlung kommt. */
   card_id?: string;
+  /** Paket, das beim erfolgreichen Abschluss gebucht wird (nur Version 2). */
+  reward_id?: string;
+  /** Freigegebene Auswahl: Der Lauf wählt vor der Anzeige genau eine Vergabe oder keine. */
+  choice?: AwardChoice;
 }
 
 /**
