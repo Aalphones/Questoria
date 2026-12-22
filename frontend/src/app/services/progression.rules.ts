@@ -33,7 +33,7 @@ export function evaluateRequirement(world: WorldProgressV2, rules: WorldRules, g
 }
 
 /** Wie `unmet` im Validator: bei `all` die erste offene Teilbedingung, bei `any` die erste Alternative. */
-function firstUnmet(world: WorldProgressV2, rules: WorldRules, gate: Gate): Missing | null {
+export function firstUnmet(world: WorldProgressV2, rules: WorldRules, gate: Gate): Missing | null {
   if (gate === true || meets(world, rules, gate)) return null;
   if ('conditions' in gate) {
     for (const child of gate.conditions) {

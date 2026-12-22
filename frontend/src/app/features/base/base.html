@@ -1,0 +1,319 @@
+<qst-hud
+  [backLink]="backLink()"
+  [worldTitle]="world()?.title ?? null"
+  [world]="world()"
+  [showsBaseLink]="false"
+/>
+
+@if (world(); as loadedWorld) {
+  @if (snapshot(); as view) {
+    <div class="base">
+      <header class="base__bar">
+        <h1 class="base__title">Basis</h1>
+        @if (hqLevel(); as level) {
+          <span class="base__hq">Zentrale · Stufe {{ level }}</span>
+        }
+        <button type="button" class="base__collection-button" (click)="openCollection()">
+          Sammlung ({{ collectionCount() }})
+        </button>
+        <qst-info-hint topic="Sammlung" [text]="info.collection" />
+        @if (canCollectAll()) {
+          <button type="button" class="base__collect-all" [disabled]="isSaving()" (click)="collectAll()">
+            Alles einsammeln
+          </button>
+          <qst-info-hint topic="Einsammeln" [text]="info.collect" />
+        }
+      </header>
+
+      <section class="base__resources-area" aria-label="Vorräte">
+        <ul class="base__resources">
+          @for (resource of view.resources; track resource.id) {
+            <li class="base__resource" [class.base__resource--full]="resource.limit > 0 && resource.stock + resource.ready >= resource.limit">
+              <span class="base__resource-icon" aria-hidden="true">
+                <qst-image-slot [src]="imageUrl(resource.image)" [label]="resource.name" fit="contain" />
+              </span>
+              <span class="base__resource-name">{{ resource.name }}</span>
+              <span class="base__resource-stock">{{ resource.stock }} / {{ resource.limit }}</span>
+              @if (resource.ready > 0) {
+                <span class="base__resource-ready">● {{ resource.ready }} bereit</span>
+              }
+              @if (resource.limit > 0 && resource.stock + resource.ready >= resource.limit) {
+                <span class="base__resource-full">▲ voll</span>
+              }
+            </li>
+          }
+        </ul>
+        <qst-info-hint topic="Lager" [text]="info.storage" />
+      </section>
+
+      @if (goal(); as nextTarget) {
+        <section class="base__goal" aria-labelledby="base-goal-title">
+          <h2 id="base-goal-title" class="base__goal-title">Dein nächstes Ziel</h2>
+          @switch (nextTarget.kind) {
+            @case ('mission') {
+              <p class="base__goal-text">
+                Spiele die Mission „{{ nextTarget.name }}“.
+                <a class="base__goal-link" [routerLink]="episodeLink(nextTarget.episodeId)">Zur Mission</a>
+              </p>
+            }
+            @case ('blocked') {
+              <p class="base__goal-text">
+                Als Nächstes wartet die Mission „{{ nextTarget.name }}“. {{ nextTarget.blocker.text }}
+              </p>
+              <qst-shortfalls [themeId]="themeId()" [shortfalls]="nextTarget.blocker.shortfalls" />
+            }
+            @case ('done') {
+              <p class="base__goal-text">Du hast alle Missionen dieser Welt geschafft.</p>
+            }
+          }
+        </section>
+      }
+
+      @if (loadedWorld.releaseNotice; as notice) {
+        <p class="base__notice">{{ notice }}</p>
+      }
+
+      <p class="base__status" role="status" aria-live="polite">
+        {{ statusText() }}
+        @if (statusText() && message()?.kind === 'done') {
+          <qst-read-aloud-button [text]="statusText()" />
+        }
+      </p>
+      @if (errorText(); as problem) {
+        <p class="base__error" role="alert">{{ problem }}</p>
+      }
+
+      <div class="base__stage">
+        <qst-base-grid
+          [release]="loadedWorld"
+          [columns]="columns()"
+          [rows]="rows()"
+          [placed]="view.placed"
+          [preview]="preview()"
+          [selectedCell]="selectedCell()"
+          [selectedBuildingId]="selectedBuildingId()"
+          [movingId]="movingId()"
+          [anchor]="anchor()"
+          [isSaving]="isSaving()"
+          (cellPress)="onCellPress($event)"
+          (cursorMove)="onCursorMove($event)"
+          (confirmRequest)="confirm()"
+        />
+
+        <aside class="base__aside" aria-label="Aktionen">
+          @switch (panel()) {
+            @case ('none') {
+              <h2 class="base__aside-title">Deine Basis</h2>
+              <p>Tippe ein freies Feld, um etwas zu bauen. Tippe ein Gebäude, um es zu verwalten.</p>
+              <p class="base__hint">Mit den Pfeiltasten wanderst du über das Raster, mit Enter wählst du, mit Escape brichst du ab.</p>
+            }
+
+            @case ('cell') {
+              <h2 class="base__aside-title">
+                Freies Feld {{ (selectedCell()?.x ?? 0) + 1 }}, {{ (selectedCell()?.y ?? 0) + 1 }}
+              </h2>
+              <p class="base__aside-intro">
+                Was möchtest du hier bauen?
+                <qst-info-hint topic="Kosten" [text]="info.costs" />
+              </p>
+              <ul class="base__options">
+                @for (option of options(); track option.buildingId) {
+                  <li class="base__option" [class.base__option--blocked]="option.blocker !== null">
+                    <div class="base__option-head">
+                      <span class="base__option-image">
+                        <qst-image-slot [src]="imageUrl(option.image)" [label]="option.name" fit="contain" />
+                      </span>
+                      <div class="base__option-copy">
+                        <strong class="base__option-name">{{ option.name }}</strong>
+                        <span class="base__option-size">{{ option.width }} × {{ option.height }} Felder</span>
+                      </div>
+                    </div>
+                    <p class="base__costs">
+                      Kosten:
+                      @for (cost of option.costs; track cost.resourceId) {
+                        <span class="base__cost" [class.base__cost--short]="cost.have < cost.amount">
+                          {{ cost.amount }} {{ cost.name }} (du hast {{ cost.have }})
+                        </span>
+                      } @empty {
+                        <span class="base__cost">nichts</span>
+                      }
+                    </p>
+                    @if (option.yieldText; as yieldText) {
+                      <p class="base__yield">
+                        Ertrag: {{ yieldText }}
+                        <qst-info-hint topic="Produktion" [text]="info.production" />
+                      </p>
+                    }
+                    @if (option.blocker; as blocker) {
+                      <p class="base__blocker">▲ {{ blocker.text }}</p>
+                      <qst-shortfalls [themeId]="themeId()" [shortfalls]="blocker.shortfalls" />
+                    }
+                    <button
+                      type="button"
+                      class="base__button base__button--primary"
+                      [disabled]="option.blocker !== null || isSaving()"
+                      (click)="chooseOption(option)"
+                    >
+                      Hier bauen
+                    </button>
+                  </li>
+                }
+              </ul>
+              <button type="button" class="base__button" (click)="cancel()">Abbrechen</button>
+            }
+
+            @case ('building') {
+              @if (selectedBuilding(); as building) {
+                <h2 class="base__aside-title">{{ building.name }}</h2>
+                <p class="base__facts">
+                  Stufe {{ building.instance.level }} von {{ building.maxLevel }} ·
+                  {{ building.width }} × {{ building.height }} Felder
+                </p>
+                @if (building.yieldText; as yieldText) {
+                  <p class="base__yield">
+                    Ertrag: {{ yieldText }}
+                    <qst-info-hint topic="Produktion" [text]="info.production" />
+                  </p>
+                }
+                @if (building.ready > 0) {
+                  <p class="base__ready">● {{ building.ready }} bereit zum Einsammeln</p>
+                  <div class="base__action-row">
+                    <button type="button" class="base__button base__button--primary" [disabled]="isSaving()" (click)="collectFrom(building)">
+                      Einsammeln
+                    </button>
+                    <qst-info-hint topic="Einsammeln" [text]="info.collect" />
+                  </div>
+                }
+
+                @if (upgrade(); as next) {
+                  <section class="base__upgrade" aria-label="Ausbau">
+                    <h3 class="base__subtitle">
+                      Ausbau auf Stufe {{ building.instance.level + 1 }}
+                      <qst-info-hint topic="Ausbau" [text]="info.upgrade" />
+                    </h3>
+                    <p class="base__costs">
+                      Kosten:
+                      @for (cost of next.costs; track cost.resourceId) {
+                        <span class="base__cost" [class.base__cost--short]="cost.have < cost.amount">
+                          {{ cost.amount }} {{ cost.name }} (du hast {{ cost.have }})
+                        </span>
+                      } @empty {
+                        <span class="base__cost">nichts</span>
+                      }
+                    </p>
+                    @if (next.nextYieldText; as nextYield) {
+                      <p class="base__yield">Danach: {{ nextYield }}</p>
+                    }
+                    @if (next.blocker; as blocker) {
+                      <p class="base__blocker">▲ {{ blocker.text }}</p>
+                      <qst-shortfalls [themeId]="themeId()" [shortfalls]="blocker.shortfalls" />
+                    }
+                    <button
+                      type="button"
+                      class="base__button base__button--primary"
+                      [disabled]="next.blocker !== null || isSaving()"
+                      (click)="upgradeBuilding(building)"
+                    >
+                      Ausbauen
+                    </button>
+                  </section>
+                } @else {
+                  <p class="base__facts">Höchste Stufe erreicht.</p>
+                }
+
+                <div class="base__action-row">
+                  <button type="button" class="base__button" [disabled]="isSaving()" (click)="startMove(building)">
+                    Verschieben
+                  </button>
+                  <qst-info-hint topic="Verschieben" [text]="info.move" />
+                </div>
+                <button type="button" class="base__button" (click)="cancel()">Schließen</button>
+              }
+            }
+
+            @case ('place') {
+              @if (preview(); as ghost) {
+                <h2 class="base__aside-title">„{{ ghost.name }}“ platzieren</h2>
+                <p class="base__facts">
+                  Vorschau auf Feld {{ ghost.x + 1 }}, {{ ghost.y + 1 }}. Tippe ein anderes Feld, um die Vorschau zu verschieben.
+                </p>
+                @if (pendingOption(); as option) {
+                  <p class="base__costs">
+                    Das kostet:
+                    @for (cost of option.costs; track cost.resourceId) {
+                      <span class="base__cost">{{ cost.amount }} {{ cost.name }} (du hast {{ cost.have }})</span>
+                    } @empty {
+                      <span class="base__cost">nichts</span>
+                    }
+                    <qst-info-hint topic="Kosten" [text]="info.costs" />
+                  </p>
+                }
+                @if (ghost.problem; as problem) {
+                  <p class="base__blocker">✕ {{ problem }}</p>
+                } @else {
+                  <p class="base__valid">✓ Hier passt es.</p>
+                }
+                @if (isSaving()) {
+                  <progress class="base__progress" aria-label="Wird gebaut"></progress>
+                }
+                <div class="base__action-row">
+                  <button
+                    type="button"
+                    class="base__button base__button--primary"
+                    [disabled]="ghost.problem !== null || isSaving()"
+                    (click)="confirm()"
+                  >
+                    Bauen bestätigen
+                  </button>
+                  <button type="button" class="base__button" [disabled]="isSaving()" (click)="cancel()">Abbrechen</button>
+                </div>
+              }
+            }
+
+            @case ('move') {
+              @if (preview(); as ghost) {
+                <h2 class="base__aside-title">„{{ ghost.name }}“ verschieben</h2>
+                <p class="base__facts">
+                  Zielfeld {{ ghost.x + 1 }}, {{ ghost.y + 1 }}. Tippe ein anderes Feld, um das Ziel zu ändern.
+                  Das Verschieben kostet nichts.
+                  <qst-info-hint topic="Verschieben" [text]="info.move" />
+                </p>
+                @if (ghost.problem; as problem) {
+                  <p class="base__blocker">✕ {{ problem }}</p>
+                } @else {
+                  <p class="base__valid">✓ Hier passt es.</p>
+                }
+                @if (isSaving()) {
+                  <progress class="base__progress" aria-label="Wird verschoben"></progress>
+                }
+                <div class="base__action-row">
+                  <button
+                    type="button"
+                    class="base__button base__button--primary"
+                    [disabled]="ghost.problem !== null || isSaving()"
+                    (click)="confirm()"
+                  >
+                    Verschieben bestätigen
+                  </button>
+                  <button type="button" class="base__button" [disabled]="isSaving()" (click)="cancel()">Abbrechen</button>
+                </div>
+              }
+            }
+          }
+        </aside>
+      </div>
+    </div>
+
+    <dialog #collectionDialog class="base__dialog" aria-labelledby="base-collection-title">
+      <h2 id="base-collection-title" class="base__dialog-title">Deine Sammlung</h2>
+      @if (collection(); as owned) {
+        <qst-collection-list [release]="loadedWorld" [collection]="owned" />
+      }
+      <button type="button" class="base__button" (click)="closeCollection()">Schließen</button>
+    </dialog>
+  } @else {
+    <qst-content-error message="Die Basis lässt sich mit den Regeln dieser Weltversion nicht anzeigen." />
+  }
+} @else {
+  <qst-content-error message="Diese Welt konnte nicht geladen werden." />
+}

@@ -6,6 +6,7 @@ import { DraftPreviewService } from '../../../services/draft-preview.service';
 import { GameStateService } from '../../../services/game-state.service';
 import { SaveJournal } from '../../../services/save-journal';
 import { SaveSync } from '../../../services/save-sync.service';
+import { InfoHint } from '../../info-hint/info-hint';
 import {
   BLOCK_TEXTS,
   FAILURE_TEXTS,
@@ -30,6 +31,7 @@ interface ConflictView {
  */
 @Component({
   selector: 'qst-save-status',
+  imports: [InfoHint],
   templateUrl: './save-status.html',
   styleUrl: './save-status.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +99,11 @@ export class SaveStatus {
     const entry = this.entry();
     return entry === null ? [] : describeState(entry.local.state, this.missionNames());
   });
+
+  protected readonly retryInfo =
+    'Dein Stand liegt sicher auf diesem Gerät. „Erneut synchronisieren“ schickt ihn noch einmal an den Server, damit andere Geräte ihn sehen.';
+  protected readonly discardInfo =
+    'Diese Schritte passten nicht zum Stand auf dem Server und zählen deshalb nicht. Behalten lässt sie sichtbar liegen. Verwerfen löscht sie endgültig, nach einer zweiten Frage.';
 
   /** Dieser Konflikt wartet auf die zweite Bestätigung. */
   protected readonly discarding = signal<string | null>(null);

@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
-use App\Auth\Scopes;
 use RuntimeException;
 use stdClass;
 
 final readonly class ContentSchemaCatalog
 {
-    // Erst mit spielbarer Basis auch auf dem Host freigeben.
+    // Seit der spielbaren Basis (Phase 14) überall freigegeben.
     public static function versions(): array
     {
-        return Scopes::local() ? [1, 2] : [1];
+        return [1, 2];
     }
 
     private function __construct(

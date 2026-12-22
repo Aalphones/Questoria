@@ -72,6 +72,7 @@
       [progressTotal]="progress()?.total ?? null"
     >
       <button type="button" class="timeline__reset" (click)="openReset(resetDialog)">Fortschritt zurücksetzen</button>
+      <qst-info-hint topic="Fortschritt zurücksetzen" [text]="resetInfo" />
     </qst-map-panel>
     </qst-map-canvas>
   </div>

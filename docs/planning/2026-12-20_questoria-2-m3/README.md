@@ -17,7 +17,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 | 11 | [Dynamische Vergaben und Bildebenen](../2026-12-18_m3-dynamische-spielmechaniken/phase-6-erweiterungen.md) | standard | complete |
 | 12 | [Story, Erreichbarkeit und Community](phase-12-progression.md) | heikel | complete |
 | 13 | [Weltwechsel und Freischaltungen](phase-13-wechsel.md) | heikel | complete |
-| 14 | [2D-Basis, Sammlung und Feedback](phase-14-basis.md) | standard | pending |
+| 14 | [2D-Basis, Sammlung und Feedback](phase-14-basis.md) | standard | complete |
 | 15 | [Zwei Basiswelten und ein Beitrag](phase-15-welten.md) | standard | pending |
 | 16 | [Lokale Gesamtabnahme und Rückweg](phase-16-abnahme.md) | standard | pending |
 | 17 | [Sicherung, Auslieferung und Live-Abnahme](phase-17-betrieb.md) | heikel | pending |

@@ -29,6 +29,7 @@
       <button type="button" class="save-status__action" (click)="retry()">
         Erneut synchronisieren
       </button>
+      <qst-info-hint topic="Erneut synchronisieren" [text]="retryInfo" />
     }
   } @else if (kind() === 'saved') {
     <p class="save-status__text">Alles ist auf dem Server gespeichert.</p>
@@ -63,6 +64,7 @@
         <button type="button" class="save-status__action" (click)="discarding.set(conflict.id)">
           Verwerfen
         </button>
+        <qst-info-hint topic="Verwerfen" [text]="discardInfo" />
       }
     </section>
   }

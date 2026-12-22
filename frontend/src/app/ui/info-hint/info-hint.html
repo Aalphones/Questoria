@@ -1,0 +1,19 @@
+<button
+  #toggleButton
+  type="button"
+  class="info-hint__toggle"
+  [class.info-hint__toggle--open]="isOpen()"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-controls]="panelId"
+  [attr.aria-label]="'Info zu ' + topic()"
+  (click)="toggle()"
+>
+  <span aria-hidden="true">i</span>
+</button>
+
+@if (isOpen()) {
+  <span class="info-hint__panel" [id]="panelId" role="note">
+    <span class="info-hint__text">{{ text() }}</span>
+    <qst-read-aloud-button [text]="text()" />
+  </span>
+}

@@ -256,6 +256,23 @@
   // zukünftig jeder Icon-Knopf.
   --size-touch-target: 2.875rem;
 
+  // ── Basis (2D-Raster) ────────────────────────────────────────────────────
+  // Eine Rasterzelle ist nie kleiner als 44 CSS-Pixel, egal wie die Schrift eingestellt ist.
+  --size-base-cell: max(44px, var(--size-touch-target));
+  --size-base-aside-inline: clamp(18rem, 30vw, 25rem);
+  --size-base-sheet-block: 46dvh;
+  --size-base-resource-icon: 1.75rem;
+  --border-width-base-cell: 1px;
+  --border-width-base-building: 3px;
+  --border-width-base-preview: 3px;
+  --color-base-cell: color-mix(in srgb, var(--palette-neutral-100) 70%, transparent);
+  --color-base-cell-line: color-mix(in srgb, var(--palette-neutral-500) 45%, transparent);
+  --color-base-ground: var(--palette-moss-200);
+  --color-base-valid: var(--palette-moss-700);
+  --color-base-valid-wash: color-mix(in srgb, var(--palette-moss-500) 38%, transparent);
+  --color-base-invalid: var(--palette-accent-700);
+  --color-base-invalid-wash: color-mix(in srgb, var(--palette-accent-400) 38%, transparent);
+
   // ── Elevation ────────────────────────────────────────────────────────────
   --shadow-sm: 0 1px 2px color-mix(in srgb, var(--palette-neutral-900) 14%, transparent);
   --shadow-md: 0 3px 10px color-mix(in srgb, var(--palette-neutral-900) 16%, transparent);

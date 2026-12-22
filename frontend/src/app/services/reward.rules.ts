@@ -22,6 +22,9 @@ const LABELS = {
   unlockedMissions: 'Mission',
 };
 
+/** Beginn jeder Zeile, die einen Verlust am vollen Lager meldet. Die Ergebnisansicht trennt danach. */
+export const STORAGE_FULL_PREFIX = 'Lager voll';
+
 /** Der Katalog nennt einen Namen, sonst bleibt die ID sichtbar. */
 function nameOf(labels: Labels | undefined, group: string, id: string): string {
   const label = labels && Object.hasOwn(labels, group) && Object.hasOwn(labels[group], id)
@@ -61,7 +64,7 @@ export function credit(
       balances[id] = balance;
       const name = nameOf(labels, kind, id);
       if (added) gains.push(`${LABELS[kind]} ${name} +${added}`);
-      if (total > added) gains.push(`Lager voll · ${name}: ${total - added} nicht eingelagert`);
+      if (total > added) gains.push(`${STORAGE_FULL_PREFIX} · ${name}: ${total - added} nicht eingelagert`);
     }
     next[kind] = balances;
   }

@@ -1,0 +1,412 @@
+@use '../../../styles/breakpoints' as bp;
+
+// Kopfleiste oben, darunter die Basis. Auf schmalen Ansichten rollt die ganze Basis, auf breiten
+// bleibt das Raster neben den Aktionen stehen.
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.base {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  min-block-size: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-section);
+  }
+
+  &__hq {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    padding-inline: var(--space-3);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-soft-text);
+    font-size: var(--font-size-control);
+    font-weight: 600;
+  }
+
+  &__collection-button,
+  &__collect-all,
+  &__button {
+    min-block-size: var(--size-touch-target);
+    padding-inline: var(--space-4);
+    border: 2px solid var(--color-divider);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-control);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--color-hover-wash);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: var(--color-text-muted);
+      border-style: dashed;
+      cursor: not-allowed;
+    }
+  }
+
+  &__button--primary {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-text-on-accent);
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: var(--color-accent-hover);
+    }
+
+    &:disabled {
+      background: var(--color-bg);
+      color: var(--color-text-muted);
+    }
+  }
+
+  &__resources-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  // Bricht auf schmalen Ansichten um, statt seitlich zu rollen.
+  &__resources {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__resource {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-size: var(--font-size-control);
+
+    // Voll erkennt man am Rahmen und am Wort „voll“, nicht nur an der Farbe.
+    &--full {
+      border: 2px solid var(--color-base-invalid);
+    }
+  }
+
+  &__resource-icon {
+    position: relative;
+    inline-size: var(--size-base-resource-icon);
+    block-size: var(--size-base-resource-icon);
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  &__resource-stock {
+    font-weight: 600;
+  }
+
+  &__resource-ready {
+    color: var(--color-text-accent);
+    font-size: var(--font-size-detail);
+  }
+
+  &__resource-full {
+    color: var(--color-base-invalid);
+    font-size: var(--font-size-detail);
+    font-weight: 600;
+  }
+
+  &__goal {
+    padding: var(--space-3);
+    border: 2px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-soft-text);
+  }
+
+  &__goal-title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-card-title);
+  }
+
+  &__goal-text {
+    margin: 0 0 var(--space-2);
+  }
+
+  &__goal-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    margin-inline-start: var(--space-2);
+    color: var(--color-text-accent);
+    font-weight: 600;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  &__notice {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-size: var(--font-size-detail);
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-touch-target);
+    margin: 0;
+    color: var(--color-text);
+
+    &:empty {
+      min-block-size: 0;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid var(--color-base-invalid);
+    border-radius: var(--radius-md);
+    background: var(--color-base-invalid-wash);
+    color: var(--color-text);
+    font-weight: 600;
+
+    &::before {
+      content: '✕ ';
+    }
+  }
+
+  // ── Bühne: Raster und Aktionen ────────────────────────────────────────────
+  &__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--size-base-aside-inline);
+    align-items: start;
+    gap: var(--space-4);
+    min-block-size: 0;
+  }
+
+  // ── Aktionsbereich ─────────────────────────────────────────────────────────
+  &__aside {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  &__aside-title {
+    margin: 0;
+    font-size: var(--font-size-card-title);
+  }
+
+  &__aside-intro,
+  &__facts,
+  &__yield,
+  &__costs,
+  &__hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+  }
+
+  &__hint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-detail);
+  }
+
+  &__subtitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-size-card-title);
+  }
+
+  &__options {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__option {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 2px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+
+    &--blocked {
+      border-style: dashed;
+    }
+  }
+
+  &__option-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__option-image {
+    position: relative;
+    flex: none;
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
+    overflow: hidden;
+    font-size: var(--font-size-kicker);
+  }
+
+  &__option-copy {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__option-size {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-detail);
+  }
+
+  &__cost {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    font-size: var(--font-size-detail);
+
+    &--short {
+      border: 1px dashed var(--color-base-invalid);
+      color: var(--color-base-invalid);
+      font-weight: 600;
+
+      &::before {
+        content: '▲ ';
+      }
+    }
+  }
+
+  &__blocker {
+    margin: 0;
+    color: var(--color-base-invalid);
+    font-weight: 600;
+  }
+
+  &__valid {
+    margin: 0;
+    color: var(--color-base-valid);
+    font-weight: 600;
+  }
+
+  &__ready {
+    margin: 0;
+    color: var(--color-text-accent);
+    font-weight: 600;
+  }
+
+  &__upgrade {
+    display: grid;
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--color-divider);
+  }
+
+  &__action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__progress {
+    inline-size: 100%;
+    block-size: var(--space-2);
+  }
+
+  // ── Sammlung ───────────────────────────────────────────────────────────────
+  &__dialog {
+    inline-size: min(40rem, 94vw);
+    max-block-size: 86dvh;
+    padding: var(--space-4);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg);
+
+    &::backdrop {
+      background: color-mix(in srgb, var(--palette-ink) 45%, transparent);
+    }
+  }
+
+  &__dialog-title {
+    margin-block-end: var(--space-3);
+    font-size: var(--font-size-section);
+  }
+}
+
+// Schmale Ansicht: Das Raster steht oben, die Aktionen als Blatt darunter. Das Blatt bleibt am
+// unteren Rand sichtbar, rollt aber in sich, damit es das Raster nie dauerhaft verdeckt.
+@media (max-width: #{bp.$screen-narrow}) {
+  .base {
+    padding: var(--space-2) var(--space-3);
+
+    &__stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__aside {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 5;
+      max-block-size: var(--size-base-sheet-block);
+      overflow-y: auto;
+      border-block-end: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      box-shadow: var(--shadow-lg);
+    }
+  }
+}

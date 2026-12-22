@@ -13,9 +13,25 @@
 
   <div class="result__panel">
     <h2 class="result__title">Ort geschafft!</h2>
-    @if (gains().length) {
-      <p aria-live="polite">Neu erhalten: {{ gains().join(' · ') }}</p>
-    }
+    <div class="result__rewards" aria-live="polite">
+      @if (clearText(); as text) {
+        <p class="result__clear">{{ text }}</p>
+      }
+      @if (receivedLines().length) {
+        <p>Neu erhalten: {{ receivedLines().join(' · ') }}</p>
+      }
+      @if (lostLines().length) {
+        <p class="result__loss">▲ {{ lostLines().join(' · ') }}</p>
+      }
+      @if (nextStep(); as step) {
+        <p class="result__next">
+          {{ step.text }}
+          @if (step.link; as link) {
+            <a class="result__next-link" [routerLink]="link">{{ step.linkLabel }}</a>
+          }
+        </p>
+      }
+    </div>
 
     <div class="result__hint">
       <qst-read-aloud-button [text]="hintText" />

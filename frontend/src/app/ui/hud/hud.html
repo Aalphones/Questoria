@@ -81,6 +81,10 @@
     </a>
   }
 
+  @if (baseLink(); as link) {
+    <a class="hud__base" [routerLink]="link" [queryParams]="baseQuery()">Basis</a>
+  }
+
   @if (progress(); as state) {
     <span class="hud__progress" [title]="progressExplanation" [attr.aria-label]="progressExplanation">
       <progress class="hud__progress-bar" [value]="state.done" [max]="state.total"></progress>
@@ -145,6 +149,9 @@
       }
     </svg>
   </button>
+
+  <qst-info-hint topic="Vorlesemodus" [text]="modeInfo" />
+  <qst-info-hint topic="Ton" [text]="soundInfo" />
 
   <!-- Hier hängt der Karten-Knopf (Meilenstein 5) ein. Keine leeren
        Attrappen bauen — ein Knopf, der nichts tut, ist für ein Kind
