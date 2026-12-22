@@ -48,6 +48,8 @@ export class TaskCard {
    * Aufgaben-Typen lassen das Attribut weg und bleiben unverändert.
    */
   readonly fill = input<boolean>(false);
+  /** Erst die gelöste Aufgabe darf ihre Rückmeldung über die Antworten legen. */
+  readonly solved = input<boolean>(false);
 
   protected readonly steps = computed<readonly TaskStep[]>(() => {
     const done = this.stepDone();

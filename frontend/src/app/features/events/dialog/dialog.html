@@ -1,13 +1,13 @@
 <div class="dialog__stage">
   @if (leftFigure(); as figure) {
     <div class="dialog__figure dialog__figure--left" [class.dialog__figure--speaking]="isSpeakingLeft()">
-      <qst-image-slot [src]="figure.spriteUrl" [label]="figure.sprite" />
+      <qst-image-slot [src]="figure.spriteUrl" [label]="figure.sprite" fit="contain" />
     </div>
   }
 
   @if (rightFigure(); as figure) {
     <div class="dialog__figure dialog__figure--right" [class.dialog__figure--speaking]="isSpeakingRight()">
-      <qst-image-slot [src]="figure.spriteUrl" [label]="figure.sprite" />
+      <qst-image-slot [src]="figure.spriteUrl" [label]="figure.sprite" fit="contain" />
     </div>
   }
 </div>

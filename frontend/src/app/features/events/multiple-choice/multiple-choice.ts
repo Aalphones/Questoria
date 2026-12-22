@@ -101,9 +101,11 @@ export class MultipleChoice {
     return this.narration.textFor(config.question, config.question_simple);
   });
 
-  /** Im Vorlesemodus steht über jeder Antwort ein Bildplatz — auch ohne Datei. */
+  /** Bildplätze gibt es nur im Vorlesemodus und nur, wenn die Aufgabe Bilder mitbringt. */
   protected readonly showAnswerImages = computed<boolean>(
-    () => this.narration.mode() === 'listen',
+    () =>
+      this.narration.mode() === 'listen' &&
+      this.config().options.some((option: AnswerOption) => option.image !== undefined),
   );
 
   protected readonly answers = computed<readonly AnswerView[]>(() => {
