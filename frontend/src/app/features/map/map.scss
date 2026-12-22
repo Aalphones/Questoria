@@ -94,6 +94,7 @@
     inline-size: var(--size-map-badge);
     block-size: var(--size-map-badge);
     border-radius: 50%;
+    scale: max(1, var(--map-inverse-scale, 1));
     background: var(--color-progress-done-strong);
     box-shadow: var(--shadow-sm);
     color: var(--color-text-on-accent);
@@ -118,11 +119,14 @@
   &__node-unknown-mark {
     font-family: var(--font-heading);
     font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-card-title);
+    font-size: calc(var(--font-size-card-title) * max(1, var(--map-inverse-scale, 1)));
     color: var(--color-text-muted);
   }
 
   &__label {
+    // Herausgezoomt behält die Beschriftung ihre Lesegröße.
+    scale: max(1, var(--map-inverse-scale, 1));
+    transform-origin: top center;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -225,7 +229,7 @@
   }
 }
 
-@container (max-width: #{bp.$map-narrow}) {
+@container map-view (max-width: #{bp.$map-narrow}) {
   // Die Kompassrose ist reine Deko und frisst auf einer schmalen Karte ein
   // Viertel der Fläche — dort weicht sie den Orten.
   .map__compass {
