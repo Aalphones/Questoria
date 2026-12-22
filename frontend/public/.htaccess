@@ -8,6 +8,11 @@ Options -Indexes
     RewriteRule ^account/?$ index.html [L]
     RewriteRule ^draft-preview/[A-Za-z0-9_-]{43}/?$ index.html [L]
     RewriteRule ^content(?:/|$) /api/content-gate.php [END,NC]
+    # Seiten der App (Neuladen, Direktlink) gibt es nur im Browser. Fehlende Dateien mit Endung bleiben 404.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !\.[A-Za-z0-9]+$
+    RewriteRule ^ index.html [L]
 </IfModule>
 <IfModule !mod_rewrite.c>
     Require all denied
