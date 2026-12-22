@@ -13,6 +13,8 @@ final readonly class DraftBatch
 
     public array $aliases;
     private int $version;
+    /** Weltdokument nach `upgrade_world`, sonst null. */
+    private ?array $upgraded;
 
     public function __construct(private string $world, private array $operations, array $root = [])
     {
@@ -20,6 +22,7 @@ final readonly class DraftBatch
             throw new DraftError('invalid_batch', '/operations');
         }
         $aliases = [];
+        $upgraded = null;
         $rootPath = "/world/$world";
         foreach ($operations as $i => $operation) {
             if (!is_array($operation) || !is_array($operation['definition'] ?? null)
@@ -30,24 +33,71 @@ final readonly class DraftBatch
                 $root = $operation['definition'];
                 $rootPath = "/operations/$i/definition";
             }
+            if (($operation['op'] ?? '') === 'upgrade_world') {
+                if ($upgraded !== null) {
+                    throw new DraftError('invalid_operation', "/operations/$i", hint: 'upgrade_world höchstens einmal je Batch.');
+                }
+                $root = $upgraded = $this->upgrade($root, $operation['definition'], "/operations/$i/definition");
+                $rootPath = "/operations/$i/definition";
+            }
             if (array_key_exists('local_id', $operation)) {
                 $alias = $operation['local_id'];
                 if (!is_string($alias) || !preg_match('/^@[a-zA-Z0-9_-]+$/D', $alias) || isset($aliases[$alias])) {
                     throw new DraftError('invalid_alias', "/operations/$i/local_id");
                 }
-                $aliases[$alias] = ($operation['op'] ?? '') === 'create_world'
+                $aliases[$alias] = in_array($operation['op'] ?? '', ['create_world', 'upgrade_world'], true)
                     || in_array($operation['kind'] ?? '', self::SINGLETONS, true)
                     ? $world : bin2hex(random_bytes(16));
             }
         }
         $this->aliases = $aliases;
+        $this->upgraded = $upgraded;
         $this->version = DefinitionSchema::version($root, $rootPath);
+    }
+
+    /**
+     * Gezielter Versionswechsel einer bestehenden Welt (ADR-041): nur `schema_version`, `base_id` und
+     * `progression_id`, nie zurück. Alle übrigen Felder und die Welt-ID bleiben, die Revisionssperre gilt wie bei
+     * jeder Änderung. `create_world` bleibt einmalig.
+     */
+    private function upgrade(array $root, array $patch, string $path): array
+    {
+        if ($root === []) {
+            throw new DraftError('not_found', $path, hint: 'Erst create_world, dann upgrade_world.');
+        }
+        foreach ($patch as $key => $value) {
+            if (!in_array($key, ['schema_version', 'base_id', 'progression_id'], true)) {
+                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id und progression_id.');
+            }
+            if ($key !== 'schema_version' && $value !== $this->world && !(is_string($value) && str_starts_with($value, '@'))) {
+                throw new DraftError('invalid_id', "$path/$key", hint: 'Basis und Fortschritt tragen die Welt-ID.');
+            }
+        }
+        $before = DefinitionSchema::version($root, $path);
+        $after = $patch['schema_version'] ?? $before;
+        if (!is_int($after) || $after < $before) {
+            throw new DraftError('invalid_version', "$path/schema_version", hint: 'Die Version einer Welt steigt nur.');
+        }
+        foreach (['base_id', 'progression_id'] as $key) {
+            if (isset($patch[$key])) {
+                $patch[$key] = $this->world;
+            }
+        }
+        return array_replace($root, $patch);
     }
 
     public function entries(): Generator
     {
         foreach ($this->operations as $i => $operation) {
             $path = "/operations/$i";
+            if (($operation['op'] ?? null) === 'upgrade_world') {
+                if (array_key_exists('kind', $operation)) {
+                    throw new DraftError('invalid_operation', $path);
+                }
+                DefinitionSchema::check('world', $this->upgraded, "$path/definition", $this->version);
+                yield ['world', $this->world, $this->upgraded, $path, false, null, true];
+                continue;
+            }
             $kind = match ($operation['op'] ?? null) {
                 'create_world' => 'world',
                 'upsert_area' => 'area',
@@ -116,7 +166,7 @@ final readonly class DraftBatch
                 }
                 unset($event);
             }
-            yield [$kind, $id, $definition, $path, $fixed || $alias !== null || $existing === null, $slug];
+            yield [$kind, $id, $definition, $path, $fixed || $alias !== null || $existing === null, $slug, false];
         }
     }
 

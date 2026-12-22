@@ -208,12 +208,16 @@ final readonly class Sharing
             if (!is_string($published) || $title !== $published) {
                 throw new DraftError('title_mismatch', '/confirm_title');
             }
+            if ($visibility === 'community') {
+                CommunityGate::admit($world, $row['active_release_id']);
+            }
             $this->query(
                 "UPDATE worlds SET visibility = ?, policy_revision = policy_revision + 1,
                  community_since = IF(? = 'community', COALESCE(community_since, CURRENT_TIMESTAMP), NULL)
                  WHERE world_id = ?",
                 [$visibility, $visibility, $world],
             );
+            CommunityGate::record($world);
             $this->audit('world.visibility', $world, $visibility);
             return ['world_id' => $world, 'visibility' => $visibility, 'policy_revision' => $revision + 1];
         });

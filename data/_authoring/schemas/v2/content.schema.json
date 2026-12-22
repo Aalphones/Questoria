@@ -6172,6 +6172,30 @@
             ]
           },
           "minItems": 0
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "episode_id": {
+                "$ref": "#/$defs/id"
+              },
+              "reward_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "episode_id",
+              "reward_ids"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
         }
       },
       "required": [

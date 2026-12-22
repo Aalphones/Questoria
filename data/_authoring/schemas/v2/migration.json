@@ -1,0 +1,103 @@
+{
+  "purpose": "Altwelt auf Basiswelt v2 heben (ADR-041). Für begin_draft mit world_id und dem aktiven Release, danach apply_changes mit expected_revision 0. Die Kompassstation aus den v1-Beispielen behält Welt-, Gebiets- und Missions-IDs. Profile, die erste_runde schon gespielt haben, bekommen einmalig ersatz statt eines Erstbonus. symbol.png und haus.png durch Medien der Welt ersetzen.",
+  "operations": [
+    {
+      "op": "upgrade_world",
+      "definition": {
+        "schema_version": 2,
+        "base_id": "@station",
+        "progression_id": "@station"
+      },
+      "local_id": "@station"
+    },
+    {
+      "op": "upsert_content",
+      "kind": "resource",
+      "local_id": "@holz",
+      "definition": { "name": "Holz", "icon_asset_id": "symbol.png", "capacity": 20 }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@zentrale",
+      "definition": {
+        "name": "Zentrale",
+        "icon_asset_id": "symbol.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          { "level": 1, "costs": [], "sprite_asset_id": "haus.png" },
+          { "level": 2, "costs": [{ "resource_id": "@holz", "amount": 10 }], "sprite_asset_id": "haus.png" }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@werk",
+      "definition": {
+        "name": "Sägewerk",
+        "icon_asset_id": "symbol.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [],
+            "sprite_asset_id": "haus.png",
+            "production": { "resource_id": "@holz", "units": 1, "period_ms": 60000 }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "blueprint",
+      "local_id": "@werkplan",
+      "definition": { "name": "Werkplan", "icon_asset_id": "symbol.png", "building_id": "@werk" }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@ersatz",
+      "definition": { "package": { "name": "Ersatzausstattung", "resources": [{ "resource_id": "@holz", "amount": 3 }] } }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "base",
+      "definition": {
+        "name": "Station",
+        "columns": 4,
+        "rows": 4,
+        "hq_building_id": "@zentrale",
+        "hq_x": 0,
+        "hq_y": 0,
+        "starting_resources": [{ "resource_id": "@holz", "amount": 2 }],
+        "starting_blueprint_ids": ["@werkplan"]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "progression",
+      "definition": {
+        "name": "Weg der Station",
+        "areas": [{ "area_id": "dock", "requires": true }],
+        "missions": [{ "episode_id": "erste_runde", "requires": true }],
+        "transitions": [{ "episode_id": "erste_runde", "reward_ids": ["@ersatz"] }],
+        "required_path": [
+          { "mission": "erste_runde", "count": 1 },
+          { "build": "@werk", "instance": "werk1", "x": 1, "y": 0 },
+          { "wait_ms": 600000 },
+          { "collect": "werk1" },
+          { "upgrade": "hq" }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "new_profile": "Start mit 2 Holz und Werkplan. erste_runde gibt nichts. Sägewerk kostenlos, nach 10 min 10 Holz eingesammelt, Bestand 12. Zentrale Stufe 2 kostet 10, Rest 2.",
+    "legacy_profile": "erste_runde gilt als gespielt, ersatz bringt 3 Holz dazu, Bestand 5. Nach Sägewerk, Warten und Einsammeln 15. Zentrale Stufe 2 kostet 10, Rest 5."
+  }
+}

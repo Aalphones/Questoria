@@ -6,7 +6,8 @@ namespace App\Authoring;
 
 final class DraftGraph
 {
-    public static function check(array $objects, string $world, bool $full): array
+    /** @param list<string> $legacy Missionen eines Ausgangsrelease ohne Basis, siehe ProgressionValidator */
+    public static function check(array $objects, string $world, bool $full, array $legacy = []): array
     {
         $root = $objects['world'][$world] ?? throw new DraftError('missing_world', '/world');
         if ($root['theme_id'] !== $world) {
@@ -87,11 +88,14 @@ final class DraftGraph
                 throw new DraftError('missing_card', "/reward/$id/config/card_id");
             }
         }
+        $warnings = [];
+        $reach = [];
         if (isset($root['schema_version'])) {
             EconomyCatalog::check($objects, $world, $maps, $cards);
             self::dynamics($objects);
+            ['warnings' => $warnings, 'reach' => $reach] = ProgressionValidator::check($objects, $world, $maps, $arc, $full, $legacy);
         }
-        StoryCanon::check($objects, $world, $maps, $missions);
+        array_push($warnings, ...StoryCanon::check($objects, $world, $maps, $missions, $reach));
         VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
         foreach ($root['achievements'] ?? [] as $i => $achievement) {
             $condition = $achievement['condition'];
@@ -103,7 +107,6 @@ final class DraftGraph
                 throw new DraftError('missing_stage', "$path/stage_id");
             }
         }
-        $warnings = [];
         foreach ($objects as $kind => $rows) {
             foreach ($rows as $id => $row) {
                 if (!isset($row['variants'])) {

@@ -12,6 +12,8 @@ In `apply_changes` jede Neuanlage mit `local_id` versehen, etwa `@holz`. Die eig
 
 Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale Bildvorlagen, `example_roles` die Rollen der zusätzlichen Platzhalter. Für `lob.mp3` eine eigene Sprachaufnahme wählen oder das optionale Feld weglassen. Im Diff offene Verweise korrigieren, anschließend dieselbe Revision vollständig validieren und lokal exportieren.
 
+[Migration](v2/migration.json) hebt die Kompassstation aus Version 1 auf eine Basiswelt: `upgrade_world`, Ressource, Zentrale, Sägewerk, Bauplan, Basis und Fortschritt mit Übergang und Pflichtweg. `erste_runde` durch die vorhandene Missions-ID ersetzen, den Batch mit `begin_draft(world_id, base_release)` und `expected_revision` 0 anwenden. `expected` nennt den Endbestand für neue und bestehende Profile.
+
 [Referenzmissionen](v2/referenzmissionen.json) zeigt drei vollständige dynamische Missionen mit Welt, Karte und Pools. Beschreibung der Quellen, Mechaniken, Darstellung, Interaktion, Vergabe und der Medienrollen: [Drei Referenzmissionen](../README.md#drei-referenzmissionen).
 
 [Mechaniken](v2/mechanics.json) beschreibt die zwölf Eventtypen, `data_pool` und `mission`: Zweck, Zusammenspiel, Besonderheiten, Standardwerte und je zwei Beispiele als `operations` für `apply_changes` (`reward` und `reveal` haben ein drittes für Vergabeauswahl und Bildstapel). Felder, Grenzen und Ausgaben stehen dort nicht, `get_schema` leitet sie bei jeder Abfrage aus Schema und Prüfcode ab. Ein neuer Eventtyp braucht hier einen Eintrag, dessen Beispiele die Vollprüfung ohne Blocker und ohne `limited_coverage` bestehen. Ob Entwicklung und Auslieferung denselben Vertrag haben, zeigt `schema_hashes` in `get_capabilities`.

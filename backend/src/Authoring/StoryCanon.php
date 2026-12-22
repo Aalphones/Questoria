@@ -22,9 +22,13 @@ final class StoryCanon
      * @param array<string, array<string, array>> $objects Definitionen nach Art und ID
      * @param array<string, array> $maps Gebiete nach ID, eingebettete bereits durch eigene ersetzt
      * @param array<string, array> $missions Missionen nach ID
+     * @param array<string, int> $reach Runde der Erreichbarkeit je `area:id` und `mission:id`, leer ohne Basis
+     * @return list<array> Warnungen, wenn ein Story-Bogen Gebiete oder Missionen in anderer Reihenfolge erzählt,
+     *     als die Bedingungen sie öffnen
      */
-    public static function check(array $objects, string $world, array $maps, array $missions): void
+    public static function check(array $objects, string $world, array $maps, array $missions, array $reach = []): array
     {
+        $warnings = [];
         foreach ($objects['world_bible'] ?? [] as $id => $bible) {
             if ($id !== $world) {
                 throw new DraftError('wrong_world', "/world_bible/$id");
@@ -35,12 +39,24 @@ final class StoryCanon
         foreach ($objects['story_arc'] ?? [] as $id => $arc) {
             self::known($arc['area_ids'], $maps, 'missing_area', "/story_arc/$id/area_ids");
             self::known($arc['mission_ids'], $missions, 'missing_mission', "/story_arc/$id/mission_ids");
+            foreach (['area_ids' => 'area', 'mission_ids' => 'mission'] as $list => $kind) {
+                $latest = 0;
+                foreach ($reach ? $arc[$list] : [] as $index => $target) {
+                    $round = $reach["$kind:$target"] ?? $latest;
+                    if ($round < $latest) {
+                        $warnings[] = ['code' => 'arc_order', 'path' => "/story_arc/$id/$list/$index",
+                            'hint' => "$target öffnet sich früher als sein Vorgänger im Bogen. Reihenfolge im Bogen oder die Bedingungen angleichen."];
+                    }
+                    $latest = max($latest, $round);
+                }
+            }
         }
         foreach ($objects['story_fact'] ?? [] as $id => $fact) {
             if (isset($fact['revealed_by_mission']) && !isset($missions[$fact['revealed_by_mission']])) {
                 throw new DraftError('missing_mission', "/story_fact/$id/revealed_by_mission");
             }
         }
+        return $warnings;
     }
 
     /**
@@ -129,6 +145,17 @@ final class StoryCanon
             }
         }
         $overview = $objects["arc_overview/{$world['id']}"]['definition'] ?? $world['definition']['arc_overview'] ?? [];
+        return self::order($overview, $maps);
+    }
+
+    /**
+     * Freischaltreihenfolge der Karten aus Etappenübersicht und Gebieten.
+     *
+     * @param array<string, array> $maps Gebiete nach ID
+     * @return array{nodes: list<array>, edges: list<array{from: string, to: string}>}
+     */
+    public static function order(array $overview, array $maps): array
+    {
         $nodes = $edges = [];
         $gate = null;
         foreach ($overview['stages'] ?? [] as $stage) {

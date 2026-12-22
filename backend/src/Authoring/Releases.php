@@ -303,6 +303,9 @@ final class Releases
                 self::read("$source/manifest.json", $row['manifest_hash']);
             }
             $content = self::read("$source/content.json", $manifest['content_hash']);
+            if (CommunityGate::isCommunity($world)) {
+                CommunityGate::admit($world, $release, json_decode($content, true, flags: JSON_THROW_ON_ERROR));
+            }
             $dir = $reset ? null : $this->stage($target);
             foreach ($manifest['asset_hashes'] as $id => $digest) {
                 $data = self::read("$source/$id", $digest);
@@ -327,6 +330,7 @@ final class Releases
             $sql = $reset ? 'UPDATE worlds SET active_release_id = ? WHERE world_id = ?'
                 : "UPDATE worlds SET active_release_id = ?, status = 'active' WHERE world_id = ?";
             $this->query($sql, [$release, $world]);
+            CommunityGate::record($world);
             if (!$reset) {
                 $this->placeInGalaxy($world);
             }
