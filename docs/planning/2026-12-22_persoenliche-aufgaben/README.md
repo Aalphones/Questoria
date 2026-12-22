@@ -91,6 +91,7 @@ Bestehende Werkzeuge: `prepare_asset_upload`, `finalize_asset_upload`, `import_a
 
 ## Unsicherste Stellen
 
+- 🟡 **ChatGPT am Handy.** Laut OpenAI-Hilfe (gelesen 22.12.2026) lassen sich eigene MCP-Server nur im Web verbinden. Ob ein dort verbundener Server in der Handy-App nutzbar ist, steht nicht dort. Vorab prüfbar mit `get_identity` in der App, vollständig in Phase 10.
 - 🟡 **ChatGPT unbeaufsichtigt.** Ob ein geplanter ChatGPT-Lauf Schreibwerkzeuge ohne Bestätigung ausführt, ist nicht belegt. Phase 10 prüft das mit einem echten geplanten Lauf. Fällt es durch, übernimmt Claude den Zeitplan, ChatGPT arbeitet im Chat.
 - 🟡 **Prüfdauer auf Strato.** Die Vollprüfung spielt alle betroffenen Missionen durch. Phase 7 misst sie lokal, Phase 10 auf dem Server mit einem Pool aus 100 Aufgaben. Über 5 Sekunden wird die Stichprobe in `MissionFlow` für Aufgabensätze verkleinert.
 - 🟡 **Medien brauchen deinen Rechner.** Bilder und Aufnahmen entstehen über den Desktop-Worker. Ist er aus, bleibt der neue Satz wartend und der alte aktiv.
