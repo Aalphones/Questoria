@@ -230,7 +230,11 @@
         "/id": "Welt-ID verwenden.",
         "/areas/*/area_id": "Gebiet der Welt wählen.",
         "/missions/*/episode_id": "Mission der Welt wählen.",
-        "/required_path": "Schritte in Spielreihenfolge eintragen. Instanzen vor collect oder upgrade bauen."
+        "/areas/*/requires": "Jedes Gebiet genau einmal. true für den Start, sonst genau ein Schlüssel. Die Bedingung muss vom leeren Stand aus erfüllbar sein.",
+        "/missions/*/requires": "Jede Mission genau einmal. Vorgänger auf der Karte als mission_completed aufnehmen, sonst sperrt die Kartenreihenfolge zusätzlich.",
+        "/required_path": "Schritte in Spielreihenfolge vom leeren Stand bis zu allen Gebieten, Missionen und Stufen der Zentrale. Instanzen vor collect oder upgrade bauen, die Zentrale heißt hq. Es zählen nur Erst- und Wiederholungspakete und feste reward_id-Schritte, nie Auswahl oder Ziehung. Vor jedem Kauf braucht die Ressource eine zugängliche wiederholbare Quelle.",
+        "/transitions/*/episode_id": "Mission, die es schon vor der Basis gab. Profile, die sie gespielt haben, erhalten einmalig diese Pakete statt des Erstbonus.",
+        "/transitions/*/reward_ids/*": "Paket mit Ersatzausstattung. Mindestens die Baupläne des Erstbonus vergeben."
       }
     },
     "data_pool": {

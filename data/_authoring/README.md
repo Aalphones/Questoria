@@ -47,6 +47,14 @@ Das Spiel mischt die Antworten von `multiple_choice` je Lauf. `options` und `cor
 
 Karten aus einem Schritt landen erst nach erfolgreichem Abschluss in der Sammlung, je Profil einmal. Ein neuer Release setzt den Erstabschluss nicht zurück. [Grenzen des Nachweises](../../docs/decisions/039-durchrechnung-und-vergabestellen.md#grenzen-des-nachweises).
 
+### Basiswelt und Erreichbarkeit
+
+Eine Welt mit `base_id` braucht in `progression` eine Bedingung für jedes Gebiet und jede Mission und einen `required_path`, der vom Start aus alle Gebiete und Missionen erreicht und die Zentrale voll ausbaut. `validate_draft` mit `full` spielt ihn mit den Regeln des Browsers durch und meldet den ersten Schritt, der nicht aufgeht, mit Abhilfe. Typische Ursachen sind ein Kreis aus Bedingungen, ein Bauplan, den erst das Gebäude selbst vergibt, Kosten über dem Lager oder ein Rohstoff ohne wiederholbare Quelle. Feldvertrag und Codes: [Schema-Referenz](JSON_SCHEMA_REFERENCE.md#basiswelt-v2).
+
+Eine bestehende Welt ohne Basis hebt `upgrade_world` auf v2 und setzt `base_id` und `progression_id`, alle IDs bleiben. Jede schon gespielte Mission braucht in `progression.transitions` eine einmalige Ersatzausstattung, weil bestehende Profile ihren Erstbonus nicht mehr bekommen. [migration.json](schemas/v2/migration.json) zeigt das an der Kompassstation.
+
+Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `asset_hashes` der Medien, `steps` mit dem Status jedes Prüfschritts und `preview_ref` für genau die geprüfte Revision.
+
 ## Eine Welt auf questoria.info bauen
 
 1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.
@@ -98,7 +106,7 @@ Pro Welt und Wechsel einen neuen Schlüssel verwenden. Nach einem Verbindungsabb
 Eine veröffentlichte Welt ist zunächst privat: nur der Eigentümer spielt sie. Mit `content:read` zeigt `get_world_access(world_id)` die eigene Rolle (`owner`, `shared` oder `community`) und die Sichtbarkeit, dem Eigentümer zusätzlich `share_count` und `policy_revision`.
 
 - **Mit einzelnen Konten teilen:** mit ausdrücklich erteiltem `world:share` über `share_world(world_id, username, idempotency_key)` per Benutzername. Ein unbekannter Name ergibt `not_found`, der eigene `self_share`. `list_world_shares(world_id, cursor?)` nennt Benutzernamen und Datum der Freigabe und ist nur für den Eigentümer sichtbar. Mit `world:share:revoke` nimmt `revoke_world_share(world_id, username)` die Freigabe sofort zurück: jede neue Anfrage dieses Kontos an Katalog, Inhalte und Medien endet mit 404. Wer eine geteilte Welt nicht mehr sehen will, entfernt sie mit `leave_shared_world(world_id)` aus der eigenen Galaxie.
-- **Für alle angemeldeten Konten zeigen:** mit ausdrücklich erteiltem `community:publish` über `set_world_visibility(world_id, expected_policy_revision, visibility, confirm_title)` auf `community` stellen. `confirm_title` muss genau dem Welttitel des aktiven Release entsprechen, `expected_policy_revision` dem Wert aus `get_world_access`. Zurück auf `private` nimmt die Welt aus dem Katalog der anderen; Freigaben bleiben davon unberührt.
+- **Für alle angemeldeten Konten zeigen:** mit ausdrücklich erteiltem `community:publish` über `set_world_visibility(world_id, expected_policy_revision, visibility, confirm_title)` auf `community` stellen. `confirm_title` muss genau dem Welttitel des aktiven Release entsprechen, `expected_policy_revision` dem Wert aus `get_world_access`. Zurück auf `private` nimmt die Welt aus dem Katalog der anderen; Freigaben bleiben davon unberührt. Neu für die Community zugänglich wird nur ein Release mit Basis und bestandenem Fortschrittsnachweis, sonst `missing_base_contract`. Das prüfen Umschalten, `publish_release` und `rollback_release` einer Community-Welt. Ein Release, der schon für die Community aktiv war, bleibt spielbar und lässt sich zurückrufen.
 
 `list_worlds` filtert mit `own`, `playable`, `shared` (mit dir geteilt) und `community` (für alle sichtbar). In der Galaxie behält jede Welt ihren festen Platz; Filter und Suche blenden nur aus.
 

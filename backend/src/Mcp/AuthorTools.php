@@ -75,16 +75,20 @@ final readonly class AuthorTools
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
             'finalize_asset_upload', 'import_asset' => 'asset_id sha256 metadata',
             'get_draft_diff' => 'added removed changed open save_risks story_impact',
-            'validate_draft' => 'revision hash level blockers warnings',
+            'validate_draft' => 'revision hash level blockers warnings minimum_engine_version asset_hashes steps preview_ref',
             'export_draft' => 'package_id manifest',
             'preview_draft' => 'preview_id url expires_in',
-            'get_preview_report' => 'preview_id draft_id revision mission_id expires_at expired validation client_errors',
+            'get_preview_report' => 'preview_id draft_id revision mission_id expires_at expired stale validation client_errors',
             default => 'world_id draft_id revision objects local_ids',
         };
         $properties = [];
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
-                'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count' => 'integer',
+                'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count',
+                'minimum_engine_version' => 'integer',
+                'asset_hashes' => 'object',
+                'preview_ref' => ['object', 'null'],
+                'steps' => 'array',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
                 'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
@@ -124,8 +128,10 @@ final readonly class AuthorTools
             'list_scene_generators' => ['category? cursor?', 'Geprüfte Generatoren mit Parametergrenzen und Budget auflisten'],
             'get_generator_schema' => ['generator_id version', 'Parameterschema und Beispiel für einen Generator lesen'],
             'get_scene_build' => ['build_id', 'Eigenen Build mit Revision, Hashes und Manifest lesen. stale zeigt spätere Änderungen am Entwurf.'],
-            'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen. full spielt dynamische Missionen mit allen möglichen Ziehungen und Runden durch. '
-                . 'Jeder Blocker nennt code, path und hint. Der Hinweis limited_coverage meldet eine Stichprobe.'],
+            'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen. full spielt dynamische Missionen mit allen möglichen Ziehungen und Runden '
+                . 'und bei Basiswelten den Nachweis required_path durch. Jeder Blocker nennt code, path und hint. Der Hinweis limited_coverage meldet eine Stichprobe. '
+                . 'Der Bericht gilt nur der geprüften Revision: steps, minimum_engine_version, asset_hashes und preview_ref (nächster Schritt) beziehen sich auf sie, '
+                . 'jede Änderung verlangt eine neue Prüfung.'],
             'get_draft_diff' => ['draft_id revision', 'Änderungen, Spielstandrisiken und Story-Auswirkungen (Fakten, Bögen, Kanten im Missionsgraphen) lesen'],
             'get_world_access' => ['world_id', 'Eigene Rolle und Sichtbarkeit einer Welt lesen, als Owner auch Sperrstatus, Sperrgrund, Zahl der Freigaben und policy_revision'],
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
@@ -141,7 +147,8 @@ final readonly class AuthorTools
             'upsert_area' => [$changes . 'definition', 'Gebiet anlegen oder ersetzen'],
             'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
-            'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden'],
+            'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden. '
+                . 'upgrade_world hebt eine bestehende Welt gezielt auf eine höhere schema_version und setzt base_id und progression_id, sonst ändert es nichts'],
             'deprecate_content' => [$changes . 'kind id replacement_id?', 'Objekt des Entwurfs als ersetzt markieren. Verweise darauf blockieren die Vollprüfung. Die ID bleibt reserviert.'],
             'set_contribution_policy' => ['world_id expected_policy_revision enabled allowed_kinds', 'Beiträge zur eigenen Welt an- oder ausschalten und erlaubte Arten festlegen. Jeder Beitrag geht weiter durch die Prüfung des Owners.'],
             'share_world' => ['world_id username idempotency_key', 'Eigene Welt per Benutzername mit einem Konto zum Spielen teilen'],
@@ -296,7 +303,7 @@ final readonly class AuthorTools
             'operations' => ['type' => 'array', 'minItems' => 1, 'items' => [
                 'type' => 'object', 'required' => ['op', 'definition'], 'additionalProperties' => false,
                 'properties' => [
-                    'op' => $string + ['enum' => ['create_world', 'upsert_area', 'upsert_mission', 'upsert_content']],
+                    'op' => $string + ['enum' => ['create_world', 'upgrade_world', 'upsert_area', 'upsert_mission', 'upsert_content']],
                     'kind' => $string, 'local_id' => $string, 'definition' => ['type' => 'object'],
                 ],
             ]],

@@ -131,7 +131,7 @@ final readonly class Drafts
             $batch = new DraftBatch($world, $operations, $root === false ? [] : json_decode($root, true, flags: JSON_THROW_ON_ERROR));
             $allowed = $this->contributionKinds($draft);
             $ids = [];
-            foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug]) {
+            foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug, $upgrade]) {
                 self::requireKind($allowed, $kind, $path);
                 $params = [$world, $draft, $kind, $id];
                 $stored = $this->query(
@@ -139,13 +139,13 @@ final readonly class Drafts
                     $params,
                 )->fetchColumn();
                 $exists = $stored !== false;
-                if ($exists && $kind === 'world') {
+                if ($exists && $kind === 'world' && !$upgrade) {
                     throw new DraftError('world_exists', $path);
                 }
                 if (!$exists && !$create) {
                     throw new DraftError('not_found', $path);
                 }
-                if ($kind === 'world') {
+                if ($kind === 'world' && !$upgrade) {
                     try {
                         $updated = $this->query(
                             "UPDATE worlds SET slug = ? WHERE world_id = ? AND status = 'reserved' AND slug IS NULL",

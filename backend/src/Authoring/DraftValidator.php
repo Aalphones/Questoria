@@ -25,7 +25,7 @@ final readonly class DraftValidator
         if (!in_array($level, ['fast', 'full'], true)) {
             throw new DraftError('invalid_level', '/level');
         }
-        $query = Connection::pdo()->prepare('SELECT world_id, revision FROM drafts WHERE draft_id = ? AND created_by = ?');
+        $query = Connection::pdo()->prepare('SELECT world_id, revision, base_release_id FROM drafts WHERE draft_id = ? AND created_by = ?');
         $params = [$draft, $this->access->accountId];
         $query->execute($params);
         $row = $query->fetch() ?: throw new DomainException('not_found');
@@ -34,6 +34,7 @@ final readonly class DraftValidator
         $objects = (new DraftReader($this->access))->snapshot($world, $context);
         $version = 1;
         $definitions = $blockers = $warnings = $media = [];
+        $steps = array_fill_keys(['schema', 'references', 'progression', 'required_path', 'media'], 'skipped');
         // Separate Karten ersetzen die eingebetteten Startwerte auch im exportierten Weltobjekt.
         if (isset($objects["world/$world"])) {
             $root = $objects["world/$world"]['definition'];
@@ -68,14 +69,22 @@ final readonly class DraftValidator
             }
         }
         $full = $level === 'full';
+        $steps['schema'] = $blockers ? 'failed' : 'passed';
         if (!$blockers) {
             try {
-                $warnings = DraftGraph::check($definitions, $world, $full);
+                $warnings = DraftGraph::check($definitions, $world, $full, $this->legacyMissions($world, $row['base_release_id']));
                 StoryCanon::deprecatedReferences($objects);
+                $steps['references'] = 'passed';
+                if (isset($definitions['world'][$world]['base_id'])) {
+                    $steps['progression'] = 'passed';
+                    $steps['required_path'] = $full ? 'passed' : 'skipped';
+                }
             } catch (DraftError $error) {
                 $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
+                $steps['references'] = 'failed';
             }
             $assets = new Assets($this->access);
+            $count = count($blockers);
             foreach ($objects as $key => $object) {
                 foreach (self::media($object['definition'], "/$key", $object['kind']) as [$path, $id, $role]) {
                     try {
@@ -85,6 +94,7 @@ final readonly class DraftValidator
                     }
                 }
             }
+            $steps['media'] = count($blockers) > $count ? 'failed' : 'passed';
         }
         $this->access->draft($world, $draft);
         $query->execute($params);
@@ -94,8 +104,46 @@ final readonly class DraftValidator
         }
         // Reihenfolge der Varianten ist für die Ersatzstufe relevant. Snapshot ist nach Art und ID sortiert.
         $hash = hash('sha256', json_encode([$version, $world, $draft, $revision, $level, $objects, $media, $blockers], JSON_THROW_ON_ERROR));
-        $report = compact('revision', 'level', 'blockers', 'warnings', 'hash');
+        $hashes = [];
+        foreach ($media as $id => $roles) {
+            $hashes[$id] = reset($roles)['sha256'];
+        }
+        ksort($hashes, SORT_STRING);
+        // Der Bericht gilt nur dieser Revision. Einreichen, Vorschau und Übernahme prüfen neu und vergleichen den Hash.
+        $report = compact('revision', 'level', 'blockers', 'warnings', 'hash') + [
+            'minimum_engine_version' => $version,
+            'asset_hashes' => (object) $hashes,
+            'steps' => array_map(static fn (string $step, string $status): array => compact('step', 'status'), array_keys($steps), $steps),
+            'preview_ref' => $full && !$blockers ? ['tool' => Scopes::local() ? 'export_draft' : 'preview_draft', 'draft_id' => $draft, 'revision' => $revision] : null,
+        ];
         return compact('report', 'objects', 'media', 'world');
+    }
+
+    /**
+     * Missionen des Ausgangsrelease, wenn dieser noch keine Basis hatte. Profile können sie schon gespielt
+     * haben und brauchen beim Wechsel einen Übergang statt des Erstbonus.
+     *
+     * @return list<string>
+     */
+    private function legacyMissions(string $world, ?string $release): array
+    {
+        if ($release === null) {
+            return [];
+        }
+        $query = Connection::pdo()->prepare(
+            "SELECT kind, object_id, definition FROM release_objects WHERE world_id = ? AND release_id = ? AND kind IN ('world', 'mission')",
+        );
+        $query->execute([$world, $release]);
+        $missions = [];
+        foreach ($query as $row) {
+            if ($row['kind'] === 'world' && isset(json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR)['base_id'])) {
+                return [];
+            }
+            if ($row['kind'] === 'mission') {
+                $missions[] = $row['object_id'];
+            }
+        }
+        return $missions;
     }
 
     private static function issue(string $code, string $path, ?string $hint = null): array

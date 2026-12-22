@@ -117,9 +117,12 @@ final readonly class DraftPreview
             [$link['token_hash']],
         )->fetchAll();
         $validation = json_decode($link['validation'], true, flags: JSON_THROW_ON_ERROR);
+        // Eine spätere Revision entwertet die Prüfung der Vorschau. Ein geschlossener Entwurf ändert sich nicht mehr.
+        $current = self::query('SELECT revision FROM drafts WHERE draft_id = ?', [$link['draft_id']])->fetchColumn();
         $result = [
             'preview_id' => $previewId, 'draft_id' => $link['draft_id'], 'revision' => (int) $link['revision'],
             'expires_at' => gmdate(DATE_ATOM, strtotime($link['expires_at'] . ' UTC')), 'expired' => (bool) $link['expired'],
+            'stale' => (int) $current !== (int) $link['revision'],
             'validation' => $validation, 'client_errors' => $errors,
         ];
         if ($link['mission_id'] !== null) {

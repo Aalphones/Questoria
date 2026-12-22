@@ -114,7 +114,11 @@ final readonly class ReleaseWorkflow
                 if (!$target) {
                     throw new DomainException('not_found');
                 }
+                if (CommunityGate::isCommunity($world)) {
+                    CommunityGate::admit($world, $release);
+                }
                 $this->query('UPDATE worlds SET active_release_id = ? WHERE world_id = ?', [$release, $world]);
+                CommunityGate::record($world);
                 (new Audit(Connection::pdo()))->record($this->access->accountId, 'release.rollback', $release, $reason);
                 return ['world_id' => $world, 'release_id' => $release];
             });
