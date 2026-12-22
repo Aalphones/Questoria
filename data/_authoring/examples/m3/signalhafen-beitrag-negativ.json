@@ -1,0 +1,94 @@
+{
+  "$comment": "Negativentwurf zum Beitrag: Das beitragende Konto legt einen eigenen Bauplan an und stellt ihn hinter ein Tor, das den Bauplan selbst voraussetzt. Die neue Mission Das Tor verlangt den Plan Leuchtplan, ihre Erstbelohnung ist genau dieser Plan. Die Vollprüfung gegen die zusammengesetzte Welt muss das als Kreis (prerequisite_cycle) abweisen, sodass der Entwurf weder eingereicht noch übernommen werden kann. Ablauf wie in signalhafen-beitrag.json, ohne eigene Medien.",
+  "base_media": ["sh_karte_welt.png", "sh_karte_insel.png", "sh_marker.png", "sh_bg_insel.png", "sh_icon_bauplan.png", "sh_fig_mira.png"],
+  "operations": [
+    {
+      "op": "upsert_content",
+      "kind": "blueprint",
+      "local_id": "@leuchtplan",
+      "definition": { "name": "Leuchtplan", "icon_asset_id": "sh_icon_bauplan.png", "building_id": "<id:steinbruch>" }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@tor_erst",
+      "definition": { "package": { "name": "Plan des Tores", "blueprint_ids": ["@leuchtplan"] } }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@tor",
+      "definition": {
+        "active_map_id": "@felsen",
+        "node_id": "tor",
+        "background": "sh_bg_insel.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@tor_erst"],
+        "repeat_reward_ids": ["<id:treibholz>"],
+        "events": [
+          { "type": "dialog", "config": { "lines": [{ "position": "left", "sprite": "sh_fig_mira.png", "name": "Mira", "text": "Das Tor öffnet sich nur mit dem Leuchtplan." }] } }
+        ]
+      }
+    },
+    {
+      "op": "upsert_area",
+      "local_id": "@felsen",
+      "definition": {
+        "id": "@felsen",
+        "name": "Felsentor",
+        "tiles": [{ "id": "karte", "row": 0, "col": 0, "background": "sh_karte_insel.png" }],
+        "nodes": [
+          { "id": "tor", "name": "Das Tor", "tile_id": "karte", "x": 50, "y": 55, "illustration": "sh_marker.png", "illustration_label": "Felsentor", "episode_ref": "@tor" }
+        ],
+        "routes": []
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "arc_overview",
+      "definition": {
+        "title": "Signalhafen und Leuchtfeuerinsel",
+        "tiles": [{ "id": "welt", "row": 0, "col": 0, "background": "sh_karte_welt.png" }],
+        "stages": [
+          { "map_id": "hafen", "name": "Hafen", "tile_id": "welt", "x": 26, "y": 58, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" },
+          { "map_id": "insel", "name": "Leuchtfeuerinsel", "tile_id": "welt", "x": 74, "y": 36, "size": 22, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" },
+          { "map_id": "@felsen", "name": "Felsentor", "tile_id": "welt", "x": 78, "y": 78, "size": 18, "aspect": 1, "shape": "50%", "illustration": "sh_marker.png" }
+        ],
+        "routes": [["hafen", "insel"], ["insel", "@felsen"]]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "progression",
+      "definition": {
+        "id": "<id:welt>",
+        "name": "Weg des Signalhafens",
+        "areas": [
+          { "area_id": "hafen", "requires": true },
+          { "area_id": "insel", "requires": { "all": [{ "mission_completed": "<id:kai>" }, { "base_level_at_least": 2 }] } },
+          { "area_id": "@felsen", "requires": { "mission_completed": "<id:heimkehr>" } }
+        ],
+        "missions": [
+          { "episode_id": "<id:sturm>", "requires": true },
+          { "episode_id": "<id:kai>", "requires": { "all": [{ "mission_completed": "<id:sturm>" }, { "building_level_at_least": { "building_id": "<id:werkstatt>", "level": 1 } }] } },
+          { "episode_id": "<id:feuer>", "requires": { "mission_completed": "<id:kai>" } },
+          { "episode_id": "<id:heimkehr>", "requires": { "mission_completed": "<id:feuer>" } },
+          { "episode_id": "@tor", "requires": { "all": [{ "mission_completed": "<id:heimkehr>" }, { "blueprint_owned": "@leuchtplan" }] } }
+        ],
+        "required_path": [
+          { "mission": "<id:sturm>", "count": 1 },
+          { "build": "<id:werkstatt>", "instance": "werkstatt1", "x": 1, "y": 0 },
+          { "mission": "<id:kai>", "count": 1 },
+          { "wait_ms": 120000 },
+          { "collect": "werkstatt1" },
+          { "upgrade": "hq" },
+          { "mission": "<id:feuer>", "count": 1 },
+          { "mission": "<id:heimkehr>", "count": 1 },
+          { "mission": "@tor", "count": 1 }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "ergebnis": "Vollprüfung mit Blocker, Einreichung abgelehnt (validation_failed). Der Beitrag erreicht den Eigentümer nicht und der Release bleibt unverändert."
+  }
+}

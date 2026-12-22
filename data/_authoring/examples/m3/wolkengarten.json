@@ -1,0 +1,248 @@
+{
+  "$comment": "Zweite, unabhängige Basiswelt Wolkengarten mit eigener Bildsprache, eigenem Raster (3 × 3) und eigenen Ressourcen. Ablauf wie bei signalhafen.json: begin_draft ohne world_id, die Namen unter media durch Asset-IDs ersetzen (Herkunft und Prompts: medien.json), operations mit apply_changes und expected_revision 0 schreiben, mit validate_draft und level full prüfen. Das Folgerelease mit ausgetauschten Medien steht in wolkengarten-folgerelease.json.",
+  "media": {
+    "wg_karte_welt.png": "map",
+    "wg_karte_beet.png": "map",
+    "wg_karte_dach.png": "map",
+    "wg_marker.png": "illustration",
+    "wg_bg_beet.png": "background",
+    "wg_bg_dach.png": "background",
+    "wg_fig_pip.png": "sprite",
+    "wg_icon_saatgut.png": "achievement",
+    "wg_icon_wasser.png": "achievement",
+    "wg_icon_plan.png": "achievement",
+    "wg_icon_medaille.png": "achievement",
+    "wg_icon_pavillon.png": "achievement",
+    "wg_icon_quelle.png": "achievement",
+    "wg_bau_pavillon1.png": "sprite",
+    "wg_bau_pavillon2.png": "sprite",
+    "wg_bau_quelle1.png": "sprite",
+    "wg_belohnung1.png": "answer"
+  },
+  "operations": [
+    {
+      "op": "create_world",
+      "local_id": "@welt",
+      "definition": {
+        "title": "Wolkengarten",
+        "subject": "Entdecken",
+        "art_style": "Soft watercolor sky garden with pastel clouds, floating islands and gentle rounded forms.",
+        "difficulty_levels": [{ "id": "basis", "label": "Basis" }],
+        "arc_overview": {
+          "title": "Wolkengarten",
+          "tiles": [{ "id": "himmel", "row": 0, "col": 0, "background": "wg_karte_welt.png" }],
+          "stages": [
+            { "map_id": "beet", "name": "Blumeninsel", "tile_id": "himmel", "x": 28, "y": 62, "size": 22, "aspect": 1, "shape": "50%", "illustration": "wg_marker.png" },
+            { "map_id": "dach", "name": "Dachterrasse", "tile_id": "himmel", "x": 72, "y": 34, "size": 22, "aspect": 1, "shape": "50%", "illustration": "wg_marker.png" }
+          ],
+          "routes": [["beet", "dach"]]
+        },
+        "maps": [
+          {
+            "id": "beet",
+            "name": "Blumeninsel",
+            "tiles": [{ "id": "feld", "row": 0, "col": 0, "background": "wg_karte_beet.png" }],
+            "nodes": [
+              { "id": "bluete", "name": "Die erste Blüte", "tile_id": "feld", "x": 50, "y": 55, "illustration": "wg_marker.png", "illustration_label": "Beet", "episode_ref": "@bluete" }
+            ],
+            "routes": []
+          },
+          {
+            "id": "dach",
+            "name": "Dachterrasse",
+            "tiles": [{ "id": "feld", "row": 0, "col": 0, "background": "wg_karte_dach.png" }],
+            "nodes": [
+              { "id": "regen", "name": "Der Blütenregen", "tile_id": "feld", "x": 50, "y": 45, "illustration": "wg_marker.png", "illustration_label": "Glaskuppel", "episode_ref": "@regen" }
+            ],
+            "routes": []
+          }
+        ],
+        "schema_version": 2,
+        "base_id": "@welt",
+        "progression_id": "@welt"
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "world_bible",
+      "definition": {
+        "premise": "Hoch über den Wolken wartet ein verwilderter Garten. Pip, ein kleiner Wolkengärtner, bringt mit den Spielern Quelle und Beete zum Blühen.",
+        "tone": "Sanft, verspielt und freundlich.",
+        "art_direction": "Soft watercolor sky garden with pastel clouds, floating islands and gentle rounded forms.",
+        "facts": [
+          { "id": "pip", "text": "Pip ist ein rundes Wölkchen mit Strohhut und Gießkanne." },
+          { "id": "quelle", "text": "Die Quelle braucht einen Plan und zwei Saatkörner, dann spendet sie Wasser." }
+        ],
+        "open_threads": [
+          { "id": "weiter", "summary": "Welche Gärten schweben noch über der Dachterrasse?" }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_arc",
+      "definition": {
+        "title": "Der Garten erwacht",
+        "summary": "Die Quelle sprudelt, die Beete blühen und die Dachterrasse öffnet sich.",
+        "area_ids": ["beet", "dach"],
+        "mission_ids": ["@bluete", "@regen"]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_fact",
+      "definition": { "text": "Die erste Blüte hat die Quelle geweckt.", "revealed_by_mission": "@bluete" }
+    },
+    { "op": "upsert_content", "kind": "resource", "local_id": "@saatgut", "definition": { "name": "Saatgut", "icon_asset_id": "wg_icon_saatgut.png", "capacity": 10 } },
+    { "op": "upsert_content", "kind": "resource", "local_id": "@wasser", "definition": { "name": "Wasser", "icon_asset_id": "wg_icon_wasser.png", "capacity": 10 } },
+    { "op": "upsert_content", "kind": "medal", "local_id": "@medaille", "definition": { "name": "Blütenmedaille", "icon_asset_id": "wg_icon_medaille.png", "rarity": "selten" } },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@pavillon",
+      "definition": {
+        "name": "Startpavillon",
+        "icon_asset_id": "wg_icon_pavillon.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          { "level": 1, "costs": [], "sprite_asset_id": "wg_bau_pavillon1.png" },
+          {
+            "level": 2,
+            "costs": [{ "resource_id": "@saatgut", "amount": 1 }, { "resource_id": "@wasser", "amount": 1 }],
+            "sprite_asset_id": "wg_bau_pavillon2.png"
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@quelle",
+      "definition": {
+        "name": "Quelle",
+        "icon_asset_id": "wg_icon_quelle.png",
+        "width": 1,
+        "height": 1,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [{ "resource_id": "@saatgut", "amount": 2 }],
+            "sprite_asset_id": "wg_bau_quelle1.png",
+            "production": { "resource_id": "@wasser", "units": 1, "period_ms": 60000 }
+          }
+        ]
+      }
+    },
+    { "op": "upsert_content", "kind": "blueprint", "local_id": "@quellenplan", "definition": { "name": "Plan der Quelle", "icon_asset_id": "wg_icon_plan.png", "building_id": "@quelle" } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@bluete_erst", "definition": { "package": { "name": "Erste Saat", "resources": [{ "resource_id": "@saatgut", "amount": 3 }], "blueprint_ids": ["@quellenplan"] } } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@bluete_wdh", "definition": { "package": { "name": "Streusaat", "resources": [{ "resource_id": "@saatgut", "amount": 1 }] } } },
+    { "op": "upsert_content", "kind": "reward", "local_id": "@regen_erst", "definition": { "package": { "name": "Blütenmedaille", "medal_ids": ["@medaille"], "image_asset_id": "wg_belohnung1.png" } } },
+    {
+      "op": "upsert_mission",
+      "local_id": "@bluete",
+      "definition": {
+        "active_map_id": "beet",
+        "node_id": "bluete",
+        "background": "wg_bg_beet.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@bluete_erst"],
+        "repeat_reward_ids": ["@bluete_wdh"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "left", "sprite": "wg_fig_pip.png", "name": "Pip", "text": "Hallo! Dieser Garten schwebt schon lange allein. Mit etwas Saatgut und einer Quelle blüht er wieder." },
+                { "position": "left", "sprite": "wg_fig_pip.png", "name": "Pip", "text": "Hier sind drei Saatkörner und der Plan für die Quelle." }
+              ]
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "question": "Was brauchen Blumen zum Wachsen?",
+              "options": [{ "label": "Wasser und Licht" }, { "label": "Nur Dunkelheit" }, { "label": "Schnee im Sommer" }],
+              "correct_index": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@regen",
+      "definition": {
+        "active_map_id": "dach",
+        "node_id": "regen",
+        "background": "wg_bg_dach.png",
+        "objectives": [{ "type": "completed" }],
+        "first_clear_reward_ids": ["@regen_erst"],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                { "position": "left", "sprite": "wg_fig_pip.png", "name": "Pip", "text": "Die Dachterrasse blüht auf! Dafür bekommst du die Blütenmedaille." }
+              ]
+            }
+          },
+          {
+            "type": "text_input",
+            "config": { "question": "Pip pflanzt 2 Beete mit je 3 Blumen. Wie viele Blumen sind es?", "input_type": "number", "accepted_answers": ["6"] }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "base",
+      "definition": {
+        "name": "Wolkengarten",
+        "columns": 3,
+        "rows": 3,
+        "hq_building_id": "@pavillon",
+        "hq_x": 1,
+        "hq_y": 1,
+        "starting_resources": [],
+        "starting_blueprint_ids": []
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "progression",
+      "definition": {
+        "name": "Weg des Wolkengartens",
+        "areas": [
+          { "area_id": "beet", "requires": true },
+          { "area_id": "dach", "requires": { "all": [{ "mission_completed": "@bluete" }, { "base_level_at_least": 2 }] } }
+        ],
+        "missions": [
+          { "episode_id": "@bluete", "requires": true },
+          { "episode_id": "@regen", "requires": { "mission_completed": "@bluete" } }
+        ],
+        "required_path": [
+          { "mission": "@bluete", "count": 1 },
+          { "build": "@quelle", "instance": "quelle1", "x": 0, "y": 1 },
+          { "wait_ms": 60000 },
+          { "collect": "quelle1" },
+          { "upgrade": "hq" },
+          { "mission": "@regen", "count": 1 }
+        ]
+      }
+    }
+  ],
+  "expected": {
+    "start": "Nur der Startpavillon Stufe 1 bei (1,1) auf 3 × 3 Feldern, alle Bestände 0. Lager Saatgut und Wasser je 10.",
+    "pflichtpfad": [
+      "Die erste Blüte (erstmals): +3 Saatgut und der Plan der Quelle. Saatgut 3.",
+      "Quelle bei (0,1) bauen: -2 Saatgut. Saatgut 1.",
+      "Eine Minute warten, einsammeln: +1 Wasser. Wasser 1.",
+      "Startpavillon Stufe 2: -1 Saatgut, -1 Wasser. Saatgut 0, Wasser 0.",
+      "Der Blütenregen (verlangt Die erste Blüte und Pavillon 2, zweite Karte): Blütenmedaille mit Bild."
+    ],
+    "wiederholung": "Die erste Blüte +1 Saatgut. Der Blütenregen vergibt nur beim ersten Abschluss."
+  }
+}
