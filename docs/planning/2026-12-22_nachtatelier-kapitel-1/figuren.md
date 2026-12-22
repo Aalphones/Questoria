@@ -32,7 +32,7 @@ Sie schlüpfen, wenn jemand etwas mit ganzem Herzen repariert. Sie leben eigenst
 |---|---|---|---|---|
 | Zwirn | Romy | kleiner Drache aus buntem Garn, Knopfaugen in zwei Größen | ribbelt sich vor Aufregung auf, spannt sich beim Jump and Run als Brücke | neutral, happy, worried |
 | Tock | Elian | Wolpertinger mit Hasenohren, winzigem Geweih und Messingflügeln | überpünktlich, zählt laut mit | neutral, angry |
-| Knurps | Jaro | Schlaglochtroll aus Moos und Pflasterstein | verschläft alles in der Kuriertasche | neutral, happy |
+| Knurps | Jaro | Schlaglochtroll aus einem Brocken Asphalt mit gelbem Fahrbahnstreifen, kleiner Leitkegel als Schlafmütze, Löwenzahn auf der Schulter | verschläft alles in der Kuriertasche | neutral, happy |
 | Schaum | Tilda | Wassergeist mit Seifenblasenfrisur | frisst einzelne Socken und leugnet es | neutral, happy |
 
 ## Opa August
