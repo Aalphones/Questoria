@@ -152,6 +152,8 @@ für spätere Phasen.
 
 `backend/src/Authoring/MissionFlow.php` spielt Missionen in der Vollprüfung mit allen Ziehungen und Runden durch. `PoolDraws.php` entspricht dabei `data-draw.ts`, `DataValues.php` entspricht `data-compose.ts` und `data-context.ts`. Beide Seiten nur gemeinsam ändern. `backend/src/Mcp/MechanicGuide.php` erzeugt die Mechanikbeschreibung für `get_schema` aus Schema, `DataFlow` und `data/_authoring/schemas/v2/mechanics.json`.
 
+`data/_authoring/schemas/v2/referenzmissionen.json` enthält die drei Referenzmissionen (Fantasienamen, Rechenschatz, Farbenlabor) samt Welt, Karte und Pools als `operations` für `apply_changes`. Sie dürfen nur Content und Mechaniken nutzen, die `get_schema(type, 2)` beschreibt.
+
 `frontend/src/app/services/award.rules.ts` vergleicht jede vorgemerkte Karte mit den Vergabestellen, die `ContentReader::economy` je Mission ausliefert. Siehe [ADR-039](decisions/039-durchrechnung-und-vergabestellen.md).
 
 Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die Auslöser. `features/episode/rounds.ts` berechnet Übergänge und Aufgabenzahl. `EpisodeRun` sichert Rundenwechsel, Eingaben und Enthüllungen über das Journal. `features/events/data-step/presentation.ts` löst die beiden Seiten für sichtbare Ziehungen und `reveal` auf.

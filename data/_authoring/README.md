@@ -25,6 +25,26 @@ In Version 2 mit `generate` aus den genannten Pools ziehen und mit `compose` kom
 3. `validate_draft` mit `level: "full"` aufrufen. Jeder Blocker nennt Code, Pfad und Abhilfe, bei gezogenen Werten auch Runde und Ziehung. Der Hinweis `limited_coverage` bedeutet, dass nur eine Stichprobe geprüft wurde.
 4. Mit `get_draft_diff` offene Verweise ansehen, danach die Vorschau spielen. Sie verändert weder Spielstand noch Erfolge.
 
+### Drei Referenzmissionen
+
+[referenzmissionen.json](schemas/v2/referenzmissionen.json) legt die Welt „Werkstatt der Zeichen“ mit drei Missionen an, ohne Basis und ohne eigenen Code. Alles darin folgt den Mechanikbeschreibungen von `get_schema(type, 2)`. Ablauf: Entwurf mit `begin_draft` beginnen, die Mediennamen unter `media` durch Asset-IDs der eigenen Welt mit der angegebenen Rolle ersetzen, `operations` mit `apply_changes` schreiben, mit `validate_draft` und `level: "full"` prüfen und die Vorschau spielen. Die Aliase `@namen`, `@schatz` und `@labor` verbinden Knoten der Karte und Missionen, `@silben`, `@zahlen` und `@farben` die Pools. Wer Regeln oder Darstellung ändern will, ändert nur diese Datei: Pool, Anzahl der Ziehungen, Rundenzahl, Schrift, Größe, Farben und Auslöser sind Felder im Content.
+
+| | Fantasienamen lesen | Rechenschatz | Farbenlabor |
+|---|---|---|---|
+| Datenquelle | Pool `silben` mit 15 Silben (MA bis FU) | Pool `zahlen` mit 1 bis 9 | Pool `farben` mit Rot, Gelb, Blau und dem Feld `metadata.name` |
+| Auswahl | `generate`, `random`, 3 Silben ohne Wiederholung. Zweisilbige Namen: `count`, `items` der Darstellung und `min_items` der Ausgabe auf 2 | `generate`, `random`, 2 Zahlen mit `replacement: true` | `generate`, `random`, 2 verschiedene Farben, Feld `metadata` |
+| Kombination | `concatenate` zum Namen | `template` für die Frage, `sum` für die Lösung, getrennt erzeugt | `lookup` (`multiset`) für Orange, Grün, Violett und ein zweiter `lookup` für den Antwortplatz, `join` für das Rezept |
+| Darstellung | `presentation` am `generate`: Silben nebeneinander, `palette: alternate`, `font: heading`, `size: large`, Knopf „Laut gelesen“. Danach `reveal` mit `automatic`, Figur und Name | Nur die Frage. `reveal` mit `successful_interaction` zeigt „Schatz gefunden“ mit Bild | `reveal` mit `successful_interaction` zeigt „Rot + Gelb = Orange“ |
+| Interaktion | Selbstbestätigung, keine Wertung | `text_input`, `accepted_answers` aus der Lösung | `multiple_choice` mit den Optionen Orange, Grün, Violett und `correct_index` aus dem zweiten `lookup` |
+| Runden | 3 | genau 5 | 3 |
+| Vergabe | bewusst keine | bewusst keine | statisches `reward` mit der Karte `laborkarte` nach den Runden |
+
+Der Aufdeck-Zeitpunkt der Namen ist eine Wahl im Content: `automatic` deckt nach „Laut gelesen“ sofort auf, `confirmation` mit `covered` verlangt eine zweite Bestätigung. Fantasienamen und Rechenschatz vergeben nichts, weil sie weder Karte noch Paket in `first_clear_reward_ids` nennen. Das Farbenlabor vergibt die Karte beim Abschluss einmal je Profil, bei Wiederholung nicht erneut. Dynamische Vergaben folgen später.
+
+Die Vollprüfung bleibt für Fantasienamen bei `limited_coverage`. Aus 15 Silben ergeben sich 2730 Dreiergruppen je Runde, geprüft wird eine Stichprobe. Dass jede Gruppe spielbar ist, erzwingt zusätzlich die Laufzeit. Wer das Hinweiszeichen loswerden will, verkleinert den Pool oder die Anzahl.
+
+Das Spiel mischt die Antworten von `multiple_choice` je Lauf. `options` und `correct_index` zählen in der angegebenen Reihenfolge, die Bildschirmreihenfolge weicht davon ab und bleibt innerhalb desselben Laufs gleich.
+
 Karten aus einem Schritt landen erst nach erfolgreichem Abschluss in der Sammlung, je Profil einmal. Ein neuer Release setzt den Erstabschluss nicht zurück. [Grenzen des Nachweises](../../docs/decisions/039-durchrechnung-und-vergabestellen.md#grenzen-des-nachweises).
 
 ## Eine Welt auf questoria.info bauen

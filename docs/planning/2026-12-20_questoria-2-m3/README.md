@@ -13,7 +13,7 @@ Freigegeben am 20.12.2026 zum [Masterplan §§ 6, 8, 9](../QUESTORIA_2_MASTERPLA
 | 7 | [Auswahl und Kombination](../2026-12-18_m3-dynamische-spielmechaniken/phase-2-auswahl.md) | heikel | complete |
 | 8 | [Runden und Wiederaufnahme](../2026-12-18_m3-dynamische-spielmechaniken/phase-3-runden.md) | heikel | complete |
 | 9 | [Dynamische Inhalte per MCP](../2026-12-18_m3-dynamische-spielmechaniken/phase-4-autoren.md) | heikel | complete |
-| 10 | [Drei dynamische Missionen](../2026-12-18_m3-dynamische-spielmechaniken/phase-5-missionen.md) | standard | pending |
+| 10 | [Drei dynamische Missionen](../2026-12-18_m3-dynamische-spielmechaniken/phase-5-missionen.md) | standard | complete |
 | 11 | [Dynamische Vergaben und Bildebenen](../2026-12-18_m3-dynamische-spielmechaniken/phase-6-erweiterungen.md) | standard | pending |
 | 12 | [Story, Erreichbarkeit und Community](phase-12-progression.md) | heikel | pending |
 | 13 | [Weltwechsel und Freischaltungen](phase-13-wechsel.md) | heikel | pending |
