@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Figuren](figuren.md), [Drehbuch](drehbuch.md) · Skill `flux2-bilder`, T/`ASSET_REQUIREMENTS.md` Abschnitte 2 und 10 und die Vorgaben für Jump-and-Run-Figuren, T/image-prompts/. Comfy Desktop muss laufen. Arbeitsbilder liegen lokal unter `data/themes/nachtatelier/` und nicht in Git.
+[Figuren](figuren.md), [Drehbuch](drehbuch.md), [Prompts für ChatGPT](prompts-chatgpt.md) · T/`ASSET_REQUIREMENTS.md` Abschnitte 2 und 10 und die Vorgaben für Jump-and-Run-Figuren, T/image-prompts/. Figuren erzeugt Sascha in ChatGPT, auch schon vor Beginn dieser Phase, und legt sie unter `data/themes/nachtatelier/_entwuerfe/` ab. Die Phase stellt frei (`cutout.py`), schneidet einheitlich zu und spielt ein. Fehlende Bilder bei Sascha anfordern, nicht lokal ersetzen. Arbeitsbilder liegen lokal unter `data/themes/nachtatelier/` und nicht in Git.
 
 ## Umsetzung
 
@@ -18,6 +18,6 @@
 
 - [ ] Sascha hat Romys Entwurf und die Gruppe der vier bestätigt.
 - [ ] Alle im Drehbuch genannten Kombinationen aus Figur und Gefühl liegen vor, freigestellt und im geforderten Format.
-- [ ] Verwendete Prompts und Startwerte stehen im Report-Back, damit Kapitel 2 dieselben Figuren trifft.
+- [ ] Abweichungen von den Prompts in `prompts-chatgpt.md` sind dort nachgetragen, die neutralen Bilder als Referenz aufbewahrt, damit Kapitel 2 dieselben Figuren trifft.
 
 ## Report-Back
