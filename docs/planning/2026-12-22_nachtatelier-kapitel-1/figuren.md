@@ -4,7 +4,7 @@
 
 `art_style` der Welt, wörtlich in jeden Bild-Prompt:
 
-> Warm hand-crafted animated feature film look with original character designs, expressive faces, clear silhouettes and slightly exaggerated gestures, soft amber light at dusk against deep teal shadows, visible fabric, thread and paint textures.
+> Contemporary 3D animated feature film look set in a present-day European city, original character designs, expressive faces, clean modern shapes, clear silhouettes and slightly exaggerated gestures, vivid colours, warm evening light against deep teal shadows, fine realistic fabric textures.
 
 Keine Figur lehnt sich an bestehende Film-, Serien- oder Spielfiguren an, weder in Farben und Mustern noch in Frisur, Kleidung oder Begleiter. Im Prompt nie ein Studio, eine Serie oder einen Künstler nennen.
 
@@ -14,7 +14,7 @@ Keine Figur lehnt sich an bestehende Film-, Serien- oder Spielfiguren an, weder 
 |---|---|---|---|---|
 | Eigenheit | näht, schusselig, zweifelt an allem, entschuldigt sich bei Türen | Musik und Tanz, wirkt mutig, hat Lampenfieber und kommt deshalb zu spät | Fahrradkurier, kennt jede Abkürzung, macht Witze, wenn es ernst wird | bastelt, laut und treu, kann nicht lügen |
 | Will | endlich etwas perfekt machen | dass keiner seine Angst bemerkt | dass man ihn ernst nimmt | dass Romy sich sieht, wie sie sie sieht |
-| Aussehen | schmal, kupferroter Lockenknoten mit steckendem Bleistift, kurzer, gut sitzender senfgelber Mantel aus eigener Werkstatt mit petrolfarbenen Seitenteilen, weinroten Kanten, besticktem Kragen und geblümten Aufschlägen, ein roter Knopf zwischen lauter petrolfarbenen, Stiefeletten mit einem gelben und einem roten Schnürsenkel | groß, dunkle Haut, kurze Twists, weinroter Rollkragen, Kopfhörer um den Hals | drahtig, schwarzer Wuschelkopf, Zahnlücke, petrolfarbene Windjacke, Kuriertasche | kräftig, weißblonder Zopf, Sommersprossen, Latzhose, hochgekrempelte Ärmel |
+| Aussehen | schmal, kupferroter Lockenknoten mit steckendem Bleistift, kurze senfgelbe Bomberjacke aus eigener Werkstatt mit petrolfarbenen Ärmeln, geblümtem Futter und rotem Reißverschlussanhänger, cremefarbener Hoodie, weite petrolfarbene Jeans, Sneaker mit einem gelben und einem roten Schnürsenkel | groß, dunkle Haut, kurze Twists, weinroter Hoodie, schwarze Jogginghose, hohe Sneaker, Funkkopfhörer um den Hals, das kleine Metronom als Anhänger an der Umhängetasche | drahtig, schwarzer Wuschelkopf, Zahnlücke, petrolfarbene Windjacke, Kuriertasche | kräftig, weißblonder Zopf, Sommersprossen, Latzhose, hochgekrempelte Ärmel |
 | Herzstück | gesprungener Fingerhut, mit Golddraht geflickt | geleimtes Metronom der Großmutter | verbeulte Fahrradklingel | geschweißter Schraubenschlüssel |
 | Kraft | Genähtes wird für kurze Zeit lebendig, samt aller Fehler | Bewegungen hallen als Doppelgänger nach | ruft Rückenwind | Maschinen hören auf sie |
 | Grenze | zweifelt sie, gehen die Nähte auf | verliert er den Takt, stolpern alle Echos | der Wind dreht, wenn er lügt | Maschinen nehmen sie wörtlich |
@@ -22,7 +22,7 @@ Keine Figur lehnt sich an bestehende Film-, Serien- oder Spielfiguren an, weder 
 
 Romy und Tilda tragen je einen Knopf vom selben alten Mantel am Handgelenk. Drückt eine ihren Knopf, heißt das „Ich bin da“.
 
-Alle vier sind normal, sauber und gut angezogen. Romy ist modebewusst, entwirft ihre Sachen selbst und ist die am besten angezogene der vier. Romys Schusseligkeit zeigt sich in kleinen Details wie Knopf und Schnürsenkeln, nie in abgetragener Kleidung.
+Alle vier sind Jugendliche von heute, sauber und gut angezogen, nichts wirkt altmodisch. Romy ist modebewusst, entwirft ihre Sachen selbst und ist die am besten angezogene der vier. Romys Schusseligkeit zeigt sich in kleinen Details wie den Schnürsenkeln, nie in abgetragener Kleidung.
 
 ## Die Flicklinge
 

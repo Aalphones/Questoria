@@ -8,7 +8,7 @@
 
 - [ ] Websuche nach „Nachtatelier“, „Flicklinge“ und „Schnittlinge“ als Titel oder Figurennamen in Kinderbuch, Serie und Spiel. Treffer mit Quelle im Report-Back, bei Verwechslungsgefahr Sascha fragen.
 - [ ] Romy zuerst: drei verschiedene Entwürfe nach der Beschreibung, `neutral`, Ganzkörper. Sascha wählt einen aus. Erst danach weiter.
-- [ ] Aus dem gewählten Bild als Referenz die vier Gefühle von Romy. Mantel mit rotem Knopf, Bleistift im Haar, zwei Schnürsenkelfarben, Knopf am Handgelenk und Fingerhut müssen auf jedem Bild stimmen.
+- [ ] Aus dem gewählten Bild als Referenz die vier Gefühle von Romy. Jacke mit rotem Reißverschlussanhänger, Bleistift im Haar, zwei Schnürsenkelfarben, Knopf am Handgelenk und Fingerhut müssen auf jedem Bild stimmen.
 - [ ] Elian, Jaro, Tilda und Opa August je `neutral`, dann alle vier Helden nebeneinander legen und die Silhouetten vergleichen. Zu ähnliche Figuren ändern, bevor weitere Gefühle entstehen.
 - [ ] Übrige Gefühle laut Tabelle, vier Flicklinge und ein Schnittling. Zusammen 26 Bilder.
 - [ ] Romy für das Jump and Run: steht, vier Laufbilder, springt. Passen die Laufbilder nicht zusammen, gilt der Rückfall aus dem Spielmodi-Plan.
