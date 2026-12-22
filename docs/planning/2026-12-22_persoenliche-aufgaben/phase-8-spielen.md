@@ -18,7 +18,7 @@ Ein Lauf speichert gezogene Werte und je Ziehplatz die restlichen Element-IDs (`
 
 ## Abnahmekriterien
 
-- [ ] Profil 1 spielt den persönlichen Satz mit eigenem Bild und eigener Aufnahme, Profil 2 desselben Kontos die Standardaufgaben.
+- [ ] Profil 1 spielt den persönlichen Satz mit eigenem Bild und eigener Aufnahme, Profil 2 eines anderen Nutzers die Standardaufgaben.
 - [ ] Neuer Satz während eines Laufs mit Runden und `shuffle`: Der Lauf endet mit den alten Aufgaben, auch nach Neuladen und auf einem zweiten Gerät. Der nächste Lauf nutzt die neuen.
 - [ ] Ohne Netz beim Start erscheinen Standardaufgaben oder die übliche Lademeldung, keine leere Bühne.
 - [ ] Sterne, Belohnung und Wiederholungsschutz sind mit und ohne Satz gleich. Alte Spielstände laden unverändert.

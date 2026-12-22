@@ -850,6 +850,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M1 — MCP Content Authoring & Ownership | Zwei getrennte Creator-Accounts erstellen private Missionen mit vorhandenen Mechaniken, lokal spielbar; Beitragsmodell vorbereitet | 12–24 Tage |
 | M2 — Asset Factory, Scene-Compiler-Proof, Community & Contributions | Community-Planet veröffentlichen, fremden Beitrag prüfen, übernehmen und als neues Release spielen; erste generierte GLB-Szene im Preview | 30–55 Tage |
 | M3 — [Wirtschaft, Basis, Story](2026-12-20_questoria-2-m3/README.md) und [dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
+| M3a — [Nutzerverwaltung](2026-12-22_nutzerverwaltung/README.md) | Ein Nutzer ist ein Spieler, Betreiber legt Nutzer an und verwaltet sie, jeder bearbeitet sein eigenes Profil | noch nicht geschätzt |
 | M3b — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |
 | M4 — Living 3D Worlds & Exploration | Lebendige isometrische Basis, animierte Gebiete, erster begehbarer 3D-Abschnitt | 18–35 Tage |
 | M5 — 3D Traversal/Runner | Hochwertiger Dachparcours, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage |

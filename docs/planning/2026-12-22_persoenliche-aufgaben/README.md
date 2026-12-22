@@ -1,6 +1,6 @@
 # Persönliche Aufgaben per MCP
 
-Stand 22.12.2026, freigegeben. Start direkt nach Abschluss von [M3](../2026-12-20_questoria-2-m3/README.md) und vor M4. Voraussetzung ist Schemaversion 2 mit Datenpools auf questoria.info (M3 Phase 17). Von der 3D-Arbeit in M4 hängt nichts ab.
+Stand 22.12.2026, freigegeben. Start nach Abschluss der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) (M3a) und vor M4. Seitdem hat jeder Nutzer genau ein Profil, „Profil“ meint hier dessen interne Zeile. Voraussetzung ist Schemaversion 2 mit Datenpools auf questoria.info (M3 Phase 17). Von der 3D-Arbeit in M4 hängt nichts ab.
 
 Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP die Ergebnisse eines Spielerprofils und hinterlegt dafür eigene Aufgaben samt Bildern und Aufnahmen. Jeder Nutzer kann das für seine Profile, der Betreiber für alle.
 

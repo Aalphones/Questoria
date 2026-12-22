@@ -13,7 +13,7 @@
 - [ ] `A/services/learning-record.ts`, reine Funktion je Aufgabentyp für `question`, `given`, `expected`: `multiple_choice` Beschriftung des ersten Tipps und der richtigen Antwort, `text_input` erste Eingabe und erste akzeptierte Antwort, `number_line` nur `target` als `expected`, übrige Typen `null`. Kein `@switch` über Typen im Gerüst, eine Typ-Tabelle wie `event-type-map.ts` verwenden.
 - [ ] `A/services/learning-log.service.ts` nach dem Muster von `StatisticsService`: Warteschlange in `questoria.learning.v1` je Profil, Versand sofort, erneuter Versuch beim nächsten Ergebnis und beim Laden des Profils in `profile-chosen.guard.ts`. Höchstens 200 offene Ergebnisse, älteste zuerst verwerfen. Bei 422 den Eintrag verwerfen und warnen, sonst behalten. Vorschau sendet und speichert nichts.
 - [ ] `episode.ts`: beim Start eines neuen Laufs `status: open` ohne Ergebnisse melden, nach jedem bewerteten Schritt das Ergebnis, nach `completion() === 'saved'` `status: completed`. Die Aufgabe über den letzten geladenen `resolvedEventState` mit gleichem `slot` zuordnen, weil `eventIndex` beim Melden schon weitergezählt ist.
-- [ ] Profilseite: unter dem Namen klein „Nr. 7“ mit einem Info-Knopf. Text: „Diese Nummer nennst du Claude oder ChatGPT, wenn Aufgaben für dieses Profil angepasst werden sollen.“ Der Knopf ist mit Tastatur erreichbar und verdeckt weder Auswahl noch Löschen.
+- [ ] „Mein Profil“ und Seite „Nutzer“: klein „Nr. 7“ (Profilnummer) mit einem Info-Knopf an der dort vorgesehenen Stelle. Text: „Diese Nummer nennst du Claude oder ChatGPT, wenn Aufgaben für diesen Nutzer angepasst werden sollen.“ Der Knopf ist mit Tastatur erreichbar.
 - [ ] `docs/code-map.md` ergänzen.
 
 ## Abnahmekriterien
