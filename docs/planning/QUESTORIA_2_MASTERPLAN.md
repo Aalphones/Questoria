@@ -851,7 +851,9 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M2 — Asset Factory, Scene-Compiler-Proof, Community & Contributions | Community-Planet veröffentlichen, fremden Beitrag prüfen, übernehmen und als neues Release spielen; erste generierte GLB-Szene im Preview | 30–55 Tage |
 | M3 — [Wirtschaft, Basis, Story](2026-12-20_questoria-2-m3/README.md) und [dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
 | M3a — [Nutzerverwaltung](2026-12-22_nutzerverwaltung/README.md) | Ein Nutzer ist ein Spieler, Betreiber legt Nutzer an und verwaltet sie, jeder bearbeitet sein eigenes Profil | noch nicht geschätzt |
-| M3b — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |
+| M3b — [Neue Spielmodi](2026-12-22_neue-spielmodi/README.md) | Memory, Lichterfolge und Jump and Run in 2D, für jede Welt per MCP nutzbar | noch nicht geschätzt |
+| M3c — [Nachtatelier, Kapitel 1](2026-12-22_nachtatelier-kapitel-1/README.md) | Erste Welt mit eigener Superheldengeschichte und Lernaufgaben in 2D | noch nicht geschätzt |
+| M3d — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |
 | M4 — Living 3D Worlds & Exploration | Lebendige isometrische Basis, animierte Gebiete, erster begehbarer 3D-Abschnitt | 18–35 Tage |
 | M5 — 3D Traversal/Runner | Hochwertiger Dachparcours, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage |
 | M6 — Schwingen & Flug | Superhelden-Schwingmission und Flugmission mit echtem Steuerungsgefühl | 15–30 Tage |
