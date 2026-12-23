@@ -69,6 +69,15 @@ Profilbilder unter `data/avatars/` bleiben als Drive-Verknüpfung außerhalb von
 
 Bei Änderungen am Content-Format das Toolkit unter `data/_authoring/` im selben Commit nachziehen.
 
+## Assets aus freien Vorlagen
+
+Figuren, Zubehör, Waffen, Animationen, Gebäude und Level-Bausteine entstehen aus freien Vorlagen, die angepasst werden. Von Grund auf wird nur gebaut, was keine Vorlage hergibt. Zwei Schritte:
+
+1. **Recherche**, auch aus einem per MCP verbundenen Client: je Treffer Quell-Link, Urheber, Lizenz, nötige Änderungen und Zielformat festhalten. Heruntergeladen wird hier nichts.
+2. **Anpassung** in einer Station mit lokalen Werkzeugen (Blender, ComfyUI): Vorlage laden, umarbeiten, als Medium ablegen.
+
+Erlaubt sind CC0-1.0 und CC-BY-4.0; alles andere, auch gekaufte Pakete, erst nach Saschas Freigabe. Am Medium nennt `origin` Paket, Urheber und Quell-Link, `license` die Lizenz. Je Welt möglichst wenige Paketfamilien, damit der Stil zusammenhält. Zuerst in die [Quellenliste](data/_authoring/ASSET_SOURCES.md) sehen und neue geprüfte Quellen dort nachtragen.
+
 ## Charaktere mit Blender
 
 3D-Charaktere (Modell, Skelett, Bewegungen, gerenderte Bilder) entstehen in einer eigenen Station mit Opus oder Astra, nicht nebenbei in einer anderen Sitzung, außer Sascha verlangt es im Chat. Astra 6.3 ist mit Blender besonders gut. Ausgangsstand für Romy: [Probestück Phase 4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md), Abschnitt „3D-Test“.
