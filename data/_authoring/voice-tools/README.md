@@ -47,7 +47,7 @@ erwähnt: **alle deutschen Mehrstimmen-Modelle sind zugangsbeschränkt.**
 | Modell | Stimmen | Zugang |
 |---|---|---|
 | `SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1` | ~19 (12 männlich, 7 weiblich) | Konto + einmal zustimmen |
-| `SebastianBodza/Kartoffel_Orpheus-3B_german_synthetic-v0.1` | dieselben, mehr Ausdruck | Konto + einmal zustimmen |
+| `SebastianBodza/Kartoffel_Orpheus-3B_german_synthetic-v0.1` | **andere:** Martin, Luca, Anne, Emma, mit Stimmungen (`Emma - Excited: Text`) | Konto + einmal zustimmen |
 | `canopylabs/3b-de-ft-research_release` | wenige, nicht dokumentiert | Konto + einmal zustimmen |
 | `Thorsten-Voice/tv-orpheus-v1` | **1** (männlich, ruhig) | **offen**, Apache 2.0, Sprachdaten gemeinfrei |
 
