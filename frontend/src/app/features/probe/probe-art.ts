@@ -10,8 +10,13 @@ export interface ProbeArt {
  * angelegt, ihre Dachkante ist die oberste Bildzeile.
  */
 export const ART_PIXELS_PER_TILE = 64;
-/** So viele Zeilen nimmt das Dach ein. Unter dem Bildende wiederholen sich nur die Stockwerke. */
+/** So viele Zeilen nimmt das Dach ein. */
 export const ROOF_ROWS = 3;
+/**
+ * Ab dieser Zeile wiederholt sich die Wand unter dem Bildende. Darüber liegt das Gesims der
+ * Traufe: es gehört nur einmal unter das Dach, sonst sehen hohe Wände wie gestapelte Häuser aus.
+ */
+export const WALL_ROW = ROOF_ROWS + 1;
 
 /**
  * Eine Spalte Fassade, eine Kachel breit, ab `top` nach unten. Das Bild wiederholt sich zur Seite
@@ -53,7 +58,7 @@ export function paintFacadeColumn(
       part,
     );
     painted += part;
-    sourceRow = Math.min(ROOF_ROWS, rows - 1);
+    sourceRow = Math.min(WALL_ROW, rows - 1);
   }
 }
 

@@ -25,9 +25,13 @@ export type FacadeName =
 /** Aneinandergebaute Häuser als ein Bild, mit durchgehendem First. */
 export type RowName = 'facade.row.a' | 'facade.row.b' | 'facade.row.c';
 
+/** Hohe Häuser, die hinter den Dächern stehen: ihr First ist ein oberer Weg. */
+export type TallName = 'facade.tall.slim.a' | 'facade.tall.slim.b' | 'facade.tall.wide';
+
 export type ImageName =
   | FacadeName
   | RowName
+  | TallName
   | `far.${SectionId}`
   | `near.${SectionId}`
   | 'foreground.chimney'
@@ -82,6 +86,9 @@ export const FIRST_IMAGES: readonly ImageName[] = [
   'facade.row.a',
   'facade.row.b',
   'facade.row.c',
+  'facade.tall.slim.a',
+  'facade.tall.slim.b',
+  'facade.tall.wide',
   'romy.stand',
   'romy.blink',
   'romy.jump',

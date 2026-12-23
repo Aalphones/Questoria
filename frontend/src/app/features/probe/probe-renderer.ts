@@ -90,9 +90,7 @@ export class ProbeRenderer {
     this.figures = new FigureArtist(context, palette, isMotionReduced, art);
     // Im Turm und im dunklen Hof stünde nur etwas im Weg, bei reduzierter Bewegung ebenso.
     this.foreground =
-      section.id === 'roofs' && !isMotionReduced
-        ? new ProbeForeground(palette, level, art)
-        : null;
+      section.id === 'roofs' && !isMotionReduced ? new ProbeForeground(palette, level, art) : null;
   }
 
   resize(camera: PlatformerCamera, pixelRatio: number): void {
@@ -182,12 +180,7 @@ export class ProbeRenderer {
       seed: frame.poseSeed,
     };
 
-    this.figures.paintRomy(
-      state,
-      figure,
-      romyPose(state, clock, this.isMotionReduced),
-      effects,
-    );
+    this.figures.paintRomy(state, figure, romyPose(state, clock, this.isMotionReduced), effects);
     this.drawMagnetField(state, figure, seconds);
   }
 
