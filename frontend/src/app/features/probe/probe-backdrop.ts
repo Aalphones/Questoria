@@ -119,7 +119,10 @@ export class ProbeBackdrop {
       );
     }
 
-    this.drawStrip(context, camera, this.far, left * FAR_SPEED, climb * FAR_RISE);
+    // Ein Fernbild bringt seinen Himmel mit und bleibt oben: sonst klafft darüber eine Kante.
+    const fillsView = this.far !== null && this.far.rows >= camera.viewRows;
+
+    this.drawStrip(context, camera, this.far, left * FAR_SPEED, fillsView ? 0 : climb * FAR_RISE);
     this.drawStrip(context, camera, this.near, left * NEAR_SPEED, climb * NEAR_RISE);
   }
 

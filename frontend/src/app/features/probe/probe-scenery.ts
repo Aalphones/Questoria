@@ -25,6 +25,12 @@ interface Layout {
   readonly boards: readonly Block[];
 }
 
+/** Feste Kacheln übereinander in einer Spalte. */
+interface Run {
+  readonly top: number;
+  readonly height: number;
+}
+
 /** Breite eines vorab gezeichneten Streifens in Kacheln. */
 const SLICE_COLUMNS = 10;
 /** Zeichnungen ragen höchstens so weit über ihren Block hinaus. */
@@ -82,7 +88,7 @@ export class ProbeScenery {
     this.facadeSlices = sliceHouses({
       columns: section.level.columns,
       rows: section.level.rows,
-      isHouse: (column: number, row: number): boolean => this.isHouseTile(column, row),
+      isHouse: (column: number, row: number): boolean => this.isRoofTile(column, row),
       areaAt: (column: number): string | undefined => houseAt(section, column)?.name,
       hasRows: section.id === 'roofs',
     });
@@ -235,8 +241,47 @@ export class ProbeScenery {
     return tileAt(this.section.level, column, row) === 'solid' && !this.isChimneyTile(column, row);
   }
 
+  /** Die festen Stücke einer Spalte ohne Schornsteine, von oben nach unten. */
+  private runsIn(column: number): readonly Run[] {
+    const { rows } = this.section.level;
+    const runs: Run[] = [];
+    let row = 0;
+
+    while (row < rows) {
+      const top = row;
+
+      while (row < rows && this.isHouseTile(column, row)) {
+        row++;
+      }
+
+      if (row > top) {
+        runs.push({ top, height: row - top });
+      }
+
+      row++;
+    }
+
+    return runs;
+  }
+
   /**
-   * Häuser mit Bild, Spalte für Spalte: jede beginnt an ihrer obersten festen Kachel mit dem
+   * Das eine Stück einer Spalte, das ein Dach trägt: das oberste, das dicker als eine Kachel ist
+   * oder auf dem Boden steht. Alles darunter gehört zu demselben Haus, alles darüber ist Gesims.
+   */
+  private roofOf(column: number): Run | undefined {
+    const { rows } = this.section.level;
+
+    return this.runsIn(column).find((run: Run) => run.height > 1 || run.top + run.height === rows);
+  }
+
+  private isRoofTile(column: number, row: number): boolean {
+    const roof = this.roofOf(column);
+
+    return roof !== undefined && row >= roof.top && row < roof.top + roof.height;
+  }
+
+  /**
+   * Häuser mit Bild, Spalte für Spalte: das Dach beginnt an seiner obersten festen Kachel mit dem
    * First. So stimmt die Kante bei jeder Stufe mit der Lauffläche überein.
    */
   private paintFacades(context: CanvasRenderingContext2D, left: number, right: number): void {
@@ -249,34 +294,80 @@ export class ProbeScenery {
         continue;
       }
 
-      let row = 0;
+      const roof = this.roofOf(column);
 
-      while (row < level.rows) {
-        const top = row;
-
-        while (row < level.rows && this.isHouseTile(column, row)) {
-          row++;
+      for (const run of this.runsIn(column)) {
+        if (house.look === 'belltower') {
+          // Im Glockenturm ist man drinnen: Mauern und Böden aus Stein, keine Dächer.
+          this.paintStorey(context, house, column, run);
+        } else if (roof === undefined || run.top < roof.top) {
+          this.paintLedge(context, column, run);
+        } else if (run.top > roof.top) {
+          this.paintStorey(context, house, column, run);
+        } else {
+          this.paintRoofRun(context, house, column, run);
         }
-
-        const slice = this.facadeSlices.get(sliceKey(column, top));
-        const image = slice === undefined ? null : this.facadeFor(house, slice);
-
-        if (row > top && slice !== undefined && image !== null) {
-          paintFacadeColumn(
-            context,
-            image,
-            column,
-            top,
-            row - top,
-            slice.sourceX,
-            slice.sourceWidth,
-          );
-          this.shadeDownwards(context, column, top, row - top);
-        }
-
-        row++;
       }
     }
+  }
+
+  private paintRoofRun(
+    context: CanvasRenderingContext2D,
+    house: House,
+    column: number,
+    { top, height }: Run,
+  ): void {
+    const slice = this.facadeSlices.get(sliceKey(column, top));
+    const image = slice === undefined ? null : this.facadeFor(house, slice);
+
+    if (slice === undefined || image === null) {
+      return;
+    }
+
+    paintFacadeColumn(context, image, column, top, height, slice.sourceX, slice.sourceWidth);
+    this.shadeDownwards(context, column, top, height);
+  }
+
+  /** Boden eines Durchgangs: die Wand desselben Hauses geht weiter, oben mit einer Trittkante. */
+  private paintStorey(
+    context: CanvasRenderingContext2D,
+    house: House,
+    column: number,
+    { top, height }: Run,
+  ): void {
+    const image = this.facadeOf(house);
+
+    if (image === null) {
+      return;
+    }
+
+    paintFacadeColumn(context, image, column, top, height, innerColumn(house, column), 1, ROOF_ROWS);
+    this.shadeDownwards(context, column, top, height);
+    context.fillStyle = this.palette.trimCream;
+    context.fillRect(column, top, 1.01, 0.14);
+    context.fillStyle = this.palette.trimDark;
+    context.fillRect(column, top + 0.14, 1.01, 0.12);
+  }
+
+  /** Ein freies Gesims über den Dächern, an seinen Enden auf Stützen. */
+  private paintLedge(context: CanvasRenderingContext2D, column: number, { top }: Run): void {
+    const { palette } = this;
+    const isLedge = (neighbour: number): boolean =>
+      this.runsIn(neighbour).some((run: Run) => run.top === top && run.height === 1);
+
+    context.fillStyle = palette.trimDark;
+
+    if (!isLedge(column - 1) || !isLedge(column + 1)) {
+      const drop = this.dropBelow({ left: column, top }) ?? this.section.level.rows - top;
+
+      context.fillRect(column + 0.42, top + 0.5, 0.16, drop - 0.5);
+    }
+
+    context.fillRect(column, top, 1.01, 0.7);
+    context.fillStyle = palette.board;
+    context.fillRect(column, top, 1.01, 0.5);
+    context.fillStyle = palette.boardLight;
+    context.fillRect(column, top, 1.01, 0.14);
   }
 
   /** Nach unten wird es dunkler: so hebt sich die Dachkante ab, auf der man läuft. */
@@ -312,8 +403,7 @@ export class ProbeScenery {
         column,
         block.top,
         block.height,
-        // Ohne die beiden Randspalten: deren Umriss ließe Streifen offen.
-        1 + ((column - block.house.from) % (HOUSE_COLUMNS - 2)),
+        innerColumn(block.house, column),
         1,
         ROOF_ROWS,
       );
@@ -417,7 +507,15 @@ export class ProbeScenery {
         height: drop,
       };
 
-      artist.paintChimney(stack);
+      const image = this.art.image('tile.chimney');
+
+      if (image === null) {
+        artist.paintChimney(stack);
+      } else {
+        paintBrickStack(context, image, stack);
+      }
+
+      // Im Schatten: dieser Schornstein steht hinter dem Weg und hält niemanden auf.
       context.fillStyle = transparent(palette.ink, 0.45);
       context.fillRect(stack.left, stack.top + 0.2, stack.width, stack.height - 0.2);
     } else {
@@ -435,7 +533,7 @@ export class ProbeScenery {
   }
 
   /** Zeilen bis zur nächsten festen Kachel unter dem Brett, `null` über einer Dachrinne. */
-  private dropBelow(board: Block): number | null {
+  private dropBelow(board: Pick<Block, 'left' | 'top'>): number | null {
     const { level } = this.section;
 
     for (let row = board.top + 1; row < level.rows; row++) {
@@ -521,6 +619,39 @@ export class ProbeScenery {
     context.fillStyle = palette.trimDark;
     fillCircle(context, x, top + 2.2, 0.22);
   }
+}
+
+/** Ein Schacht beliebiger Höhe aus dem Mauerwerk unter der Kappe des Schornsteinbilds. */
+function paintBrickStack(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  { left, top, width, height }: Rectangle,
+): void {
+  // Ein Band aus der Mitte: dort ist das Mauerwerk gleichmäßig beleuchtet.
+  const from = image.naturalHeight * 0.3;
+  const source = image.naturalHeight * 0.3;
+  const part = (width * source) / image.naturalWidth;
+
+  for (let offset = 0; offset < height; offset += part) {
+    const share = Math.min((height - offset) / part, 1);
+
+    context.drawImage(
+      image,
+      0,
+      from,
+      image.naturalWidth,
+      source * share,
+      left,
+      top + offset,
+      width,
+      part * share,
+    );
+  }
+}
+
+/** Spalte des Hausbilds ohne die beiden Randspalten: deren Umriss ließe Streifen offen. */
+function innerColumn(house: House, column: number): number {
+  return 1 + ((column - house.from) % (HOUSE_COLUMNS - 2));
 }
 
 function createLayout(section: Section): Layout {
