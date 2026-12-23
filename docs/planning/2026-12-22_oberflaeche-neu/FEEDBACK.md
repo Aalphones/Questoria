@@ -221,6 +221,20 @@ Die Effekte bleiben eine geschlossene Menge von Bausteinen, keine Skriptsprache.
 
 Vorschlag, nicht entschieden: Die Regelwerke folgen in der Reihenfolge Reihenduell, Lorcana-Prinzip, Pokémon-Prinzip, Yu-Gi-Oh-Prinzip.
 
+## Musik und Geräusche
+
+Sascha, 23.12.2026, zum Befund, dass Welten weder Musik noch Geräusche abspielen können: „Das müssen wir dann auf jeden fall mit einplanen!“ Gehört in die Neuplanung.
+
+**Stand:** Das Content-Format hat kein Feld für Musik oder Geräusche. Vertonte Sprache gibt es; das Probestück erzeugt Klänge und Laufmusik selbst im Browser.
+
+**Zu planen:**
+
+- Felder im Content für Musik je Welt, Gebiet oder Spiel und für Geräusche zu Spielereignissen, samt Medienrolle, Upload per MCP und geschützter Auslieferung.
+- Abspielen in der Engine: Schleifen, Überblenden, Lautstärke getrennt für Musik, Geräusche und Sprache, Stummschalten, leiser während gesprochener Zeilen.
+- Autorenunterlagen unter `data/_authoring/` mit Formaten, Längen und Lautheit.
+
+**Herkunft:** Archive, lokale Modelle und sparsam Suno oder Gemini, mit Lizenzen in der [Quellenliste](../../../data/_authoring/ASSET_SOURCES.md). Die lokalen Modelle werden vor der Neuplanung erprobt.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
