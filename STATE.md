@@ -4,7 +4,7 @@
 
 **Phase:** P4 · Bilder, Ton und Stimmen (offen). P3 (Atelier) ist am 23.12.2026 gebaut und lokal geprüft, noch nicht ausgeliefert (`deploy.cmd frontend` braucht eine eigene Freigabe).
 
-**Nächster Schritt:** [P4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md) bauen, offene [Befunde](docs/planning/2026-12-22_probestueck/FINDINGS.md) für Phase 4 zuerst lesen.
+**Nächster Schritt:** Sascha beurteilt Standbild und Stimmproben, danach [P4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md) fertig bauen (Stand im Report-Back).
 
 **Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 
