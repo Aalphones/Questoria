@@ -8,6 +8,8 @@
 
 **Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 
+**Nach M3:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). Die Umsetzung im Verwalter ist noch nicht angelegt, weil neben der laufenden M3-Umsetzung keine zweite möglich ist: mit dem Abschluss von M3 anlegen, je Phase eine Station, Phasen 1, 4 und 5 heikel.
+
 **Oberfläche und Gesamtspiel neu planen:** erst nach Saschas Urteil über das Probestück, dem Rest von M3 und der [Nutzerverwaltung](docs/planning/2026-12-22_nutzerverwaltung/README.md) (Reihenfolge vom 23.12.2026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
