@@ -12,6 +12,8 @@
 
 **Bewegung (Wunsch von Sascha, 23.12.2026):** Die Figur steht nie starr. Im Stehen atmet sie und blinzelt, beim Laufen bewegt sich der ganze Körper (Arme im Wechsel, Oberkörper vorgeneigt, Wippen), nach längerem Stillstand kommen zufällig Langeweile-Szenen (gähnen, aufs Handy schauen, Locke drehen, hinsetzen). Jede Eingabe bricht sie sofort ab. Atmen, Wippen, Neigen und Stauchen beim Absprung rechnet der Code, dafür braucht es keine Bilder.
 
+**3D-Test am 23.12.2026** (Aussehen, noch ohne Skelett): Bild zu 3D läuft lokal auf der RTX 3060 (ComfyUI-Vorlage `3d_pixal3d_trellis2_image_to_model`, Schalter auf Pixal3D, `Preview3DAdvanced` stumm, `Save3DAdvanced` durch `SaveGLB` ersetzt, Modelle unter `ComfyUI-Shared/models`). Die Ganzkörperfigur aus der A-Pose taugt, ihr Gesicht und ihre Haare nicht. Ein eigener Lauf nur mit dem Kopf aus `romy_neutral.png` trifft die Vorlage gut: Kopf und Körper also getrennt erzeugen und in Blender zusammensetzen (`C:\Users\sasch\develop\.tools\blender`). Ansichten und Modelle liegen unter `data/themes/nachtatelier/_entwuerfe/romy_3d/`. Offen: Zusammensetzen, Netz verkleinern (je 700 000 Dreiecke), Skelett, Bewegungen, Licht.
+
 ## Umsetzung
 
 - [ ] Figuren freistellen und einheitlich zuschneiden: Romy, Zwirn, Schnittling. Füße am unteren Rand, Blick nach rechts, gleiche Größe.
