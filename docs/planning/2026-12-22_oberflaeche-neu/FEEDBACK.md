@@ -85,6 +85,14 @@ Nicht mehr einzeln umgebaut wird der Hinweis auf fehlendes Material, er gehört 
 4. Bekommt die 2D-Basis ein neues Gesicht, oder wird gleich auf die 3D-Basis aus M4 hin geplant?
 5. Vorbilder: Welche Spiele sehen so aus, wie es sich hier anfühlen soll?
 
+## Basisbau: Städtebau gewünscht
+
+Sascha, 23.12.2026: „Ich hatte beim Basis Bau eher an eine Art Sim City Bauerlebnis gedacht.“ Entschieden: Städtebau ist das Ziel. Geplant wird er nach dem Urteil zum [Probestück](../2026-12-22_probestueck/README.md), damit Basis und Missionen ineinandergreifen.
+
+Vorbild ist ein Bild, das wegen fremder Rechte nicht im Repository liegt: eine Low-Poly-Stadt in schräger Aufsicht (laut Bild rund 1600 × 1200 Meter) auf mehreren durch Brücken verbundenen Inseln, mit Straßennetz, Stadtvierteln (Chinatown, Zukunftsviertel, Ökoviertel, gewöhnliches Viertel), Park mit Freizeitpark, Strand, Hafen und Staudamm.
+
+Für die Planung offen: [M4 und M8 im Masterplan](../QUESTORIA_2_MASTERPLAN.md) sehen eine 3D-Basis mit Platzieren, Ausbauen und Produktionsketten vor, aber weder selbst gezogene Straßen noch Stadtviertel oder eine wachsende Stadt. Das geparkte Nachtatelier kommt ohne Basis aus. Ob eine Stadt dieser Größe auf dem Telefon flüssig läuft, ist ungeprüft.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
