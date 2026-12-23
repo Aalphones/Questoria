@@ -108,6 +108,27 @@ Grenzen, aus den Nicht-Zielen in [PROJECT.md](../../PROJECT.md) und dem [Masterp
 
 Für die Planung offen: Kampf und Tor-Läufer brauchen neue Eventtypen. Heldenfortschritt gehört in den Spielstand. Wie die Stadt die Stärke des Trupps bestimmt, ist ungeklärt.
 
+## Verteidigung auf dem Spielfeld (Tower Defense)
+
+Sascha, 23.12.2026: „Können wir das spielprinzip von plants vs zombies auch mit einplanen? Also ein Tower Defense Spiel auf einem Schachbrett.“ Gehört in die Neuplanung.
+
+- **Spielfeld:** ein Raster aus Feldern. Gegner kommen in Reihen von einer Seite und wollen auf die andere.
+- **Verteidiger:** der Spieler setzt Figuren mit verschiedenen Fähigkeiten auf freie Felder, sie handeln danach von selbst.
+- **Vorrat:** Setzen kostet eine Ressource, die während der Runde nachkommt. Die Entscheidung ist, was jetzt wohin gesetzt wird.
+- **Wellen:** Angriffe werden stärker und bringen neue Gegnerarten. Neue Verteidiger werden freigespielt.
+
+Grenzen wie im Abschnitt „Last War“: eigene Namen, Figuren, Grafik, Level und Musik; aus Plants vs. Zombies wird nur das Spielprinzip übernommen. Keine Käufe, keine Wartezwänge.
+
+Technisch ein neuer Eventtyp mit eigener Komponente, Level und Figuren kommen als Content; kein neuer REST-Endpunkt.
+
+Für die Planung offen:
+
+- Rang gegenüber dem Tor-Läufer, der bisher an erster Stelle steht.
+- Eigenständiges Missionsspiel oder mit Trupp, Helden und Stadt aus dem Abschnitt „Last War“ verbunden, etwa Helden als Verteidiger.
+- Feldgröße. Ein volles Schachbrett mit 8 × 8 Feldern ist im Hochformat auf dem Telefon eng, ungeprüft.
+- Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
+- Ob Aufgaben den Vorrat füllen, etwa eine gelöste Rechnung.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
