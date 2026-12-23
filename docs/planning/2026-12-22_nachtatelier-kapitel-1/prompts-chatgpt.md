@@ -333,7 +333,7 @@ No text, no additional objects, one character only.
 
 ## Romy für das Jump and Run
 
-Romys neutrales Bild anhängen und `[POSE]` ersetzen. Alle sechs Bilder nacheinander im selben Chat.
+Romys neutrales Bild anhängen und `[POSE]` ersetzen. Alle sieben Bilder nacheinander im selben Chat.
 
 ```
 Create one image, square format 1024 x 1024.
@@ -353,3 +353,4 @@ Same figure size and same eye level as in the previous images of this chat. Whol
 | läuft 3 | Running, left leg stretched forward with the heel touching the ground, right leg pushing off behind. |
 | läuft 4 | Running, left foot flat under the body, right knee passing next to it. |
 | springt | In mid-jump, both knees bent, arms raised, open jacket swinging up. |
+| gleitet | Gliding in the air, one arm stretched straight up with the hand closed as if holding an umbrella handle, legs relaxed and trailing slightly behind. Do not draw the umbrella. |
