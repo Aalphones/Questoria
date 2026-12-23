@@ -4,7 +4,7 @@
 
 [Regeln und Kontrakt](README.md) · [Figuren und Stilsatz](../2026-12-22_nachtatelier-kapitel-1/figuren.md), [Prompts für ChatGPT](../2026-12-22_nachtatelier-kapitel-1/prompts-chatgpt.md) Abschnitt „Romy für das Jump and Run“, vorhandene Figuren unter `data/themes/nachtatelier/_entwuerfe/` · Skills `krea2-bilder` und `vertonung`, `data/_authoring/image-tools/cutout.py`, `data/_authoring/ASSET_REQUIREMENTS.md` · `A/services/content.service.ts` (`assetUrl`), [ADR-029](../../decisions/029-geschuetzte-auslieferung.md), [CLIENTS.md](../../../data/_authoring/CLIENTS.md).
 
-**Von Sascha vor Beginn:** Romy steht, vier Laufbilder, springt, gleitet mit Schirm (Arm nach oben), aus ChatGPT nach den vorhandenen Prompts. Fehlt etwas, bei Sascha anfordern, bis dahin mit dem Standbild arbeiten.
+**Seitenansichten von Romy** (steht, vier Laufbilder, springt, gleitet mit Schirm, Arm nach oben), von Sascha am 23.12.2026 entschieden: zuerst lokal mit dem Skill `flux2-bilder` erzeugen, Referenz `romy_neutral.png`, Posen aus den Prompts. Weichen Gesicht, Hände oder Kleidung zwischen den Bildern ab, erzeugt Sascha in ChatGPT je Figur einen Bogen mit allen Posen, aus dem die Einzelbilder ausgeschnitten werden. Bis dahin mit dem Standbild arbeiten.
 
 ## Umsetzung
 
