@@ -2,10 +2,12 @@
 
 Eingetragen wird eine Quelle erst, wenn die Lizenz auf der Seite des Anbieters gelesen ist. Regeln zu Auswahl und Ablage: [AGENTS.md](../../AGENTS.md), „Assets aus freien Vorlagen“.
 
+Die kostenlosen Figuren-, Bewegungs- und Zubehörpakete von KayKit und Quaternius liegen heruntergeladen in `.tools/asset-bibliothek` neben dem Projektordner; dort zuerst in `KATALOG.md` nachsehen.
+
 | Quelle | Inhalt | Lizenz | Kostenlos | Geprüft |
 |---|---|---|---|---|
-| [Quaternius: Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) | 6 Grundkörper (Superhero, Regular, Teen; männlich und weiblich), 20 Frisuren, etwa 13.000 Dreiecke, Skelett, ohne Texturen; FBX, glTF | CC0-1.0 | nur ein Teil, `.blend`-Quellen kostenpflichtig | 23.12.2026 |
-| [Quaternius: Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) | über 120 Bewegungen für ein gemeinsames Menschen-Skelett; FBX, GLB | CC0-1.0 | nur ein Teil, welcher steht nicht auf der Seite | 23.12.2026 |
+| [Quaternius: Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) | Skelett, etwa 13.000 Dreiecke; FBX, glTF | CC0-1.0 | nur zwei Superhero-Körper und sechs Haar- bzw. Bartteile; Teen und Regular kostenpflichtig | 23.12.2026 |
+| [Quaternius: Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) | über 120 Bewegungen für ein gemeinsames Menschen-Skelett; FBX, GLB | CC0-1.0 | 43 Bewegungen; der [zweite Band](https://quaternius.itch.io/universal-animation-library-2) hat weitere 43, darunter Telefonieren im Stehen | 23.12.2026 |
 | [KayKit: Adventurers](https://kaylousberg.itch.io/kaykit-adventurers) | 5 Low-Poly-Figuren mit Skelett, Bewegungen und Texturen, über 25 Waffen und Zubehörteile; [weitere Pakete](https://kaylousberg.itch.io/) je Paket prüfen | CC0-1.0 | Grundfassung ja, Zusatzfiguren und `.blend` kostenpflichtig | 23.12.2026 |
 | [Poly Haven](https://polyhaven.com/license) | Umgebungslicht-Bilder, Texturen, 3D-Modelle | CC0-1.0 | alles | 23.12.2026 |
 | [ambientCG](https://docs.ambientcg.com/license/) | Materialien und Texturen | CC0-1.0 | alles | 23.12.2026, nur Lizenz |
