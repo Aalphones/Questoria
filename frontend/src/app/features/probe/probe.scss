@@ -60,6 +60,37 @@
     animation: probe-pop var(--duration-enter) ease-out;
   }
 
+  // Lage kommt als `transform` aus der Spielschleife. Leer bleibt sie im Dokument, damit
+  // Vorleseprogramme eine neue Zeile bemerken.
+  &__bubble {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: max-content;
+    max-inline-size: min(18rem, 80%);
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--probe-cloth-red);
+    border-radius: var(--radius-lg);
+    background: var(--probe-cloth-cream-light);
+    color: var(--probe-ink);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-card-title);
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: none;
+    visibility: hidden;
+
+    &--visible {
+      visibility: visible;
+    }
+
+    &--zwirn {
+      border-color: var(--probe-yarn);
+    }
+  }
+
   &__measurement {
     position: absolute;
     inset-block-start: var(--space-3);

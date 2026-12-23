@@ -1,5 +1,5 @@
 import { Body } from './body';
-import { Cell } from './level';
+import { CritterStart } from './level';
 import { Terrain } from './terrain';
 import { STEPS_PER_SECOND, STEP_SECONDS } from './units';
 
@@ -17,13 +17,21 @@ export interface CritterState {
   readonly direction: -1 | 1;
   /** Solange größer null, liegt er zusammengefaltet da und tut nichts. */
   readonly foldedSteps: number;
+  /** Leuchtet auch zusammengefaltet weiter. */
+  readonly carriesLight: boolean;
 }
 
 /** `top`: draufgesprungen, `side`: angerempelt, `none`: nicht berührt. */
 export type CritterContact = 'none' | 'top' | 'side';
 
-export function startCritter(cell: Cell): CritterState {
-  return { x: cell.column + 0.5, y: cell.row + 1, direction: -1, foldedSteps: 0 };
+export function startCritter(start: CritterStart): CritterState {
+  return {
+    x: start.column + 0.5,
+    y: start.row + 1,
+    direction: -1,
+    foldedSteps: 0,
+    carriesLight: start.carriesLight,
+  };
 }
 
 export function foldCritter(critter: CritterState): CritterState {

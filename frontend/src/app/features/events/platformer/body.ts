@@ -6,6 +6,10 @@ export const BODY_HEIGHT = 1.4;
 /** So viel größer macht der Riesenknopf. */
 export const BIG_SCALE = 1.6;
 
+/** So schnell zieht der Aufwind, und so schnell fängt der Schirm einen Fall ab (Kacheln je s²). */
+const UPDRAFT_PULL = 90;
+const GLIDE_BRAKING = 200;
+
 const CORNER_SLIP = 0.3;
 /** Beim Wachsen darf die Figur so weit zur Seite rücken, bis sie passt. */
 const GROW_SHIFTS: readonly number[] = [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45];
@@ -32,6 +36,15 @@ export interface Body {
   readonly shape: BodyShape;
 }
 
+/** Was die Luft mit dem Körper macht. Ohne Schirm fällt er einfach. */
+export interface AirFlow {
+  readonly maximumFallSpeed: number;
+  /** Tempo nach oben, auf das ihn der Aufwind bringt, sonst `null`. */
+  readonly riseSpeed: number | null;
+}
+
+export const STILL_AIR: AirFlow = { maximumFallSpeed: MAX_FALL_SPEED, riseSpeed: null };
+
 export interface VerticalMove {
   /** Aufprall-Tempo bei einer Landung, sonst `null`. */
   readonly landingSpeed: number | null;
@@ -55,7 +68,13 @@ export function bodyColumns(centerX: number, shape: BodyShape): readonly number[
   const left = Math.floor(centerX - shape.halfWidth + EDGE);
   const right = Math.floor(centerX + shape.halfWidth - EDGE);
 
-  return Array.from({ length: right - left + 1 }, (_: unknown, index: number) => left + index);
+  const columns: number[] = [];
+
+  for (let column = left; column <= right; column++) {
+    columns.push(column);
+  }
+
+  return columns;
 }
 
 /** Wo die große Figur Platz hat, oder `null`: dann bleibt sie vorerst klein. */
@@ -94,10 +113,10 @@ export function moveHorizontally(body: Body, terrain: Terrain): void {
   body.velocityX = 0;
 }
 
-export function moveVertically(body: Body, terrain: Terrain): VerticalMove {
+export function moveVertically(body: Body, terrain: Terrain, air: AirFlow): VerticalMove {
   const previousVelocity = body.velocityY;
 
-  body.velocityY = Math.min(previousVelocity + GRAVITY * STEP_SECONDS, MAX_FALL_SPEED);
+  body.velocityY = nextVelocityY(previousVelocity, air);
 
   // Mittleres Tempo des Schritts: so stimmen Sprunghöhen genau mit v² / 2g überein.
   const nextY = body.y + ((previousVelocity + body.velocityY) / 2) * STEP_SECONDS;
@@ -107,6 +126,21 @@ export function moveVertically(body: Body, terrain: Terrain): VerticalMove {
   }
 
   return sink(body, terrain, nextY);
+}
+
+function nextVelocityY(velocityY: number, air: AirFlow): number {
+  if (air.riseSpeed !== null && velocityY > -air.riseSpeed) {
+    return Math.max(velocityY - UPDRAFT_PULL * STEP_SECONDS, -air.riseSpeed);
+  }
+
+  const falling = velocityY + GRAVITY * STEP_SECONDS;
+
+  if (falling <= air.maximumFallSpeed) {
+    return falling;
+  }
+
+  // Der Schirm bremst schnell, aber nicht mit einem Ruck.
+  return Math.max(velocityY - GLIDE_BRAKING * STEP_SECONDS, air.maximumFallSpeed);
 }
 
 function isWall(terrain: Terrain, column: number, feetY: number, shape: BodyShape): boolean {
@@ -122,7 +156,12 @@ function isWall(terrain: Terrain, column: number, feetY: number, shape: BodyShap
   return false;
 }
 
-function isFree(terrain: Terrain, centerX: number, feetY: number, shape: BodyShape): boolean {
+export function isFree(
+  terrain: Terrain,
+  centerX: number,
+  feetY: number,
+  shape: BodyShape,
+): boolean {
   return !bodyColumns(centerX, shape).some((column: number) =>
     isWall(terrain, column, feetY, shape),
   );

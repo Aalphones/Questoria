@@ -1,0 +1,420 @@
+import { PlatformerCamera } from '../events/platformer/camera';
+import { TileKind, tileAt } from '../events/platformer/level';
+import { House, Section } from './levels';
+import { HouseArtist, Rectangle, transparent } from './probe-house-art';
+import { fillCircle } from './probe-item-art';
+import { ProbePalette } from './probe-palette';
+import { Surface, createSurface, releaseSurface } from './probe-surface';
+
+/** Zusammenhängende Kacheln eines Hauses, an einem Stück gezeichnet, damit keine Nähte entstehen. */
+interface Block extends Rectangle {
+  readonly house: House;
+}
+
+interface Layout {
+  /** Rückwände, nur in Abschnitten ohne freien Himmel. */
+  readonly backWalls: readonly Block[];
+  /** Hohlräume unter festen Kacheln: dort ist man in einem Haus. */
+  readonly rooms: readonly Block[];
+  readonly walls: readonly Block[];
+  /** Oberkanten, auf denen man steht. */
+  readonly roofs: readonly Block[];
+  readonly boards: readonly Block[];
+}
+
+/** Breite eines vorab gezeichneten Streifens in Kacheln. */
+const SLICE_COLUMNS = 10;
+/** Zeichnungen ragen höchstens so weit über ihren Block hinaus. */
+const OVERHANG = 9;
+/** So viele Streifen neben dem Bild bleiben im Speicher. */
+const KEPT_SLICES = 1;
+const BACK_WALL_TOP = 4;
+const CHIMNEY_COLUMNS = 2;
+/** Ab dieser Höhe über dem Dach trägt ein Schornstein das Brett, darunter sind es Stützen. */
+const STACK_ROWS = 4;
+
+/** Zahnräder im Glockenturm, zu Paaren, die ineinandergreifen. */
+const CLOCKWORK: readonly { readonly x: number; readonly y: number; readonly radius: number }[] = [
+  { x: 12.2, y: 31.2, radius: 2.4 },
+  { x: 8.6, y: 28.7, radius: 1.6 },
+  { x: 8.4, y: 21.6, radius: 2.9 },
+  { x: 5.6, y: 18.4, radius: 1.1 },
+  { x: 12.4, y: 9.4, radius: 2.1 },
+  { x: 6.2, y: 13.2, radius: 1.5 },
+];
+
+/**
+ * Alles, was sich nie bewegt. Häuser bestehen aus vielen kleinen Strichen, deshalb entstehen
+ * sie einmal je Streifen auf eigenen Flächen und kommen danach als fertiges Bild auf den Schirm.
+ */
+export class ProbeScenery {
+  private readonly layout: Layout;
+  private readonly slices = new Map<number, Surface>();
+  private tilePixels = 1;
+
+  constructor(
+    private readonly section: Section,
+    private readonly palette: ProbePalette,
+  ) {
+    this.layout = createLayout(section);
+  }
+
+  /** @param tilePixels Kantenlänge einer Kachel in Gerätepixeln, ganzzahlig. */
+  resize(tilePixels: number): void {
+    if (tilePixels !== this.tilePixels) {
+      this.release();
+      this.tilePixels = tilePixels;
+    }
+  }
+
+  release(): void {
+    this.slices.forEach(releaseSurface);
+    this.slices.clear();
+  }
+
+  /** Zeichnet in Gerätepixeln. @param left, @param top Obere linke Ecke des Bilds im Level. */
+  draw(
+    context: CanvasRenderingContext2D,
+    camera: PlatformerCamera,
+    left: number,
+    top: number,
+  ): void {
+    const lastIndex = Math.ceil(this.section.level.columns / SLICE_COLUMNS) - 1;
+    const first = Math.max(Math.floor(camera.left / SLICE_COLUMNS), 0);
+    const last = Math.min(
+      Math.floor((camera.left + camera.viewColumns) / SLICE_COLUMNS),
+      lastIndex,
+    );
+
+    for (let index = first; index <= last; index++) {
+      const { canvas } = this.sliceAt(index);
+
+      context.drawImage(canvas, index * SLICE_COLUMNS * this.tilePixels - left, -top);
+    }
+
+    this.prepareNeighbour(
+      Math.max(first - KEPT_SLICES, 0),
+      Math.min(last + KEPT_SLICES, lastIndex),
+    );
+  }
+
+  /** Höchstens ein Streifen je Bild entsteht auf Vorrat, damit nichts ruckelt. */
+  private prepareNeighbour(first: number, last: number): void {
+    for (const [index, surface] of this.slices) {
+      if (index < first - 1 || index > last + 1) {
+        releaseSurface(surface);
+        this.slices.delete(index);
+      }
+    }
+
+    for (let index = first; index <= last; index++) {
+      if (!this.slices.has(index)) {
+        this.sliceAt(index);
+
+        return;
+      }
+    }
+  }
+
+  private sliceAt(index: number): Surface {
+    const existing = this.slices.get(index);
+
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    const { rows } = this.section.level;
+    const surface = createSurface(SLICE_COLUMNS * this.tilePixels, rows * this.tilePixels);
+    const left = index * SLICE_COLUMNS;
+
+    surface.context.scale(this.tilePixels, this.tilePixels);
+    surface.context.translate(-left, 0);
+    this.paint(surface.context, left, left + SLICE_COLUMNS);
+    this.slices.set(index, surface);
+
+    return surface;
+  }
+
+  private paint(context: CanvasRenderingContext2D, left: number, right: number): void {
+    const { layout, section } = this;
+    const artist = new HouseArtist(context, this.palette);
+    const isNear = (block: Block): boolean =>
+      block.left - OVERHANG < right && block.left + block.width + OVERHANG > left;
+
+    for (const wall of layout.backWalls.filter(isNear)) {
+      artist.paintBackWall(wall.house.look, wall, wall.house.window);
+    }
+
+    for (const roof of layout.roofs.filter(isNear)) {
+      if (roof.width >= 6 && this.isUnderSky(roof)) {
+        artist.paintCrown(roof.house.look, roof.left, roof.top, roof.width);
+      }
+    }
+
+    layout.rooms.filter(isNear).forEach((room: Block) => this.paintRoom(context, artist, room));
+
+    if (section.id === 'tower') {
+      this.paintClockwork(context, artist);
+    }
+
+    layout.boards.filter(isNear).forEach((board: Block) => this.paintBoard(context, artist, board));
+
+    for (const wall of layout.walls.filter(isNear)) {
+      if (this.isChimney(wall)) {
+        artist.paintChimney(wall);
+      } else {
+        artist.paintWall(wall.house.look, wall, wall.house.window);
+      }
+    }
+
+    for (const roof of layout.roofs.filter(isNear)) {
+      if (roof.width > CHIMNEY_COLUMNS) {
+        artist.paintRoof(roof.house.look, roof.left, roof.top, roof.width);
+      }
+    }
+
+    this.paintSmallTiles(context, left, right);
+
+    if (section.id === 'tower') {
+      this.paintBell(context, 7.5, 1);
+    }
+  }
+
+  private isUnderSky(roof: Block): boolean {
+    const { level } = this.section;
+
+    return !level.tiles
+      .slice(0, roof.top)
+      .some((row: readonly TileKind[]) =>
+        row.slice(roof.left, roof.left + roof.width).includes('solid'),
+      );
+  }
+
+  private isChimney(wall: Block): boolean {
+    return wall.width <= CHIMNEY_COLUMNS && wall.height <= 4;
+  }
+
+  /** Das Uhrwerk im Glockenturm steht hinter dem Weg, deshalb liegt es im Schatten. */
+  private paintClockwork(context: CanvasRenderingContext2D, artist: HouseArtist): void {
+    context.save();
+    context.globalAlpha = 0.34;
+
+    for (const { x, y, radius } of CLOCKWORK) {
+      artist.paintGear(x, y, radius);
+    }
+
+    context.restore();
+  }
+
+  private paintRoom(context: CanvasRenderingContext2D, artist: HouseArtist, room: Block): void {
+    const { palette } = this;
+
+    artist.paintRoom(room.house.look, room, room.house.window);
+    context.strokeStyle = palette.roomLine;
+    context.lineWidth = 0.08;
+    context.beginPath();
+
+    // Balken in jeder dritten Spalte, gezählt vom Rand des Levels: so passen Nachbarn zusammen.
+    for (let column = Math.ceil(room.left / 3) * 3; column < room.left + room.width; column += 3) {
+      context.moveTo(column + 0.5, room.top);
+      context.lineTo(column + 0.5, room.top + room.height);
+    }
+
+    for (let row = Math.ceil(room.top / 4) * 4; row < room.top + room.height; row += 4) {
+      context.moveTo(room.left, row + 0.5);
+      context.lineTo(room.left + room.width, row + 0.5);
+    }
+
+    context.stroke();
+  }
+
+  /** Ein Brett, das nur von oben trägt, mit dem, worauf es liegt. */
+  private paintBoard(context: CanvasRenderingContext2D, artist: HouseArtist, board: Block): void {
+    const { palette } = this;
+    const drop = this.dropBelow(board);
+
+    if (drop !== null && drop >= STACK_ROWS && board.width <= CHIMNEY_COLUMNS) {
+      const stack = {
+        left: board.left + 0.25,
+        top: board.top,
+        width: board.width - 0.5,
+        height: drop,
+      };
+
+      artist.paintChimney(stack);
+      context.fillStyle = transparent(palette.ink, 0.45);
+      context.fillRect(stack.left, stack.top + 0.2, stack.width, stack.height - 0.2);
+    } else {
+      const length = drop ?? this.section.level.rows - board.top;
+
+      context.fillStyle = palette.trimDark;
+      context.fillRect(board.left + 0.2, board.top, 0.16, length);
+      context.fillRect(board.left + board.width - 0.36, board.top, 0.16, length);
+    }
+
+    context.fillStyle = palette.board;
+    context.fillRect(board.left - 0.08, board.top, board.width + 0.16, 0.3);
+    context.fillStyle = palette.boardLight;
+    context.fillRect(board.left - 0.08, board.top, board.width + 0.16, 0.12);
+  }
+
+  /** Zeilen bis zur nächsten festen Kachel unter dem Brett, `null` über einer Dachrinne. */
+  private dropBelow(board: Block): number | null {
+    const { level } = this.section;
+
+    for (let row = board.top + 1; row < level.rows; row++) {
+      if (tileAt(level, board.left, row) === 'solid') {
+        return row - board.top;
+      }
+    }
+
+    return null;
+  }
+
+  private paintSmallTiles(context: CanvasRenderingContext2D, left: number, right: number): void {
+    const { level } = this.section;
+    const lastColumn = Math.min(right, level.columns - 1);
+
+    for (let row = 0; row < level.rows; row++) {
+      for (let column = Math.max(left - 1, 0); column <= lastColumn; column++) {
+        const tile = tileAt(level, column, row);
+
+        if (tile === 'awning') {
+          this.paintAwning(context, column, row);
+        } else if (tile === 'gutter') {
+          this.paintGutter(context, column, row);
+        }
+      }
+    }
+  }
+
+  private paintAwning(context: CanvasRenderingContext2D, column: number, row: number): void {
+    const { palette } = this;
+
+    for (const half of [0, 1]) {
+      context.fillStyle = half === 0 ? palette.awning : palette.awningStripe;
+      context.fillRect(column + half / 2, row, 0.51, 0.4);
+      fillCircle(context, column + half / 2 + 0.25, row + 0.4, 0.25);
+    }
+  }
+
+  /** Dornen aus alten Nadeln: hier geht es nicht weiter. */
+  private paintGutter(context: CanvasRenderingContext2D, column: number, row: number): void {
+    const { palette } = this;
+    const isTop = tileAt(this.section.level, column, row - 1) !== 'gutter';
+
+    context.fillStyle = palette.gutter;
+    context.fillRect(column, isTop ? row + 0.55 : row, 1.01, isTop ? 0.45 : 1);
+
+    if (!isTop) {
+      return;
+    }
+
+    context.strokeStyle = palette.metal;
+    context.lineWidth = 0.06;
+    context.lineCap = 'round';
+    context.beginPath();
+
+    for (const offset of [0.15, 0.4, 0.65, 0.88]) {
+      context.moveTo(column + offset, row + 0.62);
+      context.lineTo(column + offset + 0.06, row + 0.3);
+    }
+
+    context.stroke();
+  }
+
+  private paintBell(context: CanvasRenderingContext2D, x: number, top: number): void {
+    const { palette } = this;
+
+    context.fillStyle = palette.trimDark;
+    context.fillRect(x - 0.1, top, 0.2, 0.5);
+    context.fillStyle = palette.wallOchre;
+    context.beginPath();
+    context.moveTo(x - 0.4, top + 0.5);
+    context.quadraticCurveTo(x - 0.7, top + 1.6, x - 1.1, top + 2.1);
+    context.lineTo(x + 1.1, top + 2.1);
+    context.quadraticCurveTo(x + 0.7, top + 1.6, x + 0.4, top + 0.5);
+    context.fill();
+    context.fillStyle = palette.trimDark;
+    fillCircle(context, x, top + 2.2, 0.22);
+  }
+}
+
+function createLayout(section: Section): Layout {
+  const { level } = section;
+  const isSolid = (column: number, row: number): boolean => tileAt(level, column, row) === 'solid';
+  const hasCeiling = (column: number, row: number): boolean =>
+    level.tiles
+      .slice(0, row)
+      .some((_: readonly TileKind[], above: number) => isSolid(column, above));
+
+  return {
+    backWalls: section.houses
+      .filter(() => section.id === 'yard')
+      .map((house: House): Block => ({
+        left: house.from,
+        top: BACK_WALL_TOP,
+        width: house.to - house.from + 1,
+        height: level.rows - BACK_WALL_TOP,
+        house,
+      })),
+    rooms: mergeTiles(
+      section,
+      (column: number, row: number) => !isSolid(column, row) && hasCeiling(column, row),
+    ).filter((room: Block) => room.width > 1),
+    walls: mergeTiles(section, isSolid),
+    roofs: mergeTiles(
+      section,
+      (column: number, row: number) => isSolid(column, row) && !isSolid(column, row - 1),
+    ),
+    boards: mergeTiles(
+      section,
+      (column: number, row: number) => tileAt(level, column, row) === 'platform',
+    ),
+  };
+}
+
+/** Fasst passende Kacheln eines Hauses zu Rechtecken zusammen: erst je Zeile, dann untereinander. */
+function mergeTiles(
+  section: Section,
+  matches: (column: number, row: number) => boolean,
+): readonly Block[] {
+  const blocks: (Block & { height: number })[] = [];
+
+  for (let row = 0; row < section.level.rows; row++) {
+    for (const house of section.houses) {
+      let column = house.from;
+
+      while (column <= house.to) {
+        const start = column;
+
+        while (column <= house.to && matches(column, row)) {
+          column++;
+        }
+
+        if (column > start) {
+          addRun(blocks, { left: start, top: row, width: column - start, height: 1, house });
+        }
+
+        column++;
+      }
+    }
+  }
+
+  return blocks;
+}
+
+function addRun(blocks: (Block & { height: number })[], run: Block): void {
+  const above = blocks.find(
+    (block: Block) =>
+      block.left === run.left && block.width === run.width && block.top + block.height === run.top,
+  );
+
+  if (above !== undefined) {
+    above.height++;
+
+    return;
+  }
+
+  blocks.push({ ...run });
+}

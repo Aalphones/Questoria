@@ -1,28 +1,122 @@
+import { Cell } from '../events/platformer/level';
+import { NO_SKILLS, Skills } from '../events/platformer/skills';
+import { SECTION_IDS, SectionId } from './levels';
+
 /**
  * Stand des Probestücks, nur in diesem Browser. Bewusste Ausnahme von Critical Rule 4:
  * nichts davon geht in echte Spielstände über.
  */
 const STORAGE_KEY = 'questoria.probe.v1';
 
-/** Musik ist an, bis jemand sie ausschaltet. */
-export function loadIsMusicOn(): boolean {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-
-    if (typeof saved === 'object' && saved !== null && 'isMusicOn' in saved) {
-      return saved.isMusicOn !== false;
-    }
-  } catch {
-    // Gesperrter oder beschädigter Speicher: das Spiel startet trotzdem.
-  }
-
-  return true;
+/** Funde eines Abschnitts als `spalte:zeile`. Kästchen mit Item füllen sich wieder, sie fehlen hier. */
+export interface SectionFinds {
+  readonly threads: readonly string[];
+  readonly buttons: readonly string[];
+  readonly boxes: readonly string[];
+  readonly crates: readonly string[];
 }
 
-export function saveIsMusicOn(isMusicOn: boolean): void {
+export interface ProbeSave {
+  readonly isMusicOn: boolean;
+  readonly section: SectionId;
+  /** Haltepunkt als `spalte:zeile`, `null` ist der Start des Abschnitts. */
+  readonly respawn: string | null;
+  readonly skills: Skills;
+  /** Abschnitte, die bis zur letzten Tür geschafft sind. */
+  readonly finishedSections: readonly SectionId[];
+  readonly saidLines: readonly string[];
+  readonly finds: Readonly<Partial<Record<SectionId, SectionFinds>>>;
+}
+
+export const NO_FINDS: SectionFinds = { threads: [], buttons: [], boxes: [], crates: [] };
+
+/** Ein neues Spiel. Musik ist an, bis jemand sie ausschaltet. */
+export function newSave(isMusicOn = true): ProbeSave {
+  return {
+    isMusicOn,
+    section: 'roofs',
+    respawn: null,
+    skills: NO_SKILLS,
+    finishedSections: [],
+    saidLines: [],
+    finds: {},
+  };
+}
+
+/** Fehlende oder unlesbare Angaben fallen auf ein neues Spiel zurück. */
+export function loadSave(): ProbeSave {
+  let saved: unknown;
+
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ isMusicOn }));
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
   } catch {
-    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    // Gesperrter oder beschädigter Speicher: das Spiel startet trotzdem.
+    return newSave();
   }
+
+  const fields = readRecord(saved);
+  const skills = readRecord(fields['skills']);
+  const finds = readRecord(fields['finds']);
+  const respawn = fields['respawn'];
+
+  return {
+    isMusicOn: fields['isMusicOn'] !== false,
+    section: SECTION_IDS.find((id: SectionId) => id === fields['section']) ?? 'roofs',
+    respawn: typeof respawn === 'string' ? respawn : null,
+    skills: {
+      hasUmbrella: skills['hasUmbrella'] === true,
+      hasLantern: skills['hasLantern'] === true,
+    },
+    finishedSections: SECTION_IDS.filter((id: SectionId) =>
+      readStrings(fields['finishedSections']).includes(id),
+    ),
+    saidLines: readStrings(fields['saidLines']),
+    finds: Object.fromEntries(
+      SECTION_IDS.map((id: SectionId) => [id, readFinds(finds[id])] as const),
+    ),
+  };
+}
+
+export function storeSave(save: ProbeSave): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+  } catch {
+    // Ohne Speicher gilt der Stand nur bis zum Neuladen.
+  }
+}
+
+export function keyOf(cell: Cell): string {
+  return `${cell.column}:${cell.row}`;
+}
+
+/** Zurück zu den Zellen des Levels. Was es dort nicht mehr gibt, entfällt. */
+export function cellsFor<T extends Cell>(cells: readonly T[], keys: readonly string[]): Set<T> {
+  return new Set<T>(cells.filter((cell: T) => keys.includes(keyOf(cell))));
+}
+
+function readFinds(value: unknown): SectionFinds {
+  const fields = readRecord(value);
+
+  return {
+    threads: readStrings(fields['threads']),
+    buttons: readStrings(fields['buttons']),
+    boxes: readStrings(fields['boxes']),
+    crates: readStrings(fields['crates']),
+  };
+}
+
+function readRecord(value: unknown): Readonly<Record<string, unknown>> {
+  if (typeof value !== 'object' || value === null) {
+    return {};
+  }
+
+  return { ...value };
+}
+
+function readStrings(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter((entry: unknown): entry is string => typeof entry === 'string');
 }

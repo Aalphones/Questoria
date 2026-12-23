@@ -12,8 +12,13 @@ const MAX_COLUMNS = 160;
  * `solid` ist überall fest, `platform` und `awning` tragen nur von oben,
  * `awning` federt, in `gutter` stürzt die Figur ab. `box` ist ein Nähkästchen, das sich
  * beim Anspringen von unten öffnet, `crate` eine Kiste, die nur die große Figur aufbricht.
+ * Aufwind trägt nur mit Schirm, Leuchtflächen (`glow`) tragen nur im Licht der Laterne.
  */
-export type TileKind = 'air' | 'solid' | 'platform' | 'awning' | 'gutter' | 'box' | 'crate';
+export type TileKind =
+  'air' | 'solid' | 'platform' | 'awning' | 'gutter' | 'box' | 'crate' | 'glow' | UpdraftKind;
+
+/** Weht immer, oder im Wechsel: erst `updraftFirst`, dann `updraftSecond`. */
+export type UpdraftKind = 'updraft' | 'updraftFirst' | 'updraftSecond';
 
 /** Nadelmagnet, Flitzeschuhe, Riesenknopf. */
 export type PowerKind = 'magnet' | 'shoes' | 'giant';
@@ -29,21 +34,34 @@ export interface Box extends Cell {
   readonly content: BoxContent;
 }
 
+/** Eine Fläche, die nur im Licht trägt. */
+export interface Glow extends Cell {
+  /** Hierfür genügt Romys Laterne nicht, es muss ein Schnittling mit Licht in der Nähe sein. */
+  readonly needsCritterLight: boolean;
+}
+
+export interface CritterStart extends Cell {
+  readonly carriesLight: boolean;
+}
+
 export interface Level {
   readonly columns: number;
   readonly rows: number;
   readonly tiles: readonly (readonly TileKind[])[];
   readonly start: Cell;
-  readonly exit: Cell;
+  /** Türen zu anderen Abschnitten, von links nach rechts. Die letzte ist das Ziel des Wegs. */
+  readonly doors: readonly Cell[];
+  /** In der Reihenfolge des Wegs. */
   readonly checkpoints: readonly Cell[];
   readonly threads: readonly Cell[];
   readonly buttons: readonly Cell[];
-  readonly critters: readonly Cell[];
+  readonly critters: readonly CritterStart[];
   readonly boxes: readonly Box[];
   readonly crates: readonly Cell[];
+  readonly glows: readonly Glow[];
 }
 
-type ThingKind = 'start' | 'exit' | 'checkpoints' | 'threads' | 'buttons' | 'critters';
+type ThingKind = 'start' | 'doors' | 'checkpoints' | 'threads' | 'buttons';
 
 const TILE_BY_SIGN: ReadonlyMap<string, TileKind> = new Map<string, TileKind>([
   ['.', 'air'],
@@ -52,6 +70,19 @@ const TILE_BY_SIGN: ReadonlyMap<string, TileKind> = new Map<string, TileKind>([
   ['~', 'awning'],
   ['^', 'gutter'],
   ['x', 'crate'],
+  ['u', 'updraft'],
+  ['a', 'updraftFirst'],
+  ['b', 'updraftSecond'],
+]);
+
+const GLOW_NEEDS_CRITTER_BY_SIGN: ReadonlyMap<string, boolean> = new Map<string, boolean>([
+  ['l', false],
+  ['L', true],
+]);
+
+const CRITTER_CARRIES_LIGHT_BY_SIGN: ReadonlyMap<string, boolean> = new Map<string, boolean>([
+  ['w', false],
+  ['W', true],
 ]);
 
 const BOX_BY_SIGN: ReadonlyMap<string, BoxContent> = new Map<string, BoxContent>([
@@ -63,29 +94,33 @@ const BOX_BY_SIGN: ReadonlyMap<string, BoxContent> = new Map<string, BoxContent>
 
 const THING_BY_SIGN: ReadonlyMap<string, ThingKind> = new Map<string, ThingKind>([
   ['S', 'start'],
-  ['Z', 'exit'],
+  ['T', 'doors'],
   ['C', 'checkpoints'],
   ['o', 'threads'],
   ['*', 'buttons'],
-  ['w', 'critters'],
 ]);
 
-/** @throws Error mit Zeile und Spalte (ab 1 gezählt), wenn die Form nicht stimmt. */
-export function parseLevel(rows: readonly string[]): Level {
+/**
+ * @param climbColumns So viele Spalten von links steigt der Weg nach oben, erst danach führt er
+ * nach rechts. Danach richtet sich die Reihenfolge der Haltepunkte.
+ * @throws Error mit Zeile und Spalte (ab 1 gezählt), wenn die Form nicht stimmt.
+ */
+export function parseLevel(rows: readonly string[], climbColumns = 0): Level {
   const columns = rows[0]?.length ?? 0;
 
   assertSize(rows, columns);
 
   const things: Record<ThingKind, Cell[]> = {
     start: [],
-    exit: [],
+    doors: [],
     checkpoints: [],
     threads: [],
     buttons: [],
-    critters: [],
   };
+  const critters: CritterStart[] = [];
   const boxes: Box[] = [];
   const crates: Cell[] = [];
+  const glows: Glow[] = [];
   const tiles = rows.map((line: string, row: number): TileKind[] =>
     [...line].map((sign: string, column: number): TileKind => {
       const thing = THING_BY_SIGN.get(sign);
@@ -93,7 +128,23 @@ export function parseLevel(rows: readonly string[]): Level {
       if (thing !== undefined) {
         things[thing].push({ column, row });
 
+        return tileBehind(rows, column, row);
+      }
+
+      const carriesLight = CRITTER_CARRIES_LIGHT_BY_SIGN.get(sign);
+
+      if (carriesLight !== undefined) {
+        critters.push({ column, row, carriesLight });
+
         return 'air';
+      }
+
+      const needsCritterLight = GLOW_NEEDS_CRITTER_BY_SIGN.get(sign);
+
+      if (needsCritterLight !== undefined) {
+        glows.push({ column, row, needsCritterLight });
+
+        return 'glow';
       }
 
       const content = BOX_BY_SIGN.get(sign);
@@ -123,14 +174,19 @@ export function parseLevel(rows: readonly string[]): Level {
     rows: rows.length,
     tiles,
     start: exactlyOne(things.start, 'Start „S“', rows.length, columns),
-    exit: exactlyOne(things.exit, 'Ausgang „Z“', rows.length, columns),
-    checkpoints: things.checkpoints,
+    doors: [...atLeastOne(things.doors, 'eine Tür „T“', rows.length, columns)].sort(byColumn),
+    checkpoints: alongTheWay(things.checkpoints, climbColumns),
     threads: things.threads,
     buttons: things.buttons,
-    critters: things.critters,
+    critters,
     boxes,
     crates,
+    glows,
   };
+}
+
+export function isUpdraft(tile: TileKind): tile is UpdraftKind {
+  return tile === 'updraft' || tile === 'updraftFirst' || tile === 'updraftSecond';
 }
 
 /** Seitlich ist die Welt zu Ende (fest), darüber und darunter ist Luft. */
@@ -168,6 +224,46 @@ function assertSize(rows: readonly string[], columns: number): void {
       );
     }
   });
+}
+
+/** Ein Fund mitten im Aufwind unterbricht ihn nicht. */
+function tileBehind(rows: readonly string[], column: number, row: number): TileKind {
+  const above = TILE_BY_SIGN.get(rows[row - 1]?.[column] ?? '');
+  const below = TILE_BY_SIGN.get(rows[row + 1]?.[column] ?? '');
+
+  if (above === below && above !== undefined && isUpdraft(above)) {
+    return above;
+  }
+
+  return 'air';
+}
+
+function byColumn(first: Cell, second: Cell): number {
+  return first.column - second.column;
+}
+
+/** Erst die Haltepunkte des Aufstiegs von unten nach oben, dann die übrigen nach rechts. */
+function alongTheWay(cells: readonly Cell[], climbColumns: number): readonly Cell[] {
+  const climb = cells.filter((cell: Cell) => cell.column < climbColumns);
+  const walk = cells.filter((cell: Cell) => cell.column >= climbColumns);
+
+  return [
+    ...climb.sort((first: Cell, second: Cell) => second.row - first.row),
+    ...walk.sort(byColumn),
+  ];
+}
+
+function atLeastOne(
+  cells: readonly Cell[],
+  label: string,
+  rows: number,
+  columns: number,
+): readonly Cell[] {
+  if (cells.length === 0) {
+    throw levelError(rows - 1, columns - 1, `es fehlt ${label}`);
+  }
+
+  return cells;
 }
 
 function exactlyOne(cells: readonly Cell[], label: string, rows: number, columns: number): Cell {

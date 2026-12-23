@@ -59,8 +59,11 @@ export class PlatformerCamera {
     return clampToLevel(this.centerY - this.viewRows / 2, this.viewRows, this.level.rows);
   }
 
-  resize(width: number, height: number): void {
-    this.tileSize = Math.max(Math.min(height / VISIBLE_ROWS, width / MIN_VISIBLE_COLUMNS), 1);
+  /** Eine Kachel ist immer eine ganze Zahl Gerätepixel breit, sonst bleiben Nähte im Bild. */
+  resize(width: number, height: number, pixelRatio: number): void {
+    const wanted = Math.min(height / VISIBLE_ROWS, width / MIN_VISIBLE_COLUMNS);
+
+    this.tileSize = Math.max(Math.round(wanted * pixelRatio), 1) / pixelRatio;
     this.viewColumns = width / this.tileSize;
     this.viewRows = height / this.tileSize;
   }
