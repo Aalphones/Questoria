@@ -69,6 +69,10 @@ Profilbilder unter `data/avatars/` bleiben als Drive-Verknüpfung außerhalb von
 
 Bei Änderungen am Content-Format das Toolkit unter `data/_authoring/` im selben Commit nachziehen.
 
+## Charaktere mit Blender
+
+3D-Charaktere (Modell, Skelett, Bewegungen, gerenderte Bilder) entstehen in einer eigenen Station mit Opus oder Astra, nicht nebenbei in einer anderen Sitzung, außer Sascha verlangt es im Chat. Astra 6.3 ist mit Blender besonders gut. Ausgangsstand für Romy: [Probestück Phase 4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md), Abschnitt „3D-Test“.
+
 ## Bilder kannst du selbst erzeugen
 
 Hintergründe, Sprites, Karten und Sammelkarten entstehen lokal in ComfyUI — ein Agent steuert das über den MCP-Server `comfy` selbst, ohne dass jemand klicken muss. Voraussetzung: Comfy Desktop läuft (`http://127.0.0.1:8188`). Ein Hintergrund in 1920×1080 dauert rund zwei Minuten.
