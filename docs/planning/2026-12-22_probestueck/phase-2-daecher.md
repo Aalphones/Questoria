@@ -37,7 +37,7 @@
 
 ## Report-Back
 
-Umgesetzt am 23.12.2026, noch nicht ausgeliefert.
+Umgesetzt und mit Freigabe ausgeliefert am 23.12.2026 (nur `deploy.cmd frontend`).
 
 **Belege**
 
@@ -55,4 +55,4 @@ Umgesetzt am 23.12.2026, noch nicht ausgeliefert.
 - Kästchen mit Item und Kisten stehen nach Tür und Neuladen wieder da. Sonst wären die fünf Fäden hinter den Kisten verloren, wenn der Riesenknopf verbraucht ist.
 - Das Atelier ist ein Platzhalter-Dialog ohne Preis. Das zweite Stück gibt es, sobald der Weg des ersten geschafft ist. Raum, Preise und Schluss baut P3.
 
-**Offen:** Auslieferung, Bildrate auf Saschas Telefon, ob sich Turm und Hof beim Spielen wirklich verschieden anfühlen, Klang, Safari.
+**Offen:** Bildrate auf Saschas Telefon, ob sich Turm und Hof beim Spielen wirklich verschieden anfühlen, Klang, Safari.

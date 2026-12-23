@@ -7,8 +7,8 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | fertig |
-| P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | wartet auf Probe |
-| P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | gebaut, wartet auf Auslieferung und Bildrate |
+| P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | ausgeliefert, wartet auf Probe |
+| P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | ausgeliefert, wartet auf Bildrate vom Telefon |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | pending |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | pending |
 | P5 | [Spielen und entscheiden](phase-5-entscheidung.md) | standard | pending |
