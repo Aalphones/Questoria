@@ -23,7 +23,7 @@ Noch nicht geprüft, weil die Seiten automatisches Lesen ablehnen: [Kenney](http
 
 ## Musik und Geräusche
 
-Reihenfolge: zuerst Archive und lokale Modelle, Suno und Gemini nur für einzelne Stücke wie eine Titelmelodie, weil das Kontingent klein ist. Das Content-Format hat noch kein Feld für Musik oder Geräusche ([Schema-Referenz](JSON_SCHEMA_REFERENCE.md), Episoden-Hintergrund).
+Standard sind die lokalen Modelle (Skill [`audio-erzeugen`](../../.claude/skills/audio-erzeugen/SKILL.md)). Archive dienen als Ersatz, Suno und Gemini nur für einzelne Stücke wie eine Titelmelodie, weil das Kontingent klein ist. Das Content-Format hat noch kein Feld für Musik oder Geräusche ([Schema-Referenz](JSON_SCHEMA_REFERENCE.md), Episoden-Hintergrund).
 
 ### Archive
 
@@ -41,10 +41,6 @@ Nicht nutzbar oder ungeprüft: FreePD ist laut eigener Seite dauerhaft geschloss
 ### Lokale Modelle in ComfyUI
 
 Stand 23.12.2026: ACE-Step 1.5 (Turbo) und Stable Audio 3 Medium sind installiert und haben auf der RTX 3060 (12 GB) Proben erzeugt, MiniMax ist nicht installiert. Die ComfyUI-Fassungen unter `huggingface.co/Comfy-Org` luden ohne Anmeldung; die Lizenz gilt trotzdem.
-
-- ACE-Step: Vorlage `audio_ace_step_1_5_checkpoint`; reine Instrumentalstücke mit `[instrumental]` als Liedtext.
-- Stable Audio: Die Vorlage `audio_stable_audio_3_medium` scheitert an der Vorabprüfung des Kategorie-Felds. Es geht mit einem schlanken Ablauf: Checkpoint laden, `t5gemma` als CLIP vom Typ `stable_audio`, `EmptyLatentAudio` mit der Länge, KSampler mit 8 Schritten, CFG 1, `lcm` und `simple`, dann `VAEDecodeAudio` und `SaveAudioMP3`.
-- Die Proben sind unterschiedlich laut, die Musikstücke reichen bis zum Vollausschlag. Vor der Verwendung auf eine gemeinsame Lautheit bringen.
 
 | Modell | Kann | Lizenz | Zu beachten | Geprüft |
 |---|---|---|---|---|

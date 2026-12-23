@@ -88,6 +88,10 @@ Hintergründe, Sprites, Karten und Sammelkarten entstehen lokal in ComfyUI — e
 
 Zwei Skills tragen das Handwerk: `krea2-bilder` für Hintergründe, Karten, Sammelkarten und Bildantworten, `flux2-bilder` für Charakter-Sprites, Referenzbild-gestützte Motive und Bildbearbeitung. Beide laden bei Bedarf die Vorlagen aus `data/_authoring/image-prompts/`; die Bedienung samt bekannter Fallen steht in `data/_authoring/image-prompts/GENERATING.md`, die Zielformate in `data/_authoring/ASSET_REQUIREMENTS.md`.
 
+## Musik und Geräusche kannst du selbst erzeugen
+
+Für alle Spiele entstehen Musik, Lieder und Geräusche lokal in ComfyUI mit ACE-Step 1.5 und Stable Audio 3 — Skill `audio-erzeugen`. Archive und Online-Dienste nur, wenn lokal nichts Brauchbares entsteht oder Sascha es verlangt. Jede Probe hört Sascha, bevor sie eingebaut wird. Gesprochene Sprache bleibt beim Skill `vertonung`.
+
 ## Critical Rules
 
 1. **Die Spieler-API ist für Content read-only** — geschrieben wird Content ausschließlich über die Autorenebene per MCP, einen ausdrücklich getrennten Schreibweg mit eigener OAuth-Anmeldung, Scopes und Besitzprüfung; ein Spieler-Cookie öffnet ihn nie, und freigegebene Releases ändern sich nie ([ADR-027](docs/decisions/027-autorenebene-php-mcp-auf-strato.md), [ADR-030](docs/decisions/030-release-schnitt.md)).
