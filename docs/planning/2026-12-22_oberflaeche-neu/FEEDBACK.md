@@ -217,10 +217,9 @@ Dazu kommen ein Spielfeld je Regelwerk mit Zielauswahl und lesbarem Kartentext a
 
 Die Effekte bleiben eine geschlossene Menge von Bausteinen, keine Skriptsprache. Abgedeckt wird das Spielprinzip, nicht jede Karte der Vorbilder; Yu-Gi-Oh lebt besonders von Sonderregeln einzelner Karten.
 
-Vorschlag, nicht entschieden:
+**Entschieden, Sascha am 23.12.2026:** Von Anfang an wird ein allgemeiner Kartenkern geplant (Zonen, Züge, Aktionen, Auslöser). Das Reihenduell ist sein erstes Regelwerk, nicht ein eigener, nur auf Gwent zugeschnittener Bau.
 
-- Von Anfang an ein allgemeiner Kartenkern (Zonen, Züge, Aktionen, Auslöser), das Reihenduell ist sein erstes Regelwerk. Ein nur auf Gwent zugeschnittener Bau müsste später weitgehend neu entstehen.
-- Reihenfolge: Reihenduell, dann Lorcana-Prinzip, dann Pokémon-Prinzip, zuletzt Yu-Gi-Oh-Prinzip.
+Vorschlag, nicht entschieden: Die Regelwerke folgen in der Reihenfolge Reihenduell, Lorcana-Prinzip, Pokémon-Prinzip, Yu-Gi-Oh-Prinzip.
 
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
