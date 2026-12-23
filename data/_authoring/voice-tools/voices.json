@@ -2,7 +2,7 @@
   "//": "Besetzungsliste: welche Figur klingt wie. Schluessel ist die character_id,",
   "//1": "also der Sprite-Dateiname ohne Emotion (shanks_neutral.png -> shanks).",
   "//2": "engine: orpheus | kokoro. voice: Stimmname der jeweiligen Engine.",
-  "//3": "speed: 1.0 ist normal, kleiner ist langsamer.",
+  "//3": "speed bleibt 1.0: Orpheus-Tempo laeuft ueber Neuabtastung, verschiebt die Tonhoehe mit und klang unter 1.0 schlaefrig.",
 
   "//4": "Deutsche Orpheus-Stimmen (Kartoffel-Modell), maennlich: Jakob, Anton,",
   "//5": "Julian, Jan, Alexander, Emil, Ben, Elias, Felix, Jonas, Noah, Maximilian.",
@@ -26,7 +26,7 @@
   "erzaehler": {
     "engine": "orpheus",
     "voice": "Sophie",
-    "speed": 0.95
+    "speed": 1.0
   },
 
   "//15": "Welt pokemon (bis 23.08.2026 pokemon_lesen) — Vorschlag, am Probelauf zu pruefen und ggf. zu tauschen.",
@@ -34,7 +34,7 @@
   "prof_eich": {
     "engine": "orpheus",
     "voice": "Julian",
-    "speed": 0.95
+    "speed": 1.0
   },
 
   "bisasam": {
@@ -46,13 +46,13 @@
   "pikachu": {
     "engine": "orpheus",
     "voice": "Lea",
-    "speed": 1.05
+    "speed": 1.0
   },
 
   "rattfratz": {
     "engine": "orpheus",
     "voice": "Felix",
-    "speed": 1.05
+    "speed": 1.0
   },
 
   "//18": "Sechs Figuren aus der Level-Neuplanung, besetzt am 27.08.2026 — vor dem",
@@ -61,19 +61,19 @@
   "mama": {
     "engine": "orpheus",
     "voice": "Marie",
-    "speed": 0.95
+    "speed": 1.0
   },
 
   "schwester": {
     "engine": "orpheus",
     "voice": "Mia",
-    "speed": 1.05
+    "speed": 1.0
   },
 
   "blau": {
     "engine": "orpheus",
     "voice": "Elias",
-    "speed": 1.05
+    "speed": 1.0
   },
 
   "verkaeufer": {
@@ -85,13 +85,13 @@
   "nachbar": {
     "engine": "orpheus",
     "voice": "Jonas",
-    "speed": 0.95
+    "speed": 1.0
   },
 
   "kaefersammler": {
     "engine": "orpheus",
     "voice": "Ben",
-    "speed": 1.05
+    "speed": 1.0
   },
 
   "//13": "Beispiel fuer die schnelle Rohfassung ueber einen lokalen Kokoro-Server:",
@@ -99,7 +99,7 @@
   "platzhalter": {
     "engine": "kokoro",
     "voice": "martin",
-    "speed": 0.95,
+    "speed": 1.0,
     "language": "de"
   }
 }

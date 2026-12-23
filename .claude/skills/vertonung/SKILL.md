@@ -67,7 +67,7 @@ Die Ausgabe zeigt jede Zeile mit Quelldatei, laufender Nummer, Sprechername und 
 `voices.json` ordnet Figur zu Stimme. Schlüssel ist die `character_id` — **die steckt im Sprite-Namen**, nicht in der Dialogzeile: aus `bisasam/bisasam_happy.png` wird `bisasam`. Der Trockenlauf oben nennt die Sprechernamen; die ids holt man aus den Sprite-Pfaden der Episodendateien.
 
 ```json
-"prof_eich": { "engine": "orpheus", "voice": "Alexander", "speed": 0.95 },
+"prof_eich": { "engine": "orpheus", "voice": "Alexander", "speed": 1.0  },
 "bisasam":   { "engine": "orpheus", "voice": "Lina",      "speed": 1.0  }
 ```
 
@@ -160,7 +160,7 @@ Aufnahmen einer Welt unter `data/themes/<welt>/` liegen nicht in Git. Gesichert 
 - **Eine Stimme pro Figur, durchgehend.** Ein Stimmwechsel mitten in der Welt fällt Kindern sofort auf — dieselbe Regel wie beim Bildstil.
 - **Zahlen und Abkürzungen im Content ausschreiben**, nicht im Skript reparieren. „3" wird mal „drei", mal „dritte".
 - **Fandom-Namen prüfen.** Deutsche Modelle raten bei Eigennamen. Klingt es falsch, hilft eine lautschriftliche Schreibweise im Text (`Schanks` statt `Shanks`) mehr als jede Einstellung.
-- **Nicht unter `speed` 0.9.** Darunter klingt es nach Belehrung statt nach Abenteuer.
+- **`speed` bleibt 1.0.** Jede Abweichung verschiebt bei Orpheus auch die Tonhöhe; langsamer klingt nach Einschlafen.
 - **Gefühlsmarkierungen** wie `<laugh>` sind nur fürs englische Modell dokumentiert. Ob das deutsche sie versteht, ist unbelegt — erst proben, nie eine ganze Episode darauf setzen.
 - **Stimmen echter Menschen nicht klonen.** Es bleibt bei den mitgelieferten Sprechern.
 
