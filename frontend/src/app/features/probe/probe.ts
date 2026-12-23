@@ -11,12 +11,17 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { FIRST_IMAGES } from './assets';
 import { Atelier } from './atelier/atelier';
 import { Price } from './atelier/price/price';
 import { Finale } from './finale/finale';
 import { ProbeCounts, ProbeGame, ProbeScreen, countAllFinds } from './probe-game';
 import { ProbeLine } from './probe-lines';
+import { ProbeMedia } from './probe-media';
 import { Furnishing, Piece, ProbeSave, loadSave } from './probe-store';
+
+/** Länger wartet niemand auf Bilder: dann beginnt das Spiel und sie kommen nach. */
+const MAX_LOADING_MILLISECONDS = 12_000;
 
 /**
  * Das Probestück „Dächer der Altstadt“, erreichbar nur über `/probe`. Die Komponente trägt
@@ -26,6 +31,7 @@ import { Furnishing, Piece, ProbeSave, loadSave } from './probe-store';
 @Component({
   selector: 'qst-probe',
   imports: [Atelier, Finale, Price, RouterLink],
+  providers: [ProbeMedia],
   templateUrl: './probe.html',
   styleUrls: ['./probe-palette.scss', './probe.scss', './probe-buttons.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +51,12 @@ export class Probe {
   readonly messen = input<string>();
 
   private readonly save: ProbeSave = loadSave();
+  private readonly media = inject(ProbeMedia);
+  private isDestroyed = false;
 
+  /** Geladener Anteil der ersten Bilder, `null`, sobald gespielt wird. */
+  protected readonly loading = signal<number | null>(this.media.isConfigured ? 0 : null);
+  protected readonly isSoundOn = signal<boolean>(this.save.isSoundOn);
   protected readonly isMusicOn = signal<boolean>(this.save.isMusicOn);
   protected readonly totals = countAllFinds();
   protected readonly counts = signal<ProbeCounts>({
@@ -63,7 +74,11 @@ export class Probe {
   private game: ProbeGame | null = null;
 
   constructor() {
-    afterNextRender(() => this.start());
+    this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
+      this.game?.destroy();
+    });
+    afterNextRender(() => void this.prepare());
   }
 
   protected openMenu(): void {
@@ -119,6 +134,49 @@ export class Probe {
     this.game?.setMusicOn(isMusicOn);
   }
 
+  protected toggleSound(): void {
+    const isSoundOn = !this.isSoundOn();
+
+    this.isSoundOn.set(isSoundOn);
+    this.game?.setSoundOn(isSoundOn);
+  }
+
+  /** Erst die Bilder der Dächer, dann das Spiel, dann im Hintergrund der Rest. */
+  private async prepare(): Promise<void> {
+    if (!this.media.isConfigured) {
+      this.start();
+
+      return;
+    }
+
+    const first = this.media.open().then(() =>
+      this.media.load(FIRST_IMAGES, (share: number) => {
+        if (this.loading() !== null) {
+          this.loading.set(share);
+        }
+      }),
+    );
+
+    await Promise.race([first, delay(MAX_LOADING_MILLISECONDS)]);
+
+    if (this.isDestroyed) {
+      return;
+    }
+
+    this.loading.set(null);
+    this.start();
+    await first;
+    this.refreshArt();
+    await this.media.loadRest();
+    this.refreshArt();
+  }
+
+  private refreshArt(): void {
+    if (!this.isDestroyed) {
+      this.game?.refreshArt();
+    }
+  }
+
   private start(): void {
     const canvas = this.canvas().nativeElement;
     const context = canvas.getContext('2d');
@@ -146,11 +204,15 @@ export class Probe {
         measured: (summary: string) => this.measurement.set(summary),
       },
       this.save,
+      this.media,
       this.messen() === '1',
     );
 
     this.game = game;
     game.play();
-    this.destroyRef.onDestroy(() => game.destroy());
   }
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise<void>((resolve: () => void) => setTimeout(resolve, milliseconds));
 }

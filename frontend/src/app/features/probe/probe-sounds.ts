@@ -143,7 +143,7 @@ export class ProbeSounds {
     oscillator.frequency.exponentialRampToValueAtTime(tone.toHertz, end);
     gain.gain.setValueAtTime(tone.volume, start);
     gain.gain.exponentialRampToValueAtTime(0.001, end);
-    oscillator.connect(gain).connect(context.destination);
+    oscillator.connect(gain).connect(this.audio.outputOf(context));
     oscillator.start(start);
     oscillator.stop(end);
   }

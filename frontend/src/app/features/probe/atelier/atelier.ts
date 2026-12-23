@@ -13,9 +13,11 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { CHOOSE_TEXT, Speaker, lineOf } from '../probe-lines';
+import { SpokenLine } from '../probe-lines';
+import { ProbeMedia } from '../probe-media';
 import {
   FURNISHING_PRICES,
+  atelierLine,
   buttonBalance,
   canFurnish,
   canRepair,
@@ -66,6 +68,7 @@ const HINT_MILLISECONDS = 1600;
   templateUrl: './atelier.html',
   styleUrl: './atelier.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style.background-image]': 'roomImage()' },
 })
 export class Atelier {
   readonly save = input.required<ProbeSave>();
@@ -76,6 +79,7 @@ export class Atelier {
   readonly left = output<void>();
 
   private readonly injector = inject(Injector);
+  private readonly media = inject(ProbeMedia);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly door = viewChild.required<ElementRef<HTMLButtonElement>>('door');
 
@@ -106,6 +110,12 @@ export class Atelier {
     }),
   );
   protected readonly prices = FURNISHING_PRICES;
+  /** Ohne Bild des Raums bleiben Wand und Dielen aus dem Stylesheet. */
+  protected readonly roomImage = computed<string | null>(() => {
+    const image = this.media.image('atelier.room');
+
+    return image === null ? null : `url("${image.src}")`;
+  });
   protected readonly houses = computed(() => townHouses(this.save()));
   protected readonly repairedCount = computed<number>(() => repairedCount(this.save()));
   protected readonly isDoorHeld = computed<boolean>(() => isDoorHeld(this.save()));
@@ -121,20 +131,7 @@ export class Atelier {
       ? canRepair(this.save(), subject)
       : canFurnish(this.save(), subject);
   });
-  /** Höchstens eine Zeile: nach dem Flicken die zum Stück, vor der ersten Wahl die Einladung. */
-  protected readonly line = computed<{ speaker: Speaker; text: string } | null>(() => {
-    const { newPiece } = this.save();
-
-    if (newPiece !== null) {
-      return lineOf(newPiece) ?? null;
-    }
-
-    if (this.isDoorHeld() && this.repairedCount() === 0) {
-      return { speaker: 'zwirn', text: CHOOSE_TEXT };
-    }
-
-    return null;
-  });
+  protected readonly line = computed<SpokenLine | null>(() => atelierLine(this.save()));
 
   private hintTimer: ReturnType<typeof setTimeout> | null = null;
 

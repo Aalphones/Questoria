@@ -9,6 +9,14 @@ svg {
   overflow: visible;
 }
 
+img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
 .probe-furniture {
   &__weave,
   &__cord,

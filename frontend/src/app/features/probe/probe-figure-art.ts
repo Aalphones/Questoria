@@ -3,14 +3,20 @@ import { Bridge, pointOnBridge } from '../events/platformer/bridge';
 import { CRITTER_SIZE, CritterState } from '../events/platformer/critters';
 import { PowerKind } from '../events/platformer/level';
 import { FALL_STEPS, PlatformerState } from '../events/platformer/physics';
+import { ProbeArt, paintSprite } from './probe-art';
 import { Point, ProbeEffects } from './probe-effects';
 import { transparent } from './probe-house-art';
 import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
+import { RomyFrame, RomyPose } from './probe-pose';
 
-/** Romy, Zwirn und die Schnittlinge als einfache Formen. Alle Maße in Kacheln. */
+/** Romy, Zwirn und die Schnittlinge, als Bild oder als einfache Form. Alle Maße in Kacheln. */
 
 const FULL_TURN = Math.PI * 2;
+/** So hoch steht Romy als Bild, Haare eingerechnet. Die Trefferfläche bleibt kleiner. */
+const ROMY_IMAGE_HEIGHT = 1.85;
+const ZWIRN_IMAGE_HEIGHT = 0.8;
+const CRITTER_IMAGE_HEIGHT = 0.85;
 /** Schrittlänge der Beine je gelaufener Kachel. */
 const STRIDE = 3.4;
 /** So lange vor dem Ende blinkt eine Wirkung. */
@@ -30,12 +36,13 @@ export class FigureArtist {
     private readonly context: CanvasRenderingContext2D,
     private readonly palette: ProbePalette,
     private readonly isMotionReduced: boolean,
+    private readonly art: ProbeArt,
   ) {}
 
   /** @param figure Gemittelte Lage zwischen zwei Rechenschritten. */
-  paintRomy(state: PlatformerState, figure: Point, effects: ProbeEffects): void {
+  paintRomy(state: PlatformerState, figure: Point, pose: RomyPose, effects: ProbeEffects): void {
     const size = this.romySize(state.fallSteps) * effects.size;
-    const { stretch } = effects;
+    const stretch = effects.stretch * pose.stretch;
 
     if (size === 0) {
       return;
@@ -44,9 +51,10 @@ export class FigureArtist {
     const { context } = this;
 
     context.save();
-    context.translate(figure.x, figure.y);
+    context.translate(figure.x, figure.y + pose.lift * size);
     // Was in der Höhe dazukommt, geht in der Breite ab — die Figur behält ihr Volumen.
     context.scale((state.facing * size) / stretch, size * stretch);
+    context.rotate(pose.tilt);
     // Mit dem Riesenknopf blinkt sie, kurz bevor sie wieder schrumpft.
     context.globalAlpha = state.isBig && !isShown(state, 'giant') ? 0.55 : 1;
 
@@ -54,14 +62,35 @@ export class FigureArtist {
       this.paintUmbrella();
     }
 
-    this.paintLegs(state, figure.x);
-    this.paintUpperBody(state);
+    if (!this.paintRomyImage(pose.frame)) {
+      this.paintLegs(state, figure.x);
+      this.paintUpperBody(state, pose.frame === 'blink');
+    }
 
     if (state.skills.hasLantern) {
       this.paintLantern(state);
     }
 
     context.restore();
+  }
+
+  /**
+   * Alle Bilder von Romy haben denselben Maßstab wie das Standbild, sitzend ist sie also kleiner.
+   * Fehlt eine Haltung, gilt das Standbild.
+   */
+  private paintRomyImage(frame: RomyFrame): boolean {
+    const stand = this.art.image('romy.stand');
+
+    if (stand === null) {
+      return false;
+    }
+
+    const image = this.art.image(`romy.${frame}`) ?? stand;
+    const height = (ROMY_IMAGE_HEIGHT * image.naturalHeight) / stand.naturalHeight;
+
+    paintSprite(this.context, image, 0, 0, height);
+
+    return true;
   }
 
   /** Ein kleiner Garndrache mit zwei ungleichen Knopfaugen, er fliegt hinter Romy her. */
@@ -72,6 +101,15 @@ export class FigureArtist {
     context.save();
     context.translate(position.x, position.y + 0.06 * Math.sin(seconds * 3));
     context.scale(facing, 1);
+
+    const image = this.art.image('zwirn');
+
+    if (image !== null) {
+      paintSprite(context, image, 0, ZWIRN_IMAGE_HEIGHT / 2, ZWIRN_IMAGE_HEIGHT);
+      context.restore();
+
+      return;
+    }
 
     context.strokeStyle = palette.yarn;
     context.lineCap = 'round';
@@ -139,6 +177,25 @@ export class FigureArtist {
   paintCritter(critter: CritterState, seconds: number): void {
     const { context, palette } = this;
     const half = CRITTER_SIZE / 2;
+    const image = this.art.image('critter');
+
+    if (image !== null) {
+      const isFolded = critter.foldedSteps > 0;
+
+      context.save();
+      context.translate(critter.x, critter.y);
+      // Zusammengefaltet liegt derselbe Schnittling flach am Boden.
+      context.scale(critter.direction, isFolded ? 0.18 : 1);
+      context.rotate(isFolded ? 0 : 0.08 * Math.sin(seconds * 14));
+      paintSprite(context, image, 0, 0, CRITTER_IMAGE_HEIGHT);
+      context.restore();
+
+      if (critter.carriesLight) {
+        this.paintCandle(critter.x, critter.y - (isFolded ? 0.2 : CRITTER_IMAGE_HEIGHT + 0.1));
+      }
+
+      return;
+    }
 
     context.fillStyle = palette.critter;
 
@@ -290,7 +347,7 @@ export class FigureArtist {
     }
   }
 
-  private paintUpperBody(state: PlatformerState): void {
+  private paintUpperBody(state: PlatformerState, isBlinking: boolean): void {
     const { context, palette } = this;
 
     context.fillStyle = palette.coat;
@@ -318,7 +375,13 @@ export class FigureArtist {
     context.fillStyle = palette.skin;
     fillCircle(context, 0.06, -1.06, 0.23);
     context.fillStyle = palette.ink;
-    fillCircle(context, 0.15, -1.08, 0.04);
+
+    if (isBlinking) {
+      context.fillRect(0.1, -1.09, 0.1, 0.02);
+    } else {
+      fillCircle(context, 0.15, -1.08, 0.04);
+    }
+
     context.fillStyle = palette.hair;
     context.beginPath();
     context.arc(0, -BODY_HEIGHT + 0.27, 0.27, Math.PI, FULL_TURN);

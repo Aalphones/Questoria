@@ -5,6 +5,7 @@ import { PlatformerState } from '../events/platformer/physics';
 import { EMERGE_STEPS, ItemState, PulledThread } from '../events/platformer/powers';
 import { CRITTER_LIGHT_RADIUS, LANTERN_RADIUS, isBlowing } from '../events/platformer/skills';
 import { House, Section } from './levels';
+import { ProbeArt, paintSprite } from './probe-art';
 import { ProbeBackdrop } from './probe-backdrop';
 import { ProbeColorMask } from './probe-color-mask';
 import { Light, ProbeDarkness } from './probe-darkness';
@@ -14,6 +15,7 @@ import { ProbeForeground } from './probe-foreground';
 import { HouseArtist, transparent } from './probe-house-art';
 import { fillButtonHoles, fillCircle, paintBox, paintCrate, paintPower } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
+import { PoseClock, romyPose } from './probe-pose';
 import { ProbeScenery } from './probe-scenery';
 
 const FULL_TURN = Math.PI * 2;
@@ -44,12 +46,15 @@ export interface ProbeFrame {
   readonly counter: Point;
   /** Uhr für kleine Dauerbewegungen. */
   readonly seconds: number;
+  /** So lange steht Romy schon ohne Eingabe. */
+  readonly idleSeconds: number;
+  readonly poseSeed: number;
   readonly frameSeconds: number;
   /** Blende zwischen zwei Abschnitten: 0 offen, 1 zu. */
   readonly iris: number;
 }
 
-/** Setzt ein Bild aus allen Ebenen zusammen. Gezeichnet wird mit Formen, Bilder kommen in P4. */
+/** Setzt ein Bild aus allen Ebenen zusammen, mit Bildern, wo es sie gibt, sonst mit Formen. */
 export class ProbeRenderer {
   private readonly backdrop: ProbeBackdrop;
   private readonly scenery: ProbeScenery;
@@ -68,21 +73,33 @@ export class ProbeRenderer {
     private readonly isMotionReduced: boolean,
     /** Geflickte Stücke: je eines macht das Atelierhaus größer und heller. */
     private readonly repaired: number,
+    private readonly art: ProbeArt,
   ) {
     const { level } = section;
 
-    this.backdrop = new ProbeBackdrop(palette, level.columns, level.rows, isMotionReduced);
-    this.scenery = new ProbeScenery(section, palette, repaired);
+    this.backdrop = new ProbeBackdrop(
+      palette,
+      level.columns,
+      level.rows,
+      isMotionReduced,
+      art,
+      section.id,
+    );
+    this.scenery = new ProbeScenery(section, palette, repaired, art);
     this.houses = new HouseArtist(context, palette);
-    this.figures = new FigureArtist(context, palette, isMotionReduced);
+    this.figures = new FigureArtist(context, palette, isMotionReduced, art);
     // Im Turm und im dunklen Hof stünde nur etwas im Weg, bei reduzierter Bewegung ebenso.
     this.foreground =
-      section.id === 'roofs' && !isMotionReduced ? new ProbeForeground(palette, level) : null;
+      section.id === 'roofs' && !isMotionReduced
+        ? new ProbeForeground(palette, level, art)
+        : null;
   }
 
   resize(camera: PlatformerCamera, pixelRatio: number): void {
     this.pixelRatio = pixelRatio;
     this.tilePixels = Math.round(camera.tileSize * pixelRatio);
+    // Die Streifen entstehen neu: inzwischen können Bilder angekommen sein.
+    this.scenery.release();
     this.scenery.resize(this.tilePixels);
     this.backdrop.resize(camera, this.tilePixels);
   }
@@ -158,7 +175,19 @@ export class ProbeRenderer {
       this.figures.paintZwirn(frame.companion, state.facing, seconds);
     }
 
-    this.figures.paintRomy(state, figure, effects);
+    const clock: PoseClock = {
+      x: figure.x,
+      seconds: frame.seconds,
+      idleSeconds: frame.idleSeconds,
+      seed: frame.poseSeed,
+    };
+
+    this.figures.paintRomy(
+      state,
+      figure,
+      romyPose(state, clock, this.isMotionReduced),
+      effects,
+    );
     this.drawMagnetField(state, figure, seconds);
   }
 
@@ -381,6 +410,13 @@ export class ProbeRenderer {
         continue;
       }
 
+      const image = this.art.image('find.button');
+
+      if (image !== null) {
+        paintSprite(context, image, cell.column + 0.5, cell.row + 0.9, 0.8);
+        continue;
+      }
+
       context.fillStyle = palette.button;
       fillCircle(context, cell.column + 0.5, cell.row + 0.5, 0.36);
       context.strokeStyle = palette.trimCream;
@@ -395,8 +431,14 @@ export class ProbeRenderer {
 
   private drawItem(item: ItemState): void {
     const hidden = item.emergeSteps / EMERGE_STEPS;
+    const feet = item.y + hidden * 0.9;
+    const image = this.art.image(`power.${item.power}`);
 
-    paintPower(this.context, this.palette, item.power, item.x, item.y + hidden * 0.9);
+    if (image === null) {
+      paintPower(this.context, this.palette, item.power, item.x, feet);
+    } else {
+      paintSprite(this.context, image, item.x, feet, 0.85);
+    }
   }
 
   private drawBoxes(state: PlatformerState, bounds: Bounds, effects: ProbeEffects): void {
@@ -405,13 +447,27 @@ export class ProbeRenderer {
 
     for (const box of level.boxes.filter((cell: Box) => isBetween(cell.column, bounds))) {
       const top = box.row - effects.bumpHeight(box);
+      const isOpen = state.openedBoxes.has(box);
+      const image = this.art.image(isOpen ? 'tile.boxOpen' : 'tile.box');
 
-      paintBox(context, palette, box.column, top, state.openedBoxes.has(box));
+      if (image === null) {
+        paintBox(context, palette, box.column, top, isOpen);
+      } else {
+        context.drawImage(image, box.column, top, 1, 1);
+      }
     }
 
+    const crateImage = this.art.image('tile.crate');
+
     for (const cell of level.crates.filter((crate: Cell) => isBetween(crate.column, bounds))) {
-      if (!state.brokenCrates.has(cell)) {
+      if (state.brokenCrates.has(cell)) {
+        continue;
+      }
+
+      if (crateImage === null) {
         paintCrate(context, palette, cell.column, cell.row);
+      } else {
+        context.drawImage(crateImage, cell.column, cell.row, 1, 1);
       }
     }
   }
@@ -419,6 +475,14 @@ export class ProbeRenderer {
   /** Ein kleines Garnknäuel. */
   private drawThread(centerX: number, centerY: number, radius: number): void {
     const { context, palette } = this;
+    const image = this.art.image('find.thread');
+
+    if (image !== null) {
+      // Das Bild darf etwas größer sein als der gezeichnete Ball, es hat einen freien Rand.
+      paintSprite(context, image, centerX, centerY + radius * 1.35, radius * 2.7);
+
+      return;
+    }
 
     context.fillStyle = palette.thread;
     fillCircle(context, centerX, centerY, radius);

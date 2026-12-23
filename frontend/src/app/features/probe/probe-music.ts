@@ -61,7 +61,7 @@ interface Mixer {
   readonly noise: AudioBuffer;
 }
 
-interface Note {
+export interface Note {
   readonly wave: OscillatorType;
   readonly hertz: number;
   readonly start: number;
@@ -214,18 +214,18 @@ export class ProbeMusic {
     master.gain.value = 0;
     runLayer.gain.value = 0;
     runLayer.connect(master);
-    master.connect(context.destination);
+    master.connect(this.audio.outputOf(context));
     this.mixer = { context, master, runLayer, noise: createNoise(context) };
 
     return this.mixer;
   }
 }
 
-function pitch(semitones: number): number {
+export function pitch(semitones: number): number {
   return MIDDLE_C_HERTZ * 2 ** (semitones / 12);
 }
 
-function playNote(context: AudioContext, target: GainNode, note: Note): void {
+export function playNote(context: AudioContext, target: AudioNode, note: Note): void {
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   const end = note.start + note.seconds;
@@ -241,7 +241,7 @@ function playNote(context: AudioContext, target: GainNode, note: Note): void {
   oscillator.stop(end);
 }
 
-function createNoise(context: AudioContext): AudioBuffer {
+export function createNoise(context: AudioContext): AudioBuffer {
   const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.06), context.sampleRate);
   const samples = buffer.getChannelData(0);
 

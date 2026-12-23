@@ -6,13 +6,17 @@ import { FrameMeter } from './frame-meter';
 import { ATELIER_ARRIVAL_COLUMN, DoorTarget, SECTION_IDS, SectionId, sectionOf } from './levels';
 import { ProbeAudio } from './probe-audio';
 import { Point } from './probe-effects';
-import { LINE_SECONDS, ProbeLine, nextLine } from './probe-lines';
+import { FINALE_LINE, LINE_SECONDS, LineId, ProbeLine, nextLine } from './probe-lines';
+import { ProbeMedia } from './probe-media';
 import { ProbeMusic } from './probe-music';
 import { ProbePalette, readProbePalette } from './probe-palette';
+import { ProbeRecord } from './probe-record';
 import { ProbeSounds } from './probe-sounds';
 import { ProbeStage, centerOf } from './probe-stage';
+import { ProbeVoices } from './probe-voices';
 import {
   PLACE_OF,
+  atelierLine,
   buttonBalance,
   foundButtons,
   foundThreads,
@@ -36,6 +40,8 @@ import {
 
 /** Mehr Auflösung kostet auf dem Telefon Bilder, ohne dass man sie sieht. */
 const MAX_PIXEL_RATIO = 2;
+/** So lange bleibt die Sprechblase nach der Aufnahme noch stehen. */
+const AFTER_VOICE_SECONDS = 0.5;
 /** So lange schließt und öffnet sich die Blende an einer Tür. */
 const IRIS_SECONDS = 0.35;
 /** Höchstens so oft wird während des Spielens gespeichert. */
@@ -92,9 +98,13 @@ interface Passage {
  */
 export class ProbeGame {
   private readonly clock = new FixedStepClock();
-  private readonly audio = new ProbeAudio();
-  private readonly sounds = new ProbeSounds(this.audio);
+  private readonly audio: ProbeAudio;
+  private readonly sounds: ProbeSounds;
   private readonly music: ProbeMusic;
+  private readonly record: ProbeRecord;
+  private readonly voices: ProbeVoices;
+  /** Damit die Zeile im Atelier nur einmal erklingt, auch wenn sich der Raum ändert. */
+  private roomLine: LineId | null = null;
   private readonly isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly controls: PlatformerControls;
   private readonly resizeObserver = new ResizeObserver(() => this.resize());
@@ -124,9 +134,14 @@ export class ProbeGame {
     private readonly context: CanvasRenderingContext2D,
     private readonly handlers: ProbeHandlers,
     private save: ProbeSave,
+    private readonly media: ProbeMedia,
     isMeasuring: boolean,
   ) {
+    this.audio = new ProbeAudio(save.isSoundOn);
+    this.sounds = new ProbeSounds(this.audio);
     this.music = new ProbeMusic(this.audio, save.isMusicOn);
+    this.record = new ProbeRecord(this.audio, save.isMusicOn);
+    this.voices = new ProbeVoices(this.audio, (id: LineId) => media.recording(id));
     this.meter = isMeasuring ? new FrameMeter() : null;
     this.palette = readProbePalette(elements.host);
     this.stage = this.createStage(save.section, save.respawn);
@@ -174,13 +189,16 @@ export class ProbeGame {
 
     this.stopRoomMusic();
     this.music.hush();
+    this.voices.stop();
     this.controls.releaseAll();
     this.store();
   }
 
-  /** Alles von vorn, nur die Musikwahl bleibt. */
+  /** Alles von vorn, nur die Wahl zu Ton und Musik bleibt. */
   restart(): void {
-    this.save = newSave(this.save.isMusicOn);
+    this.save = newSave(this.save.isSoundOn, this.save.isMusicOn);
+    this.voices.stop();
+    this.roomLine = null;
     this.runSeconds = 0;
     this.passage = null;
     this.openingSeconds = 0;
@@ -196,7 +214,20 @@ export class ProbeGame {
   setMusicOn(isMusicOn: boolean): void {
     this.save = { ...this.save, isMusicOn };
     this.music.setOn(isMusicOn);
+    this.record.setOn(isMusicOn);
     this.store();
+  }
+
+  setSoundOn(isSoundOn: boolean): void {
+    this.save = { ...this.save, isSoundOn };
+    this.audio.setOn(isSoundOn);
+    this.store();
+  }
+
+  /** Nachgeladene Bilder gelten ab dem nächsten Bild. */
+  refreshArt(): void {
+    this.stage.release();
+    this.resize();
   }
 
   repairPiece(piece: Piece): void {
@@ -235,6 +266,7 @@ export class ProbeGame {
 
     if (isFinaleDue(this.save)) {
       this.handlers.screenChanged({ kind: 'finale', save: this.save });
+      void this.voices.say(FINALE_LINE.id);
 
       return;
     }
@@ -439,7 +471,20 @@ export class ProbeGame {
       gift: this.save.giftedThreads - giftedBefore,
     });
     this.reportCounts();
+    this.roomLine = null;
+    this.sayRoomLine();
     this.playRoomMusic();
+  }
+
+  private sayRoomLine(): void {
+    const line = atelierLine(this.save);
+
+    if (line === null || line.id === this.roomLine) {
+      return;
+    }
+
+    this.roomLine = line.id;
+    void this.voices.say(line.id);
   }
 
   private exitAtelier(): void {
@@ -447,6 +492,7 @@ export class ProbeGame {
 
     this.stopRoomMusic();
     this.music.hush();
+    this.voices.stop();
     this.save = { ...this.save, isInAtelier: false, newPiece: null };
     this.handlers.screenChanged({ kind: 'play' });
     this.arrive({ to: 'roofs', arrivalColumn: ATELIER_ARRIVAL_COLUMN });
@@ -472,6 +518,7 @@ export class ProbeGame {
     this.store();
     this.handlers.screenChanged({ kind: 'atelier', save: this.save, gift: 0 });
     this.reportCounts();
+    this.sayRoomLine();
   }
 
   private playRoomMusic(): void {
@@ -480,7 +527,7 @@ export class ProbeGame {
     }
 
     const playOn = (): void => {
-      this.music.advance(true, false);
+      this.record.advance();
       this.roomFrameHandle = requestAnimationFrame(playOn);
     };
 
@@ -491,6 +538,7 @@ export class ProbeGame {
     if (this.roomFrameHandle !== null) {
       cancelAnimationFrame(this.roomFrameHandle);
       this.roomFrameHandle = null;
+      this.record.hush();
     }
   }
 
@@ -507,12 +555,19 @@ export class ProbeGame {
     const section = sectionOf(id);
     const [checkpoint] = cellsFor(section.level.checkpoints, respawn === null ? [] : [respawn]);
 
-    return new ProbeStage(section, this.context, this.palette, this.isMotionReduced, {
-      respawn: checkpoint,
-      skills: this.save.skills,
-      finds: this.save.finds[id] ?? NO_FINDS,
-      areLampsLit: this.hasFinished(id),
-    });
+    return new ProbeStage(
+      section,
+      this.context,
+      this.palette,
+      this.isMotionReduced,
+      {
+        respawn: checkpoint,
+        skills: this.save.skills,
+        finds: this.save.finds[id] ?? NO_FINDS,
+        areLampsLit: this.hasFinished(id),
+      },
+      this.media,
+    );
   }
 
   // ── Sprechen ───────────────────────────────────────────────────────────────
@@ -555,6 +610,11 @@ export class ProbeGame {
     this.lineSeconds = LINE_SECONDS;
     this.handlers.lineChanged(line);
     this.moveBubble();
+    void this.voices.say(line.id).then((seconds: number | null) => {
+      if (seconds !== null && this.lineSeconds > 0) {
+        this.lineSeconds = Math.max(this.lineSeconds, seconds + AFTER_VOICE_SECONDS);
+      }
+    });
   }
 
   private endLine(): void {

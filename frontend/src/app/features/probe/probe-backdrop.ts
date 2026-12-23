@@ -1,4 +1,6 @@
 import { PlatformerCamera } from '../events/platformer/camera';
+import { SectionId } from './levels';
+import { ProbeArt } from './probe-art';
 import { transparent } from './probe-house-art';
 import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
@@ -23,6 +25,9 @@ const FAR_COLUMNS = 34;
 const NEAR_COLUMNS = 40;
 /** Der Himmel ist weich, halbe Auflösung sieht man ihm nicht an. */
 const SKY_SCALE = 0.5;
+/** Anteil der Bildhöhe, den ein Bild der jeweiligen Ebene einnimmt. */
+const FAR_IMAGE_SHARE = 1;
+const NEAR_IMAGE_SHARE = 0.6;
 
 interface Strip {
   readonly surface: Surface;
@@ -41,6 +46,8 @@ export class ProbeBackdrop {
     private readonly levelColumns: number,
     private readonly levelRows: number,
     private readonly isMotionReduced: boolean,
+    private readonly art: ProbeArt,
+    private readonly section: SectionId,
   ) {}
 
   resize(camera: PlatformerCamera, tilePixels: number): void {
@@ -53,8 +60,31 @@ export class ProbeBackdrop {
       viewColumns + this.levelColumns * SKY_SPEED + 1,
       viewRows + this.levelRows * SKY_RISE + 1,
     );
-    this.far = this.createStrip(FAR_COLUMNS, viewRows * 0.72, this.paintFarCity);
-    this.near = this.createStrip(NEAR_COLUMNS, viewRows * 0.56, this.paintNearRoofs);
+    this.far =
+      this.createImageStrip(this.art.image(`far.${this.section}`), viewRows * FAR_IMAGE_SHARE) ??
+      this.createStrip(FAR_COLUMNS, viewRows * 0.72, this.paintFarCity);
+    this.near =
+      this.createImageStrip(this.art.image(`near.${this.section}`), viewRows * NEAR_IMAGE_SHARE) ??
+      this.createStrip(NEAR_COLUMNS, viewRows * 0.56, this.paintNearRoofs);
+  }
+
+  /** Das Bild und daneben sein Spiegelbild: so wiederholt es sich ohne Naht. */
+  private createImageStrip(image: HTMLImageElement | null, rows: number): Strip | null {
+    if (image === null) {
+      return null;
+    }
+
+    const height = Math.ceil(rows * this.tilePixels);
+    const width = Math.round((height * image.naturalWidth) / image.naturalHeight);
+    const surface = createSurface(width * 2, height);
+    const { context } = surface;
+
+    context.drawImage(image, 0, 0, width, height);
+    context.translate(width * 2, 0);
+    context.scale(-1, 1);
+    context.drawImage(image, 0, 0, width, height);
+
+    return { surface, columns: (width * 2) / this.tilePixels, rows: height / this.tilePixels };
   }
 
   release(): void {

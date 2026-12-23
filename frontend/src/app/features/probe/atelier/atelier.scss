@@ -9,6 +9,8 @@
     linear-gradient(transparent 72%, var(--probe-board) 72%),
     repeating-linear-gradient(90deg, var(--probe-room-line) 0 2px, transparent 2px 5rem),
     var(--probe-room);
+  background-position: center bottom;
+  background-size: cover;
   touch-action: manipulation;
 }
 

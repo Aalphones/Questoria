@@ -25,6 +25,15 @@
     block-size: 100%;
   }
 
+  &__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    inline-size: min(18rem, 60%);
+    margin: auto;
+    accent-color: var(--probe-thread);
+  }
+
   // Ein aufgenähtes Stoffschild.
   &__counter {
     position: absolute;

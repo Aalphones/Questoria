@@ -15,18 +15,41 @@ export interface Situation {
   readonly skills: Skills;
 }
 
-export interface ProbeLine {
-  readonly id: string;
+/** Alle gesprochenen Zeilen. Unter diesem Namen liegt auch die Aufnahme. */
+export type LineId =
+  | 'home'
+  | 'first-thread'
+  | 'first-house'
+  | 'hatch'
+  | 'yard'
+  | 'choose'
+  | 'umbrella'
+  | 'lantern'
+  | 'finale';
+
+export interface SpokenLine {
+  readonly id: LineId;
   readonly speaker: Speaker;
   readonly text: string;
+}
+
+export interface ProbeLine extends SpokenLine {
   readonly isDue: (situation: Situation) => boolean;
 }
 
 export const LINE_SECONDS = 3;
 
 /** Im Atelier und am Schluss steht die Schleife, dort setzt die Oberfläche die Zeile selbst. */
-export const CHOOSE_TEXT = 'Such dir eins aus. Ich halte den Faden.';
-export const FINALE_TEXT = 'Alles bunt. Fast alles.';
+export const CHOOSE_LINE: SpokenLine = {
+  id: 'choose',
+  speaker: 'zwirn',
+  text: 'Such dir eins aus. Ich halte den Faden.',
+};
+export const FINALE_LINE: SpokenLine = {
+  id: 'finale',
+  speaker: 'romy',
+  text: 'Alles bunt. Fast alles.',
+};
 
 export function lineOf(id: string): ProbeLine | undefined {
   return LINES.find((line: ProbeLine) => line.id === id);
