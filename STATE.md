@@ -2,7 +2,7 @@
 
 **Aktiver Plan:** [Probestück: Dächer der Altstadt](docs/planning/2026-12-22_probestueck/README.md)
 
-**Phase:** P2/5 · Dächer, Farbe und zwei Kräfte (pending). P1 fertig, Sascha hat „flott“ gewählt.
+**Phase:** P1b · Items, Stoffknöpfe und Musik. Gebaut und geprüft, es fehlen Auslieferung und Saschas Probe auf dem Telefon. Danach P2.
 
 **Nächster Schritt:** [P2](docs/planning/2026-12-22_probestueck/phase-2-daecher.md) bauen, mit sichtbarem Parallax und eigenständigen Häusern nach Saschas Rückmeldung aus P1.
 

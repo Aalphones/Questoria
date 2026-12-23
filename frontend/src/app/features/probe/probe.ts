@@ -12,9 +12,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { TUNING_NAMES, TuningName } from '../events/platformer/physics';
 import { ProbeGame } from './probe-game';
-import { loadTuning, saveTuning } from './probe-store';
+import { loadIsMusicOn, saveIsMusicOn } from './probe-store';
 
 /**
  * Das Probestück „Dächer der Altstadt“, erreichbar nur über `/probe`. Die Komponente trägt
@@ -25,7 +24,7 @@ import { loadTuning, saveTuning } from './probe-store';
   selector: 'qst-probe',
   imports: [RouterLink],
   templateUrl: './probe.html',
-  styleUrl: './probe.scss',
+  styleUrls: ['./probe-palette.scss', './probe.scss', './probe-buttons.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Probe {
@@ -41,8 +40,7 @@ export class Probe {
   /** Aus der Adresse: `?messen=1` blendet die Bildrate ein. */
   readonly messen = input<string>();
 
-  protected readonly tuningNames = TUNING_NAMES;
-  protected readonly tuning = signal<TuningName>(loadTuning());
+  protected readonly isMusicOn = signal<boolean>(loadIsMusicOn());
   protected readonly threadCount = signal<number>(0);
   protected readonly threadTotal = signal<number>(0);
   protected readonly buttonCount = signal<number>(0);
@@ -100,10 +98,12 @@ export class Probe {
     this.menu().nativeElement.close();
   }
 
-  protected chooseTuning(tuning: TuningName): void {
-    this.tuning.set(tuning);
-    this.game?.setTuning(tuning);
-    saveTuning(tuning);
+  protected toggleMusic(): void {
+    const isMusicOn = !this.isMusicOn();
+
+    this.isMusicOn.set(isMusicOn);
+    this.game?.setMusicOn(isMusicOn);
+    saveIsMusicOn(isMusicOn);
   }
 
   private resetRound(): void {
@@ -139,7 +139,7 @@ export class Probe {
         keyboardDetected: () => this.isTouch.set(false),
         measured: (summary: string) => this.measurement.set(summary),
       },
-      this.tuning(),
+      this.isMusicOn(),
       this.messen() === '1',
     );
 

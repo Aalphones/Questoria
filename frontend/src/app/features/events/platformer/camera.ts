@@ -1,5 +1,5 @@
+import { BODY_HEIGHT } from './body';
 import { Level } from './level';
-import { BODY_HEIGHT } from './physics';
 
 /** So viele Zeilen sind im Querformat zu sehen. */
 const VISIBLE_ROWS = 11;

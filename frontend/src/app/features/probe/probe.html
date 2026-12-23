@@ -1,9 +1,15 @@
 <canvas #canvas class="probe__canvas" aria-hidden="true"></canvas>
 
 <p #counter class="probe__counter">
-  <span class="probe__counter-ball" aria-hidden="true"></span>
+  <svg class="probe__counter-ball" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M5 7.5c5 .5 9 4 10 12M3.5 13c4-.5 7 2 7.5 7.5M10 3c6 1 9.5 6 9.5 12.5" fill="none" />
+  </svg>
   <span class="visually-hidden">Fäden:</span>
-  {{ threadCount() }}
+  <!-- Bei jeder neuen Zahl entsteht das Element neu, dadurch hüpft sie. -->
+  @for (count of [threadCount()]; track count) {
+    <span class="probe__counter-number">{{ count }}</span>
+  }
 </p>
 
 @if (measurement()) {
@@ -11,15 +17,18 @@
 }
 
 <button #pauseButton type="button" class="probe__pause" aria-label="Pause" (click)="openMenu()">
-  <span class="probe__pause-bar" aria-hidden="true"></span>
-  <span class="probe__pause-bar" aria-hidden="true"></span>
+  <svg class="probe__sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
 </button>
 
 <!-- Zwei Daumenflächen, nur bei Berührung zu sehen. Für Tastatur und Hilfstechnik gibt es
      die Tasten, deshalb sind es keine Knöpfe. Die Eingabe hängt in `PlatformerControls`. -->
 <div #runPad class="probe__run-pad" [class.probe__run-pad--visible]="isTouch()" aria-hidden="true">
-  <span class="probe__key">◀</span>
-  <span class="probe__key">▶</span>
+  <span class="probe__key probe__key--left">
+    <svg class="probe__sign" viewBox="0 0 24 24"><path d="M15 4.5 7.5 12l7.5 7.5" /></svg>
+  </span>
+  <span class="probe__key probe__key--right">
+    <svg class="probe__sign" viewBox="0 0 24 24"><path d="M9 4.5 16.5 12 9 19.5" /></svg>
+  </span>
 </div>
 <div
   #jumpPad
@@ -27,7 +36,11 @@
   [class.probe__jump-pad--visible]="isTouch()"
   aria-hidden="true"
 >
-  <span class="probe__key probe__key--jump">▲</span>
+  <span class="probe__key probe__key--jump">
+    <svg class="probe__sign" viewBox="0 0 24 24">
+      <path d="M5 12.5 12 5l7 7.5M12 5.5V20" />
+    </svg>
+  </span>
 </div>
 
 <dialog #menu class="probe__menu" aria-labelledby="probe-menu-title" (close)="onMenuClosed()">
@@ -37,7 +50,6 @@
     {{ buttonTotal() }}
   </p>
 
-  <!-- Steht zuerst, damit der Fokus beim Öffnen auf dem Weiterspielen liegt. -->
   <div class="probe__menu-actions">
     <button type="button" class="probe__action probe__action--main" (click)="menu.close()">
       {{ continueLabel() }}
@@ -45,19 +57,14 @@
     @if (!isFinished()) {
       <button type="button" class="probe__action" (click)="startOver()">Von vorn</button>
     }
+    <button
+      type="button"
+      class="probe__action probe__action--music"
+      [attr.aria-pressed]="isMusicOn()"
+      (click)="toggleMusic()"
+    >
+      Musik
+    </button>
     <a class="probe__action" routerLink="/">Verlassen</a>
-  </div>
-
-  <div class="probe__tunings" role="group" aria-label="Wie läuft und springt die Figur?">
-    @for (name of tuningNames; track name) {
-      <button
-        type="button"
-        class="probe__tuning"
-        [attr.aria-pressed]="tuning() === name"
-        (click)="chooseTuning(name)"
-      >
-        {{ name }}
-      </button>
-    }
   </div>
 </dialog>

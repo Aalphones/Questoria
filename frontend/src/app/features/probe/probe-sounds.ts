@@ -1,4 +1,5 @@
 import { PlatformerEvent } from '../events/platformer/physics';
+import { ProbeAudio } from './probe-audio';
 
 /** Fadentöne steigen, solange der nächste Faden innerhalb dieser Zeit kommt. */
 const THREAD_RUN_SECONDS = 2;
@@ -20,24 +21,10 @@ interface Tone {
 
 /** Kurze Töne aus WebAudio, ohne Klangdateien. */
 export class ProbeSounds {
-  private context: AudioContext | null = null;
   private threadStep = 0;
   private lastThreadSeconds = -Infinity;
 
-  /** Der Browser erlaubt Ton erst nach einer Geste, auf dem Telefon auch wieder nach einer Pause. */
-  unlock(): void {
-    this.context ??= new AudioContext();
-
-    if (this.context.state !== 'running') {
-      // Lehnt der Browser ab, bleibt es still; die nächste Geste versucht es erneut.
-      this.context.resume().catch(() => undefined);
-    }
-  }
-
-  close(): void {
-    this.context?.close().catch(() => undefined);
-    this.context = null;
-  }
+  constructor(private readonly audio: ProbeAudio) {}
 
   play(event: PlatformerEvent): void {
     switch (event.kind) {
@@ -61,6 +48,28 @@ export class ProbeSounds {
       case 'checkpoint':
         this.chime([392, 523.25], 0.09);
         break;
+      case 'box':
+        this.tone({ wave: 'square', fromHertz: 220, toHertz: 330, seconds: 0.08, volume: 0.07 });
+
+        if (event.content === 'threads') {
+          this.chime([783.99, 987.77, 1174.66], 0.09);
+        } else {
+          this.tone({ wave: 'sine', fromHertz: 330, toHertz: 990, seconds: 0.35, volume: 0.14 });
+        }
+
+        break;
+      case 'power':
+        this.chime([523.25, 659.25, 783.99, 1046.5, 1318.51], 0.055);
+        break;
+      case 'powerEnd':
+        this.chime([783.99, 523.25], 0.1);
+        break;
+      case 'crate':
+        this.tone({ wave: 'sawtooth', fromHertz: 190, toHertz: 55, seconds: 0.16, volume: 0.16 });
+        break;
+      case 'fold':
+        this.tone({ wave: 'triangle', fromHertz: 620, toHertz: 240, seconds: 0.1, volume: 0.16 });
+        break;
       case 'fall':
         this.tone({ wave: 'triangle', fromHertz: 420, toHertz: 110, seconds: 0.28, volume: 0.18 });
         break;
@@ -71,7 +80,7 @@ export class ProbeSounds {
   }
 
   private playThread(): void {
-    const now = this.context?.currentTime ?? 0;
+    const now = this.audio.running?.currentTime ?? 0;
 
     if (now - this.lastThreadSeconds > THREAD_RUN_SECONDS) {
       this.threadStep = 0;
@@ -100,10 +109,9 @@ export class ProbeSounds {
   }
 
   private tone(tone: Tone): void {
-    const context = this.context;
+    const context = this.audio.running;
 
-    // Ohne laufenden Ton würden sich die Klänge aufstauen und später alle zugleich ertönen.
-    if (context === null || context.state !== 'running') {
+    if (context === null) {
       return;
     }
 

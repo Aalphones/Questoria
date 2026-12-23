@@ -10,13 +10,23 @@ const MAX_COLUMNS = 160;
 
 /**
  * `solid` ist überall fest, `platform` und `awning` tragen nur von oben,
- * `awning` federt, in `gutter` stürzt die Figur ab.
+ * `awning` federt, in `gutter` stürzt die Figur ab. `box` ist ein Nähkästchen, das sich
+ * beim Anspringen von unten öffnet, `crate` eine Kiste, die nur die große Figur aufbricht.
  */
-export type TileKind = 'air' | 'solid' | 'platform' | 'awning' | 'gutter';
+export type TileKind = 'air' | 'solid' | 'platform' | 'awning' | 'gutter' | 'box' | 'crate';
+
+/** Nadelmagnet, Flitzeschuhe, Riesenknopf. */
+export type PowerKind = 'magnet' | 'shoes' | 'giant';
+
+export type BoxContent = 'threads' | PowerKind;
 
 export interface Cell {
   readonly column: number;
   readonly row: number;
+}
+
+export interface Box extends Cell {
+  readonly content: BoxContent;
 }
 
 export interface Level {
@@ -29,6 +39,8 @@ export interface Level {
   readonly threads: readonly Cell[];
   readonly buttons: readonly Cell[];
   readonly critters: readonly Cell[];
+  readonly boxes: readonly Box[];
+  readonly crates: readonly Cell[];
 }
 
 type ThingKind = 'start' | 'exit' | 'checkpoints' | 'threads' | 'buttons' | 'critters';
@@ -39,6 +51,14 @@ const TILE_BY_SIGN: ReadonlyMap<string, TileKind> = new Map<string, TileKind>([
   ['=', 'platform'],
   ['~', 'awning'],
   ['^', 'gutter'],
+  ['x', 'crate'],
+]);
+
+const BOX_BY_SIGN: ReadonlyMap<string, BoxContent> = new Map<string, BoxContent>([
+  ['?', 'threads'],
+  ['M', 'magnet'],
+  ['F', 'shoes'],
+  ['G', 'giant'],
 ]);
 
 const THING_BY_SIGN: ReadonlyMap<string, ThingKind> = new Map<string, ThingKind>([
@@ -64,6 +84,8 @@ export function parseLevel(rows: readonly string[]): Level {
     buttons: [],
     critters: [],
   };
+  const boxes: Box[] = [];
+  const crates: Cell[] = [];
   const tiles = rows.map((line: string, row: number): TileKind[] =>
     [...line].map((sign: string, column: number): TileKind => {
       const thing = THING_BY_SIGN.get(sign);
@@ -74,10 +96,22 @@ export function parseLevel(rows: readonly string[]): Level {
         return 'air';
       }
 
+      const content = BOX_BY_SIGN.get(sign);
+
+      if (content !== undefined) {
+        boxes.push({ column, row, content });
+
+        return 'box';
+      }
+
       const tile = TILE_BY_SIGN.get(sign);
 
       if (tile === undefined) {
         throw levelError(row, column, `unbekanntes Zeichen „${sign}“`);
+      }
+
+      if (tile === 'crate') {
+        crates.push({ column, row });
       }
 
       return tile;
@@ -94,6 +128,8 @@ export function parseLevel(rows: readonly string[]): Level {
     threads: things.threads,
     buttons: things.buttons,
     critters: things.critters,
+    boxes,
+    crates,
   };
 }
 
