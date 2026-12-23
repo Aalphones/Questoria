@@ -84,6 +84,7 @@ export class ProbeScenery {
       rows: section.level.rows,
       isHouse: (column: number, row: number): boolean => this.isHouseTile(column, row),
       areaAt: (column: number): string | undefined => houseAt(section, column)?.name,
+      hasRows: section.id === 'roofs',
     });
   }
 
@@ -223,6 +224,13 @@ export class ProbeScenery {
     return this.art.image(names[variant]) ?? this.art.image(names[0]);
   }
 
+  /** Fehlt das Bild einer Reihe, steht dort das Haus der Bauart. */
+  private facadeFor(house: House, slice: FacadeSlice): HTMLImageElement | null {
+    const row = slice.row === null ? null : this.art.image(slice.row);
+
+    return row ?? this.facadeOf(house, slice.variant);
+  }
+
   private isHouseTile(column: number, row: number): boolean {
     return tileAt(this.section.level, column, row) === 'solid' && !this.isChimneyTile(column, row);
   }
@@ -251,24 +259,19 @@ export class ProbeScenery {
         }
 
         const slice = this.facadeSlices.get(sliceKey(column, top));
-        const image = slice === undefined ? null : this.facadeOf(house, slice.variant);
+        const image = slice === undefined ? null : this.facadeFor(house, slice);
 
         if (row > top && slice !== undefined && image !== null) {
-          const left = column + slice.insetLeft;
-          const span = (slice.insetRight > 0 ? 1 - slice.insetRight : 1.01) - slice.insetLeft;
-
           paintFacadeColumn(
             context,
             image,
-            left,
+            column,
             top,
             row - top,
             slice.sourceX,
             slice.sourceWidth,
-            0,
-            span,
           );
-          this.shadeDownwards(context, left, top, row - top, span);
+          this.shadeDownwards(context, column, top, row - top);
         }
 
         row++;
@@ -279,10 +282,9 @@ export class ProbeScenery {
   /** Nach unten wird es dunkler: so hebt sich die Dachkante ab, auf der man läuft. */
   private shadeDownwards(
     context: CanvasRenderingContext2D,
-    left: number,
+    column: number,
     top: number,
     height: number,
-    width: number,
   ): void {
     const shade = context.createLinearGradient(0, top, 0, top + height);
 
@@ -292,7 +294,7 @@ export class ProbeScenery {
     // Nur auf das Haus selbst: neben seinen Rändern bleibt der Himmel hell.
     context.globalCompositeOperation = 'source-atop';
     context.fillStyle = shade;
-    context.fillRect(left, top, width, height);
+    context.fillRect(column, top, 1.01, height);
     context.restore();
   }
 
