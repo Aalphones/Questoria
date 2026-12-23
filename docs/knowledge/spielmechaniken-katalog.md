@@ -55,6 +55,7 @@ Sortiert nach Aufwand, günstigste zuerst.
 | Tic Tac Toe | Raster plus einfacher Gegner | der Gegner ist der Aufwand, nicht das Brett |
 | Labyrinth | Wegeraster, Steuerung | kann später Raumorientierung tragen |
 | Kartenspiel | generisches Farbkarten-Duell | **kein** UNO-Nachbau: keine geschützten Namen, Grafiken oder Regeltexte |
+| Kartenduell mit Reihen | Regeln, Karten und Effekte als Konfiguration, Computergegner | Prinzip wie Gwent, für die Neuplanung [vorgemerkt](../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#kartenduell-nach-dem-gwent-prinzip); Strategiespiel und deutlich aufwendiger als die übrigen dieser Tabelle |
 
 ## Franchise-Spiele
 
