@@ -8,6 +8,8 @@
 
 **Test am 23.12.2026:** Der lokale Weg trägt, ChatGPT-Bögen sind für Romy nicht nötig. Rohbilder mit grauem Grund liegen unter `data/themes/nachtatelier/_entwuerfe/romy_seite/` (steht, blinzelt, lauf1–4, springt, gleitet, gaehnt, handy, locke, sitzt). Gearbeitet hat: zuerst die stehende Seitenansicht aus `romy_neutral.png`, dann jede Pose mit dieser Seitenansicht als einziger Referenz, 1024 × 1024, je zwei Startwerte; Blinzeln mit `swap_expression.py --box 330,0,300`. Nacharbeit: `sitzt` kommt größer heraus (auf 0,68 verkleinern), bei `gaehnt` füllt `cutout.py` die Lücke zwischen Kinn und Hand grau zu.
 
+**Lauf aus Teilen, von Sascha am 23.12.2026 zum Test gewählt:** Vier KI-Bilder ruckeln. Stattdessen rechnet ein Skript 12 Laufbilder aus einem Arm, einem Bein, einem Schuh und dem Oberkörper (`romy_seite_steht.png` und `romy_seite_ohnearm.png`), das Spiel spielt nur Bilder ab. Das hintere Bein und der hintere Arm sind abgedunkelte Kopien. Der Prototyp liegt als `rig_lauf.py` neben den Rohbildern, seine Teile-Umrisse und Gelenkpunkte gelten nur für diese beiden Bilder. Vor Gebrauch nach `data/_authoring/image-tools/` übernehmen. Sollen die Laufbilder später ins Inhaltsformat, muss die geplante Obergrenze von 6 auf mindestens 12 steigen.
+
 **Bewegung (Wunsch von Sascha, 23.12.2026):** Die Figur steht nie starr. Im Stehen atmet sie und blinzelt, beim Laufen bewegt sich der ganze Körper (Arme im Wechsel, Oberkörper vorgeneigt, Wippen), nach längerem Stillstand kommen zufällig Langeweile-Szenen (gähnen, aufs Handy schauen, Locke drehen, hinsetzen). Jede Eingabe bricht sie sofort ab. Atmen, Wippen, Neigen und Stauchen beim Absprung rechnet der Code, dafür braucht es keine Bilder.
 
 ## Umsetzung
@@ -17,7 +19,7 @@
 - [ ] Mit `krea2-bilder` und dem Stilsatz wörtlich davor: fünf Hausfassaden mit gerader Dachkante, Turm, Hof, je Abschnitt ein ferner und ein naher Hintergrund und ein freigestellter Vordergrund, Atelierraum, dazu Schirm und Laterne je kaputt und geflickt, drei Einrichtungsstücke, Faden, Knopf, Markise, Kamin, Nähkästchen (zu und offen), Kiste, Nadelmagnet, Flitzeschuhe, Riesenknopf. Jedes Bild ansehen, keine Schrift im Bild.
 - [ ] Bilder liegen auf den Kacheln, die Kollision bleibt in Kacheln. Dachkante und Lauffläche stimmen auf zwei Pixel überein.
 - [ ] Hintergründe und Vordergrund liegen auf den Parallax-Ebenen aus P2 und wandern in deren Tempo, bei reduzierter Bewegung gar nicht.
-- [ ] Laufbilder wechseln nach gelaufener Strecke. Passen sie nach drei Anläufen nicht zusammen, wippt das Standbild.
+- [ ] Die 12 gerechneten Laufbilder wechseln nach gelaufener Strecke.
 - [ ] Bewegung im Stand und beim Laufen wie oben beschrieben. Die erste Langeweile-Szene nach rund acht Sekunden ohne Eingabe, bei reduzierter Bewegung steht das Standbild.
 - [ ] Neun Zeilen mit `vertonung` aufnehmen (Romy Mia, Zwirn Felix) und Sascha je eine Probe geben, bevor alle entstehen. Klänge aus P1 und Laufmusik aus P1b behalten, Plattenspielermusik als einfache WebAudio-Schleife selbst entwerfen.
 - [ ] Nach Freigabe eine private Welt „Probestück Altstadt“ per MCP anlegen, deren Missionen alle Bilder und Aufnahmen verwenden, veröffentlichen und nur mit `aalphones` teilen. `/probe` lädt über `assetUrl` und eine Zuordnung Name zu Asset-ID in `A/features/probe/assets.ts`. Ohne Zugriff oder bei fehlendem Bild gelten die gezeichneten Formen.
