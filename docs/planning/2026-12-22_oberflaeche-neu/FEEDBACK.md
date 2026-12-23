@@ -165,6 +165,36 @@ Für die Planung offen:
 - Vorschlag, nicht entschieden: Die lockeren Spiele sind nie Pflicht, kurz, und Verlieren kostet nichts.
 - Vorschlag, nicht entschieden: Malen zuerst, weil dieselbe Zeichenfläche später das Nachspuren von Buchstaben tragen kann.
 
+## Kartenduell nach dem Gwent-Prinzip
+
+Sascha, 23.12.2026: „Bitte auch ein kartenspiel mit vorsehen. Das können wir vom grund prinzip her so gestalten wie gwent. Regeln und karten mit deren effekten kommt dann per konfig und assets.“ Gehört in die Neuplanung.
+
+**Grundprinzip:**
+
+- Der Spieler tritt gegen den Computer an. Jede Seite hat drei Reihen, jede Einheit eine Stärke und eine Reihe.
+- Abwechselnd wird eine Karte gelegt oder gepasst. Haben beide gepasst, gewinnt die höhere Summe die Runde, zwei gewonnene Runden gewinnen die Partie.
+- Die Handkarten müssen für alle Runden reichen. Wann man passt und was man aufspart, ist die eigentliche Entscheidung.
+- Neben Einheiten gibt es Sonderkarten (etwa Wetter) und je Seite einen Anführer, dazu Fraktionen mit eigener Dauerfähigkeit.
+
+**Aufteilung:**
+
+- **Code:** Eventtyp und Komponente, Spielablauf, Computergegner und ein fester Satz von Effektbausteinen, etwa Reihe schwächen, Reihe verdoppeln, stärkste Karte entfernen, Karten ziehen, aus der Ablage zurückholen, gleiche Karten nachholen, unangreifbar, auf die Gegenseite legen.
+- **Konfiguration im Content:** Regelwerte (Handgröße, Kartentausch zu Beginn, nötige Rundensiege), Karten mit Stärke, Reihe und Effekten samt Werten, Fraktionen, Decks und Gegner.
+- **Assets:** Kartenbilder, Spielfeld, Töne.
+
+Eine Welt kombiniert und parametrisiert vorhandene Effekte frei. Ein Effekt, den die Bausteine nicht hergeben, braucht neuen Code, weil Content keinen ausführbaren Code mitbringen darf ([Nicht-Ziele](../../PROJECT.md)).
+
+**Vorlage:** `H:\Meine Ablage\U900_Archiv\U901_Gwent`, ein Browser-Nachbau des Minispiels aus The Witcher 3. Er dient zum Nachschlagen: `rules.html` erklärt die Regeln, `javascript/abilities.js` die Fähigkeiten. Übernommen wird nur das Spielprinzip. Name, Karten, Bilder, Texte und Töne sind eigene, weil die Vorlage fremde Marken verwendet.
+
+Technisch ein neuer Eventtyp ohne neuen REST-Endpunkt. Die aktuelle Stärke zeichnet die Komponente über das Kartenbild, weil Effekte sie während der Partie ändern.
+
+Für die Planung offen:
+
+- Sind die Duellkarten die vorhandenen Sammelkarten oder eine eigene Sorte?
+- Stellt der Spieler sein Deck selbst zusammen, und gewinnt er neue Karten durch Siege?
+- Passen drei Reihen je Seite samt Hand auf das Telefon? Ungeprüft.
+- Rang gegenüber Tor-Läufer und Tower Defense.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
