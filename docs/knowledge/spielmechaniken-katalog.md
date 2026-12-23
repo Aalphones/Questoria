@@ -31,17 +31,15 @@ Franchise-Spiel braucht.
 | `text_input` | Antwort tippen | Schreiben, Rechnen | ✅ gebaut |
 | `image_search` | Ziel in einer Szene finden | Wortschatz, Anlaute | ✅ gebaut |
 | `word_match` | Wort und Bild paaren | Lesen, Zuordnen | ✅ gebaut |
-| Sortieren | Gegenstände in Kategorien ziehen | Deutsch, Sachkunde, Mengen | Idee |
+| `sorting` (Sortieren) | Gegenstände in Kategorien ziehen | Deutsch, Sachkunde, Mengen | ✅ gebaut |
 | Reihenfolge | Elemente in die richtige Ordnung bringen | Geschichten, Abläufe, Zahlenreihen | Idee |
 | Platzieren (Drag & Drop) | Gegenstand auf Zielposition ziehen | Grundmechanik für Zahlenstrahl, Karten, Körperteile | Idee |
 | Lücke füllen | fehlenden Buchstaben/Zahl/Wort einsetzen | Schreiben, Rechnen | Idee |
-| Zahlenstrahl | Zahl auf einer Skala einordnen | Zahlenraum, Vergleiche | Idee |
-| Muster | Reihe fortsetzen (ABAB, AABB, ABCABC) | Logik, Vorformen der Algebra | Idee |
+| `number_line` (Zahlenstrahl) | Zahl auf einer Skala einordnen | Zahlenraum, Vergleiche | ✅ gebaut |
+| Muster | Reihe fortsetzen (ABAB, AABB, ABCABC) | Logik, Vorformen der Algebra | geplant als [`light_sequence`](../planning/2026-12-22_neue-spielmodi/README.md) |
 | Erkunden | Szene mit anklickbaren Objekten | Sachunterricht, Wortschatz | Idee |
 
-Die fünf, die der Lernziel-Katalog für Klasse-1-Mathematik zwingend braucht,
-sind Sortieren, Reihenfolge, Lücke füllen, Zahlenstrahl und Muster — solange
-keiner davon existiert, ist eine Mathe-Welt Engine-Arbeit, keine Content-Arbeit.
+Von den fünf Mechaniken, die der Lernziel-Katalog für Klasse-1-Mathematik braucht, sind Sortieren und Zahlenstrahl gebaut, Muster ist geplant. Reihenfolge und Lücke füllen haben noch keinen Plan.
 
 ## Auflockerungsspiele
 
