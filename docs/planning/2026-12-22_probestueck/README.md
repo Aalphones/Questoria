@@ -7,6 +7,7 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | fertig |
+| P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | wartet auf Probe |
 | P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | pending |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | pending |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | pending |
@@ -21,6 +22,7 @@ Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [
 - Zuerst ganz ohne Lernaufgaben.
 - Bewegung nach der Probe auf dem Telefon (23.12.2026): **flott**, also Lauftempo 6,5, Schwerkraft 44, Absprung 17, Sprunghöhe 3,3 Kacheln.
 - Die einfachen Formen aus P1 sind „hässlich und austauschbar“ und der Hintergrund wirkt starr (23.12.2026). Verlangt sind eine eigene Handschrift und sichtbarer Parallax.
+- Items machen das Laufen dynamischer (23.12.2026): Nähkästchen, Nadelmagnet, Flitzeschuhe und Riesenknopf, dazu schickere Knöpfe und Hintergrundmusik beim Laufen. Vor P2 gebaut, siehe [P1b](phase-1b-items.md).
 
 ## Das Spiel
 
@@ -41,6 +43,7 @@ Romy läuft abends über die Dächer nach Hause. Die Stadt ist grau. Jeder Faden
 - **Kein Verlieren.** Keine Leben, keine Zeit. Ein Sturz setzt nach 300 Millisekunden an den letzten Haltepunkt, Gesammeltes bleibt.
 - **Farbe ist der Fortschritt.** Jeder Faden färbt vier Kacheln im Umkreis dauerhaft ein. Sind alle Fäden eines Hauses gesammelt, wird es ganz bunt, ein Fenster geht an und jemand winkt. Es gibt keinen Balken und keine Prozentzahl.
 - **Kräfte ohne neue Knöpfe.** Schirm: Sprung in der Luft halten gleitet, im Aufwind trägt er nach oben. Laterne: leuchtet von selbst sechs Kacheln weit, nur in ihrem Licht werden Leuchtflächen fest.
+- **Items wirken acht Sekunden.** Sie kommen aus Nähkästchen, brauchen keinen Knopf und sind nie nötig, um anzukommen. Schirm und Laterne bleiben dagegen für immer und öffnen Wege.
 - **Es geht immer weiter.** Fehlt am Ende eines Abschnitts Garn für das nächste Stück, schenkt Zwirn den Rest. Kein Warten, kein Wiederholen als Pflicht.
 
 ### Garn und Knöpfe
@@ -50,7 +53,7 @@ Romy läuft abends über die Dächer nach Hause. Die Stadt ist grau. Jeder Faden
 | Fäden | 45 | 15 | 25 | 25 | 110 |
 | Knöpfe | 1 | 2 | 1 | 1 | 5 |
 
-Ein Stück kostet 40 Fäden. Nach den Dächern sind höchstens 60 da, also reicht es sicher für eines und nie für beide. Nach dem zweiten Ort sind es mit mindestens 25 neuen oder dem Geschenk von Zwirn wieder 40. Knöpfe kaufen Einrichtung nach Geschmack: Zwirns Nest (1), Lichterkette (1), Plattenspieler (2, spielt im Atelier Musik). Alle drei zusammen kosten 4.
+Die drei Fäden eines Nähkästchens zählen in diesen Summen mit. Ein Stück kostet 40 Fäden. Nach den Dächern sind höchstens 60 da, also reicht es sicher für eines und nie für beide. Nach dem zweiten Ort sind es mit mindestens 25 neuen oder dem Geschenk von Zwirn wieder 40. Knöpfe kaufen Einrichtung nach Geschmack: Zwirns Nest (1), Lichterkette (1), Plattenspieler (2, spielt im Atelier Musik). Alle drei zusammen kosten 4.
 
 ### Bildschirm
 

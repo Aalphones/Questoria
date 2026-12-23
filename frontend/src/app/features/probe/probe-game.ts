@@ -1,26 +1,30 @@
 import { CameraTarget, PlatformerCamera } from '../events/platformer/camera';
 import { ControlSurfaces, PlatformerControls } from '../events/platformer/controls';
 import { FixedStepClock } from '../events/platformer/fixed-step';
-import { Level, parseLevel } from '../events/platformer/level';
+import { CritterState } from '../events/platformer/critters';
+import { Box, Cell, Level, parseLevel } from '../events/platformer/level';
 import {
-  CritterState,
+  BOX_THREADS,
   PlatformerEvent,
   PlatformerState,
-  STEP_SECONDS,
-  TUNINGS,
-  TuningName,
+  countThreads,
   startState,
   step,
 } from '../events/platformer/physics';
+import { PulledThread } from '../events/platformer/powers';
 import { FrameMeter } from './frame-meter';
+import { ProbeAudio } from './probe-audio';
 import { Point, ProbeEffects } from './probe-effects';
 import { PROBE_LEVEL_ROWS } from './probe-level';
+import { ProbeMusic } from './probe-music';
 import { readProbePalette } from './probe-palette';
 import { ProbeRenderer } from './probe-renderer';
 import { ProbeSounds } from './probe-sounds';
 
 /** Mehr Auflösung kostet auf dem Telefon Bilder, ohne dass man sie sieht. */
 const MAX_PIXEL_RATIO = 2;
+/** Darunter gilt die Figur als stehend, in Kacheln je Sekunde. */
+const MOVING_SPEED = 0.5;
 
 export interface ProbeElements {
   readonly host: HTMLElement;
@@ -50,7 +54,9 @@ export class ProbeGame {
 
   private readonly level: Level = parseLevel(PROBE_LEVEL_ROWS);
   private readonly clock = new FixedStepClock();
-  private readonly sounds = new ProbeSounds();
+  private readonly audio = new ProbeAudio();
+  private readonly sounds = new ProbeSounds(this.audio);
+  private readonly music: ProbeMusic;
   private readonly isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly camera = new PlatformerCamera(this.level, this.isMotionReduced);
   private readonly effects = new ProbeEffects(this.isMotionReduced);
@@ -72,10 +78,13 @@ export class ProbeGame {
     private readonly elements: ProbeElements,
     context: CanvasRenderingContext2D,
     private readonly handlers: ProbeHandlers,
-    private tuning: TuningName,
+    isMusicOn: boolean,
     isMeasuring: boolean,
   ) {
-    this.threadTotal = this.level.threads.length;
+    this.music = new ProbeMusic(this.audio, isMusicOn);
+    this.threadTotal =
+      this.level.threads.length +
+      BOX_THREADS * this.level.boxes.filter((box: Box) => box.content === 'threads').length;
     this.buttonTotal = this.level.buttons.length;
     this.meter = isMeasuring ? new FrameMeter() : null;
     this.renderer = new ProbeRenderer(
@@ -89,7 +98,7 @@ export class ProbeGame {
       pauseRequested: handlers.pauseRequested,
       touchDetected: handlers.touchDetected,
       keyboardDetected: handlers.keyboardDetected,
-      gestureMade: () => this.sounds.unlock(),
+      gestureMade: () => this.audio.unlock(),
     });
     this.detachControls = this.controls.attach(elements.controls);
     this.resizeObserver.observe(elements.canvas);
@@ -114,6 +123,7 @@ export class ProbeGame {
       this.frameHandle = null;
     }
 
+    this.music.hush();
     this.controls.releaseAll();
   }
 
@@ -121,21 +131,22 @@ export class ProbeGame {
     this.state = startState(this.level);
     this.previousState = this.state;
     this.effects.clear();
+    this.music.restart();
     this.camera.snap(this.cameraTarget(this.state));
     this.handlers.threadsChanged(0);
     this.handlers.buttonsChanged(0);
     this.draw(1);
   }
 
-  setTuning(tuning: TuningName): void {
-    this.tuning = tuning;
+  setMusicOn(isMusicOn: boolean): void {
+    this.music.setOn(isMusicOn);
   }
 
   destroy(): void {
     this.pause();
     this.detachControls();
     this.resizeObserver.disconnect();
-    this.sounds.close();
+    this.audio.close();
   }
 
   private readonly frame = (time: number): void => {
@@ -149,35 +160,55 @@ export class ProbeGame {
     const blend = this.clock.advance(frameSeconds, this.runStep);
 
     this.playedSeconds += frameSeconds;
-    this.effects.advance(frameSeconds);
-    this.camera.follow(this.cameraTarget(this.blendFigure(blend)), frameSeconds);
+    this.updateSurroundings(this.blendFigure(blend), frameSeconds);
     this.draw(blend);
     this.measure(frameSeconds);
   };
 
+  /** Alles, was der Figur folgt: Effekte, Kamera, Musik. */
+  private updateSurroundings(figure: PlatformerState, frameSeconds: number): void {
+    const isMoving = Math.abs(figure.velocityX) > MOVING_SPEED;
+    const hasShoes = figure.powers.shoes > 0;
+
+    if (hasShoes && isMoving && figure.fallSteps === 0) {
+      this.effects.leaveTrail(figure);
+    }
+
+    this.effects.advance(frameSeconds, figure.isBig);
+    this.camera.follow(this.cameraTarget(figure), frameSeconds);
+    this.music.advance(isMoving, hasShoes);
+  }
+
   private readonly runStep = (): void => {
-    const { state, events } = step(
-      this.state,
-      this.controls.read(),
-      this.level,
-      TUNINGS[this.tuning],
-    );
+    const { state, events } = step(this.state, this.controls.read(), this.level);
     const hasReturned = this.state.fallSteps > 0 && state.fallSteps === 0;
 
     this.previousState = this.state;
     this.state = state;
     events.forEach((event: PlatformerEvent) => this.react(event));
+    this.playSounds(events);
 
     if (hasReturned) {
       // Kein Mittelwert zwischen Sturzstelle und Haltepunkt.
       this.previousState = state;
+      this.effects.clearTrail();
       this.camera.snap(this.cameraTarget(state));
     }
   };
 
-  private react(event: PlatformerEvent): void {
-    this.sounds.play(event);
+  /** Drei Kisten brechen in einem Schritt: derselbe Klang zählt nur einmal. */
+  private playSounds(events: readonly PlatformerEvent[]): void {
+    const played = new Set<PlatformerEvent['kind']>();
 
+    for (const event of events) {
+      if (!played.has(event.kind)) {
+        played.add(event.kind);
+        this.sounds.play(event);
+      }
+    }
+  }
+
+  private react(event: PlatformerEvent): void {
     switch (event.kind) {
       case 'jump':
       case 'bounce':
@@ -187,11 +218,24 @@ export class ProbeGame {
         this.effects.hitGround(this.state, event.speed);
         break;
       case 'thread':
-        this.effects.sendThread({
-          x: (event.cell.column + 0.5 - this.camera.left) * this.camera.tileSize,
-          y: (event.cell.row + 0.5 - this.camera.top) * this.camera.tileSize,
-        });
-        this.handlers.threadsChanged(this.state.takenThreads.size);
+        this.collectThreads(this.threadPosition(event.cell), 1);
+        break;
+      case 'box':
+        this.effects.bump(event.cell);
+
+        if (event.content === 'threads') {
+          this.collectThreads(centerOf(event.cell), BOX_THREADS);
+        }
+
+        break;
+      case 'crate':
+        this.effects.burst('splinter', centerOf(event.cell));
+        break;
+      case 'power':
+        this.effects.burst('spark', { x: this.state.x, y: this.state.y - 0.7 });
+        break;
+      case 'fold':
+        this.effects.burst('dust', this.state);
         break;
       case 'button':
         this.handlers.buttonsChanged(this.state.takenButtons.size);
@@ -201,8 +245,29 @@ export class ProbeGame {
         break;
       case 'checkpoint':
       case 'fall':
+      case 'powerEnd':
         break;
     }
+  }
+
+  private collectThreads(from: Point, count: number): void {
+    this.effects.sendThreads(
+      {
+        x: (from.x - this.camera.left) * this.camera.tileSize,
+        y: (from.y - this.camera.top) * this.camera.tileSize,
+      },
+      count,
+    );
+    this.handlers.threadsChanged(countThreads(this.state));
+  }
+
+  /** Ein angezogener Faden ist nicht mehr dort, wo er im Level hing. */
+  private threadPosition(cell: Cell): Point {
+    const pulled = this.previousState.pulledThreads.find(
+      (thread: PulledThread) => thread.cell === cell,
+    );
+
+    return pulled ?? centerOf(cell);
   }
 
   private draw(blend: number): void {
@@ -236,7 +301,7 @@ export class ProbeGame {
       x: state.x,
       y: state.y,
       facing: state.facing,
-      isMoving: Math.abs(state.velocityX) > STEP_SECONDS,
+      isMoving: Math.abs(state.velocityX) > MOVING_SPEED,
       isGrounded: state.isGrounded,
     };
   }
@@ -272,6 +337,10 @@ export class ProbeGame {
     this.camera.snap(this.cameraTarget(this.state));
     this.draw(1);
   }
+}
+
+function centerOf(cell: Cell): Point {
+  return { x: cell.column + 0.5, y: cell.row + 0.5 };
 }
 
 function mix(from: number, to: number, share: number): number {

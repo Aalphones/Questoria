@@ -9,7 +9,7 @@ Spielszenen zum Laufen und Springen zeichnet der Browser auf eine 2D-Canvas-Flä
 - **Level sind Textzeilen**, ein Zeichen je Kachel (`parseLevel` in `features/events/platformer/level.ts`). Ein Level ist damit im Diff lesbar und ohne Editor änderbar. Eine falsche Form wirft einen Fehler mit Zeile und Spalte.
 - **Koordinaten zählen in Kacheln**, x nach rechts, y nach unten, Bezugspunkt der Figur ist die Mitte zwischen den Füßen. Das ist ein dritter Koordinatenvertrag neben den Prozentwerten der Karten und den Metern der 3D-Szenen und gilt nur hier.
 - **Feste Rechenschritte von 1/60 Sekunde.** `step` rechnet genau einen Schritt und kennt weder Uhr noch Bildschirm noch Zufall. `FixedStepClock` zerlegt jedes Bild in solche Schritte und verwirft, was über 0,1 Sekunden hinausgeht. Gezeichnet wird die gemittelte Lage zwischen zwei Schritten. Sprünge sind dadurch auf jedem Gerät gleich weit, und Reichweiten lassen sich mit `tools/platformer/probe.cjs` nachrechnen.
-- **`step` meldet Ereignisse** (Absprung, Landung, Federn, Faden, Knopf, Haltepunkt, Sturz, Ausgang). Ton und Anzeige leiten nichts selbst her.
+- **`step` meldet Ereignisse** (Absprung, Landung, Federn, Faden, Knopf, Haltepunkt, Sturz, Ausgang, Kästchen, Kiste, Beginn und Ende einer Wirkung). Ton und Anzeige leiten nichts selbst her.
 
 ## Alternativen
 

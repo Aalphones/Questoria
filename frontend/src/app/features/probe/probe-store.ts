@@ -1,30 +1,27 @@
-import { TUNING_NAMES, TuningName } from '../events/platformer/physics';
-
 /**
  * Stand des Probestücks, nur in diesem Browser. Bewusste Ausnahme von Critical Rule 4:
  * nichts davon geht in echte Spielstände über.
  */
 const STORAGE_KEY = 'questoria.probe.v1';
 
-const DEFAULT_TUNING: TuningName = 'flott';
-
-export function loadTuning(): TuningName {
+/** Musik ist an, bis jemand sie ausschaltet. */
+export function loadIsMusicOn(): boolean {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 
-    if (typeof saved === 'object' && saved !== null && 'tuning' in saved) {
-      return TUNING_NAMES.find((name: TuningName) => name === saved.tuning) ?? DEFAULT_TUNING;
+    if (typeof saved === 'object' && saved !== null && 'isMusicOn' in saved) {
+      return saved.isMusicOn !== false;
     }
   } catch {
     // Gesperrter oder beschädigter Speicher: das Spiel startet trotzdem.
   }
 
-  return DEFAULT_TUNING;
+  return true;
 }
 
-export function saveTuning(tuning: TuningName): void {
+export function saveIsMusicOn(isMusicOn: boolean): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ tuning }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ isMusicOn }));
   } catch {
     // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
   }

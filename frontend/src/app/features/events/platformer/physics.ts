@@ -1,24 +1,50 @@
-import { Cell, Level, TileKind, tileAt } from './level';
+import {
+  Body,
+  BodyShape,
+  bodyColumns,
+  moveHorizontally,
+  moveVertically,
+  placeToGrow,
+  shapeFor,
+} from './body';
+import { CritterState, contactWith, foldCritter, startCritter, walkCritter } from './critters';
+import { Box, BoxContent, Cell, Level, PowerKind } from './level';
+import {
+  ItemState,
+  NO_POWERS,
+  POWER_STEPS,
+  PowerSteps,
+  PulledThread,
+  attract,
+  isTouchingItem,
+  itemFrom,
+  moveItem,
+  pull,
+  tickPowers,
+} from './powers';
+import { Terrain } from './terrain';
+import { STEP_SECONDS } from './units';
 
 /**
  * Laufen und Springen als reine Rechnung: `step` rechnet genau 1/60 Sekunde und kennt
  * weder Uhr noch Bildschirm noch Zufall. Dieselben Eingaben ergeben immer denselben Verlauf.
  */
 
-export const STEPS_PER_SECOND = 60;
-export const STEP_SECONDS = 1 / STEPS_PER_SECOND;
+/** Einstellung „flott“, von Sascha auf dem Telefon gewählt. Die Schwerkraft steht in `units.ts`. */
+export const RUN_SPEED = 6.5;
+export const JUMP_SPEED = 17;
 
-export const BODY_WIDTH = 0.8;
-export const BODY_HEIGHT = 1.4;
-export const CRITTER_SIZE = 0.7;
 /** So lange bleibt die Figur nach einem Sturz weg (300 Millisekunden). */
 export const FALL_STEPS = 18;
+/** So viele Fäden springen aus einem Kästchen ohne Item. */
+export const BOX_THREADS = 3;
 
-const HALF_BODY = BODY_WIDTH / 2;
+const SHOES_FACTOR = 1.5;
 const ACCELERATION = 60;
 const BRAKING = 70;
-const MAX_FALL_SPEED = 20;
 const AWNING_SPEED = 24;
+const CRITTER_BOUNCE_SPEED = 20;
+const CRITTER_PUSH_SPEED = 9;
 
 /** 0,1 Sekunden nach der Kante. */
 const COYOTE_STEPS = 6;
@@ -27,36 +53,13 @@ const JUMP_BUFFER_STEPS = 7;
 const JUMP_CUT = 0.45;
 /** Auch ein ganz kurzer Tipp ergibt einen brauchbaren Hüpfer: gekürzt wird frühestens danach. */
 const MIN_JUMP_STEPS = 4;
-const CORNER_SLIP = 0.3;
-
-const CRITTER_WALK_SPEED = 1.5;
-const CRITTER_BOUNCE_SPEED = 20;
-const CRITTER_FOLD_STEPS = 3 * STEPS_PER_SECOND;
-const CRITTER_PUSH_SPEED = 9;
-/** Wie tief die Füße schon im Schnittling stecken dürfen, damit es noch „von oben“ ist. */
-const CRITTER_TOP_TOLERANCE = 0.35;
 
 /** Sammelstücke sind großzügig: halbe Kantenlänge der Fläche, die der Körper berühren muss. */
 const PICKUP_REACH = 0.45;
 /** So tief steckt die Figur in der Dachrinne, bevor es als Sturz zählt. */
 const GUTTER_DEPTH = 0.4;
-
-const EDGE = 1e-6;
-
-export const TUNING_NAMES = ['gemütlich', 'flott', 'wild'] as const;
-export type TuningName = (typeof TUNING_NAMES)[number];
-
-export interface Tuning {
-  readonly runSpeed: number;
-  readonly gravity: number;
-  readonly jumpSpeed: number;
-}
-
-export const TUNINGS: Readonly<Record<TuningName, Tuning>> = {
-  gemütlich: { runSpeed: 4.5, gravity: 40, jumpSpeed: 16 },
-  flott: { runSpeed: 6.5, gravity: 44, jumpSpeed: 17 },
-  wild: { runSpeed: 8, gravity: 50, jumpSpeed: 18.5 },
-};
+/** So nah kommt die große Figur einer Kiste, bevor sie bricht. */
+const CRATE_REACH = 0.12;
 
 /** Links, keine, rechts. */
 export type Direction = -1 | 0 | 1;
@@ -64,15 +67,6 @@ export type Direction = -1 | 0 | 1;
 export interface PlatformerInput {
   readonly run: Direction;
   readonly isJumpHeld: boolean;
-}
-
-export interface CritterState {
-  /** Mitte zwischen den Füßen. */
-  readonly x: number;
-  readonly y: number;
-  readonly direction: -1 | 1;
-  /** Solange größer null, liegt er zusammengefaltet da und tut nichts. */
-  readonly foldedSteps: number;
 }
 
 export interface PlatformerState {
@@ -97,6 +91,13 @@ export interface PlatformerState {
   readonly isFinished: boolean;
   readonly takenThreads: ReadonlySet<Cell>;
   readonly takenButtons: ReadonlySet<Cell>;
+  readonly openedBoxes: ReadonlySet<Box>;
+  readonly brokenCrates: ReadonlySet<Cell>;
+  readonly powers: PowerSteps;
+  /** Gewachsen ist sie erst, wenn der Platz reicht — nicht schon mit dem Riesenknopf. */
+  readonly isBig: boolean;
+  readonly items: readonly ItemState[];
+  readonly pulledThreads: readonly PulledThread[];
   readonly critters: readonly CritterState[];
 }
 
@@ -106,7 +107,10 @@ export type PlatformerEvent =
   | { readonly kind: 'jump' }
   | { readonly kind: 'land'; readonly speed: number }
   | { readonly kind: 'bounce'; readonly surface: BounceSurface }
-  | { readonly kind: 'thread' | 'button' | 'checkpoint'; readonly cell: Cell }
+  | { readonly kind: 'thread' | 'button' | 'checkpoint' | 'crate'; readonly cell: Cell }
+  | { readonly kind: 'box'; readonly cell: Cell; readonly content: BoxContent }
+  | { readonly kind: 'power' | 'powerEnd'; readonly power: PowerKind }
+  | { readonly kind: 'fold' }
   | { readonly kind: 'fall' }
   | { readonly kind: 'exit' };
 
@@ -116,15 +120,6 @@ export interface StepResult {
 }
 
 const NO_INPUT: PlatformerInput = { run: 0, isJumpHeld: false };
-
-/** Der Körper während eines Schritts — die Teilschritte rechnen darauf weiter. */
-interface Body {
-  x: number;
-  y: number;
-  velocityX: number;
-  velocityY: number;
-  isGrounded: boolean;
-}
 
 export function startState(level: Level): PlatformerState {
   return {
@@ -136,50 +131,72 @@ export function startState(level: Level): PlatformerState {
     isFinished: false,
     takenThreads: new Set<Cell>(),
     takenButtons: new Set<Cell>(),
-    critters: level.critters.map((cell: Cell): CritterState => ({
-      x: cell.column + 0.5,
-      y: cell.row + 1,
-      direction: -1,
-      foldedSteps: 0,
-    })),
+    openedBoxes: new Set<Box>(),
+    brokenCrates: new Set<Cell>(),
+    powers: NO_POWERS,
+    items: [],
+    critters: level.critters.map(startCritter),
   };
 }
 
+/** Alle gesammelten Fäden, auch die aus Kästchen. */
+export function countThreads(state: PlatformerState): number {
+  const threadBoxes = [...state.openedBoxes].filter((box: Box) => box.content === 'threads');
+
+  return state.takenThreads.size + threadBoxes.length * BOX_THREADS;
+}
+
 /** Rechnet genau einen Schritt von 1/60 Sekunde. */
-export function step(
+export function step(state: PlatformerState, rawInput: PlatformerInput, level: Level): StepResult {
+  const terrain = new Terrain(level, state.brokenCrates);
+  const moved: PlatformerState = {
+    ...state,
+    critters: state.critters.map((critter: CritterState) => walkCritter(critter, terrain)),
+    items: state.items.map((item: ItemState) => moveItem(item, terrain)),
+  };
+
+  if (state.fallSteps > 0) {
+    return { state: continueFall(moved, rawInput), events: [] };
+  }
+
+  const events: PlatformerEvent[] = [];
+  const next = moveFigure(updatePowers(moved, terrain, events), rawInput, level, events);
+
+  return { state: collect(next, level, events), events };
+}
+
+function moveFigure(
   state: PlatformerState,
   rawInput: PlatformerInput,
   level: Level,
-  tuning: Tuning,
-): StepResult {
-  const critters = state.critters.map((critter: CritterState) => walkCritter(critter, level));
-
-  if (state.fallSteps > 0) {
-    return { state: continueFall({ ...state, critters }, rawInput), events: [] };
-  }
-
+  events: PlatformerEvent[],
+): PlatformerState {
   const input = state.isFinished ? NO_INPUT : rawInput;
-  const events: PlatformerEvent[] = [];
   const body: Body = {
     x: state.x,
     y: state.y,
-    velocityX: runVelocity(state.velocityX, input.run, tuning),
+    velocityX: runVelocity(state.velocityX, input.run, state.powers.shoes > 0),
     velocityY: state.velocityY,
     isGrounded: false,
+    shape: shapeFor(state.isBig),
   };
-  const jump = resolveJump(state, input, body, tuning, events);
+  const jump = resolveJump(state, input, body, events);
+  const brokenCrates = breakCrates(state, body, level, events);
+  const terrain = new Terrain(level, brokenCrates);
 
-  moveHorizontally(body, level);
+  moveHorizontally(body, terrain);
 
-  const landing = moveVertically(body, level, tuning.gravity);
+  const vertical = moveVertically(body, terrain);
 
-  if (landing === 'awning') {
+  if (vertical.isOnAwning) {
     bounce(body, AWNING_SPEED, 'awning', events);
-  } else if (landing !== null && !state.isGrounded) {
-    events.push({ kind: 'land', speed: landing });
+  } else if (vertical.landingSpeed !== null && !state.isGrounded) {
+    events.push({ kind: 'land', speed: vertical.landingSpeed });
   }
 
-  const touchedCritters = touchCritters(body, critters, events);
+  const facing = input.run === 0 ? state.facing : input.run;
+  const hitBox = findHitBox(state, body, vertical.headRow, level);
+  const critters = touchCritters(body, state, events);
   const hasBounced = events.some((event: PlatformerEvent) => event.kind === 'bounce');
   const next: PlatformerState = {
     ...state,
@@ -187,16 +204,21 @@ export function step(
     y: body.y,
     velocityX: body.velocityX,
     velocityY: body.velocityY,
-    facing: input.run === 0 ? state.facing : input.run,
+    facing,
     isGrounded: body.isGrounded,
     coyoteSteps: nextCoyoteSteps(body.isGrounded, jump.coyoteSteps, hasBounced),
     jumpBufferSteps: hasBounced ? 0 : jump.bufferSteps,
     wasJumpHeld: rawInput.isJumpHeld,
     jumpSteps: hasBounced || body.velocityY >= 0 ? null : jump.jumpSteps,
-    critters: touchedCritters,
+    brokenCrates,
+    critters,
   };
 
-  return { state: collect(next, level, events), events };
+  if (hitBox === undefined) {
+    return next;
+  }
+
+  return openBox(next, hitBox, events);
 }
 
 function standingAt(
@@ -211,6 +233,8 @@ function standingAt(
   | 'coyoteSteps'
   | 'jumpBufferSteps'
   | 'jumpSteps'
+  | 'isBig'
+  | 'pulledThreads'
 > {
   return {
     x: cell.column + 0.5,
@@ -221,6 +245,8 @@ function standingAt(
     coyoteSteps: COYOTE_STEPS,
     jumpBufferSteps: 0,
     jumpSteps: null,
+    isBig: false,
+    pulledThreads: [],
   };
 }
 
@@ -239,11 +265,16 @@ function continueFall(state: PlatformerState, input: PlatformerInput): Platforme
   };
 }
 
+function bodyOf(state: PlatformerState): Body {
+  return { ...state, shape: shapeFor(state.isBig) };
+}
+
 // ── Laufen und Abspringen ──────────────────────────────────────────────────
 
-function runVelocity(velocityX: number, run: Direction, tuning: Tuning): number {
-  const target = run * tuning.runSpeed;
-  const isSpeedingUp = run !== 0 && velocityX * run >= 0 && Math.abs(velocityX) < tuning.runSpeed;
+function runVelocity(velocityX: number, run: Direction, hasShoes: boolean): number {
+  const speed = RUN_SPEED * (hasShoes ? SHOES_FACTOR : 1);
+  const target = run * speed;
+  const isSpeedingUp = run !== 0 && velocityX * run >= 0 && Math.abs(velocityX) < speed;
   const change = (isSpeedingUp ? ACCELERATION : BRAKING) * STEP_SECONDS;
 
   if (velocityX < target) {
@@ -263,7 +294,6 @@ function resolveJump(
   state: PlatformerState,
   input: PlatformerInput,
   body: Body,
-  tuning: Tuning,
   events: PlatformerEvent[],
 ): JumpTimers {
   let bufferSteps = state.jumpBufferSteps;
@@ -274,7 +304,7 @@ function resolveJump(
   }
 
   if (bufferSteps > 0 && state.coyoteSteps > 0) {
-    body.velocityY = -tuning.jumpSpeed;
+    body.velocityY = -JUMP_SPEED;
     events.push({ kind: 'jump' });
 
     return { coyoteSteps: 0, bufferSteps: 0, jumpSteps: 0 };
@@ -313,155 +343,6 @@ function nextCoyoteSteps(isGrounded: boolean, remaining: number, hasBounced: boo
   return remaining;
 }
 
-// ── Kollision ──────────────────────────────────────────────────────────────
-
-/** Trägt die Kachel eine Figur, die von oben kommt? */
-function isSupport(tile: TileKind): boolean {
-  return tile === 'solid' || tile === 'platform' || tile === 'awning';
-}
-
-function bodyColumns(centerX: number): readonly number[] {
-  const left = Math.floor(centerX - HALF_BODY + EDGE);
-  const right = Math.floor(centerX + HALF_BODY - EDGE);
-
-  if (left === right) {
-    return [left];
-  }
-
-  return [left, right];
-}
-
-function isWall(level: Level, column: number, feetY: number): boolean {
-  const topRow = Math.floor(feetY - BODY_HEIGHT + EDGE);
-  const bottomRow = Math.floor(feetY - EDGE);
-
-  for (let row = topRow; row <= bottomRow; row++) {
-    if (tileAt(level, column, row) === 'solid') {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function moveHorizontally(body: Body, level: Level): void {
-  if (body.velocityX === 0) {
-    return;
-  }
-
-  const direction = Math.sign(body.velocityX);
-  const nextX = body.x + body.velocityX * STEP_SECONDS;
-  const leadingColumn = Math.floor(nextX + direction * (HALF_BODY - EDGE));
-
-  if (!isWall(level, leadingColumn, body.y)) {
-    body.x = nextX;
-
-    return;
-  }
-
-  if (direction > 0) {
-    body.x = leadingColumn - HALF_BODY;
-  } else {
-    body.x = leadingColumn + 1 + HALF_BODY;
-  }
-
-  body.velocityX = 0;
-}
-
-/** Liefert das Aufprall-Tempo bei einer Landung, `awning` auf einer Markise, sonst `null`. */
-function moveVertically(body: Body, level: Level, gravity: number): number | 'awning' | null {
-  const previousVelocity = body.velocityY;
-
-  body.velocityY = Math.min(previousVelocity + gravity * STEP_SECONDS, MAX_FALL_SPEED);
-
-  // Mittleres Tempo des Schritts: so stimmen Sprunghöhen genau mit v² / 2g überein.
-  const nextY = body.y + ((previousVelocity + body.velocityY) / 2) * STEP_SECONDS;
-
-  if (nextY < body.y) {
-    rise(body, level, nextY);
-
-    return null;
-  }
-
-  return sink(body, level, nextY);
-}
-
-function rise(body: Body, level: Level, nextY: number): void {
-  const headRow = Math.floor(nextY - BODY_HEIGHT);
-  const isBlocked = (centerX: number): boolean =>
-    bodyColumns(centerX).some((column: number) => tileAt(level, column, headRow) === 'solid');
-
-  if (!isBlocked(body.x)) {
-    body.y = nextY;
-
-    return;
-  }
-
-  const slippedX = slipPastCorner(body.x, isBlocked);
-
-  if (
-    slippedX !== null &&
-    !bodyColumns(slippedX).some((column: number) => isWall(level, column, body.y))
-  ) {
-    body.x = slippedX;
-    body.y = nextY;
-
-    return;
-  }
-
-  body.y = headRow + 1 + BODY_HEIGHT;
-  body.velocityY = 0;
-}
-
-/** Steht nur eine Ecke im Weg, liefert das die Lage knapp daneben. */
-function slipPastCorner(centerX: number, isBlocked: (centerX: number) => boolean): number | null {
-  const left = centerX - HALF_BODY;
-  const right = centerX + HALF_BODY;
-  const overlapLeft = Math.floor(left) + 1 - left;
-  const overlapRight = right - Math.floor(right);
-
-  if (overlapLeft < CORNER_SLIP && !isBlocked(centerX + overlapLeft)) {
-    return centerX + overlapLeft;
-  }
-
-  if (overlapRight < CORNER_SLIP && !isBlocked(centerX - overlapRight)) {
-    return centerX - overlapRight;
-  }
-
-  return null;
-}
-
-function sink(body: Body, level: Level, nextY: number): number | 'awning' | null {
-  const footRow = Math.floor(nextY + EDGE);
-  // Nur wer eben noch darüber war, landet — durch Plattformen kommt man von unten hindurch.
-  const wasAbove = body.y <= footRow + EDGE;
-  const supports = bodyColumns(body.x)
-    .map((column: number) => tileAt(level, column, footRow))
-    .filter(isSupport);
-
-  if (!wasAbove || supports.length === 0) {
-    body.y = nextY;
-
-    return null;
-  }
-
-  const impactSpeed = body.velocityY;
-  const centerTile = tileAt(level, Math.floor(body.x), footRow);
-  const isAwning =
-    supports.includes('awning') && (centerTile === 'awning' || !isSupport(centerTile));
-
-  body.y = footRow;
-  body.velocityY = 0;
-
-  if (isAwning) {
-    return 'awning';
-  }
-
-  body.isGrounded = true;
-
-  return impactSpeed;
-}
-
 function bounce(
   body: Body,
   speed: number,
@@ -475,44 +356,28 @@ function bounce(
 
 // ── Schnittlinge ───────────────────────────────────────────────────────────
 
-function walkCritter(critter: CritterState, level: Level): CritterState {
-  if (critter.foldedSteps > 0) {
-    return { ...critter, foldedSteps: critter.foldedSteps - 1 };
-  }
-
-  const x = critter.x + critter.direction * CRITTER_WALK_SPEED * STEP_SECONDS;
-  const column = Math.floor(x + (critter.direction * CRITTER_SIZE) / 2);
-  const canWalkOn =
-    tileAt(level, column, critter.y - 1) !== 'solid' && isSupport(tileAt(level, column, critter.y));
-
-  if (canWalkOn) {
-    return { ...critter, x };
-  }
-
-  if (critter.direction === 1) {
-    return { ...critter, direction: -1 };
-  }
-
-  return { ...critter, direction: 1 };
-}
-
 function touchCritters(
   body: Body,
-  critters: readonly CritterState[],
+  state: PlatformerState,
   events: PlatformerEvent[],
 ): readonly CritterState[] {
-  return critters.map((critter: CritterState): CritterState => {
-    if (critter.foldedSteps > 0 || !overlapsCritter(body, critter)) {
+  return state.critters.map((critter: CritterState): CritterState => {
+    const contact = contactWith(body, critter);
+
+    if (contact === 'none') {
       return critter;
     }
 
-    const isFromAbove =
-      body.velocityY > 0 && body.y <= critter.y - CRITTER_SIZE + CRITTER_TOP_TOLERANCE;
-
-    if (isFromAbove) {
+    if (contact === 'top') {
       bounce(body, CRITTER_BOUNCE_SPEED, 'critter', events);
 
-      return { ...critter, foldedSteps: CRITTER_FOLD_STEPS };
+      return foldCritter(critter);
+    }
+
+    if (state.isBig) {
+      events.push({ kind: 'fold' });
+
+      return foldCritter(critter);
     }
 
     if (body.x < critter.x) {
@@ -525,30 +390,189 @@ function touchCritters(
   });
 }
 
-function overlapsCritter(body: Body, critter: CritterState): boolean {
-  return (
-    Math.abs(body.x - critter.x) < HALF_BODY + CRITTER_SIZE / 2 &&
-    body.y > critter.y - CRITTER_SIZE &&
-    body.y - BODY_HEIGHT < critter.y
+// ── Nähkästchen, Kisten und Items ──────────────────────────────────────────
+
+/** Lässt Wirkungen ablaufen und passt die Größe an, sobald Platz ist. */
+function updatePowers(
+  state: PlatformerState,
+  terrain: Terrain,
+  events: PlatformerEvent[],
+): PlatformerState {
+  const powers = tickPowers(state.powers);
+
+  for (const power of ['magnet', 'shoes', 'giant'] as const) {
+    if (state.powers[power] > 0 && powers[power] === 0) {
+      events.push({ kind: 'powerEnd', power });
+    }
+  }
+
+  if (powers.giant === 0) {
+    return { ...state, powers, isBig: false };
+  }
+
+  if (state.isBig) {
+    return { ...state, powers };
+  }
+
+  const roomyX = placeToGrow(terrain, state.x, state.y);
+
+  if (roomyX === null) {
+    return { ...state, powers };
+  }
+
+  return { ...state, powers, x: roomyX, isBig: true };
+}
+
+/** Das geschlossene Kästchen über dem Kopf, bei mehreren das nächste zur Körpermitte. */
+function findHitBox(
+  state: PlatformerState,
+  body: Body,
+  headRow: number | null,
+  level: Level,
+): Box | undefined {
+  if (headRow === null) {
+    return undefined;
+  }
+
+  const columns = bodyColumns(body.x, body.shape);
+  const distance = (box: Box): number => Math.abs(box.column + 0.5 - body.x);
+
+  return level.boxes
+    .filter(
+      (box: Box) =>
+        box.row === headRow && columns.includes(box.column) && !state.openedBoxes.has(box),
+    )
+    .sort((first: Box, second: Box) => distance(first) - distance(second))
+    .at(0);
+}
+
+function openBox(state: PlatformerState, box: Box, events: PlatformerEvent[]): PlatformerState {
+  const openedBoxes = new Set<Box>([...state.openedBoxes, box]);
+
+  events.push({ kind: 'box', cell: box, content: box.content });
+
+  if (box.content === 'threads') {
+    return { ...state, openedBoxes };
+  }
+
+  return {
+    ...state,
+    openedBoxes,
+    items: [...state.items, itemFrom(box, box.content, state.facing)],
+  };
+}
+
+function breakCrates(
+  state: PlatformerState,
+  body: Body,
+  level: Level,
+  events: PlatformerEvent[],
+): ReadonlySet<Cell> {
+  if (!state.isBig) {
+    return state.brokenCrates;
+  }
+
+  const nextX = body.x + body.velocityX * STEP_SECONDS;
+  const reach = body.shape.halfWidth + CRATE_REACH;
+  const hit = level.crates.filter(
+    (cell: Cell) =>
+      !state.brokenCrates.has(cell) &&
+      cell.column < nextX + reach &&
+      cell.column + 1 > nextX - reach &&
+      cell.row < body.y &&
+      cell.row + 1 > body.y - body.shape.height - CRATE_REACH,
   );
+
+  if (hit.length === 0) {
+    return state.brokenCrates;
+  }
+
+  hit.forEach((cell: Cell) => events.push({ kind: 'crate', cell }));
+
+  return new Set<Cell>([...state.brokenCrates, ...hit]);
+}
+
+function takeItems(state: PlatformerState, events: PlatformerEvent[]): PlatformerState {
+  const body = bodyOf(state);
+  const touched = state.items.filter((item: ItemState) => isTouchingItem(body, item));
+
+  if (touched.length === 0) {
+    return state;
+  }
+
+  const powers = { ...state.powers };
+
+  for (const { power } of touched) {
+    powers[power] = POWER_STEPS;
+    events.push({ kind: 'power', power });
+  }
+
+  return {
+    ...state,
+    powers,
+    items: state.items.filter((item: ItemState) => !touched.includes(item)),
+  };
+}
+
+function pullThreads(
+  state: PlatformerState,
+  level: Level,
+  events: PlatformerEvent[],
+): PlatformerState {
+  const body = bodyOf(state);
+  const pulledCells = state.pulledThreads.map((thread: PulledThread) => thread.cell);
+  let pulled = state.pulledThreads;
+
+  if (state.powers.magnet > 0) {
+    const free = level.threads.filter(
+      (cell: Cell) => !state.takenThreads.has(cell) && !pulledCells.includes(cell),
+    );
+
+    pulled = [...pulled, ...attract(body, free)];
+  }
+
+  if (pulled.length === 0) {
+    return state;
+  }
+
+  const takenThreads = new Set<Cell>(state.takenThreads);
+  const pulledThreads: PulledThread[] = [];
+
+  for (const thread of pulled) {
+    const moved = pull(thread, body);
+
+    if (moved === null) {
+      takenThreads.add(thread.cell);
+      events.push({ kind: 'thread', cell: thread.cell });
+    } else {
+      pulledThreads.push(moved);
+    }
+  }
+
+  return { ...state, takenThreads, pulledThreads };
 }
 
 // ── Aufsammeln, Haltepunkt, Sturz, Ausgang ─────────────────────────────────
 
-function collect(state: PlatformerState, level: Level, events: PlatformerEvent[]): PlatformerState {
-  if (state.isFinished) {
-    return state;
+function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]): PlatformerState {
+  if (moved.isFinished) {
+    return moved;
   }
 
-  if (hasFallen(state, level)) {
+  if (hasFallen(moved, level)) {
     events.push({ kind: 'fall' });
 
-    return { ...state, fallSteps: FALL_STEPS, velocityX: 0, velocityY: 0 };
+    // Fäden, die noch zum Magneten unterwegs sind, kehren an ihren Platz zurück.
+    return { ...moved, fallSteps: FALL_STEPS, velocityX: 0, velocityY: 0, pulledThreads: [] };
   }
 
-  const takenThreads = take(state, level.threads, state.takenThreads, 'thread', events);
+  const state = pullThreads(takeItems(moved, events), level, events);
+  const shape = shapeFor(state.isBig);
+  const pulledCells = state.pulledThreads.map((thread: PulledThread) => thread.cell);
+  const restingThreads = level.threads.filter((cell: Cell) => !pulledCells.includes(cell));
+  const takenThreads = take(state, restingThreads, state.takenThreads, 'thread', events);
   const takenButtons = take(state, level.buttons, state.takenButtons, 'button', events);
-  const checkpoint = level.checkpoints.find((cell: Cell) => touches(state, cell));
+  const checkpoint = level.checkpoints.find((cell: Cell) => touches(state, shape, cell));
   let respawn = state.respawn;
 
   if (checkpoint !== undefined && checkpoint !== respawn) {
@@ -556,7 +580,7 @@ function collect(state: PlatformerState, level: Level, events: PlatformerEvent[]
     events.push({ kind: 'checkpoint', cell: checkpoint });
   }
 
-  const isFinished = isInDoorway(state, level.exit);
+  const isFinished = isInDoorway(state, shape, level.exit);
 
   if (isFinished) {
     events.push({ kind: 'exit' });
@@ -572,7 +596,8 @@ function take(
   kind: 'thread' | 'button',
   events: PlatformerEvent[],
 ): ReadonlySet<Cell> {
-  const found = cells.filter((cell: Cell) => !taken.has(cell) && touches(state, cell));
+  const shape = shapeFor(state.isBig);
+  const found = cells.filter((cell: Cell) => !taken.has(cell) && touches(state, shape, cell));
 
   if (found.length === 0) {
     return taken;
@@ -583,27 +608,32 @@ function take(
   return new Set<Cell>([...taken, ...found]);
 }
 
-function touches(state: PlatformerState, cell: Cell): boolean {
+function touches(state: PlatformerState, shape: BodyShape, cell: Cell): boolean {
   const centerY = cell.row + 0.5;
 
   return (
-    Math.abs(state.x - (cell.column + 0.5)) < HALF_BODY + PICKUP_REACH &&
+    Math.abs(state.x - (cell.column + 0.5)) < shape.halfWidth + PICKUP_REACH &&
     state.y > centerY - PICKUP_REACH &&
-    state.y - BODY_HEIGHT < centerY + PICKUP_REACH
+    state.y - shape.height < centerY + PICKUP_REACH
   );
 }
 
 /** Die Tür ist zwei Kacheln hoch: wer hineinhüpft, ist auch durch. */
-function isInDoorway(state: PlatformerState, exit: Cell): boolean {
-  return touches(state, exit) || touches(state, { column: exit.column, row: exit.row - 1 });
+function isInDoorway(state: PlatformerState, shape: BodyShape, exit: Cell): boolean {
+  return (
+    touches(state, shape, exit) || touches(state, shape, { column: exit.column, row: exit.row - 1 })
+  );
 }
 
 function hasFallen(state: PlatformerState, level: Level): boolean {
-  if (state.y - BODY_HEIGHT > level.rows) {
+  const shape = shapeFor(state.isBig);
+
+  if (state.y - shape.height > level.rows) {
     return true;
   }
 
+  const terrain = new Terrain(level, state.brokenCrates);
   const row = Math.floor(state.y - GUTTER_DEPTH);
 
-  return bodyColumns(state.x).some((column: number) => tileAt(level, column, row) === 'gutter');
+  return bodyColumns(state.x, shape).some((column: number) => terrain.at(column, row) === 'gutter');
 }

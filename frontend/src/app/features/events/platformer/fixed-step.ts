@@ -1,4 +1,4 @@
-import { STEP_SECONDS } from './physics';
+import { STEP_SECONDS } from './units';
 
 /** Mehr Zeit wird je Bild nicht nachgeholt: nach einem Aussetzer läuft das Spiel weiter, statt zu springen. */
 const MAX_FRAME_SECONDS = 0.1;

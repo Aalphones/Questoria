@@ -1,13 +1,11 @@
+import { BODY_HEIGHT } from '../events/platformer/body';
 import { PlatformerCamera } from '../events/platformer/camera';
-import { Cell, Level, TileKind, tileAt } from '../events/platformer/level';
-import {
-  BODY_HEIGHT,
-  CRITTER_SIZE,
-  CritterState,
-  FALL_STEPS,
-  PlatformerState,
-} from '../events/platformer/physics';
-import { Dust, Point, ProbeEffects } from './probe-effects';
+import { CRITTER_SIZE, CritterState } from '../events/platformer/critters';
+import { Box, Cell, Level, PowerKind, TileKind, tileAt } from '../events/platformer/level';
+import { FALL_STEPS, PlatformerState } from '../events/platformer/physics';
+import { EMERGE_STEPS, ItemState, PulledThread } from '../events/platformer/powers';
+import { Particle, ParticleKind, Point, ProbeEffects } from './probe-effects';
+import { fillButtonHoles, fillCircle, paintBox, paintCrate, paintPower } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
 
 /** Zusammenhängende feste Fläche in Kacheln — an einem Stück gezeichnet, damit keine Nähte entstehen. */
@@ -27,12 +25,17 @@ const FULL_TURN = Math.PI * 2;
 const THREAD_RADIUS_PX = 8;
 /** Schrittlänge der Beine je gelaufener Kachel. */
 const STRIDE = 3.4;
+/** So lange vor dem Ende blinkt eine Wirkung. */
+const ENDING_STEPS = 120;
+const BLINK_STEPS = 8;
 
 /** Zeichnet das Probestück mit einfachen Formen. Rechnet in Kacheln, Bilder kommen in P4. */
 export class ProbeRenderer {
   private readonly blocks: readonly Block[];
   /** Oberkanten, auf denen man steht: feste Kacheln ohne feste Kachel darüber. */
   private readonly roofs: readonly Block[];
+  /** Hohlräume unter festen Kacheln: dort ist man in einem Haus, nicht unter freiem Himmel. */
+  private readonly rooms: readonly Block[];
   private pixelRatio = 1;
 
   constructor(
@@ -44,7 +47,16 @@ export class ProbeRenderer {
     const isSolid = (column: number, row: number): boolean =>
       tileAt(level, column, row) === 'solid';
 
+    const hasCeiling = (column: number, row: number): boolean =>
+      level.tiles
+        .slice(0, row)
+        .some((_: readonly TileKind[], above: number) => isSolid(column, above));
+
     this.blocks = mergeTiles(level, isSolid);
+    this.rooms = mergeTiles(
+      level,
+      (column: number, row: number) => !isSolid(column, row) && hasCeiling(column, row),
+    );
     this.roofs = mergeTiles(
       level,
       (column: number, row: number) => isSolid(column, row) && !isSolid(column, row - 1),
@@ -85,9 +97,15 @@ export class ProbeRenderer {
     this.drawExit(this.level.exit);
     this.drawCheckpoints(state.respawn);
     this.drawPickups(state, ambientSeconds);
+    // Items stehen hinter den Kästchen: so steigen sie sichtbar heraus.
+    state.items.forEach((item: ItemState) => this.drawItem(item));
+    this.drawBoxes(state, effects);
+    this.drawCrates(state);
     critters.forEach((critter: CritterState) => this.drawCritter(critter, ambientSeconds));
-    this.drawDust(effects.visibleDust());
-    this.drawFigure(state, figure, effects.stretch);
+    this.drawTrail(effects.visibleTrail());
+    this.drawParticles(effects.visibleParticles());
+    this.drawFigure(state, figure, effects);
+    this.drawMagnetField(state, figure, ambientSeconds);
     context.restore();
 
     for (const position of effects.threadPositions(counter)) {
@@ -153,6 +171,12 @@ export class ProbeRenderer {
 
   private drawBlocks(bounds: Bounds): void {
     const { context, palette } = this;
+
+    context.fillStyle = palette.wallWindow;
+
+    for (const room of this.rooms.filter((candidate: Block) => isVisible(candidate, bounds))) {
+      context.fillRect(room.column, room.row, room.width, room.height);
+    }
 
     for (const block of this.blocks.filter((candidate: Block) => isVisible(candidate, bounds))) {
       context.fillStyle = palette.wall;
@@ -241,8 +265,14 @@ export class ProbeRenderer {
   private drawPickups(state: PlatformerState, seconds: number): void {
     const { context, palette } = this;
 
+    const pulledCells = state.pulledThreads.map((thread: PulledThread) => thread.cell);
+
+    for (const thread of state.pulledThreads) {
+      this.drawThread(thread.x, thread.y, 0.24);
+    }
+
     for (const cell of this.level.threads) {
-      if (!state.takenThreads.has(cell)) {
+      if (!state.takenThreads.has(cell) && !pulledCells.includes(cell)) {
         const sway = 0.06 * Math.sin(seconds * 3 + cell.column);
 
         this.drawThread(cell.column + 0.5, cell.row + 0.5 + sway, 0.24);
@@ -257,14 +287,32 @@ export class ProbeRenderer {
       context.fillStyle = palette.button;
       this.fillCircle(cell.column + 0.5, cell.row + 0.5, 0.36);
       context.fillStyle = palette.ink;
+      fillButtonHoles(context, cell.column + 0.5, cell.row + 0.5, 0.1, 0.055);
+    }
+  }
 
-      for (const [offsetX, offsetY] of [
-        [-0.1, -0.1],
-        [0.1, -0.1],
-        [-0.1, 0.1],
-        [0.1, 0.1],
-      ] as const) {
-        this.fillCircle(cell.column + 0.5 + offsetX, cell.row + 0.5 + offsetY, 0.055);
+  private drawItem(item: ItemState): void {
+    const hidden = item.emergeSteps / EMERGE_STEPS;
+
+    paintPower(this.context, this.palette, item.power, item.x, item.y + hidden * 0.9);
+  }
+
+  private drawBoxes(state: PlatformerState, effects: ProbeEffects): void {
+    this.level.boxes.forEach((box: Box) =>
+      paintBox(
+        this.context,
+        this.palette,
+        box.column,
+        box.row - effects.bumpHeight(box),
+        state.openedBoxes.has(box),
+      ),
+    );
+  }
+
+  private drawCrates(state: PlatformerState): void {
+    for (const cell of this.level.crates) {
+      if (!state.brokenCrates.has(cell)) {
+        paintCrate(this.context, this.palette, cell.column, cell.row);
       }
     }
   }
@@ -322,21 +370,75 @@ export class ProbeRenderer {
     this.fillCircle(critter.x + critter.direction * 0.04 + 0.11, critter.y - 0.38, 0.05);
   }
 
-  private drawDust(dust: readonly Dust[]): void {
-    const { context } = this;
+  private drawParticles(particles: readonly Particle[]): void {
+    const { context, palette } = this;
+    const colors: Readonly<Record<ParticleKind, string>> = {
+      dust: palette.dust,
+      splinter: palette.crate,
+      spark: palette.thread,
+    };
 
-    context.fillStyle = this.palette.dust;
+    for (const { kind, x, y, strength } of particles) {
+      context.fillStyle = colors[kind];
+      context.globalAlpha = strength;
 
-    for (const { x, y, strength } of dust) {
-      context.globalAlpha = strength * 0.7;
-      this.fillCircle(x, y, 0.08 + 0.12 * (1 - strength));
+      if (kind === 'splinter') {
+        context.fillRect(x - 0.14, y - 0.06, 0.28, 0.12);
+      } else {
+        this.fillCircle(x, y, 0.08 + 0.12 * (1 - strength));
+      }
     }
 
     context.globalAlpha = 1;
   }
 
-  private drawFigure(state: PlatformerState, figure: Point, stretch: number): void {
-    const size = this.figureSize(state.fallSteps);
+  /** Der Faden hinter den Flitzeschuhen: er wellt sich und wird nach hinten dünner. */
+  private drawTrail(trail: readonly Point[]): void {
+    const { context } = this;
+
+    context.strokeStyle = this.palette.shoes;
+    context.lineCap = 'round';
+
+    for (let index = 1; index < trail.length; index++) {
+      const from = trail[index - 1];
+      const to = trail[index];
+
+      if (from !== undefined && to !== undefined) {
+        context.lineWidth = 0.2 * (index / trail.length);
+        context.beginPath();
+        context.moveTo(from.x, from.y - 0.3 + 0.12 * Math.sin(from.x * 3));
+        context.lineTo(to.x, to.y - 0.3 + 0.12 * Math.sin(to.x * 3));
+        context.stroke();
+      }
+    }
+  }
+
+  /** Ringe laufen auf die Figur zu, solange der Nadelmagnet zieht. */
+  private drawMagnetField(state: PlatformerState, figure: Point, seconds: number): void {
+    if (state.fallSteps > 0 || !isShown(state, 'magnet')) {
+      return;
+    }
+
+    const { context } = this;
+
+    context.strokeStyle = this.palette.magnet;
+    context.lineWidth = 0.07;
+
+    for (const offset of [0, 0.5]) {
+      const progress = 1 - ((seconds * 1.4 + offset) % 1);
+
+      context.globalAlpha = 0.65 * (1 - progress);
+      context.beginPath();
+      context.arc(figure.x, figure.y - 0.7, 0.7 + 1.5 * progress, 0, FULL_TURN);
+      context.stroke();
+    }
+
+    context.globalAlpha = 1;
+  }
+
+  private drawFigure(state: PlatformerState, figure: Point, effects: ProbeEffects): void {
+    const size = this.figureSize(state.fallSteps) * effects.size;
+    const { stretch } = effects;
 
     if (size === 0) {
       return;
@@ -348,8 +450,10 @@ export class ProbeRenderer {
     context.translate(figure.x, figure.y);
     // Was in der Höhe dazukommt, geht in der Breite ab — die Figur behält ihr Volumen.
     context.scale((state.facing * size) / stretch, size * stretch);
+    // Mit dem Riesenknopf blinkt sie, kurz bevor sie wieder schrumpft.
+    context.globalAlpha = state.isBig && !isShown(state, 'giant') ? 0.55 : 1;
     this.drawLegs(state, figure.x);
-    this.drawUpperBody();
+    this.drawUpperBody(state);
     context.restore();
   }
 
@@ -387,9 +491,17 @@ export class ProbeRenderer {
     context.moveTo(0.1, -0.4);
     context.lineTo(0.1 + swing, -0.08);
     context.stroke();
+
+    context.fillStyle = isShown(state, 'shoes') ? this.palette.shoes : this.palette.metal;
+
+    for (const footX of [-0.1 - swing, 0.1 + swing]) {
+      context.beginPath();
+      context.roundRect(footX - 0.1, -0.16, 0.28, 0.16, 0.07);
+      context.fill();
+    }
   }
 
-  private drawUpperBody(): void {
+  private drawUpperBody(state: PlatformerState): void {
     const { context, palette } = this;
 
     context.fillStyle = palette.coat;
@@ -399,6 +511,17 @@ export class ProbeRenderer {
     context.lineTo(0.34, -0.3);
     context.lineTo(-0.34, -0.3);
     context.fill();
+
+    // Der Arm schwingt gegen die Beine, im Sprung zeigt er nach oben.
+    const armSwing = state.isGrounded ? 0.16 * Math.sin(state.x * STRIDE) : 0.22;
+    const handY = state.isGrounded ? -0.46 : -0.92;
+
+    context.strokeStyle = palette.sleeve;
+    context.lineWidth = 0.15;
+    context.beginPath();
+    context.moveTo(0, -0.76);
+    context.lineTo(armSwing, handY);
+    context.stroke();
 
     context.fillStyle = palette.hair;
     this.fillCircle(-0.08, -1.12, 0.31);
@@ -411,15 +534,20 @@ export class ProbeRenderer {
     context.beginPath();
     context.arc(0, -BODY_HEIGHT + 0.27, 0.27, Math.PI, FULL_TURN);
     context.fill();
-    context.fillStyle = palette.thread;
+    context.fillStyle = palette.scarf;
     context.fillRect(-0.24, -0.9, 0.46, 0.11);
   }
 
   private fillCircle(centerX: number, centerY: number, radius: number): void {
-    this.context.beginPath();
-    this.context.arc(centerX, centerY, radius, 0, FULL_TURN);
-    this.context.fill();
+    fillCircle(this.context, centerX, centerY, radius);
   }
+}
+
+/** Ist eine Wirkung gerade zu sehen? Kurz vor dem Ende blinkt sie. */
+function isShown(state: PlatformerState, power: PowerKind): boolean {
+  const rest = state.powers[power];
+
+  return rest > ENDING_STEPS || Math.floor(rest / BLINK_STEPS) % 2 === 1;
 }
 
 function isVisible(block: Block, bounds: Bounds): boolean {

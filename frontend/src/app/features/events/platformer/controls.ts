@@ -41,6 +41,7 @@ export class PlatformerControls {
   private readonly held = new Map<string, Action>();
   /** Ein Tipp, der zwischen zwei Rechenschritten beginnt und endet, geht nicht verloren. */
   private hasUnreadJump = false;
+  private surfaces: ControlSurfaces | null = null;
 
   constructor(private readonly handlers: ControlHandlers) {}
 
@@ -48,6 +49,8 @@ export class PlatformerControls {
   attach(surfaces: ControlSurfaces): () => void {
     const listeners = new AbortController();
     const options: AddEventListenerOptions = { signal: listeners.signal };
+
+    this.surfaces = surfaces;
 
     window.addEventListener('keydown', this.onKeyDown, options);
     window.addEventListener('keyup', this.onKeyUp, options);
@@ -81,7 +84,7 @@ export class PlatformerControls {
       );
       surface.addEventListener(
         'pointerup',
-        (event: PointerEvent) => this.held.delete(pointerSource(event)),
+        (event: PointerEvent) => this.release(pointerSource(event)),
         options,
       );
       surface.addEventListener('pointercancel', this.interrupt, options);
@@ -112,6 +115,7 @@ export class PlatformerControls {
   releaseAll(): void {
     this.held.clear();
     this.hasUnreadJump = false;
+    this.showHeld();
   }
 
   private press(source: string, action: Action): void {
@@ -122,6 +126,21 @@ export class PlatformerControls {
     if (action === 'jump') {
       this.hasUnreadJump = true;
     }
+
+    this.showHeld();
+  }
+
+  private release(source: string): void {
+    this.held.delete(source);
+    this.showHeld();
+  }
+
+  /** Meldet den Flächen über `data-held`, welcher Knopf gerade eingedrückt aussieht. */
+  private showHeld(): void {
+    const actions = [...this.held.values()];
+
+    this.surfaces?.run.setAttribute('data-held', latestRunAction(actions) ?? '');
+    this.surfaces?.jump.setAttribute('data-held', actions.includes('jump') ? 'jump' : '');
   }
 
   private slide(source: string, action: Action): void {
@@ -179,7 +198,7 @@ export class PlatformerControls {
   };
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {
-    this.held.delete(event.code);
+    this.release(event.code);
   };
 }
 
@@ -197,8 +216,12 @@ function runActionAt(surface: HTMLElement, clientX: number): Action {
   return 'right';
 }
 
+function latestRunAction(actions: readonly Action[]): Action | undefined {
+  return actions.filter((action: Action) => action !== 'jump').at(-1);
+}
+
 function runDirection(actions: readonly Action[]): Direction {
-  const latest = actions.filter((action: Action) => action !== 'jump').at(-1);
+  const latest = latestRunAction(actions);
 
   if (latest === undefined) {
     return 0;

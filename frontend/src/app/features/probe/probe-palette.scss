@@ -1,0 +1,51 @@
+// Farben des Probestücks: eine Stadt in blaugrauer Abenddämmerung, farbig ist nur, womit man
+// spielt. Rohe Werte stehen ausnahmsweise hier statt in den globalen Tokens, weil der Ordner
+// als Ganzes wieder verschwinden kann. Die Zeichenfläche liest sie beim Start
+// (`probe-palette.ts`), `probe.scss` und `probe-buttons.scss` nutzen nur die Namen.
+:host {
+  --probe-sky-top: #24414c;
+  --probe-sky-bottom: #c9ab92;
+  --probe-city-far: #86908f;
+  --probe-city-near: #5b7077;
+  --probe-wall: #3a5059;
+  --probe-wall-window: #273a43;
+  --probe-roof: #1b2b33;
+  --probe-board: #6e5442;
+  --probe-gutter: #18262d;
+  --probe-awning: #cf4a3a;
+  --probe-awning-stripe: #f6ead4;
+  --probe-thread: #f2b632;
+  --probe-button: #d9503f;
+  --probe-lamp: #6b7d83;
+  --probe-lamp-lit: #ffd673;
+  --probe-door: #cf4a3a;
+  --probe-critter: #f6ead4;
+  --probe-coat: #dfa02a;
+  --probe-sleeve: #1f6470;
+  --probe-scarf: #cf4a3a;
+  --probe-hair: #b9532a;
+  --probe-skin: #f5d2b5;
+  --probe-ink: #14232b;
+  --probe-dust: #f6ead4;
+  --probe-box: #b8743d;
+  --probe-box-open: #7b6352;
+  --probe-box-trim: #f6ead4;
+  --probe-crate: #96714d;
+  --probe-crate-edge: #5f4530;
+  --probe-magnet: #d9503f;
+  --probe-metal: #e3eaeb;
+  --probe-shoes: #35b8a6;
+  --probe-giant: #a8508a;
+
+  // Stoffknöpfe: Grundfarbe, beleuchtete und abgewandte Seite, Garn der Naht.
+  --probe-cloth-petrol: #1f6470;
+  --probe-cloth-petrol-light: #34838f;
+  --probe-cloth-petrol-dark: #123f48;
+  --probe-cloth-red: #cf4a3a;
+  --probe-cloth-red-light: #e8705d;
+  --probe-cloth-red-dark: #8a2a20;
+  --probe-cloth-cream: #f6ead4;
+  --probe-cloth-cream-light: #fffaf0;
+  --probe-cloth-cream-dark: #c9b48f;
+  --probe-stitch: #fbe3a6;
+}

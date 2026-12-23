@@ -1,0 +1,138 @@
+// Alle Knöpfe des Probestücks sind Stoffknöpfe: gewölbt, mit Naht, und sie geben beim
+// Drücken sichtbar nach. Ein Knopf wählt nur Farbe und Größe, der Rest kommt aus `cloth`.
+@mixin cloth($color) {
+  --cloth: var(--probe-cloth-#{$color});
+  --cloth-light: var(--probe-cloth-#{$color}-light);
+  --cloth-dark: var(--probe-cloth-#{$color}-dark);
+}
+
+.probe__key,
+.probe__pause,
+.probe__action {
+  --thickness: 0.35rem;
+
+  @include cloth(petrol);
+
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: radial-gradient(
+    circle at 34% 24%,
+    var(--cloth-light),
+    var(--cloth) 58%,
+    var(--cloth-dark) 130%
+  );
+  box-shadow:
+    0 var(--thickness) 0 var(--cloth-dark),
+    0 calc(var(--thickness) * 2) var(--space-3)
+      color-mix(in srgb, var(--probe-ink) 45%, transparent),
+    inset 0 2px 1px color-mix(in srgb, var(--probe-cloth-cream-light) 45%, transparent);
+  color: var(--probe-cloth-cream);
+  transition:
+    translate var(--duration-fast) ease-out,
+    box-shadow var(--duration-fast) ease-out;
+
+  // Die Naht.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 7%;
+    border: 2px dashed color-mix(in srgb, var(--probe-stitch) 75%, transparent);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}
+
+// Eingedrückt: der Knopf wandert um seine Dicke nach unten. Ohne Übergang, damit er im selben
+// Bild nachgibt, in dem der Daumen ihn trifft.
+.probe__run-pad[data-held='left'] .probe__key--left,
+.probe__run-pad[data-held='right'] .probe__key--right,
+.probe__jump-pad[data-held='jump'] .probe__key--jump,
+.probe__pause:active,
+.probe__action:active {
+  translate: 0 calc(var(--thickness) - 1px);
+  box-shadow:
+    0 1px 0 var(--cloth-dark),
+    inset 0 3px var(--space-2) color-mix(in srgb, var(--probe-ink) 40%, transparent);
+  transition: none;
+}
+
+.probe__key,
+.probe__action {
+  position: relative;
+}
+
+.probe__key {
+  inline-size: var(--probe-key-size);
+  block-size: var(--probe-key-size);
+  border-radius: 50%;
+  // Das Zeichen darf nicht zum Zeigerziel werden, die Fläche darunter fängt alles.
+  pointer-events: none;
+}
+
+.probe__key--jump {
+  @include cloth(red);
+
+  --thickness: 0.5rem;
+
+  inline-size: var(--probe-jump-size);
+  block-size: var(--probe-jump-size);
+}
+
+.probe__sign {
+  inline-size: 46%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.probe__pause {
+  @include cloth(cream);
+
+  --probe-stitch: var(--probe-cloth-red);
+
+  inline-size: var(--size-touch-target);
+  block-size: var(--size-touch-target);
+  border-radius: 50%;
+  color: var(--probe-ink);
+  cursor: pointer;
+}
+
+.probe__action {
+  @include cloth(cream);
+
+  --probe-stitch: var(--probe-cloth-petrol);
+
+  flex: 1 1 7rem;
+  min-block-size: calc(var(--size-touch-target) * 1.15);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--probe-ink);
+  font: 600 var(--font-size-card-title) var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+
+  // An einem flachen Knopf säße eine anteilige Naht seitlich zu weit innen.
+  &::before {
+    inset: 0.3rem;
+  }
+}
+
+.probe__action--main {
+  @include cloth(red);
+
+  --probe-stitch: var(--probe-cloth-cream);
+
+  color: var(--probe-cloth-cream-light);
+}
+
+.probe__action--music[aria-pressed='true'] {
+  @include cloth(petrol);
+
+  --probe-stitch: var(--probe-cloth-cream);
+
+  color: var(--probe-cloth-cream-light);
+}

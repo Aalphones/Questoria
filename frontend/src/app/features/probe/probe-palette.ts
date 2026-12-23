@@ -1,4 +1,4 @@
-/** Die Farben der Zeichenfläche. Ihre Werte stehen als Custom Properties in `probe.scss`. */
+/** Die Farben der Zeichenfläche. Ihre Werte stehen als Custom Properties in `probe-palette.scss`. */
 export interface ProbePalette {
   readonly skyTop: string;
   readonly skyBottom: string;
@@ -18,10 +18,21 @@ export interface ProbePalette {
   readonly door: string;
   readonly critter: string;
   readonly coat: string;
+  readonly sleeve: string;
+  readonly scarf: string;
   readonly hair: string;
   readonly skin: string;
   readonly ink: string;
   readonly dust: string;
+  readonly box: string;
+  readonly boxOpen: string;
+  readonly boxTrim: string;
+  readonly crate: string;
+  readonly crateEdge: string;
+  readonly magnet: string;
+  readonly metal: string;
+  readonly shoes: string;
+  readonly giant: string;
 }
 
 const PROPERTY_BY_FIELD: Readonly<Record<keyof ProbePalette, string>> = {
@@ -43,10 +54,21 @@ const PROPERTY_BY_FIELD: Readonly<Record<keyof ProbePalette, string>> = {
   door: '--probe-door',
   critter: '--probe-critter',
   coat: '--probe-coat',
+  sleeve: '--probe-sleeve',
+  scarf: '--probe-scarf',
   hair: '--probe-hair',
   skin: '--probe-skin',
   ink: '--probe-ink',
   dust: '--probe-dust',
+  box: '--probe-box',
+  boxOpen: '--probe-box-open',
+  boxTrim: '--probe-box-trim',
+  crate: '--probe-crate',
+  crateEdge: '--probe-crate-edge',
+  magnet: '--probe-magnet',
+  metal: '--probe-metal',
+  shoes: '--probe-shoes',
+  giant: '--probe-giant',
 };
 
 /** Erst aufrufen, wenn die Stile des Hosts angewendet sind. */
@@ -74,9 +96,20 @@ export function readProbePalette(host: HTMLElement): ProbePalette {
     door: read('door'),
     critter: read('critter'),
     coat: read('coat'),
+    sleeve: read('sleeve'),
+    scarf: read('scarf'),
     hair: read('hair'),
     skin: read('skin'),
     ink: read('ink'),
     dust: read('dust'),
+    box: read('box'),
+    boxOpen: read('boxOpen'),
+    boxTrim: read('boxTrim'),
+    crate: read('crate'),
+    crateEdge: read('crateEdge'),
+    magnet: read('magnet'),
+    metal: read('metal'),
+    shoes: read('shoes'),
+    giant: read('giant'),
   };
 }
