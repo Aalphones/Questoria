@@ -1,15 +1,20 @@
-# Nutzerverwaltung
+# Nutzerverwaltung, Spielkonzepte und Leitfäden
 
-Stand 22.12.2026, freigegeben. Start nach dem [Probestück](../2026-12-22_probestueck/README.md) und dem Abschluss von [M3](../2026-12-20_questoria-2-m3/README.md), vor den [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md), dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md).
+Stand 23.12.2026, freigegeben (Spielkonzepte und Leitfäden, Phasen 4–6, am 23.12.2026). Start nach dem [Probestück](../2026-12-22_probestueck/README.md) und dem Abschluss von [M3](../2026-12-20_questoria-2-m3/README.md), vor den [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md), dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md).
 
 Ziel: Ein Nutzer ist ein Spieler. Die Profilauswahl entfällt. Der Betreiber legt Nutzer mit Passwort in der Oberfläche an und verwaltet sie. Jeder Nutzer bearbeitet sein eigenes Profil samt Bild und Passwort. Der Betreiber sieht und spielt außerdem alle veröffentlichten Welten, auch private anderer Nutzer.
+
+Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkonzepten in Markdown samt Bildern und Tönen, bevor eine Welt entsteht. Gemeinsame Leitfäden (Ablauf, Designregeln, Konzeptvorlage, Asset-Quellen) liest jeder Agent; Creator schlagen Änderungen vor, der Betreiber gibt sie im Browser frei, der Verlauf nennt wer.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 1 | [Konten, Anmeldung und Verwaltung im Backend](phase-1-konten.md) | heikel | pending |
 | 2 | [Mein Profil statt Profilauswahl](phase-2-profil.md) | standard | pending |
 | 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | pending |
-| 4 | [Auslieferung auf questoria.info](phase-4-betrieb.md) | standard | pending |
+| 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | pending |
+| 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | pending |
+| 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | pending |
+| 7 | [Auslieferung auf questoria.info](phase-7-betrieb.md) | standard | pending |
 
 Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`.
 
@@ -54,6 +59,56 @@ Alle verlangen eine Sitzung. `/api/admin/*` antwortet Nichtbetreibern mit 404.
 
 `POST /api/profiles` und `DELETE /api/profiles/{id}` entfallen.
 
+### Konzepte und Leitfäden
+
+Beides sind Dokumente mit Versionen. Kein Spiel-Content: kein Release, keine Wirkung auf Welten oder Spielstände.
+
+| | Konzept | Leitfaden |
+|---|---|---|
+| Gehört | einem Nutzer | allen |
+| Liest | Eigentümer, Betreiber | jeder angemeldete Nutzer und dessen Agenten |
+| Ändert | nur der Eigentümer | Betreiber direkt im Browser, alle anderen über Vorschläge |
+| Kennung | `document_id` (32 Hex) | zusätzlich fester `slug` |
+
+Fremde Konzepte antworten Nichtbetreibern wie nicht vorhandene (`not_found`). Grenzen: `title` 120 Zeichen, `body` 131072 Byte, 100 Konzepte je Konto, 100 Versionen je Dokument (ältere entfallen), 30 Dateien je Konzept. Dateien: PNG, JPEG, WebP bis 8 MB, MP3, OGG, WAV bis 10 MB, GLB bis 20 MB, gezählt im vorhandenen Speicherkontingent des Kontos.
+
+### Datenbank für Dokumente
+
+Eine eigene Migration mit der nächsten freien Nummer. IDs `ascii_bin`, gespeicherte Antworten als `LONGTEXT`, nie `JSON`.
+
+- `documents`: `document_id` PK, `kind` concept|guide, `owner_id` null (Konzept: Eigentümer, `ON DELETE CASCADE`; Leitfaden: null), `slug` VARCHAR(60) null UNIQUE, `title`, `summary` VARCHAR(300) null, `version` INT, `world_id` null, `archived_at` null, `created_at`, `updated_at`.
+- `document_versions`: PK `(document_id, version)`, `title`, `body` MEDIUMTEXT, `note` VARCHAR(500), `author_id` null (`ON DELETE SET NULL`), `author_name`, `approved_by_name` null, `source` browser|mcp, `created_at`.
+- `document_files`: `file_id` PK (32 Hex mit Endung), `document_id` (Cascade), `name`, `mime`, `bytes`, `sha256`, `origin` null, `license` null, `status` pending|ready, `token_hash` null, `created_at`.
+- `guide_proposals`: `proposal_id` PK, `document_id` null, `slug`, `title`, `summary`, `body`, `base_version`, `note`, `author_id` null (`SET NULL`), `author_name`, `status` open|approved|rejected, `decided_by_name` null, `decided_at` null, `reason` null, `created_at`.
+- `document_requests`: PK `(user_id, idempotency_key)`, `request_hash`, `response` LONGTEXT.
+
+### MCP-Werkzeuge für Dokumente
+
+Rechte: `concept:read` und `concept:write`, `guide:propose` (alle vorausgewählt). Leitfäden lesen genügt `content:read`. Antworten nennen Kontonummern, nie Namen oder E-Mail.
+
+| Werkzeug | Eingabe | Ergebnis |
+|---|---|---|
+| `list_concepts` | `all?` (nur Betreiber), `cursor?` | Kennung, Titel, Version, Welt, Kontonummer, geändert |
+| `get_concept` | `concept_id`, `version?` | Markdown, Dateiliste, Versionsliste |
+| `save_concept` | `concept_id?`, `expected_version` (0 = neu), `title`, `body`, `note?`, `world_id?` (eigene Welt), `idempotency_key` | Kennung, neue Version |
+| `add_concept_file` | `concept_id`, `name`, `mime`, `bytes`, `content_base64?`, `origin?`, `license?` | `file_id`, ohne Inhalt Einmaladresse für PUT |
+| `get_concept_file` | `concept_id`, `file_id` | Metadaten, Leseadresse für 600 Sekunden |
+| `list_guides` | – | `slug`, Titel, Zusammenfassung, Version, geändert |
+| `get_guide` | `slug`, `version?` | Markdown und Verlauf |
+| `propose_guide_change` | `slug`, `title`, `summary`, `body`, `base_version` (0 = neuer Leitfaden), `note`, `idempotency_key` | `proposal_id`, Status |
+| `list_guide_proposals` | `cursor?` | eigene Vorschläge mit Status und Grund |
+
+Löschen kann kein Werkzeug. Freigeben kann kein Werkzeug.
+
+### Browser-Routen für Dokumente
+
+Alle verlangen eine Sitzung.
+
+- `GET /api/concepts` (`?all=1` nur Betreiber), `POST /api/concepts`, `GET|PUT|DELETE /api/concepts/{id}`, `GET /api/concepts/{id}/versions/{version}`
+- `PUT /api/concepts/{id}/files?name=…` (Rohdaten), `GET|DELETE /api/concepts/{id}/files/{fileId}`
+- `GET /api/guides`, `GET /api/guides/{slug}`
+- `PUT /api/admin/guides/{slug}`, `DELETE /api/admin/guides/{slug}` (archivieren), `GET /api/admin/guide-proposals`, `POST /api/admin/guide-proposals/{id}/decision` mit `{decision: approve|reject, reason?}`
+
 ## Finale Abnahmekriterien
 
 - [ ] Nach der Anmeldung landet jeder Nutzer direkt in der Galaxie. Eine Profilauswahl gibt es nirgends mehr.
@@ -63,12 +118,19 @@ Alle verlangen eine Sitzung. `/api/admin/*` antwortet Nichtbetreibern mit 404.
 - [ ] Ein normaler Nutzer sieht die Seite „Nutzer“ nicht und erhält auf deren Adressen 404.
 - [ ] Der Betreiber sieht in der Galaxie ohne Freigabe jede veröffentlichte Welt, erkennt fremde private als solche und kann sie spielen. Für normale Nutzer ändert sich nichts.
 - [ ] Saschas bestehender Nutzer behält Spielstand, Bild, Welten und verbundene Apps.
+- [ ] Ein Agent legt per MCP ohne Welt ein Konzept mit Bild an und ändert es; der Nutzer liest und bearbeitet es im Browser, frühere Fassungen bleiben abrufbar.
+- [ ] Ein anderer Nutzer erfährt nicht, dass das Konzept existiert. Der Betreiber liest es und kann es nicht ändern.
+- [ ] Ein neuer Agent wird beim Verbinden auf die Leitfäden hingewiesen und liest sie ohne weiteres Recht als `content:read`.
+- [ ] Ein Regelvorschlag wirkt erst nach Freigabe im Browser; der Verlauf nennt, wer vorgeschlagen und wer freigegeben hat.
 
 ## Unsicherste Stellen
 
 - 🟡 **Nutzer mit mehreren Profilen.** Nur ein Profil bleibt sichtbar. Auf dem Screenshot vom 22.12.2026 hat Saschas Konto genau eines, weitere Konten sind ungeprüft. Phase 4 zählt vor dem Deploy und fragt nach, statt etwas zu löschen.
 - 🟡 **Fehlendes Profilbild auf dem Server.** Ursache ungeklärt: kein Bild am Profil oder Bilder nicht hochgeladen. Phase 4 prüft beides.
 - 🟡 **Gemeinsames Tablet.** Wer wechselt, muss sich ab- und anmelden. Die Sitzung hält 30 Tage.
+- 🟡 **Dateien aus claude.ai und ChatGPT.** Über MCP gehen dort voraussichtlich nur kleine Dateien bis 256 KiB; größere lädt man im Browser hoch. Phase 7 prüft es.
+- 🟡 **Ob Clients den Hinweis auf die Leitfäden zeigen,** ist nicht belegt. Phase 7 prüft es mit einem neuen Chat ohne weitere Vorgabe.
+- 🟡 **Verbundene Apps müssen für die neuen Rechte neu angelegt werden.** Die persönlichen Aufgaben fügen später noch einmal Rechte hinzu.
 
 ## Von mir gesetzt
 
@@ -80,6 +142,12 @@ Alle verlangen eine Sitzung. `/api/admin/*` antwortet Nichtbetreibern mit 404.
 - Eigene Profilbilder sehen nur der Nutzer selbst und der Betreiber.
 - „Alles sehen“ heißt: veröffentlichte Welten aller Nutzer ansehen und spielen, auch gesperrte. Unveröffentlichte Entwürfe sind nicht enthalten. Sollen sie dazu, braucht es eine eigene Leseansicht.
 - Zu den vier vorhandenen Bildern kommen acht neutrale dazu.
+- Auch Sascha ändert Leitfäden per Agent nur als Vorschlag; direkt geht es im Browser. So kann kein eingeschleuster Text eine Regel setzen.
+- Agenten löschen weder Konzepte noch Dateien; frühere Fassungen stellt man durch erneutes Speichern her.
+- Konzepte und ihre Dateien verschwinden mit dem Nutzer. Der Regelverlauf behält den Anmeldenamen.
+- Namen im Regelverlauf sieht im Browser nur der Betreiber, Agenten bekommen Kontonummern.
+- Die Quellenliste für Assets zieht als Leitfaden um; die Datei im Repo verweist nur noch darauf.
+- Die weltübergreifende Asset-Bibliothek bleibt [geparkt](../2026-12-23_asset-bibliothek.md).
 
 ## Erwogene Alternative
 
