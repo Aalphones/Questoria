@@ -224,8 +224,7 @@ Ausprobieren zuerst eine Probe fahren, nicht eine ganze Episode.
 - **Fandom-Namen prüfen.** „Zorro", „Nami", „Chat Noir" — deutsche Modelle raten
   bei Eigennamen. Klingt es falsch, hilft eine lautschriftliche Schreibweise im
   Text (`Schanks` statt `Shanks`) mehr als jede Einstellung.
-- **Nicht zu langsam.** Unter `speed` 0.9 klingt es nach Belehrung statt nach
-  Abenteuer.
+- **`speed` bleibt 1.0.** Jede Abweichung verschiebt bei Orpheus auch die Tonhöhe; langsamer klingt nach Einschlafen.
 - **Eine Stimme pro Figur, durchgehend.** Ein Stimmwechsel mitten in der Welt
   fällt Kindern sofort auf — dieselbe Regel wie beim Bildstil.
 
