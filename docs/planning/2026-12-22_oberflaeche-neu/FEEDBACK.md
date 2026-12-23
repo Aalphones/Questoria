@@ -117,6 +117,18 @@ Sascha, 23.12.2026: „Können wir das spielprinzip von plants vs zombies auch m
 - **Vorrat:** Setzen kostet eine Ressource, die während der Runde nachkommt. Die Entscheidung ist, was jetzt wohin gesetzt wird.
 - **Wellen:** Angriffe werden stärker und bringen neue Gegnerarten. Neue Verteidiger werden freigespielt.
 
+Sascha schickte am 23.12.2026 eine Beschreibung des Vorbilds und drei Bildschirmfotos nach (wegen fremder Rechte nicht im Repository). Daraus für die Planung:
+
+- **Raster:** fünf oder sechs Reihen, rund neun Spalten, Querformat. Der Spieler steht links, die Gegner kommen von rechts.
+- **Vorrat:** wird von Hand eingesammelt, eigene Erzeuger-Figuren liefern zusätzlich.
+- **Rollen:** Schützen, Blocker und Sofort-Effekte wie Minen oder Bomben. Gegner unterscheiden sich in Tempo, Rüstung und Spezialfähigkeit und verlangen passende Konter.
+- **Takt:** Jede Figur hat eine Nachladezeit. Wellen kündigen sich vorher an, ein Balken zeigt den Stand im Level.
+- **Bedienung:** Figuren werden aus einer begrenzten Auswahlleiste mit Preis gesetzt und per Schaufel wieder entfernt.
+- **Netz:** je Reihe eine letzte Abwehr am linken Rand.
+- **Abwechslung:** Schauplätze ändern das Feld, etwa Wasserbahnen, in denen erst eine Unterlage gesetzt werden muss.
+
+Die weiteren Modi des Vorbilds (Rätsel, Minispiele, Überleben, Garten) und sein Händler sind nicht Teil dieser Vormerkung.
+
 Grenzen wie im Abschnitt „Last War“: eigene Namen, Figuren, Grafik, Level und Musik; aus Plants vs. Zombies wird nur das Spielprinzip übernommen. Keine Käufe, keine Wartezwänge.
 
 Technisch ein neuer Eventtyp mit eigener Komponente, Level und Figuren kommen als Content; kein neuer REST-Endpunkt.
@@ -125,7 +137,7 @@ Für die Planung offen:
 
 - Rang gegenüber dem Tor-Läufer, der bisher an erster Stelle steht.
 - Eigenständiges Missionsspiel oder mit Trupp, Helden und Stadt aus dem Abschnitt „Last War“ verbunden, etwa Helden als Verteidiger.
-- Feldgröße. Ein volles Schachbrett mit 8 × 8 Feldern ist im Hochformat auf dem Telefon eng, ungeprüft.
+- Feldgröße und Ausrichtung auf dem Telefon. Das Vorbild braucht Querformat; ob rund neun Spalten dort mit dem Finger sicher zu treffen sind, ist ungeprüft.
 - Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
 - Ob Aufgaben den Vorrat füllen, etwa eine gelöste Rechnung.
 
