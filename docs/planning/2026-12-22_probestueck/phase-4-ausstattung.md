@@ -6,6 +6,10 @@
 
 **Seitenansichten von Romy** (steht, vier Laufbilder, springt, gleitet mit Schirm, Arm nach oben), von Sascha am 23.12.2026 entschieden: zuerst lokal mit dem Skill `flux2-bilder` erzeugen, Referenz `romy_neutral.png`, Posen aus den Prompts. Weichen Gesicht, Hände oder Kleidung zwischen den Bildern ab, erzeugt Sascha in ChatGPT je Figur einen Bogen mit allen Posen, aus dem die Einzelbilder ausgeschnitten werden. Bis dahin mit dem Standbild arbeiten.
 
+**Test am 23.12.2026:** Der lokale Weg trägt, ChatGPT-Bögen sind für Romy nicht nötig. Rohbilder mit grauem Grund liegen unter `data/themes/nachtatelier/_entwuerfe/romy_seite/` (steht, blinzelt, lauf1–4, springt, gleitet, gaehnt, handy, locke, sitzt). Gearbeitet hat: zuerst die stehende Seitenansicht aus `romy_neutral.png`, dann jede Pose mit dieser Seitenansicht als einziger Referenz, 1024 × 1024, je zwei Startwerte; Blinzeln mit `swap_expression.py --box 330,0,300`. Nacharbeit: `sitzt` kommt größer heraus (auf 0,68 verkleinern), bei `gaehnt` füllt `cutout.py` die Lücke zwischen Kinn und Hand grau zu.
+
+**Bewegung (Wunsch von Sascha, 23.12.2026):** Die Figur steht nie starr. Im Stehen atmet sie und blinzelt, beim Laufen bewegt sich der ganze Körper (Arme im Wechsel, Oberkörper vorgeneigt, Wippen), nach längerem Stillstand kommen zufällig Langeweile-Szenen (gähnen, aufs Handy schauen, Locke drehen, hinsetzen). Jede Eingabe bricht sie sofort ab. Atmen, Wippen, Neigen und Stauchen beim Absprung rechnet der Code, dafür braucht es keine Bilder.
+
 ## Umsetzung
 
 - [ ] Figuren freistellen und einheitlich zuschneiden: Romy, Zwirn, Schnittling. Füße am unteren Rand, Blick nach rechts, gleiche Größe.
@@ -14,6 +18,7 @@
 - [ ] Bilder liegen auf den Kacheln, die Kollision bleibt in Kacheln. Dachkante und Lauffläche stimmen auf zwei Pixel überein.
 - [ ] Hintergründe und Vordergrund liegen auf den Parallax-Ebenen aus P2 und wandern in deren Tempo, bei reduzierter Bewegung gar nicht.
 - [ ] Laufbilder wechseln nach gelaufener Strecke. Passen sie nach drei Anläufen nicht zusammen, wippt das Standbild.
+- [ ] Bewegung im Stand und beim Laufen wie oben beschrieben. Die erste Langeweile-Szene nach rund acht Sekunden ohne Eingabe, bei reduzierter Bewegung steht das Standbild.
 - [ ] Neun Zeilen mit `vertonung` aufnehmen (Romy Mia, Zwirn Felix) und Sascha je eine Probe geben, bevor alle entstehen. Klänge aus P1 und Laufmusik aus P1b behalten, Plattenspielermusik als einfache WebAudio-Schleife selbst entwerfen.
 - [ ] Nach Freigabe eine private Welt „Probestück Altstadt“ per MCP anlegen, deren Missionen alle Bilder und Aufnahmen verwenden, veröffentlichen und nur mit `aalphones` teilen. `/probe` lädt über `assetUrl` und eine Zuordnung Name zu Asset-ID in `A/features/probe/assets.ts`. Ohne Zugriff oder bei fehlendem Bild gelten die gezeichneten Formen.
 - [ ] Laden mit Fortschritt vor dem ersten Schritt, zuerst nur die Dächer, der Rest im Hintergrund. Nach Freigabe ausliefern.
