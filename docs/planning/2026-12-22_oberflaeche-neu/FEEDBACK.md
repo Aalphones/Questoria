@@ -119,7 +119,7 @@ Sascha, 23.12.2026: „Können wir das spielprinzip von plants vs zombies auch m
 
 Sascha schickte am 23.12.2026 eine Beschreibung des Vorbilds und drei Bildschirmfotos nach (wegen fremder Rechte nicht im Repository). Daraus für die Planung:
 
-- **Raster:** fünf oder sechs Reihen, rund neun Spalten, Querformat. Der Spieler steht links, die Gegner kommen von rechts.
+- **Raster:** fünf oder sechs Bahnen mit je rund neun Feldern. Das Vorbild zeigt sie quer, der Spieler steht links, die Gegner kommen von rechts.
 - **Vorrat:** wird von Hand eingesammelt, eigene Erzeuger-Figuren liefern zusätzlich.
 - **Rollen:** Schützen, Blocker und Sofort-Effekte wie Minen oder Bomben. Gegner unterscheiden sich in Tempo, Rüstung und Spezialfähigkeit und verlangen passende Konter.
 - **Takt:** Jede Figur hat eine Nachladezeit. Wellen kündigen sich vorher an, ein Balken zeigt den Stand im Level.
@@ -133,11 +133,17 @@ Grenzen wie im Abschnitt „Last War“: eigene Namen, Figuren, Grafik, Level un
 
 Technisch ein neuer Eventtyp mit eigener Komponente, Level und Figuren kommen als Content; kein neuer REST-Endpunkt.
 
+Sascha, 23.12.2026: Auf dem Telefon dreht sich das Brett über Breakpoints, unten wird gesetzt, von oben kommen die Angreifer. Das Spiel setzt ganz auf HTML und CSS, ohne Canvas und 3D.
+
+- Gedreht werden die Achsen, nicht das Bild: Die Regeln rechnen in Bahn und Tiefe, erst das Layout legt fest, was davon waagerecht liegt. Figuren bleiben aufrecht, und Drehen des Geräts mitten in der Runde ändert nichts am Stand.
+- Fünf Bahnen auf 360 Pixel Breite ergeben rund 70 Pixel je Feld (gerechnet). Ob neun Felder Tiefe samt Auswahlleiste in die Höhe passen, ist am Gerät zu prüfen.
+- Die Regeln laufen in TypeScript, HTML und CSS stellen nur dar. Ob das bei vielen Figuren und Geschossen auf dem Telefon flüssig bleibt, ist ungeprüft.
+
 Für die Planung offen:
 
 - Rang gegenüber dem Tor-Läufer, der bisher an erster Stelle steht.
 - Eigenständiges Missionsspiel oder mit Trupp, Helden und Stadt aus dem Abschnitt „Last War“ verbunden, etwa Helden als Verteidiger.
-- Feldgröße und Ausrichtung auf dem Telefon. Das Vorbild braucht Querformat; ob rund neun Spalten dort mit dem Finger sicher zu treffen sind, ist ungeprüft.
+- Tiefe des Bretts im Hochformat: alle neun Felder oder weniger.
 - Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
 - Ob Aufgaben den Vorrat füllen, etwa eine gelöste Rechnung.
 
