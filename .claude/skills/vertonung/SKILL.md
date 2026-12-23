@@ -1,6 +1,6 @@
 ---
 name: vertonung
-description: Alles Gesprochene einer Questoria-Welt lokal vertonen — Dialoge, Ansagen und Fragetexte — besetzen, Stimmprobe, Stapellauf mit Orpheus (deutsch) oder Kokoro, mp3 und Rückverweis ins Content-JSON. TRIGGER wenn Sprachausgabe, Sprecher, Stimmen oder Audio für eine Welt gebraucht werden — auch bei "vertone welt X", "stimmen für die Figuren", "audio erzeugen", "orpheus", "kokoro", "sprachausgabe". SKIP für Bilder (→ krea2-bilder, flux2-bilder), für Musik und Geräusche (nicht abgedeckt) und für reines Textschreiben ohne Erzeugung.
+description: Alles Gesprochene einer Questoria-Welt lokal vertonen — Dialoge, Ansagen und Fragetexte — besetzen, Stimmprobe, Stapellauf mit Orpheus (deutsch) oder Kokoro, mp3 und Rückverweis ins Content-JSON. TRIGGER wenn Sprachausgabe, Sprecher, Stimmen oder Audio für eine Welt gebraucht werden — auch bei "vertone welt X", "stimmen für die Figuren", "sprache erzeugen", "orpheus", "kokoro", "sprachausgabe". SKIP für Bilder (→ krea2-bilder, flux2-bilder), für Musik und Geräusche (→ audio-erzeugen) und für reines Textschreiben ohne Erzeugung.
 ---
 
 # Vertonung — aus Texten werden Sprachdateien

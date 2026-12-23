@@ -233,7 +233,7 @@ Sascha, 23.12.2026, zum Befund, dass Welten weder Musik noch Geräusche abspiele
 - Abspielen in der Engine: Schleifen, Überblenden, Lautstärke getrennt für Musik, Geräusche und Sprache, Stummschalten, leiser während gesprochener Zeilen.
 - Autorenunterlagen unter `data/_authoring/` mit Formaten, Längen und Lautheit.
 
-**Herkunft:** Archive, lokale Modelle und sparsam Suno oder Gemini, mit Lizenzen in der [Quellenliste](../../../data/_authoring/ASSET_SOURCES.md). Die lokalen Modelle werden vor der Neuplanung erprobt.
+**Herkunft:** Archive, lokale Modelle und sparsam Suno oder Gemini, mit Lizenzen in der [Quellenliste](../../../data/_authoring/ASSET_SOURCES.md). Die lokalen Modelle sind erprobt. Sascha, 23.12.2026, zu den Proben: „Ok die sind alle geil! Das werden wir in zukunft auf jeden fall so machen für alle spiele!“ Standard ist damit die lokale Erzeugung (Skill [`audio-erzeugen`](../../../.claude/skills/audio-erzeugen/SKILL.md)).
 
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
