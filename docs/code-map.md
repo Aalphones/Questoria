@@ -42,6 +42,8 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Map | `features/map/` | Interaktive Ortskarte pro Arc — Orte als Punkte, Routen, Kompassrose, `ui/map-panel/` mit dem Zwischenstand der Karte. Dieselben vier Sichtbarkeits-Zustände wie die Timeline (ADR-024) |
 | Event Engine | `features/episode/` | Spielt die Eventliste einer Episode ab: Ablauf-Gerüst (`episode.ts`), Laufzustand inkl. Lauf-Startwert (`episode-run.ts`), Event Loader + Typ-Prüfungen (`event-type-map.ts`), Auflösung ausgelagerter Konfigurationen inkl. Pool-/Generator-Fassungen (`resolve-event-config.ts`, ADR-016), Ergebnis-Einsammlung, Wiedereinstiegs-Frage nach Abbruch (`resume-prompt/`). Kein `@switch` über Eventtypen |
 | Event-Komponenten | `features/events/<type>/` | Eine Komponente pro Eventtyp (`features/events/dialog/`, `features/events/multiple-choice/`, ...), dynamisch geladen über `ngComponentOutlet` |
+| Laufen und Springen | `features/events/platformer/` | Regeln ohne Eventtyp ([ADR-047](decisions/047-platformer-auf-2d-canvas.md)): `level.ts` (Level aus Textzeilen), `physics.ts` (ein Rechenschritt, drei Einstellungen), `fixed-step.ts`, `controls.ts` (Tasten und Finger), `camera.ts` |
+| Probestück | `features/probe/` | „Dächer der Altstadt“ unter `/probe`, nirgends verlinkt: Spielschleife, Zeichnung, Ton, Pausenmenü, Probelevel. Als ein Ordner löschbar |
 | Ergebnis | `features/result/` | Sterne, Statistiken, Erfolge, Banner für die neu gewonnene Sammelkarte |
 | Sammelkarten | `features/cards/`, `features/cards/print/` | Trophäenhalle (Gruppen, Filter, Detail, Druckauswahl) und A4-Druckbogen |
 | Verbundene Apps | `features/account/`, `services/account.service.ts` | OAuth-Verbindungen des Kontos anzeigen und einzeln trennen, erreichbar aus Profilauswahl und Profilmenü |
@@ -68,6 +70,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | `login` | Anmeldebildschirm (`features/auth/login.ts`), ohne Wächter |
 | `profiles` | Profilauswahl (`features/profile/profile.ts`), nur `authGuard` |
 | `account` | Verbundene Apps (`features/account/account.ts`), nur `authGuard` |
+| `probe` | Probestück (`features/probe/`), nur `authGuard`; `?messen=1` zeigt die Bildrate |
 | `draft-preview/:token` | Einstieg der Entwurfsvorschau (`features/draft-preview/`), nur `authGuard`; setzt den Vorschau-Modus (`services/draft-preview.service.ts`) und springt auf Karte oder Mission |
 | `` (leer) | Planetenkarte (`features/main-hub/`) |
 | `theme/:themeId/level` | Lernstufen-Auswahl (`features/main-hub/level-select/`) |
@@ -75,7 +78,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | `theme/:themeId/map/:mapId` | Ortskarte (`features/map/`) |
 | `theme/:themeId/episode/:episodeId` | Episode, spielt die Eventliste ab (`features/episode/`) |
 
-Alle Routen außer `login`, `profiles`, `account` und `draft-preview/:token` verlangen `authGuard` und `profileChosenGuard`. Die vier `theme/…`-Routen laden zusätzlich die Welt-Konfiguration über `worldConfigResolver`, alle außer der Lernstufen-Route zusätzlich `difficultyChosenGuard`.
+Alle Routen außer `login`, `profiles`, `account`, `probe` und `draft-preview/:token` verlangen `authGuard` und `profileChosenGuard`. Die vier `theme/…`-Routen laden zusätzlich die Welt-Konfiguration über `worldConfigResolver`, alle außer der Lernstufen-Route zusätzlich `difficultyChosenGuard`.
 
 ## Backend (`backend/src/`)
 
@@ -169,6 +172,7 @@ Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die 
 | `tools/worker/` | Lokaler Node-Worker für Bild, Sprache und Gebäude. Gemeinsame Queue in `backend/src/Authoring/Jobs.php`. Einzeilige Vertonung über `data/_authoring/voice-tools/generate_line.py`. |
 | `backend/src/Scene/` | Generatorkatalog, Budget und Manifestprüfung. Parameter in `data/_authoring/schemas/v1/generators/`, GLB-Erzeugung in `tools/worker/generators/`, isolierte Vorschau in `tools/m0/scene/`. |
 | `tools/m2/probes/` | Proben gegen questoria.info mit dem JS-MCP-SDK: Anmeldung für die Abnahmekonten (`login.mjs`), Strato-Grenzen, Abnahme- und Sicherheitsliste (`acceptance.mjs`), Aufträge und Gebäude (`jobs.mjs`), Entfernen der Probewelten (`probewelten-loeschen.sql`). Zustand und Tokens liegen in einem Ordner außerhalb des Repos. |
+| `tools/platformer/probe.cjs` | Rechnet Sprungweiten und verzeihende Steuerung je Einstellung nach und spielt das Probelevel bei verschiedenen Bildraten durch |
 | `tools/m3/`, `data/_authoring/examples/m3/` | Beispielwelten Signalhafen und Wolkengarten samt Beitrag und Folgerelease als MCP-Eingaben (`examples/m3/*.json`, Anleitung und Salden in dessen README). `run.sh` baut sie über die Werkzeugschicht in der Wegwerf-Datenbank und spielt sie mit den Browser-Regeln durch (`probe.ts`, gebündelt durch `build.cjs`, Angular ersetzen `ng-stub.ts` und `journal-stub.ts`). Zwischenstände liegen in `M3_WORK`, nie im Repo. |
 | `tools/check.ps1`, `.verwalter/stationen.json` | Syntax, Lint und Build in einem Lauf, vom Verwalter vor jeder Fertigmeldung einer Umsetzung gestartet |
 | `tools/testdb/` | Lokale Wegwerf-MySQL für Prüfskripte (`testdb.ps1 start`, `reset`, `stop`). Prüfskripte binden `bootstrap.php` ein und laden nie `backend/.env`, die auf die Produktivdatenbank zeigt. |

@@ -1,0 +1,236 @@
+@use '../../../styles/breakpoints' as breakpoints;
+
+// Abendliche graue Stadt, farbig ist nur, womit man spielt. Die Zeichenfläche liest diese
+// Werte beim Start (`probe-palette.ts`). Sie stehen hier statt in den globalen Tokens, weil
+// der Ordner als Ganzes wieder verschwinden kann.
+:host {
+  --probe-sky-top: color-mix(in srgb, var(--color-text) 46%, var(--color-surface));
+  --probe-sky-bottom: color-mix(in srgb, var(--color-text) 12%, var(--color-surface));
+  --probe-city-far: color-mix(in srgb, var(--color-text) 34%, var(--color-surface));
+  --probe-city-near: color-mix(in srgb, var(--color-text) 46%, var(--color-surface));
+  --probe-wall: color-mix(in srgb, var(--color-text) 72%, var(--color-surface));
+  --probe-wall-window: color-mix(in srgb, var(--color-text) 84%, var(--color-surface));
+  --probe-roof: color-mix(in srgb, var(--color-text) 94%, var(--color-surface));
+  --probe-board: color-mix(in srgb, var(--color-text) 86%, var(--color-surface));
+  --probe-gutter: color-mix(in srgb, var(--color-text) 90%, var(--color-surface));
+  --probe-awning: var(--color-support);
+  --probe-awning-stripe: var(--color-map-label-bg);
+  --probe-thread: var(--color-progress-current-strong);
+  --probe-button: var(--color-progress-current);
+  --probe-lamp: color-mix(in srgb, var(--color-text) 60%, var(--color-surface));
+  --probe-lamp-lit: var(--color-progress-current);
+  --probe-door: var(--color-accent);
+  --probe-critter: var(--color-map-label-bg);
+  --probe-coat: var(--color-support);
+  --probe-hair: var(--color-accent-active);
+  --probe-skin: var(--color-level-2-surface);
+  --probe-ink: var(--color-text);
+  --probe-dust: var(--color-map-label-bg);
+
+  // Mindestens 72 CSS-Pixel je Daumenfläche, egal wie die Schrift eingestellt ist.
+  --probe-key-size: max(72px, 5.25rem);
+  --probe-jump-size: max(96px, 7rem);
+
+  position: relative;
+  display: block;
+  overflow: clip;
+  // Kein Rollen, Zoomen, Markieren und kein Halte-Menü beim Spielen.
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.probe {
+  &__canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  &__counter {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-touch-target);
+    margin: 0;
+    padding-inline: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-map-label-bg) 82%, transparent);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__counter-ball {
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border-radius: 50%;
+    background: var(--probe-thread);
+  }
+
+  &__measurement {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin: 0 auto;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-map-label-bg);
+    font-size: var(--font-size-detail);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  &__pause {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    inline-size: var(--size-touch-target);
+    block-size: var(--size-touch-target);
+    border: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-map-label-bg) 82%, transparent);
+    cursor: pointer;
+  }
+
+  &__pause-bar {
+    inline-size: var(--space-1);
+    block-size: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-text);
+  }
+
+  // Die Flächen reichen über die sichtbaren Kreise hinaus bis an den Rand: der Daumen
+  // trifft sie, ohne hinzusehen.
+  &__run-pad,
+  &__jump-pad {
+    position: absolute;
+    inset-block-end: 0;
+    display: none;
+    align-items: end;
+    padding: var(--space-6) var(--space-3) var(--space-3);
+
+    &--visible {
+      display: flex;
+    }
+  }
+
+  &__run-pad {
+    inset-inline-start: 0;
+    gap: var(--space-3);
+  }
+
+  &__jump-pad {
+    inset-inline-end: 0;
+    justify-content: end;
+    min-inline-size: 34%;
+    min-block-size: 45%;
+  }
+
+  &__key {
+    display: grid;
+    place-items: center;
+    inline-size: var(--probe-key-size);
+    block-size: var(--probe-key-size);
+    border: 2px solid color-mix(in srgb, var(--color-map-label-bg) 70%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-map-label-bg) 26%, transparent);
+    color: var(--color-map-label-bg);
+    font-size: var(--font-size-title);
+    // Das Zeichen darf nicht zum Zeigerziel werden, die Fläche darunter fängt alles.
+    pointer-events: none;
+
+    &--jump {
+      inline-size: var(--probe-jump-size);
+      block-size: var(--probe-jump-size);
+    }
+  }
+
+  &__menu {
+    inline-size: min(30rem, 92%);
+    max-block-size: 96%;
+    padding: var(--space-4) var(--space-6);
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+    touch-action: manipulation;
+
+    &::backdrop {
+      background: color-mix(in srgb, var(--color-text) 45%, transparent);
+    }
+  }
+
+  &__menu-title {
+    margin-block-end: var(--space-1);
+    font-size: var(--font-size-title);
+  }
+
+  &__menu-score {
+    color: var(--color-text-muted);
+  }
+
+  &__tunings,
+  &__menu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  &__menu-actions {
+    margin-block-end: var(--space-4);
+  }
+
+  &__tuning,
+  &__action {
+    flex: 1 1 5rem;
+    display: grid;
+    place-items: center;
+    min-block-size: var(--size-touch-target);
+    padding-inline: var(--space-2);
+    border: 2px solid var(--color-divider);
+    border-radius: var(--radius-pill);
+    background: var(--color-map-label-bg);
+    color: var(--color-text);
+    font: 600 var(--font-size-body) var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  &__tuning[aria-pressed='true'] {
+    border-color: var(--color-support);
+    background: var(--color-answer-correct-surface);
+  }
+
+  &__action--main {
+    border-color: transparent;
+    background: var(--color-accent-active);
+    color: var(--color-text-on-accent);
+  }
+}
+
+// Telefon quer: der Titel und die Zahlen rücken zusammen, damit das Menü ohne Rollen passt.
+@media (max-height: breakpoints.$screen-low) {
+  .probe__menu {
+    padding-block: var(--space-3);
+  }
+
+  .probe__menu-score,
+  .probe__menu-actions {
+    margin-block-end: var(--space-3);
+  }
+}

@@ -21,6 +21,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/account').then((module) => module.Account),
   },
   {
+    path: 'probe',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/probe/probe').then((module) => module.Probe),
+  },
+  {
     path: 'profiles',
     canActivate: [authGuard],
     loadComponent: () =>

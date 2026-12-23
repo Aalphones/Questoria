@@ -6,7 +6,7 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | pending |
+| P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | gebaut, Probe auf dem Telefon offen |
 | P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | pending |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | pending |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | pending |

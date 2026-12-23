@@ -1,0 +1,63 @@
+<canvas #canvas class="probe__canvas" aria-hidden="true"></canvas>
+
+<p #counter class="probe__counter">
+  <span class="probe__counter-ball" aria-hidden="true"></span>
+  <span class="visually-hidden">Fäden:</span>
+  {{ threadCount() }}
+</p>
+
+@if (measurement()) {
+  <p class="probe__measurement">{{ measurement() }}</p>
+}
+
+<button #pauseButton type="button" class="probe__pause" aria-label="Pause" (click)="openMenu()">
+  <span class="probe__pause-bar" aria-hidden="true"></span>
+  <span class="probe__pause-bar" aria-hidden="true"></span>
+</button>
+
+<!-- Zwei Daumenflächen, nur bei Berührung zu sehen. Für Tastatur und Hilfstechnik gibt es
+     die Tasten, deshalb sind es keine Knöpfe. Die Eingabe hängt in `PlatformerControls`. -->
+<div #runPad class="probe__run-pad" [class.probe__run-pad--visible]="isTouch()" aria-hidden="true">
+  <span class="probe__key">◀</span>
+  <span class="probe__key">▶</span>
+</div>
+<div
+  #jumpPad
+  class="probe__jump-pad"
+  [class.probe__jump-pad--visible]="isTouch()"
+  aria-hidden="true"
+>
+  <span class="probe__key probe__key--jump">▲</span>
+</div>
+
+<dialog #menu class="probe__menu" aria-labelledby="probe-menu-title" (close)="onMenuClosed()">
+  <h1 id="probe-menu-title" class="probe__menu-title">{{ menuTitle() }}</h1>
+  <p class="probe__menu-score">
+    Fäden {{ threadCount() }} von {{ threadTotal() }} · Knöpfe {{ buttonCount() }} von
+    {{ buttonTotal() }}
+  </p>
+
+  <!-- Steht zuerst, damit der Fokus beim Öffnen auf dem Weiterspielen liegt. -->
+  <div class="probe__menu-actions">
+    <button type="button" class="probe__action probe__action--main" (click)="menu.close()">
+      {{ continueLabel() }}
+    </button>
+    @if (!isFinished()) {
+      <button type="button" class="probe__action" (click)="startOver()">Von vorn</button>
+    }
+    <a class="probe__action" routerLink="/">Verlassen</a>
+  </div>
+
+  <div class="probe__tunings" role="group" aria-label="Wie läuft und springt die Figur?">
+    @for (name of tuningNames; track name) {
+      <button
+        type="button"
+        class="probe__tuning"
+        [attr.aria-pressed]="tuning() === name"
+        (click)="chooseTuning(name)"
+      >
+        {{ name }}
+      </button>
+    }
+  </div>
+</dialog>
