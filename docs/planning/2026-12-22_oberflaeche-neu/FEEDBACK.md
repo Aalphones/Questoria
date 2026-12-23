@@ -147,6 +147,24 @@ Für die Planung offen:
 - Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
 - Ob Aufgaben den Vorrat füllen, etwa eine gelöste Rechnung.
 
+## Lockere Spiele ohne Lernziel
+
+Sascha, 23.12.2026: „Lernen muss nicht immer die Spielhandlung sein. Gerne zwischendrin auch lockere Spiele zum runterfahren und einfach nur spaß haben sowie hand auge koordination oder strategie verbessern“
+
+Gehört in die Neuplanung: Neben den Lernaufgaben gibt es Spiele, die nichts abfragen. Der Befund „Aufgaben stecken in der Spielhandlung“ weiter unten gilt für die Lernaufgaben, nicht für jedes Spiel.
+
+| Zweck | Gebaut oder geplant | Idee oder vorgemerkt |
+|---|---|---|
+| Runterfahren | Memory | Malen, Suchbild, Erkunden |
+| Hand-Auge-Koordination | Pokéball werfen, Jump and Run | Fangspiel, Zielwerfen, Labyrinth |
+| Strategie | keines | Tower Defense, Städtebau, Kartenspiel, Tic Tac Toe |
+
+Für die Planung offen:
+
+- Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) verlangen beim Jump and Run 1 bis 5 Fragentore und führen alle drei Spiele als Lernspiele mit Sternen. Für reinen Spaß müssen null Tore möglich sein.
+- Vorschlag, nicht entschieden: Die lockeren Spiele sind nie Pflicht, kurz, und Verlieren kostet nichts.
+- Vorschlag, nicht entschieden: Malen zuerst, weil dieselbe Zeichenfläche später das Nachspuren von Buchstaben tragen kann.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
