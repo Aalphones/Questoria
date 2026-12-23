@@ -6,7 +6,7 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | gebaut, Probe auf dem Telefon offen |
+| P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | fertig |
 | P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | pending |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | pending |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | pending |
@@ -19,6 +19,8 @@ Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [
 - Kern der Missionen ist Klettern und Entdecken in 2D, Welt ist das Nachtatelier.
 - Es soll Kind (Klasse 1) und Erwachsenen Spaß machen: leichter Hauptweg, fordernde Geheimwege.
 - Zuerst ganz ohne Lernaufgaben.
+- Bewegung nach der Probe auf dem Telefon (23.12.2026): **flott**, also Lauftempo 6,5, Schwerkraft 44, Absprung 17, Sprunghöhe 3,3 Kacheln.
+- Die einfachen Formen aus P1 sind „hässlich und austauschbar“ und der Hintergrund wirkt starr (23.12.2026). Verlangt sind eine eigene Handschrift und sichtbarer Parallax.
 
 ## Das Spiel
 
