@@ -47,7 +47,7 @@ erwähnt: **alle deutschen Mehrstimmen-Modelle sind zugangsbeschränkt.**
 | Modell | Stimmen | Zugang |
 |---|---|---|
 | `SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1` | ~19 (12 männlich, 7 weiblich) | Konto + einmal zustimmen |
-| `SebastianBodza/Kartoffel_Orpheus-3B_german_synthetic-v0.1` | **andere:** Martin, Luca, Anne, Emma, mit Stimmungen (`Emma - Excited: Text`) | Konto + einmal zustimmen |
+| `SebastianBodza/Kartoffel_Orpheus-3B_german_synthetic-v0.1` | **andere:** Martin, Luca, Anne, Emma, mit Stimmungen — am 23.12.2026 angehört und verworfen | Konto + einmal zustimmen |
 | `canopylabs/3b-de-ft-research_release` | wenige, nicht dokumentiert | Konto + einmal zustimmen |
 | `Thorsten-Voice/tv-orpheus-v1` | **1** (männlich, ruhig) | **offen**, Apache 2.0, Sprachdaten gemeinfrei |
 
@@ -80,10 +80,7 @@ Daraus folgt für dieses Projekt:
 Weg zu einer hörbaren Rohfassung, und sollte eine deutsche Mehrstimmen-Version
 erscheinen, ist das Skript schon da.
 
-🟡 **Nicht geprüfte Alternative:** Chatterbox Multilingual (MIT-Lizenz,
-23 Sprachen inklusive Deutsch, Stimmklonen aus wenigen Sekunden Beispielton)
-wäre der naheliegende Kandidat, falls das Orpheus-Ensemble zu klein bleibt. Hier
-bewusst nicht gebaut — erst prüfen, ob Orpheus reicht.
+**Es bleibt bei der natürlichen Orpheus-Variante.** Am 23.12.2026 wurden Chatterbox Multilingual und die Orpheus-Variante mit Stimmungen probiert und als nicht besser verworfen.
 
 ---
 
