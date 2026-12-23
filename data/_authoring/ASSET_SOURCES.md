@@ -2,7 +2,7 @@
 
 Eingetragen wird eine Quelle erst, wenn die Lizenz auf der Seite des Anbieters gelesen ist. Regeln zu Auswahl und Ablage: [AGENTS.md](../../AGENTS.md), „Assets aus freien Vorlagen“.
 
-Die kostenlosen Figuren-, Bewegungs- und Zubehörpakete von KayKit und Quaternius liegen heruntergeladen in `.tools/asset-bibliothek` neben dem Projektordner; dort zuerst in `KATALOG.md` nachsehen.
+Die kostenlosen Figuren-, Bewegungs- und Zubehörpakete von KayKit und Quaternius liegen in Drive unter `Meine Ablage/U105_Questoria/asset-bibliothek`. Zuerst den Katalog durchsuchen: in der Bibliothek des Verwalters unter `_vault/spiel-assets/` (`vault_search`), ohne Verwalter in `KATALOG.md` im Drive-Ordner.
 
 | Quelle | Inhalt | Lizenz | Kostenlos | Geprüft |
 |---|---|---|---|---|
