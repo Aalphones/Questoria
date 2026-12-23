@@ -39,7 +39,9 @@
 
 **Zwischenstand 23.12.2026, wartet auf Sascha:**
 
-- Code für Bilder, Aufnahmen, „Ton“, Stehbewegungen und Plattenspielermusik ist gebaut und gepusht (`039768c`), `npm run lint` und `npm run build` grün. Nicht im Browser geprüft. Ohne Welt (`PROBE_WORLD_ID = null`) gelten die gezeichneten Formen.
-- Standbild der Dachszene und je eine Stimmprobe (Mia, Felix) liegen im Reiter „Artefakte“. Vor „so soll es aussehen“ entstehen keine weiteren Bilder und Aufnahmen.
-- Danach offen: übrige Bilder, neun Aufnahmen, private Welt (eigene Freigabe), `assets.ts` füllen, Abrufprobe ohne Cookie, Transfergröße, Auslieferung (eigene Freigabe).
+- Code für Bilder, Aufnahmen, „Ton“, Stehbewegungen und Plattenspielermusik ist gebaut und gepusht (`039768c`, Häuserreihen `e30c98e`), `npm run lint` und `npm run build` grün. Nicht im Browser geprüft. Ohne Welt (`PROBE_WORLD_ID = null`) gelten die gezeichneten Formen.
+- Sascha hat den Stil des Standbilds und beide Stimmproben (Mia, Felix) freigegeben. Turm im Vordergrund und zu große Häuser sind geändert, die Dächer bestehen jetzt aus abgeschlossenen, aneinandergereihten Häusern. Dieser letzte Stand des Standbilds ist noch nicht beurteilt.
+- Alle 47 Bilder (zusammen 1,17 MB) und neun Aufnahmen sind fertig und liegen außerhalb von Git im Verwalter-Arbeitsordner `79c45fd6/.scratchpad/906974ac-…` unter `bild/fertig/` und `ton/`. Die Dateinamen entsprechen den Namen in `assets.ts`. Die Aufnahmen außer den zwei Proben hat niemand angehört.
+- Blockiert: Die MCP-Verbindung `questoria` hat weder `assets:write` (Medien hochladen) noch `world:share`. Neu verbinden in Claude Code über `/mcp` → `questoria` → „Authenticate“ und die Rechte auf der Zustimmungsseite wählen. Teilen entfällt, wenn das verbundene Konto `aalphones` selbst ist.
+- Danach offen: private Welt (eigene Freigabe), `assets.ts` füllen, Abrufprobe ohne Cookie, Transfergröße und Bildrate, Auslieferung (eigene Freigabe).
 - Abweichung: einen freigestellten Vordergrund bekommen nur die Dächer, Turm und Hof haben keine Vordergrund-Ebene.
