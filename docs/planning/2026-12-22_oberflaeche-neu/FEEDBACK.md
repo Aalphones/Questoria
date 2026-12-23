@@ -79,7 +79,7 @@ Nicht mehr einzeln umgebaut wird der Hinweis auf fehlendes Material, er gehört 
 
 **Von Sascha zu entscheiden:**
 
-1. Reihenfolge: vor oder nach Nutzerverwaltung (M3a), neuen Spielmodi (M3b) und Nachtatelier (M3c)? Alle drei bauen neue Oberfläche auf dem heutigen Aussehen auf.
+1. Reihenfolge, entschieden am 23.12.2026: nach Probestück, Rest von M3 und Nutzerverwaltung (M3a), vor neuen Spielmodi (M3b) und Nachtatelier (M3c). Die Seiten der Nutzerverwaltung entstehen im heutigen Aussehen und werden mit umgestaltet.
 2. Bleiben Farben und Schrift des Prototyps, oder steht auch das zur Wahl?
 3. Welches Gerät ist der Maßstab, Telefon, Tablet oder Desktop?
 4. Bekommt die 2D-Basis ein neues Gesicht, oder wird gleich auf die 3D-Basis aus M4 hin geplant?
