@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+
+import { ProbeMedia } from '../../probe-media';
 
 /** Zwirn, der kleine Garndrache mit zwei ungleichen Knopfaugen. */
 @Component({
@@ -11,4 +13,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class ZwirnArt {
   /** Er zeigt nach links, auf den Nähtisch. */
   readonly isPointing = input<boolean>(false);
+
+  private readonly media = inject(ProbeMedia);
+  protected readonly image = computed(() => this.media.image('zwirn'));
 }

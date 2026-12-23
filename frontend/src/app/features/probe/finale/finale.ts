@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { FINALE_TEXT } from '../probe-lines';
+import { FINALE_LINE } from '../probe-lines';
 import { TownHouse, repairedCount, townHouses } from '../probe-state';
 import { ProbeSave } from '../probe-store';
 import { Town } from '../town/town';
@@ -29,7 +29,7 @@ export class Finale {
 
   private readonly continueButton = viewChild.required<ElementRef<HTMLButtonElement>>('proceed');
 
-  protected readonly text = FINALE_TEXT;
+  protected readonly text = FINALE_LINE.text;
   protected readonly houses = computed<readonly TownHouse[]>(() =>
     townHouses(this.save()).map((house: TownHouse) => ({ ...house, isColored: true })),
   );

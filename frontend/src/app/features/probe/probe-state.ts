@@ -1,6 +1,7 @@
 import { Box, Cell } from '../events/platformer/level';
 import { BOX_THREADS } from '../events/platformer/physics';
 import { House, HouseLook, SECTION_IDS, SectionId, houseAt, sectionOf } from './levels';
+import { CHOOSE_LINE, SpokenLine, lineOf } from './probe-lines';
 import { Furnishing, NO_FINDS, PIECES, Piece, ProbeSave, cellsFor } from './probe-store';
 
 /**
@@ -125,6 +126,19 @@ export function isFinaleDue(save: ProbeSave): boolean {
     !save.isFinaleSeen &&
     PIECES.every((piece: Piece) => save.finishedSections.includes(PLACE_OF[piece]))
   );
+}
+
+/** Höchstens eine Zeile im Atelier: nach dem Flicken die zum Stück, vor der ersten Wahl die Einladung. */
+export function atelierLine(save: ProbeSave): SpokenLine | null {
+  if (save.newPiece !== null) {
+    return lineOf(save.newPiece) ?? null;
+  }
+
+  if (isDoorHeld(save) && repairedCount(save) === 0) {
+    return CHOOSE_LINE;
+  }
+
+  return null;
 }
 
 /** Alle Häuser aller Abschnitte, in der Reihenfolge des Wegs. */

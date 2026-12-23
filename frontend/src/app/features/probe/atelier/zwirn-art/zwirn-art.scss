@@ -9,6 +9,14 @@ svg {
   overflow: visible;
 }
 
+img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
 .probe-zwirn {
   &__tail,
   &__wool,
@@ -48,4 +56,8 @@ svg {
   &__pupil {
     fill: var(--probe-ink);
   }
+}
+
+.probe-zwirn__picture--left {
+  scale: -1 1;
 }

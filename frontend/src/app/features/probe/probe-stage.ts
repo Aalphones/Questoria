@@ -11,7 +11,9 @@ import {
 } from '../events/platformer/physics';
 import { PulledThread } from '../events/platformer/powers';
 import { Skills } from '../events/platformer/skills';
+import { STEP_SECONDS } from '../events/platformer/units';
 import { House, Section, houseAt } from './levels';
+import { ProbeArt } from './probe-art';
 import { ProbeColorMask } from './probe-color-mask';
 import { ProbeDarkness } from './probe-darkness';
 import { Point, ProbeEffects } from './probe-effects';
@@ -55,6 +57,9 @@ export class ProbeStage {
   private figure: PlatformerState;
   private companion: Point;
   private glance: ProbeGlance | null = null;
+  /** So lange steht Romy, ohne dass jemand etwas drückt. */
+  private idleSeconds = 0;
+  private readonly poseSeed = Math.floor(Math.random() * 1000);
 
   constructor(
     readonly section: Section,
@@ -62,6 +67,7 @@ export class ProbeStage {
     palette: ProbePalette,
     private readonly isMotionReduced: boolean,
     options: StageOptions,
+    art: ProbeArt,
   ) {
     const { level } = section;
     const { finds } = options;
@@ -89,6 +95,7 @@ export class ProbeStage {
       this.darkness,
       isMotionReduced,
       Number(options.skills.hasUmbrella) + Number(options.skills.hasLantern),
+      art,
     );
     this.showEarlierColors();
   }
@@ -135,6 +142,7 @@ export class ProbeStage {
 
     this.previous = this.current;
     this.current = state;
+    this.countIdle(input, state);
     events.forEach((event: PlatformerEvent) => this.color(event));
 
     if (hasReturned) {
@@ -194,6 +202,8 @@ export class ProbeStage {
         finishedHouses: this.finishedHouses,
         counter,
         seconds,
+        idleSeconds: this.idleSeconds,
+        poseSeed: this.poseSeed,
         frameSeconds,
         iris,
       },
@@ -227,6 +237,16 @@ export class ProbeStage {
       boxes: [...openedBoxes].filter((box: Box) => box.content === 'threads').map(keyOf),
       crates: [],
     };
+  }
+
+  private countIdle(input: PlatformerInput, state: PlatformerState): void {
+    const isBusy =
+      input.run !== 0 ||
+      input.isJumpHeld ||
+      !state.isGrounded ||
+      Math.abs(state.velocityX) > MOVING_SPEED;
+
+    this.idleSeconds = isBusy ? 0 : this.idleSeconds + STEP_SECONDS;
   }
 
   private advanceGlance(seconds: number): void {

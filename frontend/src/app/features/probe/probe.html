@@ -1,5 +1,9 @@
 <canvas #canvas class="probe__canvas" aria-hidden="true"></canvas>
 
+@if (loading() !== null) {
+  <progress class="probe__loading" [value]="loading()" max="1" aria-label="Lädt"></progress>
+}
+
 <p #counter class="probe__counter">
   <svg class="probe__counter-ball" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="9.5" />
@@ -71,6 +75,14 @@
       Weiter
     </button>
     <button type="button" class="probe__action" (click)="startOver()">Von vorn</button>
+    <button
+      type="button"
+      class="probe__action probe__action--music"
+      [attr.aria-pressed]="isSoundOn()"
+      (click)="toggleSound()"
+    >
+      Ton
+    </button>
     <button
       type="button"
       class="probe__action probe__action--music"

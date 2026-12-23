@@ -1,25 +1,29 @@
-<svg viewBox="0 0 100 70" aria-hidden="true">
-  @switch (item()) {
-    @case ('nest') {
-      <ellipse class="probe-furniture__yarn" cx="50" cy="36" rx="34" ry="12" />
-      <path class="probe-furniture__basket" d="M12 36H88Q84 64 50 64Q16 64 12 36Z" />
-      <path class="probe-furniture__weave" d="M16 44Q50 56 84 44M22 53Q50 64 78 53" />
+@if (image(); as image) {
+  <img [src]="image.src" alt="" />
+} @else {
+  <svg viewBox="0 0 100 70" aria-hidden="true">
+    @switch (item()) {
+      @case ('nest') {
+        <ellipse class="probe-furniture__yarn" cx="50" cy="36" rx="34" ry="12" />
+        <path class="probe-furniture__basket" d="M12 36H88Q84 64 50 64Q16 64 12 36Z" />
+        <path class="probe-furniture__weave" d="M16 44Q50 56 84 44M22 53Q50 64 78 53" />
+      }
+      @case ('lights') {
+        <path class="probe-furniture__cord" d="M2 14Q26 40 50 22Q74 40 98 14" />
+        <circle class="probe-furniture__bulb" cx="13" cy="26" r="6" />
+        <circle class="probe-furniture__bulb probe-furniture__bulb--red" cx="30" cy="32" r="6" />
+        <circle class="probe-furniture__bulb" cx="50" cy="29" r="6" />
+        <circle class="probe-furniture__bulb probe-furniture__bulb--green" cx="70" cy="32" r="6" />
+        <circle class="probe-furniture__bulb probe-furniture__bulb--red" cx="87" cy="26" r="6" />
+      }
+      @case ('player') {
+        <rect class="probe-furniture__case" x="10" y="30" width="80" height="34" rx="5" />
+        <ellipse class="probe-furniture__record" cx="44" cy="28" rx="30" ry="11" />
+        <ellipse class="probe-furniture__label" cx="44" cy="28" rx="9" ry="3.5" />
+        <path class="probe-furniture__arm" d="M82 14L78 30L58 32" />
+        <circle class="probe-furniture__bulb" cx="24" cy="50" r="5" />
+        <circle class="probe-furniture__bulb" cx="40" cy="50" r="5" />
+      }
     }
-    @case ('lights') {
-      <path class="probe-furniture__cord" d="M2 14Q26 40 50 22Q74 40 98 14" />
-      <circle class="probe-furniture__bulb" cx="13" cy="26" r="6" />
-      <circle class="probe-furniture__bulb probe-furniture__bulb--red" cx="30" cy="32" r="6" />
-      <circle class="probe-furniture__bulb" cx="50" cy="29" r="6" />
-      <circle class="probe-furniture__bulb probe-furniture__bulb--green" cx="70" cy="32" r="6" />
-      <circle class="probe-furniture__bulb probe-furniture__bulb--red" cx="87" cy="26" r="6" />
-    }
-    @case ('player') {
-      <rect class="probe-furniture__case" x="10" y="30" width="80" height="34" rx="5" />
-      <ellipse class="probe-furniture__record" cx="44" cy="28" rx="30" ry="11" />
-      <ellipse class="probe-furniture__label" cx="44" cy="28" rx="9" ry="3.5" />
-      <path class="probe-furniture__arm" d="M82 14L78 30L58 32" />
-      <circle class="probe-furniture__bulb" cx="24" cy="50" r="5" />
-      <circle class="probe-furniture__bulb" cx="40" cy="50" r="5" />
-    }
-  }
-</svg>
+  </svg>
+}

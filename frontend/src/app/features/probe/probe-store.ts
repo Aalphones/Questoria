@@ -27,6 +27,8 @@ export interface SectionFinds {
 }
 
 export interface ProbeSave {
+  /** Aus schaltet alles stumm, auch Musik und Stimmen. */
+  readonly isSoundOn: boolean;
   readonly isMusicOn: boolean;
   readonly section: SectionId;
   /** Haltepunkt als `spalte:zeile`, `null` ist der Start des Abschnitts. */
@@ -49,9 +51,10 @@ export interface ProbeSave {
 
 export const NO_FINDS: SectionFinds = { threads: [], buttons: [], boxes: [], crates: [] };
 
-/** Ein neues Spiel. Musik ist an, bis jemand sie ausschaltet. */
-export function newSave(isMusicOn = true): ProbeSave {
+/** Ein neues Spiel. Ton und Musik sind an, bis jemand sie ausschaltet. */
+export function newSave(isSoundOn = true, isMusicOn = true): ProbeSave {
   return {
+    isSoundOn,
     isMusicOn,
     section: 'roofs',
     respawn: null,
@@ -85,6 +88,7 @@ export function loadSave(): ProbeSave {
   const gifted = fields['giftedThreads'];
 
   return {
+    isSoundOn: fields['isSoundOn'] !== false,
     isMusicOn: fields['isMusicOn'] !== false,
     section: SECTION_IDS.find((id: SectionId) => id === fields['section']) ?? 'roofs',
     respawn: typeof respawn === 'string' ? respawn : null,

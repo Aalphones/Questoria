@@ -1,5 +1,6 @@
 import { PlatformerCamera } from '../events/platformer/camera';
 import { Level, tileAt } from '../events/platformer/level';
+import { ProbeArt } from './probe-art';
 import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
 import { variation } from './probe-surface';
@@ -36,6 +37,7 @@ export class ProbeForeground {
   constructor(
     private readonly palette: ProbePalette,
     private readonly level: Level,
+    private readonly art: ProbeArt,
   ) {
     this.pieces = Array.from(
       { length: Math.ceil((level.columns * SPEED) / SPACING_COLUMNS) },
@@ -113,6 +115,15 @@ export class ProbeForeground {
     piece: Piece,
   ): void {
     const top = viewRows - CHIMNEY_ROWS + 0.5 * variation(piece.seed + 9);
+    const image = this.art.image('foreground.chimney');
+
+    if (image !== null) {
+      const height = (piece.width * image.naturalHeight) / image.naturalWidth;
+
+      context.drawImage(image, left, top - 0.2, piece.width, height);
+
+      return;
+    }
 
     context.fillStyle = this.palette.foreground;
     context.fillRect(left + 0.15, top + 0.3, piece.width - 0.3, CHIMNEY_ROWS);

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { ProbeMedia } from '../../probe-media';
 import { Furnishing } from '../../probe-store';
 
 /** Die Einrichtung, die es für Knöpfe gibt. */
@@ -12,4 +13,7 @@ import { Furnishing } from '../../probe-store';
 })
 export class FurnitureArt {
   readonly item = input.required<Furnishing>();
+
+  private readonly media = inject(ProbeMedia);
+  protected readonly image = computed(() => this.media.image(`furniture.${this.item()}`));
 }

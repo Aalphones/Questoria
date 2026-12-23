@@ -1,4 +1,5 @@
 :host {
+  position: relative;
   display: block;
 }
 
@@ -7,6 +8,14 @@ svg {
   inline-size: 100%;
   block-size: 100%;
   overflow: visible;
+}
+
+img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: bottom;
 }
 
 .probe-romy {
@@ -78,4 +87,13 @@ svg {
   &__light {
     fill: var(--probe-lamp-lit);
   }
+}
+
+// Das geflickte Stück in ihrer Hand.
+.probe-romy__held {
+  position: absolute;
+  inset-block-start: 30%;
+  inset-inline-start: 52%;
+  inline-size: 55%;
+  block-size: 40%;
 }

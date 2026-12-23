@@ -1,6 +1,8 @@
 import { PlatformerCamera } from '../events/platformer/camera';
 import { TileKind, tileAt } from '../events/platformer/level';
-import { House, Section } from './levels';
+import { FacadeName } from './assets';
+import { House, HouseLook, Section, houseAt } from './levels';
+import { ProbeArt, paintFacadeColumn, paintSprite } from './probe-art';
 import { HouseArtist, Rectangle, transparent } from './probe-house-art';
 import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
@@ -33,6 +35,21 @@ const CHIMNEY_COLUMNS = 2;
 /** Ab dieser Höhe über dem Dach trägt ein Schornstein das Brett, darunter sind es Stützen. */
 const STACK_ROWS = 4;
 
+/** Welches Fassadenbild zu welchem Haus gehört. Turm und Hof teilen sich je eines. */
+const FACADES: Readonly<Record<HouseLook, FacadeName>> = {
+  bakery: 'facade.bakery',
+  draper: 'facade.draper',
+  theatre: 'facade.theatre',
+  merchant: 'facade.merchant',
+  atelier: 'facade.atelier',
+  belltower: 'facade.tower',
+  oldtown: 'facade.tower',
+  dyer: 'facade.yard',
+  well: 'facade.yard',
+  tanner: 'facade.yard',
+  steward: 'facade.yard',
+};
+
 /** Zahnräder im Glockenturm, zu Paaren, die ineinandergreifen. */
 const CLOCKWORK: readonly { readonly x: number; readonly y: number; readonly radius: number }[] = [
   { x: 12.2, y: 31.2, radius: 2.4 },
@@ -57,6 +74,7 @@ export class ProbeScenery {
     private readonly section: Section,
     private readonly palette: ProbePalette,
     private readonly growth: number,
+    private readonly art: ProbeArt,
   ) {
     this.layout = createLayout(section);
   }
@@ -144,11 +162,18 @@ export class ProbeScenery {
       block.left - OVERHANG < right && block.left + block.width + OVERHANG > left;
 
     for (const wall of layout.backWalls.filter(isNear)) {
-      artist.paintBackWall(wall.house.look, wall, wall.house.window);
+      const image = this.facadeOf(wall.house);
+
+      if (image === null) {
+        artist.paintBackWall(wall.house.look, wall, wall.house.window);
+      } else {
+        this.paintShadedFacade(context, image, wall, 0.45);
+      }
     }
 
+    // Die Aufbauten sind gezeichnet, zu den Bildern passen sie nicht.
     for (const roof of layout.roofs.filter(isNear)) {
-      if (roof.width >= 6 && this.isUnderSky(roof)) {
+      if (roof.width >= 6 && this.isUnderSky(roof) && this.facadeOf(roof.house) === null) {
         artist.paintCrown(roof.house.look, roof.left, roof.top, roof.width, this.growth);
       }
     }
@@ -161,16 +186,18 @@ export class ProbeScenery {
 
     layout.boards.filter(isNear).forEach((board: Block) => this.paintBoard(context, artist, board));
 
+    this.paintFacades(context, left, right);
+
     for (const wall of layout.walls.filter(isNear)) {
       if (this.isChimney(wall)) {
-        artist.paintChimney(wall);
-      } else {
+        this.paintChimney(context, artist, wall);
+      } else if (this.facadeOf(wall.house) === null) {
         artist.paintWall(wall.house.look, wall, wall.house.window);
       }
     }
 
     for (const roof of layout.roofs.filter(isNear)) {
-      if (roof.width > CHIMNEY_COLUMNS) {
+      if (roof.width > CHIMNEY_COLUMNS && this.facadeOf(roof.house) === null) {
         artist.paintRoof(roof.house.look, roof.left, roof.top, roof.width);
       }
     }
@@ -180,6 +207,110 @@ export class ProbeScenery {
     if (section.id === 'tower') {
       this.paintBell(context, 7.5, 1);
     }
+  }
+
+  private facadeOf(house: House): HTMLImageElement | null {
+    return this.art.image(FACADES[house.look]);
+  }
+
+  /**
+   * Häuser mit Bild, Spalte für Spalte: jede beginnt an ihrer obersten festen Kachel mit dem
+   * Gesims. So stimmt die Kante bei jeder Stufe mit der Lauffläche überein.
+   */
+  private paintFacades(context: CanvasRenderingContext2D, left: number, right: number): void {
+    const { level } = this.section;
+    const isHouse = (column: number, row: number): boolean =>
+      tileAt(level, column, row) === 'solid' && !this.isChimneyTile(column, row);
+
+    for (let column = Math.max(left - 1, 0); column < Math.min(right + 1, level.columns); column++) {
+      const house = houseAt(this.section, column);
+      const image = house === undefined ? null : this.facadeOf(house);
+
+      if (house === undefined || image === null) {
+        continue;
+      }
+
+      let row = 0;
+
+      while (row < level.rows) {
+        const top = row;
+
+        while (row < level.rows && isHouse(column, row)) {
+          row++;
+        }
+
+        if (row > top) {
+          paintFacadeColumn(context, image, column, top, row - top, column - house.from);
+          this.shadeDownwards(context, column, top, row - top);
+        }
+
+        row++;
+      }
+    }
+  }
+
+  /** Nach unten wird es dunkler: so hebt sich die Dachkante ab, auf der man läuft. */
+  private shadeDownwards(
+    context: CanvasRenderingContext2D,
+    column: number,
+    top: number,
+    height: number,
+  ): void {
+    const shade = context.createLinearGradient(0, top, 0, top + height);
+
+    shade.addColorStop(0, transparent(this.palette.ink, 0));
+    shade.addColorStop(1, transparent(this.palette.ink, 0.45));
+    context.fillStyle = shade;
+    context.fillRect(column, top, 1.01, height);
+  }
+
+  /** Fassade im Schatten: Rückwände und das Innere der Häuser. */
+  private paintShadedFacade(
+    context: CanvasRenderingContext2D,
+    image: HTMLImageElement,
+    block: Block,
+    shade: number,
+  ): void {
+    for (let column = block.left; column < block.left + block.width; column++) {
+      paintFacadeColumn(
+        context,
+        image,
+        column,
+        block.top,
+        block.height,
+        column - block.house.from,
+        1,
+      );
+    }
+
+    context.fillStyle = transparent(this.palette.room, shade);
+    context.fillRect(block.left, block.top, block.width, block.height);
+  }
+
+  private paintChimney(
+    context: CanvasRenderingContext2D,
+    artist: HouseArtist,
+    chimney: Rectangle,
+  ): void {
+    const image = this.art.image('tile.chimney');
+
+    if (image === null) {
+      artist.paintChimney(chimney);
+    } else {
+      // Die Oberkante des Bilds ist die Trittfläche.
+      context.drawImage(image, chimney.left, chimney.top, chimney.width, chimney.height);
+    }
+  }
+
+  private isChimneyTile(column: number, row: number): boolean {
+    return this.layout.walls.some(
+      (wall: Block) =>
+        this.isChimney(wall) &&
+        column >= wall.left &&
+        column < wall.left + wall.width &&
+        row >= wall.top &&
+        row < wall.top + wall.height,
+    );
   }
 
   private isUnderSky(roof: Block): boolean {
@@ -192,7 +323,7 @@ export class ProbeScenery {
       );
   }
 
-  private isChimney(wall: Block): boolean {
+  private isChimney(wall: Rectangle): boolean {
     return wall.width <= CHIMNEY_COLUMNS && wall.height <= 4;
   }
 
@@ -210,6 +341,13 @@ export class ProbeScenery {
 
   private paintRoom(context: CanvasRenderingContext2D, artist: HouseArtist, room: Block): void {
     const { palette } = this;
+    const image = this.facadeOf(room.house);
+
+    if (image !== null) {
+      this.paintShadedFacade(context, image, room, 0.78);
+
+      return;
+    }
 
     artist.paintRoom(room.house.look, room, room.house.window);
     context.strokeStyle = palette.roomLine;
@@ -292,6 +430,13 @@ export class ProbeScenery {
 
   private paintAwning(context: CanvasRenderingContext2D, column: number, row: number): void {
     const { palette } = this;
+    const image = this.art.image('tile.awning');
+
+    if (image !== null) {
+      paintSprite(context, image, column + 0.5, row + 0.65, 0.65);
+
+      return;
+    }
 
     for (const half of [0, 1]) {
       context.fillStyle = half === 0 ? palette.awning : palette.awningStripe;
