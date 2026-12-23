@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Probestück: Dächer der Altstadt](docs/planning/2026-12-22_probestueck/README.md)
 
-**Phase:** P1/5 · Laufen und Springen (gebaut, Probe auf dem Telefon offen)
+**Phase:** P2/5 · Dächer, Farbe und zwei Kräfte (pending). P1 fertig, Sascha hat „flott“ gewählt.
 
-**Nächster Schritt:** [P1](docs/planning/2026-12-22_probestueck/phase-1-bewegung.md) ausgeliefert am 23.12.2026. Sascha spielt https://questoria.info/probe auf dem Telefon und wählt eine Einstellung. Seine Worte ins Report-Back, die Werte in die README.
+**Nächster Schritt:** [P2](docs/planning/2026-12-22_probestueck/phase-2-daecher.md) bauen, mit sichtbarem Parallax und eigenständigen Häusern nach Saschas Rückmeldung aus P1.
 
 **Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 

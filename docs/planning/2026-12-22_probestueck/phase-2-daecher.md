@@ -9,6 +9,8 @@
 - [ ] `physics.ts` um zwei Kräfte erweitern. **Schirm:** Sprung in der Luft gehalten begrenzt das Fallen auf 2,5 Kacheln je Sekunde, in Aufwind (`u`) steigt die Figur mit 7. **Laterne:** Leuchtflächen (`l`) sind nur fest, wenn sie höchstens sechs Kacheln entfernt sind, und bleiben fest, solange die Figur darauf steht. Ohne die Kraft wirken `u` und `l` nicht.
 - [ ] Neue Zeichen in `parseLevel`: `u`, `l`, `T` Tür zu einem anderen Abschnitt (Ziel in der Abschnittsdatei). Häuser stehen als Spaltenbereiche mit Namen neben den Zeilen, jeder Faden gehört zu genau einem Haus.
 - [ ] Farbe: Die Szene wird einmal grau und einmal farbig gezeichnet, das farbige Bild durch eine Maske mit acht Pixeln je Kachel. Jeder Faden öffnet vier Kacheln weich innerhalb von 400 Millisekunden, bei reduzierter Bewegung sofort. Grau entsteht beim Laden über `globalCompositeOperation = 'saturation'` auf einer eigenen Fläche, nicht über `ctx.filter`.
+- [ ] Sichtbarer Parallax (Wunsch aus der Probe von P1): mindestens vier Ebenen, etwa Himmel mit Mond und Wolken 5 Prozent, ferne Stadt 20, nahe Dächer 50, dazu ein Vordergrund mit Schornsteinen und Wäscheleinen, der schneller als die Figur vorbeizieht und nie Weg oder Schnittlinge verdeckt. Jede Ebene hat ihren eigenen Farbton, die ferne ist heller. Auch senkrecht wandern die Ebenen leicht mit. Bei reduzierter Bewegung stehen sie.
+- [ ] Die Häuser bekommen schon als Formen eine eigene Silhouette: Giebel, Gauben, Erker, schiefe Schornsteine, unterschiedliche Fenster. Kein Haus gleicht dem Nachbarn.
 - [ ] Ist ein Haus vollständig: ganze Fläche bunt, Fenster leuchtet, eine Silhouette winkt, eigener Dreiklang.
 - [ ] Drei Abschnitte in `A/features/probe/levels.ts`:
 

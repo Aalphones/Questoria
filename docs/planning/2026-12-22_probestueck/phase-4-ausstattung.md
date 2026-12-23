@@ -9,9 +9,10 @@
 ## Umsetzung
 
 - [ ] Figuren freistellen und einheitlich zuschneiden: Romy, Zwirn, Schnittling. Füße am unteren Rand, Blick nach rechts, gleiche Größe.
-- [ ] Mit `krea2-bilder` und dem Stilsatz wörtlich davor: fünf Hausfassaden mit gerader Dachkante, Turm, Hof, je Abschnitt ein ferner und ein naher Hintergrund, Atelierraum, dazu Schirm und Laterne je kaputt und geflickt, drei Einrichtungsstücke, Faden, Knopf, Markise, Kamin. Jedes Bild ansehen, keine Schrift im Bild.
+- [ ] Zuerst **ein** fertiges Standbild einer Dachszene im Stil des Nachtateliers bauen (Fassade, Hintergründe, Romy) und Sascha zeigen. Erst nach „so soll es aussehen“ entstehen die übrigen Bilder. Grund: Die Formen aus P1 fand er „hässlich und austauschbar“.
+- [ ] Mit `krea2-bilder` und dem Stilsatz wörtlich davor: fünf Hausfassaden mit gerader Dachkante, Turm, Hof, je Abschnitt ein ferner und ein naher Hintergrund und ein freigestellter Vordergrund, Atelierraum, dazu Schirm und Laterne je kaputt und geflickt, drei Einrichtungsstücke, Faden, Knopf, Markise, Kamin. Jedes Bild ansehen, keine Schrift im Bild.
 - [ ] Bilder liegen auf den Kacheln, die Kollision bleibt in Kacheln. Dachkante und Lauffläche stimmen auf zwei Pixel überein.
-- [ ] Hintergründe wandern mit 20 und 50 Prozent der Kamera, bei reduzierter Bewegung gar nicht.
+- [ ] Hintergründe und Vordergrund liegen auf den Parallax-Ebenen aus P2 und wandern in deren Tempo, bei reduzierter Bewegung gar nicht.
 - [ ] Laufbilder wechseln nach gelaufener Strecke. Passen sie nach drei Anläufen nicht zusammen, wippt das Standbild.
 - [ ] Neun Zeilen mit `vertonung` aufnehmen (Romy Mia, Zwirn Felix) und Sascha je eine Probe geben, bevor alle entstehen. Klänge aus P1 behalten, Plattenspielermusik als einfache WebAudio-Schleife selbst entwerfen.
 - [ ] Nach Freigabe eine private Welt „Probestück Altstadt“ per MCP anlegen, deren Missionen alle Bilder und Aufnahmen verwenden, veröffentlichen und nur mit `aalphones` teilen. `/probe` lädt über `assetUrl` und eine Zuordnung Name zu Asset-ID in `A/features/probe/assets.ts`. Ohne Zugriff oder bei fehlendem Bild gelten die gezeichneten Formen.

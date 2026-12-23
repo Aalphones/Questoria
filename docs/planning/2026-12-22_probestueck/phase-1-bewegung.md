@@ -33,16 +33,19 @@
 - [x] Die Probe erreicht in allen drei Einstellungen den Ausgang, und dieselben Eingaben ergeben bei jeder Bildrate denselben Verlauf.
 - [x] Laufen halten und springen geht mit zwei Fingern. Nach einem Tabwechsel läuft keine Eingabe weiter.
 - [x] Zehnmal öffnen und verlassen hinterlässt keine laufende Schleife.
-- [ ] Sascha hat auf dem Telefon gespielt und eine Einstellung gewählt. Seine Worte stehen im Report-Back, die gewählten Werte in der README. Sagt er „fühlt sich nicht gut an“, wird hier nachgebessert. Bis dahin meldet die Station nicht fertig.
+- [x] Sascha hat auf dem Telefon gespielt und eine Einstellung gewählt. Seine Worte stehen im Report-Back, die gewählten Werte in der README. Sagt er „fühlt sich nicht gut an“, wird hier nachgebessert. Bis dahin meldet die Station nicht fertig.
 - [x] `npm run lint` und `npm run build` sind grün.
 
 ## Report-Back
 
-**Stand 23.12.2026: gebaut, auf dem Rechner geprüft und mit Saschas Freigabe ausgeliefert (`bc742cd`, nur Oberfläche). Die Probe auf dem Telefon steht aus.**
+**Abgeschlossen am 23.12.2026.** Mit Saschas Freigabe ausgeliefert (`bc742cd`, nur Oberfläche), von Sascha auf dem Telefon gespielt.
+
+**Saschas Urteil:** Einstellung **flott**, „Alles in Ordnung“ (Steuerung, Kamera, Ton und Flüssigkeit passen). Dazu im Wortlaut: „Die Grafiken sind echt hässlich und austauschbar. das muss besser gehen. außerdem fühlt sich die welt durch den starren hintergrund langweilig an. Hier würde ich parallax bevorzugen für mehr dynamik“. Der Hintergrund wandert schon mit 20 und 45 Prozent, beide Häuserreihen haben aber fast denselben Farbton, deshalb sieht man es nicht. Eingearbeitet in P2 und P4.
+
 
 - `node tools/platformer/probe.cjs`: Ausgang in allen drei Einstellungen erreicht (gemütlich 16,6 s, flott 22,3 s, wild 19,3 s), gleicher Verlauf bei 24, 30, 90, 120, 144 und unregelmäßigen Bildern je Sekunde. Weiteste Lücke auf gleicher Höhe 4, 5 und 6 Kacheln, zwei Kacheln höher 3, 4 und 5.
 - Im kopflosen Chrome gegen den gebauten Stand mit nachgebildeter Anmeldung: laufen und springen mit zwei Berührungspunkten, Daumen rutscht von rechts nach links, Pause bei abgebrochenem Zeiger, Fokusverlust und verdecktem Tab ohne nachlaufende Eingabe, Tastaturlauf bis zum Ausgang, zehnmal öffnen und verlassen ohne laufende Schleife und mit geschlossener Tonausgabe. Quer 844 × 390, hoch 390 × 844, Desktop 1280 × 720.
-- Nicht geprüft: echtes Telefon, hörbarer Ton, Safari.
+- Nicht geprüft: Bildrate in Zahlen auf Saschas Telefon (folgt in P2) und weitere Geräte.
 
 Über den Plan hinaus gesetzt:
 
