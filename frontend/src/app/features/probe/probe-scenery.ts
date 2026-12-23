@@ -5,7 +5,7 @@ import { House, HouseLook, Section, houseAt } from './levels';
 import { ProbeArt, ROOF_ROWS, paintFacadeColumn, paintSprite } from './probe-art';
 import { HouseArtist, Rectangle, transparent } from './probe-house-art';
 import { fillCircle } from './probe-item-art';
-import { FacadeSlice, sliceHouses, sliceKey } from './probe-houses';
+import { FacadeSlice, HOUSE_COLUMNS, sliceHouses, sliceKey } from './probe-houses';
 import { ProbePalette } from './probe-palette';
 import { Surface, createSurface, releaseSurface } from './probe-surface';
 
@@ -254,16 +254,21 @@ export class ProbeScenery {
         const image = slice === undefined ? null : this.facadeOf(house, slice.variant);
 
         if (row > top && slice !== undefined && image !== null) {
+          const left = column + slice.insetLeft;
+          const span = (slice.insetRight > 0 ? 1 - slice.insetRight : 1.01) - slice.insetLeft;
+
           paintFacadeColumn(
             context,
             image,
-            column,
+            left,
             top,
             row - top,
             slice.sourceX,
             slice.sourceWidth,
+            0,
+            span,
           );
-          this.shadeDownwards(context, column, top, row - top);
+          this.shadeDownwards(context, left, top, row - top, span);
         }
 
         row++;
@@ -274,16 +279,21 @@ export class ProbeScenery {
   /** Nach unten wird es dunkler: so hebt sich die Dachkante ab, auf der man läuft. */
   private shadeDownwards(
     context: CanvasRenderingContext2D,
-    column: number,
+    left: number,
     top: number,
     height: number,
+    width: number,
   ): void {
     const shade = context.createLinearGradient(0, top, 0, top + height);
 
     shade.addColorStop(0, transparent(this.palette.ink, 0));
     shade.addColorStop(1, transparent(this.palette.ink, 0.45));
+    context.save();
+    // Nur auf das Haus selbst: neben seinen Rändern bleibt der Himmel hell.
+    context.globalCompositeOperation = 'source-atop';
     context.fillStyle = shade;
-    context.fillRect(column, top, 1.01, height);
+    context.fillRect(left, top, width, height);
+    context.restore();
   }
 
   /** Fassade im Schatten: Rückwände und das Innere der Häuser. */
@@ -300,7 +310,8 @@ export class ProbeScenery {
         column,
         block.top,
         block.height,
-        column - block.house.from,
+        // Ohne die beiden Randspalten: deren Umriss ließe Streifen offen.
+        1 + ((column - block.house.from) % (HOUSE_COLUMNS - 2)),
         1,
         ROOF_ROWS,
       );
