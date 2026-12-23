@@ -857,6 +857,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M3d — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |
 | M4 — Living 3D Worlds & Exploration | Lebendige isometrische Basis, animierte Gebiete, erster begehbarer 3D-Abschnitt | 18–35 Tage |
 | M5 — 3D Traversal/Runner | Hochwertiger Dachparcours, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage |
+| M5a — Arena-Kampf | Kampf zweier 3D-Figuren in kleiner Arena gegen den Computer, freie Bewegung auch in die Tiefe | noch nicht geschätzt |
 | M6 — Schwingen & Flug | Superhelden-Schwingmission und Flugmission mit echtem Steuerungsgefühl | 15–30 Tage |
 | M7 — Racing & zweite Referenzwelt | Echtes Arcade-Rennen und eigenständig generierte zweite Welt | 12–25 Tage |
 | M8 — Content Factory & strategische Tiefe | Tägliche Draft-Produktion, Forschung, Produktionsketten, Expansion | 12–25 Tage |
@@ -999,6 +1000,24 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 **Abnahme:** realer Tablet-/Desktop-Lauf erfüllt Frame-Budget, Touch fühlt sich zuverlässig an, kein Durchfallen durch kritische Collider, jeder Pflichtsprung nachweislich erreichbar. Pause/Retry/Abbruch/Finish, 10 Wiederholungen ohne Doppelbelohnungen. Validierung erkennt fehlende Clips oder nicht verbundene Segmente. Neue Track-ID ohne Frontend-Build spielbar. Falls 3D auf Zielgerät nicht tragfähig: Scope/Qualitätsprofil anpassen, nicht Hardwareproblem mit zusätzlicher Komplexität überdecken.
 
+### M5a — Arena-Kampf in 3D
+
+**Ziel:** Ein Ninja-Storm-artiger Kampf in einer kleinen Arena: zwei 3D-Figuren bewegen sich frei, auch in die Tiefe, und kämpfen gegeneinander. Der Gegner ist der Computer. Der Meilenstein folgt auf M5, weil Figurensteuerung, Animationsslots und 3D-Host von dort wiederverwendet werden.
+
+**Arbeitspakete**
+
+- [ ] Wegwerf-Prototyp zuerst: Arena, zwei Platzhalterfiguren, freie Bewegung, Ausweichen, eine Kombo, einfacher Gegner. Weitergebaut wird nur, wenn sich der Kampf im Prototyp gut anfühlt.
+- [ ] Neuer Eventtyp mit Angular-Komponente auf dem vorhandenen 3D-Host, Lazy-Import, keine neuen REST-Endpunkte. Das Ergebnis geht an den Belohnungsvertrag aus M3.
+- [ ] Kampfsteuerung für Touch und Tastatur: eine Angriffstaste für Kombos, Ausweichen, Sprung, automatisches Anvisieren mit mitgeführter Kamera. Block und Spezialangriffe werden nach dem Prototyp entschieden.
+- [ ] Gemeinsames Skelett und gemeinsame Animationsslots für alle Kämpfer. Offen ist die Quelle für animierte, rechtmäßig nutzbare Figuren; der Worker erzeugt sie nicht.
+- [ ] MCP-Capability und Eintrag in der Eventtyp-Tabelle erst, wenn die Komponente existiert.
+
+**Spielbarer Slice:** Eine Arena, zwei Figuren, ein vollständiger Kampf gegen den Computer mit Sieg, Niederlage, Wiederholung und Belohnung.
+
+**Abnahme:** Auf Tablet und Desktop im Frame-Budget (mindestens stabile 30 FPS), Touch-Steuerung zuverlässig, eine weitere Figur mit demselben Skelett ohne Codeänderung spielbar.
+
+**Nicht enthalten:** Online-Mehrspieler, umfangreiche Move-Listen je Figur.
+
 ### M6 — Superhelden: Schwingen und Fliegen
 
 **Ziel:** Ladybug-/Spider-Man-artige Schwingsequenzen und Iron-Man-artige Flugmissionen aus derselben bewährten 3D-Infrastruktur.
@@ -1069,7 +1088,7 @@ Bei jedem Meilenstein:
 - Mehr Bewegungsfreiheit: größere zusammenhängende Third-Person-Gebiete, erweiterte Schwingphysik, komplexere 3D-Exploration. Kleine freie Erkundungsabschnitte sind bereits M4-Ziel. Nur skalieren, wenn Controller, Grafikpipeline und Zielgeräte bewiesen sind.
 - Weitergehende Grafik: GPU-Light-Probe-Updates, mehrere Lichtlagen, ausgewählte dynamische Reflexionen, hochwertigeres Wasser, WebGPU/HDR oder eigener spezieller Bake-Algorithmus erst mit gemessenem Nutzen. Keine Pflicht zur Nachbildung des Afterlight-C++-Renderers.
 - Rundenbasiertes Strategie-Subsystem mit Hex-Feldern, Einheiten, Forschung, Expansion und einfacher KI. Nicht mit dem persistenten Basisspiel verwechseln. Komplexe Diplomatie und Multiplayer sind eigenständige Projekte.
-- Kampf, Angeln, Kochen, Rätsel, Tower Defense als registrierte Spieltypen. Ein neuer Mechanismus erschließt neue Content-Varianten; keine Franchise-spezifischen Hardcodes.
+- Weitere Kampfarten (Arena-Kampf: M5a), Angeln, Kochen, Rätsel, Tower Defense als registrierte Spieltypen. Ein neuer Mechanismus erschließt neue Content-Varianten; keine Franchise-spezifischen Hardcodes.
 - Offline-first mit IndexedDB und versioniertem Content-Cache, falls Bedarf. Auth-/private-Asset-Caches bei Logout/Profilwechsel gemäß Sicherheitskonzept behandeln.
 - Visueller Editor optional für Menschen, wenn Agenten und JSON nicht genügen. MCP ist bereits der primäre Autorenweg; kein Editor als Vorbedingung der Plattform.
 
