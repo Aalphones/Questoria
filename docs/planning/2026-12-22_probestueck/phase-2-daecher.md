@@ -25,14 +25,14 @@
 - [x] Haltepunkte höchstens 25 Spalten oder 12 Zeilen auseinander. Nach drei Stürzen zwischen denselben Haltepunkten spannt sich Zwirn als Brücke bis zum nächsten.
 - [x] Sprechblasen aus der README: am Kopf der Figur, höchstens zwei Zeilen, verschwinden nach Sprechdauer oder drei Sekunden, halten nie an.
 - [x] `tools/platformer/probe.cjs`: Jeder Abschnitt ist mit seiner Kraft durchspielbar und ohne sie nicht, auch nicht mit Items. Fäden und Knöpfe je Abschnitt entsprechen der Tabelle der README.
-- [ ] Nach Freigabe ausliefern, Bildrate mit `?messen=1` auf Saschas Telefon ablesen lassen.
+- [x] Nach Freigabe ausliefern, Bildrate mit `?messen=1` auf Saschas Telefon ablesen lassen.
 
 ## Abnahmekriterien
 
 - [x] Hauptweg der Dächer ist in höchstens vier Minuten zu schaffen, ohne einen Sprung über drei Kacheln.
 - [x] Turm und Hof fühlen sich verschieden an: der eine besteht aus Gleiten, der andere aus Licht. Keiner enthält eine Strecke, die ohne seine Kraft gleich spielbar wäre.
 - [x] Eingefärbtes bleibt nach Tür, Sturz und Neuladen bunt.
-- [ ] Mindestens 30 Bilder je Sekunde auch in den langsamsten 5 Prozent auf Saschas Telefon, sonst greift der Rückfall aus der README.
+- [x] Mindestens 30 Bilder je Sekunde auch in den langsamsten 5 Prozent auf Saschas Telefon, sonst greift der Rückfall aus der README.
 - [x] `npm run lint` und `npm run build` sind grün.
 
 ## Report-Back
@@ -55,4 +55,6 @@ Umgesetzt und mit Freigabe ausgeliefert am 23.12.2026 (nur `deploy.cmd frontend`
 - Kästchen mit Item und Kisten stehen nach Tür und Neuladen wieder da. Sonst wären die fünf Fäden hinter den Kisten verloren, wenn der Riesenknopf verbraucht ist.
 - Das Atelier ist ein Platzhalter-Dialog ohne Preis. Das zweite Stück gibt es, sobald der Weg des ersten geschafft ist. Raum, Preise und Schluss baut P3.
 
-**Offen:** Bildrate auf Saschas Telefon, ob sich Turm und Hof beim Spielen wirklich verschieden anfühlen, Klang, Safari.
+**Auf Saschas Telefon gemessen (23.12.2026):** die langsamsten 5 Prozent brauchen höchstens 33 Millisekunden, das Ziel ist erreicht und der Rückfall entfällt. Optik, Hintergrund, Turm und Hof gefallen.
+
+**Offen:** Klang wurde nicht eigens beurteilt, Safari ist ungeprüft.

@@ -7,8 +7,8 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | fertig |
-| P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | ausgeliefert, wartet auf Probe |
-| P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | ausgeliefert, wartet auf Bildrate vom Telefon |
+| P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | fertig, Klang nicht eigens bestätigt |
+| P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | fertig |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | pending |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | pending |
 | P5 | [Spielen und entscheiden](phase-5-entscheidung.md) | standard | pending |
@@ -93,7 +93,7 @@ Maßstab ist das Telefon quer, Hochformat bleibt spielbar. Beim Laufen sieht man
 ## Unsicherste Stellen
 
 - 🟡 **Spaß lässt sich nicht berechnen.** Deshalb endet P1 mit einer Probe von wenigen Minuten, noch ohne Bilder. Fühlt sich das Springen nicht gut an, wird dort nachgebessert und nichts darauf gebaut.
-- 🟡 **Farbmaske auf dem Telefon.** Über dem farbigen Bild liegt eine Graumaske. Ob das flüssig bleibt, misst P2 auf Saschas Telefon mit `?messen=1`. Rückfall: Häuser wechseln als Ganzes statt fließend.
+- **Farbmaske auf dem Telefon:** in P2 auf Saschas Telefon gemessen, höchstens 33 Millisekunden in den langsamsten 5 Prozent. Der Rückfall (Häuser wechseln als Ganzes) entfällt. P4 misst mit Bildern erneut.
 - 🟡 **Laufbilder von Romy.** Passen sie nicht zusammen, wippt das Standbild.
 
 ## Von mir gesetzt
