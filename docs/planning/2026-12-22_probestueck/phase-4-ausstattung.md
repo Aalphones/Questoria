@@ -16,14 +16,14 @@
 
 ## Umsetzung
 
-- [ ] Figuren freistellen und einheitlich zuschneiden: Romy, Zwirn, Schnittling. Füße am unteren Rand, Blick nach rechts, gleiche Größe.
-- [ ] Zuerst **ein** fertiges Standbild einer Dachszene im Stil des Nachtateliers bauen (Fassade, Hintergründe, Romy) und Sascha zeigen. Erst nach „so soll es aussehen“ entstehen die übrigen Bilder. Grund: Die Formen aus P1 fand er „hässlich und austauschbar“.
-- [ ] Mit `krea2-bilder` und dem Stilsatz wörtlich davor: fünf Hausfassaden mit gerader Dachkante, Turm, Hof, je Abschnitt ein ferner und ein naher Hintergrund und ein freigestellter Vordergrund, Atelierraum, dazu Schirm und Laterne je kaputt und geflickt, drei Einrichtungsstücke, Faden, Knopf, Markise, Kamin, Nähkästchen (zu und offen), Kiste, Nadelmagnet, Flitzeschuhe, Riesenknopf. Jedes Bild ansehen, keine Schrift im Bild.
+- [x] Figuren freistellen und einheitlich zuschneiden: Romy, Zwirn, Schnittling. Füße am unteren Rand, Blick nach rechts, gleiche Größe.
+- [x] Zuerst **ein** fertiges Standbild einer Dachszene im Stil des Nachtateliers bauen (Fassade, Hintergründe, Romy) und Sascha zeigen. Erst nach „so soll es aussehen“ entstehen die übrigen Bilder. Grund: Die Formen aus P1 fand er „hässlich und austauschbar“.
+- [x] Mit `krea2-bilder` und dem Stilsatz wörtlich davor: fünf Hausfassaden mit gerader Dachkante, Turm, Hof, je Abschnitt ein ferner und ein naher Hintergrund und ein freigestellter Vordergrund, Atelierraum, dazu Schirm und Laterne je kaputt und geflickt, drei Einrichtungsstücke, Faden, Knopf, Markise, Kamin, Nähkästchen (zu und offen), Kiste, Nadelmagnet, Flitzeschuhe, Riesenknopf. Jedes Bild ansehen, keine Schrift im Bild.
 - [ ] Bilder liegen auf den Kacheln, die Kollision bleibt in Kacheln. Dachkante und Lauffläche stimmen auf zwei Pixel überein.
 - [ ] Hintergründe und Vordergrund liegen auf den Parallax-Ebenen aus P2 und wandern in deren Tempo, bei reduzierter Bewegung gar nicht.
 - [ ] Die Laufbilder wechseln nach gelaufener Strecke. Wie sie entstehen, ist offen: Vier KI-Bilder (hakelig) und der Lauf aus Teilen (Gliedmaßen wirken seltsam) sind am 23.12.2026 von Sascha verworfen. Entschieden am 23.12.2026: Romys 3D-Figur und ihre Bewegungen entstehen in einer eigenen Station (siehe [AGENTS.md](../../../AGENTS.md), „Charaktere mit Blender“). Liegen die Bilder bei Phase 4 noch nicht vor, wippt das Standbild.
 - [ ] Bewegung im Stand und beim Laufen wie oben beschrieben. Die erste Langeweile-Szene nach rund acht Sekunden ohne Eingabe, bei reduzierter Bewegung steht das Standbild.
-- [ ] Neun Zeilen mit `vertonung` aufnehmen (Romy Mia, Zwirn Felix) und Sascha je eine Probe geben, bevor alle entstehen. Klänge aus P1 und Laufmusik aus P1b behalten, Plattenspielermusik als einfache WebAudio-Schleife selbst entwerfen.
+- [x] Neun Zeilen mit `vertonung` aufnehmen (Romy Mia, Zwirn Felix) und Sascha je eine Probe geben, bevor alle entstehen. Klänge aus P1 und Laufmusik aus P1b behalten, Plattenspielermusik als einfache WebAudio-Schleife selbst entwerfen.
 - [ ] Nach Freigabe eine private Welt „Probestück Altstadt“ per MCP anlegen, deren Missionen alle Bilder und Aufnahmen verwenden, veröffentlichen und nur mit `aalphones` teilen. `/probe` lädt über `assetUrl` und eine Zuordnung Name zu Asset-ID in `A/features/probe/assets.ts`. Ohne Zugriff oder bei fehlendem Bild gelten die gezeichneten Formen.
 - [ ] Laden mit Fortschritt vor dem ersten Schritt, zuerst nur die Dächer, der Rest im Hintergrund. Nach Freigabe ausliefern.
 
@@ -33,15 +33,15 @@
 - [ ] Figur und Dach passen zusammen: kein Schweben, kein Einsinken.
 - [ ] Die Dächer starten auf dem Telefon mit höchstens 6 MB Übertragung. Bildrate wie in P2.
 - [ ] Ton aus schaltet alles stumm, jede Zeile steht zusätzlich in der Sprechblase.
-- [ ] `npm run lint` und `npm run build` sind grün.
+- [x] `npm run lint` und `npm run build` sind grün.
 
 ## Report-Back
 
-**Zwischenstand 23.12.2026, wartet auf Sascha:**
+**Stand 23.12.2026: Code auf questoria.info, Bilder und Aufnahmen noch nicht.** Ohne Welt (`PROBE_WORLD_ID = null`) zeigt `/probe` die gezeichneten Formen.
 
-- Code für Bilder, Aufnahmen, „Ton“, Stehbewegungen und Plattenspielermusik ist gebaut und gepusht (`039768c`, Häuserreihen `e30c98e`), `npm run lint` und `npm run build` grün. Nicht im Browser geprüft. Ohne Welt (`PROBE_WORLD_ID = null`) gelten die gezeichneten Formen.
-- Sascha hat den Stil des Standbilds und beide Stimmproben (Mia, Felix) freigegeben. Turm im Vordergrund und zu große Häuser sind geändert, die Dächer bestehen aus abgeschlossenen Häusern. Auf Saschas Wunsch hat jedes Haus links und rechts seinen Abschluss, Einzelhäuser stehen dicht mit schmalem Schlitz (damit er nicht wie eine Sprunglücke wirkt), und jedes zweite breite Dachstück trägt eine zusammengebaute Reihe aus zwei oder drei Häusern. Gestapelte Dächer und Aufbauten sind ersetzt (`0621994`): nach Saschas Vorgabe entsteht Höhe durch hohe Häuser, die dahinter stehen und deren First der obere Weg ist; ein Haus mit Durchgang ist vom First bis zum Boden ein Bild, der Glockenturm ist innen aus Stein. Die Vorschauen (Artefakte „standbild-dachszene“, „daecher-uebersicht“ und „daecher-hohe-haeuser“) zeichnet der Spielcode selbst in Chrome, ohne Figurenlogik, Funde und Vordergrund. Sascha hat diesen Stand abgelehnt: in der Mitte wirken Häuser weiter gestapelt und abgeschnitten, sie sollen immer als Ganzes nebeneinanderstehen. Das geht mit dem jetzigen Dächer-Level nicht (Durchgänge, Brettertreppe, Aufwindschacht liegen über- und voreinander); Entwurf für einen Umbau im Artefakt „entwurf-ganze-haeuser“, Entscheidung offen. Die Deko-Schornsteine im Vordergrund sind auf Saschas Wunsch fast schwarz.
-- Alle 53 Bilder (zusammen 1,57 MB) und neun Aufnahmen sind fertig und liegen außerhalb von Git im Verwalter-Arbeitsordner `79c45fd6/.scratchpad/906974ac-…` unter `bild/fertig/` und `ton/`. Die Dateinamen entsprechen den Namen in `assets.ts`. Die Aufnahmen außer den zwei Proben hat niemand angehört.
-- Blockiert: Die MCP-Verbindung `questoria` hat weder `assets:write` (Medien hochladen) noch `world:share`. Neu verbinden in Claude Code über `/mcp` → `questoria` → „Authenticate“ und die Rechte auf der Zustimmungsseite wählen. Teilen entfällt, wenn das verbundene Konto `aalphones` selbst ist.
-- Danach offen: private Welt (eigene Freigabe), `assets.ts` füllen, Abrufprobe ohne Cookie, Transfergröße und Bildrate, Auslieferung (eigene Freigabe).
-- Abweichung: einen freigestellten Vordergrund bekommen nur die Dächer, Turm und Hof haben keine Vordergrund-Ebene.
+- **Ausgeliefert** (nur Frontend, `659c6ce`): auf questoria.info läuft der gebaute Stand, `/api/health` meldet die Datenbank verbunden, im Build liegen keine `.webp`- und `.mp3`-Dateien. Nicht auf dem Telefon gespielt, nicht im Browser auf dem Server durchgeklickt.
+- **Dächer neu gebaut:** jedes Haus ist ein ganzes Bild und steht für sich auf dem Boden, Höhe entsteht nur durch höhere Häuser, die Turmluke hängt an einem Ballon. Entfallen sind die Durchgänge durch Häuser (Geheimgang am Theater, dunkler Gang im Atelierhaus) und die Brettertreppe. `tools/platformer/probe.cjs` meldet „Alles erreicht“, `npm run lint` und `npm run build` sind grün. Den Umbau hat Sascha so freigegeben, das Ergebnis selbst noch nicht gesehen (Artefakte „daecher-uebersicht“, „daecher-ballon“, „standbild-dachszene“).
+- **Fertig und außerhalb von Git:** 53 Bilder und neun Aufnahmen im Verwalter-Arbeitsordner `79c45fd6/.scratchpad/906974ac-4739-47bc-893f-b07e20e5b258/` unter `bild/fertig/` und `ton/`. Die Dateinamen entsprechen den Namen in `assets.ts`. Stil und die zwei Stimmproben (Mia, Felix) sind freigegeben, die übrigen sieben Aufnahmen hat niemand angehört.
+- **Offen, neue Station P4b:** private Welt „Probestück Altstadt“ anlegen, hochladen, veröffentlichen, nur mit `aalphones` teilen (am 23.12.2026 freigegeben), `assets.ts` füllen, erneut ausliefern, Abrufprobe ohne Cookie, Transfergröße und Bildrate. In dieser Sitzung fehlten die Upload- und Teilen-Werkzeuge: die Rechte kamen erst nach ihrem Start dazu.
+- **Nur gebaut, nicht geprüft:** Bilder auf den Kacheln, Parallax-Ebenen, Standbild-Bewegung, „Ton aus“ und Ladefortschritt lassen sich erst mit der Welt im Spiel abnehmen.
+- **Abweichungen:** Romys Laufbilder fehlen, das Standbild wippt. Einen freigestellten Vordergrund haben nur die Dächer. Turm und Hof setzen ihre Häuser noch aus Spalten zusammen und wirken gestapelt ([Befund](FINDINGS.md)).

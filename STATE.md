@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Probestück: Dächer der Altstadt](docs/planning/2026-12-22_probestueck/README.md)
 
-**Phase:** P4 · Bilder, Ton und Stimmen (offen). P3 (Atelier) ist am 23.12.2026 gebaut und lokal geprüft, noch nicht ausgeliefert (`deploy.cmd frontend` braucht eine eigene Freigabe).
+**Phase:** P4b · Private Bilderwelt (offen). P3 und der Code von P4 sind seit dem 23.12.2026 auf questoria.info, ohne Bilder und Aufnahmen.
 
-**Nächster Schritt:** MCP-Verbindung `questoria` mit Upload-Recht neu verbinden und die private Bilderwelt freigeben, danach [P4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md) fertig bauen (Stand im Report-Back).
+**Nächster Schritt:** Station P4b legt die private Welt an und liefert erneut aus (Stand und Dateien im [Report-Back](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md#report-back)), danach P5: Sascha spielt und entscheidet.
 
 **Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 
