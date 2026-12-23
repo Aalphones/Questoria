@@ -36,3 +36,10 @@
 - [ ] `npm run lint` und `npm run build` sind grün.
 
 ## Report-Back
+
+**Zwischenstand 23.12.2026, wartet auf Sascha:**
+
+- Code für Bilder, Aufnahmen, „Ton“, Stehbewegungen und Plattenspielermusik ist gebaut und gepusht (`039768c`), `npm run lint` und `npm run build` grün. Nicht im Browser geprüft. Ohne Welt (`PROBE_WORLD_ID = null`) gelten die gezeichneten Formen.
+- Standbild der Dachszene und je eine Stimmprobe (Mia, Felix) liegen im Reiter „Artefakte“. Vor „so soll es aussehen“ entstehen keine weiteren Bilder und Aufnahmen.
+- Danach offen: übrige Bilder, neun Aufnahmen, private Welt (eigene Freigabe), `assets.ts` füllen, Abrufprobe ohne Cookie, Transfergröße, Auslieferung (eigene Freigabe).
+- Abweichung: einen freigestellten Vordergrund bekommen nur die Dächer, Turm und Hof haben keine Vordergrund-Ebene.
