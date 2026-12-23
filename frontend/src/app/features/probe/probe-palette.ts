@@ -84,6 +84,11 @@ export function readProbePalette(host: HTMLElement): ProbePalette {
   return Object.fromEntries(entries) as ProbePalette;
 }
 
+/** Dieselbe Farbe für Stylesheets und SVG. */
+export function paletteVariable(name: ColorName): string {
+  return `var(--probe-${toKebabCase(name)})`;
+}
+
 function toKebabCase(name: string): string {
   return name.replace(/[A-Z]/g, (letter: string) => `-${letter.toLowerCase()}`);
 }

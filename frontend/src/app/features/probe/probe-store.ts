@@ -8,6 +8,16 @@ import { SECTION_IDS, SectionId } from './levels';
  */
 const STORAGE_KEY = 'questoria.probe.v1';
 
+/** Was Romy im Atelier flicken kann. */
+export type Piece = 'umbrella' | 'lantern';
+
+export const PIECES: readonly Piece[] = ['umbrella', 'lantern'];
+
+/** Was sich für Knöpfe ins Atelier stellen lässt. */
+export type Furnishing = 'nest' | 'lights' | 'player';
+
+export const FURNISHINGS: readonly Furnishing[] = ['nest', 'lights', 'player'];
+
 /** Funde eines Abschnitts als `spalte:zeile`. Kästchen mit Item füllen sich wieder, sie fehlen hier. */
 export interface SectionFinds {
   readonly threads: readonly string[];
@@ -26,6 +36,15 @@ export interface ProbeSave {
   readonly finishedSections: readonly SectionId[];
   readonly saidLines: readonly string[];
   readonly finds: Readonly<Partial<Record<SectionId, SectionFinds>>>;
+  /** Fäden, die Zwirn dazugelegt hat. Ausgegebenes folgt aus Stücken und Einrichtung. */
+  readonly giftedThreads: number;
+  readonly furniture: readonly Furnishing[];
+  /** Romy steht im Atelier. Neuladen führt dorthin zurück. */
+  readonly isInAtelier: boolean;
+  /** Geflickt und noch nicht hinausgetragen: beim Hinausgehen zeigt die Kamera den Ort. */
+  readonly newPiece: Piece | null;
+  /** Der Schluss ist gesehen und kommt nicht noch einmal. */
+  readonly isFinaleSeen: boolean;
 }
 
 export const NO_FINDS: SectionFinds = { threads: [], buttons: [], boxes: [], crates: [] };
@@ -40,6 +59,11 @@ export function newSave(isMusicOn = true): ProbeSave {
     finishedSections: [],
     saidLines: [],
     finds: {},
+    giftedThreads: 0,
+    furniture: [],
+    isInAtelier: false,
+    newPiece: null,
+    isFinaleSeen: false,
   };
 }
 
@@ -58,6 +82,7 @@ export function loadSave(): ProbeSave {
   const skills = readRecord(fields['skills']);
   const finds = readRecord(fields['finds']);
   const respawn = fields['respawn'];
+  const gifted = fields['giftedThreads'];
 
   return {
     isMusicOn: fields['isMusicOn'] !== false,
@@ -74,6 +99,14 @@ export function loadSave(): ProbeSave {
     finds: Object.fromEntries(
       SECTION_IDS.map((id: SectionId) => [id, readFinds(finds[id])] as const),
     ),
+    giftedThreads:
+      typeof gifted === 'number' && Number.isInteger(gifted) && gifted > 0 ? gifted : 0,
+    furniture: FURNISHINGS.filter((item: Furnishing) =>
+      readStrings(fields['furniture']).includes(item),
+    ),
+    isInAtelier: fields['isInAtelier'] === true,
+    newPiece: PIECES.find((piece: Piece) => piece === fields['newPiece']) ?? null,
+    isFinaleSeen: fields['isFinaleSeen'] === true,
   };
 }
 

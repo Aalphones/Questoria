@@ -24,7 +24,7 @@ interface LookSpec {
   readonly lean: number;
 }
 
-const LOOKS: Readonly<Record<HouseLook, LookSpec>> = {
+export const LOOKS: Readonly<Record<HouseLook, LookSpec>> = {
   bakery: {
     wall: 'wallOchre',
     roof: 'roofRed',
@@ -229,8 +229,12 @@ export class HouseArtist {
     context.fillRect(left - 0.1, top, width + 0.2, 0.13);
   }
 
-  /** Aufbauten hinter der Dachkante. Sie sind gedämpft, damit niemand darauf springen will. */
-  paintCrown(look: HouseLook, left: number, top: number, width: number): void {
+  /**
+   * Aufbauten hinter der Dachkante. Sie sind gedämpft, damit niemand darauf springen will.
+   *
+   * @param growth Geflickte Stücke: so viel größer wird das Glasdach des Ateliers.
+   */
+  paintCrown(look: HouseLook, left: number, top: number, width: number, growth = 0): void {
     const spec = LOOKS[look];
     const { context } = this;
 
@@ -258,7 +262,13 @@ export class HouseArtist {
         this.paintLeaningStack(left + width * 0.3, top, 1.7, spec.lean);
         break;
       case 'sawtooth':
-        this.paintSawtooth(spec, left + width * 0.2, top, width * 0.6);
+        this.paintSawtooth(
+          spec,
+          left + width * (0.2 - 0.1 * growth),
+          top,
+          width * (0.6 + 0.2 * growth),
+          growth,
+        );
         this.paintLeaningStack(left + width * 0.92, top, 2.1, spec.lean);
         break;
       case 'none':
@@ -364,6 +374,24 @@ export class HouseArtist {
 
     context.fillStyle = palette.trimCream;
     context.fillRect(x - 1.1, y + 0.88, 2.2, 0.18);
+  }
+
+  /** Ein erleuchtetes Fenster ohne Figur, für jedes im Atelier geflickte Stück. */
+  paintLitWindow(center: Center): void {
+    const { context, palette } = this;
+    const { x, y } = center;
+    const halo = context.createRadialGradient(x, y, 0.3, x, y, 1.7);
+
+    halo.addColorStop(0, transparent(palette.lampLit, 0.5));
+    halo.addColorStop(1, transparent(palette.lampLit, 0));
+    context.fillStyle = halo;
+    context.fillRect(x - 1.7, y - 1.7, 3.4, 3.4);
+    context.fillStyle = palette.trimCream;
+    context.fillRect(x - 0.56, y - 0.66, 1.12, 1.32);
+    context.fillStyle = palette.lampLit;
+    context.fillRect(x - 0.46, y - 0.56, 0.92, 1.12);
+    context.fillStyle = palette.trimCream;
+    context.fillRect(x - 0.04, y - 0.56, 0.08, 1.12);
   }
 
   private paintWaver(x: number, feetY: number, seconds: number): void {
@@ -784,25 +812,32 @@ export class HouseArtist {
   }
 
   /** Glasdach wie auf einem Künstleratelier. */
-  private paintSawtooth(spec: LookSpec, left: number, baseY: number, width: number): void {
+  private paintSawtooth(
+    spec: LookSpec,
+    left: number,
+    baseY: number,
+    width: number,
+    growth: number,
+  ): void {
     const { context, palette } = this;
     const count = Math.max(Math.round(width / 2.4), 1);
     const tooth = width / count;
+    const height = 1.9 + 0.8 * growth;
 
     for (let index = 0; index < count; index++) {
       const x = left + index * tooth;
 
       context.beginPath();
       context.moveTo(x, baseY);
-      context.lineTo(x + tooth * 0.25, baseY - 1.9);
+      context.lineTo(x + tooth * 0.25, baseY - height);
       context.lineTo(x + tooth, baseY - 0.4);
       context.lineTo(x + tooth, baseY);
       this.fillBehind(palette[spec.roof]);
       context.fillStyle = transparent(palette.lampLit, 0.4);
       context.beginPath();
       context.moveTo(x + 0.16, baseY - 0.3);
-      context.lineTo(x + tooth * 0.25, baseY - 1.55);
-      context.lineTo(x + tooth * 0.4, baseY - 1.35);
+      context.lineTo(x + tooth * 0.25, baseY - height + 0.35);
+      context.lineTo(x + tooth * 0.4, baseY - height + 0.55);
       context.lineTo(x + tooth * 0.34, baseY - 0.3);
       context.fill();
     }

@@ -28,6 +28,8 @@
   // Ein aufgenähtes Stoffschild.
   &__counter {
     position: absolute;
+    // Bleibt wie der Pausenknopf über dem Atelier zu sehen.
+    z-index: 2;
     inset-block-start: var(--space-3);
     inset-inline-start: var(--space-3);
     display: flex;
@@ -58,6 +60,10 @@
 
   &__counter-number {
     animation: probe-pop var(--duration-enter) ease-out;
+  }
+
+  &__counter-buttons {
+    margin-inline-start: var(--space-3);
   }
 
   // Lage kommt als `transform` aus der Spielschleife. Leer bleibt sie im Dokument, damit
@@ -107,6 +113,7 @@
 
   &__pause {
     position: absolute;
+    z-index: 2;
     inset-block-start: var(--space-3);
     inset-inline-end: var(--space-3);
   }

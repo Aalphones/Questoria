@@ -52,9 +52,11 @@ export class ProbeScenery {
   private readonly slices = new Map<number, Surface>();
   private tilePixels = 1;
 
+  /** @param growth Geflickte Stücke, so groß ist das Dach des Ateliers. */
   constructor(
     private readonly section: Section,
     private readonly palette: ProbePalette,
+    private readonly growth: number,
   ) {
     this.layout = createLayout(section);
   }
@@ -147,7 +149,7 @@ export class ProbeScenery {
 
     for (const roof of layout.roofs.filter(isNear)) {
       if (roof.width >= 6 && this.isUnderSky(roof)) {
-        artist.paintCrown(roof.house.look, roof.left, roof.top, roof.width);
+        artist.paintCrown(roof.house.look, roof.left, roof.top, roof.width, this.growth);
       }
     }
 

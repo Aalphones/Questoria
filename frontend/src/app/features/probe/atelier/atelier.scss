@@ -1,0 +1,308 @@
+// Ein Raum über den ganzen Bildschirm: Wand, Dielen und die Dinge an ihrem Platz. Oben bleibt
+// eine Zeile frei für Fadenzahl und Pausenknopf.
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  background:
+    linear-gradient(transparent 72%, var(--probe-board) 72%),
+    repeating-linear-gradient(90deg, var(--probe-room-line) 0 2px, transparent 2px 5rem),
+    var(--probe-room);
+  touch-action: manipulation;
+}
+
+.probe-atelier {
+  &__room {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'window window window'
+      'nest lights player'
+      'umbrella table lantern'
+      'romy table door';
+    gap: var(--space-2);
+    box-sizing: border-box;
+    block-size: 100%;
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding: calc(var(--size-touch-target) + var(--space-6)) var(--space-3) var(--space-3);
+  }
+
+  // Ein Fenster mit Rahmen und Sprosse, dahinter der Abendhimmel und die Dächer.
+  &__window {
+    grid-area: window;
+    min-block-size: 0;
+    overflow: clip;
+    border: 0.35rem solid var(--probe-board-light);
+    border-radius: var(--radius-md) var(--radius-md) var(--radius-sm) var(--radius-sm);
+    background: linear-gradient(var(--probe-sky-top), var(--probe-sky-bottom));
+
+    qst-probe-town {
+      block-size: 100%;
+    }
+  }
+
+  &__bubble {
+    grid-area: window;
+    align-self: start;
+    justify-self: center;
+    z-index: 1;
+    max-inline-size: 90%;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-1) var(--space-4);
+    border: 2px solid var(--probe-cloth-red);
+    border-radius: var(--radius-lg);
+    background: var(--probe-cloth-cream-light);
+    color: var(--probe-ink);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-card-title);
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: none;
+    visibility: hidden;
+
+    &--visible {
+      visibility: visible;
+    }
+
+    &--zwirn {
+      border-color: var(--probe-yarn);
+    }
+  }
+
+  &__place {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+    min-inline-size: 0;
+
+    &--umbrella {
+      grid-area: umbrella;
+    }
+
+    &--lantern {
+      grid-area: lantern;
+    }
+
+    &--nest {
+      grid-area: nest;
+    }
+
+    &--lights {
+      grid-area: lights;
+    }
+
+    &--player {
+      grid-area: player;
+    }
+
+    &--table {
+      grid-area: table;
+      grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+      justify-items: center;
+    }
+
+    &--romy {
+      grid-area: romy;
+    }
+
+    &--door {
+      grid-area: door;
+    }
+  }
+
+  &__thing {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    min-block-size: var(--size-base-cell);
+    min-inline-size: var(--size-base-cell);
+    padding: var(--space-1);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--probe-cloth-cream-light);
+    font: 600 var(--font-size-card-title) var(--font-body);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--probe-thread);
+    }
+
+    qst-probe-piece,
+    qst-probe-furniture {
+      inline-size: 100%;
+      block-size: 100%;
+      min-block-size: 0;
+    }
+  }
+
+  &__broken {
+    &--wanted {
+      animation: probe-atelier-wanted 0.5s ease-in-out 3 alternate;
+    }
+  }
+
+  // Geflickt hängt das Stück leuchtend an der Wand.
+  &__trophy {
+    min-block-size: 0;
+    filter: drop-shadow(0 0 0.8rem var(--probe-lamp-lit));
+  }
+
+  &__spot {
+    border: 2px dashed color-mix(in srgb, var(--probe-cloth-cream) 65%, transparent);
+  }
+
+  &__ghost {
+    opacity: 0.3;
+  }
+
+  &__owned {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+
+  &__nestling {
+    position: absolute;
+    inset-block-start: 8%;
+    inset-inline: 25%;
+    block-size: 45%;
+  }
+
+  &__sitter {
+    align-self: end;
+    inline-size: min(100%, 8rem);
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  // Der Nähtisch: eine Platte auf zwei Beinen.
+  &__table {
+    grid-row: 2;
+    align-self: start;
+    justify-self: stretch;
+    block-size: min(80%, 5rem);
+    border-block-start: 0.7rem solid var(--probe-board-light);
+    border-inline: 0.6rem solid var(--probe-crate-edge);
+    margin-inline: 4%;
+    margin-block-end: 8%;
+  }
+
+  &__door {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  &__door-leaf {
+    position: relative;
+    align-self: end;
+    justify-self: center;
+    inline-size: min(100%, 7rem);
+    block-size: min(100%, 18rem);
+    border: 0.3rem solid var(--probe-trim-cream);
+    border-block-end: none;
+    border-radius: 4rem 4rem 0 0;
+    background: var(--probe-door);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 58%;
+      inset-inline-end: 14%;
+      inline-size: 0.7rem;
+      block-size: 0.7rem;
+      border-radius: 50%;
+      background: var(--probe-lamp-lit);
+    }
+  }
+
+  // Zwirn vor der Tür: der Tipp geht durch ihn hindurch an die Tür.
+  &__guard {
+    position: absolute;
+    inset-block-end: 6%;
+    inset-inline: 0;
+    block-size: 45%;
+    pointer-events: none;
+
+    &--hopping {
+      animation: probe-atelier-wanted 0.4s ease-in-out 4 alternate;
+    }
+  }
+
+  &__gift {
+    position: absolute;
+    inset-block-start: calc(var(--size-touch-target) + var(--space-4));
+    inset-inline-start: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--probe-cloth-cream);
+    color: var(--probe-ink);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-card-title);
+    pointer-events: none;
+    animation: probe-atelier-gift 1.2s ease-out;
+  }
+
+  &__parcel {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+  }
+
+  &__box {
+    fill: var(--probe-cloth-petrol-light);
+  }
+
+  &__ribbon {
+    fill: none;
+    stroke: var(--probe-cloth-red);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+}
+
+@keyframes probe-atelier-wanted {
+  to {
+    translate: 0 -0.5rem;
+  }
+}
+
+// Das Geschenk kommt von Zwirn herauf zur Fadenzahl.
+@keyframes probe-atelier-gift {
+  from {
+    translate: 35vw 45dvh;
+    scale: 1.8;
+  }
+}
+
+@media (orientation: landscape) {
+  .probe-atelier__room {
+    grid-template-columns:
+      minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr)
+      minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+    grid-template-areas:
+      'umbrella window window window lantern door'
+      'umbrella nest lights player lantern door'
+      'umbrella romy table table lantern door';
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .probe-atelier .probe-atelier__broken--wanted,
+  .probe-atelier__place .probe-atelier__guard--hopping,
+  .probe-atelier__gift {
+    animation: none;
+  }
+}

@@ -1,0 +1,98 @@
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.probe-piece {
+  &__handle,
+  &__wire,
+  &__break,
+  &__seam {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &__handle {
+    stroke: var(--probe-board-light);
+    stroke-width: 4;
+  }
+
+  &__cloth {
+    fill: var(--probe-umbrella);
+  }
+
+  &__patch {
+    fill: var(--probe-umbrella-patch);
+    stroke: var(--probe-trim-cream);
+    stroke-width: 1;
+    stroke-dasharray: 3 2;
+  }
+
+  &__wire {
+    stroke: var(--probe-metal);
+    stroke-width: 3;
+  }
+
+  &__metal {
+    fill: var(--probe-metal);
+  }
+
+  &__glass {
+    fill: var(--probe-lamp);
+  }
+
+  &__halo {
+    fill: transparent;
+  }
+
+  // Der Riss: ein dunkler Spalt, der unter der Naht verschwindet.
+  &__break {
+    stroke: var(--probe-night);
+    stroke-width: 4.5;
+  }
+
+  &__seam {
+    stroke: var(--probe-thread);
+    stroke-width: 2.4;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--probe-piece-sewn));
+  }
+}
+
+// Bei null bliebe durch die runde Kappe ein Punkt stehen.
+:host([style*='--probe-piece-sewn: 0;']) .probe-piece__seam {
+  visibility: hidden;
+}
+
+:host(.probe-piece--whole) {
+  .probe-piece__break {
+    stroke: none;
+  }
+
+  .probe-piece__seam {
+    stroke: var(--probe-stitch);
+    animation: probe-seam-glow var(--duration-pulse) ease-in-out infinite alternate;
+  }
+
+  .probe-piece__glass {
+    fill: var(--probe-lamp-lit);
+  }
+
+  .probe-piece__halo {
+    fill: color-mix(in srgb, var(--probe-lamp-lit) 26%, transparent);
+  }
+}
+
+@keyframes probe-seam-glow {
+  to {
+    stroke: var(--probe-cloth-cream-light);
+    stroke-width: 3.6;
+  }
+}

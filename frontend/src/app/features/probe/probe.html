@@ -7,8 +7,13 @@
   </svg>
   <span class="visually-hidden">Fäden:</span>
   <!-- Bei jeder neuen Zahl entsteht das Element neu, dadurch hüpft sie. -->
-  @for (count of [threadCount()]; track count) {
+  @for (count of [counts().threads]; track count) {
     <span class="probe__counter-number">{{ count }}</span>
+  }
+  <!-- Knöpfe zählen nur im Atelier, dort gibt man sie aus. -->
+  @if (screen().kind === 'atelier') {
+    <span class="visually-hidden">Knöpfe:</span>
+    <qst-probe-price class="probe__counter-buttons" kind="button" [amount]="counts().buttons" />
   }
 </p>
 
@@ -55,19 +60,17 @@
 </div>
 
 <dialog #menu class="probe__menu" aria-labelledby="probe-menu-title" (close)="onMenuClosed()">
-  <h1 id="probe-menu-title" class="probe__menu-title">{{ menuTitle() }}</h1>
+  <h1 id="probe-menu-title" class="probe__menu-title">Pause</h1>
   <p class="probe__menu-score">
-    Fäden {{ threadCount() }} von {{ totals.threads }} · Knöpfe {{ buttonCount() }} von
-    {{ totals.buttons }}
+    Fäden gefunden {{ counts().foundThreads }} von {{ totals.threads }} · Knöpfe
+    {{ counts().foundButtons }} von {{ totals.buttons }}
   </p>
 
   <div class="probe__menu-actions">
     <button type="button" class="probe__action probe__action--main" (click)="menu.close()">
-      {{ continueLabel() }}
+      Weiter
     </button>
-    @if (!isFinished()) {
-      <button type="button" class="probe__action" (click)="startOver()">Von vorn</button>
-    }
+    <button type="button" class="probe__action" (click)="startOver()">Von vorn</button>
     <button
       type="button"
       class="probe__action probe__action--music"
@@ -80,33 +83,16 @@
   </div>
 </dialog>
 
-<!-- Platzhalter bis P3, dann ist das Atelier ein begehbarer Raum. -->
-<dialog
-  #atelier
-  class="probe__menu"
-  aria-labelledby="probe-atelier-title"
-  (close)="onAtelierClosed()"
->
-  <h1 id="probe-atelier-title" class="probe__menu-title">Im Atelier</h1>
-  @if (offers().length > 0) {
-    <p class="probe__menu-score">Such dir eins aus. Ich halte den Faden.</p>
-  } @else {
-    <p class="probe__menu-score">Draußen wartet noch ein Weg auf dich.</p>
+@if (screen(); as screen) {
+  @if (screen.kind === 'atelier') {
+    <qst-probe-atelier
+      [save]="screen.save"
+      [gift]="screen.gift"
+      (repaired)="repair($event)"
+      (furnished)="furnish($event)"
+      (left)="leaveAtelier()"
+    />
+  } @else if (screen.kind === 'finale') {
+    <qst-probe-finale [save]="screen.save" (continued)="finishFinale()" (restarted)="startOver()" />
   }
-
-  <div class="probe__menu-actions">
-    @for (piece of offers(); track piece) {
-      <button type="button" class="probe__action probe__action--main" (click)="repair(piece)">
-        @if (piece === 'umbrella') {
-          Schirm flicken
-        } @else {
-          Laterne flicken
-        }
-      </button>
-    } @empty {
-      <button type="button" class="probe__action probe__action--main" (click)="atelier.close()">
-        Weiter
-      </button>
-    }
-  </div>
-</dialog>
+}

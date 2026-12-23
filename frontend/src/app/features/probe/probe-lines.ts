@@ -24,6 +24,14 @@ export interface ProbeLine {
 
 export const LINE_SECONDS = 3;
 
+/** Im Atelier und am Schluss steht die Schleife, dort setzt die Oberfläche die Zeile selbst. */
+export const CHOOSE_TEXT = 'Such dir eins aus. Ich halte den Faden.';
+export const FINALE_TEXT = 'Alles bunt. Fast alles.';
+
+export function lineOf(id: string): ProbeLine | undefined {
+  return LINES.find((line: ProbeLine) => line.id === id);
+}
+
 /** Zeilen, die an einen Ort gehören, stehen vorn: sie haben nur dort einen Sinn. */
 const LINES: readonly ProbeLine[] = [
   {

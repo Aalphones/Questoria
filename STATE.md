@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Probestück: Dächer der Altstadt](docs/planning/2026-12-22_probestueck/README.md)
 
-**Phase:** P3 · Das Atelier und die Wahl (offen). P2 ist am 23.12.2026 ausgeliefert und auf dem Telefon bestätigt.
+**Phase:** P4 · Bilder, Ton und Stimmen (offen). P3 (Atelier) ist am 23.12.2026 gebaut und lokal geprüft, noch nicht ausgeliefert (`deploy.cmd frontend` braucht eine eigene Freigabe).
 
-**Nächster Schritt:** [P3](docs/planning/2026-12-22_probestueck/phase-3-atelier.md) bauen, offene [Befunde](docs/planning/2026-12-22_probestueck/FINDINGS.md) für Phase 3 zuerst lesen.
+**Nächster Schritt:** [P4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md) bauen, offene [Befunde](docs/planning/2026-12-22_probestueck/FINDINGS.md) für Phase 4 zuerst lesen.
 
 **Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 

@@ -15,6 +15,7 @@ import { House, Section, houseAt } from './levels';
 import { ProbeColorMask } from './probe-color-mask';
 import { ProbeDarkness } from './probe-darkness';
 import { Point, ProbeEffects } from './probe-effects';
+import { ProbeGlance } from './probe-glance';
 import { ProbePalette } from './probe-palette';
 import { ProbeRenderer } from './probe-renderer';
 import { SectionFinds, cellsFor, keyOf } from './probe-store';
@@ -53,6 +54,7 @@ export class ProbeStage {
   private previous: PlatformerState;
   private figure: PlatformerState;
   private companion: Point;
+  private glance: ProbeGlance | null = null;
 
   constructor(
     readonly section: Section,
@@ -86,6 +88,7 @@ export class ProbeStage {
       this.mask,
       this.darkness,
       isMotionReduced,
+      Number(options.skills.hasUmbrella) + Number(options.skills.hasLantern),
     );
     this.showEarlierColors();
   }
@@ -105,6 +108,15 @@ export class ProbeStage {
 
   get isMoving(): boolean {
     return Math.abs(this.figure.velocityX) > MOVING_SPEED;
+  }
+
+  /** Solange die Kamera woanders hinschaut, bleibt die Figur stehen. */
+  get isGlancing(): boolean {
+    return this.glance !== null;
+  }
+
+  glanceAt(cell: Cell): void {
+    this.glance = new ProbeGlance(centerOf(cell), this.isMotionReduced);
   }
 
   resize(width: number, height: number, pixelRatio: number): void {
@@ -156,6 +168,7 @@ export class ProbeStage {
     this.mask.advance(seconds);
     this.darkness.advance(seconds);
     this.camera.follow(this.cameraTarget(this.figure), seconds);
+    this.advanceGlance(seconds);
 
     const spot = companionSpot(this.figure);
     const share = this.isMotionReduced ? 1 : 1 - Math.exp(-seconds / COMPANION_SECONDS);
@@ -214,6 +227,20 @@ export class ProbeStage {
       boxes: [...openedBoxes].filter((box: Box) => box.content === 'threads').map(keyOf),
       crates: [],
     };
+  }
+
+  private advanceGlance(seconds: number): void {
+    if (this.glance === null) {
+      return;
+    }
+
+    const { spot } = this.glance;
+
+    this.camera.peek(spot.x, spot.y, this.glance.advance(seconds));
+
+    if (this.glance.isOver) {
+      this.glance = null;
+    }
   }
 
   private color(event: PlatformerEvent): void {
