@@ -1,0 +1,26 @@
+# Phase 6 · Seiten „Spielkonzepte“ und „Designregeln“
+
+## Kontext
+
+[Kontrakt](README.md) (Browser-Routen) · A/app.routes.ts, A/features/profile/ aus Phase 2 und A/features der Seite „Nutzer“ aus Phase 3 als Muster, A/ui/hud/, A/services/auth.service.ts (`is_admin`), `docs/conventions/{angular,typescript,css,linting}.md`, `docs/design/README.md`. Kein Entwurf, der Aufbau steht unten. Saschas Urteil zu überladenen Bildschirmen ([Feedback](../2026-12-22_oberflaeche-neu/FEEDBACK.md)) gilt: eine Hauptsache je Ansicht, keine Kopfleisten-Sammlung, Erklärung als kurzer Satz am Ort.
+
+## Umsetzung
+
+- [ ] Abhängigkeit `marked` (Lizenz beim Einbau prüfen). `A/ui/markdown-view/`: Ausgabe über `[innerHTML]` mit Angulars Bereinigung, nie `bypassSecurityTrust*`. Eingebettetes HTML wird als Text gezeigt, Bilder aus Markdown werden zu Links, damit kein Aufruf nach außen entsteht.
+- [ ] `/concepts`: Liste (Titel, zuletzt geändert, verknüpfte Welt), Knopf „Neues Konzept“. Leerer Zustand: „Hier sammelst du Spielideen. Du kannst selbst schreiben oder Claude bzw. ChatGPT daran arbeiten lassen.“ Betreiber zusätzlich Umschalter „Alle Nutzer“, fremde Konzepte mit Name und ohne Bearbeiten.
+- [ ] `/concepts/:id`: Titel, Umschalter „Lesen / Bearbeiten“ (Textfeld mit Markdown), ein Hauptknopf „Speichern“, darunter Dateien (Bilder als Vorschau, Ton mit Abspielen, 3D als Download; Hochladen und Entfernen) und zugeklappt „Verlauf“ mit „Diese Fassung ansehen“ und „Wiederherstellen“. „Löschen“ im Menü, mit Rückfrage.
+- [ ] Ungespeichertes geht nie still verloren: Rückfrage beim Verlassen; bei 409 bleibt der Text stehen, Meldung „Das Konzept wurde inzwischen geändert“ mit „Neue Fassung ansehen“.
+- [ ] `/guides`: Liste, Lesen mit Verlauf (Datum, Notiz; Namen nur für den Betreiber). Betreiber zusätzlich „Bearbeiten“, „Archivieren“ und oben „Offene Vorschläge (n)“.
+- [ ] Vorschlagsansicht: alt und neu nebeneinander (unter 700 Pixeln untereinander), geänderte Zeilen markiert über einen eigenen zeilenweisen Vergleich (kein Paket), Begründung, „Übernehmen“ und „Ablehnen“ mit Grund. Bei veralteter Grundlage ist „Übernehmen“ gesperrt und sagt warum.
+- [ ] Zugänge: Karte „Spielkonzepte“ auf „Mein Profil“, Menüeinträge „Spielkonzepte“ und „Designregeln“. Zustimmungsseite und Kontotexte unverändert.
+- [ ] `docs/code-map.md` ergänzen.
+
+## Abnahmekriterien
+
+- [ ] Ein Erstnutzer legt ohne Erklärung ein Konzept an, speichert es und hängt ein Bild an.
+- [ ] Ein Konzept mit `<script>`, `<img onerror=…>` und `javascript:`-Link führt nichts aus und lädt nichts von fremden Adressen.
+- [ ] Ein per MCP geändertes Konzept steht nach Neuladen da, eine alte Fassung lässt sich wiederherstellen.
+- [ ] Betreiber übernimmt einen Vorschlag mit sichtbaren Unterschieden; ein normaler Nutzer sieht weder Vorschläge noch Bearbeiten.
+- [ ] Bedienbar mit Tastatur und bei 360 Pixel Breite. `npm run lint` und `npm run build` sind grün.
+
+## Report-Back

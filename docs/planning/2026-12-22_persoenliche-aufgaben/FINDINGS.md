@@ -1,3 +1,5 @@
 # Phasenübergreifende Befunde
 
 Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
+
+- [ ] → Phase 4: Die [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/phase-5-leitfaeden.md) baut einen Leitfaden-Speicher mit `get_guide`. Vor `get_learning_guide` prüfen, ob ein Leitfaden `lernaufgaben` darin genügt, statt ein zweites Werkzeug mit eigener Textablage zu bauen.
