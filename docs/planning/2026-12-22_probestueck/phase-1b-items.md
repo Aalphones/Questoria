@@ -17,7 +17,7 @@ Eingeschoben am 23.12.2026 auf Saschas Wunsch nach der Probe von P1: schickere K
 - [x] Steuerung, Pause und Menü als genähte Stoffknöpfe, die beim Drücken sichtbar nachgeben. Fadenzahl als Stoffschild, neue Zahlen hüpfen.
 - [x] Musik als eigene WebAudio-Schleife, sechzehn Takte in C-Dur. Bass und Akkorde laufen immer, Melodie und Rassel beim Laufen, mit Flitzeschuhen schneller. Schalter „Musik“ im Pausenmenü, wird gemerkt.
 - [x] Farben des Nachtateliers für die gezeichneten Formen (Petrol, Senfgelb, Rot). Umschalter und die beiden nicht gewählten Einstellungen entfernt.
-- [ ] Nach Freigabe ausliefern, Sascha spielt auf dem Telefon.
+- [x] Nach Freigabe ausliefern, Sascha spielt auf dem Telefon.
 
 ## Abnahmekriterien
 

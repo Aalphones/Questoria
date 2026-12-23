@@ -23,5 +23,5 @@ Spielszenen zum Laufen und Springen zeichnet der Browser auf eine 2D-Canvas-Flä
 
 ## Grenzen
 
-- Ob die Farbmaske auf dem Telefon flüssig bleibt, ist offen und wird mit `?messen=1` gemessen. Trägt das Canvas sie nicht, wechseln Häuser als Ganzes die Farbe.
+- Die Farbmaske läuft auf Saschas Telefon flüssig (höchstens 33 Millisekunden in den langsamsten 5 Prozent, gemessen am 23.12.2026). Trägt das Canvas sie mit den Bildern aus P4 nicht mehr, wechseln Häuser als Ganzes die Farbe.
 - Keine Schrägen und keine bewegten Plattformen. Beides verlangt eine andere Kollision.
