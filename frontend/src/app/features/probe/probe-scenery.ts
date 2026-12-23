@@ -2,9 +2,10 @@ import { PlatformerCamera } from '../events/platformer/camera';
 import { TileKind, tileAt } from '../events/platformer/level';
 import { FacadeName } from './assets';
 import { House, HouseLook, Section, houseAt } from './levels';
-import { ProbeArt, paintFacadeColumn, paintSprite } from './probe-art';
+import { ProbeArt, ROOF_ROWS, paintFacadeColumn, paintSprite } from './probe-art';
 import { HouseArtist, Rectangle, transparent } from './probe-house-art';
 import { fillCircle } from './probe-item-art';
+import { FacadeSlice, sliceHouses, sliceKey } from './probe-houses';
 import { ProbePalette } from './probe-palette';
 import { Surface, createSurface, releaseSurface } from './probe-surface';
 
@@ -35,19 +36,19 @@ const CHIMNEY_COLUMNS = 2;
 /** Ab dieser Höhe über dem Dach trägt ein Schornstein das Brett, darunter sind es Stützen. */
 const STACK_ROWS = 4;
 
-/** Welches Fassadenbild zu welchem Haus gehört. Turm und Hof teilen sich je eines. */
-const FACADES: Readonly<Record<HouseLook, FacadeName>> = {
-  bakery: 'facade.bakery',
-  draper: 'facade.draper',
-  theatre: 'facade.theatre',
-  merchant: 'facade.merchant',
-  atelier: 'facade.atelier',
-  belltower: 'facade.tower',
-  oldtown: 'facade.tower',
-  dyer: 'facade.yard',
-  well: 'facade.yard',
-  tanner: 'facade.yard',
-  steward: 'facade.yard',
+/** Die zwei Hausbilder je Bauart. Turm und Hof haben je nur eines. */
+const FACADES: Readonly<Record<HouseLook, readonly [FacadeName, FacadeName]>> = {
+  bakery: ['facade.bakery', 'facade.bakery.b'],
+  draper: ['facade.draper', 'facade.draper.b'],
+  theatre: ['facade.theatre', 'facade.theatre.b'],
+  merchant: ['facade.merchant', 'facade.merchant.b'],
+  atelier: ['facade.atelier', 'facade.atelier.b'],
+  belltower: ['facade.tower', 'facade.tower'],
+  oldtown: ['facade.tower', 'facade.tower'],
+  dyer: ['facade.yard', 'facade.yard'],
+  well: ['facade.yard', 'facade.yard'],
+  tanner: ['facade.yard', 'facade.yard'],
+  steward: ['facade.yard', 'facade.yard'],
 };
 
 /** Zahnräder im Glockenturm, zu Paaren, die ineinandergreifen. */
@@ -66,6 +67,7 @@ const CLOCKWORK: readonly { readonly x: number; readonly y: number; readonly rad
  */
 export class ProbeScenery {
   private readonly layout: Layout;
+  private readonly facadeSlices: ReadonlyMap<string, FacadeSlice>;
   private readonly slices = new Map<number, Surface>();
   private tilePixels = 1;
 
@@ -77,6 +79,12 @@ export class ProbeScenery {
     private readonly art: ProbeArt,
   ) {
     this.layout = createLayout(section);
+    this.facadeSlices = sliceHouses({
+      columns: section.level.columns,
+      rows: section.level.rows,
+      isHouse: (column: number, row: number): boolean => this.isHouseTile(column, row),
+      areaAt: (column: number): string | undefined => houseAt(section, column)?.name,
+    });
   }
 
   /** @param tilePixels Kantenlänge einer Kachel in Gerätepixeln, ganzzahlig. */
@@ -209,24 +217,27 @@ export class ProbeScenery {
     }
   }
 
-  private facadeOf(house: House): HTMLImageElement | null {
-    return this.art.image(FACADES[house.look]);
+  private facadeOf(house: House, variant: 0 | 1 = 0): HTMLImageElement | null {
+    const names = FACADES[house.look];
+
+    return this.art.image(names[variant]) ?? this.art.image(names[0]);
+  }
+
+  private isHouseTile(column: number, row: number): boolean {
+    return tileAt(this.section.level, column, row) === 'solid' && !this.isChimneyTile(column, row);
   }
 
   /**
    * Häuser mit Bild, Spalte für Spalte: jede beginnt an ihrer obersten festen Kachel mit dem
-   * Gesims. So stimmt die Kante bei jeder Stufe mit der Lauffläche überein.
+   * First. So stimmt die Kante bei jeder Stufe mit der Lauffläche überein.
    */
   private paintFacades(context: CanvasRenderingContext2D, left: number, right: number): void {
     const { level } = this.section;
-    const isHouse = (column: number, row: number): boolean =>
-      tileAt(level, column, row) === 'solid' && !this.isChimneyTile(column, row);
 
     for (let column = Math.max(left - 1, 0); column < Math.min(right + 1, level.columns); column++) {
       const house = houseAt(this.section, column);
-      const image = house === undefined ? null : this.facadeOf(house);
 
-      if (house === undefined || image === null) {
+      if (house === undefined || this.facadeOf(house) === null) {
         continue;
       }
 
@@ -235,12 +246,23 @@ export class ProbeScenery {
       while (row < level.rows) {
         const top = row;
 
-        while (row < level.rows && isHouse(column, row)) {
+        while (row < level.rows && this.isHouseTile(column, row)) {
           row++;
         }
 
-        if (row > top) {
-          paintFacadeColumn(context, image, column, top, row - top, column - house.from);
+        const slice = this.facadeSlices.get(sliceKey(column, top));
+        const image = slice === undefined ? null : this.facadeOf(house, slice.variant);
+
+        if (row > top && slice !== undefined && image !== null) {
+          paintFacadeColumn(
+            context,
+            image,
+            column,
+            top,
+            row - top,
+            slice.sourceX,
+            slice.sourceWidth,
+          );
           this.shadeDownwards(context, column, top, row - top);
         }
 
@@ -280,6 +302,7 @@ export class ProbeScenery {
         block.height,
         column - block.house.from,
         1,
+        ROOF_ROWS,
       );
     }
 
