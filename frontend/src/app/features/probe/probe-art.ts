@@ -20,6 +20,7 @@ export const ROOF_ROWS = 3;
  * @param sourceX Linker Rand des Ausschnitts in Kacheln des Bilds.
  * @param sourceWidth Breite des Ausschnitts: mehr oder weniger als 1 staucht oder streckt das Haus.
  * @param from Zeile des Bilds, bei der die Spalte beginnt. 0 ist der First.
+ * @param span Gezeichnete Breite in Kacheln. Der Hauch über 1 verhindert eine Naht zur Nachbarspalte.
  */
 export function paintFacadeColumn(
   context: CanvasRenderingContext2D,
@@ -30,6 +31,7 @@ export function paintFacadeColumn(
   sourceX: number,
   sourceWidth: number,
   from = 0,
+  span = 1.01,
 ): void {
   const columns = Math.max(Math.floor(image.naturalWidth / ART_PIXELS_PER_TILE), 1);
   const rows = Math.max(Math.floor(image.naturalHeight / ART_PIXELS_PER_TILE), 1);
@@ -48,8 +50,7 @@ export function paintFacadeColumn(
       part * ART_PIXELS_PER_TILE,
       column,
       top + painted,
-      // Ein Hauch Überlappung, sonst blitzt zwischen den Spalten eine Naht.
-      1.01,
+      span,
       part,
     );
     painted += part;
