@@ -195,6 +195,33 @@ Für die Planung offen:
 - Passen drei Reihen je Seite samt Hand auf das Telefon? Ungeprüft.
 - Rang gegenüber Tor-Läufer und Tower Defense.
 
+### Weitere Kartenspiel-Prinzipien: Lorcana, Pokémon, Yu-Gi-Oh
+
+Sascha, 23.12.2026: „Was brauchen wir noch um auch Spielprinzipien wie Lorcana, Yu-Gi-Oh und Pokemon mit dem System abdecken zu können?“
+
+Der oben beschriebene Zuschnitt trägt nur das Reihenduell. Diese Bausteine fehlen:
+
+| Baustein | Inhalt | Lorcana | Pokémon | Yu-Gi-Oh |
+|---|---|---|---|---|
+| Frei festlegbare Zonen | aktiver Platz, Bank, verdeckte Plätze, Preiskarten, Ablage, verbannt | ja | ja | ja |
+| Zugablauf in Phasen | ziehen, vorbereiten, handeln, angreifen, beenden | ja | ja | ja |
+| Kosten und Vorrat | Tinte, angelegte Energie, Opfer | Tinte | Energie | Opfer |
+| Kartenzustand | mehrere Werte, Schaden, erschöpft, verdeckt, Statuszustände, angelegte und gestapelte Karten | ja | ja | ja |
+| Angriff mit Zielwahl | Schadensrechnung samt Schwäche, Angriff auf den Gegenspieler | ja | ja | ja |
+| Siegbedingungen | Punktziel, Lebenspunkte, Preiskarten, keine Karte mehr im Deck oder im Spiel | 20 Legendenpunkte | Preiskarten | Lebenspunkte |
+| Effekte als Zusammensetzung | Auslöser, Bedingung, Kosten, Ziel, Wirkung, Dauer | ja | ja | ja |
+| Reagieren im Zug des Gegners | verdeckte Fallen und Effektketten, die rückwärts abgearbeitet werden | kaum | nein | ja |
+| Zufall | Münzwurf, Mischen | Mischen | beides | beides |
+
+Dazu kommen ein Spielfeld je Regelwerk mit Zielauswahl und lesbarem Kartentext auf dem Telefon, ein Computergegner, der mit jedem Regelwerk zurechtkommt, und eine Prüfung für Autoren, die fehlerhafte Karten und Partien ohne Ende findet.
+
+Die Effekte bleiben eine geschlossene Menge von Bausteinen, keine Skriptsprache. Abgedeckt wird das Spielprinzip, nicht jede Karte der Vorbilder; Yu-Gi-Oh lebt besonders von Sonderregeln einzelner Karten.
+
+Vorschlag, nicht entschieden:
+
+- Von Anfang an ein allgemeiner Kartenkern (Zonen, Züge, Aktionen, Auslöser), das Reihenduell ist sein erstes Regelwerk. Ein nur auf Gwent zugeschnittener Bau müsste später weitgehend neu entstehen.
+- Reihenfolge: Reihenduell, dann Lorcana-Prinzip, dann Pokémon-Prinzip, zuletzt Yu-Gi-Oh-Prinzip.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
