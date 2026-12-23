@@ -102,6 +102,8 @@ Sascha, 23.12.2026: „Können wir Last War als spielprinzip auch ergänzen?“,
 - **Tor-Läufer:** der Trupp läuft, wählt Tore wie +10 oder ×2 und räumt Gegner ab. Lässt sich mit Rechenfragen verbinden.
 - **Tagesaufgaben:** kleine wechselnde Aufträge mit Belohnung.
 
+Vorrang, Sascha am 23.12.2026: Am wichtigsten ist der Tor-Läufer. Er wird mit der Neuplanung eingeplant, nicht als eigener Plan davor, und steht dort vor den anderen drei Teilen.
+
 Grenzen, aus den Nicht-Zielen in [PROJECT.md](../../PROJECT.md) und dem [Masterplan](../QUESTORIA_2_MASTERPLAN.md): keine Käufe, keine Allianzen, keine Spielerkämpfe, keine Wartezwänge, kein Verlust und keine Strafe bei Abwesenheit. Namen, Helden, Grafik, Level und Musik sind eigene; aus Last War wird nichts übernommen außer dem Spielprinzip.
 
 Für die Planung offen: Kampf und Tor-Läufer brauchen neue Eventtypen. Heldenfortschritt gehört in den Spielstand. Wie die Stadt die Stärke des Trupps bestimmt, ist ungeklärt.
