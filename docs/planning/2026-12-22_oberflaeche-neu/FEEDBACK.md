@@ -93,6 +93,19 @@ Vorbild ist ein Bild, das wegen fremder Rechte nicht im Repository liegt: eine L
 
 Für die Planung offen: [M4 und M8 im Masterplan](../QUESTORIA_2_MASTERPLAN.md) sehen eine 3D-Basis mit Platzieren, Ausbauen und Produktionsketten vor, aber weder selbst gezogene Straßen noch Stadtviertel oder eine wachsende Stadt. Das geparkte Nachtatelier kommt ohne Basis aus. Ob eine Stadt dieser Größe auf dem Telefon flüssig läuft, ist ungeprüft.
 
+## Last War als Spielprinzip
+
+Sascha, 23.12.2026: „Können wir Last War als spielprinzip auch ergänzen?“, mit einem Spielerleitfaden zu Last War: Survival als Anhang. Entschieden: Diese vier Teile gehören in die Neuplanung, zusammen mit dem Städtebau.
+
+- **Trupp und Basis:** eigene Helden in Vorder- und Hinterreihe kämpfen automatisch, der Ausbau der Stadt macht sie stärker. Kreislauf: Kampf bringt Material, Material baut die Stadt, die Stadt stärkt den Trupp.
+- **Helden ausbauen:** Stufen, Sterne aus gesammelten Splittern und Ausrüstung, alles erspielt.
+- **Tor-Läufer:** der Trupp läuft, wählt Tore wie +10 oder ×2 und räumt Gegner ab. Lässt sich mit Rechenfragen verbinden.
+- **Tagesaufgaben:** kleine wechselnde Aufträge mit Belohnung.
+
+Grenzen, aus den Nicht-Zielen in [PROJECT.md](../../PROJECT.md) und dem [Masterplan](../QUESTORIA_2_MASTERPLAN.md): keine Käufe, keine Allianzen, keine Spielerkämpfe, keine Wartezwänge, kein Verlust und keine Strafe bei Abwesenheit. Namen, Helden, Grafik, Level und Musik sind eigene; aus Last War wird nichts übernommen außer dem Spielprinzip.
+
+Für die Planung offen: Kampf und Tor-Läufer brauchen neue Eventtypen. Heldenfortschritt gehört in den Spielstand. Wie die Stadt die Stärke des Trupps bestimmt, ist ungeklärt.
+
 ## Auftrag erweitert: das ganze Spiel, nicht nur die Oberfläche
 
 Sascha, 22.12.2026: „Ich möchte ein Gesamtspielerlebnis haben das wirklich spaß macht zum spielen. Vom Gesamtprogress der Basisprogression und so weiter. Prüfe vorher mal was ein gutes spiel wirklich ausmacht bevor du mir noch mehr halbgare kacke ablieferst.“
