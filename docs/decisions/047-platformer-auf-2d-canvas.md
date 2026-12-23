@@ -9,7 +9,11 @@ Spielszenen zum Laufen und Springen zeichnet der Browser auf eine 2D-Canvas-Flä
 - **Level sind Textzeilen**, ein Zeichen je Kachel (`parseLevel` in `features/events/platformer/level.ts`). Ein Level ist damit im Diff lesbar und ohne Editor änderbar. Eine falsche Form wirft einen Fehler mit Zeile und Spalte.
 - **Koordinaten zählen in Kacheln**, x nach rechts, y nach unten, Bezugspunkt der Figur ist die Mitte zwischen den Füßen. Das ist ein dritter Koordinatenvertrag neben den Prozentwerten der Karten und den Metern der 3D-Szenen und gilt nur hier.
 - **Feste Rechenschritte von 1/60 Sekunde.** `step` rechnet genau einen Schritt und kennt weder Uhr noch Bildschirm noch Zufall. `FixedStepClock` zerlegt jedes Bild in solche Schritte und verwirft, was über 0,1 Sekunden hinausgeht. Gezeichnet wird die gemittelte Lage zwischen zwei Schritten. Sprünge sind dadurch auf jedem Gerät gleich weit, und Reichweiten lassen sich mit `tools/platformer/probe.cjs` nachrechnen.
-- **`step` meldet Ereignisse** (Absprung, Landung, Federn, Faden, Knopf, Haltepunkt, Sturz, Ausgang, Kästchen, Kiste, Beginn und Ende einer Wirkung). Ton und Anzeige leiten nichts selbst her.
+- **`step` meldet Ereignisse** (Absprung, Landung, Federn, Faden, Knopf, Haltepunkt, Sturz, Brücke, Tür, Kästchen, Kiste, Beginn und Ende einer Wirkung). Ton und Anzeige leiten nichts selbst her.
+
+- **Kräfte sind Teil des Zustands, nicht des Levels.** Schirm und Laterne stehen in `skills`, ein Level enthält nur Aufwind und Leuchtflächen. Ohne die Kraft wirken diese Kacheln wie Luft, deshalb kann ein Ort sichtbar und trotzdem verschlossen sein.
+- **Farbe entsteht durch Wegnehmen.** Die Szene wird einmal farbig gezeichnet, darüber liegt eine graue Fläche mit `globalCompositeOperation = 'saturation'`, in die jeder Faden ein Loch schneidet. `ctx.filter` fehlt in Safari, ein zweites graues Bild kostet doppelten Speicher.
+- **Was sich nie bewegt, wird vorab gezeichnet:** Häuser in Streifen von zehn Spalten, jede Parallax-Ebene auf eigener Fläche.
 
 ## Alternativen
 
@@ -19,5 +23,5 @@ Spielszenen zum Laufen und Springen zeichnet der Browser auf eine 2D-Canvas-Flä
 
 ## Grenzen
 
-- Ob die Farbmaske aus P2 auf dem Telefon flüssig bleibt, ist offen und wird dort mit `?messen=1` gemessen. Trägt das Canvas sie nicht, wechseln Häuser als Ganzes die Farbe.
+- Ob die Farbmaske auf dem Telefon flüssig bleibt, ist offen und wird mit `?messen=1` gemessen. Trägt das Canvas sie nicht, wechseln Häuser als Ganzes die Farbe.
 - Keine Schrägen und keine bewegten Plattformen. Beides verlangt eine andere Kollision.

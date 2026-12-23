@@ -2,9 +2,14 @@
 
 Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 
-- [ ] → Phase 2: `takenThreads`, `takenButtons`, `openedBoxes` und `brokenCrates` in `physics.ts` merken sich die Zellobjekte des geladenen Levels. Zum Speichern unter `questoria.probe.v1` in `spalte:zeile` übersetzen und beim Laden zurück.
-- [ ] → Phase 2: Haltepunkte nicht auf eine Fläche legen, auf der ein Schnittling läuft. Er schiebt eine stehende Figur sonst wieder in den Sturz.
+- [x] → Phase 2: `takenThreads`, `takenButtons`, `openedBoxes` und `brokenCrates` in `physics.ts` merken sich die Zellobjekte des geladenen Levels. Zum Speichern unter `questoria.probe.v1` in `spalte:zeile` übersetzen und beim Laden zurück. `brokenCrates` wird bewusst nicht gespeichert, siehe Report-Back.
+- [x] → Phase 2: Haltepunkte nicht auf eine Fläche legen, auf der ein Schnittling läuft. Er schiebt eine stehende Figur sonst wieder in den Sturz.
 - [x] → Phase 2: Sascha hat „flott“ gewählt. Umschalter und die beiden anderen Einstellungen sind in P1b entfernt, `probe.cjs` rechnet nur noch flott.
-- [ ] → Phase 2: Zwischen zwei Nähkästchen gehören mindestens drei Kacheln Abstand, sonst bleibt die Figur beim Sprung dazwischen hängen. Hinter einem Kästchen mit Item braucht es mindestens fünf Kacheln Boden, weil das Item so weit vorausspringt.
-- [ ] → Phase 2: Der Spielstand in `questoria.probe.v1` enthält seit P1b nur `isMusicOn`. Beim Erweitern dieses Feld erhalten.
-- [ ] → Phase 2: Mehr Parallax-Ebenen werden durch die Farbmaske doppelt gezeichnet (grau und farbig). Bildrate mit `?messen=1` auf dem Telefon messen, bevor weitere Ebenen dazukommen, sonst die Ebenen vorab auf eigene Flächen zeichnen.
+- [x] → Phase 2: Zwischen zwei Nähkästchen gehören mindestens drei Kacheln Abstand, sonst bleibt die Figur beim Sprung dazwischen hängen. Hinter einem Kästchen mit Item braucht es mindestens fünf Kacheln Boden, weil das Item so weit vorausspringt.
+- [x] → Phase 2: Der Spielstand in `questoria.probe.v1` enthält seit P1b nur `isMusicOn`. Beim Erweitern dieses Feld erhalten.
+- [x] → Phase 2: Mehr Parallax-Ebenen werden durch die Farbmaske doppelt gezeichnet (grau und farbig). Bildrate mit `?messen=1` auf dem Telefon messen, bevor weitere Ebenen dazukommen, sonst die Ebenen vorab auf eigene Flächen zeichnen. Ebenen und Häuser liegen seit P2 auf eigenen Flächen, gezeichnet wird die Szene nur einmal.
+- [ ] → Phase 3: Der Atelier-Dialog in `probe.html` und `probe.ts` (`offers`, `enterAtelier`, `repair`) ist ein Platzhalter und entfällt. Schnittstelle zum Spiel bleibt: `atelierEntered` hält die Schleife an, `ProbeGame.leaveAtelier` übernimmt die geflickten Stücke und setzt Romy vor die Ateliertür.
+- [ ] → Phase 3: Der Spielstand liegt in `probe-store.ts` (`ProbeSave`) und wird von `ProbeGame` geführt, ein eigenes `probe-state.ts` mit Fäden und Haltepunkt wäre doppelt. Fadenzahl entsteht aus den Funden, für Preise fehlt noch ein Feld für Ausgegebenes.
+- [ ] → Phase 3: Die Zeile „Such dir eins aus“ steht im Platzhalter-Dialog, „Alles bunt. Fast alles.“ fehlt noch ganz. Die übrigen Zeilen stehen in `probe-lines.ts`.
+- [ ] → Phase 4: Häuser zeichnet `HouseArtist` in vorab gerechnete Streifen von zehn Spalten (`ProbeScenery`), Hintergrund und Vordergrund liegen auf eigenen Flächen. Bilder lassen sich dort je Haus und Ebene einsetzen, ohne die Schleife zu ändern.
+- [ ] → Phase 4: Mit dem Schirm trägt ein Sprung elf statt fünf Kacheln weit. Nach jeder Änderung an Turm oder Hof `tools/platformer/probe.cjs` laufen lassen, ein höheres Kästchen als Trittstufe reichte schon, um eine Hofstrecke ohne Laterne zu öffnen.

@@ -8,7 +8,7 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 |---|---|---|---|
 | P1 | [Laufen und Springen, Probe mit dem Daumen](phase-1-bewegung.md) | heikel | fertig |
 | P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | wartet auf Probe |
-| P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | pending |
+| P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | gebaut, wartet auf Auslieferung und Bildrate |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | pending |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | pending |
 | P5 | [Spielen und entscheiden](phase-5-entscheidung.md) | standard | pending |
@@ -93,7 +93,7 @@ Maßstab ist das Telefon quer, Hochformat bleibt spielbar. Beim Laufen sieht man
 ## Unsicherste Stellen
 
 - 🟡 **Spaß lässt sich nicht berechnen.** Deshalb endet P1 mit einer Probe von wenigen Minuten, noch ohne Bilder. Fühlt sich das Springen nicht gut an, wird dort nachgebessert und nichts darauf gebaut.
-- 🟡 **Farbmaske auf dem Telefon.** Graues und farbiges Bild liegen übereinander. Ob das flüssig bleibt, misst P2 auf Saschas Telefon mit `?messen=1`. Rückfall: Häuser wechseln als Ganzes statt fließend.
+- 🟡 **Farbmaske auf dem Telefon.** Über dem farbigen Bild liegt eine Graumaske. Ob das flüssig bleibt, misst P2 auf Saschas Telefon mit `?messen=1`. Rückfall: Häuser wechseln als Ganzes statt fließend.
 - 🟡 **Laufbilder von Romy.** Passen sie nicht zusammen, wippt das Standbild.
 
 ## Von mir gesetzt

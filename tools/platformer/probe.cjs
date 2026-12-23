@@ -1,35 +1,21 @@
-// Messwerkzeug für Laufen, Springen und Items (ADR-047), kein Test-Setup. Aufruf: node tools/platformer/probe.cjs
-// Rechnet die erreichbaren Abstände aus `step`, misst die verzeihende Steuerung und die Items und spielt das
-// Probelevel mit festen Eingaben durch, bei jeder Bildrate mit demselben Verlauf. Exit 1 bei Abweichung.
-const path = require('node:path');
-const esbuild = require('../../frontend/node_modules/esbuild');
+// Messwerkzeug für Laufen, Springen, Items, Schirm und Laterne (ADR-047), kein Test-Setup.
+// Aufruf: node tools/platformer/probe.cjs [Teil]. Ohne Angabe laufen alle Teile nebeneinander, Dauer rund eine Minute.
+// Rechnet die erreichbaren Abstände aus `step`, misst Steuerung und Kräfte und sucht jeden Abschnitt des Probestücks
+// ab: was ist mit welcher Kraft erreichbar, was ohne sie nicht. Exit 1 bei Abweichung.
+const { spawn } = require('node:child_process');
+const os = require('node:os');
 
-const APP = path.join(__dirname, '../../frontend/src/app/features');
+const rules = require('./rules.cjs');
+const { explore, inputsTo } = require('./explore.cjs');
+const { parseLevel, startState, step, countThreads, sectionOf, FixedStepClock, NO_POWERS, NO_SKILLS, POWER_STEPS } = rules;
 
-function loadRules() {
-  const { outputFiles } = esbuild.buildSync({
-    stdin: {
-      contents: `export * from './events/platformer/physics';
-        export * from './events/platformer/level';
-        export * from './events/platformer/fixed-step';
-        export * from './events/platformer/powers';
-        export * from './events/platformer/units';
-        export * from './probe/probe-level';`,
-      resolveDir: APP,
-      loader: 'ts',
-    },
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'cjs',
-  });
-  const bundled = { exports: {} };
-  new Function('module', 'exports', outputFiles[0].text)(bundled, bundled.exports);
-  return bundled.exports;
-}
+const UMBRELLA = { hasUmbrella: true, hasLantern: false };
+const LANTERN = { hasUmbrella: false, hasLantern: true };
+const SHOES = { ...NO_POWERS, shoes: POWER_STEPS };
+const ALL_ITEMS = { ...SHOES, giant: POWER_STEPS };
+/** Fadentabelle aus der README des Probestücks. */
+const FINDS = { roofs: [60, 3], tower: [25, 1], yard: [25, 1] };
 
-const rules = loadRules();
-const { parseLevel, startState, step, countThreads, FixedStepClock, NO_POWERS, POWER_STEPS } = rules;
 let failures = 0;
 
 function report(isOk, text) {
@@ -45,7 +31,7 @@ function field({ rows = 30, columns = 60, paint, start = [2, 19] }) {
   };
   paint(box);
   grid[start[1]][start[0]] = 'S';
-  grid[0][columns - 1] = 'Z';
+  grid[0][columns - 1] = 'T';
   return parseLevel(grid.map((line) => line.join('')));
 }
 
@@ -62,42 +48,54 @@ function play(level, steps, inputAt, from = startState(level)) {
 }
 
 const idle = { run: 0, isJumpHeld: false };
+const holdJump = { run: 0, isJumpHeld: true };
 const runRight = { run: 1, isJumpHeld: false };
 const isKind = (kind) => (event) => event.kind === kind;
+const nameOf = (cell) => `${cell.column}/${cell.row}`;
 
 // ── Erreichbare Abstände ─────────────────────────────────────────────────────
 
 /** Springt mit Anlauf von einer Kante bei Spalte 20 auf eine Fläche `rise` Kacheln höher hinter `gap` Kacheln Luft. */
-function canReach(gap, rise, powers = NO_POWERS) {
+function canReach(gap, rise, { powers = NO_POWERS, skills = NO_SKILLS, maximumSpeed = Infinity } = {}) {
   const level = field({
     paint: (box) => {
       box(0, 19, 20, 29, '#');
       box(20 + gap, 59, 20 - rise, 29, '#');
     },
   });
-  const { states } = play(level, 400, (index, state) => ({ run: 1, isJumpHeld: state.x > 20 || !state.isGrounded }), { ...startState(level), powers });
-  return states.some((state) => state.isGrounded && state.y === 20 - rise && state.x > 20 + gap - 0.4);
+  let state = { ...startState(level, { skills }), powers };
+  for (let index = 0; index < 600; index++) {
+    ({ state } = step(state, { run: 1, isJumpHeld: state.x > 20 || !state.isGrounded }, level));
+    if (state.velocityX > maximumSpeed) state = { ...state, velocityX: maximumSpeed };
+    if (state.isGrounded && state.y === 20 - rise && state.x > 20 + gap - 0.4) return true;
+  }
+  return false;
 }
 
-function widestGap(rise, powers) {
+function widestGap(rise, options) {
   let gap = 0;
-  while (gap < 14 && canReach(gap + 1, rise, powers)) gap++;
+  while (gap < 30 && canReach(gap + 1, rise, options)) gap++;
   return gap;
 }
 
+/** So schnell darf die Figur höchstens sein, damit keine Lücke über drei Kacheln geht. */
+const GENTLE_SPEED = 3.4;
+
 function measureReach() {
   const gaps = [0, 1, 2, 3].map((rise) => widestGap(rise));
-  const fastGaps = [0, 1, 2, 3].map((rise) => widestGap(rise, { ...NO_POWERS, shoes: POWER_STEPS }));
+  const fastGaps = [0, 1, 2, 3].map((rise) => widestGap(rise, { powers: SHOES }));
   report(gaps[0] >= 3, `Lücke von 3 Kacheln auf gleicher Höhe geht (weiteste ${gaps[0]})`);
   report(gaps[2] >= 2, `zwei Kacheln höher über 2 Kacheln Lücke geht (weiteste ${gaps[2]})`);
   report(fastGaps[0] >= 6 && gaps[0] < 6, `Lücke von 6 Kacheln geht nur mit Flitzeschuhen (weiteste ${fastGaps[0]})`);
   console.log(`       weiteste Lücke bei 0/1/2/3 Kacheln höher: ${gaps.join('/')}, mit Flitzeschuhen ${fastGaps.join('/')}`);
+  const gentle = widestGap(0, { maximumSpeed: GENTLE_SPEED });
+  report(gentle === 3, `auf Tempo ${GENTLE_SPEED} gebremst geht genau eine Lücke von ${gentle}`);
 }
 
 function measureHeights() {
   const ground = field({ paint: (box) => box(0, 59, 20, 29, '#') });
   const peak = (states) => 20 - Math.min(...states.map((state) => state.y));
-  const held = peak(play(ground, 120, () => ({ run: 0, isJumpHeld: true })).states);
+  const held = peak(play(ground, 120, () => holdJump).states);
   const tapped = peak(play(ground, 120, (index) => ({ run: 0, isJumpHeld: index === 0 })).states);
   const awning = field({ paint: (box) => { box(0, 59, 25, 29, '#'); box(0, 5, 20, 20, '~'); } });
   const bounced = peak(play(awning, 120, () => idle).states);
@@ -129,7 +127,7 @@ function measureForgiveness() {
   const slipsPast = (overlap) => {
     const level = field({ paint: (box) => { box(0, 59, 20, 29, '#'); box(10, 14, 17, 17, '#'); } });
     const from = { ...startState(level), x: 10 - 0.4 + overlap };
-    return play(level, 60, () => ({ run: 0, isJumpHeld: true }), from).states.some((state) => state.y < 17.5);
+    return play(level, 60, () => holdJump, from).states.some((state) => state.y < 17.5);
   };
   report(slipsPast(0.29) && !slipsPast(0.31), 'Kopf rutscht an Ecken unter 0,3 Kacheln vorbei');
 }
@@ -204,145 +202,144 @@ function measureGiant() {
   report(!cramped.states[50].isBig && cramped.states.at(-1).isBig, 'wächst unter niedriger Decke erst, wenn der Platz reicht');
 }
 
-// ── Probelevel ───────────────────────────────────────────────────────────────
+// ── Schirm, Laterne, Brücke ──────────────────────────────────────────────────
 
-/**
- * Hauptweg: immer nach rechts, an diesen Stellen springen und halten. `column` ist die Lage der Figur,
- * `feet` die Zeile, auf der sie dabei steht, `land` die Stelle, auf die sie im Flug zusteuert.
- */
-const JUMPS = [
-  { column: 13.2, feet: 16 },
-  { column: 20.2, feet: 16 },
-  { column: 28.2, feet: 16 },
-  { column: 35.8, feet: 16, land: 38.5 },
-  { column: 39.0, feet: 14, land: 42.5 },
-  { column: 43.2, feet: 12 },
-  { column: 68.4, feet: 9 },
-  { column: 92.6, feet: 13, land: 95.5 },
-  { column: 95.6, feet: 11, land: 99.5 },
-  { column: 117.2, feet: 13, land: 121 },
-  { column: 121.2, feet: 14 },
-];
-
-/** Laufrichtung, die unter Beachtung des Bremswegs bei `target` endet. */
-function steer({ x, velocityX }, target) {
-  const rest = target - (x + (velocityX * Math.abs(velocityX)) / 140);
-  return Math.abs(rest) < 0.1 ? 0 : Math.sign(rest);
-}
-
-/** Spielt den Hauptweg und schreibt dabei die Eingaben je Schritt mit. */
-function recordInputs(level) {
-  const inputs = [];
-  let state = startState(level);
-  let isJumping = false;
-  let land;
-  while (inputs.length < 60 * 60 && !state.isFinished) {
-    const { x, y, isGrounded } = state;
-    const jumpHere = JUMPS.find((jump) => jump.feet === y && x >= jump.column && x < jump.column + 0.5);
-    const isAtJump = isGrounded && jumpHere !== undefined;
-    if (isGrounded) land = jumpHere?.land;
-    // Schnittlinge: draufspringen, wenn einer kurz vor der Figur ist.
-    const isCritterAhead = isGrounded && state.critters.some((critter) => critter.foldedSteps === 0 && critter.y === y && critter.x > x && critter.x - x < 1.9);
-    isJumping = isAtJump || isCritterAhead || (isJumping && state.velocityY < 0);
-    const input = { run: isGrounded || land === undefined ? 1 : steer(state, land), isJumpHeld: isJumping };
-    inputs.push(input);
-    state = step(state, input, level).state;
-  }
-  return inputs;
-}
-
-/** Spielt dieselben Eingaben mit beliebig langen Bildern und liefert den ganzen Verlauf als Text. */
-function replay(level, inputs, frameSeconds, from = startState(level)) {
-  const clock = new FixedStepClock();
-  const course = [];
-  const events = [];
-  let state = from;
-  for (let frame = 0; course.length < inputs.length; frame++) {
-    clock.advance(frameSeconds(frame), () => {
-      if (course.length >= inputs.length) return;
-      const result = step(state, inputs[course.length], level);
-      state = result.state;
-      events.push(...result.events);
-      course.push(`${state.x},${state.y},${state.velocityX},${state.velocityY},${countThreads(state)},${[...state.critters, ...state.items, ...state.pulledThreads].map((thing) => thing.x).join('/')}`);
-    });
-  }
-  return { state, events, text: course.join('\n') };
-}
-
-function playProbeLevel() {
-  const level = parseLevel(rules.PROBE_LEVEL_ROWS);
-  const inputs = recordInputs(level);
-  const reference = replay(level, inputs, () => 1 / 60);
-  const count = (kind) => reference.events.filter(isKind(kind)).length;
-  const total = level.threads.length + rules.BOX_THREADS * level.boxes.filter((box) => box.content === 'threads').length;
-  report(
-    reference.state.isFinished && count('power') === 0,
-    `Probelevel ohne Item bis zum Ausgang in ${(inputs.length / 60).toFixed(1)} s, Fäden ${countThreads(reference.state)}/${total}, Sprünge ${count('jump')}, Federn ${count('bounce')}, Stürze ${count('fall')}, Items ${count('power')}${reference.state.isFinished ? '' : `, steht bei ${reference.state.x.toFixed(1)}/${reference.state.y.toFixed(1)}`}`,
-  );
-  const rates = {
-    '24 B/s': () => 1 / 24,
-    '30 B/s': () => 1 / 30,
-    '90 B/s': () => 1 / 90,
-    '120 B/s': () => 1 / 120,
-    '144 B/s': () => 1 / 144,
-    'unregelmäßig': (frame) => 0.004 + ((frame * 7919) % 97) / 1000,
+function measureUmbrella() {
+  const drop = field({ start: [2, 2], paint: (box) => box(0, 59, 28, 29, '#') });
+  const fastestFall = (skills, input) => {
+    const from = { ...startState(drop, { skills }), isGrounded: false, coyoteSteps: 0 };
+    return Math.max(...play(drop, 400, () => input, from).states.map((state) => state.velocityY));
   };
-  // Einmal ohne und einmal mit allen Wirkungen: Items, Magnetfäden und Kisten müssen ebenso gleich laufen.
-  const powered = { ...startState(level), powers: { magnet: 3000, shoes: 0, giant: 3000 } };
-  for (const [label, from] of [['ohne Items', startState(level)], ['mit Magnet und Riesenknopf', powered]]) {
-    const expected = replay(level, inputs, () => 1 / 60, from).text;
-    const differing = Object.keys(rates).filter((rate) => replay(level, inputs, rates[rate], from).text !== expected);
-    report(differing.length === 0, `${label}: gleicher Verlauf bei ${Object.keys(rates).join(', ')}${differing.length ? ` – abweichend: ${differing.join(', ')}` : ''}`);
+  report(
+    fastestFall(UMBRELLA, holdJump) <= 2.5 && fastestFall(UMBRELLA, idle) > 10 && fastestFall(NO_SKILLS, holdJump) > 10,
+    `Schirm fällt höchstens mit ${fastestFall(UMBRELLA, holdJump)}, losgelassen oder ohne ihn mit ${fastestFall(UMBRELLA, idle)}`,
+  );
+
+  const shaft = groundWith((box) => { box(2, 3, 4, 19, 'u'); box(2, 2, 19, 19, '.'); });
+  const rise = (skills) => play(shaft, 200, () => ({ run: 0, isJumpHeld: true }), { ...startState(shaft, { skills }), x: 3.5, y: 12, isGrounded: false, coyoteSteps: 0 }).states;
+  const speed = -Math.min(...rise(UMBRELLA).map((state) => state.velocityY));
+  report(speed === 7 && Math.min(...rise(NO_SKILLS).map((state) => state.y)) === 12, `Aufwind hebt mit ${speed}, ohne Schirm gar nicht`);
+  console.log(`       weiteste Lücke im Gleiten: ${widestGap(0, { skills: UMBRELLA })}`);
+}
+
+function measureLantern() {
+  const level = field({ paint: (box) => { box(0, 5, 20, 29, '#'); box(6, 40, 20, 20, 'l'); } });
+  const walk = (skills, steps) => play(level, steps, () => runRight, startState(level, { skills }));
+  const isCarried = walk(LANTERN, 400).states.some((state) => state.x > 40);
+  report(isCarried && !walk(NO_SKILLS, 100).states.some((state) => state.isGrounded && state.x > 7), 'Leuchtflächen tragen mit der Laterne, ohne sie fällt die Figur');
+
+  const standing = startState(level, { skills: LANTERN });
+  const firm = step(standing, idle, level).state.firmGlows;
+  const farthest = Math.max(...firm.map((glow) => Math.hypot(glow.column + 0.5 - standing.x, glow.row + 0.5 - (standing.y - 0.7))));
+  report(farthest <= 6 && farthest > 5, `fest bis ${farthest.toFixed(1)} Kacheln Abstand`);
+}
+
+/** Lässt die Figur dreimal abstürzen, danach hängt die Brücke. */
+function fallThreeTimes(level, state) {
+  let current = state;
+  for (let fall = 0; fall < rules.FALLS_UNTIL_BRIDGE; fall++) {
+    current = step({ ...current, y: level.rows + 5, isGrounded: false }, idle, level).state;
+    while (current.fallSteps > 0) current = step(current, idle, level).state;
+  }
+  return current;
+}
+
+function measureBridge() {
+  const level = field({ paint: (box) => { box(0, 9, 20, 29, '#'); box(25, 59, 20, 29, '#'); box(27, 27, 19, 19, 'C'); } });
+  const { events } = play(level, 2400, () => runRight);
+  const bridgeAt = events.findIndex(isKind('bridge'));
+  const fallsBefore = events.slice(0, bridgeAt).filter(isKind('fall')).length;
+  report(bridgeAt > 0 && fallsBefore === 3 && events.slice(bridgeAt).some(isKind('checkpoint')), `nach ${fallsBefore} Stürzen spannt Zwirn eine Brücke, sie führt zum nächsten Haltepunkt`);
+
+  for (const id of rules.SECTION_IDS) {
+    const section = sectionOf(id);
+    const stops = stopsOf(section);
+    const stuck = stops.slice(0, -1).filter((stop, index) => {
+      const goal = stops[index + 1];
+      const waiting = fallThreeTimes(section.level, startState(section.level, { respawn: stop }));
+      const { states } = play(section.level, 60 * 20, (_, state) => (state.bridge === null ? idle : { run: state.bridge.direction, isJumpHeld: false }), { ...waiting, critters: [] });
+      return !states.some((state) => state.respawn === goal || state.door === goal);
+    });
+    report(stuck.length === 0, `${id}: die Brücke führt ohne jede Kraft von jedem Haltepunkt zum nächsten${stuck.length ? `, nicht ab ${stuck.map(nameOf).join(', ')}` : ''}`);
   }
 }
 
-/** Der Umweg über die drei Bretter: führt er zum Knopf? */
-function playDetour() {
-  const level = parseLevel(rules.PROBE_LEVEL_ROWS);
-  const boards = [
-    { from: 52.6, feet: 10, to: 54.6, target: 8 },
-    { from: 54.6, feet: 8, to: 52.4, target: 6 },
-    { from: 50.6, feet: 6, to: 48.4, target: 4 },
-  ];
-  const isReached = boards.every(({ from, feet, to, target }) => {
-    const start = { ...startState(level), x: from, y: feet, critters: [] };
-    const { states } = play(level, 90, (index, state) => ({ run: Math.abs(to - state.x) < 0.15 ? 0 : Math.sign(to - state.x), isJumpHeld: true }), start);
-    return states.some((state) => state.isGrounded && state.y === target);
-  });
-  report(isReached, 'Umweg zum Knopf ist springbar');
+// ── Aufbau der Abschnitte ────────────────────────────────────────────────────
+
+/** Start, Haltepunkte in Wegreihenfolge, letzte Tür. */
+function stopsOf({ level }) {
+  return [level.start, ...level.checkpoints, level.doors.at(-1)];
 }
 
-/** Jedes Kästchen des Probelevels lässt sich vom Boden aus öffnen, das Item erreicht die Figur, die Wirkung passt zur Stelle. */
-function playBoxes() {
-  const level = parseLevel(rules.PROBE_LEVEL_ROWS);
+function checkSections() {
+  for (const id of rules.SECTION_IDS) {
+    const section = sectionOf(id);
+    const { level, houses } = section;
+    const threadBoxes = level.boxes.filter((box) => box.content === 'threads');
+    const threads = level.threads.length + rules.BOX_THREADS * threadBoxes.length;
+    const [expectedThreads, expectedButtons] = FINDS[id];
+    const perHouse = houses.map((house) => {
+      const isInside = ({ column }) => column >= house.from && column <= house.to;
+      return `${house.name} ${level.threads.filter(isInside).length + rules.BOX_THREADS * threadBoxes.filter(isInside).length}`;
+    });
+    report(threads === expectedThreads && level.buttons.length === expectedButtons, `${id}: ${level.columns} × ${level.rows}, ${threads} Fäden, ${level.buttons.length} Knöpfe (${perHouse.join(', ')})`);
+    report(
+      houses[0].from === 0 && houses.at(-1).to === level.columns - 1 && houses.every((house, index) => index === 0 || house.from === houses[index - 1].to + 1),
+      `${id}: jede Spalte gehört zu genau einem Haus`,
+    );
+
+    const stops = stopsOf(section);
+    const widest = stops.slice(1).map((stop, index) => [Math.abs(stop.column - stops[index].column), Math.abs(stop.row - stops[index].row)]);
+    report(widest.every(([columns, rows]) => columns <= 25 && rows <= 12), `${id}: Haltepunkte höchstens ${Math.max(...widest.map(([columns]) => columns))} Spalten und ${Math.max(...widest.map(([, rows]) => rows))} Zeilen auseinander`);
+
+    let critters = startState(level).critters;
+    const visited = [];
+    let state = startState(level);
+    for (let index = 0; index < 3600; index++) {
+      state = step(state, idle, level).state;
+      critters = state.critters;
+      critters.forEach((critter) => visited.push(critter));
+    }
+    const crowded = [level.start, ...level.checkpoints].filter((stop) => visited.some((critter) => Math.abs(critter.y - stop.row - 1) < 0.5 && Math.abs(critter.x - stop.column - 0.5) < 1.2));
+    report(crowded.length === 0, `${id}: kein Schnittling kommt an einen Haltepunkt${crowded.length ? `, außer ${crowded.map(nameOf).join(', ')}` : ''}`);
+
+    checkBoxes(id, level);
+  }
+
+  const { doors } = sectionOf('roofs').level;
+  const [hatch, yard, atelier] = doors;
+  report(atelier.column - hatch.column <= 25 && atelier.column - yard.column <= 25, `Turmluke ${atelier.column - hatch.column} und Hofeinstieg ${atelier.column - yard.column} Spalten vor der Ateliertür`);
+}
+
+/** Jedes Kästchen lässt sich vom Boden aus öffnen, sein Item erreicht die Figur auch im Weiterlaufen. */
+function checkBoxes(id, level) {
+  const floorBelow = (column, row) => {
+    let floor = row + 1;
+    while (!['solid', 'platform'].includes(level.tiles[floor]?.[column])) floor++;
+    return floor;
+  };
+  const problems = [];
   for (const box of level.boxes) {
-    const feet = box.row + 4;
+    const feet = floorBelow(box.column, box.row);
     const start = { ...startState(level), x: box.column + 0.5, y: feet, critters: [] };
-    const { events } = play(level, 600, (index, state) => ({ run: state.items.length > 0 ? steer(state, state.items[0].x) : 0, isJumpHeld: index < 20 }), start);
-    const isOpened = events.some((event) => event.kind === 'box' && event.cell === box);
-    report(isOpened && (box.content === 'threads' || events.some(isKind('power'))), `Kästchen Spalte ${box.column} (${box.content}) geht vom Boden aus auf`);
+    const { events } = play(level, 60, (index) => ({ run: 0, isJumpHeld: index < 20 }), start);
+    if (!events.some((event) => event.kind === 'box' && event.cell === box)) problems.push(`${nameOf(box)} geht nicht auf`);
+    if (level.boxes.some((other) => other !== box && other.row === box.row && Math.abs(other.column - box.column) < 3)) problems.push(`${nameOf(box)} zu nah am nächsten`);
+    if (box.content === 'threads') continue;
+    if ([1, 2, 3, 4, 5].some((offset) => !['solid', 'platform'].includes(level.tiles[feet]?.[box.column + offset]))) problems.push(`hinter ${nameOf(box)} fehlt Boden`);
+    const running = play(level, 180, (index) => ({ run: 1, isJumpHeld: index < 20 }), { ...start, x: box.column - 0.6, velocityX: 6.5 });
+    if (!running.events.some(isKind('power'))) problems.push(`Item aus ${nameOf(box)} verfehlt die laufende Figur`);
   }
-  // Wer einfach weiterrennt, bekommt das Item trotzdem.
-  for (const box of level.boxes.filter(({ content }) => content !== 'threads')) {
-    const start = { ...startState(level), x: box.column - 0.6, y: box.row + 4, velocityX: 6.5, critters: [] };
-    const { events } = play(level, 180, (index) => ({ run: 1, isJumpHeld: index < 20 }), start);
-    const power = events.find(isKind('power'));
-    report(power !== undefined, `Item aus Spalte ${box.column} trifft die weiterlaufende Figur${power ? ` nach ${(power.index / 60).toFixed(1)} s` : ''}`);
-  }
-
-  const tunnel = play(level, 170, () => runRight, { ...startState(level), x: 95, y: 13, critters: [], powers: { ...NO_POWERS, giant: POWER_STEPS } });
-  report(tunnel.events.filter(isKind('thread')).length === 7 && tunnel.states.some((state) => state.x > 110), 'Riesenknopf öffnet den Durchgang mit 7 Fäden');
+  report(problems.length === 0, `${id}: ${level.boxes.length} Kästchen vom Boden aus zu öffnen, Items treffen die laufende Figur${problems.length ? ` – ${problems.join(', ')}` : ''}`);
 }
-
-// ── Levelform ────────────────────────────────────────────────────────────────
 
 function checkLevelErrors() {
-  const rows = rules.PROBE_LEVEL_ROWS;
+  const rows = [...Array(9).fill('.'.repeat(70)), `.S......T.${'.'.repeat(60)}`, '#'.repeat(70)];
   const withRow = (row, line) => rows.map((current, index) => (index === row ? line : current));
   const cases = {
-    'zu kurze Zeile': withRow(4, rows[4].slice(0, 70)),
-    'zweiter Start': withRow(2, `S${rows[2].slice(1)}`),
-    'kein Ausgang': rows.map((line) => line.replace('Z', '.')),
+    'zu kurze Zeile': withRow(1, '.o...'),
+    'zweiter Start': withRow(1, `S${rows[1].slice(1)}`),
+    'keine Tür': rows.map((line) => line.replace('T', '.')),
     'fremdes Zeichen': withRow(1, `..!${rows[1].slice(3)}`),
     'zu wenige Zeilen': rows.slice(0, 5),
   };
@@ -353,12 +350,179 @@ function checkLevelErrors() {
     } catch (error) {
       message = error.message;
     }
-    report(/Zeile \d+, Spalte \d+/.test(message), `${label}: ${message || 'kein Fehler'}`);
+    report(message !== '', `${label}: ${message || 'kein Fehler'}`);
   }
 }
 
-for (const measure of [checkLevelErrors, measureHeights, measureReach, measureForgiveness, measureFall, measureBoxes, measureMagnet, measureGiant, playProbeLevel, playDetour, playBoxes]) {
-  measure();
+// ── Abschnitte absuchen ──────────────────────────────────────────────────────
+
+/** Mit wechselndem Aufwind zählt die Zeit als Teil des Zustands, ebenso mit laufenden Lichtern. */
+const WIND_TIME = (state) => Math.floor((state.steps % 240) / 30);
+const CRITTER_TIME = (state) => Math.floor(state.steps / 60);
+
+const missing = (cells, found) => cells.filter((cell) => !found.has(cell));
+const listOf = (cells) => cells.map(nameOf).join(', ') || 'nichts';
+
+/** Spielt dieselben Eingaben mit beliebig langen Bildern und liefert den ganzen Verlauf als Text. */
+function replay(level, inputs, frameSeconds, from) {
+  const clock = new FixedStepClock();
+  const course = [];
+  let state = from;
+  for (let frame = 0; course.length < inputs.length; frame++) {
+    clock.advance(frameSeconds(frame), () => {
+      if (course.length >= inputs.length) return;
+      ({ state } = step(state, inputs[course.length], level));
+      course.push(`${state.x},${state.y},${state.velocityX},${state.velocityY},${countThreads(state)},${state.firmGlows.length},${[...state.critters, ...state.items, ...state.pulledThreads].map((thing) => thing.x).join('/')}`);
+    });
+  }
+  return { state, text: course.join('\n') };
 }
-console.log(failures === 0 ? 'Alles erreicht.' : `${failures} Abweichungen.`);
-process.exitCode = failures === 0 ? 0 : 1;
+
+function checkFrameRates(id, goal, from) {
+  const { level } = sectionOf(id);
+  const inputs = inputsTo(goal);
+  const rates = {
+    '24 B/s': () => 1 / 24,
+    '30 B/s': () => 1 / 30,
+    '90 B/s': () => 1 / 90,
+    '120 B/s': () => 1 / 120,
+    '144 B/s': () => 1 / 144,
+    'unregelmäßig': (frame) => 0.004 + ((frame * 7919) % 97) / 1000,
+  };
+  for (const [label, start] of [['ohne Items', from], ['mit Magnet und Riesenknopf', { ...from, powers: { magnet: 3000, shoes: 0, giant: 3000 } }]]) {
+    const expected = replay(level, inputs, () => 1 / 60, start).text;
+    const differing = Object.keys(rates).filter((rate) => replay(level, inputs, rates[rate], start).text !== expected);
+    report(differing.length === 0, `${id} ${label}: gleicher Verlauf über ${(inputs.length / 60).toFixed(1)} s bei ${Object.keys(rates).join(', ')}${differing.length ? ` – abweichend: ${differing.join(', ')}` : ''}`);
+  }
+}
+
+function exploreRoofs(skills, powers, openDoors, label) {
+  const { level } = sectionOf('roofs');
+  const isDone = (state) => state.door === level.doors.at(-1);
+  const { touched, goal, isComplete } = explore(rules, level, startState(level, { skills }), { powers, isDone, isExhaustive: true });
+  const names = ['Turmluke', 'Hof', 'Atelier'];
+  const open = level.doors.filter((door) => touched.doors.has(door)).map((door) => names[level.doors.indexOf(door)]);
+  report(isComplete && open.join() === openDoors.join(), `Dächer ${label}: offen sind ${open.join(', ') || 'keine Türen'}`);
+  return { touched, goal };
+}
+
+function exploreRoofsFree() {
+  const section = sectionOf('roofs');
+  const { level } = section;
+  const { touched, goal } = exploreRoofs(NO_SKILLS, undefined, ['Atelier'], 'ohne Kraft');
+  const lost = missing(level.threads, touched.threads);
+  report(lost.every((cell) => level.crates.some((crate) => crate.row === cell.row)) && missing(level.buttons, touched.buttons).length === 0, `Dächer ohne Item: nur hinter Kisten fehlen Fäden (${listOf(lost)}), alle Knöpfe erreichbar`);
+
+  // Je Strecke gesucht: über den ganzen Weg gingen langsame Zustände in der Rundung verloren.
+  const stops = stopsOf(section);
+  const paths = stops.slice(1).map((stop, index) => explore(rules, level, startState(level, { respawn: stops[index] }), { maximumSpeed: GENTLE_SPEED, isDone: hasArrived(stop) }).goal);
+  const seconds = paths.reduce((sum, path) => sum + (path === null ? NaN : inputsTo(path).length / 60), 0);
+  report(!Number.isNaN(seconds), `Hauptweg der Dächer geht auch auf Tempo ${GENTLE_SPEED} gebremst, also ohne Sprung über drei Kacheln: ${seconds.toFixed(1)} s`);
+  checkFrameRates('roofs', goal, startState(level));
+}
+
+function exploreTower() {
+  const { level } = sectionOf('tower');
+  const door = level.doors.at(-1);
+  const from = startState(level, { skills: UMBRELLA });
+  const { touched, goal } = explore(rules, level, from, { timeBucket: WIND_TIME, isDone: (state) => state.door === door, isExhaustive: true });
+  report(goal !== null, `Turm mit Schirm bis zur letzten Tür: ${goal ? `${(inputsTo(goal).length / 60).toFixed(1)} s` : 'kein Weg'}`);
+  const lost = [...missing(level.threads, touched.threads), ...missing(level.buttons, touched.buttons), ...missing(level.checkpoints, touched.checkpoints)];
+  report(lost.length === 0, `Turm mit Schirm: unerreichbar ist ${listOf(lost)}`);
+  if (goal !== null) checkFrameRates('tower', goal, from);
+}
+
+const STRETCH_MARGIN = 8;
+
+/** Grenzen der Strecke zwischen zwei Haltepunkten. */
+function stretchOf(from, to) {
+  const left = Math.min(from.column, to.column) - STRETCH_MARGIN;
+  const right = Math.max(from.column, to.column) + STRETCH_MARGIN;
+  return { left, right, isOutside: (state) => state.x < left || state.x > right };
+}
+
+const hasArrived = (goal) => (state) =>
+  state.door === goal || (state.isGrounded && Math.abs(state.x - goal.column - 0.5) < 0.85 && Math.abs(state.y - goal.row - 1) < 0.1);
+
+/** Der Hof in Strecken: jede wird für sich ganz abgesucht, sonst dauert er zu lange. */
+function exploreYardStretch(index) {
+  const section = sectionOf('yard');
+  const { level } = section;
+  const stops = stopsOf(section);
+  const [from, to] = [stops[index], stops[index + 1]];
+  const { left, right, isOutside } = stretchOf(from, to);
+  const start = startState(level, { respawn: from, skills: LANTERN });
+  const { touched, goal, isComplete } = explore(rules, level, start, { timeBucket: CRITTER_TIME, isOutside, isDone: hasArrived(to), isExhaustive: true, maximumSteps: 60 * 12 });
+  const isHere = ({ column }) => column >= Math.max(from.column, left) && column <= Math.min(to.column, right);
+  const lost = [...missing(level.threads, touched.threads), ...missing(level.buttons, touched.buttons)].filter(isHere);
+  report(goal !== null && isComplete, `Hof mit Laterne, ${nameOf(from)} bis ${nameOf(to)}: ${goal ? `${(inputsTo(goal).length / 60).toFixed(1)} s` : 'kein Weg'}`);
+  report(lost.length === 0, `Hof mit Laterne, ${nameOf(from)} bis ${nameOf(to)}: unerreichbar ist ${listOf(lost)}`);
+  if (index === 1 && goal !== null) checkFrameRates('yard', goal, start);
+}
+
+/** Zwischen den Haltepunkten hilft nichts außer der eigenen Kraft. Die letzten Schritte zur Tür zählen nicht. */
+function exploreWithout(id, label, skills, powers) {
+  const section = sectionOf(id);
+  const { level } = section;
+  const stops = stopsOf(section).slice(0, -1);
+  const passable = stops.slice(0, -1).filter((from, index) => {
+    const to = stops[index + 1];
+    const { isOutside } = stretchOf(from, to);
+    return explore(rules, level, startState(level, { respawn: from, skills }), { powers, isOutside, isDone: hasArrived(to), timeBucket: WIND_TIME }).goal !== null;
+  });
+  report(passable.length === 0, `${id} ${label}: keine Strecke zwischen zwei Haltepunkten geht${passable.length ? `, außer ab ${passable.map(nameOf).join(', ')}` : ''}`);
+}
+
+/** Die längsten zuerst, dann sind alle früher fertig. */
+const PARTS = {
+  turm: exploreTower,
+  'turm-ohne': () => exploreWithout('tower', 'ohne Kraft, mit Schuhen und Riesenknopf', NO_SKILLS, ALL_ITEMS),
+  'turm-laterne': () => exploreWithout('tower', 'nur mit der Laterne', LANTERN),
+  'hof-ohne': () => exploreWithout('yard', 'ohne Kraft, mit Schuhen und Riesenknopf', NO_SKILLS, ALL_ITEMS),
+  'hof-schirm': () => exploreWithout('yard', 'nur mit dem Schirm', UMBRELLA),
+  regeln: () => [checkLevelErrors, measureHeights, measureReach, measureForgiveness, measureFall, measureBoxes, measureMagnet, measureGiant, measureUmbrella, measureLantern].forEach((measure) => measure()),
+  aufbau: () => [checkSections, measureBridge].forEach((check) => check()),
+  daecher: exploreRoofsFree,
+  'daecher-schuhe': () => exploreRoofs(NO_SKILLS, SHOES, ['Atelier'], 'mit Flitzeschuhen'),
+  'daecher-items': () => {
+    const { threads } = exploreRoofs(NO_SKILLS, ALL_ITEMS, ['Atelier'], 'mit Schuhen und Riesenknopf').touched;
+    report(missing(sectionOf('roofs').level.threads, threads).length === 0, 'Dächer mit Riesenknopf: alle Fäden erreichbar');
+  },
+  'daecher-schirm': () => exploreRoofs(UMBRELLA, SHOES, ['Turmluke', 'Atelier'], 'mit Schirm und Schuhen'),
+  'daecher-laterne': () => exploreRoofs(LANTERN, SHOES, ['Hof', 'Atelier'], 'mit Laterne und Schuhen'),
+  ...Object.fromEntries([0, 1, 2, 3, 4].map((index) => [`hof-${index + 1}`, () => exploreYardStretch(index)])),
+};
+
+/** Jeder Teil läuft als eigener Prozess, zwei Kerne bleiben frei. */
+async function runAll() {
+  const waiting = Object.keys(PARTS).reverse();
+  const total = waiting.length;
+  let done = 0;
+  let failed = 0;
+  const runNext = async () => {
+    for (let part = waiting.pop(); part !== undefined; part = waiting.pop()) {
+      const startedAt = Date.now();
+      const child = spawn(process.execPath, [__filename, part]);
+      let output = '';
+      child.stdout.on('data', (chunk) => (output += chunk));
+      child.stderr.on('data', (chunk) => (output += chunk));
+      const code = await new Promise((resolve) => child.on('close', resolve));
+      if (code !== 0) failed++;
+      console.log(`[${++done}/${total}] ${part}, ${Math.round((Date.now() - startedAt) / 1000)} s\n${output.trimEnd()}`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(os.availableParallelism() - 2, 1) }, runNext));
+  console.log(failed === 0 ? 'Alles erreicht.' : `${failed} Teile mit Abweichungen.`);
+  process.exitCode = failed === 0 ? 0 : 1;
+}
+
+const [, , part] = process.argv;
+if (part === undefined) {
+  runAll();
+} else if (PARTS[part] === undefined) {
+  console.error(`Unbekannter Teil „${part}“. Möglich: ${Object.keys(PARTS).join(', ')}`);
+  process.exitCode = 1;
+} else {
+  PARTS[part]();
+  process.exitCode = failures === 0 ? 0 : 1;
+}

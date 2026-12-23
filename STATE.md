@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Probestück: Dächer der Altstadt](docs/planning/2026-12-22_probestueck/README.md)
 
-**Phase:** P1b · Items, Stoffknöpfe und Musik. Gebaut und geprüft, es fehlen Auslieferung und Saschas Probe auf dem Telefon. Danach P2.
+**Phase:** P2 · Dächer, Farbe und zwei Kräfte. Gebaut und geprüft, P1b ist darin enthalten. Es fehlen Auslieferung und Bildrate auf Saschas Telefon.
 
-**Nächster Schritt:** [P2](docs/planning/2026-12-22_probestueck/phase-2-daecher.md) bauen, mit sichtbarem Parallax und eigenständigen Häusern nach Saschas Rückmeldung aus P1.
+**Nächster Schritt:** nach Freigabe `deploy.cmd frontend`, dann `https://questoria.info/probe?messen=1` auf dem Telefon ablesen ([P2](docs/planning/2026-12-22_probestueck/phase-2-daecher.md)). Danach [P3](docs/planning/2026-12-22_probestueck/phase-3-atelier.md).
 
 **Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
 

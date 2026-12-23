@@ -1,14 +1,18 @@
 import {
+  AirFlow,
   Body,
   BodyShape,
   bodyColumns,
+  isFree,
   moveHorizontally,
   moveVertically,
   placeToGrow,
   shapeFor,
+  STILL_AIR,
 } from './body';
+import { Bridge, NO_BRIDGE, bridgeLength, pointOnBridge, spanBridge } from './bridge';
 import { CritterState, contactWith, foldCritter, startCritter, walkCritter } from './critters';
-import { Box, BoxContent, Cell, Level, PowerKind } from './level';
+import { Box, BoxContent, Cell, Glow, Level, PowerKind } from './level';
 import {
   ItemState,
   NO_POWERS,
@@ -22,6 +26,7 @@ import {
   pull,
   tickPowers,
 } from './powers';
+import { NO_SKILLS, Skills, airAround, firmGlows } from './skills';
 import { Terrain } from './terrain';
 import { STEP_SECONDS } from './units';
 
@@ -38,6 +43,9 @@ export const JUMP_SPEED = 17;
 export const FALL_STEPS = 18;
 /** So viele Fäden springen aus einem Kästchen ohne Item. */
 export const BOX_THREADS = 3;
+
+/** Nach so vielen Stürzen zwischen denselben Haltepunkten hilft eine Brücke. */
+export const FALLS_UNTIL_BRIDGE = 3;
 
 const SHOES_FACTOR = 1.5;
 const ACCELERATION = 60;
@@ -60,6 +68,9 @@ const PICKUP_REACH = 0.45;
 const GUTTER_DEPTH = 0.4;
 /** So nah kommt die große Figur einer Kiste, bevor sie bricht. */
 const CRATE_REACH = 0.12;
+const BRIDGE_WALK_SPEED = 5;
+/** So nah an ihrem Anfang geht es auf die Brücke. */
+const BRIDGE_REACH = 1.2;
 
 /** Links, keine, rechts. */
 export type Direction = -1 | 0 | 1;
@@ -88,7 +99,20 @@ export interface PlatformerState {
   readonly fallSteps: number;
   /** Hier geht es nach einem Sturz weiter. */
   readonly respawn: Cell;
-  readonly isFinished: boolean;
+  /** Stürze seit dem letzten neuen Haltepunkt. */
+  readonly fallsHere: number;
+  readonly bridge: Bridge | null;
+  /** Anteil des Wegs über die Brücke, `null` heißt: die Figur ist nicht darauf. */
+  readonly bridgeProgress: number | null;
+  /** Durch diese Tür ist die Figur gegangen, danach bewegt sie sich nicht mehr. */
+  readonly door: Cell | null;
+  readonly skills: Skills;
+  /** Hängt am offenen Schirm. */
+  readonly isGliding: boolean;
+  /** Leuchtflächen, die gerade tragen. */
+  readonly firmGlows: readonly Glow[];
+  /** Gezählte Schritte, danach wechseln die Aufwinde. */
+  readonly steps: number;
   readonly takenThreads: ReadonlySet<Cell>;
   readonly takenButtons: ReadonlySet<Cell>;
   readonly openedBoxes: ReadonlySet<Box>;
@@ -112,7 +136,8 @@ export type PlatformerEvent =
   | { readonly kind: 'power' | 'powerEnd'; readonly power: PowerKind }
   | { readonly kind: 'fold' }
   | { readonly kind: 'fall' }
-  | { readonly kind: 'exit' };
+  | { readonly kind: 'bridge' }
+  | { readonly kind: 'door'; readonly cell: Cell };
 
 export interface StepResult {
   readonly state: PlatformerState;
@@ -121,18 +146,35 @@ export interface StepResult {
 
 const NO_INPUT: PlatformerInput = { run: 0, isJumpHeld: false };
 
-export function startState(level: Level): PlatformerState {
+/** Womit ein Abschnitt beginnt, wenn die Figur nicht zum ersten Mal kommt. */
+export interface StartOptions {
+  readonly respawn?: Cell;
+  readonly skills?: Skills;
+  readonly takenThreads?: ReadonlySet<Cell>;
+  readonly takenButtons?: ReadonlySet<Cell>;
+  readonly openedBoxes?: ReadonlySet<Box>;
+  readonly brokenCrates?: ReadonlySet<Cell>;
+}
+
+export function startState(level: Level, options: StartOptions = {}): PlatformerState {
+  const respawn = options.respawn ?? level.start;
+
   return {
-    ...standingAt(level.start),
+    ...standingAt(respawn),
     facing: 1,
     wasJumpHeld: false,
     fallSteps: 0,
-    respawn: level.start,
-    isFinished: false,
-    takenThreads: new Set<Cell>(),
-    takenButtons: new Set<Cell>(),
-    openedBoxes: new Set<Box>(),
-    brokenCrates: new Set<Cell>(),
+    respawn,
+    fallsHere: 0,
+    bridge: NO_BRIDGE,
+    door: null,
+    skills: options.skills ?? NO_SKILLS,
+    firmGlows: [],
+    steps: 0,
+    takenThreads: options.takenThreads ?? new Set<Cell>(),
+    takenButtons: options.takenButtons ?? new Set<Cell>(),
+    openedBoxes: options.openedBoxes ?? new Set<Box>(),
+    brokenCrates: options.brokenCrates ?? new Set<Cell>(),
     powers: NO_POWERS,
     items: [],
     critters: level.critters.map(startCritter),
@@ -148,11 +190,14 @@ export function countThreads(state: PlatformerState): number {
 
 /** Rechnet genau einen Schritt von 1/60 Sekunde. */
 export function step(state: PlatformerState, rawInput: PlatformerInput, level: Level): StepResult {
-  const terrain = new Terrain(level, state.brokenCrates);
+  const terrain = terrainOf(state, level);
+  const critters = state.critters.map((critter: CritterState) => walkCritter(critter, terrain));
   const moved: PlatformerState = {
     ...state,
-    critters: state.critters.map((critter: CritterState) => walkCritter(critter, terrain)),
+    steps: state.steps + 1,
+    critters,
     items: state.items.map((item: ItemState) => moveItem(item, terrain)),
+    firmGlows: firmGlows(level, state, critters),
   };
 
   if (state.fallSteps > 0) {
@@ -160,7 +205,14 @@ export function step(state: PlatformerState, rawInput: PlatformerInput, level: L
   }
 
   const events: PlatformerEvent[] = [];
-  const next = moveFigure(updatePowers(moved, terrain, events), rawInput, level, events);
+  const ready = stepOntoBridge(updatePowers(moved, terrain, events), rawInput);
+  let next: PlatformerState;
+
+  if (ready.bridge !== null && ready.bridgeProgress !== null) {
+    next = walkBridge(ready, ready.bridge, ready.bridgeProgress, rawInput, level, events);
+  } else {
+    next = moveFigure(ready, rawInput, level, events);
+  }
 
   return { state: collect(next, level, events), events };
 }
@@ -171,7 +223,7 @@ function moveFigure(
   level: Level,
   events: PlatformerEvent[],
 ): PlatformerState {
-  const input = state.isFinished ? NO_INPUT : rawInput;
+  const input = state.door === null ? rawInput : NO_INPUT;
   const body: Body = {
     x: state.x,
     y: state.y,
@@ -182,11 +234,12 @@ function moveFigure(
   };
   const jump = resolveJump(state, input, body, events);
   const brokenCrates = breakCrates(state, body, level, events);
-  const terrain = new Terrain(level, brokenCrates);
+  const terrain = new Terrain(level, brokenCrates, state.firmGlows);
 
   moveHorizontally(body, terrain);
 
-  const vertical = moveVertically(body, terrain);
+  const air = airFor(state, input, body, level);
+  const vertical = moveVertically(body, terrain, air ?? STILL_AIR);
 
   if (vertical.isOnAwning) {
     bounce(body, AWNING_SPEED, 'awning', events);
@@ -209,6 +262,7 @@ function moveFigure(
     coyoteSteps: nextCoyoteSteps(body.isGrounded, jump.coyoteSteps, hasBounced),
     jumpBufferSteps: hasBounced ? 0 : jump.bufferSteps,
     wasJumpHeld: rawInput.isJumpHeld,
+    isGliding: air !== null && !body.isGrounded && !hasBounced,
     jumpSteps: hasBounced || body.velocityY >= 0 ? null : jump.jumpSteps,
     brokenCrates,
     critters,
@@ -234,6 +288,8 @@ function standingAt(
   | 'jumpBufferSteps'
   | 'jumpSteps'
   | 'isBig'
+  | 'isGliding'
+  | 'bridgeProgress'
   | 'pulledThreads'
 > {
   return {
@@ -246,6 +302,8 @@ function standingAt(
     jumpBufferSteps: 0,
     jumpSteps: null,
     isBig: false,
+    isGliding: false,
+    bridgeProgress: null,
     pulledThreads: [],
   };
 }
@@ -263,6 +321,10 @@ function continueFall(state: PlatformerState, input: PlatformerInput): Platforme
     fallSteps: 0,
     wasJumpHeld: input.isJumpHeld,
   };
+}
+
+function terrainOf(state: PlatformerState, level: Level): Terrain {
+  return new Terrain(level, state.brokenCrates, state.firmGlows);
 }
 
 function bodyOf(state: PlatformerState): Body {
@@ -352,6 +414,119 @@ function bounce(
   body.velocityY = -speed;
   body.isGrounded = false;
   events.push({ kind: 'bounce', surface });
+}
+
+/** Hängt die Figur am Schirm? Dann liefert das, wie die Luft sie trägt, sonst `null`. */
+function airFor(
+  state: PlatformerState,
+  input: PlatformerInput,
+  body: Body,
+  level: Level,
+): AirFlow | null {
+  const isInAir = !state.isGrounded || body.velocityY < 0;
+
+  if (!state.skills.hasUmbrella || !input.isJumpHeld || !isInAir) {
+    return null;
+  }
+
+  const air = airAround(level, body, state.steps);
+
+  // Beim Absprung in stiller Luft bleibt der Schirm zu, bis es abwärts geht.
+  if (air.riseSpeed === null && body.velocityY < 0) {
+    return null;
+  }
+
+  return air;
+}
+
+// ── Brücke ─────────────────────────────────────────────────────────────────
+
+/** Wer am Anfang der Brücke in ihre Richtung läuft, geht darauf weiter. */
+function stepOntoBridge(state: PlatformerState, input: PlatformerInput): PlatformerState {
+  const { bridge } = state;
+
+  if (bridge === null || state.bridgeProgress !== null || !state.isGrounded) {
+    return state;
+  }
+
+  const isAtStart = state.y === bridge.from.y && Math.abs(state.x - bridge.from.x) < BRIDGE_REACH;
+
+  if (!isAtStart || input.run !== bridge.direction) {
+    return state;
+  }
+
+  return { ...state, bridgeProgress: 0, isBig: false };
+}
+
+/** Die Brücke führt über alles hinweg: auf ihr gibt es keine Wände und keinen Sturz. */
+function walkBridge(
+  state: PlatformerState,
+  bridge: Bridge,
+  previous: number,
+  input: PlatformerInput,
+  level: Level,
+  events: PlatformerEvent[],
+): PlatformerState {
+  const share = (BRIDGE_WALK_SPEED * STEP_SECONDS) / bridgeLength(bridge);
+  const progress = Math.min(Math.max(previous + input.run * bridge.direction * share, 0), 1);
+  const { x, y } = pointOnBridge(bridge, progress);
+  const facing = input.run === 0 ? state.facing : input.run;
+  const onBridge: PlatformerState = {
+    ...state,
+    x,
+    y,
+    facing,
+    velocityX: input.run * BRIDGE_WALK_SPEED,
+    velocityY: 0,
+    isGrounded: true,
+    isGliding: false,
+    coyoteSteps: COYOTE_STEPS,
+    wasJumpHeld: input.isJumpHeld,
+    bridgeProgress: progress,
+  };
+
+  if (progress === 1 || (progress === 0 && input.run === -bridge.direction)) {
+    return { ...onBridge, bridgeProgress: null };
+  }
+
+  const wantsToJump = input.isJumpHeld && !state.wasJumpHeld;
+
+  if (wantsToJump && isFree(terrainOf(state, level), x, y, shapeFor(false))) {
+    events.push({ kind: 'jump' });
+
+    return {
+      ...onBridge,
+      velocityY: -JUMP_SPEED,
+      isGrounded: false,
+      coyoteSteps: 0,
+      jumpSteps: 0,
+      bridgeProgress: null,
+    };
+  }
+
+  return onBridge;
+}
+
+/** Der nächste Halt auf dem Weg, hinter dem letzten Haltepunkt ist es die Tür. */
+function nextStop(level: Level, respawn: Cell): Cell | undefined {
+  return level.checkpoints[level.checkpoints.indexOf(respawn) + 1] ?? level.doors.at(-1);
+}
+
+function countFall(
+  state: PlatformerState,
+  level: Level,
+  events: PlatformerEvent[],
+): PlatformerState {
+  const fallsHere = state.fallsHere + 1;
+  const goal = nextStop(level, state.respawn);
+
+  if (fallsHere < FALLS_UNTIL_BRIDGE || state.bridge !== null || goal === undefined) {
+    return { ...state, fallsHere };
+  }
+
+  events.push({ kind: 'bridge' });
+
+  return { ...state, fallsHere, bridge: spanBridge(terrainOf(state, level), state.respawn, goal) };
 }
 
 // ── Schnittlinge ───────────────────────────────────────────────────────────
@@ -555,15 +730,21 @@ function pullThreads(
 // ── Aufsammeln, Haltepunkt, Sturz, Ausgang ─────────────────────────────────
 
 function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]): PlatformerState {
-  if (moved.isFinished) {
+  if (moved.door !== null) {
     return moved;
   }
 
-  if (hasFallen(moved, level)) {
+  if (moved.bridgeProgress === null && hasFallen(moved, level)) {
     events.push({ kind: 'fall' });
 
     // Fäden, die noch zum Magneten unterwegs sind, kehren an ihren Platz zurück.
-    return { ...moved, fallSteps: FALL_STEPS, velocityX: 0, velocityY: 0, pulledThreads: [] };
+    return {
+      ...countFall(moved, level, events),
+      fallSteps: FALL_STEPS,
+      velocityX: 0,
+      velocityY: 0,
+      pulledThreads: [],
+    };
   }
 
   const state = pullThreads(takeItems(moved, events), level, events);
@@ -573,20 +754,27 @@ function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]
   const takenThreads = take(state, restingThreads, state.takenThreads, 'thread', events);
   const takenButtons = take(state, level.buttons, state.takenButtons, 'button', events);
   const checkpoint = level.checkpoints.find((cell: Cell) => touches(state, shape, cell));
-  let respawn = state.respawn;
+  const door = level.doors.find((cell: Cell) => isInDoorway(state, shape, cell)) ?? null;
 
-  if (checkpoint !== undefined && checkpoint !== respawn) {
-    respawn = checkpoint;
-    events.push({ kind: 'checkpoint', cell: checkpoint });
+  if (door !== null) {
+    events.push({ kind: 'door', cell: door });
   }
 
-  const isFinished = isInDoorway(state, shape, level.exit);
+  const collected: PlatformerState = { ...state, takenThreads, takenButtons, door };
 
-  if (isFinished) {
-    events.push({ kind: 'exit' });
+  if (checkpoint === undefined || checkpoint === state.respawn) {
+    return collected;
   }
 
-  return { ...state, takenThreads, takenButtons, respawn, isFinished };
+  events.push({ kind: 'checkpoint', cell: checkpoint });
+
+  return {
+    ...collected,
+    respawn: checkpoint,
+    fallsHere: 0,
+    bridge: NO_BRIDGE,
+    bridgeProgress: null,
+  };
 }
 
 function take(
@@ -619,9 +807,9 @@ function touches(state: PlatformerState, shape: BodyShape, cell: Cell): boolean 
 }
 
 /** Die Tür ist zwei Kacheln hoch: wer hineinhüpft, ist auch durch. */
-function isInDoorway(state: PlatformerState, shape: BodyShape, exit: Cell): boolean {
+function isInDoorway(state: PlatformerState, shape: BodyShape, door: Cell): boolean {
   return (
-    touches(state, shape, exit) || touches(state, shape, { column: exit.column, row: exit.row - 1 })
+    touches(state, shape, door) || touches(state, shape, { column: door.column, row: door.row - 1 })
   );
 }
 
@@ -632,7 +820,7 @@ function hasFallen(state: PlatformerState, level: Level): boolean {
     return true;
   }
 
-  const terrain = new Terrain(level, state.brokenCrates);
+  const terrain = terrainOf(state, level);
   const row = Math.floor(state.y - GUTTER_DEPTH);
 
   return bodyColumns(state.x, shape).some((column: number) => terrain.at(column, row) === 'gutter');

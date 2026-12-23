@@ -7,6 +7,9 @@ const THREAD_BASE_HERTZ = 523.25;
 /** Dur-Tonleiter über zwei Oktaven, in Halbtönen. */
 const THREAD_SCALE: readonly number[] = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
 
+/** Grundtöne der Häuser eines Abschnitts, in Halbtönen. */
+const HOUSE_ROOTS: readonly number[] = [0, 5, 7, -5, 12];
+
 /** Landungen darunter bleiben still, sonst klackt jede kleine Stufe. */
 const AUDIBLE_LANDING_SPEED = 8;
 
@@ -73,10 +76,25 @@ export class ProbeSounds {
       case 'fall':
         this.tone({ wave: 'triangle', fromHertz: 420, toHertz: 110, seconds: 0.28, volume: 0.18 });
         break;
-      case 'exit':
-        this.chime([523.25, 659.25, 783.99, 1046.5], 0.12);
+      case 'bridge':
+        this.chime([392, 493.88, 587.33, 783.99], 0.07);
+        break;
+      case 'door':
+        this.chime([523.25, 783.99], 0.12);
         break;
     }
+  }
+
+  /** Jedes Haus antwortet mit seinem eigenen Dreiklang. */
+  playHouse(index: number): void {
+    const semitones = HOUSE_ROOTS[index % HOUSE_ROOTS.length] ?? 0;
+
+    this.chime(
+      [0, 4, 7, 12].map(
+        (interval: number) => THREAD_BASE_HERTZ * 2 ** ((semitones + interval) / 12),
+      ),
+      0.13,
+    );
   }
 
   private playThread(): void {

@@ -1,16 +1,41 @@
-// Farben des Probestücks: eine Stadt in blaugrauer Abenddämmerung, farbig ist nur, womit man
-// spielt. Rohe Werte stehen ausnahmsweise hier statt in den globalen Tokens, weil der Ordner
+// Farben des Probestücks: warmes Abendlicht, tiefes Petrol, Senfgelb und Rot. Grau wird die Stadt
+// erst beim Zeichnen (`probe-color-mask.ts`). Rohe Werte stehen ausnahmsweise hier statt in den globalen Tokens, weil der Ordner
 // als Ganzes wieder verschwinden kann. Die Zeichenfläche liest sie beim Start
 // (`probe-palette.ts`), `probe.scss` und `probe-buttons.scss` nutzen nur die Namen.
 :host {
-  --probe-sky-top: #24414c;
-  --probe-sky-bottom: #c9ab92;
-  --probe-city-far: #86908f;
-  --probe-city-near: #5b7077;
-  --probe-wall: #3a5059;
-  --probe-wall-window: #273a43;
-  --probe-roof: #1b2b33;
-  --probe-board: #6e5442;
+  --probe-sky-top: #15303f;
+  --probe-sky-middle: #5d6480;
+  --probe-sky-bottom: #f4b277;
+  --probe-moon: #fbe9c0;
+  --probe-cloud: #e9b392;
+  --probe-city-far: #dda285;
+  --probe-city-far-light: #f9d9a0;
+  --probe-city-near: #7b6682;
+  --probe-city-near-light: #f3c36b;
+  --probe-foreground: #0f1f28;
+  --probe-wall-ochre: #d8993a;
+  --probe-wall-brick: #b4482f;
+  --probe-wall-petrol: #2f7f88;
+  --probe-wall-plum: #8a4a6a;
+  --probe-wall-sand: #e3c79a;
+  --probe-wall-stone: #8d8a83;
+  --probe-wall-sage: #7f9a5e;
+  --probe-wall-rust: #c06a3c;
+  --probe-roof-red: #a8352a;
+  --probe-roof-petrol: #164a55;
+  --probe-roof-plum: #55304c;
+  --probe-roof-moss: #4d6238;
+  --probe-roof-brown: #6b3f28;
+  --probe-roof-slate: #3f4d5c;
+  --probe-trim-cream: #f8e8c6;
+  --probe-trim-dark: #4a2c20;
+  --probe-brick: #a64f35;
+  --probe-brick-dark: #71311f;
+  --probe-window-dark: #22323e;
+  --probe-room: #2a2730;
+  --probe-room-line: #3a3541;
+  --probe-board: #8a5f3e;
+  --probe-board-light: #c08a58;
   --probe-gutter: #18262d;
   --probe-awning: #cf4a3a;
   --probe-awning-stripe: #f6ead4;
@@ -19,6 +44,7 @@
   --probe-lamp: #6b7d83;
   --probe-lamp-lit: #ffd673;
   --probe-door: #cf4a3a;
+  --probe-door-dark: #7c241b;
   --probe-critter: #f6ead4;
   --probe-coat: #dfa02a;
   --probe-sleeve: #1f6470;
@@ -36,6 +62,13 @@
   --probe-metal: #e3eaeb;
   --probe-shoes: #35b8a6;
   --probe-giant: #a8508a;
+  --probe-wind: #eaf6f2;
+  --probe-umbrella: #cf4a3a;
+  --probe-umbrella-patch: #2f7f88;
+  --probe-glow: #ffe08a;
+  --probe-glass: #6fe0d0;
+  --probe-night: #070d14;
+  --probe-yarn: #58b0a0;
 
   // Stoffknöpfe: Grundfarbe, beleuchtete und abgewandte Seite, Garn der Naht.
   --probe-cloth-petrol: #1f6470;

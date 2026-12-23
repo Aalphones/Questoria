@@ -12,6 +12,17 @@
   }
 </p>
 
+<!-- Folgt der Figur, die Lage setzt `ProbeGame`. Das Spiel läuft dabei weiter. -->
+<p
+  #bubble
+  class="probe__bubble"
+  [class.probe__bubble--visible]="line()"
+  [class.probe__bubble--zwirn]="line()?.speaker === 'zwirn'"
+  role="status"
+>
+  {{ line()?.text }}
+</p>
+
 @if (measurement()) {
   <p class="probe__measurement">{{ measurement() }}</p>
 }
@@ -46,8 +57,8 @@
 <dialog #menu class="probe__menu" aria-labelledby="probe-menu-title" (close)="onMenuClosed()">
   <h1 id="probe-menu-title" class="probe__menu-title">{{ menuTitle() }}</h1>
   <p class="probe__menu-score">
-    Fäden {{ threadCount() }} von {{ threadTotal() }} · Knöpfe {{ buttonCount() }} von
-    {{ buttonTotal() }}
+    Fäden {{ threadCount() }} von {{ totals.threads }} · Knöpfe {{ buttonCount() }} von
+    {{ totals.buttons }}
   </p>
 
   <div class="probe__menu-actions">
@@ -66,5 +77,36 @@
       Musik
     </button>
     <a class="probe__action" routerLink="/">Verlassen</a>
+  </div>
+</dialog>
+
+<!-- Platzhalter bis P3, dann ist das Atelier ein begehbarer Raum. -->
+<dialog
+  #atelier
+  class="probe__menu"
+  aria-labelledby="probe-atelier-title"
+  (close)="onAtelierClosed()"
+>
+  <h1 id="probe-atelier-title" class="probe__menu-title">Im Atelier</h1>
+  @if (offers().length > 0) {
+    <p class="probe__menu-score">Such dir eins aus. Ich halte den Faden.</p>
+  } @else {
+    <p class="probe__menu-score">Draußen wartet noch ein Weg auf dich.</p>
+  }
+
+  <div class="probe__menu-actions">
+    @for (piece of offers(); track piece) {
+      <button type="button" class="probe__action probe__action--main" (click)="repair(piece)">
+        @if (piece === 'umbrella') {
+          Schirm flicken
+        } @else {
+          Laterne flicken
+        }
+      </button>
+    } @empty {
+      <button type="button" class="probe__action probe__action--main" (click)="atelier.close()">
+        Weiter
+      </button>
+    }
   </div>
 </dialog>

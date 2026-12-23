@@ -1,115 +1,89 @@
+const COLOR_NAMES = [
+  'skyTop',
+  'skyMiddle',
+  'skyBottom',
+  'moon',
+  'cloud',
+  'cityFar',
+  'cityFarLight',
+  'cityNear',
+  'cityNearLight',
+  'foreground',
+  'wallOchre',
+  'wallBrick',
+  'wallPetrol',
+  'wallPlum',
+  'wallSand',
+  'wallStone',
+  'wallSage',
+  'wallRust',
+  'roofRed',
+  'roofPetrol',
+  'roofPlum',
+  'roofMoss',
+  'roofBrown',
+  'roofSlate',
+  'trimCream',
+  'trimDark',
+  'brick',
+  'brickDark',
+  'windowDark',
+  'room',
+  'roomLine',
+  'board',
+  'boardLight',
+  'gutter',
+  'awning',
+  'awningStripe',
+  'thread',
+  'button',
+  'lamp',
+  'lampLit',
+  'door',
+  'doorDark',
+  'critter',
+  'coat',
+  'sleeve',
+  'scarf',
+  'hair',
+  'skin',
+  'ink',
+  'dust',
+  'box',
+  'boxOpen',
+  'boxTrim',
+  'crate',
+  'crateEdge',
+  'magnet',
+  'metal',
+  'shoes',
+  'giant',
+  'wind',
+  'umbrella',
+  'umbrellaPatch',
+  'glow',
+  'glass',
+  'night',
+  'yarn',
+] as const;
+
+export type ColorName = (typeof COLOR_NAMES)[number];
+
 /** Die Farben der Zeichenfläche. Ihre Werte stehen als Custom Properties in `probe-palette.scss`. */
-export interface ProbePalette {
-  readonly skyTop: string;
-  readonly skyBottom: string;
-  readonly cityFar: string;
-  readonly cityNear: string;
-  readonly wall: string;
-  readonly wallWindow: string;
-  readonly roof: string;
-  readonly board: string;
-  readonly gutter: string;
-  readonly awning: string;
-  readonly awningStripe: string;
-  readonly thread: string;
-  readonly button: string;
-  readonly lamp: string;
-  readonly lampLit: string;
-  readonly door: string;
-  readonly critter: string;
-  readonly coat: string;
-  readonly sleeve: string;
-  readonly scarf: string;
-  readonly hair: string;
-  readonly skin: string;
-  readonly ink: string;
-  readonly dust: string;
-  readonly box: string;
-  readonly boxOpen: string;
-  readonly boxTrim: string;
-  readonly crate: string;
-  readonly crateEdge: string;
-  readonly magnet: string;
-  readonly metal: string;
-  readonly shoes: string;
-  readonly giant: string;
-}
+export type ProbePalette = Readonly<Record<ColorName, string>>;
 
-const PROPERTY_BY_FIELD: Readonly<Record<keyof ProbePalette, string>> = {
-  skyTop: '--probe-sky-top',
-  skyBottom: '--probe-sky-bottom',
-  cityFar: '--probe-city-far',
-  cityNear: '--probe-city-near',
-  wall: '--probe-wall',
-  wallWindow: '--probe-wall-window',
-  roof: '--probe-roof',
-  board: '--probe-board',
-  gutter: '--probe-gutter',
-  awning: '--probe-awning',
-  awningStripe: '--probe-awning-stripe',
-  thread: '--probe-thread',
-  button: '--probe-button',
-  lamp: '--probe-lamp',
-  lampLit: '--probe-lamp-lit',
-  door: '--probe-door',
-  critter: '--probe-critter',
-  coat: '--probe-coat',
-  sleeve: '--probe-sleeve',
-  scarf: '--probe-scarf',
-  hair: '--probe-hair',
-  skin: '--probe-skin',
-  ink: '--probe-ink',
-  dust: '--probe-dust',
-  box: '--probe-box',
-  boxOpen: '--probe-box-open',
-  boxTrim: '--probe-box-trim',
-  crate: '--probe-crate',
-  crateEdge: '--probe-crate-edge',
-  magnet: '--probe-magnet',
-  metal: '--probe-metal',
-  shoes: '--probe-shoes',
-  giant: '--probe-giant',
-};
-
-/** Erst aufrufen, wenn die Stile des Hosts angewendet sind. */
+/** `skyTop` steht als `--probe-sky-top` im Stylesheet. Erst aufrufen, wenn dessen Stile gelten. */
 export function readProbePalette(host: HTMLElement): ProbePalette {
   const style = getComputedStyle(host);
-  const read = (field: keyof ProbePalette): string =>
-    style.getPropertyValue(PROPERTY_BY_FIELD[field]).trim();
+  const entries = COLOR_NAMES.map((name: ColorName): [ColorName, string] => [
+    name,
+    style.getPropertyValue(`--probe-${toKebabCase(name)}`).trim(),
+  ]);
 
-  return {
-    skyTop: read('skyTop'),
-    skyBottom: read('skyBottom'),
-    cityFar: read('cityFar'),
-    cityNear: read('cityNear'),
-    wall: read('wall'),
-    wallWindow: read('wallWindow'),
-    roof: read('roof'),
-    board: read('board'),
-    gutter: read('gutter'),
-    awning: read('awning'),
-    awningStripe: read('awningStripe'),
-    thread: read('thread'),
-    button: read('button'),
-    lamp: read('lamp'),
-    lampLit: read('lampLit'),
-    door: read('door'),
-    critter: read('critter'),
-    coat: read('coat'),
-    sleeve: read('sleeve'),
-    scarf: read('scarf'),
-    hair: read('hair'),
-    skin: read('skin'),
-    ink: read('ink'),
-    dust: read('dust'),
-    box: read('box'),
-    boxOpen: read('boxOpen'),
-    boxTrim: read('boxTrim'),
-    crate: read('crate'),
-    crateEdge: read('crateEdge'),
-    magnet: read('magnet'),
-    metal: read('metal'),
-    shoes: read('shoes'),
-    giant: read('giant'),
-  };
+  // Alle Namen kommen aus COLOR_NAMES, deshalb ist die Palette vollständig.
+  return Object.fromEntries(entries) as ProbePalette;
+}
+
+function toKebabCase(name: string): string {
+  return name.replace(/[A-Z]/g, (letter: string) => `-${letter.toLowerCase()}`);
 }

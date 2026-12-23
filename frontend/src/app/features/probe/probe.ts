@@ -12,8 +12,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ProbeGame } from './probe-game';
-import { loadIsMusicOn, saveIsMusicOn } from './probe-store';
+import { ProbeGame, countAllFinds } from './probe-game';
+import { ProbeLine } from './probe-lines';
+import { ProbeSave, loadSave } from './probe-store';
+
+/** Was Romy im Atelier flicken kann. */
+type Piece = 'umbrella' | 'lantern';
 
 /**
  * Das Probestück „Dächer der Altstadt“, erreichbar nur über `/probe`. Die Komponente trägt
@@ -35,16 +39,22 @@ export class Probe {
   private readonly runPad = viewChild.required<ElementRef<HTMLElement>>('runPad');
   private readonly jumpPad = viewChild.required<ElementRef<HTMLElement>>('jumpPad');
   private readonly pauseButton = viewChild.required<ElementRef<HTMLButtonElement>>('pauseButton');
+  private readonly bubble = viewChild.required<ElementRef<HTMLElement>>('bubble');
+  private readonly atelier = viewChild.required<ElementRef<HTMLDialogElement>>('atelier');
   private readonly menu = viewChild.required<ElementRef<HTMLDialogElement>>('menu');
 
   /** Aus der Adresse: `?messen=1` blendet die Bildrate ein. */
   readonly messen = input<string>();
 
-  protected readonly isMusicOn = signal<boolean>(loadIsMusicOn());
+  private readonly save: ProbeSave = loadSave();
+
+  protected readonly isMusicOn = signal<boolean>(this.save.isMusicOn);
+  protected readonly totals = countAllFinds();
   protected readonly threadCount = signal<number>(0);
-  protected readonly threadTotal = signal<number>(0);
   protected readonly buttonCount = signal<number>(0);
-  protected readonly buttonTotal = signal<number>(0);
+  protected readonly line = signal<ProbeLine | null>(null);
+  /** Platzhalter bis P3: diese Stücke stehen im Atelier zur Wahl. */
+  protected readonly offers = signal<readonly Piece[]>([]);
   protected readonly isFinished = signal<boolean>(false);
   protected readonly measurement = signal<string>('');
   /** Auf Telefon und Tablet steht die Steuerung vom ersten Bild an da. */
@@ -60,7 +70,7 @@ export class Probe {
 
   protected readonly continueLabel = computed<string>(() => {
     if (this.isFinished()) {
-      return 'Noch einmal';
+      return 'Weiter spielen';
     }
 
     return 'Weiter';
@@ -82,11 +92,9 @@ export class Probe {
     }
   }
 
-  /** Läuft bei jedem Schließen, auch über Escape. Nach dem Ausgang beginnt eine neue Runde. */
+  /** Läuft bei jedem Schließen, auch über Escape. */
   protected onMenuClosed(): void {
-    if (this.isFinished()) {
-      this.resetRound();
-    }
+    this.isFinished.set(false);
 
     // Der Browser gibt den Fokus an den Pausenknopf zurück — die Leertaste soll aber springen.
     this.pauseButton().nativeElement.blur();
@@ -94,8 +102,28 @@ export class Probe {
   }
 
   protected startOver(): void {
-    this.resetRound();
+    this.game?.restart();
     this.menu().nativeElement.close();
+  }
+
+  protected repair(piece: Piece): void {
+    this.atelier().nativeElement.close(piece);
+  }
+
+  /** Auch Escape schließt: dann geht Romy ohne ein neues Stück hinaus. */
+  protected onAtelierClosed(): void {
+    const dialog = this.atelier().nativeElement;
+    const piece = dialog.returnValue;
+
+    dialog.returnValue = '';
+
+    if (piece === 'umbrella') {
+      this.game?.leaveAtelier({ hasUmbrella: true });
+    } else if (piece === 'lantern') {
+      this.game?.leaveAtelier({ hasLantern: true });
+    } else {
+      this.game?.leaveAtelier({});
+    }
   }
 
   protected toggleMusic(): void {
@@ -103,12 +131,39 @@ export class Probe {
 
     this.isMusicOn.set(isMusicOn);
     this.game?.setMusicOn(isMusicOn);
-    saveIsMusicOn(isMusicOn);
   }
 
-  private resetRound(): void {
-    this.isFinished.set(false);
-    this.game?.restart();
+  /** Das zweite Stück gibt es erst, wenn der Weg des ersten geschafft ist. */
+  private enterAtelier(): void {
+    const { game } = this;
+
+    if (game === null) {
+      return;
+    }
+
+    const { hasUmbrella, hasLantern } = game.skills;
+    const isTowerDone = game.hasFinished('tower');
+    const isYardDone = game.hasFinished('yard');
+
+    if (isTowerDone && isYardDone) {
+      this.isFinished.set(true);
+      this.openMenu();
+
+      return;
+    }
+
+    const offers: Piece[] = [];
+
+    if (!hasUmbrella && (!hasLantern || isYardDone)) {
+      offers.push('umbrella');
+    }
+
+    if (!hasLantern && (!hasUmbrella || isTowerDone)) {
+      offers.push('lantern');
+    }
+
+    this.offers.set(offers);
+    this.atelier().nativeElement.showModal();
   }
 
   private start(): void {
@@ -124,28 +179,25 @@ export class Probe {
         host: this.hostElement.nativeElement,
         canvas,
         counter: this.counter().nativeElement,
+        bubble: this.bubble().nativeElement,
         controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement },
       },
       context,
       {
         threadsChanged: (count: number) => this.threadCount.set(count),
         buttonsChanged: (count: number) => this.buttonCount.set(count),
-        finished: () => {
-          this.isFinished.set(true);
-          this.openMenu();
-        },
+        lineChanged: (line: ProbeLine | null) => this.line.set(line),
+        atelierEntered: () => this.enterAtelier(),
         pauseRequested: () => this.openMenu(),
         touchDetected: () => this.isTouch.set(true),
         keyboardDetected: () => this.isTouch.set(false),
         measured: (summary: string) => this.measurement.set(summary),
       },
-      this.isMusicOn(),
+      this.save,
       this.messen() === '1',
     );
 
     this.game = game;
-    this.threadTotal.set(game.threadTotal);
-    this.buttonTotal.set(game.buttonTotal);
     game.play();
     this.destroyRef.onDestroy(() => game.destroy());
   }

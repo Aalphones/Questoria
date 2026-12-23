@@ -1,31 +1,36 @@
-import { Cell, Level, TileKind, tileAt } from './level';
+import { Cell, Glow, Level, TileKind, UpdraftKind, tileAt } from './level';
 
-/** Was die Kollision unterscheidet: Kästchen und heile Kisten sind für sie einfach fest. */
-export type GroundKind = Exclude<TileKind, 'box' | 'crate'>;
+/**
+ * Was die Kollision unterscheidet: Kästchen und heile Kisten sind für sie einfach fest,
+ * Leuchtflächen im Licht tragen wie ein Brett, Aufwind ist Luft.
+ */
+export type GroundKind = Exclude<TileKind, 'box' | 'crate' | 'glow' | UpdraftKind>;
 
-/** Das Level im jetzigen Zustand: aufgebrochene Kisten sind Luft. */
+/** Das Level im jetzigen Zustand: aufgebrochene Kisten und dunkle Leuchtflächen sind Luft. */
 export class Terrain {
   constructor(
     private readonly level: Level,
     private readonly brokenCrates: ReadonlySet<Cell>,
+    private readonly firmGlows: readonly Glow[],
   ) {}
 
   at(column: number, row: number): GroundKind {
     const tile = tileAt(this.level, column, row);
 
-    if (tile === 'box') {
-      return 'solid';
+    switch (tile) {
+      case 'box':
+        return 'solid';
+      case 'crate':
+        return this.crateAt(column, row) === undefined ? 'air' : 'solid';
+      case 'glow':
+        return this.isFirmGlow(column, row) ? 'platform' : 'air';
+      case 'updraft':
+      case 'updraftFirst':
+      case 'updraftSecond':
+        return 'air';
+      default:
+        return tile;
     }
-
-    if (tile !== 'crate') {
-      return tile;
-    }
-
-    if (this.crateAt(column, row) === undefined) {
-      return 'air';
-    }
-
-    return 'solid';
   }
 
   /** Die heile Kiste an dieser Stelle. */
@@ -51,5 +56,9 @@ export class Terrain {
     }
 
     return false;
+  }
+
+  private isFirmGlow(column: number, row: number): boolean {
+    return this.firmGlows.some((glow: Glow) => glow.column === column && glow.row === row);
   }
 }
