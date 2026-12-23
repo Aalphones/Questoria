@@ -1,16 +1,14 @@
 import { PlatformerCamera } from '../events/platformer/camera';
 import { TileKind, tileAt } from '../events/platformer/level';
 import { FacadeName } from './assets';
-import { House, HouseLook, Section, houseAt } from './levels';
+import { Building, House, HouseLook, Section, houseAt } from './levels';
 import {
   ART_PIXELS_PER_TILE,
   ProbeArt,
   ROOF_ROWS,
-  WALL_ROW,
   paintFacadeColumn,
   paintSprite,
 } from './probe-art';
-import { BackHouse, Walkway, isRidge, placeBackHouses } from './probe-back-houses';
 import { HouseArtist, Rectangle, transparent } from './probe-house-art';
 import { fillCircle } from './probe-item-art';
 import { FacadeSlice, HOUSE_COLUMNS, sliceHouses, sliceKey } from './probe-houses';
@@ -49,6 +47,10 @@ const BACK_WALL_TOP = 4;
 const CHIMNEY_COLUMNS = 2;
 /** Ab dieser Höhe über dem Dach trägt ein Schornstein das Brett, darunter sind es Stützen. */
 const STACK_ROWS = 4;
+/** Der Ballon der Turmluke in Kacheln, samt Korb. */
+const BALLOON_HEIGHT = 7.1;
+/** Anteil der Bildhöhe oberhalb des Korbrands: dort steht man. */
+const BALLOON_RIM = 0.854;
 
 /** Die zwei Hausbilder je Bauart. Turm und Hof haben je nur eines. */
 const FACADES: Readonly<Record<HouseLook, readonly [FacadeName, FacadeName]>> = {
@@ -82,7 +84,6 @@ const CLOCKWORK: readonly { readonly x: number; readonly y: number; readonly rad
 export class ProbeScenery {
   private readonly layout: Layout;
   private readonly facadeSlices: ReadonlyMap<string, FacadeSlice>;
-  private readonly backHouses: readonly BackHouse[];
   private readonly slices = new Map<number, Surface>();
   private tilePixels = 1;
 
@@ -99,13 +100,7 @@ export class ProbeScenery {
       rows: section.level.rows,
       isHouse: (column: number, row: number): boolean => this.isRoofTile(column, row),
       areaAt: (column: number): string | undefined => houseAt(section, column)?.name,
-      hasRows: section.id === 'roofs',
     });
-    // Turm und Hof sind innen: dort bleiben Bretter Bretter.
-    this.backHouses =
-      section.id === 'roofs'
-        ? placeBackHouses([...this.layout.boards, ...this.findLedges()], section.level.rows)
-        : [];
   }
 
   /** @param tilePixels Kantenlänge einer Kachel in Gerätepixeln, ganzzahlig. */
@@ -190,9 +185,6 @@ export class ProbeScenery {
     const isNear = (block: Block): boolean =>
       block.left - OVERHANG < right && block.left + block.width + OVERHANG > left;
 
-    // Zuerst: alles Weitere steht davor.
-    this.paintBackHouses(context, left, right);
-
     for (const wall of layout.backWalls.filter(isNear)) {
       const image = this.facadeOf(wall.house);
 
@@ -205,7 +197,7 @@ export class ProbeScenery {
 
     // Die Aufbauten sind gezeichnet, zu den Bildern passen sie nicht.
     for (const roof of layout.roofs.filter(isNear)) {
-      if (roof.width >= 6 && this.isUnderSky(roof) && this.facadeOf(roof.house) === null) {
+      if (roof.width >= 6 && this.isUnderSky(roof) && !this.isPictured(roof.house)) {
         artist.paintCrown(roof.house.look, roof.left, roof.top, roof.width, this.growth);
       }
     }
@@ -216,33 +208,20 @@ export class ProbeScenery {
       this.paintClockwork(context, artist);
     }
 
-    // Ohne Bilder gehören die Stützen der Bretter hinter die Häuser, mit Bildern das Brett davor.
-    const withImages = this.art.image('tile.chimney') !== null;
-    const paintBoards = (): void =>
-      layout.boards
-        .filter(isNear)
-        .forEach((board: Block) => this.paintBoard(context, artist, board));
-
-    if (!withImages) {
-      paintBoards();
-    }
+    layout.boards.filter(isNear).forEach((board: Block) => this.paintBoard(context, artist, board));
 
     this.paintFacades(context, left, right);
-
-    if (withImages) {
-      paintBoards();
-    }
 
     for (const wall of layout.walls.filter(isNear)) {
       if (this.isChimney(wall)) {
         this.paintChimney(context, artist, wall);
-      } else if (this.facadeOf(wall.house) === null) {
+      } else if (!this.isPictured(wall.house)) {
         artist.paintWall(wall.house.look, wall, wall.house.window);
       }
     }
 
     for (const roof of layout.roofs.filter(isNear)) {
-      if (roof.width > CHIMNEY_COLUMNS && this.facadeOf(roof.house) === null) {
+      if (roof.width > CHIMNEY_COLUMNS && !this.isPictured(roof.house)) {
         artist.paintRoof(roof.house.look, roof.left, roof.top, roof.width);
       }
     }
@@ -260,11 +239,46 @@ export class ProbeScenery {
     return this.art.image(names[variant]) ?? this.art.image(names[0]);
   }
 
-  /** Fehlt das Bild einer Reihe, steht dort das Haus der Bauart. */
-  private facadeFor(house: House, slice: FacadeSlice): HTMLImageElement | null {
-    const row = slice.row === null ? null : this.art.image(slice.row);
+  /** Ob die ganzen Häuser des Abschnitts alle als Bild da sind. */
+  private hasBuildings(): boolean {
+    const { buildings } = this.section;
 
-    return row ?? this.facadeOf(house, slice.variant);
+    return (
+      buildings.length > 0 &&
+      buildings.every((building: Building) => this.art.image(building.image) !== null)
+    );
+  }
+
+  /** Ob hier ein Bild steht. Sonst wird das Haus gezeichnet. */
+  private isPictured(house: House): boolean {
+    return this.section.buildings.length > 0 ? this.hasBuildings() : this.facadeOf(house) !== null;
+  }
+
+  /** Jedes Haus als Ganzes: sein Bild in voller Breite, vom First bis zum Boden. */
+  private paintBuildings(context: CanvasRenderingContext2D, left: number, right: number): void {
+    if (!this.hasBuildings()) {
+      return;
+    }
+
+    for (const building of this.section.buildings) {
+      const image = this.art.image(building.image);
+      const top = this.runsIn(building.left)[0]?.top;
+      const isAway = building.left >= right || building.left + building.width <= left;
+
+      if (image === null || top === undefined || isAway) {
+        continue;
+      }
+
+      const share = image.naturalWidth / ART_PIXELS_PER_TILE / building.width;
+      const height = this.section.level.rows - top;
+
+      for (let local = 0; local < building.width; local++) {
+        const column = building.left + local;
+
+        paintFacadeColumn(context, image, column, top, height, local * share, share);
+        this.shadeDownwards(context, column, top, height);
+      }
+    }
   }
 
   private isHouseTile(column: number, row: number): boolean {
@@ -295,16 +309,13 @@ export class ProbeScenery {
   }
 
   /**
-   * Das eine Stück einer Spalte, das ein Dach trägt: das oberste, das dicker als eine Kachel ist.
-   * Alles darunter gehört zu demselben Haus, alles darüber ist Gesims.
+   * Das eine Stück einer Spalte, das ein Dach trägt: das oberste, das dicker als eine Kachel ist
+   * oder auf dem Boden steht. Alles darunter gehört zu demselben Haus, alles darüber ist Gesims.
    */
   private roofOf(column: number): Run | undefined {
-    return this.runsIn(column).find((run: Run) => run.height > 1 && !this.isLowFloor(run));
-  }
+    const { rows } = this.section.level;
 
-  /** Ein flacher Streifen ganz unten ist Boden, kein Haus mit eigenem Dach. */
-  private isLowFloor({ top, height }: Run): boolean {
-    return height <= 2 && top + height === this.section.level.rows;
+    return this.runsIn(column).find((run: Run) => run.height > 1 || run.top + run.height === rows);
   }
 
   private isRoofTile(column: number, row: number): boolean {
@@ -318,7 +329,13 @@ export class ProbeScenery {
    * First. So stimmt die Kante bei jeder Stufe mit der Lauffläche überein.
    */
   private paintFacades(context: CanvasRenderingContext2D, left: number, right: number): void {
-    const { level } = this.section;
+    const { buildings, level } = this.section;
+
+    if (buildings.length > 0) {
+      this.paintBuildings(context, left, right);
+
+      return;
+    }
 
     for (
       let column = Math.max(left - 1, 0);
@@ -332,84 +349,30 @@ export class ProbeScenery {
       }
 
       const roof = this.roofOf(column);
-      // Auf den Dächern ist jede Spalte unter ihrem Dach ein einziges Haus.
-      const isOneHouse = this.section.id === 'roofs' && roof !== undefined;
-      const runs = this.runsIn(column);
 
-      if (isOneHouse) {
-        this.paintWholeHouse(context, house, column, roof, runs);
-      }
-
-      for (const run of runs) {
-        // Im Glockenturm ist man drinnen: Mauern und Böden aus Stein, keine Dächer.
+      for (const run of this.runsIn(column)) {
         if (house.look === 'belltower') {
+          // Im Glockenturm ist man drinnen: Mauern und Böden aus Stein, keine Dächer.
           this.paintStorey(context, house, column, run);
-        } else if (this.isLowFloor(run) && !isOneHouse) {
-          if (this.section.id === 'roofs') {
-            this.paintBase(context, column, run);
-          } else {
-            this.paintStorey(context, house, column, run);
-          }
         } else if (roof === undefined || run.top < roof.top) {
-          if (!isRidge(this.backHouses, column, run.top)) {
-            this.paintLedge(context, column, run);
-          }
-        } else if (isOneHouse) {
-          if (run.top > roof.top) {
-            this.paintFloorEdge(context, column, run.top);
-          }
+          this.paintLedge(context, column, run);
         } else if (run.top > roof.top) {
           this.paintStorey(context, house, column, run);
         } else {
-          this.paintRoofRun(context, house, column, run.top, run.height);
+          this.paintRoofRun(context, house, column, run);
         }
       }
     }
-  }
-
-  /**
-   * Das Haus vom First bis zum Boden des Levels aus einem Bild; Durchgänge liegen darin im
-   * Dunkeln. Neu angesetzte Stücke sähen wie aufeinandergestapelte Häuser aus.
-   */
-  private paintWholeHouse(
-    context: CanvasRenderingContext2D,
-    house: House,
-    column: number,
-    roof: Run,
-    runs: readonly Run[],
-  ): void {
-    const { rows } = this.section.level;
-
-    this.paintRoofRun(context, house, column, roof.top, rows - roof.top);
-    context.save();
-    context.globalCompositeOperation = 'source-atop';
-    context.fillStyle = transparent(this.palette.room, 0.6);
-
-    let row = roof.top + roof.height;
-
-    for (const run of [
-      ...runs.filter((below: Run) => below.top > roof.top),
-      { top: rows, height: 0 },
-    ]) {
-      // Nie mitten im Dach: eine harte Schattenkante sähe dort nach zwei Häusern aus.
-      const start = Math.max(row, roof.top + ROOF_ROWS);
-
-      context.fillRect(column, start, 1.01, Math.max(run.top - start, 0));
-      row = run.top + run.height;
-    }
-
-    context.restore();
   }
 
   private paintRoofRun(
     context: CanvasRenderingContext2D,
     house: House,
     column: number,
-    top: number,
-    height: number,
+    { top, height }: Run,
   ): void {
     const slice = this.facadeSlices.get(sliceKey(column, top));
-    const image = slice === undefined ? null : this.facadeFor(house, slice);
+    const image = slice === undefined ? null : this.facadeOf(house, slice.variant);
 
     if (slice === undefined || image === null) {
       return;
@@ -432,91 +395,38 @@ export class ProbeScenery {
       return;
     }
 
-    paintFacadeColumn(context, image, column, top, height, innerColumn(house, column), 1, WALL_ROW);
+    paintFacadeColumn(
+      context,
+      image,
+      column,
+      top,
+      height,
+      innerColumn(house, column),
+      1,
+      ROOF_ROWS,
+    );
     this.shadeDownwards(context, column, top, height);
-    this.paintFloorEdge(context, column, top);
-  }
-
-  /** Boden ohne Haus darüber: ein dunkler Sockel, kein angeschnittenes Haus. */
-  private paintBase(context: CanvasRenderingContext2D, column: number, { top, height }: Run): void {
-    context.fillStyle = this.palette.room;
-    context.fillRect(column, top, 1.01, height);
-    this.paintFloorEdge(context, column, top);
-  }
-
-  private paintFloorEdge(context: CanvasRenderingContext2D, column: number, top: number): void {
-    context.fillStyle = this.palette.board;
+    context.fillStyle = this.palette.trimCream;
     context.fillRect(column, top, 1.01, 0.14);
     context.fillStyle = this.palette.trimDark;
     context.fillRect(column, top + 0.14, 1.01, 0.12);
   }
 
-  /** Die freien, eine Kachel dicken Streifen über den Dächern, nebeneinander zusammengefasst. */
-  private findLedges(): readonly Walkway[] {
-    const ledges: (Walkway & { width: number })[] = [];
-
-    for (let column = 0; column < this.section.level.columns; column++) {
-      const roof = this.roofOf(column);
-
-      for (const run of this.runsIn(column)) {
-        if (this.isLowFloor(run) || (roof !== undefined && run.top >= roof.top)) {
-          continue;
-        }
-
-        const before = ledges.find(
-          (ledge: Walkway) => ledge.top === run.top && ledge.left + ledge.width === column,
-        );
-
-        if (before === undefined) {
-          ledges.push({ left: column, top: run.top, width: 1 });
-        } else {
-          before.width++;
-        }
-      }
-    }
-
-    return ledges;
-  }
-
-  private paintBackHouses(context: CanvasRenderingContext2D, left: number, right: number): void {
-    const { rows } = this.section.level;
-
-    for (const house of this.backHouses) {
-      const image = this.art.image(house.image);
-
-      if (image === null || house.left >= right + 1 || house.left + house.width <= left - 1) {
-        continue;
-      }
-
-      const sourceWidth = image.naturalWidth / ART_PIXELS_PER_TILE / house.width;
-
-      for (let local = 0; local < house.width; local++) {
-        paintFacadeColumn(
-          context,
-          image,
-          house.left + local,
-          house.top,
-          rows - house.top,
-          local * sourceWidth,
-          sourceWidth,
-        );
-      }
-
-      context.save();
-      // Dunst: daran sieht man, dass es hinten steht.
-      context.globalCompositeOperation = 'source-atop';
-      context.fillStyle = transparent(this.palette.room, 0.3);
-      context.fillRect(house.left, house.top + 0.2, house.width + 0.01, rows - house.top);
-      context.restore();
-    }
-  }
-
-  /** Ein freier Balken über den Dächern, so dick wie seine Kachel. */
+  /** Ein freies Gesims über den Dächern, an seinen Enden auf Stützen. */
   private paintLedge(context: CanvasRenderingContext2D, column: number, { top }: Run): void {
     const { palette } = this;
+    const isLedge = (neighbour: number): boolean =>
+      this.runsIn(neighbour).some((run: Run) => run.top === top && run.height === 1);
 
     context.fillStyle = palette.trimDark;
-    context.fillRect(column, top, 1.01, 0.8);
+
+    if (!isLedge(column - 1) || !isLedge(column + 1)) {
+      const drop = this.dropBelow({ left: column, top }) ?? this.section.level.rows - top;
+
+      context.fillRect(column + 0.42, top + 0.5, 0.16, drop - 0.5);
+    }
+
+    context.fillRect(column, top, 1.01, 0.7);
     context.fillStyle = palette.board;
     context.fillRect(column, top, 1.01, 0.5);
     context.fillStyle = palette.boardLight;
@@ -558,7 +468,7 @@ export class ProbeScenery {
         block.height,
         innerColumn(block.house, column),
         1,
-        WALL_ROW,
+        ROOF_ROWS,
       );
     }
 
@@ -623,10 +533,7 @@ export class ProbeScenery {
     const image = this.facadeOf(room.house);
 
     if (image !== null) {
-      // Auf den Dächern verdunkelt jedes Haus sein Inneres selbst, siehe paintWholeHouse.
-      if (this.section.id !== 'roofs') {
-        this.paintShadedFacade(context, image, room, 0.78);
-      }
+      this.paintShadedFacade(context, image, room, 0.78);
 
       return;
     }
@@ -653,50 +560,17 @@ export class ProbeScenery {
   /** Ein Brett, das nur von oben trägt, mit dem, worauf es liegt. */
   private paintBoard(context: CanvasRenderingContext2D, artist: HouseArtist, board: Block): void {
     const { palette } = this;
+    const drop = this.dropBelow(board);
+    // Auf den Dächern gibt es nur ein Brett: den Korb unter der Turmluke.
+    const balloon = this.section.id === 'roofs' ? this.art.image('prop.balloon') : null;
 
-    // Auf dem First eines Hauses reicht eine helle Kante.
-    if (isRidge(this.backHouses, board.left, board.top)) {
-      context.fillStyle = palette.boardLight;
-      context.fillRect(board.left, board.top, board.width, 0.12);
+    if (balloon !== null) {
+      const bottom = board.top + BALLOON_HEIGHT * (1 - BALLOON_RIM);
+
+      paintSprite(context, balloon, board.left + board.width / 2, bottom, BALLOON_HEIGHT);
 
       return;
     }
-
-    // Neben Bildern wirken lange Stützen wie Striche quer durchs Bild: dort tragen Konsolen.
-    if (this.art.image('tile.chimney') === null) {
-      this.paintSupports(context, artist, board);
-    } else {
-      this.paintBrackets(context, board);
-    }
-
-    context.fillStyle = palette.board;
-    context.fillRect(board.left - 0.08, board.top, board.width + 0.16, 0.3);
-    context.fillStyle = palette.boardLight;
-    context.fillRect(board.left - 0.08, board.top, board.width + 0.16, 0.12);
-  }
-
-  private paintBrackets(context: CanvasRenderingContext2D, board: Block): void {
-    context.fillStyle = this.palette.trimDark;
-
-    for (const [edge, inward] of [
-      [board.left, 1],
-      [board.left + board.width, -1],
-    ] as const) {
-      context.beginPath();
-      context.moveTo(edge + 0.1 * inward, board.top + 0.25);
-      context.lineTo(edge + 0.55 * inward, board.top + 0.25);
-      context.lineTo(edge + 0.1 * inward, board.top + 0.75);
-      context.fill();
-    }
-  }
-
-  private paintSupports(
-    context: CanvasRenderingContext2D,
-    artist: HouseArtist,
-    board: Block,
-  ): void {
-    const { palette } = this;
-    const drop = this.dropBelow(board);
 
     if (drop !== null && drop >= STACK_ROWS && board.width <= CHIMNEY_COLUMNS) {
       const stack = {
@@ -706,7 +580,15 @@ export class ProbeScenery {
         height: drop,
       };
 
-      artist.paintChimney(stack);
+      const image = this.art.image('tile.chimney');
+
+      if (image === null) {
+        artist.paintChimney(stack);
+      } else {
+        paintBrickStack(context, image, stack);
+      }
+
+      // Im Schatten: dieser Schornstein steht hinter dem Weg und hält niemanden auf.
       context.fillStyle = transparent(palette.ink, 0.45);
       context.fillRect(stack.left, stack.top + 0.2, stack.width, stack.height - 0.2);
     } else {
@@ -716,10 +598,15 @@ export class ProbeScenery {
       context.fillRect(board.left + 0.2, board.top, 0.16, length);
       context.fillRect(board.left + board.width - 0.36, board.top, 0.16, length);
     }
+
+    context.fillStyle = palette.board;
+    context.fillRect(board.left - 0.08, board.top, board.width + 0.16, 0.3);
+    context.fillStyle = palette.boardLight;
+    context.fillRect(board.left - 0.08, board.top, board.width + 0.16, 0.12);
   }
 
   /** Zeilen bis zur nächsten festen Kachel unter dem Brett, `null` über einer Dachrinne. */
-  private dropBelow(board: Block): number | null {
+  private dropBelow(board: Pick<Block, 'left' | 'top'>): number | null {
     const { level } = this.section;
 
     for (let row = board.top + 1; row < level.rows; row++) {
@@ -777,16 +664,6 @@ export class ProbeScenery {
       return;
     }
 
-    // Neben Bildern: dunkle Eisenspitzen mit blankem Ende statt heller Striche.
-    if (this.art.image('tile.chimney') !== null) {
-      for (const offset of [0.17, 0.5, 0.83]) {
-        this.paintSpike(context, palette.ink, column + offset, row + 0.2, 0.13, 0.4);
-        this.paintSpike(context, palette.metal, column + offset, row + 0.2, 0.04, 0.12);
-      }
-
-      return;
-    }
-
     context.strokeStyle = palette.metal;
     context.lineWidth = 0.06;
     context.lineCap = 'round';
@@ -798,22 +675,6 @@ export class ProbeScenery {
     }
 
     context.stroke();
-  }
-
-  private paintSpike(
-    context: CanvasRenderingContext2D,
-    colour: string,
-    x: number,
-    tip: number,
-    halfWidth: number,
-    height: number,
-  ): void {
-    context.fillStyle = colour;
-    context.beginPath();
-    context.moveTo(x, tip);
-    context.lineTo(x + halfWidth, tip + height);
-    context.lineTo(x - halfWidth, tip + height);
-    context.fill();
   }
 
   private paintBell(context: CanvasRenderingContext2D, x: number, top: number): void {
@@ -833,6 +694,34 @@ export class ProbeScenery {
   }
 }
 
+/** Ein Schacht beliebiger Höhe aus dem Mauerwerk unter der Kappe des Schornsteinbilds. */
+function paintBrickStack(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  { left, top, width, height }: Rectangle,
+): void {
+  // Ein Band aus der Mitte: dort ist das Mauerwerk gleichmäßig beleuchtet.
+  const from = image.naturalHeight * 0.3;
+  const source = image.naturalHeight * 0.3;
+  const part = (width * source) / image.naturalWidth;
+
+  for (let offset = 0; offset < height; offset += part) {
+    const share = Math.min((height - offset) / part, 1);
+
+    context.drawImage(
+      image,
+      0,
+      from,
+      image.naturalWidth,
+      source * share,
+      left,
+      top + offset,
+      width,
+      part * share,
+    );
+  }
+}
+
 /** Spalte des Hausbilds ohne die beiden Randspalten: deren Umriss ließe Streifen offen. */
 function innerColumn(house: House, column: number): number {
   return 1 + ((column - house.from) % (HOUSE_COLUMNS - 2));
@@ -841,15 +730,10 @@ function innerColumn(house: House, column: number): number {
 function createLayout(section: Section): Layout {
   const { level } = section;
   const isSolid = (column: number, row: number): boolean => tileAt(level, column, row) === 'solid';
-  // Auf den Dächern macht erst ein dickes Stück eine Decke: unter einem einzelnen Balken stünde
-  // sonst eine Wand, die zu keinem Haus gehört.
-  const isCeiling = (column: number, row: number): boolean =>
-    isSolid(column, row) &&
-    (section.id !== 'roofs' || isSolid(column, row - 1) || isSolid(column, row + 1));
   const hasCeiling = (column: number, row: number): boolean =>
     level.tiles
       .slice(0, row)
-      .some((_: readonly TileKind[], above: number) => isCeiling(column, above));
+      .some((_: readonly TileKind[], above: number) => isSolid(column, above));
 
   return {
     backWalls: section.houses
