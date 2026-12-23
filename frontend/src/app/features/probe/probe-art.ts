@@ -10,15 +10,16 @@ export interface ProbeArt {
  * angelegt, ihre Dachkante ist die oberste Bildzeile.
  */
 export const ART_PIXELS_PER_TILE = 64;
-/** So viele Zeilen nimmt das Gesims ein. Unter dem Bildende wiederholt sich nur, was darunter liegt. */
-const CORNICE_ROWS = 2;
+/** So viele Zeilen nimmt das Dach ein. Unter dem Bildende wiederholen sich nur die Stockwerke. */
+export const ROOF_ROWS = 3;
 
 /**
  * Eine Spalte Fassade, eine Kachel breit, ab `top` nach unten. Das Bild wiederholt sich zur Seite
- * und, ohne das Gesims, nach unten. So sitzt jede Lauffläche genau auf der Gesimskante.
+ * und, ohne das Dach, nach unten. So sitzt jede Lauffläche genau auf dem First.
  *
- * @param offset Spalte innerhalb des Hauses: Nachbarn zeigen Nachbarstreifen des Bilds.
- * @param from Zeile des Bilds, bei der die Spalte beginnt. 0 ist das Gesims.
+ * @param sourceX Linker Rand des Ausschnitts in Kacheln des Bilds.
+ * @param sourceWidth Breite des Ausschnitts: mehr oder weniger als 1 staucht oder streckt das Haus.
+ * @param from Zeile des Bilds, bei der die Spalte beginnt. 0 ist der First.
  */
 export function paintFacadeColumn(
   context: CanvasRenderingContext2D,
@@ -26,12 +27,13 @@ export function paintFacadeColumn(
   column: number,
   top: number,
   height: number,
-  offset: number,
+  sourceX: number,
+  sourceWidth: number,
   from = 0,
 ): void {
   const columns = Math.max(Math.floor(image.naturalWidth / ART_PIXELS_PER_TILE), 1);
   const rows = Math.max(Math.floor(image.naturalHeight / ART_PIXELS_PER_TILE), 1);
-  const sourceX = (((offset % columns) + columns) % columns) * ART_PIXELS_PER_TILE;
+  const left = (((sourceX % columns) + columns) % columns) * ART_PIXELS_PER_TILE;
   let painted = 0;
   let sourceRow = from;
 
@@ -40,9 +42,9 @@ export function paintFacadeColumn(
 
     context.drawImage(
       image,
-      sourceX,
+      left,
       sourceRow * ART_PIXELS_PER_TILE,
-      ART_PIXELS_PER_TILE,
+      sourceWidth * ART_PIXELS_PER_TILE,
       part * ART_PIXELS_PER_TILE,
       column,
       top + painted,
@@ -51,7 +53,7 @@ export function paintFacadeColumn(
       part,
     );
     painted += part;
-    sourceRow = Math.min(CORNICE_ROWS, rows - 1);
+    sourceRow = Math.min(ROOF_ROWS, rows - 1);
   }
 }
 

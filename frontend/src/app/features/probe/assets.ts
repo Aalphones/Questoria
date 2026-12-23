@@ -14,6 +14,11 @@ export type FacadeName =
   | 'facade.theatre'
   | 'facade.merchant'
   | 'facade.atelier'
+  | 'facade.bakery.b'
+  | 'facade.draper.b'
+  | 'facade.theatre.b'
+  | 'facade.merchant.b'
+  | 'facade.atelier.b'
   | 'facade.tower'
   | 'facade.yard';
 
@@ -65,6 +70,11 @@ export const FIRST_IMAGES: readonly ImageName[] = [
   'facade.theatre',
   'facade.merchant',
   'facade.atelier',
+  'facade.bakery.b',
+  'facade.draper.b',
+  'facade.theatre.b',
+  'facade.merchant.b',
+  'facade.atelier.b',
   'romy.stand',
   'romy.blink',
   'romy.jump',
