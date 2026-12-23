@@ -26,7 +26,7 @@
 - [x] Probelevel mit 80 Spalten und 20 Zeilen: ebene Strecke, drei Lücken (1, 2, 3 Kacheln), Treppe aus Plattformen, Markise auf ein hohes Dach, zwei Schnittlinge, eine Fadenreihe im Sprungbogen, ein Knopf auf einem Umweg.
 - [x] Umschalter für die drei Einstellungen im Pausenmenü, dazu „Von vorn“. `?messen=1` zeigt Bilder je Sekunde und die langsamsten 5 Prozent.
 - [x] `tools/platformer/probe.cjs` rechnet für jede Einstellung die erreichbaren Abstände aus `step` und spielt das Probelevel mit festen Eingaben durch. Ein Messwerkzeug, kein Test-Setup.
-- [ ] `docs/code-map.md` um beide Ordner ergänzen. Nach Freigabe Frontend ausliefern und Sascha die Adresse nennen.
+- [x] `docs/code-map.md` um beide Ordner ergänzen. Nach Freigabe Frontend ausliefern und Sascha die Adresse nennen.
 
 ## Abnahmekriterien
 
@@ -38,7 +38,7 @@
 
 ## Report-Back
 
-**Stand 23.12.2026: gebaut und auf dem Rechner geprüft, Auslieferung und Probe auf dem Telefon stehen aus.**
+**Stand 23.12.2026: gebaut, auf dem Rechner geprüft und mit Saschas Freigabe ausgeliefert (`bc742cd`, nur Oberfläche). Die Probe auf dem Telefon steht aus.**
 
 - `node tools/platformer/probe.cjs`: Ausgang in allen drei Einstellungen erreicht (gemütlich 16,6 s, flott 22,3 s, wild 19,3 s), gleicher Verlauf bei 24, 30, 90, 120, 144 und unregelmäßigen Bildern je Sekunde. Weiteste Lücke auf gleicher Höhe 4, 5 und 6 Kacheln, zwei Kacheln höher 3, 4 und 5.
 - Im kopflosen Chrome gegen den gebauten Stand mit nachgebildeter Anmeldung: laufen und springen mit zwei Berührungspunkten, Daumen rutscht von rechts nach links, Pause bei abgebrochenem Zeiger, Fokusverlust und verdecktem Tab ohne nachlaufende Eingabe, Tastaturlauf bis zum Ausgang, zehnmal öffnen und verlassen ohne laufende Schleife und mit geschlossener Tonausgabe. Quer 844 × 390, hoch 390 × 844, Desktop 1280 × 720.
