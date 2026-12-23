@@ -21,6 +21,11 @@ const THREAD_RADIUS_PX = 8;
 /** Abstand der Windstriche in einem Aufwind, in Kacheln. */
 const WIND_SPACING = 1.6;
 const WIND_SPEED = 5;
+/** Neben der Ateliertür, in der Reihenfolge, in der sie angehen. */
+const ATELIER_WINDOWS: readonly Point[] = [
+  { x: 125.6, y: 8.5 },
+  { x: 128, y: 8.5 },
+];
 
 interface Bounds {
   readonly left: number;
@@ -61,11 +66,13 @@ export class ProbeRenderer {
     private readonly mask: ProbeColorMask,
     private readonly darkness: ProbeDarkness,
     private readonly isMotionReduced: boolean,
+    /** Geflickte Stücke: je eines macht das Atelierhaus größer und heller. */
+    private readonly repaired: number,
   ) {
     const { level } = section;
 
     this.backdrop = new ProbeBackdrop(palette, level.columns, level.rows, isMotionReduced);
-    this.scenery = new ProbeScenery(section, palette);
+    this.scenery = new ProbeScenery(section, palette, repaired);
     this.houses = new HouseArtist(context, palette);
     this.figures = new FigureArtist(context, palette, isMotionReduced);
     // Im Turm und im dunklen Hof stünde nur etwas im Weg, bei reduzierter Bewegung ebenso.
@@ -161,6 +168,12 @@ export class ProbeRenderer {
     for (const house of this.section.houses) {
       if (isBetween(house.window.x, bounds)) {
         this.houses.paintGreetingWindow(house.window, frame.finishedHouses.has(house), seconds);
+      }
+
+      if (house.look === 'atelier') {
+        ATELIER_WINDOWS.slice(0, this.repaired).forEach((window: Point) =>
+          this.houses.paintLitWindow(window),
+        );
       }
     }
   }

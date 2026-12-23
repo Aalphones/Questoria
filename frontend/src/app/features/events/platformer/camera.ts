@@ -39,6 +39,9 @@ export class PlatformerCamera {
   private centerY = 0;
   private lead = 0;
   private restingY = 0;
+  private peekX = 0;
+  private peekY = 0;
+  private peekShare = 0;
 
   constructor(
     private readonly level: Level,
@@ -47,7 +50,9 @@ export class PlatformerCamera {
 
   /** Linke Kante des Ausschnitts. */
   get left(): number {
-    return clampToLevel(this.centerX - this.viewColumns / 2, this.viewColumns, this.level.columns);
+    const centerX = this.centerX + (this.peekX - this.centerX) * this.peekShare;
+
+    return clampToLevel(centerX - this.viewColumns / 2, this.viewColumns, this.level.columns);
   }
 
   /** Obere Kante. Ist das Bild höher als das Level, steht das Level auf der Unterkante. */
@@ -56,7 +61,19 @@ export class PlatformerCamera {
       return this.level.rows - this.viewRows;
     }
 
-    return clampToLevel(this.centerY - this.viewRows / 2, this.viewRows, this.level.rows);
+    const centerY = this.centerY + (this.peekY - this.centerY) * this.peekShare;
+
+    return clampToLevel(centerY - this.viewRows / 2, this.viewRows, this.level.rows);
+  }
+
+  /**
+   * Schaut zu einer anderen Stelle hinüber, ohne das Folgen der Figur zu stören.
+   * @param share 0 ist bei der Figur, 1 ganz an der Stelle.
+   */
+  peek(x: number, y: number, share: number): void {
+    this.peekX = x;
+    this.peekY = y;
+    this.peekShare = share;
   }
 
   /** Eine Kachel ist immer eine ganze Zahl Gerätepixel breit, sonst bleiben Nähte im Bild. */

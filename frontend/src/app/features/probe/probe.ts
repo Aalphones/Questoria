@@ -4,7 +4,6 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
-  computed,
   inject,
   input,
   signal,
@@ -12,12 +11,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ProbeGame, countAllFinds } from './probe-game';
+import { Atelier } from './atelier/atelier';
+import { Price } from './atelier/price/price';
+import { Finale } from './finale/finale';
+import { ProbeCounts, ProbeGame, ProbeScreen, countAllFinds } from './probe-game';
 import { ProbeLine } from './probe-lines';
-import { ProbeSave, loadSave } from './probe-store';
-
-/** Was Romy im Atelier flicken kann. */
-type Piece = 'umbrella' | 'lantern';
+import { Furnishing, Piece, ProbeSave, loadSave } from './probe-store';
 
 /**
  * Das Probestück „Dächer der Altstadt“, erreichbar nur über `/probe`. Die Komponente trägt
@@ -26,7 +25,7 @@ type Piece = 'umbrella' | 'lantern';
  */
 @Component({
   selector: 'qst-probe',
-  imports: [RouterLink],
+  imports: [Atelier, Finale, Price, RouterLink],
   templateUrl: './probe.html',
   styleUrls: ['./probe-palette.scss', './probe.scss', './probe-buttons.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +39,6 @@ export class Probe {
   private readonly jumpPad = viewChild.required<ElementRef<HTMLElement>>('jumpPad');
   private readonly pauseButton = viewChild.required<ElementRef<HTMLButtonElement>>('pauseButton');
   private readonly bubble = viewChild.required<ElementRef<HTMLElement>>('bubble');
-  private readonly atelier = viewChild.required<ElementRef<HTMLDialogElement>>('atelier');
   private readonly menu = viewChild.required<ElementRef<HTMLDialogElement>>('menu');
 
   /** Aus der Adresse: `?messen=1` blendet die Bildrate ein. */
@@ -50,31 +48,17 @@ export class Probe {
 
   protected readonly isMusicOn = signal<boolean>(this.save.isMusicOn);
   protected readonly totals = countAllFinds();
-  protected readonly threadCount = signal<number>(0);
-  protected readonly buttonCount = signal<number>(0);
+  protected readonly counts = signal<ProbeCounts>({
+    threads: 0,
+    buttons: 0,
+    foundThreads: 0,
+    foundButtons: 0,
+  });
   protected readonly line = signal<ProbeLine | null>(null);
-  /** Platzhalter bis P3: diese Stücke stehen im Atelier zur Wahl. */
-  protected readonly offers = signal<readonly Piece[]>([]);
-  protected readonly isFinished = signal<boolean>(false);
+  protected readonly screen = signal<ProbeScreen>({ kind: 'play' });
   protected readonly measurement = signal<string>('');
   /** Auf Telefon und Tablet steht die Steuerung vom ersten Bild an da. */
   protected readonly isTouch = signal<boolean>(matchMedia('(pointer: coarse)').matches);
-
-  protected readonly menuTitle = computed<string>(() => {
-    if (this.isFinished()) {
-      return 'Geschafft!';
-    }
-
-    return 'Pause';
-  });
-
-  protected readonly continueLabel = computed<string>(() => {
-    if (this.isFinished()) {
-      return 'Weiter spielen';
-    }
-
-    return 'Weiter';
-  });
 
   private game: ProbeGame | null = null;
 
@@ -94,36 +78,38 @@ export class Probe {
 
   /** Läuft bei jedem Schließen, auch über Escape. */
   protected onMenuClosed(): void {
-    this.isFinished.set(false);
-
     // Der Browser gibt den Fokus an den Pausenknopf zurück — die Leertaste soll aber springen.
     this.pauseButton().nativeElement.blur();
     this.game?.play();
   }
 
+  /** Aus dem Pausenmenü startet `onMenuClosed` die Schleife, vom Schluss aus niemand sonst. */
   protected startOver(): void {
+    const menu = this.menu().nativeElement;
+
     this.game?.restart();
-    this.menu().nativeElement.close();
+
+    if (menu.open) {
+      menu.close();
+    } else {
+      this.game?.play();
+    }
   }
 
   protected repair(piece: Piece): void {
-    this.atelier().nativeElement.close(piece);
+    this.game?.repairPiece(piece);
   }
 
-  /** Auch Escape schließt: dann geht Romy ohne ein neues Stück hinaus. */
-  protected onAtelierClosed(): void {
-    const dialog = this.atelier().nativeElement;
-    const piece = dialog.returnValue;
+  protected furnish(item: Furnishing): void {
+    this.game?.furnishRoom(item);
+  }
 
-    dialog.returnValue = '';
+  protected leaveAtelier(): void {
+    this.game?.leaveAtelier();
+  }
 
-    if (piece === 'umbrella') {
-      this.game?.leaveAtelier({ hasUmbrella: true });
-    } else if (piece === 'lantern') {
-      this.game?.leaveAtelier({ hasLantern: true });
-    } else {
-      this.game?.leaveAtelier({});
-    }
+  protected finishFinale(): void {
+    this.game?.finishFinale();
   }
 
   protected toggleMusic(): void {
@@ -131,39 +117,6 @@ export class Probe {
 
     this.isMusicOn.set(isMusicOn);
     this.game?.setMusicOn(isMusicOn);
-  }
-
-  /** Das zweite Stück gibt es erst, wenn der Weg des ersten geschafft ist. */
-  private enterAtelier(): void {
-    const { game } = this;
-
-    if (game === null) {
-      return;
-    }
-
-    const { hasUmbrella, hasLantern } = game.skills;
-    const isTowerDone = game.hasFinished('tower');
-    const isYardDone = game.hasFinished('yard');
-
-    if (isTowerDone && isYardDone) {
-      this.isFinished.set(true);
-      this.openMenu();
-
-      return;
-    }
-
-    const offers: Piece[] = [];
-
-    if (!hasUmbrella && (!hasLantern || isYardDone)) {
-      offers.push('umbrella');
-    }
-
-    if (!hasLantern && (!hasUmbrella || isTowerDone)) {
-      offers.push('lantern');
-    }
-
-    this.offers.set(offers);
-    this.atelier().nativeElement.showModal();
   }
 
   private start(): void {
@@ -184,10 +137,9 @@ export class Probe {
       },
       context,
       {
-        threadsChanged: (count: number) => this.threadCount.set(count),
-        buttonsChanged: (count: number) => this.buttonCount.set(count),
+        countsChanged: (counts: ProbeCounts) => this.counts.set(counts),
         lineChanged: (line: ProbeLine | null) => this.line.set(line),
-        atelierEntered: () => this.enterAtelier(),
+        screenChanged: (screen: ProbeScreen) => this.screen.set(screen),
         pauseRequested: () => this.openMenu(),
         touchDetected: () => this.isTouch.set(true),
         keyboardDetected: () => this.isTouch.set(false),

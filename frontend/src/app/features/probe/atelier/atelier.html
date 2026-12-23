@@ -1,0 +1,119 @@
+<div class="probe-atelier__room">
+  <div class="probe-atelier__window">
+    <qst-probe-town [houses]="houses()" [repaired]="repairedCount()" />
+  </div>
+
+  <!-- Bleibt immer im Dokument, damit Vorleseprogramme eine neue Zeile bemerken. -->
+  <p
+    class="probe-atelier__bubble"
+    [class.probe-atelier__bubble--visible]="line() && !subject()"
+    [class.probe-atelier__bubble--zwirn]="line()?.speaker === 'zwirn'"
+    role="status"
+  >
+    {{ line()?.text }}
+  </p>
+
+  @for (spot of pieces(); track spot.piece) {
+    <div class="probe-atelier__place probe-atelier__place--{{ spot.piece }}">
+      @if (spot.isRepaired) {
+        <div class="probe-atelier__trophy" role="img" [attr.aria-label]="spot.label">
+          <qst-probe-piece [piece]="spot.piece" [sewn]="1" />
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="probe-atelier__thing probe-atelier__broken"
+          [class.probe-atelier__broken--wanted]="isPointing()"
+          [attr.data-subject]="spot.piece"
+          [attr.aria-label]="spot.label"
+          (click)="open(spot.piece)"
+        >
+          <qst-probe-piece [piece]="spot.piece" />
+        </button>
+      }
+    </div>
+  }
+
+  @for (spot of furnishings(); track spot.item) {
+    <div class="probe-atelier__place probe-atelier__place--{{ spot.item }}">
+      @if (spot.isOwned) {
+        <div class="probe-atelier__owned" role="img" [attr.aria-label]="spot.label">
+          <qst-probe-furniture [item]="spot.item" />
+          @if (spot.item === 'nest' && !isDoorHeld()) {
+            <qst-probe-zwirn class="probe-atelier__nestling" />
+          }
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="probe-atelier__thing probe-atelier__spot"
+          [attr.data-subject]="spot.item"
+          [attr.aria-label]="spot.label"
+          (click)="open(spot.item)"
+        >
+          <qst-probe-furniture class="probe-atelier__ghost" [item]="spot.item" />
+          <qst-probe-price kind="button" [amount]="prices[spot.item]" />
+        </button>
+      }
+    </div>
+  }
+
+  <div class="probe-atelier__place probe-atelier__place--table" aria-hidden="true">
+    @if (!isDoorHeld() && !save().furniture.includes('nest')) {
+      <qst-probe-zwirn class="probe-atelier__sitter" />
+    }
+    <span class="probe-atelier__table"></span>
+  </div>
+
+  <div class="probe-atelier__place probe-atelier__place--romy" aria-hidden="true">
+    <qst-probe-romy [holds]="save().newPiece" />
+  </div>
+
+  <div class="probe-atelier__place probe-atelier__place--door">
+    <button
+      #door
+      type="button"
+      class="probe-atelier__thing probe-atelier__door"
+      [attr.aria-label]="
+        isDoorHeld() ? 'Tür. Zwirn wartet davor und zeigt auf den Tisch.' : 'Hinaus auf die Dächer'
+      "
+      (click)="leave()"
+    >
+      <span class="probe-atelier__door-leaf"></span>
+    </button>
+    @if (isDoorHeld()) {
+      <qst-probe-zwirn
+        class="probe-atelier__guard"
+        [class.probe-atelier__guard--hopping]="isPointing()"
+        [isPointing]="true"
+      />
+    }
+  </div>
+</div>
+
+@if (gift() > 0) {
+  <p class="probe-atelier__gift" aria-hidden="true">
+    <svg class="probe-atelier__parcel" viewBox="0 0 24 24">
+      <path class="probe-atelier__box" d="M3 9h18v12H3z" />
+      <path
+        class="probe-atelier__ribbon"
+        d="M12 9v12M3 9h18M12 9C6 9 6 3 9 3s3 6 3 6 0-6 3-6 3 6-3 6"
+      />
+    </svg>
+    +<qst-probe-price kind="thread" [amount]="gift()" />
+  </p>
+}
+<p class="visually-hidden" role="status">
+  @if (gift() > 0) {
+    Zwirn schenkt dir {{ gift() }} Fäden.
+  }
+</p>
+
+@if (subject(); as subject) {
+  <qst-probe-preview
+    [subject]="subject"
+    [isAffordable]="isAffordable()"
+    (done)="onDone()"
+    (closed)="onPreviewClosed()"
+  />
+}

@@ -1,8 +1,7 @@
 import { ControlSurfaces, PlatformerControls } from '../events/platformer/controls';
 import { FixedStepClock } from '../events/platformer/fixed-step';
 import { Box, Cell } from '../events/platformer/level';
-import { BOX_THREADS, PlatformerEvent } from '../events/platformer/physics';
-import { Skills } from '../events/platformer/skills';
+import { BOX_THREADS, PlatformerEvent, PlatformerInput } from '../events/platformer/physics';
 import { FrameMeter } from './frame-meter';
 import { ATELIER_ARRIVAL_COLUMN, DoorTarget, SECTION_IDS, SectionId, sectionOf } from './levels';
 import { ProbeAudio } from './probe-audio';
@@ -12,7 +11,28 @@ import { ProbeMusic } from './probe-music';
 import { ProbePalette, readProbePalette } from './probe-palette';
 import { ProbeSounds } from './probe-sounds';
 import { ProbeStage, centerOf } from './probe-stage';
-import { NO_FINDS, ProbeSave, cellsFor, keyOf, newSave, storeSave } from './probe-store';
+import {
+  PLACE_OF,
+  buttonBalance,
+  foundButtons,
+  foundThreads,
+  furnish,
+  isDoorHeld,
+  isFinaleDue,
+  repair,
+  threadBalance,
+  topUp,
+} from './probe-state';
+import {
+  Furnishing,
+  NO_FINDS,
+  Piece,
+  ProbeSave,
+  cellsFor,
+  keyOf,
+  newSave,
+  storeSave,
+} from './probe-store';
 
 /** Mehr Auflösung kostet auf dem Telefon Bilder, ohne dass man sie sieht. */
 const MAX_PIXEL_RATIO = 2;
@@ -23,6 +43,7 @@ const SAVE_SECONDS = 1;
 /** Die Sprechblase sitzt so weit über den Füßen. */
 const BUBBLE_ROWS = 2;
 const BUBBLE_MARGIN_PX = 8;
+const IDLE_INPUT: PlatformerInput = { run: 0, isJumpHeld: false };
 
 export interface ProbeElements {
   readonly host: HTMLElement;
@@ -33,13 +54,27 @@ export interface ProbeElements {
   readonly controls: ControlSurfaces;
 }
 
+/** Was über dem Spiel liegt. Außer bei `play` steht die Schleife. */
+export type ProbeScreen =
+  | { readonly kind: 'play' }
+  /** `gift`: so viele Fäden hat Zwirn beim Hereinkommen dazugelegt. */
+  | { readonly kind: 'atelier'; readonly save: ProbeSave; readonly gift: number }
+  | { readonly kind: 'finale'; readonly save: ProbeSave };
+
+export interface ProbeCounts {
+  /** Was Romy gerade besitzt. */
+  readonly threads: number;
+  readonly buttons: number;
+  /** Was sie unterwegs gefunden hat, auch wenn es ausgegeben ist. */
+  readonly foundThreads: number;
+  readonly foundButtons: number;
+}
+
 export interface ProbeHandlers {
-  readonly threadsChanged: (count: number) => void;
-  readonly buttonsChanged: (count: number) => void;
+  readonly countsChanged: (counts: ProbeCounts) => void;
   /** `null` heißt: niemand spricht. */
   readonly lineChanged: (line: ProbeLine | null) => void;
-  /** Romy ist im Atelier, die Schleife steht bis `leaveAtelier`. */
-  readonly atelierEntered: () => void;
+  readonly screenChanged: (screen: ProbeScreen) => void;
   readonly pauseRequested: () => void;
   readonly touchDetected: () => void;
   readonly keyboardDetected: () => void;
@@ -81,6 +116,8 @@ export class ProbeGame {
   /** Restzeit der sich öffnenden Blende. */
   private openingSeconds = 0;
   private lineSeconds = 0;
+  /** Die Schleife der Musik im Atelier, nur mit Plattenspieler. */
+  private roomFrameHandle: number | null = null;
 
   constructor(
     private readonly elements: ProbeElements,
@@ -104,9 +141,20 @@ export class ProbeGame {
     this.resizeObserver.observe(elements.canvas);
     this.resize();
     this.reportCounts();
+
+    if (save.isInAtelier) {
+      this.openAtelier();
+    }
   }
 
+  /** Im Atelier läuft nicht das Spiel, sondern höchstens der Plattenspieler. */
   play(): void {
+    if (this.save.isInAtelier) {
+      this.playRoomMusic();
+
+      return;
+    }
+
     if (this.frameHandle !== null) {
       return;
     }
@@ -124,6 +172,7 @@ export class ProbeGame {
       this.frameHandle = null;
     }
 
+    this.stopRoomMusic();
     this.music.hush();
     this.controls.releaseAll();
     this.store();
@@ -135,7 +184,9 @@ export class ProbeGame {
     this.runSeconds = 0;
     this.passage = null;
     this.openingSeconds = 0;
+    this.stopRoomMusic();
     this.music.restart();
+    this.handlers.screenChanged({ kind: 'play' });
     this.endLine();
     this.enter('roofs', null);
     this.reportCounts();
@@ -148,19 +199,53 @@ export class ProbeGame {
     this.store();
   }
 
-  /** @param repaired Was Romy dort geflickt hat. */
-  leaveAtelier(repaired: Partial<Skills>): void {
-    this.save = { ...this.save, skills: { ...this.save.skills, ...repaired } };
-    this.arrive({ to: 'roofs', arrivalColumn: ATELIER_ARRIVAL_COLUMN });
-    this.play();
+  repairPiece(piece: Piece): void {
+    const repaired = repair(this.save, piece);
+
+    if (repaired === this.save) {
+      return;
+    }
+
+    // Die Zeile zum Stück spricht das Atelier, im Spiel käme sie sonst noch einmal.
+    this.save = { ...repaired, saidLines: [...repaired.saidLines, piece] };
+    this.audio.unlock();
+    this.sounds.playHouse(piece === 'umbrella' ? 0 : 1);
+    this.showRoomChange();
   }
 
-  get skills(): Skills {
-    return this.save.skills;
+  furnishRoom(item: Furnishing): void {
+    const furnished = furnish(this.save, item);
+
+    if (furnished === this.save) {
+      return;
+    }
+
+    this.save = furnished;
+    this.audio.unlock();
+    this.sounds.playHouse(2);
+    this.showRoomChange();
+    this.playRoomMusic();
   }
 
-  hasFinished(id: SectionId): boolean {
-    return this.save.finishedSections.includes(id);
+  /** Durch die Tür des Ateliers: hinaus auf das Dach oder, wenn alles geschafft ist, zum Schluss. */
+  leaveAtelier(): void {
+    if (!this.save.isInAtelier || isDoorHeld(this.save)) {
+      return;
+    }
+
+    if (isFinaleDue(this.save)) {
+      this.handlers.screenChanged({ kind: 'finale', save: this.save });
+
+      return;
+    }
+
+    this.exitAtelier();
+  }
+
+  /** „Weiter spielen“ nach dem Schluss. */
+  finishFinale(): void {
+    this.save = { ...this.save, isFinaleSeen: true };
+    this.exitAtelier();
   }
 
   destroy(): void {
@@ -192,7 +277,11 @@ export class ProbeGame {
   };
 
   private readonly runStep = (): void => {
-    const { events, newlyFinishedHouses } = this.stage.step(this.controls.read());
+    // Immer lesen: ein Tipp während des Kamerablicks soll danach nicht nachspringen.
+    const input = this.controls.read();
+    const { events, newlyFinishedHouses } = this.stage.step(
+      this.stage.isGlancing ? IDLE_INPUT : input,
+    );
 
     events.forEach((event: PlatformerEvent) => this.react(event));
     this.playSounds(events);
@@ -308,10 +397,9 @@ export class ProbeGame {
     this.passage = null;
 
     if (target.to === 'atelier') {
-      // Neuladen im Atelier führt vor dessen Tür zurück, nicht in sie hinein.
+      // Gespeichert wird der Platz vor der Tür: dort steht Romy, wenn sie wieder herauskommt.
       this.arrive({ to: 'roofs', arrivalColumn: ATELIER_ARRIVAL_COLUMN });
-      this.pause();
-      this.handlers.atelierEntered();
+      this.openAtelier();
 
       return;
     }
@@ -332,6 +420,78 @@ export class ProbeGame {
     this.enter(to, checkpoint === undefined ? null : keyOf(checkpoint));
     this.openingSeconds = this.isMotionReduced ? 0 : IRIS_SECONDS;
     this.store();
+  }
+
+  private hasFinished(id: SectionId): boolean {
+    return this.save.finishedSections.includes(id);
+  }
+
+  // ── Atelier ────────────────────────────────────────────────────────────────
+
+  private openAtelier(): void {
+    const giftedBefore = this.save.giftedThreads;
+
+    this.save = { ...topUp(this.save), isInAtelier: true };
+    this.pause();
+    this.handlers.screenChanged({
+      kind: 'atelier',
+      save: this.save,
+      gift: this.save.giftedThreads - giftedBefore,
+    });
+    this.reportCounts();
+    this.playRoomMusic();
+  }
+
+  private exitAtelier(): void {
+    const { newPiece } = this.save;
+
+    this.stopRoomMusic();
+    this.music.hush();
+    this.save = { ...this.save, isInAtelier: false, newPiece: null };
+    this.handlers.screenChanged({ kind: 'play' });
+    this.arrive({ to: 'roofs', arrivalColumn: ATELIER_ARRIVAL_COLUMN });
+
+    if (newPiece !== null) {
+      this.glanceAtPlace(PLACE_OF[newPiece]);
+    }
+
+    this.play();
+  }
+
+  /** Mit einer neuen Kraft schaut die Kamera kurz zu dem Ort, den sie öffnet. */
+  private glanceAtPlace(place: SectionId): void {
+    const { level, doorTargets } = this.stage.section;
+    const door = level.doors[doorTargets.findIndex((target: DoorTarget) => target.to === place)];
+
+    if (door !== undefined) {
+      this.stage.glanceAt(door);
+    }
+  }
+
+  private showRoomChange(): void {
+    this.store();
+    this.handlers.screenChanged({ kind: 'atelier', save: this.save, gift: 0 });
+    this.reportCounts();
+  }
+
+  private playRoomMusic(): void {
+    if (this.roomFrameHandle !== null || !this.save.furniture.includes('player')) {
+      return;
+    }
+
+    const playOn = (): void => {
+      this.music.advance(true, false);
+      this.roomFrameHandle = requestAnimationFrame(playOn);
+    };
+
+    this.roomFrameHandle = requestAnimationFrame(playOn);
+  }
+
+  private stopRoomMusic(): void {
+    if (this.roomFrameHandle !== null) {
+      cancelAnimationFrame(this.roomFrameHandle);
+      this.roomFrameHandle = null;
+    }
   }
 
   private enter(id: SectionId, respawn: string | null): void {
@@ -378,14 +538,16 @@ export class ProbeGame {
         section: this.stage.section.id,
         column: this.stage.figurePosition.x,
         runSeconds: this.runSeconds,
-        threads: this.countThreads(),
+        threads: foundThreads(this.save),
         finishedHouses: this.stage.finishedHouseCount,
         skills: this.save.skills,
       },
       new Set(this.save.saidLines),
     );
 
-    if (line === undefined || this.passage !== null || this.openingSeconds > 0) {
+    const isBusy = this.passage !== null || this.openingSeconds > 0 || this.stage.isGlancing;
+
+    if (line === undefined || isBusy) {
       return;
     }
 
@@ -414,21 +576,12 @@ export class ProbeGame {
 
   private reportCounts(): void {
     this.rememberFinds();
-    this.handlers.threadsChanged(this.countThreads());
-    this.handlers.buttonsChanged(
-      SECTION_IDS.reduce(
-        (sum: number, id: SectionId) => sum + (this.save.finds[id]?.buttons.length ?? 0),
-        0,
-      ),
-    );
-  }
-
-  private countThreads(): number {
-    return SECTION_IDS.reduce((sum: number, id: SectionId) => {
-      const finds = this.save.finds[id] ?? NO_FINDS;
-
-      return sum + finds.threads.length + finds.boxes.length * BOX_THREADS;
-    }, 0);
+    this.handlers.countsChanged({
+      threads: threadBalance(this.save),
+      buttons: buttonBalance(this.save),
+      foundThreads: foundThreads(this.save),
+      foundButtons: foundButtons(this.save),
+    });
   }
 
   private rememberFinds(): void {

@@ -1,0 +1,16 @@
+<qst-probe-town [houses]="houses()" [repaired]="repaired()" [isFinale]="true" />
+
+<div class="probe-finale__end">
+  <p class="probe-finale__line">{{ text }}</p>
+  <div class="probe-finale__actions" (animationend)="focusContinue()">
+    <button
+      #proceed
+      type="button"
+      class="probe__action probe__action--main"
+      (click)="continued.emit()"
+    >
+      Weiter spielen
+    </button>
+    <button type="button" class="probe__action" (click)="restarted.emit()">Von vorn</button>
+  </div>
+</div>
