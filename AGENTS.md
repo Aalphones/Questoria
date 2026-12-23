@@ -74,7 +74,7 @@ Bei Änderungen am Content-Format das Toolkit unter `data/_authoring/` im selben
 Figuren, Zubehör, Waffen, Animationen, Gebäude und Level-Bausteine entstehen aus freien Vorlagen, die angepasst werden. Von Grund auf wird nur gebaut, was keine Vorlage hergibt. Zwei Schritte:
 
 1. **Recherche**, auch aus einem per MCP verbundenen Client: je Treffer Quell-Link, Urheber, Lizenz, nötige Änderungen und Zielformat festhalten. Heruntergeladen wird hier nichts.
-2. **Anpassung** in einer Station mit lokalen Werkzeugen (Blender, ComfyUI): Vorlage laden, umarbeiten, als Medium ablegen.
+2. **Anpassung** in einer Station mit lokalen Werkzeugen (Blender, ComfyUI): Vorlage laden, umarbeiten, als Medium ablegen. Die bearbeitbare `.blend`-Datei bleibt im Ordner `_entwuerfe/` der Welt erhalten.
 
 Nur kostenlose Vorlagen, keine gekauften Pakete oder Abos. Erlaubt sind CC0-1.0 und CC-BY-4.0; andere Lizenzen erst nach Saschas Freigabe. Am Medium nennt `origin` Paket, Urheber und Quell-Link, `license` die Lizenz. Je Welt möglichst wenige Paketfamilien, damit der Stil zusammenhält. Zuerst in die [Quellenliste](data/_authoring/ASSET_SOURCES.md) sehen und neue geprüfte Quellen dort nachtragen.
 
