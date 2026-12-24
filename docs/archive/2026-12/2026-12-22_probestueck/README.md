@@ -131,5 +131,5 @@ Romys Heimweg unter `/probe`: Dächer, Atelier mit Wahl zwischen Schirm und Late
 - Ateliertür direkt an den neuen Ort und zurück (Vorgabe für den Ausbau).
 - Turm und Hof wiederholen sichtbar dieselben Häuser und Wände. Im Atelier sind Tisch und Tür gezeichnet, die Laterne ist viel größer als Romy.
 - `atelier.scss` liegt über der Warnschwelle des Builds.
-- Am Telefon ungeprüft: Halten beim Flicken, Plattenspieler, Tempo von Kamerablick und Farbwelle. Sieben Aufnahmen sind nie angehört.
+- Am Telefon nicht eigens geprüft: Plattenspieler, Tempo von Kamerablick und Farbwelle. Laut [P4-Report-Back](phase-4-ausstattung.md#report-back) waren sieben der neun Aufnahmen nicht angehört.
 - Nach Änderungen an Turm oder Hof `tools/platformer/probe.cjs` laufen lassen.
