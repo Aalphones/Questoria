@@ -6,7 +6,7 @@ import type {
   AwardSource,
   WorldRules,
 } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { DataError, resolveBindings } from './data-context';
 import { seededRandom } from './variation';
 
@@ -46,7 +46,7 @@ function candidatesOf(choice: AwardChoice, rules: WorldRules): Award[] | undefin
 function isOwned(
   award: Award,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
   pending: readonly PendingReward[],
 ): boolean {
   if (pending.some((entry: PendingReward) => sameAward(entry, award))) return true;
@@ -71,7 +71,7 @@ function isOwned(
 export function eligibleAwards(
   choice: AwardChoice,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
   pending: readonly PendingReward[],
 ): Award[] | undefined {
   const all = candidatesOf(choice, rules);
@@ -125,7 +125,7 @@ function isValidOffer(
   previous: SavegameRun,
   next: Omit<SavegameRun, 'step'>,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
 ): boolean {
   const offered = next.cursor?.award;
   if (offered === undefined) return true;
@@ -152,7 +152,7 @@ export function followsContent(
   previous: SavegameRun,
   next: Omit<SavegameRun, 'step'>,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
 ): boolean {
   const { results: done = [], pendingRewards: kept = [], eventIndex } = previous;
   const { results = [], pendingRewards = [] } = next;

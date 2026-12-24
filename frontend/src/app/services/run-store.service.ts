@@ -2,7 +2,7 @@ import { Service, inject } from '@angular/core';
 
 import { StoredRun } from '../models/game-state.types';
 import { DispatchResult, RunToken } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { GameStateService } from './game-state.service';
 import { SavegameService } from './savegame.service';
 import { WorldActions, tokenOf } from './world-actions';
@@ -27,7 +27,7 @@ export class RunStoreService {
   }
 
   /** Der lokal gesicherte Bestand der aktiven Welt, soweit Vergaben ihn zum Ausschließen brauchen. */
-  worldProgress(): WorldProgressV2 | null {
+  worldProgress(): WorldProgress | null {
     const themeId = this.gameState.activeThemeId();
     return themeId === null ? null : this.savegame.stateFor(themeId).worldProgress;
   }

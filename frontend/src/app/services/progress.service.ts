@@ -2,7 +2,7 @@ import { Service, computed, inject } from '@angular/core';
 
 import { ProgressStore } from '../models/game-state.types';
 import { DispatchResult, RunToken } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { ResetOutcome, SaveSync } from './save-sync.service';
 import { SavegameService } from './savegame.service';
 import { WorldActions } from './world-actions';
@@ -42,7 +42,7 @@ export class ProgressService {
   }
 
   /** Basis, Bestände und dauerhaft erreichte Zugänge des aktiven Profils. */
-  worldProgressOf(themeId: string): WorldProgressV2 {
+  worldProgressOf(themeId: string): WorldProgress {
     return this.savegame.stateFor(themeId).worldProgress;
   }
 

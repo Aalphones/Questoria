@@ -8,7 +8,7 @@ import type {
   RewardPackage,
   WorldRules,
 } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 
 function requirement(condition: Condition): Requirement {
   if ('mission_completed' in condition)
@@ -207,7 +207,7 @@ function keepsBuilding(
 export function keepsEconomy(
   previous: WorldRules,
   next: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
 ): boolean {
   const before = previous.base;
   const after = next.base;

@@ -7,7 +7,7 @@ import {
   SaveConflict,
 } from '../models/save-journal.types';
 import { SavegameRun, WorldSave } from '../models/savegame.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import {
   DispatchResult,
   Reduction,
@@ -135,7 +135,7 @@ function applyAction(
       if (!isSame && rules && !keepsEconomy(rules, destination, worldProgress)) {
         return reject('release', 'economy');
       }
-      let next: WorldProgressV2 = { ...worldProgress, releaseId };
+      let next: WorldProgress = { ...worldProgress, releaseId };
       const effects: WorldEffect[] = [];
       // Alte Raten sind in `settled` bis jetzt abgerechnet, die neuen gelten ab diesem Zug.
       const opened =

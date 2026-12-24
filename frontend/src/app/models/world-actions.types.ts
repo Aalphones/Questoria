@@ -1,6 +1,6 @@
 import type { BaseCommand, BaseRule, BuildingRule, Requirement } from './economy.types';
 import { SavegameRun, WorldSave } from './savegame.types';
-import type { WorldProgressV2 } from './world-progress.types';
+import type { WorldProgress } from './world-progress.types';
 
 /** Genau dieser Speicherschritt eines Laufs. Ein anderer Stand gehört einem anderen Gerät oder Tab. */
 export interface RunToken {
@@ -79,7 +79,7 @@ export type Objective =
 
 export type RewardPackage = Partial<
   Pick<
-    WorldProgressV2,
+    WorldProgress,
     'resources' | 'items' | 'blueprints' | 'medals' | 'cards' | 'unlockedAreas' | 'unlockedMissions'
   >
 >;

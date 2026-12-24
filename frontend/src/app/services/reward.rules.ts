@@ -6,7 +6,7 @@ import type {
   WorldAction,
   WorldRules,
 } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { isKnownAward } from './award.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForRun } from './star.rules';
@@ -35,12 +35,12 @@ function nameOf(labels: Labels | undefined, group: string, id: string): string {
 
 /** Nur lokale Kopien ändern. Auch ein Fehler im letzten Paket verwirft die ganze Buchung. */
 export function credit(
-  world: WorldProgressV2,
+  world: WorldProgress,
   packages: readonly RewardPackage[],
   free?: ReadonlyMap<string, number>,
   labels?: Labels,
 ): {
-  world: WorldProgressV2;
+  world: WorldProgress;
   gains: string[];
 } | null {
   const next = { ...world };

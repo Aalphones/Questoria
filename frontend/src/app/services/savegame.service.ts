@@ -11,7 +11,7 @@ import {
   SavegameState,
 } from '../models/savegame.types';
 import type { DispatchResult, RulesFor } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { AuthService } from './auth.service';
 import { ContentService } from './content.service';
 import { DraftPreviewService } from './draft-preview.service';
@@ -135,7 +135,7 @@ export class SavegameService {
    * Der Stand, den ein Besuch von `releaseId` ergäbe, samt Übergängen und Freischaltungen, ohne ihn
    * abzulegen. Fehlen Regeln im Speicher, bleibt der bisherige Stand die Grundlage.
    */
-  projectedProgress(world: string, releaseId: string): WorldProgressV2 {
+  projectedProgress(world: string, releaseId: string): WorldProgress {
     const scope = this.journal.scope();
     const entry = this.journal.current()[world] ?? (scope === null ? null : newEntry(scope, world));
     const fallback = this.stateFor(world).worldProgress;

@@ -58,7 +58,7 @@ Die Motivation ist nicht nur steigende Kampfkraft. Neue Figuren eröffnen neue T
 | Bestand (gelesener Repo-Stand) | Erweiterung |
 |---|---|
 | [ADR-004](../../decisions/004-event-engine.md), [AGENTS.md](../../../AGENTS.md), `features/episode/event-type-map.ts` | `squad_battle` als Event mit eigener Komponente und Guard; kein Sonderfall-Switch im Ablauf |
-| `models/world-progress.types.ts` / `WorldProgressV2` | Optionaler versionierter Heldenbestand pro Profil und Welt |
+| `models/world-progress.types.ts` / `WorldProgress` | Optionaler versionierter Heldenbestand pro Profil und Welt |
 | `services/world-actions.ts`, [ADR-034](../../decisions/034-spielstand-und-konflikte.md) | Heldenaktionen als typisierte, atomare Reducer-Aktionen im vorhandenen Journal |
 | `services/catalog.rules.ts`, `WorldRules`, [ADR-037](../../decisions/037-katalog-und-spielerprojektion.md) | Heldenkatalog des gebundenen Releases in reine Regeln überführen; Switch-Kompatibilität erweitern |
 | `services/reward.rules.ts`, `mission-result.ts`, [ADR-035](../../decisions/035-missionsergebnis-und-vergabe.md) | Fragmente, Training und Materialien über vorhandene Pakete; typisiertes Kampfergebnis als Missionsziel |

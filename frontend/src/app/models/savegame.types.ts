@@ -1,10 +1,10 @@
 import { ProgressStore, StoredRun } from './game-state.types';
-import { WorldProgressV2 } from './world-progress.types';
+import { WorldProgress } from './world-progress.types';
 
 /** Normalisierte Lesesicht und Schreibformat ab M3 (ADR-034). */
 export interface SavegameState {
   readonly version: 3;
-  readonly worldProgress: WorldProgressV2;
+  readonly worldProgress: WorldProgress;
   readonly sync: SavegameSync;
   /** Fortschritt **dieser** Welt, indiziert über `episode_id`. */
   readonly progress: ProgressStore[string];

@@ -12,7 +12,7 @@ export interface ProductionState {
   readonly ready: number;
 }
 
-export interface WorldProgressV2 {
+export interface WorldProgress {
   readonly version: 2;
   readonly releaseId: string | null;
   readonly base: { readonly buildings: readonly BuildingInstance[] };
