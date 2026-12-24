@@ -171,6 +171,7 @@ export function completeMission(
     payout.world = after.world;
   }
   const stars = starsForRun(run.scoredCount, run.correctFirstTryCount);
+  const newCardIds = payout.world.cards.filter((id) => !world.cards.includes(id));
   return {
     state: {
       ...save,
@@ -192,6 +193,6 @@ export function completeMission(
         },
       },
     },
-    effects: [{ type: 'mission_completed', episodeId, stars, isFirst, gains: payout.gains }],
+    effects: [{ type: 'mission_completed', episodeId, stars, isFirst, gains: payout.gains, newCardIds }],
   };
 }

@@ -1,8 +1,14 @@
-// Kopfleiste oben, Ort darunter über den Rest — Höhe kommt von der Bühne.
 :host {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  position: relative;
+  grid-template-rows: minmax(0, 1fr);
   block-size: 100%;
+}
+
+.episode__menu {
+  position: absolute;
+  inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
+  z-index: 2;
 }
 
 .episode__note {
@@ -65,12 +71,21 @@
 
   &__title {
     justify-self: start;
-    margin: 0;
+    margin: 0 0 0 calc(var(--size-frame-round) + var(--size-frame-gap));
     padding: var(--space-1) var(--space-4);
     border-radius: var(--radius-pill);
     background: var(--color-map-label-bg);
     color: var(--color-text-accent);
     font-size: var(--font-size-card-title);
+  }
+
+  &:has(> .episode__stage > .episode-stage-fill) {
+    grid-template-rows: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  &:has(> .episode__stage > .episode-stage-fill) &__title {
+    display: none;
   }
 
   &__stage {
@@ -101,7 +116,8 @@
     // nur inhaltshoch und mittig gesetzt, landet „oben" mitten im Bild — und
     // die Ansage lag über dem Pokémon.
     &:has(.task-card--fill),
-    &:has(qst-pokemon-catch) {
+    &:has(qst-pokemon-catch),
+    &:has(> .episode-stage-fill) {
       align-content: stretch;
       grid-template-rows: minmax(0, 1fr);
     }

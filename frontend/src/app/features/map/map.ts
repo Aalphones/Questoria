@@ -1,227 +1,164 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { MapEntry, MapNode, WorldContext } from '../../models/content.types';
-import { ProgressState } from '../../models/game-state.types';
-import type { WorldRules } from '../../models/world-actions.types';
+import type { WorldContext } from '../../models/content.types';
+import type { ProgressState } from '../../models/game-state.types';
+import { nextWorldStep } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
-import { GameStateService } from '../../services/game-state.service';
-import {
-  derivedUnlockedTileIds,
-  nodeRevealStates,
-  nodeStates,
-  RevealState,
-  stageStates,
-} from '../../services/progress.rules';
-import { missingText, missionBlocker, missionStates } from '../../services/progression.rules';
+import { derivedUnlockedTileIds, nodeStates, stageStates } from '../../services/progress.rules';
+import { areaBlocker, areaStates, missingText, missionBlocker, missionStates } from '../../services/progression.rules';
 import { ProgressService } from '../../services/progress.service';
+import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
-import { Hud } from '../../ui/hud/hud';
-import { MapCanvas, TILE_SIZE, resolveTileOrigin } from '../../ui/map-canvas/map-canvas';
-import { MapCanvasPoint, MapCanvasTile } from '../../ui/map-canvas/map-canvas.types';
+import { GameMenu } from '../../ui/game-menu/game-menu';
+import { Icon } from '../../ui/icon/icon';
+import { MainButton } from '../../ui/main-button/main-button';
+import { MapCanvas } from '../../ui/map-canvas/map-canvas';
+import type { MapCanvasPoint } from '../../ui/map-canvas/map-canvas.types';
 import { MapPoint } from '../../ui/map-canvas/map-point/map-point';
-import { MapPanel } from '../../ui/map-panel/map-panel';
+import { StockBar } from '../../ui/stock-bar/stock-bar';
+import { Toast } from '../../ui/toast/toast';
 
-/**
- * Ortskarte eines Arcs unter `theme/:themeId/map/:mapId` — die Orte, an denen
- * Episoden starten. Zustände kommen wie überall aus `progress.rules.ts`.
- *
- * Heißt `MapScreen`, nicht `Map` — der Name würde sonst das globale `Map`
- * (den Container-Typ, den diese Klasse selbst braucht) im ganzen File verdecken.
- */
+interface Marker extends MapCanvasPoint {
+  readonly name: string;
+  readonly target: string | null;
+  readonly hint?: string;
+}
+
+const MARKER_ICONS = { done: 'check', current: 'next', locked: 'lock' } as const;
+
 @Component({
   selector: 'qst-map',
-  imports: [RouterLink, Hud, ContentError, MapCanvas, MapPoint, MapPanel],
+  imports: [RouterLink, ContentError, GameMenu, Icon, MainButton, MapCanvas, MapPoint, StockBar, Toast],
   templateUrl: './map.html',
   styleUrl: './map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapScreen {
   private readonly content = inject(ContentService);
-  private readonly gameState = inject(GameStateService);
-  private readonly progressService = inject(ProgressService);
+  private readonly progress = inject(ProgressService);
+  private readonly actions = inject(WorldActions);
+  private readonly toast = viewChild(Toast);
 
   readonly themeId = input.required<string>();
-  readonly mapId = input.required<string>();
+  readonly mapId = input<string>();
   readonly world = input<WorldContext | null>(null);
 
-  private readonly isEpisodeCompleted = (episodeId: string): boolean =>
-    this.progressService.isEpisodeCompleted(this.themeId(), episodeId);
+  private readonly isCompleted = (episodeId: string): boolean =>
+    this.progress.isEpisodeCompleted(this.themeId(), episodeId);
 
-  protected readonly mapEntry = computed<MapEntry | null>(
-    () => this.world()?.maps.find((entry: MapEntry) => entry.id === this.mapId()) ?? null,
-  );
-
-  protected readonly levelLabel = computed<string | null>(() => {
+  private readonly rules = computed(() => {
     const world = this.world();
-    const levelId = this.gameState.activeDifficultyLevel();
-
-    return world?.difficulty_levels.find((level) => level.id === levelId)?.label ?? null;
+    return world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
   });
-
-  /** Regeln einer Basiswelt. Ohne sie gelten die bisherigen Orts- und Kachelregeln. */
-  private readonly progressionRules = computed<WorldRules | null>(() => {
+  private readonly worldProgress = computed(() => this.progress.worldProgressOf(this.themeId()));
+  protected readonly hasBase = computed(() => this.rules()?.base !== undefined);
+  protected readonly stock = computed(() => {
     const world = this.world();
-    const rules = world === null ? undefined : this.content.rulesFor(world.world_id, world.release_id);
-
-    return rules?.progression === undefined ? null : rules;
-  });
-
-  private readonly stageState = computed<ProgressState>(() => {
-    const world = this.world();
-
-    return world === null ? 'locked' : (stageStates(world, this.isEpisodeCompleted).get(this.mapId()) ?? 'locked');
-  });
-
-  protected readonly nodeStateMap = computed<Map<string, ProgressState>>(() => {
-    const map = this.mapEntry();
-    const rules = this.progressionRules();
-
-    if (map === null) {
-      return new Map();
-    }
-    if (rules !== null) {
-      const progress = this.progressService.worldProgressOf(this.themeId());
-      return missionStates(map, progress, rules, this.isEpisodeCompleted);
-    }
-    return nodeStates(map, this.isEpisodeCompleted, this.stageState());
-  });
-
-  /** In Basiswelten nennt ein gesperrter Ort genau die fehlende Mission oder Gebäudestufe. */
-  protected lockLabel(node: MapNode): string {
-    const world = this.world();
-    const rules = this.progressionRules();
-    if (world === null || rules === null || node.episode_ref === undefined) {
-      return 'noch verschlossen';
-    }
-    const progress = this.progressService.worldProgressOf(this.themeId());
-    const missing = missionBlocker(progress, rules, node.episode_ref);
-
-    return missing === null ? 'noch verschlossen' : missingText(missing, world);
-  }
-
-  /** Zwischenstand fürs Karten-Panel: erkundete Orte / Orte mit eigener Episode. */
-  protected readonly mapProgress = computed<{ done: number; total: number }>(() => {
-    const nodesWithEpisode = (this.mapEntry()?.nodes ?? []).filter(
-      (node: MapNode) => node.episode_ref !== undefined,
-    );
-    const states = this.nodeStateMap();
-    const done = nodesWithEpisode.filter((node: MapNode) => states.get(node.id) === 'done').length;
-
-    return { done, total: nodesWithEpisode.length };
-  });
-
-  /** Reihenfolge aus dem Content — dieselbe, auf der `nodeStates` schon läuft. */
-  private readonly orderedNodeIds = computed<readonly string[]>(
-    () => this.mapEntry()?.nodes.map((node: MapNode) => node.id) ?? [],
-  );
-
-  protected readonly revealStateMap = computed<Map<string, RevealState>>(() =>
-    nodeRevealStates(this.orderedNodeIds(), this.nodeStateMap()),
-  );
-
-  protected readonly points = computed<readonly MapCanvasPoint[]>(() =>
-    (this.mapEntry()?.nodes ?? []).map((node: MapNode) => ({
-      id: node.id,
-      tileId: node.tile_id,
-      x: node.x,
-      y: node.y,
-    })),
-  );
-
-  /** Ort, auf den `MapCanvas` beim Öffnen zentriert — der aktuelle, sonst der letzte. */
-  protected readonly focusNodeId = computed<string | null>(() => {
-    const states = this.nodeStateMap();
-    const nodes = this.mapEntry()?.nodes ?? [];
-    const current = nodes.find((node: MapNode) => states.get(node.id) === 'current');
-
-    return current?.id ?? nodes.at(-1)?.id ?? null;
-  });
-
-  protected readonly lockedNodeIds = computed<readonly string[]>(() =>
-    [...this.nodeStateMap().entries()]
-      .filter(([, state]: [string, ProgressState]) => state === 'locked')
-      .map(([nodeId]: [string, ProgressState]) => nodeId),
-  );
-
-  protected readonly tiles = computed<readonly MapCanvasTile[]>(() => {
-    const map = this.mapEntry();
-    const world = this.world();
-
-    if (map === null || world === null) {
-      return [];
-    }
-
-    return map.tiles.map((tile) => ({
-      id: tile.id,
-      row: tile.row,
-      col: tile.col,
-      url: this.content.assetUrl(world, tile.background),
+    const resources = this.worldProgress().resources;
+    if (!world) return [];
+    return Object.entries(world.economy?.resource ?? {}).map(([id, resource]) => ({
+      id,
+      name: resource.name,
+      amount: resources[id] ?? 0,
+      imageUrl: resource.icon_asset_id ? this.content.assetUrl(world, resource.icon_asset_id) : null,
     }));
   });
 
-  private readonly orderedTileIds = computed<readonly string[]>(
-    () => this.mapEntry()?.tiles.map((tile) => tile.id) ?? [],
-  );
+  protected readonly map = computed(() => this.world()?.maps.find(({ id }) => id === this.mapId()));
+  private readonly overview = computed(() => this.world()?.arc_overview);
+  protected readonly tiles = computed(() => {
+    const world = this.world();
+    const tiles = this.map()?.tiles ?? this.overview()?.tiles ?? [];
+    return world ? tiles.map(({ id, row, col, background }) => ({
+      id, row, col, url: this.content.assetUrl(world, background),
+    })) : [];
+  });
+  private readonly areaStates = computed(() => {
+    const world = this.world();
+    const rules = this.rules();
+    if (!world) return new Map<string, ProgressState>();
+    return rules?.progression
+      ? areaStates(world, this.worldProgress(), rules, this.isCompleted)
+      : stageStates(world, this.isCompleted);
+  });
+  private readonly states = computed(() => {
+    const map = this.map();
+    const rules = this.rules();
+    if (!map) return this.areaStates();
+    return rules?.progression
+      ? missionStates(map, this.worldProgress(), rules, this.isCompleted)
+      : nodeStates(map, this.isCompleted, this.areaStates().get(map.id) ?? 'locked');
+  });
 
-  /** Die Orts-Zustände nach Kachel gruppiert — Eingabe der Freischalt-Regel. */
-  private readonly nodeStatesByTile = computed<ReadonlyMap<string, readonly ProgressState[]>>(
-    () => {
-      const nodes = this.mapEntry()?.nodes ?? [];
-      const states = this.nodeStateMap();
-      const byTile = new Map<string, ProgressState[]>();
+  protected readonly markers = computed<readonly Marker[]>(() => {
+    const map = this.map();
+    const nodes = map
+      ? map.nodes.map(({ id, tile_id, x, y, name, episode_ref, hint_text }) =>
+        ({ id, tile_id, x, y, name, target: episode_ref ?? null, hint: hint_text ?? '' }))
+      : (this.overview()?.stages ?? []).map(({ map_id, tile_id, x, y, name }) =>
+        ({ id: map_id, tile_id, x, y, name, target: map_id, hint: '' }));
 
-      for (const node of nodes) {
-        const list = byTile.get(node.tile_id) ?? [];
-        list.push(states.get(node.id) ?? 'locked');
-        byTile.set(node.tile_id, list);
+    return nodes.map(({ id, tile_id, x, y, name, target, hint }) => ({
+      id, tileId: tile_id, x, y, name, target,
+      state: this.states().get(id) ?? 'locked',
+      hint,
+    }));
+  });
+
+  private readonly syncRevealedTiles = effect(() => {
+    const world = this.world();
+    const markers = this.markers();
+    const tiles = this.tiles();
+    if (!world || !tiles.length || (this.mapId() !== undefined && !this.map())) return;
+    const byTile = new Map<string, ProgressState[]>();
+    for (const marker of markers) {
+      const states = byTile.get(marker.tileId) ?? [];
+      states.push(marker.state);
+      byTile.set(marker.tileId, states);
+    }
+    const derived = derivedUnlockedTileIds(tiles.map(({ id }) => id), byTile);
+    untracked(() => this.progress.syncRevealedTiles(this.themeId(), this.mapId() ?? 'arc_overview', derived));
+  });
+
+  protected readonly focusId = computed(() => this.markers().find(({ state }) => state === 'current')?.id ?? null);
+  protected readonly next = computed(() => {
+    const world = this.world();
+    return world ? nextWorldStep(world, this.rules(), this.worldProgress(), this.actions.nowMs(), this.isCompleted) : null;
+  });
+  protected readonly icons = MARKER_ICONS;
+  protected readonly notice = effect(() => {
+    const message = this.world()?.releaseNotice;
+    const toast = this.toast();
+    if (message && toast) untracked(() => toast.show(message));
+  });
+
+  protected markerLink(marker: Marker): string[] | null {
+    if (marker.state === 'locked' || marker.target === null) return null;
+    return ['/theme', this.themeId(), this.map() ? 'episode' : 'map', marker.target];
+  }
+
+  protected explain(marker: Marker, toast: Toast): void {
+    const world = this.world();
+    const rules = this.rules();
+    if (!world) return;
+    if (marker.state !== 'locked') {
+      toast.show(marker.hint ? `${marker.name}. ${marker.hint}` : marker.name);
+      return;
+    }
+    if (rules?.progression && marker.target !== null) {
+      const progress = this.worldProgress();
+      const missing = this.map()
+        ? missionBlocker(progress, rules, marker.target)
+        : areaBlocker(progress, rules, marker.target);
+      if (missing) {
+        toast.show(`${marker.name}. ${missingText(missing, world)}`);
+        return;
       }
-
-      return byTile;
-    },
-  );
-
-  /** Abgeleiteter Stand vereinigt mit der gespeicherten Hochwassermarke (ADR-020). */
-  protected readonly unlockedTileIds = computed<readonly string[]>(() => {
-    const derived = derivedUnlockedTileIds(this.orderedTileIds(), this.nodeStatesByTile());
-    const persisted = this.progressService.revealedTileIds(this.themeId(), this.mapId());
-
-    return [...new Set([...derived, ...persisted])];
-  });
-
-  private readonly persistUnlockedTiles = effect(() => {
-    this.progressService.syncRevealedTiles(this.themeId(), this.mapId(), this.unlockedTileIds());
-  });
-
-  protected pointX(tileId: string, percentX: number): number {
-    const origin = resolveTileOrigin(this.tiles(), tileId);
-
-    return origin === null ? 0 : origin.x + (percentX / 100) * TILE_SIZE;
-  }
-
-  protected pointY(tileId: string, percentY: number): number {
-    const origin = resolveTileOrigin(this.tiles(), tileId);
-
-    return origin === null ? 0 : origin.y + (percentY / 100) * TILE_SIZE;
-  }
-
-  protected stateOf(nodeId: string): ProgressState {
-    return this.nodeStateMap().get(nodeId) ?? 'locked';
-  }
-
-  protected revealOf(nodeId: string): RevealState {
-    return this.revealStateMap().get(nodeId) ?? 'unknown';
-  }
-
-  protected nodeImageUrl(world: WorldContext, illustration: string): string {
-    return this.content.assetUrl(world, illustration);
-  }
-
-  /** Text im Hinweis-Dialog eines Knotens ohne `episode_ref` (z. B. die Arena). */
-  protected readonly hintText = signal<string>('');
-
-  protected openHint(hintText: string | undefined, dialog: HTMLDialogElement): void {
-    this.hintText.set(hintText ?? '');
-    dialog.showModal();
+    }
+    const previous = this.markers().find(({ state }) => state === 'current');
+    toast.show(previous
+      ? `${marker.name} ist noch verschlossen. Spiele zuerst „${previous.name}“.`
+      : `${marker.name} ist noch verschlossen.`);
   }
 }

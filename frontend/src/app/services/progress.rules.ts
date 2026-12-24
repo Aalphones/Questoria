@@ -125,74 +125,7 @@ export function derivedUnlockedTileIds(
   return unlocked;
 }
 
-/** Sichtbarkeit eines Knotens — unabhängig von `ProgressState`, siehe ADR-024. */
-export type RevealState = 'revealed' | 'hinted' | 'unknown';
-
-/**
- * Was auf der Karte zu sehen ist, nicht was spielbar ist (ADR-024). `done`
- * und `current` sind `revealed`; genau der erste gesperrte Knoten nach dem
- * letzten sichtbaren ist `hinted` (Name + entsättigtes Bild als Köder), jeder
- * weitere ist `unknown` (nur eine Fragezeichen-Scheibe). `orderedIds` ist die
- * Content-Reihenfolge, dieselbe, auf der `nodeStates`/`stageStates` laufen.
- */
-export function nodeRevealStates(
-  orderedIds: readonly string[],
-  states: ReadonlyMap<string, ProgressState>,
-): Map<string, RevealState> {
-  const reveals = new Map<string, RevealState>();
-  let hintedAssigned = false;
-
-  for (const id of orderedIds) {
-    const state = states.get(id) ?? 'locked';
-
-    if (state === 'done' || state === 'current') {
-      reveals.set(id, 'revealed');
-    } else if (!hintedAssigned) {
-      reveals.set(id, 'hinted');
-      hintedAssigned = true;
-    } else {
-      reveals.set(id, 'unknown');
-    }
-  }
-
-  return reveals;
-}
-
-/** Abgerundeter Durchschnitt der Sterne der geschafften Orte einer Karte. */
-export function stageStars(
-  map: MapEntry,
-  starsFor: (episodeId: string) => number | null,
-): number {
-  const completedStars = map.nodes
-    .filter((node): node is MapEntry['nodes'][number] & { episode_ref: string } => node.episode_ref !== undefined)
-    .map((node) => starsFor(node.episode_ref))
-    .filter((stars): stars is number => stars !== null);
-
-  if (completedStars.length === 0) {
-    return 0;
-  }
-
-  const total = completedStars.reduce((sum: number, stars: number) => sum + stars, 0);
-  return Math.floor(total / completedStars.length);
-}
-
-/**
- * Bestehende Welten bieten ihre Lernstufen weiter an. Eine Welt ab Version 2 mit nur einer Stufe
- * hat nichts zu wählen und führt direkt zum Einstieg.
- */
+/** Bei nur einer Stufe führt der Einstieg direkt zur Karte. */
 export function offersLevelChoice(world: WorldConfig): boolean {
-  return world.schema_version !== 2 || world.difficulty_levels.length > 1;
-}
-
-/** Geschaffte Orte / Orte gesamt der Welt — eine Regel für alle Screens. */
-export function worldProgress(
-  world: WorldConfig,
-  isCompleted: (episodeId: string) => boolean,
-): { done: number; total: number } {
-  const allNodes = world.maps
-    .flatMap((map: MapEntry) => map.nodes)
-    .filter((node): node is MapEntry['nodes'][number] & { episode_ref: string } => node.episode_ref !== undefined);
-  const done = allNodes.filter((node) => isCompleted(node.episode_ref)).length;
-
-  return { done, total: allNodes.length };
+  return world.difficulty_levels.length > 1;
 }

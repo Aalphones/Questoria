@@ -103,10 +103,10 @@ export const routes: Routes = [
   },
   {
     path: 'theme/:themeId/timeline',
-    data: { checkRelease: true },
+    data: { checkRelease: true, isOverview: true },
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },
-    loadComponent: () => import('./features/timeline/timeline').then((module) => module.Timeline),
+    loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),
   },
   {
     path: 'theme/:themeId/map/:mapId',
@@ -114,6 +114,12 @@ export const routes: Routes = [
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),
+  },
+  {
+    path: 'theme/:themeId/collection',
+    canActivate: [authGuard, profileLoadedGuard],
+    resolve: { world: worldConfigResolver },
+    loadComponent: () => import('./features/collection/collection').then((module) => module.Collection),
   },
   {
     path: 'theme/:themeId/base',

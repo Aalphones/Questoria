@@ -60,17 +60,20 @@
   }
 
   &__dialog {
+    --color-text-muted: var(--look-muted);
+    --color-hover-wash: color-mix(in srgb, var(--look-text) 8%, transparent);
+    --color-focus-ring: var(--look-focus-inner);
     max-inline-size: 34rem;
     max-block-size: 85dvh;
     padding: var(--space-6);
     border: none;
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
+    border-radius: var(--look-radius);
+    background: var(--look-ground);
+    color: var(--look-text);
     box-shadow: var(--shadow-lg);
 
     &::backdrop {
-      background: color-mix(in srgb, var(--palette-ink) 55%, transparent);
+      background: var(--color-backdrop);
     }
   }
 
@@ -93,7 +96,8 @@
     margin-block: var(--space-4);
     padding: var(--space-1) var(--space-4) var(--space-4);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
   }
 
   &__moves {
@@ -132,8 +136,8 @@
     }
 
     &--final {
-      background: var(--color-accent-active);
-      color: var(--color-text-on-accent);
+      background: var(--look-primary);
+      color: var(--look-on-primary);
     }
   }
 }

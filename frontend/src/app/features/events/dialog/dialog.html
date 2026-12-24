@@ -1,27 +1,24 @@
-<div class="dialog__stage">
-  @if (leftFigure(); as figure) {
-    <div class="dialog__figure dialog__figure--left" [class.dialog__figure--speaking]="isSpeakingLeft()">
-      <qst-image-slot [src]="figure.spriteUrl" [label]="figure.sprite" fit="contain" />
-    </div>
-  }
+@if (leftFigure(); as figure) {
+  <div class="dialog__figure dialog__figure--left">
+    <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
+  </div>
+}
+@if (rightFigure(); as figure) {
+  <div class="dialog__figure dialog__figure--right">
+    <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
+  </div>
+}
+<button type="button" class="dialog__advance" aria-label="Weiter" (click)="next()"></button>
 
-  @if (rightFigure(); as figure) {
-    <div class="dialog__figure dialog__figure--right" [class.dialog__figure--speaking]="isSpeakingRight()">
-      <qst-image-slot [src]="figure.spriteUrl" [label]="figure.sprite" fit="contain" />
-    </div>
+<div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()">
+  <button type="button" class="dialog__line" (click)="next()">
+    <span class="dialog__copy" aria-live="polite">
+      <strong>{{ speakerName() }}</strong>
+      <span>{{ lineText() }}</span>
+    </span>
+    <span class="visually-hidden">Weiter</span>
+  </button>
+  @if (lineText(); as line) {
+    <qst-read-aloud-button [text]="line" [audioUrl]="audioUrl()" [replay]="true" />
   }
 </div>
-
-<button type="button" class="dialog__box" (click)="next()">
-  <span
-    class="dialog__nameplate"
-    [class.dialog__nameplate--right]="isSpeakingRight()"
-  >{{ speakerName() }}</span>
-  <span class="dialog__text">{{ lineText() }}</span>
-</button>
-
-<footer class="dialog__footer">
-  <qst-read-aloud-button [text]="lineText()" [audioUrl]="audioUrl()" />
-  <span class="dialog__counter">{{ lineNumber() }} / {{ lineCount() }}</span>
-  <button type="button" class="dialog__next" (click)="next()">Weiter</button>
-</footer>

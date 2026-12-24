@@ -1,15 +1,24 @@
-<qst-hud [backLink]="['/']" [worldTitle]="world()?.title ?? null" [world]="world()" />
-
 @if (world(); as loadedWorld) {
-  <section class="level-select">
-    <h1 class="level-select__title">{{ loadedWorld.title }}</h1>
-    <qst-difficulty-picker
-      [release]="loadedWorld"
-      [levels]="loadedWorld.difficulty_levels"
-      [selectedLevelId]="activeDifficultyLevel()"
-      (chosen)="chooseDifficultyLevel($event)"
-    />
-  </section>
+  @if (background(); as url) {
+    <qst-image-slot class="level-select__background" [src]="url" label="" aria-hidden="true" />
+  }
+  <qst-round-button class="level-select__back" icon="back" label="Andere Welt" [link]="['/']" />
+  @if (canChoose()) {
+    <section class="level-select__choices">
+      <h1>Wie möchtest du spielen?</h1>
+      <qst-difficulty-picker
+        [release]="loadedWorld"
+        [levels]="loadedWorld.difficulty_levels"
+        [selectedLevelId]="activeDifficultyLevel()"
+        [disabled]="isSaving()"
+        (chosen)="chooseDifficultyLevel($event)"
+      />
+    </section>
+  } @else if (loadedWorld.difficulty_levels.length === 0) {
+    <qst-content-error message="In dieser Welt ist keine Lernstufe verfügbar." />
+  } @else {
+    <p role="status">Die Welt wird geöffnet …</p>
+  }
 } @else {
   <qst-content-error message="Diese Welt konnte nicht geladen werden." />
 }

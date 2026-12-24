@@ -1,25 +1,45 @@
-// Kopfleiste oben, Stufenauswahl über den Rest — Höhe kommt von der Bühne.
 :host {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  position: relative;
+  isolation: isolate;
+  align-items: safe center;
   block-size: 100%;
+  overflow: auto;
+  padding: var(--size-frame-menu-block-start) var(--size-frame-inline) var(--size-frame-block-end);
+  background: var(--look-ground);
+  color: var(--look-text);
 }
 
-// Die drei Stufenkarten stehen zentriert auf der Restfläche. Rollen darf sie
-// nur, wenn eine Welt mehr Stufen mitbringt, als nebeneinander passen.
 .level-select {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-6);
-  max-inline-size: 64rem;
-  padding: var(--space-6) var(--space-4);
-  margin-inline: auto;
-  overflow: auto;
-
-  &__title {
-    color: var(--color-accent);
-    text-align: center;
+  &__background {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
   }
+
+  &__back {
+    position: absolute;
+    inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
+  }
+
+  &__choices {
+    justify-self: center;
+    max-inline-size: 56rem;
+    inline-size: 100%;
+    text-align: center;
+
+    h1 {
+      font: var(--look-title-font);
+      font-size: clamp(1.5rem, 5vmin, 3rem);
+      margin: 0 0 var(--size-frame-gap);
+    }
+  }
+}
+
+:host(:has(.level-select__background))::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-backdrop);
+  content: '';
 }

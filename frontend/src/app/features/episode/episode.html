@@ -1,10 +1,4 @@
-<qst-hud
-  [backLink]="mapBackLink()"
-  [worldTitle]="world()?.title ?? null"
-  [levelLabel]="levelLabel()"
-  [levelLink]="['/theme', themeId(), 'level']"
-  [world]="world()"
-/>
+<qst-game-menu class="episode__menu" [world]="world()" [isPause]="true" />
 
 @let episode = episodeState();
 
@@ -73,15 +67,13 @@
             [release]="release"
             [stars]="resultStars()"
             [gains]="gains()"
-            [isFirstClear]="isFirstClear()"
             [nextStep]="nextStep()"
-            [correctFirstTry]="resultCorrectFirstTry()"
             [scoredTotal]="resultScoredTotal()"
-            [dialogLines]="dialogLineCount()"
-            [eventsCompletedTotal]="resultEventsCompletedTotal()"
+            [location]="locationName()"
             [achievements]="newAchievements()"
+            [cardIds]="newCardIds()"
+            [rewardAudioUrl]="rewardAudioUrl()"
             [mapLink]="mapBackLink()"
-            [timelineLink]="timelineLink()"
           />
         } @else if (boundary(); as gate) {
           <div class="episode__save-problem">

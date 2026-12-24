@@ -28,6 +28,7 @@ export class ReadAloudButton {
 
   readonly text = input.required<string>();
   readonly audioUrl = input<string>();
+  readonly replay = input(false);
 
   protected readonly soundOn = this.narration.soundOn;
   protected readonly isSpeaking = computed<boolean>(() => {
@@ -36,6 +37,9 @@ export class ReadAloudButton {
     return line !== null && line.text === this.text() && line.audioUrl === this.audioUrl();
   });
   protected readonly label = computed<string>(() => {
+    if (this.replay()) {
+      return 'Noch einmal anhören';
+    }
     if (this.isSpeaking()) {
       return 'Vorlesen anhalten';
     }
@@ -46,7 +50,7 @@ export class ReadAloudButton {
   protected toggle(): void {
     if (!this.soundOn()) {
       this.toast().show('Ton ist aus');
-    } else if (this.isSpeaking()) {
+    } else if (!this.replay() && this.isSpeaking()) {
       this.narration.stop();
     } else {
       this.narration.speak(this.text(), this.audioUrl());

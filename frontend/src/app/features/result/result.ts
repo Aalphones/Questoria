@@ -1,79 +1,87 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 
-import type { Achievement, WorldRelease } from '../../models/content.types';
+import type { Achievement, WorldContext } from '../../models/content.types';
 import type { NextStep } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
+import { NarrationService } from '../../services/narration.service';
 import { STORAGE_FULL_PREFIX } from '../../services/reward.rules';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
+import { MainButton } from '../../ui/main-button/main-button';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
 
-const HINT_TEXT = 'Toll gemacht! Du hast diesen Ort geschafft.';
-const STAR_INDEXES = [0, 1, 2] as const;
-/** Reine Dekoration — Anzahl und Reihenfolge sind ohne Bedeutung, nur der Effekt zählt. */
-const CONFETTI_PIECES = Array.from({ length: 10 }, (_unused: unknown, index: number) => index);
+interface AwardReveal {
+  readonly id: string;
+  readonly category: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+}
 
-/**
- * Zeigt der Episoden-Screen nach dem letzten Event — keine eigene Route, ein
- * Ergebnis ohne vorangegangenen Lauf gibt es nicht (Plan Meilenstein 3, Phase
- * 5, AK 8). Liest den Lauf, rechnet nicht selbst: Sterne und Zahlen kommen
- * als Eingaben herein.
- */
 @Component({
   selector: 'qst-result',
-  imports: [RouterLink, ReadAloudButton, ImageSlot],
+  imports: [ImageSlot, MainButton, ReadAloudButton],
   templateUrl: './result.html',
   styleUrl: './result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'episode-stage-fill' },
 })
 export class Result {
   private readonly content = inject(ContentService);
+  private readonly narration = inject(NarrationService);
 
-  readonly release = input.required<WorldRelease>();
-  /** Tatsächlich gebuchte Zuwächse und Verluste am vollen Lager, wie `credit` sie meldet. */
+  readonly release = input.required<WorldContext>();
   readonly gains = input.required<readonly string[]>();
-  /** `null`: In dieser Welt gibt es keinen Unterschied zwischen Erstabschluss und Wiederholung. */
-  readonly isFirstClear = input<boolean | null>(null);
-  readonly nextStep = input<NextStep | null>(null);
+  readonly nextStep = input.required<NextStep | null>();
   readonly stars = input.required<number>();
-  readonly correctFirstTry = input.required<number>();
   readonly scoredTotal = input.required<number>();
-  readonly dialogLines = input.required<number>();
-  /** In dieser Welt insgesamt geschaffte Aufgaben — die dritte Kachel (Plan Phase 8). */
-  readonly eventsCompletedTotal = input.required<number>();
-  /** Neu freigeschaltete Erfolge dieses Laufs — leer, wenn keiner fällig wurde. */
-  readonly achievements = input<readonly Achievement[]>([]);
+  readonly location = input.required<string | null>();
+  readonly achievements = input.required<readonly Achievement[]>();
+  readonly cardIds = input.required<readonly string[]>();
+  readonly rewardAudioUrl = input<string>();
   readonly mapLink = input.required<readonly string[]>();
-  readonly timelineLink = input.required<readonly string[]>();
 
-  protected readonly hintText = HINT_TEXT;
-  protected readonly starIndexes = STAR_INDEXES;
-  protected readonly confettiPieces = CONFETTI_PIECES;
+  protected readonly starIndexes = [0, 1, 2] as const;
+  private readonly revealIndex = signal(0);
 
-  protected readonly receivedLines = computed<readonly string[]>(() =>
-    this.gains().filter((line: string) => !line.startsWith(STORAGE_FULL_PREFIX)),
+  protected readonly received = computed(() =>
+    this.gains().filter((line) => !line.startsWith(STORAGE_FULL_PREFIX))
+      .map((line) => line.replace(/^Ressource /, '')),
   );
-
-  /** Was das Lager nicht mehr aufnehmen konnte. Es ist verloren und wird deshalb eigens genannt. */
-  protected readonly lostLines = computed<readonly string[]>(() =>
-    this.gains().filter((line: string) => line.startsWith(STORAGE_FULL_PREFIX)),
+  protected readonly lost = computed(() =>
+    this.gains().filter((line) => line.startsWith(STORAGE_FULL_PREFIX)),
   );
-
-  protected readonly clearText = computed<string | null>(() => {
-    const isFirst = this.isFirstClear();
-    if (isFirst === null) return null;
-    if (isFirst) return 'Erster Abschluss: Du bekommst die Belohnung dieser Mission.';
-
-    return this.receivedLines().length > 0
-      ? 'Wiederholung: Du bekommst die Wiederholungsbelohnung.'
-      : 'Wiederholung: Diesmal gibt es keine neue Belohnung.';
+  protected readonly rewardText = computed(() => this.gains().join('. '));
+  private readonly reveals = computed<readonly AwardReveal[]>(() => {
+    const world = this.release();
+    const cards = new Map((world.cards?.cards ?? []).map((card) => [card.id, card]));
+    return [
+      ...this.cardIds().map((id) => {
+        const card = cards.get(id);
+        return {
+          id, category: 'Neue Sammelkarte', name: card?.name ?? id,
+          imageUrl: card?.asset ? this.content.assetUrl(world, card.asset) : null,
+        };
+      }),
+      ...this.achievements().map(({ key, title, icon }) => ({
+        id: key, category: 'Neuer Erfolg', name: title, imageUrl: this.content.assetUrl(world, icon),
+      })),
+    ];
   });
+  protected readonly reveal = computed(() => this.reveals()[this.revealIndex()] ?? null);
 
-  protected readonly correctAnswersLabel = computed<string>(
-    () => `${this.correctFirstTry()} / ${this.scoredTotal()}`,
-  );
+  constructor() {
+    effect(() => {
+      const reveal = this.reveal();
+      const audioUrl = this.rewardAudioUrl();
+      if (reveal === null && audioUrl) untracked(() => {
+        if (this.narration.mode() === 'listen') this.narration.speak(this.rewardText(), audioUrl);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.rewardAudioUrl()) this.narration.stop();
+    });
+  }
 
-  protected achievementIconUrl(achievement: Achievement): string {
-    return this.content.assetUrl(this.release(), achievement.icon);
+  protected revealNext(): void {
+    this.revealIndex.update((index: number) => index + 1);
   }
 }

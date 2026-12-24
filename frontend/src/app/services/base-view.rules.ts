@@ -490,27 +490,72 @@ export function nextGoal(
 /** Das nächste Ziel als Satz mit Weg dorthin, für Ergebnisansicht und Basis. */
 export interface NextStep {
   readonly text: string;
-  readonly link: readonly string[] | null;
-  readonly linkLabel: string | null;
+  readonly link: readonly string[];
+  readonly linkLabel: string;
 }
 
-export function nextStepOf(goal: NextGoal, themeId: string): NextStep {
-  switch (goal.kind) {
-    case 'mission':
-      return {
-        text: `Als Nächstes wartet die Mission „${goal.name}“.`,
-        link: ['/theme', themeId, 'episode', goal.episodeId],
-        linkLabel: 'Zur Mission',
-      };
-    case 'blocked':
-      return {
-        text: `Die Mission „${goal.name}“ ist noch verschlossen. ${goal.blocker.text}`,
-        link: ['/theme', themeId, 'base'],
-        linkLabel: 'Zur Basis',
-      };
-    case 'done':
-      return { text: 'Du hast alle Missionen dieser Welt geschafft.', link: null, linkLabel: null };
+export function nextWorldStep(
+  config: WorldConfig & { readonly world_id: string },
+  rules: WorldRules | undefined,
+  progress: WorldProgressV2,
+  now: number,
+  isCompleted: (episodeId: string) => boolean,
+): NextStep {
+  const root = ['/theme', config.world_id];
+  const missions = config.arc_overview.stages.flatMap(({ map_id }) =>
+    (config.maps.find(({ id }) => id === map_id)?.nodes ?? []).flatMap((node) =>
+      node.episode_ref ? [{ id: node.episode_ref, name: node.name }] : [],
+    ),
+  );
+  const play = (id: string, name: string, text = `Als Nächstes wartet „${name}“.`): NextStep =>
+    ({ text, link: [...root, 'episode', id], linkLabel: name });
+  const done: NextStep = {
+    text: 'Du hast alle Missionen dieser Welt geschafft.',
+    link: ['/'],
+    linkLabel: 'Andere Welt',
+  };
+  const snapshot = rules?.base ? baseSnapshot(config, rules, progress, now) : null;
+  if (!rules?.progression || snapshot === null) {
+    const first = missions.find(({ id }) => !isCompleted(id));
+    return first ? play(first.id, first.name) : done;
   }
+
+  const goal = nextGoal(config, rules, snapshot);
+  if (goal.kind === 'done') return done;
+  if (goal.kind === 'mission') return play(goal.episodeId, goal.name);
+
+  const missing = missionBlocker(snapshot.world, rules, goal.episodeId);
+  const text = `„${goal.name}“ ist noch verschlossen. ${goal.blocker.text}`;
+  if (missing?.type === 'mission_completed') {
+    const required = missions.find(({ id }) => id === missing.episode_id);
+    if (required && missionBlocker(snapshot.world, rules, required.id) === null) {
+      return play(required.id, required.name, text);
+    }
+  }
+  const material = goal.blocker.shortfalls.flatMap(({ sources }) => sources).find(
+    (source) => source.kind === 'mission' && source.isReachable &&
+      (source.isRepeatable || !isCompleted(source.episodeId)),
+  );
+  if (material?.kind === 'mission') return play(material.episodeId, material.name, text);
+
+  const building = missing?.type === 'base_level_at_least' ? rules.base?.hq.building_id
+    : missing?.type === 'building_level_at_least' ? missing.building_id : undefined;
+  if (building && (missing?.type === 'base_level_at_least' || missing?.type === 'building_level_at_least')) {
+    const level = snapshot.world.base.buildings.find(({ buildingId }) => buildingId === building)?.level ?? 0;
+    const available = levelBlocker(config, rules, snapshot.world, building, Math.min(missing.level, level + 1)) === null;
+    const action = level > 0 ? 'ausbauen' : 'bauen';
+    const name = buildingName(config, building);
+    return {
+      text: available ? `Du kannst jetzt „${name}“ ${action}.` : text,
+      link: [...root, 'base'],
+      linkLabel: available ? `${name} ${action}` : 'Zur Stadt',
+    };
+  }
+  return {
+    text,
+    link: [...root, 'base'],
+    linkLabel: 'Zur Stadt',
+  };
 }
 
 function entriesOf(
