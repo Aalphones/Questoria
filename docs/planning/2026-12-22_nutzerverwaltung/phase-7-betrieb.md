@@ -21,3 +21,11 @@
 - [ ] Alte Tabs und Lesezeichen führen nach dem Deploy nicht in eine Schleife.
 
 ## Report-Back
+
+Ausgeliefert am 24.12.2026 in zwei Läufen, je mit Freigabe und Sicherung davor. Vor dem ersten: 1 Nutzer mit 1 Profil, Profilbild eingetragen, Migrationen 039–041 an einer wiederhergestellten Kopie geprüft. Auf dem Server liegen 041 Migrationen, vier Leitfäden mit Version 1.
+
+Die Proben liefen auf questoria.info mit Probekonten. Gefunden und behoben: Vorschläge zu Leitfäden ließen sich nicht übernehmen (MariaDB liefert den berechneten Versionsstand als Zeichenkette), neuere App-Rechte standen mit technischen Namen im Profil, ein Klick auf die vorgewählte Lernstufe blieb ohne Wirkung (älter als dieser Plan).
+
+Claude Code zeigt die `instructions` in einer neuen Sitzung („Vor dem Bauen list_guides aufrufen und den Leitfaden ablauf lesen.“). Hochgeladene Bilder speichert der Server als WebP: aus 8 072 968 Byte PNG wurden 1 824 280 Byte.
+
+Offen: Kamera am echten Handy (in Handybreite mit Dateiwahl geprüft), ChatGPT und claude.ai (Hinweis, Dateigröße), neue Verbindungen mit den neuen Rechten.
