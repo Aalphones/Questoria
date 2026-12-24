@@ -47,6 +47,8 @@
         >
           Mein Profil
         </a>
+        <a class="hud__profile-menu-item" routerLink="/concepts" (click)="closeProfileMenu()">Spielkonzepte</a>
+        <a class="hud__profile-menu-item" routerLink="/guides" (click)="closeProfileMenu()">Designregeln</a>
         @if (isAdmin()) {
           <a class="hud__profile-menu-item" routerLink="/users" (click)="closeProfileMenu()">Nutzer</a>
         }

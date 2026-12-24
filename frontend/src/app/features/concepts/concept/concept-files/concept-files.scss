@@ -1,0 +1,56 @@
+@use '../../../../../styles/page';
+
+:host {
+  display: block;
+  margin-block-start: var(--space-6);
+}
+
+.concept-files {
+  @include page.controls;
+
+  h2 {
+    font-size: var(--font-size-section);
+  }
+
+  &__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block-end: var(--space-2);
+    border-block-end: var(--border-width-base-cell) solid var(--color-divider);
+  }
+
+  &__preview {
+    inline-size: var(--size-file-preview);
+    aspect-ratio: 1;
+    object-fit: contain;
+  }
+
+  &__item audio {
+    max-inline-size: 100%;
+  }
+
+  &__name {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-inline-size: var(--size-file-preview);
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-detail);
+  }
+}

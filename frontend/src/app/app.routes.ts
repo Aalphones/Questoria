@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './routing/admin.guard';
 import { authGuard } from './routing/auth.guard';
 import { profileLoadedGuard } from './routing/profile-loaded.guard';
+import { unsavedChangesGuard } from './routing/unsaved-changes.guard';
 import { worldConfigResolver } from './routing/world-config.resolver';
 
 export const routes: Routes = [
@@ -31,6 +32,46 @@ export const routes: Routes = [
     path: 'users',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/users/users').then((module) => module.Users),
+  },
+  {
+    path: 'concepts',
+    canActivate: [authGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/concepts/concepts').then((module) => module.Concepts),
+  },
+  {
+    path: 'concepts/:id',
+    canActivate: [authGuard, profileLoadedGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/concepts/concept/concept').then((module) => module.ConceptPage),
+  },
+  {
+    path: 'guides',
+    canActivate: [authGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/guides/guides').then((module) => module.Guides),
+  },
+  {
+    path: 'guides/:slug',
+    canActivate: [authGuard, profileLoadedGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/guides/guide/guide').then((module) => module.GuidePage),
+  },
+  // Eigener Pfad, damit ein Leitfaden „proposals“ nicht verdeckt würde.
+  {
+    path: 'guide-proposals',
+    canActivate: [adminGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () => import('./features/guides/proposals/proposals').then((module) => module.Proposals),
+  },
+  {
+    path: 'guide-proposals/:proposalId',
+    canActivate: [adminGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () =>
+      import('./features/guides/proposals/proposal/proposal').then((module) => module.Proposal),
   },
   {
     path: 'spielstand-fehler',

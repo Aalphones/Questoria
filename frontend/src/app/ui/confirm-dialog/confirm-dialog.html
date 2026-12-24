@@ -1,0 +1,7 @@
+<dialog #dialog class="confirm-dialog" [attr.aria-labelledby]="questionId" (close)="answer(dialog.returnValue)">
+  <p [id]="questionId">{{ question() }}</p>
+  <form class="confirm-dialog__actions" method="dialog">
+    <button class="confirm-dialog__confirm" value="confirm">{{ confirmLabel() }}</button>
+    <button value="" autofocus>Abbrechen</button>
+  </form>
+</dialog>

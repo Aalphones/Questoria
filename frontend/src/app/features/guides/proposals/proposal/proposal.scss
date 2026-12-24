@@ -1,0 +1,110 @@
+@use '../../../../../styles/page';
+@use '../../../../../styles/breakpoints';
+
+@include page.screen;
+
+.proposal {
+  @include page.column(var(--size-compare-inline));
+  @include page.controls;
+
+  &__meta {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-control);
+  }
+
+  &__fields dd {
+    margin: 0 0 var(--space-2);
+  }
+
+  &__fields dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-detail);
+  }
+
+  &__compare {
+    container-type: inline-size;
+    margin-block-end: var(--space-4);
+  }
+
+  &__diff {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+
+  &__side {
+    grid-row: 1;
+  }
+
+  &__diff h2 {
+    font-size: var(--font-size-card-title);
+  }
+
+  &__side--before,
+  &__line--before {
+    grid-column: 1;
+  }
+
+  &__side--after,
+  &__line--after {
+    grid-column: 2;
+  }
+
+  // Die Zeilennummer setzt das Template, damit beide Seiten auf gleicher Höhe stehen.
+  &__line {
+    display: flex;
+    grid-row: var(--row);
+    gap: var(--space-2);
+    min-block-size: 1lh;
+    padding-inline: var(--space-2);
+  }
+
+  &__line--removed {
+    background: var(--color-diff-removed);
+  }
+
+  &__line--added {
+    background: var(--color-diff-added);
+  }
+
+  &__text {
+    min-inline-size: 0;
+    white-space: pre-wrap;
+  }
+
+  &__approve {
+    @include page.primary;
+    margin-block-end: var(--space-4);
+  }
+
+  &__reject {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  &__link {
+    @include page.button;
+  }
+}
+
+@container (inline-size < #{breakpoints.$compare-narrow}) {
+  .proposal .proposal__diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proposal .proposal__diff > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .proposal .proposal__line--empty {
+    display: none;
+  }
+}

@@ -87,6 +87,10 @@
   --color-answer-wrong-border: var(--palette-accent-600);
   --color-answer-border: var(--palette-neutral-300);
 
+  // Zeilenvergleich eines Regelvorschlags, zusätzlich immer mit Zeichen.
+  --color-diff-removed: var(--palette-accent-200);
+  --color-diff-added: var(--palette-moss-200);
+
   // ── Karten ───────────────────────────────────────────────────────────────
   --color-map-route: var(--palette-accent-500);
   --color-map-route-locked: var(--palette-neutral-400);
@@ -208,6 +212,11 @@
   --measure-dialog-text: 52ch;
   --size-profile-inline: 640px;
   --size-users-inline: 800px;
+  // Konzepte und Designregeln: Lesespalte, breiter Vergleich, Schreibfeld, Vorschaubild.
+  --size-document-inline: 50rem;
+  --size-compare-inline: 75rem;
+  --size-editor-block: 24rem;
+  --size-file-preview: 8rem;
   --size-profile-avatar: 6rem;
   --size-avatar-option: 4.5rem;
   --size-avatar-preview: 15rem;

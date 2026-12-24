@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AccountService } from '../../services/account.service';
@@ -15,7 +16,7 @@ import { ConnectedApps } from '../account/account';
 
 @Component({
   selector: 'qst-my-profile',
-  imports: [AvatarPicker, ConnectedApps, Hud, InfoHint, ReactiveFormsModule],
+  imports: [AvatarPicker, ConnectedApps, Hud, InfoHint, ReactiveFormsModule, RouterLink],
   templateUrl: './my-profile.html',
   styleUrl: './my-profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

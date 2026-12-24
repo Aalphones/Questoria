@@ -39,6 +39,13 @@
     gap: var(--space-3);
   }
 
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    color: var(--color-text-accent);
+  }
+
   &__username {
     margin-block-start: var(--space-3);
     color: var(--color-text-muted);
