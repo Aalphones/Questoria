@@ -7,7 +7,7 @@
 ## Umsetzung
 
 - [x] Selbst beide Reihenfolgen auf questoria.info durchspielen, gesteuert im Browser, quer, hoch und Desktop. Fehler beheben, bevor Sascha spielt. (Lokaler Build statt Server, siehe Report-Back.)
-- [x] Sascha spielt ohne Erklärung, danach nach Möglichkeit das Kind. Vorher nichts verraten, auch nicht, dass man wählen kann. (Sascha ja, das Kind noch nicht.)
+- [x] Sascha spielt ohne Erklärung, danach nach Möglichkeit das Kind. Vorher nichts verraten, auch nicht, dass man wählen kann. (Sascha ja. Ob das Kind gespielt hat, ist nicht festgehalten.)
 - [x] Festhalten in Saschas Worten: Wo war es am besten, wo zäh? Wolltest du nach dem Atelier weiter? Hättest du nach dem Schluss weitergespielt? Dazu Dauer, Stürze je Abschnitt und die gewählte Reihenfolge aus dem Spielstand. (Dauer und Stürze nach Saschas Angabe, der Spielstand auf dem Telefon wurde nicht gelesen, die Reihenfolge ist offen.)
 - [x] Höchstens zwei Nachbesserungsrunden, danach entscheidet Sascha per Auswahlfrage: **ausbauen**, **anders versuchen** oder **verwerfen**.
 - [x] **Ausbauen:** Ergebnis in [FEEDBACK.md](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md), Planungsrunde nach „Danach“ in der README als nächsten Schritt in `STATE.md`. **Anders versuchen:** was bleibt, was fällt, neuer Vorschlag. **Verwerfen:** `A/features/probe/` und die Route entfernen, die Bilderwelt nur mit eigener Löschfreigabe.

@@ -296,4 +296,4 @@ Diese Stelle gilt für alle Pläne: was aus dem [Probestück „Dächer der Alts
 
 **Nicht belegt**
 
-- Die Wahl im Atelier, Turm, Hof und Schluss: so weit ist Sascha nicht gekommen. Das Kind hat noch nicht gespielt.
+- Turm, Hof und Schluss: so weit ist Sascha nicht gekommen. Die Wahl im Atelier hat Sascha nicht bewertet. Ob das Kind gespielt hat, ist nicht festgehalten.
