@@ -30,7 +30,7 @@ import type {
 } from '../models/content.types';
 import type { DataPool } from '../models/dynamic-data.types';
 import type { WorldRules } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { AuthService } from './auth.service';
 import { catalogRules, keepsEconomy } from './catalog.rules';
 import { CONTENT_API, WORLD_MEDIA } from './content-endpoints';
@@ -47,7 +47,7 @@ export interface WorldOpening {
   readonly hasPendingActions: boolean;
   readonly savedRelease: string | null;
   /** Was das Profil besitzt und gebaut hat. Daran misst sich, ob ein Katalog verträglich ist. */
-  readonly savedProgress: WorldProgressV2;
+  readonly savedProgress: WorldProgress;
 }
 
 /** Das Release, an dem der Spielstand hängt, ist für dieses Konto nicht mehr abrufbar. */

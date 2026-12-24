@@ -1,14 +1,14 @@
 import type { BaseCommand, Requirement } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
 import type { Reduction, Rejection, WorldEffect, WorldRules } from '../models/world-actions.types';
-import type { BuildingInstance, WorldProgressV2 } from '../models/world-progress.types';
+import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import { aggregate, changeRecipes, natural, settle, type Settlement } from './production.rules';
 
-export function baseLevel(world: WorldProgressV2, rules: WorldRules): number {
+export function baseLevel(world: WorldProgress, rules: WorldRules): number {
   return world.base.buildings.find((b) => b.buildingId === rules.base?.hq.building_id)?.level ?? 0;
 }
 
-export function meets(world: WorldProgressV2, rules: WorldRules, condition: Requirement): boolean {
+export function meets(world: WorldProgress, rules: WorldRules, condition: Requirement): boolean {
   switch (condition.type) {
     case 'all':
       return condition.conditions.every((child) => meets(world, rules, child));
@@ -75,7 +75,7 @@ export function layout(buildings: readonly BuildingInstance[], rules: WorldRules
 
 /** Nur eine leere Basis erhält das kostenlose Startgebäude. */
 export function openBase(
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   nowMs: number,
   previous?: Settlement,
@@ -99,7 +99,7 @@ export function openBase(
   return previous ? changeRecipes(previous, next, rules, nowMs) : settle(next, rules, nowMs);
 }
 
-function success(save: WorldSave, worldProgress: WorldProgressV2, effect: WorldEffect): Reduction {
+function success(save: WorldSave, worldProgress: WorldProgress, effect: WorldEffect): Reduction {
   return { state: { ...save, state: { ...save.state, worldProgress } }, effects: [effect] };
 }
 

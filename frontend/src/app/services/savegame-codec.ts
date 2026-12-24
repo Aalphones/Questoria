@@ -4,7 +4,7 @@ import {
   SavegameState,
   SavegameSync,
 } from '../models/savegame.types';
-import { WorldProgressV2 } from '../models/world-progress.types';
+import { WorldProgress } from '../models/world-progress.types';
 import { readValues } from './data-context';
 
 const MAX_BYTES = 262144;
@@ -204,7 +204,7 @@ function readSync(value: unknown): SavegameSync {
   };
 }
 
-function readWorld(value: unknown, legacy: boolean): WorldProgressV2 {
+function readWorld(value: unknown, legacy: boolean): WorldProgress {
   const world = record(legacy && value === undefined ? { version: 1 } : value, [
     'version',
     'releaseId',

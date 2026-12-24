@@ -1,9 +1,9 @@
 import type { Material, Recipe } from '../models/economy.types';
 import type { Rejection, WorldRules } from '../models/world-actions.types';
-import type { ProductionState, WorldProgressV2 } from '../models/world-progress.types';
+import type { ProductionState, WorldProgress } from '../models/world-progress.types';
 
 export interface Settlement {
-  readonly world: WorldProgressV2;
+  readonly world: WorldProgress;
   readonly free: ReadonlyMap<string, number>;
   readonly recipes: ReadonlyMap<string, Recipe>;
 }
@@ -32,7 +32,7 @@ function reserve(free: Map<string, number>, id: string, count: number): boolean 
 
 /** Auch für die Anzeige. Eine Projektion verändert weder den Spielstand noch die Zeitanker. */
 export function settle(
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   nowMs: number,
 ): Settlement | Rejection {
@@ -131,7 +131,7 @@ export function settle(
 /** Vorher mit den alten Regeln abrechnen. Ein neues Rezept übernimmt keinen alten Bruchteil. */
 export function changeRecipes(
   before: Settlement,
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   nowMs: number,
 ): Settlement | Rejection {

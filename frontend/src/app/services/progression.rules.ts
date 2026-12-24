@@ -8,7 +8,7 @@ import type {
   WorldEffect,
   WorldRules,
 } from '../models/world-actions.types';
-import type { WorldProgressV2 } from '../models/world-progress.types';
+import type { WorldProgress } from '../models/world-progress.types';
 import { meets } from './economy.rules';
 import { settle, type Settlement } from './production.rules';
 import { credit } from './reward.rules';
@@ -28,12 +28,12 @@ function entryOf<T>(record: Readonly<Record<string, T>> | undefined, key: string
   return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-export function evaluateRequirement(world: WorldProgressV2, rules: WorldRules, gate: Gate): boolean {
+export function evaluateRequirement(world: WorldProgress, rules: WorldRules, gate: Gate): boolean {
   return gate === true || meets(world, rules, gate);
 }
 
 /** Wie `unmet` im Validator: bei `all` die erste offene Teilbedingung, bei `any` die erste Alternative. */
-export function firstUnmet(world: WorldProgressV2, rules: WorldRules, gate: Gate): Missing | null {
+export function firstUnmet(world: WorldProgress, rules: WorldRules, gate: Gate): Missing | null {
   if (gate === true || meets(world, rules, gate)) return null;
   if ('conditions' in gate) {
     for (const child of gate.conditions) {
@@ -46,7 +46,7 @@ export function firstUnmet(world: WorldProgressV2, rules: WorldRules, gate: Gate
 }
 
 export function areaBlocker(
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   areaId: string,
 ): Missing | null {
@@ -57,7 +57,7 @@ export function areaBlocker(
 
 /** Gebiet, Kartenvorgänger und eigene Bedingung in dieser Reihenfolge, wie der Validator sperrt. */
 export function missionBlocker(
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   episodeId: string,
 ): Missing | null {
@@ -80,7 +80,7 @@ export function missionBlocker(
 }
 
 /** Alle neu erfüllten Zugänge. Ohne Neues kommt dasselbe Objekt zurück, dann entsteht kein Zug. */
-export function deriveUnlocks(world: WorldProgressV2, rules: WorldRules): WorldProgressV2 {
+export function deriveUnlocks(world: WorldProgress, rules: WorldRules): WorldProgress {
   const progression = rules.progression;
   if (progression === undefined) return world;
   const areas = Object.keys(progression.areas).filter(
@@ -112,7 +112,7 @@ export function grantTransitions(
   worldId: string,
   rules: WorldRules,
   atMs: number,
-): { readonly world: WorldProgressV2; readonly effect: WorldEffect } | Rejection | null {
+): { readonly world: WorldProgress; readonly effect: WorldEffect } | Rejection | null {
   const { world } = settled;
   const due = (rules.progression?.transitions ?? []).filter(
     ({ episodeId }) =>
@@ -154,7 +154,7 @@ export function grantTransitions(
 /** Etappenansicht einer Basiswelt: offen heißt erreichbar, fertig heißt alle Missionen erledigt. */
 export function areaStates(
   config: WorldConfig,
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   isCompleted: (episodeId: string) => boolean,
 ): Map<string, ProgressState> {
@@ -176,7 +176,7 @@ export function areaStates(
 /** Ortskarte einer Basiswelt. Mehrere Orte dürfen zugleich offen sein, Hinweisorte nie gesperrt. */
 export function missionStates(
   map: MapEntry,
-  world: WorldProgressV2,
+  world: WorldProgress,
   rules: WorldRules,
   isCompleted: (episodeId: string) => boolean,
 ): Map<string, ProgressState> {

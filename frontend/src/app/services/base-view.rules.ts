@@ -1,7 +1,7 @@
 import type { MapEntry, MapNode, WorldConfig } from '../models/content.types';
 import type { Material } from '../models/economy.types';
 import type { Label, WorldEffect, WorldRules, DispatchError } from '../models/world-actions.types';
-import type { BuildingInstance, WorldProgressV2 } from '../models/world-progress.types';
+import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import { layout, openBase } from './economy.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
@@ -85,7 +85,7 @@ export interface UpgradeView {
 }
 
 export interface BaseSnapshot {
-  readonly world: WorldProgressV2;
+  readonly world: WorldProgress;
   readonly settlement: Settlement;
   readonly resources: readonly ResourceView[];
   readonly placed: readonly PlacedView[];
@@ -172,7 +172,7 @@ function yieldTextOf(
 export function baseSnapshot(
   config: WorldConfig,
   rules: WorldRules,
-  stored: WorldProgressV2,
+  stored: WorldProgress,
   nowMs: number,
 ): BaseSnapshot | null {
   const settlement = openBase(stored, rules, nowMs);
@@ -223,7 +223,7 @@ export function baseSnapshot(
 
 function costViews(
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
   costs: readonly Material[],
 ): CostView[] {
   return costs.map(({ resource_id, amount }: Material) => ({
@@ -238,7 +238,7 @@ function costViews(
 function sourcesOf(
   config: WorldConfig,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
   resourceId: string,
 ): MaterialSource[] {
   const gives = (packageIds: readonly string[] | undefined): boolean =>
@@ -274,7 +274,7 @@ function sourcesOf(
 function shortfallsOf(
   config: WorldConfig,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
   costs: readonly Material[],
 ): Shortfall[] {
   const needed = new Map<string, number>();
@@ -315,7 +315,7 @@ function missionName(config: WorldConfig, episodeId: string): string {
 function levelBlocker(
   config: WorldConfig,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
   buildingId: string,
   level: number,
 ): Blocker | null {
@@ -497,7 +497,7 @@ export interface NextStep {
 export function nextWorldStep(
   config: WorldConfig & { readonly world_id: string },
   rules: WorldRules | undefined,
-  progress: WorldProgressV2,
+  progress: WorldProgress,
   now: number,
   isCompleted: (episodeId: string) => boolean,
 ): NextStep {
@@ -579,7 +579,7 @@ const RARITY_TEXTS: Readonly<Record<string, string>> = {
 export function collectionOf(
   config: WorldConfig,
   rules: WorldRules,
-  world: WorldProgressV2,
+  world: WorldProgress,
 ): Collection {
   const rarityOf = (id: string): string | null => {
     const rarity = entryOf(config.economy?.medal, id)?.rarity;
@@ -600,8 +600,8 @@ export function collectionOf(
 function balanceText(
   rules: WorldRules,
   resourceId: string,
-  before: WorldProgressV2,
-  after: WorldProgressV2,
+  before: WorldProgress,
+  after: WorldProgress,
 ): string {
   const name = labelOf(rules, 'resources', resourceId).name;
   return `${name}: ${before.resources[resourceId] ?? 0} → ${after.resources[resourceId] ?? 0}`;
@@ -612,8 +612,8 @@ export function feedbackText(
   effect: WorldEffect,
   config: WorldConfig,
   rules: WorldRules,
-  before: WorldProgressV2,
-  after: WorldProgressV2,
+  before: WorldProgress,
+  after: WorldProgress,
 ): string | null {
   switch (effect.type) {
     case 'building_constructed':
