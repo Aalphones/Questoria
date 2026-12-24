@@ -1,6 +1,6 @@
 # Drehbuch Kapitel 1
 
-Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine Aufnahme schlecht klingt. In Klammern steht das Gefühl, ohne Angabe `neutral`.
+Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine Aufnahme schlecht klingt. In Klammern steht das Gefühl, ohne Angabe `neutral`. Beim Klettern spricht die Figur, während das Spiel weiterläuft.
 
 ## Mission 1 · Der gesprungene Fingerhut
 
@@ -12,6 +12,15 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Opa August: Dann haben wir endlich einen Grund zum Aufräumen.
 
 **Sortieren:** „Welche Stoffe sind weich, welche sind rau?“ `meister`: weich, rau, durchsichtig.
+
+- Opa August: Das Nähzeug liegt noch oben. Du kletterst besser als ich.
+
+**Klettern, Regale der Werkstatt:** „Oben liegt das Nähzeug. Kletter die Regale hinauf!“
+
+- Romy (beim ersten Faden): Oh. Der Faden hatte eben noch keine Farbe.
+- Romy (vor der Tür): Nichts umgeworfen. Fast nichts.
+
+**Dialog danach:**
 
 - Romy (worried): Opa, dein alter Fingerhut! Ich habe ihn zerbrochen.
 - Opa August: Zerbrochen heißt nur, dass jemand ihn flicken darf.
@@ -26,6 +35,12 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Zwirn: Drache. Garndrache. Bitte zieh nicht an dem Faden da.
 - Romy (worried): An welchem Fa… Oh nein. Entschuldigung!
 - Zwirn (happy): Schon gut. Das war nur mein Schwanz. Ich heiße Zwirn.
+
+## Atelier · Der Regenschirm
+
+- Zwirn: Der Schirm da hat ein Loch. Du hast Garn. Ich sage ja nur.
+- Romy (worried): Und wenn die Naht nicht hält?
+- Zwirn (happy, nach dem Flicken): Sie leuchtet! Spring irgendwo runter! Äh. Vorsichtig.
 
 ## Mission 2 · Waschgang Grau
 
@@ -42,7 +57,12 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 
 - Tilda (angry): Moment. Der Schal war eben noch rot. Jetzt ist er grau!
 - Romy (worried): Die ganze Straße wird grau. Und alle schauen so müde.
-- Tilda: Und meine beste Maschine streikt. Gib mir den Schraubenschlüssel. Den geschweißten.
+- Tilda: Und meine beste Maschine streikt. Der Schraubenschlüssel liegt auf dem Dach. Der geschweißte.
+
+**Klettern, Wäscheleinen:** „Über die Leinen zum Dach. Halt den Schirm fest!“ Ein Tor: „An welcher Leine hängen mehr Socken?“
+
+- Zwirn (vor der breiten Lücke): Springen und Schirm auf. Ich gucke nicht hin.
+- Romy (danach): Ich bin geflogen! Also, ich bin langsam gefallen.
 
 **Texteingabe:** „Tilda zählt die Socken zusammen. Wie viele sind es?“ Zahlen bis 10, `meister` bis 20.
 
@@ -52,6 +72,17 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Tilda (happy): Die Maschinen hören auf mich. Romy, wir sind ein Team!
 - Romy (happy): Knopf drauf?
 - Tilda (happy): Knopf drauf.
+
+## Stadt · Das erste Haus
+
+- Tilda: Schau, Belmira ist halb leer. Wer grau ist, zieht weg.
+- Romy: Wir haben Garn übrig. Können wir etwas bauen?
+- Tilda (happy): Ein Haus! Dann kommt jemand zurück. Such dir einen Platz aus.
+
+## Atelier · Die Laterne
+
+- Zwirn (worried): Im Theater ist es dunkel. Ich mag dunkel nicht. Ich habe Knöpfe als Augen.
+- Romy (happy): Dann flicken wir die Laterne.
 
 ## Mission 3 · Takt im Dunkeln
 
@@ -68,7 +99,12 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 
 - Tock (angry): Endlich! Du bist elf Minuten zu spät!
 - Elian: Mein Metronom hat Ohren bekommen.
-- Tock: Ich sitze daneben. Und jetzt zähl. Eins, zwei, drei!
+- Tock: Ich sitze daneben. Und der Lichtschalter ist hinten. Los, los!
+
+**Klettern, hinter der Bühne:** „Hinter der Bühne ist der Lichtschalter. Nimm die Laterne mit!“
+
+- Zwirn (worried, wo es dunkel wird): Da vorne ist nichts. Oder ein Balken. Leuchte mal!
+- Romy (vor der Tür): Das Papier hat geflüstert. Ich habe es genau gehört.
 
 **Muster fortsetzen:** „Welche Lampe kommt als Nächstes?“
 
@@ -82,6 +118,10 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Romy (worried): Ich kann ihm das nicht sagen. Aber vielleicht schreiben. Ohne Namen.
 - Zwirn (happy): Seine Jacke hat ein Loch im Futter. Du könntest es zunähen. Mit Brief drin.
 
+## Stadt · Das Haus wächst
+
+- Tilda (happy): Die Leute vom Haus fragen, ob noch jemand einziehen darf. Bau ein Stockwerk drauf!
+
 ## Mission 4 · Rückenwind
 
 **Ort:** Dächer bei Nacht, Wäscheleinen, Schornsteine, im Osten schon grau.
@@ -91,14 +131,14 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Jaro: Ich kenne jede Abkürzung. Diese geht leider nur nach oben.
 - Jaro (worried): Meine Klingel spinnt. Ich habe sie geflickt, und seitdem weht es.
 - Knurps: Mach das Fenster zu.
-- Romy (happy): Wind! Wenn ich ein Segel nähe … nein, das hält nie.
-- Jaro: Dann halten wir es zu zweit. Fertig?
+- Romy (happy): Wind! Mit dem Schirm trägt er uns bis zur Fadengasse … nein, das hält nie.
+- Jaro: Dann halten wir ihn zu zweit. Fertig?
 
-**Jump and Run:** Romy läuft. Drei Abschnitte mit je einem Tor:
+**Klettern, Dächer der Altstadt:** Romy läuft. Drei Abschnitte mit je einem Tor:
 
-1. Wäscheleinen, kleine Lücken, zum Üben. „Welche Zahl kommt gleich nach …?“
-2. Schornsteine mit Höhenwechsel, ein Schnittling läuft hin und her. „Mit welchem Buchstaben beginnt …?“
-3. Graue Dächer, eine Reihe Sammelstücke aus bunten Fäden. „Welche Zahl kommt gleich vor …?“
+1. Dächer der Bäcker, kleine Lücken, zum Üben. „Welche Zahl kommt gleich nach …?“
+2. Schornsteine mit Höhenwechsel und ein dunkler Dachboden, ein Schnittling läuft hin und her. „Mit welchem Buchstaben beginnt …?“
+3. Graue Dächer mit einer breiten Lücke für den Schirm, eine Reihe bunter Fäden. „Welche Zahl kommt gleich vor …?“
 
 - Romy (happy): Ich bin gestolpert, und es hat funktioniert!
 - Jaro (happy): Das war Absicht. Wir sagen einfach alle, das war Absicht.
@@ -121,6 +161,13 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 
 **Lichterfolge merken:** „Elian und Tilda wecken die Laternen. Merk dir den Takt.“
 
+**Klettern, Fadengasse:** „Jetzt! Lauf durch die Gasse und bring die Farbe zurück!“ Jedes Haus wird bunt, sobald sein letzter Faden gesammelt ist, und jemand öffnet das Fenster.
+
+- Tilda (beim ersten bunten Haus): Es klappt! Zwei zugleich, das kann er nicht spiegeln!
+- Jaro (kurz vor dem Ende): Weiter, Romy! Wir halten den Wind!
+
+**Dialog danach:**
+
 - Jaro (happy): Die Gasse ist wieder bunt! Schaut euch das Rot an!
 - Elian (happy): Das war deine Idee, Romy.
 - Romy (worried): Meine? Entschuldigung. Ich meine, danke. Ich meine, Laterne.
@@ -137,3 +184,11 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 **Letztes Bild, Opas Werkstatt bei Nacht:** Das Tuch ist vom Spiegel gerutscht, daneben liegt eine lange graue Nadel mit einem roten Faden.
 
 - Opa August (worried): Nur noch ein paar Farben, Linus. Dann hole ich dich nach Hause.
+
+## Freie Gassen
+
+Kein Dialogblock, nur eine Ansage und ein Zuruf. Beide klingen so, dass man sie zehnmal hören mag.
+
+- **Gasse der Bäcker:** „Hier riecht es nach Brötchen. Und nach Knöpfen.“ Zwirn am Ende: Ich habe nur ein Brötchen gefressen. Ein kleines.
+- **Kanalufer:** „Der Kanal ist breit. Dein Schirm trägt dich.“ Zwirn über dem Wasser: Nicht nach unten schauen. Ich habe es getan.
+- **Uhrturm:** „Ganz oben tickt es. Schau nach, wer das ist.“ Tock vor der Tür (angry): Endlich! Siebzehn Sekunden zu spät!

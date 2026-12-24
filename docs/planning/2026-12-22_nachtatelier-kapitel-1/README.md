@@ -1,20 +1,20 @@
 # Nachtatelier, Kapitel 1: Der erste Stich
 
-Stand 22.12.2026, Geschichte freigegeben. Start nach Abschluss der [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) und vor den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung sind `memory`, `light_sequence` und `platformer` auf questoria.info.
+Geschichte freigegeben am 22.12.2026, Zuschnitt als ganzes Spiel vom 24.12.2026. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md) und vor den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung ist, dass Klettern, Kräfte, Stadt, Memory, Lichterfolge und Klang auf questoria.info laufen.
 
-Vor Beginn mit dem [Urteil über das Probestück](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026) abgleichen.
-
-Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont und auf questoria.info spielbar. Fünf Missionen, zusammen 30 bis 40 Minuten. Alles entsteht über MCP, ohne Änderung am Programm.
+Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont, mit Musik und auf questoria.info spielbar. Fünf Missionen der Geschichte und drei freie Gassen, dazu Atelier und Stadt, zusammen rund eine Stunde. Alles entsteht über MCP, ohne Änderung am Programm.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Figuren und Bildstil](phase-1-figuren.md) | heikel | pending |
-| 2 | [Welt, Karten und Orte](phase-2-welt.md) | standard | pending |
-| 3 | [Missionen, Aufgaben und Level](phase-3-missionen.md) | heikel | pending |
-| 4 | [Stimmen](phase-4-stimmen.md) | standard | pending |
-| 5 | [Abnahme und Veröffentlichung](phase-5-abnahme.md) | standard | pending |
+| 1 | [Figuren und Bildstil](phase-1-figuren.md) | standard | pending |
+| 2 | [Romy in Bewegung](phase-2-romy-bewegung.md) | heikel | pending |
+| 3 | [Welt, Karte und Orte](phase-3-welt.md) | standard | pending |
+| 4 | [Belmira bauen](phase-4-stadt.md) | heikel | pending |
+| 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | pending |
+| 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | pending |
+| 7 | [Abnahme und Veröffentlichung](phase-7-abnahme.md) | standard | pending |
 
-Jede Phase liest diese Datei, die eigene Phase, [Figuren](figuren.md), [Drehbuch](drehbuch.md) und offene [Befunde](FINDINGS.md). T steht für `data/_authoring/`.
+Jede Phase liest diese Datei, die eigene Phase, [Figuren](figuren.md), [Drehbuch](drehbuch.md) und offene [Befunde](FINDINGS.md). T steht für `data/_authoring/`. Was am Probestück gefiel und was nicht, steht im [Urteil](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
 
 ## Die Geschichte
 
@@ -36,23 +36,46 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 
 ## Kontrakt
 
-- Welt „Nachtatelier“, zuerst privat. Ein Gebiet „Altstadt“ mit fünf Orten in fester Reihenfolge, keine Basis, keine Rohstoffe.
-- Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide.
+- Welt „Nachtatelier“, zuerst privat. Ein Gebiet „Altstadt“ mit acht Orten, eine Basis „Belmira“ mit Atelier.
+- Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide. Die Level sind in beiden Stufen gleich, nur die Fragen an den Toren unterscheiden sich.
+- Rohstoffe `garn` (häufig, zum Bauen und Flicken), `knopf` (selten, für Ideen) und `zahnrad` (Fundstück aus Messing, für Ruinen).
+- Kräfte: der geflickte Regenschirm (`glide`) und die geflickte Laterne (`light`).
 - Paare und Sortiergegenstände kommen aus Datenpools, damit [persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Die Fragen dazu sind fest und haben eine Aufnahme. Alle übrigen Aufgaben sind ausgelagert mit `pool` aus mindestens vier festen Fassungen je Stufe.
 - Dialogzeilen höchstens 110 Zeichen, mit `text_simple`, wenn die Zeile länger als 60 ist. Je Dialogblock höchstens zehn Zeilen.
-- Fünf Sammelkarten, je Mission eine: Romy und Zwirn, Tilda und Schaum, Elian und Tock, Jaro und Knurps, das Team.
+- Fünf Sammelkarten, je Mission der Geschichte eine: Romy und Zwirn, Tilda und Schaum, Elian und Tock, Jaro und Knurps, das Team.
 
-| Mission | Ort | Spiel und Aufgaben | Lernziele |
-|---|---|---|---|
-| 1 Der gesprungene Fingerhut | Opas Werkstatt | `sorting` Stoffe nach Eigenschaft, `memory` Bild und Wort | `he_gs1_su_materialien`, `he_gs1_deu_einfache_woerter_lesen` |
-| 2 Waschgang Grau | Tildas Waschsalon | `multiple_choice` Mengen vergleichen, `text_input` Socken zusammenzählen | `he_gs1_mat_mengen_vergleichen`, `he_gs1_mat_addition_bis_10` |
-| 3 Takt im Dunkeln | Altes Theater | `light_sequence` merken, danach Muster fortsetzen, `multiple_choice` Reime | `he_gs1_mat_muster_geometrisch`, `he_gs1_deu_reime_erkennen` |
-| 4 Rückenwind | Dächer der Altstadt | `platformer` mit drei Toren | `he_gs1_mat_nachbarzahlen`, `he_gs1_deu_buchstabe_im_wort` |
-| 5 Vier gegen Grau | Fadengasse | `memory` Zahl und Menge, `number_line`, `light_sequence` merken | `he_gs1_mat_zahlenstrahl`, `he_gs1_mat_mengen_erkennen` |
+### Der gerade Weg
+
+Jeder Schritt führt über den Hauptknopf zum nächsten. Freie Gassen, freies Bauen und Ruinen sind immer Zugabe.
+
+| Schritt | Was passiert | Öffnet |
+|---|---|---|
+| 1 | Mission „Der gesprungene Fingerhut“: Klettern durch die Regale der Werkstatt (ohne Tor), `sorting` Stoffe, `memory` Bild und Wort | Atelier |
+| 2 | Atelier: Regenschirm flicken | Mission 2 |
+| 3 | Mission „Waschgang Grau“: `multiple_choice` Mengen vergleichen, Klettern über die Wäscheleinen mit Schirm (ein Tor), `text_input` Socken | Stadt, erstes Viertel, Gasse der Bäcker |
+| 4 | Stadt: erstes Haus bauen | Mission 3, Idee Waschsalon |
+| 5 | Atelier: Laterne flicken | Mission 3 |
+| 6 | Mission „Takt im Dunkeln“: `light_sequence` merken, Klettern hinter der dunklen Bühne mit Laterne (ohne Tor), `light_sequence` fortsetzen, `multiple_choice` Reime | Theaterviertel mit der Ruine des Theaters, Gasse Kanalufer |
+| 7 | Stadt: Haus auf Stufe 2 ausbauen | Mission 4 |
+| 8 | Mission „Rückenwind“: das große Dächer-Level mit Schirm und Laterne, drei Tore | Gasse Uhrturm |
+| 9 | Mission „Vier gegen Grau“: `memory` Zahl und Menge, `number_line`, `light_sequence` merken, Klettern durch die Fadengasse, die dabei bunt wird (ohne Tor) | Kanalviertel mit der Ruine der Mühle, Nachspann |
+
+Freie Gassen, jede ein Klettern mit null bis zwei Toren, zwei Knöpfen und drei Zahnrädern: Gasse der Bäcker, Kanalufer, Uhrturm.
+
+| Mission | Lernziele |
+|---|---|
+| 1 | `he_gs1_su_materialien`, `he_gs1_deu_einfache_woerter_lesen` |
+| 2 | `he_gs1_mat_mengen_vergleichen`, `he_gs1_mat_addition_bis_10` |
+| 3 | `he_gs1_mat_muster_geometrisch`, `he_gs1_deu_reime_erkennen` |
+| 4 | `he_gs1_mat_nachbarzahlen`, `he_gs1_deu_buchstabe_im_wort` |
+| 5 | `he_gs1_mat_zahlenstrahl`, `he_gs1_mat_mengen_erkennen` |
 
 ## Finale Abnahmekriterien
 
-- [ ] Alle fünf Missionen spielen auf questoria.info von vorn bis hinten, in beiden Lernstufen, auf Tablet und Desktop.
+- [ ] Alle fünf Missionen und die drei Gassen spielen auf questoria.info von vorn bis hinten, in beiden Lernstufen, auf Telefon quer, Tablet und Desktop.
+- [ ] Vom ersten Bild bis zum Nachspann führt immer der Hauptknopf weiter. Niemand muss Garn nachholen, um die Geschichte fortzusetzen.
+- [ ] Schirm und Laterne sind nach dem Flicken im direkt folgenden Level nötig und sofort zu benutzen.
+- [ ] Belmira sieht nach Kapitel 1 sichtbar anders aus als am Anfang. Mindestens zwölf verschiedene Gebäude lassen sich bauen, davon acht in drei Stufen. Drei Ruinen lassen sich aufbauen.
 - [ ] Jede Figur ist auf allen Bildern als dieselbe zu erkennen und an der Silhouette von den anderen zu unterscheiden.
 - [ ] Jede Dialogzeile, Ansage und feste Frage hat eine angehörte Aufnahme.
 - [ ] Der Spieler versteht ohne Erklärung, warum zwei Kräfte zusammen nötig sind, und sieht am Ende die graue Nadel.
@@ -61,13 +84,17 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 
 ## Unsicherste Stellen
 
-- 🟡 **Gleichbleibende Figuren über viele Bilder.** Neun Figuren mit mehreren Gefühlen sind der größte Brocken. Phase 1 beginnt mit Romy allein und geht erst nach Saschas Zustimmung weiter.
-- 🟡 **Zieht die Welt beim Kind?** Das zeigt nur das Spielen. Phase 3 gibt deshalb Mission 1 als Vorschau frei, bevor alle Stimmen entstehen.
-- 🟡 **Namen.** Ob „Nachtatelier“ oder „Flicklinge“ anderswo schon verwendet wird, ist nicht recherchiert. Phase 1 prüft das per Websuche, bevor Bilder entstehen.
+- 🟡 **Romys Lauf.** Zwei Wege hat Sascha am 23.12.2026 verworfen. Phase 2 geht über Blender und fällt auf das wippende Standbild zurück, wenn auch das nicht überzeugt.
+- 🟡 **Zieht die Welt beim Kind?** Das zeigt nur das Spielen. Phase 5 gibt Schritt 1 bis 4 als Vorschau frei, bevor der Rest entsteht.
+- 🟡 **Preise der Stadt.** Der Pflichtweg ist nachgerechnet, der Spaß am freien Bauen nicht. Phase 7 spielt die Welt einmal mit einem frischen Spielstand und stellt nach.
+- 🟡 **Namen.** Ob „Nachtatelier“, „Flicklinge“ oder „Tock“ anderswo schon verwendet wird, prüft Phase 1 per Websuche.
 
 ## Von mir gesetzt
 
-- Eine Stadt, eine Karte, fünf Orte. Weitere Gebiete kommen mit den nächsten Kapiteln.
+- Die Geschichte bleibt, wie sie freigegeben ist. Neu sind Kletterlevel in jeder Mission und kurze Zeilen für Atelier und Stadt.
+- Sortieren, Memory, Lichterfolge und Quiz bleiben, aber nie steht eines allein als ganze Mission.
+- Laterne und Schirm sind Fundstücke, keine Herzstücke. Die Herzstücke der vier bleiben ihre eigenen Kräfte in der Geschichte.
+- Fassaden, Atelierraum, Schirm, Laterne und Kacheln des Probestücks werden weiterverwendet.
 - Romys Zweifel sind sichtbar, werden aber nie verspottet. Lachen darf man über Missgeschicke, nicht über sie.
 - Die Romanze bleibt bei Herzklopfen, Briefen und Verlegenheit.
 - Opa wirkt in Kapitel 1 durchgehend liebevoll. Die Nadel am Ende ist der einzige Hinweis.

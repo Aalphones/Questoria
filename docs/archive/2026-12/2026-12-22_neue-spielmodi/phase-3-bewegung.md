@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#platformer) mit Sprungwerten · [ADR-004](../../decisions/004-event-engine.md), [ADR-032](../../decisions/032-renderer-licht-und-25d.md), `A/services/variation.ts` als Muster für reine Regeln, `docs/conventions/typescript.md`. Diese Phase baut nur Rechenregeln ohne Angular und ohne Oberfläche. Der Eventtyp erscheint noch nirgends.
+[Kontrakt](README.md#platformer) mit Sprungwerten · [ADR-004](../../../decisions/004-event-engine.md), [ADR-032](../../../decisions/032-renderer-licht-und-25d.md), `A/services/variation.ts` als Muster für reine Regeln, `docs/conventions/typescript.md`. Diese Phase baut nur Rechenregeln ohne Angular und ohne Oberfläche. Der Eventtyp erscheint noch nirgends.
 
 ## Umsetzung
 

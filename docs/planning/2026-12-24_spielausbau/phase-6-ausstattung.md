@@ -1,0 +1,28 @@
+# Phase 6 · Klettern sieht aus wie die Welt
+
+## Kontext
+
+[Kontrakt `platformer`](README.md#eventtyp-platformer), Feld `look` · Entwurf: „Klettern mit Fragentor“ · Vorlage, die gut angekommen ist: A/features/probe/{probe-stage,probe-renderer,probe-color-mask,probe-surface,probe-backdrop,probe-foreground,probe-figure-art,probe-pose,probe-house-art,probe-effects,probe-lines,probe-darkness,probe-media,levels}.ts · A/services/content.service.ts, A/features/episode/resolve-data.ts, T/`ASSET_REQUIREMENTS.md`, `docs/conventions/{angular,css}.md`, Skills `flux2-bilder` und `krea2-bilder`. Lob und Tadel dazu: [Urteil über das Probestück](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
+
+## Umsetzung
+
+- [ ] Zeichner nach `features/events/platformer/` umziehen und von der festen Stadt lösen: Farbmaske (Einfärben entlang der gesammelten Fäden), Parallaxe, Figur und Begleiter, Effekte, Dunkelheit. Alles, was heute einen Namen aus `levels.ts` oder `assets.ts` kennt, kommt als Eingabe aus `look`.
+- [ ] `segments`: `facade` steht von der höchsten festen Kachel des Abschnitts bis zum Boden, in der Breite seiner Spalten, unverzerrt beschnitten. Ohne Bild zeichnet die Engine eine schlichte Fassade in den Farben des Weltkleids. Sind alle Fäden des Abschnitts gesammelt, blüht er ganz auf und sein Name erscheint als Hinweis.
+- [ ] `hero.run` wechselt im Takt der gelaufenen Strecke, 2 bis 8 Bilder. Fehlt `run`, wippt das Standbild, fehlt `jump`, streckt es sich leicht. Blickrichtung durch Spiegeln. Füße stehen auf der Unterkante des Körpers.
+- [ ] `layers`: 1 bis 3 Bilder, sie wandern mit 20, 45 und 70 Prozent der Kamera und wiederholen sich waagerecht.
+- [ ] `lines`: Die Zeile erscheint beim Erreichen ihrer Spalte in der Sprechblase am Begleiter mit Abspiel-Symbol, einmal je Lauf. Ein Tor beendet eine laufende Zeile.
+- [ ] Bilder vor dem Start laden. Ein fehlendes Bild fällt einzeln auf die gezeichnete Form zurück. Große Fassaden erst laden, wenn ihr Abschnitt höchstens eine Bildschirmbreite entfernt ist.
+- [ ] Reduzierte Bewegung: keine wandernden Ebenen, kein Kameravorlauf, Farbe wechselt ohne Fluss.
+- [ ] `ASSET_REQUIREMENTS.md`: Figur 512 × 512 PNG freigestellt, Blick nach rechts, Füße am unteren Rand, in allen Bildern gleich groß. Fassade bis 1024 breit, freigestellt, gerade von vorn, Unterkante ist der Boden. Kacheln 256 × 256. Ebenen 1920 × 1080, seitlich nahtlos. Dazu Prompts mit dem `art_style` der Welt.
+- [ ] Vergleich vor dem Löschen: das Dächer-Level des Probestücks als `platformer`-Event nachbauen, beide Fassungen bei 844 × 390 nebeneinander aufnehmen und die Unterschiede im Report-Back nennen. Danach `features/probe/` samt Route, Texten und ungenutzten Helfern entfernen, in eigenem Commit. `tools/platformer/rules.cjs` und `probe.cjs` lesen ihre Level künftig aus `tools/platformer/levels/`.
+
+## Abnahmekriterien
+
+- [ ] Dasselbe Level spielt mit voller Ausstattung, mit nur einem Standbild und ganz ohne Bilder.
+- [ ] Der Vergleich zeigt keine sichtbare Verschlechterung bei Farbfluss, Fassaden und Figur, belegt durch zwei Bildpaare.
+- [ ] Kein Schweben, Einsinken oder Zittern der Figur an Kanten und Wänden.
+- [ ] Bei vierfach gedrosseltem Prozessor bleiben 95 Prozent der Bilder unter 33 Millisekunden, gemessen über 30 Sekunden Lauf durch 160 Spalten mit voller Ausstattung.
+- [ ] Zehnmal öffnen und verlassen hinterlässt keine laufende Schleife und keinen wachsenden Bildspeicher.
+- [ ] Nach dem Löschen findet eine Suche im Frontend keinen Verweis auf `features/probe`. `npm run lint`, `npm run build` und `node tools/platformer/probe.cjs` bestehen.
+
+## Report-Back

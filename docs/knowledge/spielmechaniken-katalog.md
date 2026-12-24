@@ -8,7 +8,7 @@ trifft ein Plan, nicht diese Liste.
 (Stand 19.08.2026). Der Engine-Teil jener Datei — Variationssystem, Pools,
 Generatoren, Startwert für reproduzierbaren Zufall — ist hier bewusst **nicht**
 abgebildet; er lebt als Plan unter
-[docs/planning/2026-08-19_curriculum-und-variation/](../planning/2026-08-19_curriculum-und-variation/README.md).
+[docs/planning/2026-08-19_curriculum-und-variation/](../archive/2026-08/2026-08-19_curriculum-und-variation/README.md).
 
 ## Drei Klassen, drei Regeln
 
@@ -36,7 +36,7 @@ Franchise-Spiel braucht.
 | Platzieren (Drag & Drop) | Gegenstand auf Zielposition ziehen | Grundmechanik für Zahlenstrahl, Karten, Körperteile | Idee |
 | Lücke füllen | fehlenden Buchstaben/Zahl/Wort einsetzen | Schreiben, Rechnen | Idee |
 | `number_line` (Zahlenstrahl) | Zahl auf einer Skala einordnen | Zahlenraum, Vergleiche | ✅ gebaut |
-| Muster | Reihe fortsetzen (ABAB, AABB, ABCABC) | Logik, Vorformen der Algebra | geplant als [`light_sequence`](../planning/2026-12-22_neue-spielmodi/README.md) |
+| Muster | Reihe fortsetzen (ABAB, AABB, ABCABC) | Logik, Vorformen der Algebra | geplant als [`light_sequence`](../planning/2026-12-24_spielausbau/README.md#light_sequence) |
 | Erkunden | Szene mit anklickbaren Objekten | Sachunterricht, Wortschatz | Idee |
 
 Von den fünf Mechaniken, die der Lernziel-Katalog für Klasse-1-Mathematik braucht, sind Sortieren und Zahlenstrahl gebaut, Muster ist geplant. Reihenfolge und Lücke füllen haben noch keinen Plan.

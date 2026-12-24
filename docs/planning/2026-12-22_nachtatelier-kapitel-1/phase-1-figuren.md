@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Figuren](figuren.md), [Drehbuch](drehbuch.md), [Prompts für ChatGPT](prompts-chatgpt.md) · T/`ASSET_REQUIREMENTS.md` Abschnitte 2 und 10 und die Vorgaben für Jump-and-Run-Figuren, T/image-prompts/. Alle 26 Bilder liegen als `<figur>_<gefühl>.png` unter `data/themes/nachtatelier/_entwuerfe/`, noch mit einfarbigem Hintergrund. Die Grundbilder kommen aus ChatGPT, die Gefühle aus FLUX.2 klein. Die Phase stellt frei (`cutout.py`), schneidet einheitlich zu und spielt ein. Arbeitsbilder liegen unter `data/themes/nachtatelier/`, einer Verknüpfung ins Google Drive (`U105_Questoria\nachtatelier`), und nicht in Git.
+[Figuren](figuren.md), [Drehbuch](drehbuch.md), [Prompts für ChatGPT](prompts-chatgpt.md) · T/`ASSET_REQUIREMENTS.md` Abschnitte 2 und 10, T/image-prompts/. Alle 26 Bilder liegen als `<figur>_<gefühl>.png` unter `data/themes/nachtatelier/_entwuerfe/`, noch mit einfarbigem Hintergrund. Die Grundbilder kommen aus ChatGPT, die Gefühle aus FLUX.2 klein. Die Phase stellt frei (`cutout.py`), schneidet einheitlich zu und spielt ein. Arbeitsbilder liegen unter `data/themes/nachtatelier/`, einer Verknüpfung ins Google Drive (`U105_Questoria\nachtatelier`), und nicht in Git.
 
 ## Umsetzung
 
@@ -11,7 +11,6 @@
 - [x] Aus dem gewählten Bild als Referenz die vier Gefühle von Romy. Jacke mit rotem Reißverschlussanhänger, Bleistift im Haar, zwei Schnürsenkelfarben, Knopf am Handgelenk und Fingerhut müssen auf jedem Bild stimmen.
 - [x] Elian, Jaro, Tilda und Opa August je `neutral`, dann alle vier Helden nebeneinander legen und die Silhouetten vergleichen. Zu ähnliche Figuren ändern, bevor weitere Gefühle entstehen.
 - [x] Übrige Gefühle laut Tabelle, vier Flicklinge und ein Schnittling. Zusammen 26 Bilder.
-- [ ] Romy für das Jump and Run: steht, vier Laufbilder, springt. Passen die Laufbilder nicht zusammen, gilt der Rückfall aus dem Spielmodi-Plan.
 - [ ] Freistellen und zuschneiden, alle Gefühle einer Figur mit demselben Ausschnitt. Schaums Seifenblasen auf Löcher prüfen, auf dunklem und hellem Grund.
 - [ ] Jedes Bild ansehen: Hände, Augen, Freistellung, keine Schrift, keine Ähnlichkeit mit bekannten Figuren.
 

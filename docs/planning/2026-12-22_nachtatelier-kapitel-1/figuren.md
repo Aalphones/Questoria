@@ -30,7 +30,7 @@ Sie schlüpfen, wenn jemand etwas mit ganzem Herzen repariert. Sie leben eigenst
 
 | Name | Zu wem | Wesen | Eigenart | Bilder |
 |---|---|---|---|---|
-| Zwirn | Romy | kleiner Drache aus buntem Garn, Knopfaugen in zwei Größen | ribbelt sich vor Aufregung auf, spannt sich beim Jump and Run als Brücke | neutral, happy, worried |
+| Zwirn | Romy | kleiner Drache aus buntem Garn, Knopfaugen in zwei Größen | ribbelt sich vor Aufregung auf, spannt sich beim Klettern als Brücke | neutral, happy, worried |
 | Tock | Elian | Wolpertinger mit Hasenohren, winzigem Geweih und Messingflügeln | überpünktlich, zählt laut mit | neutral, angry |
 | Knurps | Jaro | Schlaglochtroll aus einem Brocken Asphalt mit gelbem Fahrbahnstreifen, kleiner Leitkegel als Schlafmütze, Löwenzahn auf der Schulter | verschläft alles in der Kuriertasche | neutral, happy |
 | Schaum | Tilda | Wassergeist mit Seifenblasenfrisur | frisst einzelne Socken und leugnet es | neutral, happy |
@@ -43,4 +43,4 @@ Als „Graue Nadel“ zeigt er sich in Kapitel 1 nur als Schatten im Hintergrund
 
 ## Stimmen
 
-Vorschläge aus den vorhandenen Orpheus-Stimmen, in Phase 4 zuerst als Probe anhören: Romy Mia, Tilda Marie, Elian Jonas, Jaro Ben, Opa August Alexander, Zwirn Felix, Tock Anton, Knurps Jan, Schaum Lina, Erzähler Sophie wie bisher.
+Vorschläge aus den vorhandenen Orpheus-Stimmen, in Phase 6 zuerst als Probe anhören: Romy Mia, Tilda Marie, Elian Jonas, Jaro Ben, Opa August Alexander, Zwirn Felix, Tock Anton, Knurps Jan, Schaum Lina, Erzähler Sophie wie bisher.

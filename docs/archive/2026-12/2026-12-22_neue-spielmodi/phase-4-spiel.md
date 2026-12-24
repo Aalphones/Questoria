@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#platformer) und [Checkliste je Typ](README.md#gemeinsam-für-alle-drei-typen) · Ergebnis von Phase 3 · `A/ui/galaxy-canvas/` (Canvas, Größenanpassung, Farben), `A/features/events/pokemon-catch/pokemon-catch.ts` (Zeiger außerhalb von Angular, Aufräumen), `A/features/episode/{episode.scss,episode-run.ts}`, `A/services/narration.service.ts`, `docs/conventions/{angular,css,php}.md`, [ADR-017](../../decisions/017-vollbild-doktrin.md). Die lokale Umgebung mit Entwurfsvorschau steht in den [M3-Befunden](../../archive/2026-12/2026-12-20_questoria-2-m3/FINDINGS.md) unter „Browserumgebung der Phase 10“.
+[Kontrakt](README.md#platformer) und [Checkliste je Typ](README.md#gemeinsam-für-alle-drei-typen) · Ergebnis von Phase 3 · `A/ui/galaxy-canvas/` (Canvas, Größenanpassung, Farben), `A/features/events/pokemon-catch/pokemon-catch.ts` (Zeiger außerhalb von Angular, Aufräumen), `A/features/episode/{episode.scss,episode-run.ts}`, `A/services/narration.service.ts`, `docs/conventions/{angular,css,php}.md`, [ADR-017](../../../decisions/017-vollbild-doktrin.md). Die lokale Umgebung mit Entwurfsvorschau steht in den [M3-Befunden](../2026-12-20_questoria-2-m3/FINDINGS.md) unter „Browserumgebung der Phase 10“.
 
 ## Aufbau der Oberfläche
 
