@@ -19,3 +19,4 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 4b: Hochladen nur die Bilder, deren Name in `assets.ts` steht (53). Das Bauskript im Scratchpad legt zusätzlich `facade.row.a.webp` an, die ist unbenutzt.
 - [ ] → Phase 5: Mit Bildern steht im Turm unten weiter dreimal dasselbe Haus nebeneinander, im Hof wiederholt sich die Rückwand sichtbar als Raster (`probe-scenery.ts`, `paintFacades` und `paintShadedFacade`). Ansichten liegen als Artefakte „probestueck-turm-mit-bildern“ und „probestueck-hof-mit-bildern“ bei Sascha, Umbau nur nach Urteil.
 - [ ] → Phase 5: Auf dem Telefon noch ungeprüft sind das Halten beim Flicken, die Musik des Plattenspielers, das Tempo von Kamerablick und Farbwelle und ein durchgehender Lauf durch beide Orte.
+- [ ] → Phase 5: Im Atelier sind Tisch und Tür noch gezeichnet, die Laterne ist um ein Mehrfaches größer als Romy. Nur Optik, erst nach Saschas Urteil anfassen.
