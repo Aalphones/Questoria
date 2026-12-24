@@ -30,12 +30,13 @@ final readonly class DraftReader
             "SELECT w.world_id, w.slug, w.status, w.active_release_id, w.visibility, w.owner_id = ? AS is_own,
              EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
              AND g.permission = 'play' AND g.status = 'active') AS is_shared
-             FROM worlds w WHERE w.blocked = 0 AND w.status IN ('reserved','active')
+             FROM worlds w WHERE ((? = 1 AND w.status = 'active' AND w.active_release_id IS NOT NULL)
+             OR (w.blocked = 0 AND w.status IN ('reserved','active')
              AND (w.owner_id = ? OR (w.status = 'active' AND w.active_release_id IS NOT NULL
              AND (w.visibility = 'community' OR EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
-             AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active'))))
+             AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active'))))))
              AND LOCATE(?, COALESCE(w.slug, '')) > 0 ORDER BY w.world_id",
-            [$user, $user, $user, $user, $query],
+            [$user, $user, (int) ($filter === 'playable' && $this->access->canReadAllReleases()), $user, $user, $query],
         );
         $visible = [];
         foreach ($rows as $row) {

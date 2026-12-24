@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
 use App\Http\RequestBody;
 use App\Repositories\UserRepository;
 use App\Validators\CreateUserValidator;
-use PDOException;
 
 /**
  * Legt einen Account an — der einzige Weg zum ERSTEN Account.
@@ -35,33 +35,18 @@ final class SetupController
             throw new ApiException(404, 'Not Found');
         }
 
-        $account = (new CreateUserValidator())->validate(RequestBody::json());
         $users = new UserRepository();
-
-        if ($users->findByEmail($account['email']) !== null) {
-            throw new ApiException(409, 'Zu dieser E-Mail gibt es bereits einen Account');
-        }
-
-        try {
-            $userId = $users->create(
-                $account['email'],
-                $account['username'],
-                password_hash($account['password'], PASSWORD_DEFAULT),
-                'elternteil',
-            );
-        } catch (PDOException $failure) {
-            // Faengt vor allem den vergebenen Benutzernamen. Dafuer gibt es
-            // keine eigene Vorabpruefung — die Datenbank weiss es ohnehin
-            // besser, und eine 500 waere hier eine Luege.
-            throw new ApiException(409, 'Benutzername oder E-Mail ist schon vergeben', $failure);
-        }
-
-        JsonResponse::send(201, [
-            'user' => [
-                'id' => $userId,
-                'username' => $account['username'],
-                'role' => 'elternteil',
-            ],
-        ]);
+        $user = $users->transaction(function () use ($users) {
+            $db = Connection::pdo();
+            // Die erste Migrationszeile existiert auch vor dem ersten Konto und serialisiert parallele Aufrufe.
+            $db->query('SELECT id FROM schema_migrations ORDER BY id LIMIT 1 FOR UPDATE')->fetchColumn();
+            if ($db->query('SELECT 1 FROM users LIMIT 1')->fetchColumn()) {
+                throw new ApiException(404, 'Not Found');
+            }
+            $data = (new CreateUserValidator())->validate(RequestBody::json());
+            $id = $users->createAccount($data, 'elternteil');
+            return ['id' => $id, 'username' => $data['username'], 'role' => 'elternteil'];
+        });
+        JsonResponse::send(201, ['user' => $user]);
     }
 }

@@ -12,29 +12,7 @@ final class ProfileValidator
 {
     private const MAXIMUM_DISPLAY_NAME_LENGTH = 50;
 
-    private const MAXIMUM_AVATAR_LENGTH = 255;
-
-    /**
-     * @return array{display_name: string, avatar: string|null}
-     */
-    public function validateCreate(array $requestBody): array
-    {
-        $rules = Validator::key('display_name', Validator::stringType()->length(1, self::MAXIMUM_DISPLAY_NAME_LENGTH))
-            ->key('avatar', Validator::optional(Validator::stringType()->length(0, self::MAXIMUM_AVATAR_LENGTH)));
-
-        try {
-            $rules->assert($requestBody);
-        } catch (ValidationException $failure) {
-            throw new ApiException(422, 'Name oder Bild hat nicht das erwartete Format', $failure);
-        }
-
-        $avatar = $requestBody['avatar'] ?? null;
-
-        return [
-            'display_name' => (string) $requestBody['display_name'],
-            'avatar' => $avatar === null ? null : (string) $avatar,
-        ];
-    }
+    private const AVATARS = ['ladybug.png', 'bloom.png', 'einhorn.png', 'gabby.png'];
 
     /**
      * PATCH erlaubt eine Teilmenge — nur Felder pruefen, die tatsaechlich
@@ -42,7 +20,7 @@ final class ProfileValidator
      *
      * @return array<string, string|null>
      */
-    public function validateUpdate(array $requestBody): array
+    public function validateUpdate(array $requestBody, ?string $currentAvatar = null): array
     {
         $rules = Validator::allOf();
 
@@ -53,11 +31,9 @@ final class ProfileValidator
             );
         }
 
-        if (array_key_exists('avatar', $requestBody)) {
-            $rules = $rules->key(
-                'avatar',
-                Validator::optional(Validator::stringType()->length(0, self::MAXIMUM_AVATAR_LENGTH)),
-            );
+        $avatar = $requestBody['avatar'] ?? null;
+        if ($avatar !== null && $avatar !== $currentAvatar && !in_array($avatar, self::AVATARS, true)) {
+            throw new ApiException(422, 'Bitte ein Bild aus der Auswahl verwenden oder ein eigenes hochladen');
         }
 
         if (array_key_exists('selected_theme', $requestBody)) {

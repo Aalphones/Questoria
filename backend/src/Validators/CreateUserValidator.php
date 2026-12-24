@@ -5,42 +5,45 @@ declare(strict_types=1);
 namespace App\Validators;
 
 use App\Exceptions\ApiException;
-use Respect\Validation\Exceptions\ValidationException;
 use Respect\Validation\Validator;
 
 final class CreateUserValidator
 {
-    private const MINIMUM_PASSWORD_LENGTH = 8;
-
-    // Laenge wie in der Tabelle users (VARCHAR(50)/VARCHAR(255)) — sonst
-    // scheitert erst die Datenbank, und der Aufrufer bekaeme eine 500 statt
-    // einer Auskunft, was an seiner Eingabe nicht passt.
-    private const MAXIMUM_USERNAME_LENGTH = 50;
-    private const MAXIMUM_EMAIL_LENGTH = 255;
-
-    /**
-     * @return array{email: string, username: string, password: string}
-     */
-    public function validate(array $requestBody): array
+    public function validate(array $body): array
     {
-        $rules = Validator::key('email', Validator::email()->length(null, self::MAXIMUM_EMAIL_LENGTH))
-            ->key('username', Validator::stringType()->length(2, self::MAXIMUM_USERNAME_LENGTH))
-            ->key('password', Validator::stringType()->length(self::MINIMUM_PASSWORD_LENGTH, null));
-
-        try {
-            $rules->assert($requestBody);
-        } catch (ValidationException $failure) {
-            throw new ApiException(
-                422,
-                'E-Mail, Benutzername oder Passwort hat nicht das erwartete Format',
-                $failure,
-            );
-        }
-
+        $username = $this->username($body['username'] ?? null);
+        $display = (new ProfileValidator())->validateUpdate([
+            'display_name' => array_key_exists('display_name', $body) ? $body['display_name'] : $username,
+        ]);
         return [
-            'email' => (string) $requestBody['email'],
-            'username' => (string) $requestBody['username'],
-            'password' => (string) $requestBody['password'],
+            'username' => $username,
+            'display_name' => $display['display_name'],
+            'email' => $this->email($body['email'] ?? null),
+            'password' => $this->password($body['password'] ?? null),
         ];
+    }
+
+    public function username(mixed $value): string
+    {
+        if (!Validator::stringType()->length(2, 50)->validate($value) || preg_match('/^\s|\s$|[@\p{Cc}]/u', $value)) {
+            throw new ApiException(422, 'Anmeldename mit 2 bis 50 Zeichen, ohne @ und ohne Leerzeichen am Rand angeben');
+        }
+        return $value;
+    }
+
+    public function email(mixed $value): ?string
+    {
+        if ($value !== null && !Validator::stringType()->length(1, 255)->email()->validate($value)) {
+            throw new ApiException(422, 'Gültige E-Mail-Adresse angeben');
+        }
+        return $value;
+    }
+
+    public function password(mixed $value): string
+    {
+        if (!Validator::stringType()->length(8, null)->validate($value) || str_contains($value, "\0")) {
+            throw new ApiException(422, 'Das Passwort braucht mindestens 8 Zeichen');
+        }
+        return $value;
     }
 }

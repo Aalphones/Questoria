@@ -2,7 +2,9 @@
 
 **Aktiver Plan:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). Das [Probestück](docs/archive/2026-12/2026-12-22_probestueck/README.md) ist abgeschlossen (24.12.2026), Urteil: ausbauen.
 
-**Nächster Schritt:** Phase 1 der Nutzerverwaltung, [Konten, Anmeldung und Verwaltung im Backend](docs/planning/2026-12-22_nutzerverwaltung/phase-1-konten.md).
+**Phase:** 1/7 [Konten, Anmeldung und Verwaltung im Backend](docs/planning/2026-12-22_nutzerverwaltung/phase-1-konten.md) abgeschlossen und lokal geprüft, kein Deploy.
+
+**Nächster Schritt:** Phase 2 [Mein Profil statt Profilauswahl](docs/planning/2026-12-22_nutzerverwaltung/phase-2-profil.md). Anmeldung, direkten Einstieg in die Galaxie und Bearbeitung des eigenen Profils im Frontend umsetzen.
 
 **Danach (Sascha, 24.12.2026):** Ausbau des Probestücks: das Nachtatelier als ganzes Spiel samt Umbau der gesamten Oberfläche. Lernaufgaben sind je Kletterlevel wählbar, null Fragentore sind erlaubt. Der Plan entsteht, während die Nutzerverwaltung läuft.
 

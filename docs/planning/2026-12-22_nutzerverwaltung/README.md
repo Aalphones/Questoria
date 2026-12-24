@@ -8,7 +8,7 @@ Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkon
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Konten, Anmeldung und Verwaltung im Backend](phase-1-konten.md) | heikel | pending |
+| 1 | [Konten, Anmeldung und Verwaltung im Backend](phase-1-konten.md) | heikel | complete |
 | 2 | [Mein Profil statt Profilauswahl](phase-2-profil.md) | standard | pending |
 | 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | pending |
 | 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | pending |

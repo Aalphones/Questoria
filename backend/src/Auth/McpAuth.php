@@ -22,6 +22,7 @@ final readonly class McpAuth
         }
         $query = $this->pdo->prepare(
             "SELECT t.user_id, t.client_id, t.family, t.scope FROM mcp_tokens t
+             JOIN users u ON u.id = t.user_id AND u.blocked_at IS NULL
              JOIN oauth_codes c ON c.family = t.family AND c.user_id = t.user_id AND c.client_id = t.client_id
              WHERE t.token_hash = ? AND t.kind = 'access' AND t.revoked = 0 AND t.expires_at > UTC_TIMESTAMP()
              AND c.status = 'used' AND BINARY c.resource = ?",
@@ -97,6 +98,7 @@ final readonly class McpAuth
         // Eigener Weltentwurf oder eigener Beitrag zu einer fremden Welt, wie Access::assetDraft.
         $query = $this->pdo->prepare(
             "SELECT u.upload_id, u.bytes FROM asset_uploads u
+             JOIN users account ON account.id = u.user_id AND account.blocked_at IS NULL
              JOIN mcp_tokens t ON t.token_hash = u.token_hash AND t.user_id = u.user_id
              JOIN drafts d ON d.draft_id = u.draft_id AND d.created_by = u.user_id
              JOIN worlds w ON w.world_id = u.world_id
