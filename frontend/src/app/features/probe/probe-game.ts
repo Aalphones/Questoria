@@ -1,11 +1,11 @@
 import { ControlSurfaces, PlatformerControls } from '../events/platformer/controls';
+import { Point } from '../events/platformer/effects';
 import { FixedStepClock } from '../events/platformer/fixed-step';
 import { Box, Cell } from '../events/platformer/level';
 import { BOX_THREADS, PlatformerEvent, PlatformerInput } from '../events/platformer/physics';
 import { FrameMeter } from './frame-meter';
 import { ATELIER_ARRIVAL_COLUMN, DoorTarget, SECTION_IDS, SectionId, sectionOf } from './levels';
 import { ProbeAudio } from './probe-audio';
-import { Point } from './probe-effects';
 import { FINALE_LINE, LINE_SECONDS, LineId, ProbeLine, nextLine } from './probe-lines';
 import { ProbeMedia } from './probe-media';
 import { ProbeMusic } from './probe-music';

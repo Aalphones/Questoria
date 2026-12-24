@@ -1,0 +1,93 @@
+import { PlatformerConfig, PlatformerGate, PlatformerLine } from '../../../models/content.types';
+import { GateRule } from './gates';
+import { Level, parseLevel } from './level';
+
+const MAX_GATES = 5;
+const MIN_ANSWERS = 2;
+const MAX_ANSWERS = 3;
+const MAX_LINES = 10;
+
+/**
+ * Taugt die aufgelöste Konfiguration als Kletterlevel? Das Level wird dafür ganz gelesen: Ein Tor
+ * ohne Frage oder eine Tür zu viel soll im Fehlerpfad landen, nicht mitten im Spiel.
+ */
+export function isPlatformerConfig(config: unknown): config is PlatformerConfig {
+  if (!isRecord(config)) {
+    return false;
+  }
+
+  const { level, gates = [], loot = {}, lines = [], look = {} } = config;
+
+  if (!isListOf(level, isText) || !isListOf(gates, isGate) || gates.length > MAX_GATES) {
+    return false;
+  }
+
+  if (!isListOf(lines, isLine) || lines.length > MAX_LINES) {
+    return false;
+  }
+
+  if (!isRecord(loot) || !Object.values(loot).every(isText) || !isRecord(look)) {
+    return false;
+  }
+
+  try {
+    // Mehrere Türen kennt nur das Probestück, hier ist die Tür das Ziel.
+    return readLevel(level, gates).doors.length === 1;
+  } catch (error: unknown) {
+    console.warn('Kletterlevel nicht spielbar:', error);
+
+    return false;
+  }
+}
+
+/** @throws Error mit Zeile und Spalte, wenn Level und Fragen nicht zusammenpassen. */
+export function readLevel(rows: readonly string[], gates: readonly PlatformerGate[] = []): Level {
+  return parseLevel(rows, {
+    gates: gates.map((gate: PlatformerGate): GateRule => ({
+      answerCount: gate.answers.length,
+      correctAnswer: gate.correct_index,
+    })),
+  });
+}
+
+function isGate(value: unknown): value is PlatformerGate {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const { question, answers, correct_index: correctIndex } = value;
+
+  return (
+    isText(question) &&
+    isListOf(answers, isAnswer) &&
+    answers.length >= MIN_ANSWERS &&
+    answers.length <= MAX_ANSWERS &&
+    typeof correctIndex === 'number' &&
+    Object.hasOwn(answers, correctIndex)
+  );
+}
+
+function isAnswer(value: unknown): value is PlatformerGate['answers'][number] {
+  return isRecord(value) && isText(value['label']);
+}
+
+function isLine(value: unknown): value is PlatformerLine {
+  return (
+    isRecord(value) &&
+    Number.isInteger(value['at']) &&
+    isText(value['speaker_name']) &&
+    isText(value['text'])
+  );
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value !== '';
+}
+
+function isListOf<T>(value: unknown, isItem: (item: unknown) => item is T): value is readonly T[] {
+  return Array.isArray(value) && value.every((item: unknown) => isItem(item));
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

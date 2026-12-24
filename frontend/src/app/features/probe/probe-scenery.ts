@@ -1,4 +1,5 @@
 import { PlatformerCamera } from '../events/platformer/camera';
+import { fillCircle } from '../events/platformer/item-art';
 import { TileKind, tileAt } from '../events/platformer/level';
 import { FacadeName } from './assets';
 import { Building, House, HouseLook, Section, houseAt } from './levels';
@@ -10,7 +11,6 @@ import {
   paintSprite,
 } from './probe-art';
 import { HouseArtist, Rectangle, transparent } from './probe-house-art';
-import { fillCircle } from './probe-item-art';
 import { FacadeSlice, HOUSE_COLUMNS, sliceHouses, sliceKey } from './probe-houses';
 import { ProbePalette } from './probe-palette';
 import { Surface, createSurface, releaseSurface } from './probe-surface';

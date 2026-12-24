@@ -20,6 +20,7 @@ import { readLegacyBuffers } from './legacy-save-import';
 import { RulesUnavailable, SaveJournal, entryKey, newEntry } from './save-journal';
 import { confirmedFrom, reconcile } from './save-reconcile';
 import { SaveSync } from './save-sync.service';
+import { isReleaseBound } from './savegame-codec';
 import { WorldActions, adoptLegacy, previewVisit } from './world-actions';
 
 /**
@@ -196,7 +197,7 @@ export class SavegameService {
     const upgraded = new Set<string>();
     const confirmed = new Map<string, ConfirmedSave>();
     for (const row of savegames) {
-      if ((row.state as { readonly version?: unknown } | null)?.version === 3) {
+      if (isReleaseBound(row.state)) {
         upgraded.add(row.theme_id);
       }
       try {

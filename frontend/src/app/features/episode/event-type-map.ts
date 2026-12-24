@@ -1,10 +1,12 @@
 import { Type } from '@angular/core';
 
-import { EventType } from '../../models/content.types';
+import { EpisodeEvent, EventType, PlatformerConfig } from '../../models/content.types';
+import { ClimbRule } from '../../models/world-actions.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
 import { isMultipleChoiceConfig } from '../events/multiple-choice/multiple-choice.types';
 import { isNumberLineConfig } from '../events/number-line/number-line.types';
+import { isPlatformerConfig } from '../events/platformer/platformer.types';
 import { isPokemonCatchConfig } from '../events/pokemon-catch/pokemon-catch.types';
 import { isRewardConfig } from '../events/reward/reward.types';
 import { isSortingConfig } from '../events/sorting/sorting.types';
@@ -39,14 +41,11 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
       import('../events/number-line/number-line').then((module) => module.NumberLine),
     pokemon_catch: () =>
       import('../events/pokemon-catch/pokemon-catch').then((module) => module.PokemonCatch),
+    platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
 
-/**
- * Welche Eventtypen bewertet werden — nur sie gehen in die Sternenformel ein
- * und nur sie bekommen einen Fortschrittspunkt. Steht hier, weil das Gerüst
- * sonst anfangen müsste, einzelne Typen zu kennen.
- */
-export const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
+/** Eventtypen, die immer bewertet werden. */
+const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
   'multiple_choice',
   'text_input',
   'image_search',
@@ -54,6 +53,22 @@ export const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
   'sorting',
   'number_line',
 ]);
+
+/**
+ * Nur bewertete Events gehen in die Sternenformel ein und bekommen einen Fortschrittspunkt. Steht
+ * hier, weil das Gerüst sonst anfangen müsste, einzelne Typen zu kennen.
+ *
+ * @param climb Regel zum Kletterlevel dieses Schritts. Nur sie kennt auch ausgelagerte Level.
+ */
+export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boolean {
+  if (event.type === 'platformer') {
+    const { gates = [] } = event.config as Partial<PlatformerConfig>;
+
+    return climb?.hasGates ?? gates.length > 0;
+  }
+
+  return SCORED_EVENT_TYPES.has(event.type);
+}
 
 /**
  * Prüft die fertig aufgelöste Konfiguration gegen ihren Eventtyp. Ohne diese
@@ -82,6 +97,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   sorting: isSortingConfig,
   number_line: isNumberLineConfig,
   pokemon_catch: isPokemonCatchConfig,
+  platformer: isPlatformerConfig,
 };
 
 function isStepData(config: unknown): boolean {

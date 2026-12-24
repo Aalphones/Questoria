@@ -11,7 +11,7 @@ use stdClass;
 
 final class SavegameValidator
 {
-    public const SUPPORTED_VERSIONS = [2, 3];
+    public const SUPPORTED_VERSIONS = [2, 3, 4];
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
@@ -50,7 +50,7 @@ final class SavegameValidator
 
         return [
             'version' => $version,
-            'release_id' => $version === 3 ? $this->release($requestBody['state']) : null,
+            'release_id' => $version === 2 ? null : $this->release($requestBody['state'], $version - 1),
             'expected_revision' => $requestBody['expected_revision'],
             'episode_id' => $this->optionalString($requestBody['episode_id'] ?? null),
             'node_id' => $this->optionalString($requestBody['node_id'] ?? null),
@@ -58,10 +58,10 @@ final class SavegameValidator
         ];
     }
 
-    private function release(array $state): ?string
+    private function release(array $state, int $progressVersion): ?string
     {
         $progress = $state['worldProgress'] ?? null;
-        if (($progress['version'] ?? null) !== 2) {
+        if (($progress['version'] ?? null) !== $progressVersion) {
             throw new ApiException(422, 'update_required');
         }
         $release = $progress['releaseId'] ?? null;

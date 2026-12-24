@@ -1,4 +1,4 @@
-import { Point } from './probe-effects';
+import { Point } from '../events/platformer/effects';
 
 /** So lange wartet der Blick, bis die Blende an der Tür offen ist. */
 const DELAY_SECONDS = 0.35;

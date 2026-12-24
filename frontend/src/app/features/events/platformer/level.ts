@@ -1,3 +1,6 @@
+import { AnswerCell, Gate, GateRule, buildGates } from './gates';
+import { levelError } from './level-error';
+
 /**
  * Ein Level als Textzeilen (ADR-047): ein Zeichen je Kachel, Zeile 0 oben, Spalte 0 links.
  * Alle Koordinaten der Bewegung zählen in Kacheln, x nach rechts und y nach unten.
@@ -13,9 +16,20 @@ const MAX_COLUMNS = 160;
  * `awning` federt, in `gutter` stürzt die Figur ab. `box` ist ein Nähkästchen, das sich
  * beim Anspringen von unten öffnet, `crate` eine Kiste, die nur die große Figur aufbricht.
  * Aufwind trägt nur mit Schirm, Leuchtflächen (`glow`) tragen nur im Licht der Laterne.
+ * Antwortblöcke (`answer`) tragen von oben, die Schranke (`barrier`) ist fest, bis ihr Tor offen ist.
  */
 export type TileKind =
-  'air' | 'solid' | 'platform' | 'awning' | 'gutter' | 'box' | 'crate' | 'glow' | UpdraftKind;
+  | 'air'
+  | 'solid'
+  | 'platform'
+  | 'awning'
+  | 'gutter'
+  | 'box'
+  | 'crate'
+  | 'glow'
+  | 'answer'
+  | 'barrier'
+  | UpdraftKind;
 
 /** Weht immer, oder im Wechsel: erst `updraftFirst`, dann `updraftSecond`. */
 export type UpdraftKind = 'updraft' | 'updraftFirst' | 'updraftSecond';
@@ -51,17 +65,31 @@ export interface Level {
   readonly start: Cell;
   /** Türen zu anderen Abschnitten, von links nach rechts. Die letzte ist das Ziel des Wegs. */
   readonly doors: readonly Cell[];
-  /** In der Reihenfolge des Wegs. */
+  /** In der Reihenfolge des Wegs, auch die Auslöser der Tore. */
   readonly checkpoints: readonly Cell[];
   readonly threads: readonly Cell[];
   readonly buttons: readonly Cell[];
+  readonly treasures: readonly Cell[];
   readonly critters: readonly CritterStart[];
   readonly boxes: readonly Box[];
   readonly crates: readonly Cell[];
   readonly glows: readonly Glow[];
+  /** Von links nach rechts. */
+  readonly gates: readonly Gate[];
 }
 
-type ThingKind = 'start' | 'doors' | 'checkpoints' | 'threads' | 'buttons';
+export interface LevelOptions {
+  /**
+   * So viele Spalten von links steigt der Weg nach oben, erst danach führt er nach rechts.
+   * Danach richtet sich die Reihenfolge der Haltepunkte.
+   */
+  readonly climbColumns?: number;
+  /** Je Tor im Level eine Regel, von links nach rechts. */
+  readonly gates?: readonly GateRule[];
+}
+
+type ThingKind =
+  'start' | 'doors' | 'checkpoints' | 'threads' | 'buttons' | 'treasures' | 'triggers';
 
 const TILE_BY_SIGN: ReadonlyMap<string, TileKind> = new Map<string, TileKind>([
   ['.', 'air'],
@@ -73,6 +101,7 @@ const TILE_BY_SIGN: ReadonlyMap<string, TileKind> = new Map<string, TileKind>([
   ['u', 'updraft'],
   ['a', 'updraftFirst'],
   ['b', 'updraftSecond'],
+  ['|', 'barrier'],
 ]);
 
 const GLOW_NEEDS_CRITTER_BY_SIGN: ReadonlyMap<string, boolean> = new Map<string, boolean>([
@@ -98,14 +127,21 @@ const THING_BY_SIGN: ReadonlyMap<string, ThingKind> = new Map<string, ThingKind>
   ['C', 'checkpoints'],
   ['o', 'threads'],
   ['*', 'buttons'],
+  ['$', 'treasures'],
+  ['!', 'triggers'],
 ]);
 
-/**
- * @param climbColumns So viele Spalten von links steigt der Weg nach oben, erst danach führt er
- * nach rechts. Danach richtet sich die Reihenfolge der Haltepunkte.
- * @throws Error mit Zeile und Spalte (ab 1 gezählt), wenn die Form nicht stimmt.
- */
-export function parseLevel(rows: readonly string[], climbColumns = 0): Level {
+const ANSWER_BY_SIGN: ReadonlyMap<string, number> = new Map<string, number>([
+  ['1', 0],
+  ['2', 1],
+  ['3', 2],
+]);
+
+/** @throws Error mit Zeile und Spalte (ab 1 gezählt), wenn die Form nicht stimmt. */
+export function parseLevel(
+  rows: readonly string[],
+  { climbColumns = 0, gates = [] }: LevelOptions = {},
+): Level {
   const columns = rows[0]?.length ?? 0;
 
   assertSize(rows, columns);
@@ -116,11 +152,15 @@ export function parseLevel(rows: readonly string[], climbColumns = 0): Level {
     checkpoints: [],
     threads: [],
     buttons: [],
+    treasures: [],
+    triggers: [],
   };
   const critters: CritterStart[] = [];
   const boxes: Box[] = [];
   const crates: Cell[] = [];
   const glows: Glow[] = [];
+  const answers: AnswerCell[] = [];
+  const barriers: Cell[] = [];
   const tiles = rows.map((line: string, row: number): TileKind[] =>
     [...line].map((sign: string, column: number): TileKind => {
       const thing = THING_BY_SIGN.get(sign);
@@ -147,6 +187,14 @@ export function parseLevel(rows: readonly string[], climbColumns = 0): Level {
         return 'glow';
       }
 
+      const answer = ANSWER_BY_SIGN.get(sign);
+
+      if (answer !== undefined) {
+        answers.push({ column, row, answer });
+
+        return 'answer';
+      }
+
       const content = BOX_BY_SIGN.get(sign);
 
       if (content !== undefined) {
@@ -163,25 +211,33 @@ export function parseLevel(rows: readonly string[], climbColumns = 0): Level {
 
       if (tile === 'crate') {
         crates.push({ column, row });
+      } else if (tile === 'barrier') {
+        barriers.push({ column, row });
       }
 
       return tile;
     }),
   );
 
+  const start = exactlyOne(things.start, 'Start „S“', rows.length, columns);
+  const doors = [...atLeastOne(things.doors, 'eine Tür „T“', rows.length, columns)].sort(byColumn);
+  const { triggers } = things;
+
   return {
     columns,
     rows: rows.length,
     tiles,
-    start: exactlyOne(things.start, 'Start „S“', rows.length, columns),
-    doors: [...atLeastOne(things.doors, 'eine Tür „T“', rows.length, columns)].sort(byColumn),
-    checkpoints: alongTheWay(things.checkpoints, climbColumns),
+    start,
+    doors,
+    checkpoints: alongTheWay([...things.checkpoints, ...triggers], climbColumns),
     threads: things.threads,
     buttons: things.buttons,
+    treasures: things.treasures,
     critters,
     boxes,
     crates,
     glows,
+    gates: buildGates({ triggers, answers, barriers, start, doors, tiles }, gates),
   };
 }
 
@@ -279,10 +335,4 @@ function exactlyOne(cells: readonly Cell[], label: string, rows: number, columns
   }
 
   return first;
-}
-
-function levelError(row: number, column: number, message: string): Error {
-  return new Error(
-    `Level Zeile ${Math.max(row, 0) + 1}, Spalte ${Math.max(column, 0) + 1}: ${message}.`,
-  );
 }

@@ -257,10 +257,83 @@ function measureBridge() {
     const stuck = stops.slice(0, -1).filter((stop, index) => {
       const goal = stops[index + 1];
       const waiting = fallThreeTimes(section.level, startState(section.level, { respawn: stop }));
-      const { states } = play(section.level, 60 * 20, (_, state) => (state.bridge === null ? idle : { run: state.bridge.direction, isJumpHeld: false }), { ...waiting, critters: [] });
+      const { states } = play(section.level, 60 * 20, (_, state) => (state.bridges.length === 0 ? idle : { run: state.bridges[0].direction, isJumpHeld: false }), { ...waiting, critters: [] });
       return !states.some((state) => state.respawn === goal || state.door === goal);
     });
     report(stuck.length === 0, `${id}: die Brücke führt ohne jede Kraft von jedem Haltepunkt zum nächsten${stuck.length ? `, nicht ab ${stuck.map(nameOf).join(', ')}` : ''}`);
+  }
+}
+
+// ── Fragentore ───────────────────────────────────────────────────────────────
+
+const GATE_COLUMNS = 14;
+
+/**
+ * Tore hintereinander auf ebenem Boden, hinter jedem eine Dachrinne. Unter jeder Schranke liegt ein offener Gang.
+ * `correctAnswer` außerhalb der drei Antworten ergibt ein Tor, das nie aufgeht.
+ */
+function gateLevel(count, correctAnswer) {
+  const columns = 30 + count * GATE_COLUMNS;
+  const grid = Array.from({ length: 30 }, (_, row) => Array(columns).fill([20, 25].includes(row) ? '#' : '.'));
+  for (let index = 0; index < count; index++) {
+    const from = 6 + index * GATE_COLUMNS;
+    grid[19][from] = '!';
+    grid[17].fill('1', from + 2, from + 4);
+    grid[14].fill('2', from + 3, from + 7);
+    grid[17].fill('3', from + 7, from + 9);
+    for (let row = 0; row < 20; row++) grid[row][from + 10] = '|';
+    grid[20].fill('^', from + 11, from + 13);
+  }
+  // Hier geht es hinunter in den Gang.
+  grid[20].fill('.', 3, 5);
+  grid[19][1] = 'S';
+  grid[19][columns - 2] = 'T';
+  return parseLevel(grid.map((line) => line.join('')), { gates: Array(count).fill({ answerCount: 3, correctAnswer }) });
+}
+
+/** Stellt die Figur mitten auf einen Antwortblock. */
+function standOn(level, answer) {
+  const [gate] = level.gates;
+  const block = gate.blocks[answer];
+  return { ...startState(level, { respawn: gate.trigger }), x: (block.left + block.right + 1) / 2, y: block.row };
+}
+
+function measureGates() {
+  const locked = gateLevel(1, 9);
+  const { goal, isComplete, size } = explore(rules, locked, startState(locked), { powers: SHOES, isDone: (state) => state.x > locked.gates[0].barrierColumn });
+  report(goal === null && isComplete, `ohne richtige Antwort führt kein Weg am Tor vorbei, auch nicht darüber oder darunter (${size} Lagen)`);
+
+  const level = gateLevel(1, 1);
+  const wrong = play(level, 600, () => idle, standOn(level, 0));
+  report(
+    wrong.events.filter(isKind('gate_answered')).length === 1 && !wrong.events.some(isKind('gate_opened')) && wrong.states.at(-1).openGates.size === 0,
+    'falsche Antwort zählt einmal je Stehen und öffnet das Tor nicht',
+  );
+  const right = play(level, 1200, (index) => (index < 100 || index % 200 < 60 ? idle : { run: index % 400 < 200 ? 1 : -1, isJumpHeld: index % 40 < 20 }), standOn(level, 1));
+  const answeredAt = right.events.find(isKind('gate_answered')).index + 1;
+  report(right.events.filter(isKind('gate_opened')).length === 1 && right.states.at(-1).openGates.size === 1, 'richtige Antwort öffnet das Tor genau einmal');
+  report(answeredAt === rules.ANSWER_STEPS, `eine Antwort zählt nach ${(answeredAt / 60).toFixed(2)} s im Stehen`);
+  const passing = { ...standOn(level, 1), x: level.gates[0].blocks[1].left - 0.3, velocityX: rules.RUN_SPEED };
+  report(!play(level, 60, () => runRight, passing).events.some(isKind('gate_answered')), 'über einen Block zu laufen ist keine Antwort');
+}
+
+/** Spielt nur mit Laufen und Stehen: an jedem Halt „Hilf mir rüber“, an jedem Tor kommt erst eine falsche Antwort. */
+function measureHelp() {
+  for (const count of [0, 1, 5]) {
+    const level = gateLevel(count, 2);
+    let state = startState(level);
+    let mistakes = 0;
+    let hasJumped = false;
+    for (let index = 0; index < 60 * 240 && state.door === null; index++) {
+      if (state.bridges.length === 0 && state.isGrounded) state = rules.helpAcross(state, level);
+      const block = state.answerBlock;
+      const isThinking = block !== null && block.answer !== 1 && state.answerSteps < rules.ANSWER_STEPS && Math.abs(state.x - (block.left + block.right + 1) / 2) < 0.6;
+      const result = step(state, isThinking ? idle : runRight, level);
+      state = result.state;
+      mistakes += result.events.filter((event) => event.kind === 'gate_answered' && !event.isCorrect).length;
+      hasJumped ||= result.events.some(isKind('jump'));
+    }
+    report(state.door !== null && !hasJumped && state.openGates.size === count && mistakes === count, `mit „Hilf mir rüber“ geht es ohne eigenen Sprung durch ${count} Tore bis zur Tür, falsche Antworten ${mistakes}`);
   }
 }
 
@@ -340,8 +413,10 @@ function checkLevelErrors() {
     'zu kurze Zeile': withRow(1, '.o...'),
     'zweiter Start': withRow(1, `S${rows[1].slice(1)}`),
     'keine Tür': rows.map((line) => line.replace('T', '.')),
-    'fremdes Zeichen': withRow(1, `..!${rows[1].slice(3)}`),
+    'fremdes Zeichen': withRow(1, `..§${rows[1].slice(3)}`),
     'zu wenige Zeilen': rows.slice(0, 5),
+    'Tor ohne Frage': withRow(9, `.S.!${rows[9].slice(4)}`),
+    'Schranke ohne Tor': withRow(1, `....|${rows[1].slice(5)}`),
   };
   for (const [label, broken] of Object.entries(cases)) {
     let message = '';
@@ -480,7 +555,7 @@ const PARTS = {
   'turm-laterne': () => exploreWithout('tower', 'nur mit der Laterne', LANTERN),
   'hof-ohne': () => exploreWithout('yard', 'ohne Kraft, mit Schuhen und Riesenknopf', NO_SKILLS, ALL_ITEMS),
   'hof-schirm': () => exploreWithout('yard', 'nur mit dem Schirm', UMBRELLA),
-  regeln: () => [checkLevelErrors, measureHeights, measureReach, measureForgiveness, measureFall, measureBoxes, measureMagnet, measureGiant, measureUmbrella, measureLantern].forEach((measure) => measure()),
+  regeln: () => [checkLevelErrors, measureHeights, measureReach, measureForgiveness, measureFall, measureBoxes, measureMagnet, measureGiant, measureUmbrella, measureLantern, measureGates, measureHelp].forEach((measure) => measure()),
   aufbau: () => [checkSections, measureBridge].forEach((check) => check()),
   daecher: exploreRoofsFree,
   'daecher-schuhe': () => exploreRoofs(NO_SKILLS, SHOES, ['Atelier'], 'mit Flitzeschuhen'),

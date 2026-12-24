@@ -19,7 +19,7 @@ function keyOf(state, timeBucket) {
 
 /** Ohne Fäden rechnet ein Schritt ein Vielfaches schneller, sie werden an den Lagen der Figur abgelesen. */
 function withoutFinds(level) {
-  return { ...level, threads: [], buttons: [], checkpoints: [] };
+  return { ...level, threads: [], buttons: [], treasures: [], checkpoints: [] };
 }
 
 /**

@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match'];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', ClimbRules::TYPE];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -32,6 +32,9 @@ final class DataFlow
             '/items' => 'list', '/items/*/id' => 'text', '/items/*/label' => 'text', '/items/*/category' => 'text', '/items/*/image' => 'answer',
         ],
         'word_match' => self::QUESTION + ['/pairs' => 'list', '/pairs/*/word' => 'text', '/pairs/*/image' => 'answer'],
+        ClimbRules::TYPE => [
+            '/gates/*/question' => 'text', '/gates/*/answers/*/label' => 'text', '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
+        ],
         'compose' => ['/inputs' => 'list', '/inputs/*' => '*', '/cases/*/value' => '*', '/default' => '*'],
     ];
     private const REFERENCE = '/\$\{([^{}]*)\}/';
@@ -63,13 +66,18 @@ final class DataFlow
                     }
                 }
             }
-            self::output($event, $path, $pools);
+            self::output($event, $path, $pools, $objects);
             foreach (self::configs($event, $objects, $path) as $base => $config) {
                 foreach (self::bindings($config, '') as [$pointer, $template]) {
                     self::binding($template, $event['type'], $pointer, $base . $pointer, $writers, $position);
                 }
                 if (isset($config['question_audio_path']) && (is_array($config['question']) || is_array($config['question_simple'] ?? null))) {
                     throw new DraftError('dynamic_audio', "$base/question_audio_path", hint: 'Bei dynamischer Frage feste Aufnahme entfernen.');
+                }
+                foreach ($config['gates'] ?? [] as $i => $gate) {
+                    if (isset($gate['question_audio_path']) && is_array($gate['question'])) {
+                        throw new DraftError('dynamic_audio', "$base/gates/$i/question_audio_path", hint: 'Bei dynamischer Frage feste Aufnahme entfernen.');
+                    }
                 }
                 foreach ($config['lines'] ?? [] as $i => $line) {
                     if (isset($line['audio_path']) && (is_array($line['text']) || is_array($line['text_simple'] ?? null))) {
@@ -81,7 +89,8 @@ final class DataFlow
         }
     }
 
-    private static function configs(array $event, array $objects, string $path): iterable
+    /** @return iterable<string, array> Alle Fassungen eines Schritts nach ihrem Pfad */
+    public static function configs(array $event, array $objects, string $path): iterable
     {
         $ref = $event['config']['ref'] ?? null;
         if ($ref === null) {
@@ -103,7 +112,7 @@ final class DataFlow
         }
     }
 
-    private static function output(array $event, string $path, array $pools): void
+    private static function output(array $event, string $path, array $pools, array $objects): void
     {
         $kind = $event['type'];
         $config = $event['config'];
@@ -141,7 +150,7 @@ final class DataFlow
             }
             return;
         }
-        $fields = self::outcomeFields($kind);
+        $fields = self::outcomeFields($kind, RoundRules::isScored($event, $objects));
         if ($type['type'] !== 'object') {
             throw new DraftError('type_mismatch', $target, hint: 'Ergebnisfelder als object deklarieren.');
         }
@@ -154,13 +163,13 @@ final class DataFlow
     }
 
     /** @return array<string, string> Ergebnisfelder mit Datentyp, leer ohne wählbare Felder */
-    public static function outcomeFields(string $kind): array
+    public static function outcomeFields(string $kind, bool $isScored): array
     {
         if (!in_array($kind, self::PRODUCERS, true) || in_array($kind, ['generate', 'compose'], true)) {
             return [];
         }
         $fields = ['completed' => 'boolean'];
-        if (in_array($kind, RoundRules::SCORED, true)) {
+        if ($isScored) {
             $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {
                 'text_input' => 'text',
                 'multiple_choice' => 'number',

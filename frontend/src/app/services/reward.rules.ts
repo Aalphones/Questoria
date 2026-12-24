@@ -8,6 +8,7 @@ import type {
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { isKnownAward } from './award.rules';
+import { bookedFinds, climbYield, withinLevel } from './climb.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForRun } from './star.rules';
 import { natural, settle } from './production.rules';
@@ -42,9 +43,12 @@ export function credit(
 ): {
   world: WorldProgress;
   gains: string[];
+  /** Rohstoffe, die nicht ins Lager passten. */
+  lost: ReadonlyMap<string, number>;
 } | null {
   const next = { ...world };
   const gains: string[] = [];
+  const lost = new Map<string, number>();
   for (const kind of ['resources', 'items'] as const) {
     const balances = { ...world[kind] };
     const totals = new Map<string, number>();
@@ -64,7 +68,10 @@ export function credit(
       balances[id] = balance;
       const name = nameOf(labels, kind, id);
       if (added) gains.push(`${LABELS[kind]} ${name} +${added}`);
-      if (total > added) gains.push(`${STORAGE_FULL_PREFIX} · ${name}: ${total - added} nicht eingelagert`);
+      if (total > added) {
+        lost.set(id, total - added);
+        gains.push(`${STORAGE_FULL_PREFIX} · ${name}: ${total - added} nicht eingelagert`);
+      }
     }
     next[kind] = balances;
   }
@@ -85,7 +92,7 @@ export function credit(
     }
     next[kind] = [...owned];
   }
-  return { world: next, gains };
+  return { world: next, gains, lost };
 }
 
 /** Ein Abschluss verbraucht genau eine gespeicherte Endposition (ADR-035). */
@@ -128,7 +135,10 @@ export function completeMission(
       ? rules.missions[episodeId]
       : undefined;
   if (rules.missions && !mission) return { error: 'unknown', path: 'missions.' + episodeId };
-  const result = missionResult(run, mission?.eventCount ?? run.eventCount);
+  const result = missionResult(
+    { ...run, results: withinLevel(run.results ?? [], mission) },
+    mission?.eventCount ?? run.eventCount,
+  );
   if (!result.completed) return { error: 'run', path: 'run.eventIndex' };
   const reason = missedGoal(result, mission?.objectives ?? []);
   if (reason) {
@@ -143,7 +153,9 @@ export function completeMission(
   const isFirst =
     !previous && !world.completedMissions.includes(episodeId) && !world.receipts.includes(receipt);
   const ids = isFirst ? mission?.first_clear_reward_ids : mission?.repeat_reward_ids;
-  const grants: RewardPackage[] = [mission?.unlocks ?? {}];
+  const alreadyFound = world.foundButtons[episodeId] ?? [];
+  const climbed = climbYield(run.results ?? [], mission, alreadyFound);
+  const grants: RewardPackage[] = [mission?.unlocks ?? {}, { resources: climbed.resources }];
   const pending = new Map<string, string>();
   for (const id of ids ?? []) pending.set(JSON.stringify([run.runId, 'end', id]), id);
   for (const reward of run.pendingRewards ?? []) {
@@ -165,6 +177,7 @@ export function completeMission(
   if (rules.base && !free) return { error: 'invalid', path: 'base' };
   const payout = credit(world, grants, free, rules.labels);
   if (!payout) return { error: 'unknown', path: 'rewards' };
+  const found = bookedFinds(alreadyFound, climbed.newFinds, payout.lost);
   if (rules.base) {
     const after = settle(payout.world, rules, action.atMs);
     if ('error' in after) return after;
@@ -190,6 +203,9 @@ export function completeMission(
           ...payout.world,
           completedMissions: [...new Set([...world.completedMissions, episodeId])],
           receipts: [...new Set([...world.receipts, receipt])],
+          ...(found.length
+            ? { foundButtons: { ...world.foundButtons, [episodeId]: found } }
+            : {}),
         },
       },
     },

@@ -1,5 +1,5 @@
-import { BIG_SCALE } from '../events/platformer/body';
-import { Cell } from '../events/platformer/level';
+import { BIG_SCALE } from './body';
+import { Cell } from './level';
 
 /** Rückmeldung für das Auge: Formänderung, Staub, Splitter, Spuren. Ändert nie den Spielverlauf. */
 
@@ -78,7 +78,7 @@ const DIRECTIONS: Readonly<Record<ParticleKind, readonly Point[]>> = {
   ],
 };
 
-export class ProbeEffects {
+export class PlatformerEffects {
   /** Höhe der Figur im Verhältnis zur normalen: über 1 gestreckt, unter 1 gestaucht. */
   stretch = 1;
   /** Größe der Figur im Verhältnis zur normalen, der Riesenknopf lässt sie weich wachsen. */

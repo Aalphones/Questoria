@@ -53,11 +53,11 @@ final readonly class MechanicGuide
             ) : [$type],
         ];
         if ($isEvent) {
-            $result['scored'] = in_array($type, RoundRules::SCORED, true);
+            $result['scored'] = in_array($type, RoundRules::SCORABLE, true);
             $result['outputs'] = (object) match ($type) {
                 'generate' => ['type' => 'list'],
                 'compose' => ['concatenate' => 'text', 'join' => 'text', 'template' => 'text', 'sum' => 'number', 'product' => 'number', 'group' => 'list', 'lookup' => '*'],
-                default => DataFlow::outcomeFields($type),
+                default => DataFlow::outcomeFields($type, $result['scored']),
             };
         }
 

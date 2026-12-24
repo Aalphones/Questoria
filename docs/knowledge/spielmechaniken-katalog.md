@@ -54,6 +54,7 @@ Sortiert nach Aufwand, günstigste zuerst.
 | Fangspiel | fallende Gegenstände einsammeln | einfache Arcade-Schleife, braucht Bewegungsschleife pro Bild |
 | Tic Tac Toe | Raster plus einfacher Gegner | der Gegner ist der Aufwand, nicht das Brett |
 | Labyrinth | Wegeraster, Steuerung | kann später Raumorientierung tragen |
+| Klettern (Laufen und Springen) | Level aus Textzeilen, Fragentore, Fundsachen fürs Lager | **gebaut** als Eventtyp `platformer` ([ADR-050](../decisions/050-klettern-als-eventtyp.md)) |
 | Kartenspiel | generisches Farbkarten-Duell | **kein** UNO-Nachbau: keine geschützten Namen, Grafiken oder Regeltexte |
 | Kartenduell mit Reihen | Regeln, Karten und Effekte als Konfiguration, Computergegner | Prinzip wie Gwent als erstes Regelwerk eines allgemeinen Kartenkerns, für die Neuplanung [vorgemerkt](../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#kartenduell-nach-dem-gwent-prinzip); Strategiespiel und deutlich aufwendiger als die übrigen dieser Tabelle |
 

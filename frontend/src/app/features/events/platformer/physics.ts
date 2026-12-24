@@ -10,8 +10,17 @@ import {
   shapeFor,
   STILL_AIR,
 } from './body';
-import { Bridge, NO_BRIDGE, bridgeLength, pointOnBridge, spanBridge } from './bridge';
+import {
+  Bridge,
+  BridgeRide,
+  NO_BRIDGES,
+  bridgeLength,
+  isBridgeTo,
+  pointOnBridge,
+  spanBridges,
+} from './bridge';
 import { CritterState, contactWith, foldCritter, startCritter, walkCritter } from './critters';
+import { AnswerBlock, Gate, cellOnBlock, gateAround } from './gates';
 import { Box, BoxContent, Cell, Glow, Level, PowerKind } from './level';
 import {
   ItemState,
@@ -47,6 +56,11 @@ export const BOX_THREADS = 3;
 /** Nach so vielen Stürzen zwischen denselben Haltepunkten hilft eine Brücke. */
 export const FALLS_UNTIL_BRIDGE = 3;
 
+/** So lange steht die Figur auf einem Antwortblock, bevor er zählt (600 Millisekunden). */
+export const ANSWER_STEPS = 36;
+/** Darunter gilt sie als stehend, wer nur über den Block läuft, antwortet nicht. */
+const STANDING_SPEED = 0.5;
+
 const SHOES_FACTOR = 1.5;
 const ACCELERATION = 60;
 const BRAKING = 70;
@@ -69,7 +83,7 @@ const GUTTER_DEPTH = 0.4;
 /** So nah kommt die große Figur einer Kiste, bevor sie bricht. */
 const CRATE_REACH = 0.12;
 const BRIDGE_WALK_SPEED = 5;
-/** So nah an ihrem Anfang geht es auf die Brücke. */
+/** So nah an ihrem Ende geht es auf die Brücke. */
 const BRIDGE_REACH = 1.2;
 
 /** Links, keine, rechts. */
@@ -101,9 +115,17 @@ export interface PlatformerState {
   readonly respawn: Cell;
   /** Stürze seit dem letzten neuen Haltepunkt. */
   readonly fallsHere: number;
-  readonly bridge: Bridge | null;
-  /** Anteil des Wegs über die Brücke, `null` heißt: die Figur ist nicht darauf. */
-  readonly bridgeProgress: number | null;
+  /** Mehrere hintereinander gibt es nur vor einem Tor: eine führt zu jedem Antwortblock. */
+  readonly bridges: readonly Bridge[];
+  /** `null` heißt: die Figur ist auf keiner Brücke. */
+  readonly bridgeRide: BridgeRide | null;
+  readonly openGates: ReadonlySet<Gate>;
+  /** Das geschlossene Tor, vor dessen Schranke die Figur ist. */
+  readonly activeGate: Gate | null;
+  /** Auf diesem Antwortblock ist die Figur gerade. */
+  readonly answerBlock: AnswerBlock | null;
+  /** So lange steht sie schon dort. Bei `ANSWER_STEPS` ist geantwortet, bis sie den Block verlässt. */
+  readonly answerSteps: number;
   /** Durch diese Tür ist die Figur gegangen, danach bewegt sie sich nicht mehr. */
   readonly door: Cell | null;
   readonly skills: Skills;
@@ -115,6 +137,7 @@ export interface PlatformerState {
   readonly steps: number;
   readonly takenThreads: ReadonlySet<Cell>;
   readonly takenButtons: ReadonlySet<Cell>;
+  readonly takenTreasures: ReadonlySet<Cell>;
   readonly openedBoxes: ReadonlySet<Box>;
   readonly brokenCrates: ReadonlySet<Cell>;
   readonly powers: PowerSteps;
@@ -127,11 +150,20 @@ export interface PlatformerState {
 
 export type BounceSurface = 'awning' | 'critter';
 
+type FindKind = 'thread' | 'button' | 'treasure';
+
 export type PlatformerEvent =
   | { readonly kind: 'jump' }
   | { readonly kind: 'land'; readonly speed: number }
   | { readonly kind: 'bounce'; readonly surface: BounceSurface }
-  | { readonly kind: 'thread' | 'button' | 'checkpoint' | 'crate'; readonly cell: Cell }
+  | { readonly kind: FindKind | 'checkpoint' | 'crate'; readonly cell: Cell }
+  | { readonly kind: 'gate_entered' | 'gate_opened'; readonly gate: Gate }
+  | {
+      readonly kind: 'gate_answered';
+      readonly gate: Gate;
+      readonly answer: number;
+      readonly isCorrect: boolean;
+    }
   | { readonly kind: 'box'; readonly cell: Cell; readonly content: BoxContent }
   | { readonly kind: 'power' | 'powerEnd'; readonly power: PowerKind }
   | { readonly kind: 'fold' }
@@ -145,6 +177,10 @@ export interface StepResult {
 }
 
 const NO_INPUT: PlatformerInput = { run: 0, isJumpHeld: false };
+const NO_ANSWER: Pick<PlatformerState, 'answerBlock' | 'answerSteps'> = {
+  answerBlock: null,
+  answerSteps: 0,
+};
 
 /** Womit ein Abschnitt beginnt, wenn die Figur nicht zum ersten Mal kommt. */
 export interface StartOptions {
@@ -152,8 +188,10 @@ export interface StartOptions {
   readonly skills?: Skills;
   readonly takenThreads?: ReadonlySet<Cell>;
   readonly takenButtons?: ReadonlySet<Cell>;
+  readonly takenTreasures?: ReadonlySet<Cell>;
   readonly openedBoxes?: ReadonlySet<Box>;
   readonly brokenCrates?: ReadonlySet<Cell>;
+  readonly openGates?: ReadonlySet<Gate>;
 }
 
 export function startState(level: Level, options: StartOptions = {}): PlatformerState {
@@ -166,13 +204,15 @@ export function startState(level: Level, options: StartOptions = {}): Platformer
     fallSteps: 0,
     respawn,
     fallsHere: 0,
-    bridge: NO_BRIDGE,
+    bridges: NO_BRIDGES,
+    openGates: options.openGates ?? new Set<Gate>(),
     door: null,
     skills: options.skills ?? NO_SKILLS,
     firmGlows: [],
     steps: 0,
     takenThreads: options.takenThreads ?? new Set<Cell>(),
     takenButtons: options.takenButtons ?? new Set<Cell>(),
+    takenTreasures: options.takenTreasures ?? new Set<Cell>(),
     openedBoxes: options.openedBoxes ?? new Set<Box>(),
     brokenCrates: options.brokenCrates ?? new Set<Cell>(),
     powers: NO_POWERS,
@@ -208,13 +248,40 @@ export function step(state: PlatformerState, rawInput: PlatformerInput, level: L
   const ready = stepOntoBridge(updatePowers(moved, terrain, events), rawInput);
   let next: PlatformerState;
 
-  if (ready.bridge !== null && ready.bridgeProgress !== null) {
-    next = walkBridge(ready, ready.bridge, ready.bridgeProgress, rawInput, level, events);
-  } else {
+  if (ready.bridgeRide === null) {
     next = moveFigure(ready, rawInput, level, events);
+  } else {
+    next = walkBridge(ready, ready.bridgeRide, rawInput, level, events);
   }
 
-  return { state: collect(next, level, events), events };
+  return { state: answerGate(collect(next, level, events), level, events), events };
+}
+
+/** „Hilf mir rüber“: eine Brücke zum nächsten Halt, vor einem geschlossenen Tor zu den Antworten. */
+export function helpAcross(state: PlatformerState, level: Level): PlatformerState {
+  const { bridgeRide } = state;
+  // Am Haltepunkt angekommen ist die Brücke fertig, auch wenn noch ein Schritt fehlt.
+  const isUnderway = bridgeRide !== null && !isBridgeTo(bridgeRide.bridge, state.respawn);
+
+  if (isUnderway || state.door !== null) {
+    return state;
+  }
+
+  const here: Cell = { column: Math.floor(state.x), row: state.y - 1 };
+  const gate = gateAround(level.gates, state.openGates, state.respawn.column);
+  // Wer schon zwischen den Antworten steht, beginnt wieder am Auslöser: von dort führt der Weg zu allen.
+  const isAmongAnswers =
+    gate !== null && gate.blocks.some((block: AnswerBlock) => here.column >= block.left);
+  const canStartHere =
+    state.isGrounded && bridgeRide === null && state.fallSteps === 0 && !isAmongAnswers;
+  const placed: PlatformerState = canStartHere ? state : returnToCheckpoint(state);
+  const start = canStartHere ? here : state.respawn;
+
+  return { ...placed, bridges: spanBridges(terrainOf(placed, level), stopsAhead(placed, level, start)) };
+}
+
+export function returnToCheckpoint(state: PlatformerState): PlatformerState {
+  return { ...state, ...standingAt(state.respawn), fallSteps: 0 };
 }
 
 function moveFigure(
@@ -234,7 +301,7 @@ function moveFigure(
   };
   const jump = resolveJump(state, input, body, events);
   const brokenCrates = breakCrates(state, body, level, events);
-  const terrain = new Terrain(level, brokenCrates, state.firmGlows);
+  const terrain = terrainOf({ ...state, brokenCrates }, level);
 
   moveHorizontally(body, terrain);
 
@@ -289,8 +356,11 @@ function standingAt(
   | 'jumpSteps'
   | 'isBig'
   | 'isGliding'
-  | 'bridgeProgress'
+  | 'bridgeRide'
   | 'pulledThreads'
+  | 'activeGate'
+  | 'answerBlock'
+  | 'answerSteps'
 > {
   return {
     x: cell.column + 0.5,
@@ -303,8 +373,10 @@ function standingAt(
     jumpSteps: null,
     isBig: false,
     isGliding: false,
-    bridgeProgress: null,
+    bridgeRide: null,
     pulledThreads: [],
+    activeGate: null,
+    ...NO_ANSWER,
   };
 }
 
@@ -324,7 +396,7 @@ function continueFall(state: PlatformerState, input: PlatformerInput): Platforme
 }
 
 function terrainOf(state: PlatformerState, level: Level): Terrain {
-  return new Terrain(level, state.brokenCrates, state.firmGlows);
+  return new Terrain(level, state);
 }
 
 function bodyOf(state: PlatformerState): Body {
@@ -441,28 +513,31 @@ function airFor(
 
 // ── Brücke ─────────────────────────────────────────────────────────────────
 
-/** Wer am Anfang der Brücke in ihre Richtung läuft, geht darauf weiter. */
+/** Wer an einem Ende der Brücke zu ihr hin läuft, geht darauf weiter. */
 function stepOntoBridge(state: PlatformerState, input: PlatformerInput): PlatformerState {
-  const { bridge } = state;
-
-  if (bridge === null || state.bridgeProgress !== null || !state.isGrounded) {
+  if (input.run === 0 || state.bridgeRide !== null || !state.isGrounded) {
     return state;
   }
 
-  const isAtStart = state.y === bridge.from.y && Math.abs(state.x - bridge.from.x) < BRIDGE_REACH;
+  const bridge = state.bridges.find((candidate: Bridge) => {
+    const end = input.run === candidate.direction ? candidate.from : candidate.to;
 
-  if (!isAtStart || input.run !== bridge.direction) {
+    return state.y === end.y && Math.abs(state.x - end.x) < BRIDGE_REACH;
+  });
+
+  if (bridge === undefined) {
     return state;
   }
 
-  return { ...state, bridgeProgress: 0, isBig: false };
+  const progress = input.run === bridge.direction ? 0 : 1;
+
+  return { ...state, bridgeRide: { bridge, progress }, isBig: false };
 }
 
 /** Die Brücke führt über alles hinweg: auf ihr gibt es keine Wände und keinen Sturz. */
 function walkBridge(
   state: PlatformerState,
-  bridge: Bridge,
-  previous: number,
+  { bridge, progress: previous }: BridgeRide,
   input: PlatformerInput,
   level: Level,
   events: PlatformerEvent[],
@@ -482,11 +557,16 @@ function walkBridge(
     isGliding: false,
     coyoteSteps: COYOTE_STEPS,
     wasJumpHeld: input.isJumpHeld,
-    bridgeProgress: progress,
+    bridgeRide: { bridge, progress },
   };
+  // Am Haltepunkt hat sie ihren Dienst getan, zwischen den Antworten bleibt sie hängen.
+  const bridges = isBridgeTo(bridge, state.respawn) ? NO_BRIDGES : state.bridges;
 
-  if (progress === 1 || (progress === 0 && input.run === -bridge.direction)) {
-    return { ...onBridge, bridgeProgress: null };
+  if (
+    (progress === 1 && input.run !== -bridge.direction) ||
+    (progress === 0 && input.run === -bridge.direction)
+  ) {
+    return { ...onBridge, bridges, bridgeRide: null };
   }
 
   const wantsToJump = input.isJumpHeld && !state.wasJumpHeld;
@@ -500,16 +580,34 @@ function walkBridge(
       isGrounded: false,
       coyoteSteps: 0,
       jumpSteps: 0,
-      bridgeProgress: null,
+      bridges,
+      bridgeRide: null,
     };
   }
 
   return onBridge;
 }
 
-/** Der nächste Halt auf dem Weg, hinter dem letzten Haltepunkt ist es die Tür. */
-function nextStop(level: Level, respawn: Cell): Cell | undefined {
-  return level.checkpoints[level.checkpoints.indexOf(respawn) + 1] ?? level.doors.at(-1);
+/**
+ * Wohin die Brücken von `start` aus führen. Vor einem geschlossenen Tor zu allen Antworten, sonst
+ * zum nächsten Haltepunkt, dem Auslöser des nächsten Tors oder zuletzt zur Tür.
+ */
+function stopsAhead(state: PlatformerState, level: Level, start: Cell): readonly Cell[] {
+  const gate = gateAround(level.gates, state.openGates, state.respawn.column);
+
+  if (gate !== null) {
+    const answers = gate.blocks.map(cellOnBlock);
+
+    return [
+      start,
+      ...answers.sort((first: Cell, second: Cell) => first.column - second.column),
+    ];
+  }
+
+  const goal =
+    level.checkpoints[level.checkpoints.indexOf(state.respawn) + 1] ?? level.doors.at(-1);
+
+  return goal === undefined ? [start] : [start, goal];
 }
 
 function countFall(
@@ -518,15 +616,103 @@ function countFall(
   events: PlatformerEvent[],
 ): PlatformerState {
   const fallsHere = state.fallsHere + 1;
-  const goal = nextStop(level, state.respawn);
+  const hadBridge = state.bridges.length > 0;
 
-  if (fallsHere < FALLS_UNTIL_BRIDGE || state.bridge !== null || goal === undefined) {
+  if (fallsHere < FALLS_UNTIL_BRIDGE && !hadBridge) {
     return { ...state, fallsHere };
   }
 
-  events.push({ kind: 'bridge' });
+  if (!hadBridge) {
+    events.push({ kind: 'bridge' });
+  }
 
-  return { ...state, fallsHere, bridge: spanBridge(terrainOf(state, level), state.respawn, goal) };
+  // Auch eine schon gespannte Brücke beginnt jetzt am Haltepunkt, sonst käme die Figur nicht an ihren Anfang.
+  const stops = stopsAhead(state, level, state.respawn);
+
+  return { ...state, fallsHere, bridges: spanBridges(terrainOf(state, level), stops) };
+}
+
+// ── Fragentore ─────────────────────────────────────────────────────────────
+
+/** Geantwortet wird im Stehen. Falsch bleibt ohne Folge, richtig öffnet die Schranke. */
+function answerGate(
+  state: PlatformerState,
+  level: Level,
+  events: PlatformerEvent[],
+): PlatformerState {
+  if (state.fallSteps > 0 || state.door !== null) {
+    return state;
+  }
+
+  const gate = gateAround(level.gates, state.openGates, state.x);
+
+  if (gate !== null && gate !== state.activeGate) {
+    events.push({ kind: 'gate_entered', gate });
+  }
+
+  const block = gate === null ? null : blockUnder(state, gate);
+
+  if (gate === null || block === null) {
+    return { ...state, activeGate: gate, ...NO_ANSWER };
+  }
+
+  const hasStayed = block === state.answerBlock;
+  const isAnswered = hasStayed && state.answerSteps === ANSWER_STEPS;
+  const standing: PlatformerState = { ...state, activeGate: gate, answerBlock: block };
+
+  if (isAnswered) {
+    return standing;
+  }
+
+  if (Math.abs(state.velocityX) > STANDING_SPEED) {
+    return { ...standing, answerSteps: 0 };
+  }
+
+  const answerSteps = hasStayed ? state.answerSteps + 1 : 1;
+
+  if (answerSteps < ANSWER_STEPS) {
+    return { ...standing, answerSteps };
+  }
+
+  const { answer } = block;
+  const isCorrect = answer === gate.correctAnswer;
+
+  events.push({ kind: 'gate_answered', gate, answer, isCorrect });
+
+  if (!isCorrect) {
+    return { ...standing, answerSteps };
+  }
+
+  events.push({ kind: 'gate_opened', gate });
+
+  return {
+    ...state,
+    ...NO_ANSWER,
+    y: block.row,
+    activeGate: null,
+    openGates: new Set<Gate>([...state.openGates, gate]),
+    bridges: NO_BRIDGES,
+    bridgeRide: null,
+  };
+}
+
+/** Der Block unter den Füßen. Wer auf einer Brücke knapp neben ihrem Ende anhält, steht auch darauf. */
+function blockUnder(state: PlatformerState, gate: Gate): AnswerBlock | null {
+  const { halfWidth } = shapeFor(state.isBig);
+  const heightTolerance = state.bridgeRide === null ? 0 : 1;
+  const distance = (block: AnswerBlock): number =>
+    Math.abs((block.left + block.right + 1) / 2 - state.x);
+  const [nearest] = gate.blocks
+    .filter(
+      (block: AnswerBlock) =>
+        state.isGrounded &&
+        Math.abs(state.y - block.row) <= heightTolerance &&
+        state.x > block.left - halfWidth &&
+        state.x < block.right + 1 + halfWidth,
+    )
+    .sort((first: AnswerBlock, second: AnswerBlock) => distance(first) - distance(second));
+
+  return nearest ?? null;
 }
 
 // ── Schnittlinge ───────────────────────────────────────────────────────────
@@ -734,7 +920,7 @@ function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]
     return moved;
   }
 
-  if (moved.bridgeProgress === null && hasFallen(moved, level)) {
+  if (moved.bridgeRide === null && hasFallen(moved, level)) {
     events.push({ kind: 'fall' });
 
     // Fäden, die noch zum Magneten unterwegs sind, kehren an ihren Platz zurück.
@@ -753,14 +939,21 @@ function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]
   const restingThreads = level.threads.filter((cell: Cell) => !pulledCells.includes(cell));
   const takenThreads = take(state, restingThreads, state.takenThreads, 'thread', events);
   const takenButtons = take(state, level.buttons, state.takenButtons, 'button', events);
-  const checkpoint = level.checkpoints.find((cell: Cell) => touches(state, shape, cell));
+  const takenTreasures = take(state, level.treasures, state.takenTreasures, 'treasure', events);
+  const checkpoint = reachedCheckpoint(state, level);
   const door = level.doors.find((cell: Cell) => isInDoorway(state, shape, cell)) ?? null;
 
   if (door !== null) {
     events.push({ kind: 'door', cell: door });
   }
 
-  const collected: PlatformerState = { ...state, takenThreads, takenButtons, door };
+  const collected: PlatformerState = {
+    ...state,
+    takenThreads,
+    takenButtons,
+    takenTreasures,
+    door,
+  };
 
   if (checkpoint === undefined || checkpoint === state.respawn) {
     return collected;
@@ -768,20 +961,35 @@ function collect(moved: PlatformerState, level: Level, events: PlatformerEvent[]
 
   events.push({ kind: 'checkpoint', cell: checkpoint });
 
-  return {
-    ...collected,
-    respawn: checkpoint,
-    fallsHere: 0,
-    bridge: NO_BRIDGE,
-    bridgeProgress: null,
-  };
+  // Wer auf der Brücke ankommt, geht sie noch zu Ende. Sonst fiele die Figur kurz vor einer Kante.
+  const bridges = state.bridgeRide === null ? NO_BRIDGES : state.bridges;
+
+  return { ...collected, respawn: checkpoint, fallsHere: 0, bridges };
+}
+
+/** Der Auslöser eines Tors gilt auch, wenn die Figur über ihn hinwegspringt. */
+function reachedCheckpoint(state: PlatformerState, level: Level): Cell | undefined {
+  const shape = shapeFor(state.isBig);
+  const touched = level.checkpoints.find((cell: Cell) => touches(state, shape, cell));
+
+  if (touched !== undefined) {
+    return touched;
+  }
+
+  const gate = gateAround(level.gates, state.openGates, state.x);
+
+  if (gate === null || state.respawn.column >= gate.trigger.column) {
+    return undefined;
+  }
+
+  return gate.trigger;
 }
 
 function take(
   state: PlatformerState,
   cells: readonly Cell[],
   taken: ReadonlySet<Cell>,
-  kind: 'thread' | 'button',
+  kind: FindKind,
   events: PlatformerEvent[],
 ): ReadonlySet<Cell> {
   const shape = shapeFor(state.isBig);

@@ -3118,6 +3118,807 @@
       ],
       "additionalProperties": false
     },
+    "platformer_loot": {
+      "type": "object",
+      "properties": {
+        "thread": {
+          "$ref": "#/$defs/id"
+        },
+        "button": {
+          "$ref": "#/$defs/id"
+        },
+        "treasure": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "platformer_line": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 159
+        },
+        "speaker_name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        }
+      },
+      "required": [
+        "at",
+        "speaker_name",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "platformer_look": {
+      "type": "object",
+      "properties": {
+        "hero": {
+          "type": "object",
+          "properties": {
+            "idle": {
+              "type": "object",
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
+              "additionalProperties": false
+            },
+            "run": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "jump": {
+              "type": "object",
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "companion": {
+          "type": "object",
+          "properties": {
+            "sprite": {
+              "$ref": "#/$defs/relativeMedia"
+            }
+          },
+          "required": [
+            "sprite"
+          ],
+          "additionalProperties": false
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 159
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 159
+              },
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "facade": {
+                "type": "object",
+                "properties": {
+                  "prop": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "prop"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "background": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "background"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "tiles": {
+          "type": "object",
+          "properties": {
+            "thread": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "button": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "treasure": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "critter": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "box": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "door": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "checkpoint": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "platformer_config": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^.{20,160}$"
+          },
+          "minItems": 10,
+          "maxItems": 40
+        },
+        "gates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "question_audio_path": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(?=.*\\S).{1,24}$"
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 2,
+                "maxItems": 3
+              },
+              "correct_index": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "question",
+              "answers",
+              "correct_index"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 5
+        },
+        "loot": {
+          "$ref": "#/$defs/platformer_loot"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/platformer_line"
+          },
+          "maxItems": 10
+        },
+        "look": {
+          "$ref": "#/$defs/platformer_look"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    "platformer_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "level": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^.{20,160}$"
+                  },
+                  "minItems": 10,
+                  "maxItems": 40
+                },
+                "gates": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "question": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          {
+                            "$ref": "#/$defs/text_binding"
+                          }
+                        ]
+                      },
+                      "question_audio_path": {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      "answers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^(?=.*\\S).{1,24}$"
+                                },
+                                {
+                                  "$ref": "#/$defs/text_binding"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 2,
+                        "maxItems": 3
+                      },
+                      "correct_index": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          {
+                            "$ref": "#/$defs/text_binding"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "question",
+                      "answers",
+                      "correct_index"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0,
+                  "maxItems": 5
+                },
+                "loot": {
+                  "$ref": "#/$defs/platformer_loot"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/platformer_line"
+                  },
+                  "maxItems": 10
+                },
+                "look": {
+                  "$ref": "#/$defs/platformer_look"
+                }
+              },
+              "required": [
+                "id",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "if": {
+          "required": [
+            "generated"
+          ]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "generated": {
+              "type": "object",
+              "properties": {
+                "template": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^.{20,160}$"
+                      },
+                      "minItems": 10,
+                      "maxItems": 40
+                    },
+                    "gates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "question": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S",
+                                "not": {
+                                  "$ref": "#/$defs/placeholder"
+                                }
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "question_audio_path": {
+                            "$ref": "#/$defs/relativeMedia"
+                          },
+                          "answers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^(?=.*\\S).{1,24}$",
+                                      "not": {
+                                        "$ref": "#/$defs/placeholder"
+                                      }
+                                    },
+                                    {
+                                      "$ref": "#/$defs/text_binding"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "label"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 2,
+                            "maxItems": 3
+                          },
+                          "correct_index": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  },
+                                  {
+                                    "$ref": "#/$defs/placeholder"
+                                  }
+                                ]
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "question",
+                          "answers",
+                          "correct_index"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0,
+                      "maxItems": 5
+                    },
+                    "loot": {
+                      "$ref": "#/$defs/platformer_loot"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/platformer_line"
+                      },
+                      "maxItems": 10
+                    },
+                    "look": {
+                      "$ref": "#/$defs/platformer_look"
+                    }
+                  },
+                  "required": [
+                    "level"
+                  ],
+                  "additionalProperties": false
+                },
+                "ranges": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/variable"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/range"
+                  }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/constraint"
+                  }
+                }
+              },
+              "required": [
+                "template",
+                "ranges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "generated"
+          ],
+          "additionalProperties": false
+        },
+        "else": {
+          "$ref": "#/$defs/platformer_config"
+        }
+      }
+    },
+    "platformer": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "platformer"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/platformer_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "platformer",
+          "type": "platformer",
+          "variants": {
+            "basis": {
+              "level": [
+                "....................|.......",
+                "....................|.......",
+                "....................|.......",
+                "....................|.......",
+                "....................|.......",
+                "............11..22..|.......",
+                ".S..ooo..!..........|.....T.",
+                "############################",
+                "############################",
+                "############################"
+              ],
+              "gates": [
+                {
+                  "question": "Welche Zahl ist größer?",
+                  "answers": [
+                    {
+                      "label": "5"
+                    },
+                    {
+                      "label": "7"
+                    }
+                  ],
+                  "correct_index": 1
+                }
+              ]
+            },
+            "pool": {
+              "pool": [
+                {
+                  "id": "fassung_a",
+                  "level": [
+                    "....................|.......",
+                    "....................|.......",
+                    "....................|.......",
+                    "....................|.......",
+                    "....................|.......",
+                    "............11..22..|.......",
+                    ".S..ooo..!..........|.....T.",
+                    "############################",
+                    "############################",
+                    "############################"
+                  ],
+                  "gates": [
+                    {
+                      "question": "Welche Zahl ist größer?",
+                      "answers": [
+                        {
+                          "label": "5"
+                        },
+                        {
+                          "label": "7"
+                        }
+                      ],
+                      "correct_index": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "zahlen": {
+              "generated": {
+                "template": {
+                  "level": [
+                    "....................|.......",
+                    "....................|.......",
+                    "....................|.......",
+                    "....................|.......",
+                    "....................|.......",
+                    "............11..22..|.......",
+                    ".S..ooo..!..........|.....T.",
+                    "############################",
+                    "############################",
+                    "############################"
+                  ],
+                  "gates": [
+                    {
+                      "question": "Wo steht {zahl}?",
+                      "answers": [
+                        {
+                          "label": "Nummer {zahl}"
+                        },
+                        {
+                          "label": "Null"
+                        }
+                      ],
+                      "correct_index": 0
+                    }
+                  ]
+                },
+                "ranges": {
+                  "zahl": {
+                    "min": 1,
+                    "max": 9
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "platformer_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "platformer"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
     "pokemon_catch_config": {
       "type": "object",
       "properties": {
@@ -3216,6 +4017,7 @@
             "sorting",
             "number_line",
             "pokemon_catch",
+            "platformer",
             "generate",
             "reveal",
             "compose"
@@ -3537,6 +4339,41 @@
             "properties": {
               "config": {
                 "$ref": "#/$defs/pokemon_catch_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "platformer"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/platformer_config"
+                  }
+                ]
               }
             }
           }

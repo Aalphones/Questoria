@@ -1,19 +1,26 @@
+import { Bridge } from '../events/platformer/bridge';
 import { PlatformerCamera } from '../events/platformer/camera';
 import { CritterState } from '../events/platformer/critters';
+import { Particle, ParticleKind, PlatformerEffects, Point } from '../events/platformer/effects';
+import {
+  fillButtonHoles,
+  fillCircle,
+  paintBox,
+  paintCrate,
+  paintPower,
+} from '../events/platformer/item-art';
 import { Box, Cell, isUpdraft, tileAt } from '../events/platformer/level';
 import { PlatformerState } from '../events/platformer/physics';
-import { EMERGE_STEPS, ItemState, PulledThread } from '../events/platformer/powers';
+import { EMERGE_STEPS, ItemState, PulledThread, isShown } from '../events/platformer/powers';
 import { CRITTER_LIGHT_RADIUS, LANTERN_RADIUS, isBlowing } from '../events/platformer/skills';
 import { House, Section } from './levels';
 import { ProbeArt, paintSprite } from './probe-art';
 import { ProbeBackdrop } from './probe-backdrop';
 import { ProbeColorMask } from './probe-color-mask';
 import { Light, ProbeDarkness } from './probe-darkness';
-import { Particle, ParticleKind, Point, ProbeEffects } from './probe-effects';
-import { FigureArtist, isShown } from './probe-figure-art';
+import { FigureArtist } from './probe-figure-art';
 import { ProbeForeground } from './probe-foreground';
 import { HouseArtist, transparent } from './probe-house-art';
-import { fillButtonHoles, fillCircle, paintBox, paintCrate, paintPower } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
 import { PoseClock, romyPose } from './probe-pose';
 import { ProbeScenery } from './probe-scenery';
@@ -107,7 +114,7 @@ export class ProbeRenderer {
     this.backdrop.release();
   }
 
-  render(frame: ProbeFrame, camera: PlatformerCamera, effects: ProbeEffects): void {
+  render(frame: ProbeFrame, camera: PlatformerCamera, effects: PlatformerEffects): void {
     const { context } = this;
     const { width, height } = context.canvas;
     const seconds = this.isMotionReduced ? 0 : frame.seconds;
@@ -144,7 +151,7 @@ export class ProbeRenderer {
   private drawWorld(
     frame: ProbeFrame,
     camera: PlatformerCamera,
-    effects: ProbeEffects,
+    effects: PlatformerEffects,
     seconds: number,
   ): void {
     const { state, figure } = frame;
@@ -161,15 +168,13 @@ export class ProbeRenderer {
     state.items.forEach((item: ItemState) => this.drawItem(item));
     this.drawBoxes(state, bounds, effects);
 
-    if (state.bridge !== null) {
-      this.figures.paintBridge(state.bridge, seconds);
-    }
+    state.bridges.forEach((bridge: Bridge) => this.figures.paintBridge(bridge, seconds));
 
     frame.critters.forEach((critter: CritterState) => this.figures.paintCritter(critter, seconds));
     this.drawTrail(effects.visibleTrail());
     this.drawParticles(effects.visibleParticles());
 
-    if (state.bridge === null && state.fallSteps === 0) {
+    if (state.bridges.length === 0 && state.fallSteps === 0) {
       this.figures.paintZwirn(frame.companion, state.facing, seconds);
     }
 
@@ -434,7 +439,7 @@ export class ProbeRenderer {
     }
   }
 
-  private drawBoxes(state: PlatformerState, bounds: Bounds, effects: ProbeEffects): void {
+  private drawBoxes(state: PlatformerState, bounds: Bounds, effects: PlatformerEffects): void {
     const { context, palette } = this;
     const { level } = this.section;
 
@@ -537,7 +542,7 @@ export class ProbeRenderer {
 
   /** Ringe laufen auf die Figur zu, solange der Nadelmagnet zieht. */
   private drawMagnetField(state: PlatformerState, figure: Point, seconds: number): void {
-    if (state.fallSteps > 0 || !isShown(state, 'magnet')) {
+    if (state.fallSteps > 0 || !isShown(state.powers, 'magnet')) {
       return;
     }
 

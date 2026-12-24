@@ -42,7 +42,10 @@ export function recordOutcome(
     eventIndex: step + Number(advance),
     scoredCount: run.scoredCount + Number(scored),
     correctFirstTryCount: run.correctFirstTryCount + Number(correct),
-    results: [...results, { step, round, retries, correct, collected }],
+    results: [
+      ...results,
+      { step, round, retries, correct, collected, ...(outcome.found ? { found: outcome.found } : {}) },
+    ],
     pendingRewards,
   };
 }

@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterRenderEffect,
   computed,
   inject,
   input,
+  model,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,12 +24,14 @@ import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icon-paths';
 import { MainButton } from '../main-button/main-button';
 import { RoundButton } from '../round-button/round-button';
+import { PauseWay } from './game-menu.types';
 
 interface Way {
   readonly label: string;
   readonly icon: IconName;
   /** Ohne Ziel schließt der Weg nur das Menü. */
   readonly link: readonly string[] | null;
+  readonly run?: () => void;
 }
 
 const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = {
@@ -61,6 +65,18 @@ export class GameMenu {
   readonly isPause = input(false);
   /** Ziel von „Zur Karte“ in der Pause. */
   readonly mapLink = input<readonly string[] | null>(null);
+  /** Wege des laufenden Events, in der Pause zwischen „Weiterspielen“ und „Zur Karte“. */
+  readonly extraWays = input<readonly PauseWay[]>([]);
+  /** Auch das laufende Event darf die Pause öffnen, etwa beim Wechsel des Tabs. */
+  readonly isOpen = model(false);
+
+  private readonly showWhenOpen = afterRenderEffect(() => {
+    const dialog = this.dialog().nativeElement;
+
+    if (this.isOpen() && !dialog.open) {
+      dialog.showModal();
+    }
+  });
 
   protected readonly triggerIcon = computed<IconName>(() => {
     if (this.isPause()) {
@@ -77,11 +93,12 @@ export class GameMenu {
     return 'Menü';
   });
 
-  /** Ein Weg steht nur da, wenn es ihn in dieser Welt gibt. Die Pause kennt nur zurück ins Spiel und zur Karte. */
+  /** Ein Weg steht nur da, wenn es ihn in dieser Welt gibt. Die Pause kennt nur zurück ins Spiel, die Wege des Events und zur Karte. */
   protected readonly ways = computed<readonly Way[]>(() => {
     if (this.isPause()) {
       return [
         { label: 'Weiterspielen', icon: 'next', link: null },
+        ...this.extraWays().map((way: PauseWay): Way => ({ ...way, link: null })),
         { label: 'Zur Karte', icon: 'map', link: this.mapLink() },
       ];
     }
@@ -114,8 +131,8 @@ export class GameMenu {
   protected readonly isResetting = signal(false);
   protected readonly resetProblem = signal<string | null>(null);
 
+  /** Das Menü bleibt darunter offen, sonst liefe die Mission hinter der Rückfrage weiter. */
   protected openReset(dialog: HTMLDialogElement): void {
-    this.close();
     this.resetProblem.set(null);
     dialog.showModal();
   }
@@ -129,14 +146,16 @@ export class GameMenu {
     this.isResetting.set(false);
     if (outcome === 'done') {
       dialog.close();
+      this.close();
       await this.router.navigate(['/theme', world.world_id, 'timeline'], { replaceUrl: true });
     } else {
       this.resetProblem.set(RESET_PROBLEMS[outcome]);
     }
   }
 
-  protected open(): void {
-    this.dialog().nativeElement.showModal();
+  protected follow(way: Way): void {
+    way.run?.();
+    this.close();
   }
 
   /** Auch nach einem Weg: Führt er auf den Bildschirm, der schon offen ist, bliebe das Menü sonst stehen. */

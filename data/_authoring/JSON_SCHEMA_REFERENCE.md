@@ -509,7 +509,7 @@ Reihenfolge im Spiel.
 | Event braucht … | Wo die Konfiguration steht |
 |---|---|
 | **keine** Lernstufen-Varianten (`dialog`, `reward`, `pokemon_catch`) | vollständig **inline** in `config` |
-| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
+| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`, `platformer`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
 
 So bleibt die Episode als Drehbuch lesbar, und die Aufgaben-Varianten bleiben
 wiederverwendbar — dieselbe Aufgabe kann in mehreren Episoden auftauchen.
@@ -634,6 +634,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `sorting` | `Sorting` | ausgelagert oder ab V2 auch inline, Abschnitt 5.7 | ja |
 | `number_line` | `NumberLine` | ausgelagert, Abschnitt 5.8 | ja |
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
+| `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
 | `compose` | `DataStep` | inline, V2, [Kombination](#datenpools-und-dynamische-felder) | nein |
 | `reveal` | `DataStep` | inline, V2, [Aufdecken](#runden-und-aufdecken-v2) | nein |
@@ -1054,6 +1055,73 @@ heißt.
 **Keine Lernstufen-Varianten.** Ein Belohnungsmoment skaliert nicht mit der
 Lesefähigkeit — die Konfiguration ist inline wie bei `dialog` und `reward`.
 
+### 5.10 `platformer` (ab V2)
+
+Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager ([ADR-050](../../docs/decisions/050-klettern-als-eventtyp.md)). Inline in der Mission oder ausgelagert mit Lernstufen und Pool. Mit mindestens einem Tor meldet es `kind: 'scored'` und zählt für die Sterne, ohne Tor `kind: 'story'`. Alle Fassungen haben Tore oder keine.
+
+```json
+{
+  "type": "platformer",
+  "config": {
+    "level": [
+      "....................|...........",
+      "....................|...........",
+      "....................|...........",
+      "....................|...........",
+      "....................|.....?....*",
+      "............11..22..|........===",
+      ".S..ooo..!..........|..o.o....T.",
+      "################################",
+      "################################",
+      "################################"
+    ],
+    "gates": [
+      {
+        "question": "Welches Tier kann fliegen?",
+        "answers": [{ "label": "Hase" }, { "label": "Möwe" }],
+        "correct_index": 1
+      }
+    ],
+    "loot": { "thread": "garn", "button": "knopf" }
+  }
+}
+```
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `level` | ja | 10 bis 40 gleich lange Zeilen mit 20 bis 160 Zeichen, ein Zeichen je Kachel |
+| `gates` | je Tor im Level | Von links nach rechts: `question`, 2 oder 3 `answers` mit `label` (höchstens 24 Zeichen), `correct_index` ab 0, optional `question_audio_path` |
+| `loot` | nein | Rohstoff-IDs für `thread` (Fäden), `button` (Knöpfe) und `treasure` (Fundstücke). Was fehlt, zählt nicht |
+| `lines` | nein | Höchstens zehn Zeilen unterwegs: `at` (Spalte ab 0), `speaker_name`, `text`, optional `audio_path`. Werden noch nicht angezeigt |
+| `look` | nein | Bilder für Figur, Begleiter, Abschnitte, Ebenen und Kacheln. Werden noch nicht angezeigt, bis dahin stehen einfache Formen in den Farben der Welt |
+
+| Zeichen | Bedeutung |
+|---|---|
+| `.` | Luft |
+| `#` | fester Boden |
+| `=` | Brett, trägt nur von oben |
+| `~` | federnde Markise |
+| `^` | Absturz, zurück zum Haltepunkt |
+| `S` `T` | Start und Tür am Ziel, je genau einmal |
+| `C` | Haltepunkt |
+| `o` `*` `$` | Faden, Knopf, Fundstück |
+| `?` | Kästchen mit drei Fäden |
+| `!` | Beginn eines Fragentors, zugleich Haltepunkt |
+| `1` `2` `3` | Antwortblöcke |
+| `\|` | Schranke des Tors |
+| `x` | Kiste |
+| `M` `F` `G` | Kästchen mit Nadelmagnet, Flitzeschuhen, Riesenknopf |
+| `w` `W` | Schnittling, Schnittling mit Licht |
+| `u` `a` `b` `l` `L` | tragen nur mit Schirm oder Laterne. Beide gibt es noch nicht, deshalb nie auf dem einzigen Weg einsetzen |
+
+**Ein Tor bauen:** Zuerst `!`, dann je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte `|` vom oberen Rand bis auf `#`. Die Antwortblöcke zwei Kacheln über den Boden setzen. Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter.
+
+**Sprünge:** Drei Kacheln hoch und drei weit sind leicht, fünf weit ist das Äußerste. Verlieren und Zeitdruck gibt es nicht, nach drei Stürzen hilft eine Brücke. Etwa alle 30 Spalten einen Haltepunkt setzen.
+
+**Lager:** Fäden kommen bei jedem Lauf ins Lager, Knöpfe und Fundstücke je Mission einmal. Deshalb steht in einer Mission höchstens ein Level mit Knöpfen oder Fundstücken. Ein Missionsziel `collected_at_least` zählt, was im Lauf gefunden wurde.
+
+Bei Fehlern in der Form nennt `validate_draft` Zeile und Spalte ab 1 (`invalid_tiles`). Ob jede Stelle erreichbar ist, prüft es nicht: Das Level in der Entwurfsvorschau einmal bis zur Tür spielen.
+
 ### Varianten-Regel (gilt für jede ausgelagerte Datei)
 
 `variants` enthält mindestens eine Variante. Verwende ausschließlich IDs aus `world_config.json → difficulty_levels` und belege beim Erstellen einer Welt jede angebotene Stufe. Die Engine wählt die aktive Stufe. Fehlt diese, warnt sie und spielt die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge.
@@ -1232,6 +1300,8 @@ in einer fertigen Welt nie zu hören ist:
 | Dialogzeile | `audio_path` | in der Episodendatei, an der Zeile |
 | Ansage eines Spiel-Events | `intro_audio_path` | in der Episodendatei, am `config` |
 | **Fragetext einer Aufgabe** | `question_audio_path` | in der Event-Datei, an der Variante bzw. am Pool-Eintrag (Abschnitt 5) |
+| Torfrage im Kletterlevel | `question_audio_path` | am Eintrag in `gates` (Abschnitt 5.10) |
+| Zeile im Kletterlevel | `audio_path` | am Eintrag in `lines`. Die Stimme folgt aus `speaker_name`, „Käptn Flocke“ sucht `kaeptn_flocke` in `voices.json` |
 | Fortsetzen-Dialog, Erfolgs-Nachricht | — | fest in der Engine, `data/audio/engine/` (Skript `generate_engine_lines.py`) |
 
 **Was bewusst keine Aufnahme bekommt:** Multiple-Choice-Antworten zeigen im

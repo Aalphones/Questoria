@@ -181,7 +181,7 @@ Vorwissen bedienen kann: `krea2-bilder` und `flux2-bilder` für die Bilder,
   Erzählung — es gibt genau einen Ablaufmechanismus
   ([ADR-004](../../docs/decisions/004-event-engine.md)). Kein separater
   Dialogordner, keine feste Abfolge „erst reden, dann rätseln".
-- **Story-Events inline, Aufgaben referenziert.** `dialog`, `reward` und `pokemon_catch` tragen ihre Konfiguration direkt in der Mission. Aufgaben mit Lernstufenvarianten werden über `config.ref` referenziert.
+- **Story-Events inline, Aufgaben referenziert.** `dialog`, `reward` und `pokemon_catch` tragen ihre Konfiguration direkt in der Mission. Aufgaben mit Lernstufenvarianten werden über `config.ref` referenziert. Kletterlevel (`platformer`, ab Version 2) dürfen beides.
 - **Zwei feste Bühnenplätze (`left`/`right`), keine freien Koordinaten.**
   Pro Dialogzeile wird nur Sprite, Name und Text konfiguriert — Position und
   Sprechblasen-Ausrichtung ergeben sich automatisch aus dem gewählten Platz.

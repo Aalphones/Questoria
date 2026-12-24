@@ -1,0 +1,5 @@
+<div class="question-strip__lines">
+  <h2 class="question-strip__question">{{ question() }}</h2>
+  <p class="question-strip__notice" role="status">{{ notice() }}</p>
+</div>
+<qst-read-aloud-button [text]="question()" [audioUrl]="audioUrl()" [replay]="true" />

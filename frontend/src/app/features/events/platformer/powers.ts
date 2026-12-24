@@ -24,6 +24,9 @@ const PULL_ACCELERATION = 45;
 /** Der Faden hüpft erst hoch und fliegt dann zur Figur. */
 const PULL_HOP_STEPS = 12;
 const PULL_HOP_SPEED = 5;
+/** So lange vor dem Ende blinkt eine Wirkung. */
+const ENDING_STEPS = 120;
+const BLINK_STEPS = 8;
 
 /** Restschritte je Wirkung, null heißt aus. */
 export type PowerSteps = Readonly<Record<PowerKind, number>>;
@@ -49,6 +52,13 @@ export interface PulledThread {
   readonly x: number;
   readonly y: number;
   readonly steps: number;
+}
+
+/** Ist eine Wirkung gerade zu sehen? Kurz vor dem Ende blinkt sie. */
+export function isShown(powers: PowerSteps, power: PowerKind): boolean {
+  const rest = powers[power];
+
+  return rest > ENDING_STEPS || Math.floor(rest / BLINK_STEPS) % 2 === 1;
 }
 
 export function tickPowers(powers: PowerSteps): PowerSteps {

@@ -1,6 +1,7 @@
 import type { Episode, RoundSection } from '../../models/content.types';
 import type { StepState, StoredRun } from '../../models/game-state.types';
-import { SCORED_EVENT_TYPES } from './event-type-map';
+import type { MissionRule } from '../../models/world-actions.types';
+import { isScored } from './event-type-map';
 
 export function checkSection(episode: Episode): Episode {
   const section = episode.rounds;
@@ -21,10 +22,14 @@ export function checkSection(episode: Episode): Episode {
   return episode;
 }
 
-export function scoredTotal(episode: Episode, roundsPlayed: number): number {
+export function scoredTotal(
+  episode: Episode,
+  roundsPlayed: number,
+  climbs: MissionRule['climbs'] = {},
+): number {
   const section = episode.rounds;
   return episode.events.reduce((sum, event, index) => {
-    if (!SCORED_EVENT_TYPES.has(event.type)) return sum;
+    if (!isScored(event, climbs[index])) return sum;
     if (!section || index < section.start || index > section.end) return sum + 1;
     return sum + (section.count === 'free' ? roundsPlayed : section.count);
   }, 0);

@@ -37,6 +37,9 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Begriff | Bedeutung |
 |---|---|
 | Weltkleid (`look`) | Vier Farben, Titelschrift, Kantenform und Naht, mit denen eine Welt den gemeinsamen Spielrahmen einfärbt. Freiwillig, sonst gilt der neutrale Rahmen ([ADR-049](decisions/049-rahmen-und-weltkleid.md)). Abgrenzung: `art_style` beschreibt den Stil der Bilder, nicht die Oberfläche. |
+| Kletterlevel (`platformer`) | Event mit Laufen und Springen auf einem Level aus Textzeilen, bis zur Tür am Ziel |
+| Fragentor | Stelle im Kletterlevel mit Frage, Antwortblöcken und Schranke. Zugleich Haltepunkt. Geantwortet wird durch Stehenbleiben auf einem Block |
+| Fäden, Knöpfe, Fundstücke | Fundsachen im Kletterlevel. Fäden zählen bei jedem Lauf, Knöpfe und Fundstücke je Mission einmal. Welcher Rohstoff daraus wird, legt die Welt in `loot` fest |
 | Themenwelt / Theme | Technischer Name einer Welt (siehe oben), definiert durch `world_config.json`. Enthält Maps, Episoden, Events und optional Lernstufen. |
 | Lernstufe / Difficulty Level | **Optionale Mechanik** einer Welt: datengetriebene Schwierigkeitsstufe für Lernaufgaben (z.B. "matrose"/"navigator"/"kapitaen"). Story bleibt gleich, nur die Event-Varianten skalieren. Getrennt von einer Action-Herausforderungsstufe. Welten ohne Lernaufgaben brauchen keine. |
 | Arc / Map | Ein Story-Arc einer Welt, dargestellt als eigene begehbare Karte. Eine Welt hat standardmäßig mehrere Arcs/Maps. |

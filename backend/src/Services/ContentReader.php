@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Authoring\ClimbRules;
 use App\Authoring\DataPools;
 use App\Authoring\EconomyCatalog;
 use App\Exceptions\ApiException;
@@ -78,6 +79,12 @@ final readonly class ContentReader
             'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids'],
             'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],
         ];
+        $levels = [];
+        foreach ($objects as ['kind' => $kind, 'id' => $id, 'definition' => $row]) {
+            if ($kind === ClimbRules::TYPE) {
+                $levels[$kind][$id] = $row;
+            }
+        }
         $result = [];
         foreach ($objects as ['kind' => $kind, 'id' => $id, 'definition' => $row]) {
             if (!isset($fields[$kind]) || isset($row['deprecated'])) {
@@ -98,6 +105,12 @@ final readonly class ContentReader
                     static fn (array $event): mixed => $event['type'] === 'reward' ? self::award($event['config']) : null,
                     $row['events'],
                 ), static fn (mixed $award): bool => $award !== null);
+                $climbs = array_filter($row['events'], static fn (array $event): bool => $event['type'] === ClimbRules::TYPE);
+                $result[$kind][$id]['climbs'] = (object) array_map(static function (array $event) use ($levels): array {
+                    $rule = ClimbRules::rule($event, $levels);
+
+                    return ['hasGates' => $rule['hasGates'], 'loot' => (object) $rule['loot'], 'finds' => (object) $rule['finds']];
+                }, $climbs);
             }
         }
         foreach ($fields as $kind => $_) {

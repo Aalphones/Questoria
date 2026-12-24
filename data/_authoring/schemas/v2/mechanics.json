@@ -1460,6 +1460,262 @@
         }
       }
     },
+    "platformer": {
+      "since": 2,
+      "placement": "inline|ref",
+      "summary": "Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager.",
+      "combines": [
+        "generate zieht Fragen und Antworten aus einem Pool, das Level bleibt fest.",
+        "loot füllt Rohstoffe der Basis. Ein Ziel collected_at_least zählt, was im Lauf gefunden wurde.",
+        "reward danach vergibt Karten oder Pakete, das Level selbst vergibt nur loot."
+      ],
+      "notes": [
+        "Ein Zeichen je Kachel: „.“ Luft, „#“ fester Boden, „=“ Brett (trägt von oben), „~“ federnde Markise, „^“ Absturz, „S“ Start, „T“ Tür am Ziel, „C“ Haltepunkt, „o“ Faden, „*“ Knopf, „$“ Fundstück, „?“ Kästchen mit drei Fäden, „!“ Beginn eines Tors und Haltepunkt, „1“ „2“ „3“ Antwortblöcke, „|“ Schranke.",
+        "Weitere Zeichen: „x“ Kiste, „M“ „F“ „G“ Kästchen mit Nadelmagnet, Flitzeschuhen, Riesenknopf, „w“ Schnittling, „W“ Schnittling mit Licht. „u“ „a“ „b“ Aufwind trägt nur mit Schirm, „l“ „L“ Leuchtflächen tragen nur mit Laterne, beide gibt es noch nicht.",
+        "Ein Tor von links nach rechts: „!“, je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte „|“ vom oberen Rand bis auf „#“.",
+        "Ein Sprung reicht drei Kacheln hoch. Lücken bis drei Kacheln sind leicht, fünf sind das Äußerste. Antwortblöcke zwei Kacheln über den Boden setzen.",
+        "Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter. Verlieren und Zeitdruck gibt es nicht.",
+        "Bewertet wird nur ein Level mit Toren. Ohne Tore liefert es allein completed. answer nennt die erste Wahl je Tor.",
+        "Knöpfe und Fundstücke zählen je Mission einmal, Fäden bei jedem Lauf. Was in loot fehlt, zählt nicht.",
+        "lines und look nimmt das Level an, zeigt sie aber noch nicht. Bis dahin stehen einfache Formen in den Farben der Welt."
+      ],
+      "defaults": {
+        "/gates": "keine Tore",
+        "/loot": "nichts kommt ins Lager"
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "platformer",
+                    "config": {
+                      "level": [
+                        "..............................",
+                        "..............................",
+                        "..............................",
+                        "..............................",
+                        "..............ooo.............",
+                        ".............=====............",
+                        ".S....o.o................C..T.",
+                        "####################..########",
+                        "####################..########",
+                        "####################^^########"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@garn",
+              "definition": {
+                "name": "Garn",
+                "icon_asset_id": "symbol.png",
+                "capacity": 50
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@knopf",
+              "definition": {
+                "name": "Knopf",
+                "icon_asset_id": "symbol.png",
+                "capacity": 20
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@rechnungen",
+              "definition": {
+                "name": "Rechnungen",
+                "entries": [
+                  {
+                    "id": "vier",
+                    "value": {
+                      "aufgabe": "2 + 2",
+                      "richtig": "4",
+                      "falsch": "5"
+                    }
+                  },
+                  {
+                    "id": "sechs",
+                    "value": {
+                      "aufgabe": "3 + 3",
+                      "richtig": "6",
+                      "falsch": "9"
+                    }
+                  },
+                  {
+                    "id": "acht",
+                    "value": {
+                      "aufgabe": "5 + 3",
+                      "richtig": "8",
+                      "falsch": "7"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@rechnungen"
+                ],
+                "objectives": [
+                  {
+                    "type": "collected_at_least",
+                    "id": "@garn",
+                    "amount": 3
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 2,
+                      "sources": [
+                        {
+                          "pool": "@rechnungen"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "aufgaben",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "aufgabe": {
+                                "type": "text"
+                              },
+                              "richtig": {
+                                "type": "text"
+                              },
+                              "falsch": {
+                                "type": "text"
+                              }
+                            }
+                          },
+                          "min_items": 2
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "platformer",
+                    "config": {
+                      "level": [
+                        "....................|...........................|...........",
+                        "....................|...........................|...........",
+                        "....................|...........................|...........",
+                        "....................|...........................|...........",
+                        "....................|.....?....*................|.....$.....",
+                        "............11..22..|........====.....11.22.33..|....===....",
+                        ".S..ooo..!..........|..o.o.........!............|.........T.",
+                        "##################################################..########",
+                        "##################################################..########",
+                        "##################################################^^########"
+                      ],
+                      "gates": [
+                        {
+                          "question": {
+                            "$bind": "Wie viel ist ${round.aufgaben.0.aufgabe}?"
+                          },
+                          "answers": [
+                            {
+                              "label": {
+                                "$bind": "${round.aufgaben.0.falsch}"
+                              }
+                            },
+                            {
+                              "label": {
+                                "$bind": "${round.aufgaben.0.richtig}"
+                              }
+                            }
+                          ],
+                          "correct_index": 1
+                        },
+                        {
+                          "question": {
+                            "$bind": "Wie viel ist ${round.aufgaben.1.aufgabe}?"
+                          },
+                          "answers": [
+                            {
+                              "label": {
+                                "$bind": "${round.aufgaben.1.richtig}"
+                              }
+                            },
+                            {
+                              "label": {
+                                "$bind": "${round.aufgaben.1.falsch}"
+                              }
+                            },
+                            {
+                              "label": "1"
+                            }
+                          ],
+                          "correct_index": 0
+                        }
+                      ],
+                      "loot": {
+                        "thread": "@garn",
+                        "button": "@knopf",
+                        "treasure": "@knopf"
+                      }
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "lauf",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "correct": {
+                              "type": "boolean"
+                            },
+                            "answer": {
+                              "type": "list",
+                              "items": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "reward": {
       "since": 1,
       "placement": "inline",

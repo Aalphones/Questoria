@@ -183,10 +183,10 @@ final readonly class DraftValidator
                 continue;
             }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
-                'background' => $kind === 'mission' ? 'background' : 'map',
+                'background' => in_array($kind, ['mission', ClimbRules::TYPE], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
                 'audio_path', 'intro_audio_path', 'question_audio_path' => 'voice',
-                'ball', 'ball_blink' => 'prop',
+                'ball', 'ball_blink', 'prop' => 'prop',
                 'asset' => 'card',
                 'wall', 'trim', 'roof' => $kind === 'generator_preset' && str_ends_with($path, '/materials') ? 'texture' : null,
                 'icon' => 'achievement',

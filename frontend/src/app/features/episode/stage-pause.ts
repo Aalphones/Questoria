@@ -1,0 +1,14 @@
+import { Service, signal } from '@angular/core';
+
+import { PauseWay } from '../../ui/game-menu/game-menu.types';
+
+/**
+ * Verbindet das Pausenmenü mit dem laufenden Event. Wer eine Uhr oder Spielschleife hat, hält sie
+ * an, solange die Pause offen ist, und kann sie selbst öffnen.
+ */
+@Service()
+export class StagePause {
+  readonly isOpen = signal(false);
+  /** Wege des laufenden Events. Es räumt sie beim Verlassen wieder ab. */
+  readonly ways = signal<readonly PauseWay[]>([]);
+}

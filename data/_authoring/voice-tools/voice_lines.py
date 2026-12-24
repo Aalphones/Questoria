@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from collections.abc import Iterator
@@ -69,6 +70,10 @@ QUESTION_EVENT_TYPES: frozenset[str] = frozenset(
     }
 )
 
+# Ein Klettern-Level traegt seine Texte tiefer: je Fragentor eine Frage, dazu
+# Zeilen unterwegs mit eigenem Sprecher.
+CLIMB_EVENT_TYPE = "platformer"
+
 # Alles unter diesem Bruchteil des Spitzenpegels gilt als Stille. Danach bleiben
 # 80 ms Luft stehen, damit kein Anlaut abgeschnitten wird.
 SILENCE_THRESHOLD = 0.02
@@ -89,16 +94,18 @@ class VoiceLine:
     speaker_name: str
     text: str
     # "dialog" = eine Zeile in einem dialog-Event, "ansage" = ein Ansagetext
-    # eines Spiel-Events, "frage" = der Fragetext einer Aufgabe. Jede Art wird
+    # eines Spiel-Events, "frage" = der Fragetext einer Aufgabe, "torfrage" und
+    # "kletterzeile" = Frage und Zeile in einem Klettern-Level. Jede Art wird
     # getrennt durchnummeriert.
     kind: str = "dialog"
 
     @property
     def file_stem(self) -> str:
-        # Fragen tragen ihre Art im Namen: event_id und episode_id leben in
-        # getrennten Namensraeumen und koennten sonst denselben Dateinamen
-        # bilden — die zweite Aufnahme wuerde die erste ueberschreiben.
-        prefix = "frage_" if self.kind == "frage" else ""
+        # Alles ausser Dialog und Ansage traegt seine Art im Namen: event_id und
+        # episode_id leben in getrennten Namensraeumen und koennten sonst
+        # denselben Dateinamen bilden — die zweite Aufnahme wuerde die erste
+        # ueberschreiben.
+        prefix = "" if self.kind in ("dialog", "ansage") else f"{self.kind}_"
         return f"{self.character_id}_{prefix}{self.episode_id}_{self.line_index:03d}"
 
     @property
@@ -220,6 +227,82 @@ def iter_question_lines(event_file: dict[str, Any]) -> Iterator[tuple[int, dict[
             yield line_index, holder
 
 
+def iter_climb_configs(data: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """Alle Klettern-Konfigurationen einer Episode oder Event-Datei.
+
+    In der Episode stehen sie inline in `config`, in der Event-Datei je
+    Lernstufe als eine Fassung oder als Pool.
+    """
+    events: list[dict[str, Any]] = data.get("events") or []
+    for event in events:
+        if event.get("type") == CLIMB_EVENT_TYPE:
+            yield event.get("config") or {}
+
+    if data.get("type") != CLIMB_EVENT_TYPE:
+        return
+    variants: dict[str, Any] = data.get("variants") or {}
+    for variant in variants.values():
+        if not isinstance(variant, dict):
+            continue
+        pool = variant.get("pool")
+        yield from pool if isinstance(pool, list) else [variant]
+
+
+def iter_climb_lines(data: dict[str, Any]) -> Iterator[tuple[str, int, dict[str, Any], str, str]]:
+    """Torfragen und Zeilen aller Klettern-Level, je Art durchnummeriert ab 1.
+
+    Geliefert werden Art, Nummer, das Original-Dict, der Text und der Name des
+    Feldes fuer den Rueckverweis.
+    """
+    question_index = 0
+    line_index = 0
+    for config in iter_climb_configs(data):
+        for gate in config.get("gates") or []:
+            question = str(gate.get(QUESTION_TEXT_FIELD) or "").strip()
+            if question:
+                question_index += 1
+                yield "torfrage", question_index, gate, question, QUESTION_AUDIO_FIELD
+        for climb_line in config.get("lines") or []:
+            text = str(climb_line.get("text") or "").strip()
+            if text:
+                line_index += 1
+                yield "kletterzeile", line_index, climb_line, text, "audio_path"
+
+
+def character_id_of_speaker(speaker_name: str) -> str:
+    """`Käptn Flocke` wird zu `kaeptn_flocke`.
+
+    Eine Zeile im Level hat keinen Sprite, aus dem sich die Figur ableiten
+    liesse. Der Name muss deshalb zur character_id in voices.json passen.
+    """
+    spelled_out = speaker_name.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+    words = re.sub(r"[^a-z0-9 _-]", "", spelled_out)
+    return re.sub(r"[ _-]+", "_", words).strip("_") or "unbekannt"
+
+
+def climb_voice_lines(theme_id: str, source_id: str, source_file: Path, data: dict[str, Any]) -> list[VoiceLine]:
+    collected: list[VoiceLine] = []
+    for kind, position, holder, text, _audio_field in iter_climb_lines(data):
+        character_id = ANNOUNCER_CHARACTER_ID
+        speaker_name = QUESTION_SPEAKER_NAME
+        if kind == "kletterzeile":
+            speaker_name = str(holder.get("speaker_name") or "?")
+            character_id = character_id_of_speaker(speaker_name)
+        collected.append(
+            VoiceLine(
+                theme_id=theme_id,
+                episode_id=source_id,
+                episode_file=source_file,
+                line_index=position,
+                character_id=character_id,
+                speaker_name=speaker_name,
+                text=text,
+                kind=kind,
+            )
+        )
+    return collected
+
+
 def choose_text(
     holder: dict[str, Any],
     prefer_simple: bool,
@@ -298,6 +381,8 @@ def collect_voice_lines(
                     )
                 )
 
+            collected.extend(climb_voice_lines(theme_folder.name, current_episode_id, episode_file, episode))
+
         events_folder = theme_folder / "events"
 
         for event_path in sorted(events_folder.glob("*.json")) if events_folder.is_dir() else []:
@@ -330,6 +415,8 @@ def collect_voice_lines(
                         kind="frage",
                     )
                 )
+
+            collected.extend(climb_voice_lines(theme_folder.name, current_event_id, event_path, event_file))
 
     return collected
 
@@ -449,16 +536,17 @@ def audio_targets_of(source_file: Path, data: dict[str, Any]) -> dict[str, tuple
     Nummerierung entsteht hier genauso wie beim Einsammeln — dieselben
     `iter_*`-Funktionen, dieselbe Reihenfolge.
     """
-    if source_file.parent.name == "events":
-        return {
-            f"frage:{index}": (holder, QUESTION_AUDIO_FIELD)
-            for index, holder in iter_question_lines(data)
-        }
-
     targets: dict[str, tuple[dict[str, Any], str]] = {
-        f"dialog:{index}": (dialogue_line, "audio_path")
-        for index, dialogue_line in iter_dialogue_lines(data)
+        f"{kind}:{index}": (holder, audio_field)
+        for kind, index, holder, _text, audio_field in iter_climb_lines(data)
     }
+    if source_file.parent.name == "events":
+        for index, holder in iter_question_lines(data):
+            targets[f"frage:{index}"] = (holder, QUESTION_AUDIO_FIELD)
+        return targets
+
+    for index, dialogue_line in iter_dialogue_lines(data):
+        targets[f"dialog:{index}"] = (dialogue_line, "audio_path")
     for index, config, _text, audio_field in iter_announcement_lines(data):
         targets[f"ansage:{index}"] = (config, audio_field)
 
@@ -472,7 +560,7 @@ def write_audio_paths(produced: dict[Path, dict[str, str]]) -> int:
 
     Dialogzeilen bekommen `audio_path`, Ansagen das Feld, das ihr Eventtyp dafuer
     vorsieht (bei `pokemon_catch` ist das `intro_audio_path`), Fragen
-    `question_audio_path`.
+    `question_audio_path`, Zeilen im Klettern-Level `audio_path`.
     """
     changed_files = 0
     for episode_file, paths_per_slot in produced.items():
