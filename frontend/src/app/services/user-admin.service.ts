@@ -1,8 +1,9 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import type { AuthUser } from '../models/auth.types';
+import { apiError, errorStatus } from './api-error';
 
 export interface ManagedUser extends AuthUser {
   readonly profile_id: number | null;
@@ -56,13 +57,6 @@ export class UserAdminService {
 }
 
 export function userAdminError(error: unknown, fallback: string): string {
-  if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) return 'Keine Verbindung. Prüfe dein Netz und versuche es noch einmal.';
-    if (error.status === 404) return 'Der Nutzer oder die Nutzerverwaltung ist nicht mehr verfügbar.';
-    if (error.status === 409 || error.status === 422) {
-      const body: { error?: { message?: unknown } } | null = error.error;
-      if (typeof body?.error?.message === 'string') return body.error.message;
-    }
-  }
-  return fallback;
+  if (errorStatus(error) === 404) return 'Der Nutzer oder die Nutzerverwaltung ist nicht mehr verfügbar.';
+  return apiError(error, fallback);
 }
