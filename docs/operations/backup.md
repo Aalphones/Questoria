@@ -15,7 +15,7 @@ Der Endpunkt gehört zum Backend. Nach dem ersten Eintragen von `BACKUP_TOKEN` e
 
 ## Sichern
 
-`deploy.cmd backup` (Doppelklick oder `cmd /c "deploy.cmd backup < NUL"`). Ergebnis unter `BACKUP_DIR\JJJJ-MM-TT_hhmm\`:
+`deploy.cmd backup` (Doppelklick oder `cmd /c ".\deploy.cmd backup < NUL"`). Ergebnis unter `BACKUP_DIR\JJJJ-MM-TT_hhmm\`:
 
 - `db.sql.gz`: alle Tabellen mit `DROP TABLE IF EXISTS`, `CREATE TABLE` und `INSERT` in Blöcken zu 500 Zeilen, aus einer einzigen Momentaufnahme. Das Skript prüft den Abzug sofort (vollständiges gzip, Ende-Zeichen am Schluss) und nennt Tabellenzahl, Größe und SHA256.
 - `storage/`: Kopie von `backend/storage/` (Entwürfe, Quarantäne, Pakete, Releases, Builds).
