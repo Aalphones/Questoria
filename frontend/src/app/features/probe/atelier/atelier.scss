@@ -151,8 +151,12 @@
     }
   }
 
-  // Geflickt hängt das Stück leuchtend an der Wand.
+  // Geflickt hängt das Stück leuchtend an der Wand. Das Raster gibt ihm seine Höhe: ein Bild
+  // bringt keine eigene mit.
   &__trophy {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
     filter: drop-shadow(0 0 0.8rem var(--probe-lamp-lit));
   }

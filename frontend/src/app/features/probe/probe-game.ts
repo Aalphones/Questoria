@@ -114,6 +114,8 @@ export class ProbeGame {
 
   private stage: ProbeStage;
   private counterPosition: Point = { x: 0, y: 0 };
+  /** Höher rückt die Sprechblase nicht, sonst verdeckt sie Fadenzahl und Pausenknopf. */
+  private bubbleTop = BUBBLE_MARGIN_PX;
   /** `null`, solange die Schleife steht. */
   private frameHandle: number | null = null;
   private lastFrameTime: number | null = null;
@@ -622,14 +624,24 @@ export class ProbeGame {
     this.handlers.lineChanged(null);
   }
 
-  /** Die Blase folgt der Figur und bleibt dabei ganz im Bild. */
+  /**
+   * Die Blase folgt der Figur und bleibt dabei ganz im Bild. Oben weicht sie Fadenzahl und
+   * Pausenknopf zur Seite aus, statt sich über die Figur zu schieben. Reicht die Breite dafür
+   * nicht, bleibt sie unter beiden.
+   */
   private moveBubble(): void {
     const { x, y } = this.stage.figurePosition;
     const spot = this.stage.toScreen({ x, y: y - BUBBLE_ROWS });
     const width = this.elements.canvas.clientWidth;
-    const margin = `${BUBBLE_MARGIN_PX}px`;
+    const { counter, bubble } = this.elements;
+    // Der Pausenknopf gegenüber ist schmaler als die Fadenzahl, ein Maß genügt für beide Seiten.
+    const cornerWidth = counter.offsetLeft + counter.offsetWidth + BUBBLE_MARGIN_PX;
+    const fitsBetween = bubble.offsetWidth <= width - 2 * cornerWidth;
+    const isHigh = spot.y - bubble.offsetHeight < this.bubbleTop;
+    const side = fitsBetween && isHigh ? cornerWidth : BUBBLE_MARGIN_PX;
+    const top = fitsBetween ? BUBBLE_MARGIN_PX : this.bubbleTop;
 
-    this.elements.bubble.style.transform = `translate(clamp(${margin}, calc(${spot.x}px - 50%), calc(${width}px - 100% - ${margin})), max(${margin}, calc(${spot.y}px - 100%)))`;
+    bubble.style.transform = `translate(clamp(${side}px, calc(${spot.x}px - 50%), calc(${width - side}px - 100%)), max(${top}px, calc(${spot.y}px - 100%)))`;
   }
 
   // ── Zählen und Speichern ───────────────────────────────────────────────────
@@ -714,6 +726,7 @@ export class ProbeGame {
       x: counterBounds.left - canvasBounds.left + counterBounds.height / 2,
       y: counterBounds.top - canvasBounds.top + counterBounds.height / 2,
     };
+    this.bubbleTop = counterBounds.bottom - canvasBounds.top + BUBBLE_MARGIN_PX;
     this.stage.resize(canvasBounds.width, canvasBounds.height, pixelRatio);
 
     // Das Ändern der Größe leert die Fläche. Steht die Schleife, zeichnet es sonst niemand neu.
