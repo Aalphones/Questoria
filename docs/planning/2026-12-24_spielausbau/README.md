@@ -6,7 +6,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Rahmen und Weltkleid](phase-1-rahmen.md) | heikel | pending |
+| 1 | [Rahmen und Weltkleid](phase-1-rahmen.md) | heikel | complete |
 | 2 | [Galaxie und Seiten rund ums Konto](phase-2-galaxie.md) | standard | pending |
 | 3 | [Karte, Dialog, Ergebnis, Sammlung](phase-3-weltbildschirme.md) | standard | pending |
 | 4 | [Aufgaben in der Szene](phase-4-aufgaben.md) | standard | pending |
@@ -70,7 +70,7 @@ Verbindlich für Aufbau, Maße und Verhalten: [artifacts/](artifacts/README.md).
 { "ground": "#10282f", "surface": "#17434d", "primary": "#f2b632", "paper": "#f6ead4", "title_font": "caprasimo", "corner": "round", "seam": "stitch" }
 ```
 
-- `title_font`: `figtree` | `caprasimo`. `corner`: `sharp` (8 Pixel) | `soft` (14) | `round` (20). `seam`: `none` | `stitch` | `double`. Geschlossene Mengen, Schriften liegen im Frontend.
+- `title_font`: `figtree` | `caprasimo`. `corner`: `sharp` (8 Pixel) | `soft` (14) | `round` (20). `seam`: `none` | `stitch` | `double`. Geschlossene Mengen, Schriften liegen im Frontend. Wer `look` angibt, füllt alle sieben Felder. Bestehende Welten setzen es mit `upgrade_world` ([ADR-049](../../decisions/049-rahmen-und-weltkleid.md)).
 - Die Engine leitet Textfarben, Linien und gedämpften Text ab und wählt je Fläche die hellere oder dunklere Schrift. Ohne `look` gilt der neutrale Rahmen des Entwurfs.
 - Der Server lehnt Farben ab, bei denen keine der beiden Schriftfarben ein Kontrastverhältnis von 4,5 erreicht (`low_contrast`).
 
