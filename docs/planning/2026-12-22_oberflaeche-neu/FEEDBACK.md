@@ -155,7 +155,7 @@ Für die Planung offen:
 - Rang gegenüber dem Tor-Läufer, der bisher an erster Stelle steht.
 - Eigenständiges Missionsspiel oder mit Trupp, Helden und Stadt aus dem Abschnitt „Last War“ verbunden, etwa Helden als Verteidiger.
 - Tiefe des Bretts im Hochformat: alle neun Felder oder weniger.
-- Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
+- Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../../archive/2026-12/2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
 - Ob Aufgaben den Vorrat füllen, etwa eine gelöste Rechnung.
 
 ## Runner: Lauf- und Flugspiel
@@ -182,7 +182,7 @@ Gehört in die Neuplanung: Neben den Lernaufgaben gibt es Spiele, die nichts abf
 
 Für die Planung offen:
 
-- Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) verlangen beim Jump and Run 1 bis 5 Fragentore und führen alle drei Spiele als Lernspiele mit Sternen. Für reinen Spaß müssen null Tore möglich sein.
+- Die geparkten [neuen Spielmodi](../../archive/2026-12/2026-12-22_neue-spielmodi/README.md) verlangen beim Jump and Run 1 bis 5 Fragentore und führen alle drei Spiele als Lernspiele mit Sternen. Für reinen Spaß müssen null Tore möglich sein.
 - Vorschlag, nicht entschieden: Die lockeren Spiele sind nie Pflicht, kurz, und Verlieren kostet nichts.
 - Vorschlag, nicht entschieden: Malen zuerst, weil dieselbe Zeichenfläche später das Nachspuren von Buchstaben tragen kann.
 
@@ -281,6 +281,8 @@ Die fünf Entscheidungen oben sind damit nachrangig. Zuerst steht fest, was der 
 - Ohne Kursänderung entstünden also wieder Teile, die nicht ineinandergreifen.
 
 ## Urteil über das Probestück: ausbauen (24.12.2026)
+
+Ausgeplant am 24.12.2026 im [Spielausbau](../2026-12-24_spielausbau/README.md), dort steht auch der freigegebene Entwurf der neuen Oberfläche.
 
 Diese Stelle gilt für alle Pläne: was aus dem [Probestück „Dächer der Altstadt“](../../archive/2026-12/2026-12-22_probestueck/README.md) weitergilt und was nicht. Sascha hat auf questoria.info bis ins Atelier gespielt und „ausbauen“ gewählt.
 

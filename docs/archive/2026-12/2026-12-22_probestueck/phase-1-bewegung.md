@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Regeln und Kontrakt](README.md) · [Phase 3](../../../planning/2026-12-22_neue-spielmodi/phase-3-bewegung.md) und [Phase 4](../../../planning/2026-12-22_neue-spielmodi/phase-4-spiel.md) der neuen Spielmodi als Vorarbeit, davon gelten Kollision, Steuerung und Pausenverhalten, **nicht** Tore, Fragen, Hilfe und Autorenanbindung · `A/ui/galaxy-canvas/galaxy-canvas.ts` (Canvas, Größe, Schleife), `A/features/events/pokemon-catch/pokemon-catch.ts` (Zeiger außerhalb von Angular, Aufräumen), `A/app.routes.ts`, `docs/conventions/{angular,typescript,css}.md`, [ADR-017](../../../decisions/017-vollbild-doktrin.md). Fehlerklassen: `knowledge/sprachen/typescript.md` und `knowledge/frameworks/css-architecture.md` gelesen, für diese Phase keine einschlägig.
+[Regeln und Kontrakt](README.md) · [Phase 3](../2026-12-22_neue-spielmodi/phase-3-bewegung.md) und [Phase 4](../2026-12-22_neue-spielmodi/phase-4-spiel.md) der neuen Spielmodi als Vorarbeit, davon gelten Kollision, Steuerung und Pausenverhalten, **nicht** Tore, Fragen, Hilfe und Autorenanbindung · `A/ui/galaxy-canvas/galaxy-canvas.ts` (Canvas, Größe, Schleife), `A/features/events/pokemon-catch/pokemon-catch.ts` (Zeiger außerhalb von Angular, Aufräumen), `A/app.routes.ts`, `docs/conventions/{angular,typescript,css}.md`, [ADR-017](../../../decisions/017-vollbild-doktrin.md). Fehlerklassen: `knowledge/sprachen/typescript.md` und `knowledge/frameworks/css-architecture.md` gelesen, für diese Phase keine einschlägig.
 
 ## Umsetzung
 

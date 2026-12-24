@@ -1,7 +1,7 @@
 # Hero Collector Core — generisches Team-RPG für Questoria
 
 **Stand 24.12.2026 · Konzeptvorschlag zur Freigabe, nicht begonnen.**
-**Basis:** Ist-Stand `master`, Engine M3. Keine Änderung des laufenden Plans in [STATE.md](../../../STATE.md). Einordnung in die Roadmap erst bei der Neuplanung des Gesamtspiels nach Probestück, M3 und M3a. Kein Ersatz für den geplanten frei steuerbaren 3D-Arenakampf M5a.
+**Basis:** Ist-Stand `master`, Engine M3. Keine Änderung des laufenden Plans in [STATE.md](../../../STATE.md). Einordnung in die Roadmap nach dem [Spielausbau](../2026-12-24_spielausbau/README.md) (M3b), der Rahmen, Weltkleid, Kräfte, Stadt und Klang liefert und dieses Konzept nicht enthält. Kein Ersatz für den geplanten frei steuerbaren 3D-Arenakampf M5a.
 **Überschneidung:** [Last War als Spielprinzip](../2026-12-22_oberflaeche-neu/FEEDBACK.md#last-war-als-spielprinzip) (vorgemerkt 23.12.2026) beschreibt ebenfalls Helden und Trupp, dort mit automatischem Kampf. Offene Punkte dazu stehen im [Feedback zur Neuplanung](../2026-12-22_oberflaeche-neu/FEEDBACK.md#heldensammeln-als-team-rpg).
 
 ## Nachtrag 24.12.2026: Aufladbare Aktionen und Autoplay

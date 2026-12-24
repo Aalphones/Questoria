@@ -106,7 +106,7 @@ Maßstab ist das Telefon quer, Hochformat bleibt spielbar. Beim Laufen sieht man
 
 ## Danach
 
-Trägt das Probestück, plant eine eigene Runde den Ausbau: Kräfte aus Gebäuden als Teil jeder Welt, Oberfläche in dieser Machart, Lernaufgaben in der Spielhandlung, neuer Zuschnitt von [Spielmodi](../../../planning/2026-12-22_neue-spielmodi/README.md) und [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) (bisher „keine Basis, keine Rohstoffe“). Bis dahin bleiben beide Pläne unverändert geparkt.
+Trägt das Probestück, plant eine eigene Runde den Ausbau: Kräfte aus Gebäuden als Teil jeder Welt, Oberfläche in dieser Machart, Lernaufgaben in der Spielhandlung, neuer Zuschnitt von [Spielmodi](../2026-12-22_neue-spielmodi/README.md) und [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) (bisher „keine Basis, keine Rohstoffe“). Bis dahin bleiben beide Pläne unverändert geparkt.
 
 ## Summary
 
