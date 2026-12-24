@@ -11,7 +11,7 @@ Stand 24.12.2026. Von Sascha zur Aufnahme in die Planung eingereicht. Der Entwur
 
 ## Beim Ausplanen zu berücksichtigen
 
-- Für Jump and Run und Probestück gibt es schon feste Rechenschritte und eine Steuerung: `frontend/src/app/features/events/platformer/fixed-step.ts` und `controls.ts`. Der Entwurf nennt sie nicht. Vor neuem Code auf Wiederverwendung prüfen.
+- Für Jump and Run und Probestück gibt es schon feste Rechenschritte und eine Steuerung: `frontend/src/app/features/events/platformer/fixed-step.ts` und `controls.ts`. Der Entwurf nennt sie nicht. Vor neuem Code auf Wiederverwendung prüfen. `controls.ts` kennt Tasten und gedrückte Flächen, keine Wischgesten: Die Wischsteuerung aus § 3.2 wird neu gebaut.
 - Unspielbare Strecken prüft der Entwurf erst beim Spielen im Browser. Der Masterplan verlangt die Ablehnung vor der Veröffentlichung (§ 8). Offen.
 - Zusätzlich zum Entwurf gilt die Checkliste je neuem Eventtyp aus [Neue Spielmodi](2026-12-22_neue-spielmodi/README.md). Sie nennt Stellen im Backend, die im Entwurf fehlen.
 - Am 24.12.2026 im Code nachgesehen: `frontend/package.json` enthält keine Babylon-Abhängigkeit, die Typ-Tabellen sowie `bindFinish`, `eventSeed` und `assetUrl` gibt es. Die übrigen Angaben des Entwurfs zum Bestand sind nicht nachgeprüft.
