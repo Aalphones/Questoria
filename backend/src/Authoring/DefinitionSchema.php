@@ -72,7 +72,9 @@ final readonly class DefinitionSchema
                 return $error;
             }
         }
-        $object = is_array($value) && (!array_is_list($value) || ($value === [] && ($rule->type ?? '') === 'object'));
+        // PHP kennt {} und [] nicht auseinander. Teilregeln ohne type mit required meinen ein Objekt.
+        $object = is_array($value) && (!array_is_list($value) || ($value === []
+            && ($rule->type ?? (isset($rule->required) ? 'object' : '')) === 'object'));
         $valid = match ($rule->type ?? null) {
             null => true,
             'object' => $object,
