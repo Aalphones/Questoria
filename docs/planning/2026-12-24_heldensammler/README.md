@@ -4,6 +4,20 @@
 **Basis:** Ist-Stand `master`, Engine M3. Keine Änderung des laufenden Plans in [STATE.md](../../../STATE.md). Einordnung in die Roadmap erst bei der Neuplanung des Gesamtspiels nach Probestück, M3 und M3a. Kein Ersatz für den geplanten frei steuerbaren 3D-Arenakampf M5a.
 **Überschneidung:** [Last War als Spielprinzip](../2026-12-22_oberflaeche-neu/FEEDBACK.md#last-war-als-spielprinzip) (vorgemerkt 23.12.2026) beschreibt ebenfalls Helden und Trupp, dort mit automatischem Kampf. Offene Punkte dazu stehen im [Feedback zur Neuplanung](../2026-12-22_oberflaeche-neu/FEEDBACK.md#heldensammeln-als-team-rpg).
 
+## Nachtrag 24.12.2026: Aufladbare Aktionen und Autoplay
+
+Sascha, 24.12.2026: „Hast du auch direkt die aufladbaren aktionen die man manuell oder per autoplay auslösen kann während dem kampf direkt mit vorgesehen?“
+
+Ergänzung zum Konzept: Figuren haben Aktionen, die sich im Kampf aufladen. Der Spieler löst sie selbst aus oder lässt das Autoplay sie auslösen. Beides gehört von Anfang an zum Kampf. Wo die folgenden Abschnitte nur Abklingzeiten kennen (§6) und den automatischen Kampf erst als Ausbau führen (§11, P6), gilt dieser Nachtrag.
+
+Für die Detailplanung offen:
+
+- Wodurch sich eine Aktion auflädt: eigene Züge, ausgeteilter oder erlittener Schaden, oder eine Mischung.
+- Wann eine geladene Aktion ausgelöst werden darf: nur im eigenen Zug der Figur oder jederzeit dazwischen.
+- Ob Autoplay nur die geladenen Aktionen auslöst oder den ganzen Kampf führt, und ob es je Kampf oder je Figur geschaltet wird.
+- Ob die Abklingzeiten neben der Aufladung bestehen bleiben.
+- Ladestand und Autoplay-Schalter gehören in den gespeicherten Kampfstand und in die Testvektoren.
+
 ## 1. Ziel und Produktentscheidung
 
 Creator können in jeder Questoria-Welt ein vollständiges Heldensammel-RPG anbieten: Figuren gewinnen, individuell entwickeln, ein Team bilden, taktische Begegnungen gewinnen und mit deren Belohnungen die Geschichte und Basis weiterentwickeln. Das Genre ist die Inspiration; Regeln, Darstellung, Figuren, Texte und Assets sind eigenständig. Kein Nachbau eines bestimmten Spiels.
