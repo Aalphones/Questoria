@@ -9,7 +9,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 1 | [Rahmen und Weltkleid](phase-1-rahmen.md) | heikel | complete |
 | 2 | [Galaxie und Seiten rund ums Konto](phase-2-galaxie.md) | standard | complete |
 | 3 | [Karte, Dialog, Ergebnis, Sammlung](phase-3-weltbildschirme.md) | standard | complete |
-| 4 | [Aufgaben in der Szene](phase-4-aufgaben.md) | standard | pending |
+| 4 | [Aufgaben in der Szene](phase-4-aufgaben.md) | standard | complete |
 | 5 | [Klettern als Eventtyp mit 0 bis 5 Fragentoren](phase-5-klettern.md) | heikel | pending |
 | 6 | [Klettern sieht aus wie die Welt](phase-6-ausstattung.md) | heikel | pending |
 | 7 | [Kräfte und Atelier](phase-7-atelier.md) | heikel | pending |

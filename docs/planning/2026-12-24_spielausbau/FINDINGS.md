@@ -6,10 +6,11 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 3: `ui/game-menu/` hat noch keinen Eintrag „Sammlung“, weil es die Route nicht gibt. Mit der Route in den Wegen des Menüs ergänzen, nur wenn die Welt Karten hat.
 - [x] → Phase 3: Der Konfliktdialog des Speicherstands öffnet auch aus dem neuen Menü, trägt aber noch die Farben der alten Oberfläche (`ui/hud/save-status/`). Beim Umzug der Kopfleiste mitnehmen.
 - [x] → Phase 3: Hochkant liegen Hauptknopf und Nebenweg unter dem Zettel. Zettel dort 6rem über den unteren Rand setzen, sonst verdeckt er den Hauptknopf.
-- [ ] → Phase 4: `ui/game-menu/` hat den Eingang `isPause` für Aufgaben und Klettern. Er wechselt bisher nur Symbol und Beschriftung des Knopfs auf „Pause“, die Wege „Weiterspielen“ und „Zur Karte“ kommen mit dieser Phase dazu.
+- [x] → Phase 4: `ui/game-menu/` hat den Eingang `isPause` für Aufgaben und Klettern. Er wechselt bisher nur Symbol und Beschriftung des Knopfs auf „Pause“, die Wege „Weiterspielen“ und „Zur Karte“ kommen mit dieser Phase dazu.
 - [ ] → Phase 15: Der Schalter „Musik“ fehlt im Menü, er gehört zwischen „Ton“ und „Vorlesen“.
 - [ ] → Phase 16: `look` steht in Schema, Katalog und Referenz. Im Baukasten für Autoren fehlt noch eine Hilfe, wie man passende Farben findet.
 - [x] → Phase 3: Galaxie und Kontoseiten haben `ui/hud/` nicht mehr, die Welt-Screens noch. `ui/map-panel/` nutzen nur noch Etappen- und Ortskarte.
 - [x] → Phase 3: Dialoge dunkeln jetzt mit `--color-backdrop` ab. `map`, `timeline`, `base`, `episode/resume-prompt`, `map-canvas` und `save-status` mischen noch selbst, beim Umbau mit umstellen.
 - [ ] → Phase 7: `nextWorldStep` liefert Karte und Ergebnis denselben nächsten Zug. Sobald „Flicken“ im Atelier spielbar ist, diese Entscheidung dort ergänzen und mit fehlendem Material prüfen.
 - [ ] → Phase 17: Die Weltbildschirme liefen im lokalen Edge gegen nachgebildete API-Antworten. Die Bedienung auf einem echten Touch-Gerät und der Spielstand-Abgleich gegen das ausgelieferte Backend stehen aus.
+- [ ] → Phase 5: Die Pause (`ui/game-menu/game-menu.ts`, `isPause`) zeigt nur „Weiterspielen“ und „Zur Karte“. „Hilf mir rüber“ kommt dort als dritter Weg dazu. Eine Bühne über die ganze Fläche bekommt am Wirt die Klasse `episode-stage-fill`.
