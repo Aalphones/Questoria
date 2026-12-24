@@ -5,74 +5,68 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Exceptions\ApiException;
-use App\Http\JsonResponse;
 use App\Http\RequestBody;
 use App\Repositories\ProfileRepository;
+use App\Repositories\UserRepository;
+use App\Services\AvatarStorage;
 use App\Validators\ProfileValidator;
+use Throwable;
 
-final class ProfileController
+final readonly class ProfileController
 {
-    private readonly ProfileRepository $profiles;
+    private ProfileRepository $profiles;
+    private UserRepository $users;
+    private int $id;
 
-    public function __construct(private readonly array $authenticatedUser)
+    public function __construct(array $user)
     {
         $this->profiles = new ProfileRepository();
+        $this->users = new UserRepository();
+        $this->id = (int) $user['id'];
     }
 
     public function index(): array
     {
-        return ['profiles' => array_map($this->mapProfile(...), $this->profiles->allForUser($this->userId()))];
-    }
-
-    public function create(): array
-    {
-        $account = (new ProfileValidator())->validateCreate(RequestBody::json());
-        $profile = $this->profiles->create($this->userId(), $account['display_name'], $account['avatar']);
-
-        return ['profile' => $this->mapProfile($profile)];
+        $row = $this->users->transaction(fn () => $this->profiles->primary($this->users->lock($this->id)));
+        return ['profiles' => [$this->mapProfile($row)]];
     }
 
     public function update(string $profileId): array
     {
-        $id = (int) $profileId;
-        $fields = (new ProfileValidator())->validateUpdate(RequestBody::json());
+        return $this->change($profileId, RequestBody::json());
+    }
 
-        // Wirft 404 vor dem Schreiben — sonst waere ein Update auf ein fremdes
-        // oder nicht existierendes Profil ein stiller no-op statt eines Fehlers.
-        $this->requireOwnProfile($id);
-        $this->profiles->update($id, $this->userId(), $fields);
+    public function avatar(string $profileId): array
+    {
+        return $this->change($profileId, null);
+    }
 
-        $profile = $this->profiles->findForUser($id, $this->userId());
-
-        if ($profile === null) {
-            throw new ApiException(404, 'Profil nicht gefunden');
+    private function change(string $profileId, ?array $body): array
+    {
+        $upload = null;
+        try {
+            [$profile, $previous] = $this->users->transaction(function () use ($profileId, $body, &$upload) {
+                $row = $this->profiles->primary($this->users->lock($this->id));
+                if ((string) $row['id'] !== $profileId) {
+                    throw new ApiException(404, 'Profil nicht gefunden');
+                }
+                if ($body === null) {
+                    $upload = AvatarStorage::upload();
+                    $fields = ['avatar' => $upload];
+                } else {
+                    $fields = (new ProfileValidator())->validateUpdate($body, $row['avatar']);
+                }
+                $this->profiles->update((int) $row['id'], $this->id, $fields);
+                return [$fields + $row, $row['avatar']];
+            });
+        } catch (Throwable $failure) {
+            AvatarStorage::remove($upload);
+            throw $failure;
         }
-
+        if ($profile['avatar'] !== $previous) {
+            AvatarStorage::remove($previous);
+        }
         return ['profile' => $this->mapProfile($profile)];
-    }
-
-    public function delete(string $profileId): never
-    {
-        $id = (int) $profileId;
-
-        $this->requireOwnProfile($id);
-        $this->profiles->delete($id, $this->userId());
-
-        JsonResponse::noContent();
-    }
-
-    private function requireOwnProfile(int $profileId): void
-    {
-        if ($this->profiles->findForUser($profileId, $this->userId()) === null) {
-            // Bewusst 404, nicht 403 — ein fremdes Profil soll sich nicht
-            // einmal als existierend verraten (Plan-README, Kontrakt Profile).
-            throw new ApiException(404, 'Profil nicht gefunden');
-        }
-    }
-
-    private function userId(): int
-    {
-        return (int) $this->authenticatedUser['id'];
     }
 
     /**

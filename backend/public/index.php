@@ -16,6 +16,7 @@ use App\Controllers\ReportController;
 use App\Controllers\SavegameController;
 use App\Controllers\SetupController;
 use App\Controllers\StatisticsController;
+use App\Controllers\UserAdminController;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
@@ -107,12 +108,18 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('POST', '/api/auth/login', [AuthController::class, 'login']);
     $routes->addRoute('POST', '/api/auth/logout', [AuthController::class, 'logout']);
     $routes->addRoute('GET', '/api/auth/me', [AuthController::class, 'me']);
+    $routes->addRoute('PATCH', '/api/account', [AccountController::class, 'update']);
+    $routes->addRoute('PUT', '/api/account/password', [AccountController::class, 'password']);
+    $routes->addRoute('GET', '/api/admin/users', [UserAdminController::class, 'index']);
+    $routes->addRoute('POST', '/api/admin/users', [UserAdminController::class, 'create']);
+    $routes->addRoute('PATCH', '/api/admin/users/{id:[0-9]+}', [UserAdminController::class, 'update']);
+    $routes->addRoute('PUT', '/api/admin/users/{id:[0-9]+}/password', [UserAdminController::class, 'password']);
+    $routes->addRoute('DELETE', '/api/admin/users/{id:[0-9]+}', [UserAdminController::class, 'delete']);
     $routes->addRoute('GET', '/api/account/apps', [AccountController::class, 'apps']);
     $routes->addRoute('DELETE', '/api/account/apps/{family}', [AccountController::class, 'disconnect']);
     $routes->addRoute('GET', '/api/profiles', [ProfileController::class, 'index']);
-    $routes->addRoute('POST', '/api/profiles', [ProfileController::class, 'create']);
     $routes->addRoute('PATCH', '/api/profiles/{profileId}', [ProfileController::class, 'update']);
-    $routes->addRoute('DELETE', '/api/profiles/{profileId}', [ProfileController::class, 'delete']);
+    $routes->addRoute('PUT', '/api/profiles/{profileId}/avatar', [ProfileController::class, 'avatar']);
     $routes->addRoute(
         'GET',
         '/api/profiles/{profileId}/savegames',
@@ -232,6 +239,7 @@ if ($route[1][0] === AuthorEndpoint::class) {
 $authenticatedUser = null;
 
 if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
+    header('Cache-Control: private, no-store');
     $sessionToken = SessionCookie::read();
 
     if ($sessionToken === null) {
@@ -241,7 +249,6 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
     if (in_array($route[1][0], [
         ContentController::class, DraftPreviewController::class, ReportController::class, SavegameController::class,
     ], true)) {
-        header('Cache-Control: private, no-store');
         $authenticatedUser = Access::session($sessionToken);
     } else {
         $authenticatedUser = (new AuthService())->userFromToken($sessionToken);

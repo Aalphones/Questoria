@@ -22,7 +22,7 @@ final class AuthController
     public function login(): array
     {
         $credentials = (new LoginValidator())->validate(RequestBody::json());
-        $result = (new AuthService())->login($credentials['email'], $credentials['password']);
+        $result = (new AuthService())->login($credentials['login'], $credentials['password']);
 
         SessionCookie::issue($result['token']);
 

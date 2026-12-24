@@ -11,17 +11,14 @@ final class ProfileRepository
 {
     private const SELECT_COLUMNS = 'id, display_name, avatar, selected_theme, selected_level';
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    public function allForUser(int $userId): array
+    /** In einer Transaktion mit gesperrter Nutzerzeile aufrufen. Ältere weitere Profile bleiben erhalten. */
+    public function primary(array $user): array
     {
         $statement = Connection::pdo()->prepare(
-            'SELECT ' . self::SELECT_COLUMNS . ' FROM player_profiles WHERE user_id = :user_id ORDER BY id',
+            'SELECT ' . self::SELECT_COLUMNS . ' FROM player_profiles WHERE user_id = ? ORDER BY id LIMIT 1 FOR UPDATE',
         );
-        $statement->execute(['user_id' => $userId]);
-
-        return $statement->fetchAll(PDO::FETCH_ASSOC);
+        $statement->execute([$user['id']]);
+        return $statement->fetch() ?: $this->create((int) $user['id'], $user['username'], null);
     }
 
     /**
@@ -89,11 +86,10 @@ final class ProfileRepository
         $statement->execute($parameters);
     }
 
-    public function delete(int $profileId, int $userId): void
+    public function avatars(int $userId): array
     {
-        $statement = Connection::pdo()->prepare(
-            'DELETE FROM player_profiles WHERE id = :id AND user_id = :user_id',
-        );
-        $statement->execute(['id' => $profileId, 'user_id' => $userId]);
+        $query = Connection::pdo()->prepare('SELECT avatar FROM player_profiles WHERE user_id = ? AND avatar IS NOT NULL');
+        $query->execute([$userId]);
+        return $query->fetchAll(PDO::FETCH_COLUMN);
     }
 }

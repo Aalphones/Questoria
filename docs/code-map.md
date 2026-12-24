@@ -93,6 +93,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `Authoring/AssetUploads.php`, `AssetImport.php`, `AssetValidator.php`, `SvgGeometry.php`, `GlbStats.php` | Einmal-Upload, HTTPS-Import, Kontoquote und Medienprüfung zwischen `storage/quarantine/` und `storage/drafts/` |
 | `Authoring/Jobs.php`, `Scene/Generators.php` | Auftrags-Queue für Bild, Sprache und Gebäude einschließlich Leihfrist, Konto- und Gesamtquote. Generatoren mit Eingabeprüfung und Cache für GLB-Builds |
 | `Services/` | `ContentService` prüft den Zugriff auf Release und Katalog, `ContentReader` löst Manifest, Welt, Mission, Event und Medium einmalig aus einer `ContentSource` auf (`ReleaseSource` für Releases, `PackageSource` für Vorschaupakete), `ContentFileService` liefert Medien, Profilbilder und Engine-Ansagen nach Sitzungsprüfung. `AuthService` prüft Konto und Token. |
+| `Controllers/UserAdminController.php`, `AccountController.php`, `ProfileController.php`, `Services/AvatarStorage.php` | Betreiber verwalten Konten, Nutzer ändern E-Mail, Passwort und Profil. Eigene Bilder liegen geschützt in `storage/avatars/`. [Kontenmodell](decisions/046-ein-nutzer-ist-ein-spieler.md) |
 | `Repositories/` | MySQL-Zugriff (users, player_profiles, savegames_v2, player_achievements, statistics) |
 | `Middleware/` | Herkunftssperre (`CorsMiddleware`) und Anmelde-Token (`JwtAuthMiddleware`) |
 | `Validators/` | Request-Validierung (respect/validation) |
@@ -112,40 +113,9 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 | `public/` | `index.php` und `content-gate.php` prüfen die Sitzung mit Datenbankzugriff. Weltzugriff über `Authoring/Access.php` |
 | `Authoring/Moderation.php`, `Controllers/ReportController.php` | Weltmeldungen über Spielersitzung und MCP, Betreiberentscheidungen und Audit. [Betrieb](operations/moderation.md) |
 
-**Ist-Stand:** gebaut sind `Http/` (`JsonResponse.php`, `RequestBody.php` als
-JSON-Leser für den Anfragekörper, `SessionCookie.php` für das Sitzungs-Cookie
-`qst_session`), `Exceptions/`, `Database/`, `Middleware/`,
-`Controllers/HealthController.php`, `Controllers/MigrateController.php`,
-`Controllers/ContentController.php`, `Controllers/AuthController.php`,
-`Controllers/SetupController.php`, `Controllers/ProfileController.php`,
-`Controllers/SavegameController.php`, `Controllers/AchievementController.php`,
-`Controllers/StatisticsController.php`,
-`Controllers/BackupController.php` (tokengeschützter Datenbank-Abzug) mit
-`Services/DatabaseDump.php`, dazu `tools/backup/` (Prüfung und Restore-Probe),
-`Services/ContentService.php`,
-`Services/ContentFileService.php`, `Services/AuthService.php`,
-`Repositories/UserRepository.php`, `Repositories/ProfileRepository.php`,
-`Repositories/SavegameRepository.php`, `Repositories/AchievementRepository.php`,
-`Repositories/StatisticsRepository.php`,
-`Validators/LoginValidator.php`,
-`Validators/CreateUserValidator.php`, `Validators/ProfileValidator.php`,
-`Validators/SavegameValidator.php`, `Validators/AchievementValidator.php`,
-`Validators/StatisticsValidator.php`,
-`Migrations/` (SQL unter `sql/`, `MigrationRunner.php`, plus
-`backend/bin/migrate.php` als CLI-Hülle für den Fall eines späteren lokalen/
-Fernzugriff-Tests) und der Einstiegspunkt. `backend/bin/create-user.php` legt
-einen Account an (dieselbe Einschränkung wie `migrate.php`: braucht eine
-Datenbankverbindung von außen). Fehlende Migrationen werden bei
-jedem echten API-Aufruf automatisch nachgezogen (`AutoMigrator`, verdrahtet in
-`public/index.php`, Not-Aus über `AUTO_MIGRATE` in `.env`) — `MigrateController`
-bleibt zusätzlich als manuell aufrufbares Debug-Werkzeug. Der Sitzungs-Schutz
-sitzt in `public/index.php` zwischen Routen-Treffer und Controller-Aufruf; die
-Liste der ohne Anmeldung erreichbaren Routen steht dort als Konstante
-`OPEN_ROUTES`. `SetupController` legt über `POST /api/setup/user` einen Account
-an — der einzige Weg zum **ersten**, weil die Datenbank des Pakets von außen
-nicht erreichbar ist; geschützt über den eigenen Kopf `X-Setup-Token`, ohne den
-er sich wie ein nicht existierender Pfad verhält. Die übrigen Repository- und Validator-Klassen sind Soll-Zustand
-für spätere Phasen.
+Die Liste der ohne Sitzung erreichbaren Routen steht in `public/index.php` unter `OPEN_ROUTES`. `SetupController` legt über `POST /api/setup/user` mit `X-Setup-Token` nur das erste Konto an. `AuthService` begrenzt Fehlversuche für Browser und OAuth. `UserRepository::endAccess` beendet bei Sperre und administrativer Passwortänderung die Sitzungen und App-Zugänge. Der eigene Passwortwechsel erhält verbundene Apps.
+
+`AutoMigrator` zieht ausstehende SQL-Dateien aus `Migrations/sql/` bei API-Aufrufen nach. `AUTO_MIGRATE` schaltet ihn ab. `MigrateController` ermöglicht die manuelle Ausführung. Die Kommandozeilenwerkzeuge `backend/bin/migrate.php` und `backend/bin/create-user.php` brauchen direkten Datenbankzugriff. `Controllers/BackupController.php` liefert über `Services/DatabaseDump.php` den geschützten Datenbankabzug. Die Wiederherstellungsprobe liegt unter `tools/backup/`.
 
 ## Basiswelt und Autorenkatalog
 

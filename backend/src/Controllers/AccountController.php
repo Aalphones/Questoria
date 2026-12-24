@@ -7,7 +7,12 @@ namespace App\Controllers;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
+use App\Http\RequestBody;
+use App\Http\SessionCookie;
 use App\OAuth\Connections;
+use App\Repositories\UserRepository;
+use App\Services\AuthService;
+use App\Validators\CreateUserValidator;
 
 final readonly class AccountController
 {
@@ -17,6 +22,47 @@ final readonly class AccountController
     {
         header('Cache-Control: private, no-store');
         $this->connections = new Connections(Connection::pdo());
+    }
+
+    public function update(): array
+    {
+        $body = RequestBody::json();
+        if (!array_key_exists('email', $body)) {
+            throw new ApiException(422, 'E-Mail-Adresse fehlt');
+        }
+        $email = (new CreateUserValidator())->email($body['email']);
+        $users = new UserRepository();
+        $user = $users->transaction(function () use ($users, $body, $email) {
+            $row = $this->verifyPassword($users, $body);
+            $users->update($row['id'], ['email' => $email]);
+            $row['email'] = $email;
+            return (new AuthService())->publicUser($row);
+        });
+        return ['user' => $user];
+    }
+
+    public function password(): never
+    {
+        $body = RequestBody::json();
+        $password = (new CreateUserValidator())->password($body['new_password'] ?? null);
+        $users = new UserRepository();
+        $token = $users->transaction(function () use ($users, $body, $password) {
+            $id = (int) $this->verifyPassword($users, $body)['id'];
+            $users->update($id, ['password_hash' => password_hash($password, PASSWORD_DEFAULT)]);
+            return (new AuthService())->issue($id, $users->endSessions($id));
+        });
+        SessionCookie::issue($token);
+        JsonResponse::noContent();
+    }
+
+    private function verifyPassword(UserRepository $users, array $body): array
+    {
+        $row = $users->lock((int) $this->user['id']);
+        $password = $body['current_password'] ?? null;
+        if (!is_string($password) || !password_verify($password, $row['password_hash'])) {
+            throw new ApiException(422, 'Das aktuelle Passwort stimmt nicht');
+        }
+        return $row;
     }
 
     public function apps(): array

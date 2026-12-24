@@ -12,7 +12,7 @@ use DomainException;
 
 final readonly class ContentService
 {
-    private const SCOPES = ['all', 'own', 'shared', 'community'];
+    private const SCOPES = ['all', 'own', 'shared', 'community', 'operator'];
     private const SEARCH_LIMIT = 60;
 
     public function __construct(private Access $access)
@@ -31,7 +31,7 @@ final readonly class ContentService
         }
         $user = $this->access->accountId;
         $query = Connection::pdo()->prepare(
-            "SELECT w.world_id, w.active_release_id AS release_id, w.galaxy_slot, w.visibility, u.username AS owner_name,
+            "SELECT w.world_id, w.active_release_id AS release_id, w.galaxy_slot, w.visibility, w.blocked, u.username AS owner_name,
              w.owner_id = ? AS is_own, EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
              AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active') AS is_shared,
              COALESCE(o.definition, JSON_OBJECT('id', w.world_id, 'title', JSON_EXTRACT(root.definition, '$.title'))) AS definition
@@ -39,22 +39,24 @@ final readonly class ContentService
              AND root.release_id = w.active_release_id AND root.kind = 'world' AND root.object_id = w.world_id
              LEFT JOIN release_objects o ON o.world_id = w.world_id
              AND o.release_id = w.active_release_id AND o.kind = 'galaxy_entry' AND o.object_id = w.world_id
-             WHERE w.owner_id = ? OR w.visibility = 'community' OR EXISTS (SELECT 1 FROM world_grants g
-             WHERE g.world_id = w.world_id AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active')
+             WHERE w.status = 'active' AND (? = 1 OR (w.blocked = 0 AND (w.owner_id = ? OR w.visibility = 'community' OR EXISTS (SELECT 1 FROM world_grants g
+             WHERE g.world_id = w.world_id AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active'))))
              ORDER BY w.galaxy_slot IS NULL, w.galaxy_slot, w.world_id",
         );
-        $query->execute([$user, $user, $user, $user]);
+        $query->execute([$user, $user, (int) $this->access->canReadAllReleases(), $user, $user]);
         $items = [];
         foreach ($query as $row) {
             $relation = match (true) {
+                (bool) $row['blocked'] => 'operator',
                 (bool) $row['is_own'] => 'own',
                 (bool) $row['is_shared'] => 'shared',
-                default => 'community',
+                $row['visibility'] === 'community' => 'community',
+                default => 'operator',
             };
             $matches = match ($scope) {
                 'all' => true,
-                'own', 'shared' => $relation === $scope,
-                'community' => $row['visibility'] === 'community',
+                'own', 'shared', 'operator' => $relation === $scope,
+                'community' => !$row['blocked'] && $row['visibility'] === 'community',
             };
             $definition = json_decode($row['definition'], true, flags: JSON_THROW_ON_ERROR);
             $title = is_string($definition['title'] ?? null) ? $definition['title'] : '';

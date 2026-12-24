@@ -42,7 +42,7 @@ final readonly class Consent
             'resource' => $this->issuer . '/mcp', 'expires_seconds' => 600,
         ]);
         $this->page($id, $name, $redirect, <<<'HTML'
-            <p><label>E-Mail <input type="email" name="email" autocomplete="username" required></label></p>
+            <p><label>Name oder E-Mail <input type="text" name="login" autocomplete="username" required></label></p>
             <p><label>Passwort <input type="password" name="password" autocomplete="current-password" required></label></p>
             <button name="decision" value="login">Anmelden und Rechte auswählen</button>
             HTML);
@@ -73,7 +73,7 @@ final readonly class Consent
         exit;
     }
 
-    private function choose(array $row, int $user): never
+    private function choose(array $row, int $user, string $id): never
     {
         $requested = explode(' ', $row['scope']);
         $available = Scopes::allowed($user, $requested);
@@ -83,9 +83,6 @@ final readonly class Consent
         if (in_array('offline_access', $requested, true)) {
             $available[] = 'offline_access';
         }
-        // Nach der Anmeldung sind Formular und Cookie des ersten Schritts ungültig.
-        $id = bin2hex(random_bytes(16));
-        $this->repository->bindUser($row, $user, $id);
         $name = (new ClientRegistry($this->pdo))->validate($row['client_id'], $row['redirect_uri']);
         $fields = '<fieldset><legend>Welche Rechte erlaubst du?</legend>';
         foreach ($available as $scope) {
@@ -127,12 +124,21 @@ final readonly class Consent
         $result = ['state' => $row['state'], 'iss' => $this->issuer];
         $decision = $form['decision'] ?? '';
         if ($decision === 'login' && $row['user_id'] === null) {
+            // Nach der Anmeldung sind Formular und Cookie des ersten Schritts ungültig.
+            $nextId = bin2hex(random_bytes(16));
             try {
-                $login = (new AuthService())->login($form['email'] ?? '', $form['password'] ?? '');
-            } catch (ApiException) {
+                $login = (new AuthService())->login(
+                    $form['login'] ?? $form['email'] ?? '',
+                    $form['password'] ?? '',
+                    fn (int $user) => $this->repository->bindUser($row, $user, $nextId),
+                );
+            } catch (ApiException $error) {
+                if (in_array($error->statusCode(), [403, 429], true)) {
+                    throw new OAuthError('access_denied', $error->getMessage(), $error->statusCode());
+                }
                 throw new OAuthError('access_denied', 'Anmeldung fehlgeschlagen.', 401);
             }
-            $this->choose($row, $login['user']['id']);
+            $this->choose($row, $login['user']['id'], $nextId);
         }
         if ($decision === 'allow' && $row['user_id'] !== null) {
             $user = (int) $row['user_id'];

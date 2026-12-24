@@ -20,13 +20,14 @@ final readonly class Access
         public int $accountId,
         private array $scopes,
         private bool $player,
+        private bool $mcp = false,
     ) {
     }
 
     /** Bereits vom MCP-Controller geprüft und gezählt. */
     public static function mcp(array $token): self
     {
-        return new self(Connection::pdo(), (int) $token['user_id'], $token['scopes'], false);
+        return new self(Connection::pdo(), (int) $token['user_id'], $token['scopes'], false, true);
     }
 
     public static function cli(string $email, string $password): self
@@ -44,6 +45,12 @@ final readonly class Access
         $user = (new AuthService())->userFromToken($token);
 
         return new self(Connection::pdo(), $user['id'], [], true);
+    }
+
+    public function canReadAllReleases(): bool
+    {
+        return ($this->player || ($this->mcp && in_array(Scopes::READ, $this->scopes, true)))
+            && Scopes::isOperator($this->accountId);
     }
 
     public function requireScope(string $scope): void
@@ -272,19 +279,19 @@ final readonly class Access
     public function overview(string $world, string $release): void
     {
         $this->requireScope(Scopes::READ);
-        $this->visibleRelease($world, $release);
+        $this->visibleRelease($world, $release, allowOperator: true);
     }
 
     public function play(string $world, string $release): void
     {
         $this->requirePlayer();
-        $this->visibleRelease($world, $release);
+        $this->visibleRelease($world, $release, allowOperator: true);
     }
 
     public function playableWorld(string $world): void
     {
         $this->requirePlayer();
-        $this->visibleRelease($world, null);
+        $this->visibleRelease($world, null, allowOperator: true);
     }
 
     public function reportable(string $world, ?string $release): void
@@ -295,7 +302,7 @@ final readonly class Access
         $this->visibleRelease($world, $release);
     }
 
-    /** Rolle für `get_world_access`: Besitz vor Freigabe vor Community. */
+    /** Rolle für `get_world_access`: Besitz vor Freigabe vor Community, danach Betreiberzugriff. */
     public function role(string $world): string
     {
         $this->requireScope(Scopes::READ);
@@ -306,31 +313,33 @@ final readonly class Access
         )) {
             return 'owner';
         }
-        $this->visibleRelease($world, null);
-        try {
-            $this->check(
-                "SELECT 1 FROM world_grants WHERE world_id = ? AND user_id = ? AND permission = 'play' AND status = 'active'",
-                [$world, $this->accountId],
-            );
-            return 'shared';
-        } catch (DomainException) {
-            return 'community';
-        }
+        $row = $this->visibleRelease($world, null, allowOperator: true);
+        return match (true) {
+            (bool) $row['blocked'] => 'operator',
+            (bool) $row['shared'] => 'shared',
+            $row['visibility'] === 'community' => 'community',
+            default => 'operator',
+        };
     }
 
-    // Gesperrte und zurückgezogene Welten sind für niemanden spielbar, auch nicht über eine Freigabe.
-    private function visibleRelease(string $world, ?string $release): void
+    /** Beiträge und Meldungen brauchen immer das reguläre Spielrecht. */
+    private function visibleRelease(string $world, ?string $release, bool $allowOperator = false): array
     {
-        $this->check(
-            "SELECT 1 FROM worlds w JOIN world_releases r ON r.world_id = w.world_id
-             WHERE w.world_id = ? AND r.release_id = COALESCE(?, w.active_release_id) AND w.blocked = 0 AND w.status = 'active'
-             AND w.active_release_id IS NOT NULL
-             AND (w.owner_id = ? OR w.visibility = 'community' OR EXISTS (
-                 SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
-                 AND g.permission = 'play' AND g.status = 'active'
-             ))",
-            [$world, $release, $this->accountId, $this->accountId],
+        $row = $this->check(
+            "SELECT w.owner_id, w.visibility, w.blocked, EXISTS (
+                SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
+                AND g.permission = 'play' AND g.status = 'active'
+             ) AS shared FROM worlds w JOIN world_releases r ON r.world_id = w.world_id
+             WHERE w.world_id = ? AND r.release_id = COALESCE(?, w.active_release_id)
+             AND w.status = 'active' AND w.active_release_id IS NOT NULL",
+            [$this->accountId, $world, $release],
         );
+        $regular = !$row['blocked'] && ((int) $row['owner_id'] === $this->accountId
+            || $row['visibility'] === 'community' || $row['shared']);
+        if (!$regular && !($allowOperator && $this->canReadAllReleases())) {
+            throw new DomainException('not_found');
+        }
+        return $row;
     }
 
     private function requirePlayer(): void

@@ -2,7 +2,7 @@
 
 **Status:** entschieden · 17.08.2026
 
-Ergänzt durch [ADR-028](028-besitz-rechte-und-beitraege.md) und [ADR-029](029-geschuetzte-auslieferung.md).
+Für Anmeldung und Kontoverwaltung gilt seit dem 24.12.2026 [ADR-046](046-ein-nutzer-ist-ein-spieler.md). Ergänzt durch [ADR-028](028-besitz-rechte-und-beitraege.md) und [ADR-029](029-geschuetzte-auslieferung.md).
 
 ## Kontext
 
@@ -44,24 +44,11 @@ möglich.
 `HttpOnly` heißt: Kein JavaScript im Browser kommt an das Token heran. Ein
 eingeschleustes Skript könnte es also nicht auslesen und weitergeben.
 
-Angemeldet wird **ein Eltern-Login pro Gerät**. Ein Kind tippt nie ein Passwort;
-nach der Anmeldung wählt es nur noch sein Profil.
+Seit [ADR-046](046-ein-nutzer-ist-ein-spieler.md) meldet sich jeder Spieler mit seinem eigenen Konto an. Der gemeinsame Eltern-Login mit Profilauswahl entfällt.
 
 ## Konsequenzen
 
-- **Kein Registrierungsweg in der Oberfläche.** Accounts legt der Betreiber an.
-  Das hält den Kreis geschlossen, ohne dass eine Einladungs- oder
-  Freischaltmechanik gebaut werden muss.
-- **Accounts entstehen außerhalb der Anwendung.**
-  `backend/bin/create-user.php` legt einen an. 🔴 Das Skript setzt eine
-  Datenbankverbindung von außen voraus — das Strato-Paket hat weder eine
-  Kommandozeile noch eine von außen erreichbare MySQL-Adresse (geprüft am
-  17.08.2026: Port 3306 der Datenbankadresse antwortet von außen nicht). Der
-  **erste** Account entsteht deshalb über einen geschützten Endpunkt nach dem
-  Muster von `POST /api/migrate`: `POST /api/setup/user`, Token im Kopf
-  `X-Setup-Token` (Wert `SETUP_TOKEN` aus `deploy.env`), ohne Token `404`.
-  Gebaut in Phase 2. Das Skript bleibt für den Fall eines späteren
-  Fernzugriffs auf die Datenbank bestehen.
+- Es gibt keine offene Registrierung. Nur das erste Konto entsteht über `POST /api/setup/user` mit `X-Setup-Token`. Danach antwortet dieser Weg mit 404. Weitere Konten verwaltet der Betreiber über `/api/admin/users`.
 - **Ohne Datenbank keine Anmeldung.** Die Content-Schnittstelle las bisher nur
   Dateien und lief auch ohne Datenbank; ab jetzt hängt jeder Aufruf außer
   `/api/health` und `/api/migrate` an einer erreichbaren Datenbank.

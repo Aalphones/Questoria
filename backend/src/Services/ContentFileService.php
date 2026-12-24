@@ -13,7 +13,9 @@ final class ContentFileService
     {
         if (preg_match('~^/content/avatars/([a-z0-9_-]+\.png)$~D', $path, $match)) {
             $root = $_ENV['AVATAR_PATH'] ?? dirname(__DIR__, 3) . '/avatars';
-            $bytes = $this->file($root . '/' . $match[1]);
+            $bytes = $this->file(AvatarStorage::isUpload($match[1])
+                ? AvatarStorage::pathFor($access->accountId, $match[1])
+                : $root . '/' . $match[1]);
             $mime = 'image/png';
         } elseif (preg_match('~^/content/audio/engine/(erzaehler_(?:resume_prompt|reward_done)\.mp3)$~D', $path, $match)) {
             $bytes = $this->file(__DIR__ . '/../../resources/engine/' . $match[1]);
