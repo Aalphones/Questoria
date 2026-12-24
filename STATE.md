@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 17 Phasen, freigegeben am 24.12.2026): neue Oberfläche, Klettern mit Kräften, gemalte Stadt.
 
-**Phase:** 1/17 abgeschlossen (Rahmen und Weltkleid). Die neuen Bausteine sind gebaut, aber noch auf keinem Bildschirm eingebaut. Kein Deploy bis Phase 17.
+**Phase:** 2/17 abgeschlossen (Galaxie und Kontoseiten). Beide tragen den neuen Rahmen, die Welt-Screens noch die alte Oberfläche. Geprüft gegen eine API-Attrappe, nicht am echten Backend oder Gerät. Kein Deploy bis Phase 17.
 
-**Nächster Schritt:** Phase 2 [Galaxie und Seiten rund ums Konto](docs/planning/2026-12-24_spielausbau/phase-2-galaxie.md).
+**Nächster Schritt:** Phase 3 [Karte, Dialog, Ergebnis, Sammlung](docs/planning/2026-12-24_spielausbau/phase-3-weltbildschirme.md).
 
 **Danach (Sascha, 24.12.2026):** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen) als erste Welt, die alles nutzt. Spielausbau und Nachtatelier hängen im Verwalter an derselben Umsetzung wie die abgeschlossene Nutzerverwaltung. Danach folgen die [persönlichen Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (freigegeben) und direkt im Anschluss — soweit möglich parallel — die Schwesterwelten [Lexoria – Die Nacht der verlorenen Namen](docs/planning/2026-12-24_lexoria/README.md) und [Numeria – Die letzte Fahrt der Abendfähre](docs/planning/2026-12-24_numeria/README.md) (beide Konzepte festgehalten am 24.12.2026, Planung separat nach Abschluss der laufenden Umsetzung).
 
