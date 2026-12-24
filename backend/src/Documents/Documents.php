@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Documents;
 
+use App\Auth\Audit;
 use App\Auth\Scopes;
 use App\Authoring\DraftError;
 use App\Database\Connection;
@@ -20,8 +21,11 @@ final readonly class Documents
 {
     public const BODY_BYTES = 131072;
     private const TITLE_LENGTH = 120;
+    private const SUMMARY_LENGTH = 300;
+    private const SLUG_LENGTH = 60;
     private const NOTE_LENGTH = 500;
     private const CONCEPTS_PER_ACCOUNT = 100;
+    private const OPEN_PROPOSALS_PER_ACCOUNT = 10;
     private const VERSIONS_PER_DOCUMENT = 100;
     private const ISO = "'%Y-%m-%dT%H:%i:%sZ'";
 
@@ -192,12 +196,15 @@ final readonly class Documents
                     $id = $this->createConcept($input['expected_version'], $title);
                     $version = 1;
                 } else {
-                    $version = $this->nextVersion($this->ownConcept($id)['version'], $input['expected_version']);
+                    $current = $this->ownConcept($id)['version'];
+                    self::checkVersion($current, $input['expected_version'], '/expected_version');
+                    $version = $current + 1;
                 }
                 if (array_key_exists('world_id', $input)) {
                     $this->linkWorld($id, $input['world_id']);
                 }
-                $this->writeVersion($id, $version, $title, $input['body'], $note, $source, $username);
+                $text = ['title' => $title, 'body' => $input['body'], 'note' => $note];
+                $this->writeVersion($id, $version, $text, $source, ['id' => $this->accountId, 'name' => $username]);
                 return ['concept_id' => $id, 'version' => $version];
             };
             return $key === null ? $save() : $this->once($key, ['save_concept', $input], $save);
@@ -226,17 +233,16 @@ final readonly class Documents
         return $id;
     }
 
-    private function nextVersion(int $current, int $expected): int
+    private static function checkVersion(int $current, int $expected, string $path): void
     {
         if ($current !== $expected) {
             throw new DraftError(
                 'revision_conflict',
-                '/expected_version',
+                $path,
                 $current,
                 'Das Dokument wurde inzwischen geändert. Aktuelle Fassung lesen und Änderungen abgleichen.',
             );
         }
-        return $current + 1;
     }
 
     private function linkWorld(string $id, ?string $world): void
@@ -252,23 +258,27 @@ final readonly class Documents
         $this->query('UPDATE documents SET world_id = ? WHERE document_id = ?', [$world, $id]);
     }
 
+    /**
+     * @param array{title: string, body: string, note: string} $text
+     * @param array{id: ?int, name: string} $author
+     */
     private function writeVersion(
         string $id,
         int $version,
-        string $title,
-        string $body,
-        string $note,
+        array $text,
         string $source,
-        string $author,
+        array $author,
+        ?string $approvedBy = null,
     ): void {
         $this->query(
-            'INSERT INTO document_versions (document_id, version, title, body, note, author_id, author_name, source, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
-            [$id, $version, $title, $body, $note, $this->accountId, $author, $source],
+            'INSERT INTO document_versions
+             (document_id, version, title, body, note, author_id, author_name, approved_by_name, source, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+            [$id, $version, $text['title'], $text['body'], $text['note'], $author['id'], $author['name'], $approvedBy, $source],
         );
         $this->query(
             'UPDATE documents SET title = ?, version = ?, updated_at = UTC_TIMESTAMP(6) WHERE document_id = ?',
-            [$title, $version, $id],
+            [$text['title'], $version, $id],
         );
         $this->query(
             'DELETE FROM document_versions WHERE document_id = ? AND version <= ?',
@@ -288,6 +298,296 @@ final readonly class Documents
         ConceptFiles::remove($files);
     }
 
+    public function requireOperator(): void
+    {
+        if (!Scopes::isOperator($this->accountId)) {
+            throw new DomainException('not_found');
+        }
+    }
+
+    public function guides(): array
+    {
+        return $this->query(
+            'SELECT slug, title, summary, version, DATE_FORMAT(updated_at, ' . self::ISO . ") AS updated_at
+             FROM documents WHERE kind = 'guide' AND archived_at IS NULL ORDER BY title, slug",
+            [],
+        )->fetchAll();
+    }
+
+    /** Namen im Verlauf sieht nur der Betreiber im Browser. Alle anderen bekommen Kontonummern. */
+    public function guide(string $slug, ?int $version = null, bool $withNames = false): array
+    {
+        $guide = $this->findGuide($slug);
+        if (self::guideVersion($guide) === 0) {
+            throw new DomainException('not_found');
+        }
+        $text = $this->version($guide['document_id'], $version ?? $guide['version']);
+        return [
+            'slug' => $slug, 'title' => $text['title'], 'summary' => $guide['summary'], 'body' => $text['body'],
+            'version' => $text['version'], 'current_version' => $guide['version'], 'updated_at' => $guide['updated_at'],
+            'versions' => $this->query(
+                'SELECT version, title, note, source, CAST(author_id AS CHAR) AS account_id, '
+                . ($withNames ? 'author_name, approved_by_name, ' : '')
+                . 'DATE_FORMAT(created_at, ' . self::ISO . ') AS created_at
+                 FROM document_versions WHERE document_id = ? ORDER BY version DESC',
+                [$guide['document_id']],
+            )->fetchAll(),
+        ];
+    }
+
+    private function findGuide(string $slug, bool $isLocked = false): ?array
+    {
+        if (!self::isSlug($slug)) {
+            return null;
+        }
+        return $this->query(
+            'SELECT document_id, summary, version, archived_at, DATE_FORMAT(updated_at, ' . self::ISO . ") AS updated_at
+             FROM documents WHERE slug = ? AND kind = 'guide'" . ($isLocked ? ' FOR UPDATE' : ''),
+            [$slug],
+        )->fetch() ?: null;
+    }
+
+    /** Ein archivierter Leitfaden zählt wie ein fehlender. Neu angelegt führt er seinen Verlauf fort. */
+    private static function guideVersion(?array $guide): int
+    {
+        if ($guide === null || $guide['archived_at'] !== null) {
+            return 0;
+        }
+        return $guide['version'];
+    }
+
+    /** @param array{title: string, summary: string, body: string, note: string, expected_version: int} $input */
+    public function saveGuide(string $slug, array $input): void
+    {
+        $this->requireOperator();
+        self::checkSlug($slug);
+        $text = self::checkGuideText($input);
+        $this->locked(function (string $username) use ($slug, $input, $text): void {
+            $author = ['id' => $this->accountId, 'name' => $username];
+            $this->writeGuide($slug, $input['expected_version'], '/expected_version', $text, 'browser', $author);
+            $this->audit('guide.save', $slug, $text['note']);
+        });
+    }
+
+    /**
+     * Mehrere Betreiber ändern denselben Leitfaden, deshalb ist hier zusätzlich zum Konto die Dokumentzeile gesperrt.
+     *
+     * @param array{title: string, summary: string, body: string, note: string} $text
+     * @param array{id: ?int, name: string} $author
+     * @return array{document_id: string, version: int}
+     */
+    private function writeGuide(
+        string $slug,
+        int $expected,
+        string $path,
+        array $text,
+        string $source,
+        array $author,
+        ?string $approvedBy = null,
+    ): array {
+        $guide = $this->findGuide($slug, true);
+        self::checkVersion(self::guideVersion($guide), $expected, $path);
+        $id = $guide['document_id'] ?? bin2hex(random_bytes(16));
+        $version = ($guide['version'] ?? 0) + 1;
+        if ($guide === null) {
+            $this->query(
+                "INSERT INTO documents (document_id, kind, slug, title, version, created_at, updated_at)
+                 VALUES (?, 'guide', ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(6))",
+                [$id, $slug, $text['title']],
+            );
+        }
+        $this->writeVersion($id, $version, $text, $source, $author, $approvedBy);
+        $this->query('UPDATE documents SET summary = ?, archived_at = NULL WHERE document_id = ?', [$text['summary'], $id]);
+        return ['document_id' => $id, 'version' => $version];
+    }
+
+    public function archiveGuide(string $slug): void
+    {
+        $this->requireOperator();
+        $this->locked(function () use ($slug): void {
+            $guide = $this->findGuide($slug, true);
+            if (self::guideVersion($guide) === 0) {
+                throw new DomainException('not_found');
+            }
+            $this->query('UPDATE documents SET archived_at = UTC_TIMESTAMP() WHERE document_id = ?', [$guide['document_id']]);
+            $this->audit('guide.archive', $slug);
+        });
+    }
+
+    /**
+     * Ein Vorschlag ändert den Leitfaden nicht. Das tut erst `decideProposal`.
+     *
+     * @param array{slug: string, title: string, summary: string, body: string, base_version: int, note: string} $input
+     * @return array{proposal_id: string, status: string}
+     */
+    public function proposeGuide(array $input, string $key): array
+    {
+        self::checkSlug($input['slug']);
+        $text = self::checkGuideText($input);
+        if ($text['note'] === '') {
+            throw new DraftError('invalid_note', '/note', hint: 'Sagen, was sich ändert und warum. Danach entscheidet der Betreiber.');
+        }
+        return $this->locked(fn (string $username): array => $this->once(
+            $key,
+            ['propose_guide_change', $input],
+            fn (): array => $this->createProposal($input['slug'], $input['base_version'], $text, $username),
+        ));
+    }
+
+    private function createProposal(string $slug, int $base, array $text, string $username): array
+    {
+        $guide = $this->findGuide($slug);
+        $current = self::guideVersion($guide);
+        if ($current === 0 && $base > 0) {
+            throw new DraftError('not_found', '/slug', hint: 'Diesen Leitfaden gibt es nicht. Für einen neuen base_version 0 senden.');
+        }
+        self::checkVersion($current, $base, '/base_version');
+        $open = $this->query("SELECT COUNT(*) FROM guide_proposals WHERE author_id = ? AND status = 'open'", [$this->accountId]);
+        if ($open->fetchColumn() >= self::OPEN_PROPOSALS_PER_ACCOUNT) {
+            throw new DraftError(
+                'limit_reached',
+                '/slug',
+                hint: 'Höchstens ' . self::OPEN_PROPOSALS_PER_ACCOUNT . ' offene Vorschläge je Konto. Zuerst die Entscheidung des Betreibers abwarten.',
+            );
+        }
+        $id = bin2hex(random_bytes(16));
+        $this->query(
+            'INSERT INTO guide_proposals
+             (proposal_id, document_id, slug, title, summary, body, base_version, note, author_id, author_name, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+            [
+                $id, $guide['document_id'] ?? null, $slug, $text['title'], $text['summary'], $text['body'],
+                $base, $text['note'], $this->accountId, $username,
+            ],
+        );
+        return ['proposal_id' => $id, 'status' => 'open'];
+    }
+
+    /** Eigene Vorschläge samt Entscheidung, ohne den Namen des Betreibers. */
+    public function ownProposals(): array
+    {
+        return $this->query(
+            'SELECT proposal_id, slug, title, base_version, note, status, reason,
+             DATE_FORMAT(decided_at, ' . self::ISO . ') AS decided_at, DATE_FORMAT(created_at, ' . self::ISO . ') AS created_at
+             FROM guide_proposals WHERE author_id = ? ORDER BY guide_proposals.created_at DESC, proposal_id',
+            [$this->accountId],
+        )->fetchAll();
+    }
+
+    public function openProposals(): array
+    {
+        $this->requireOperator();
+        return $this->query(
+            'SELECT p.proposal_id, p.slug, p.title, p.summary, p.body, p.base_version,
+             IF(d.archived_at IS NULL, COALESCE(d.version, 0), 0) AS current_version, p.note,
+             CAST(p.author_id AS CHAR) AS account_id, p.author_name, DATE_FORMAT(p.created_at, ' . self::ISO . ") AS created_at
+             FROM guide_proposals p LEFT JOIN documents d ON d.slug = p.slug
+             WHERE p.status = 'open' ORDER BY p.created_at, p.proposal_id",
+            [],
+        )->fetchAll();
+    }
+
+    /**
+     * Übernehmen schreibt die neue Version mit Vorschlagendem und Freigebendem. Ist die Grundlage veraltet, bleibt der
+     * Vorschlag offen.
+     *
+     * @return array{proposal_id: string, slug: string, status: string, version: ?int}
+     */
+    public function decideProposal(string $id, bool $isApproved, string $reason): array
+    {
+        $this->requireOperator();
+        $reason = self::checkNote($reason, '/reason');
+        return $this->locked(function (string $username) use ($id, $isApproved, $reason): array {
+            $proposal = $this->query(
+                'SELECT proposal_id, document_id, slug, title, summary, body, base_version, note, author_id, author_name, status
+                 FROM guide_proposals WHERE proposal_id = ? FOR UPDATE',
+                [$id],
+            )->fetch();
+            // MySQL ignoriert bei ascii_bin nachgestellte Leerzeichen.
+            if (!$proposal || $proposal['proposal_id'] !== $id) {
+                throw new DomainException('not_found');
+            }
+            if ($proposal['status'] !== 'open') {
+                throw new DraftError('already_decided', '/decision', hint: 'Über diesen Vorschlag wurde schon entschieden.');
+            }
+            $documentId = $proposal['document_id'];
+            $version = null;
+            $status = 'rejected';
+            $action = 'guide.reject';
+            if ($isApproved) {
+                $author = ['id' => $proposal['author_id'], 'name' => $proposal['author_name']];
+                ['document_id' => $documentId, 'version' => $version] = $this->writeGuide(
+                    $proposal['slug'],
+                    $proposal['base_version'],
+                    '/base_version',
+                    $proposal,
+                    'mcp',
+                    $author,
+                    $username,
+                );
+                $status = 'approved';
+                $action = 'guide.approve';
+            }
+            $this->query(
+                'UPDATE guide_proposals SET status = ?, document_id = ?, decided_by_name = ?, decided_at = UTC_TIMESTAMP(), reason = ?
+                 WHERE proposal_id = ?',
+                [$status, $documentId, $username, self::emptyToNull($reason), $id],
+            );
+            $this->audit($action, $id, $reason);
+            return ['proposal_id' => $id, 'slug' => $proposal['slug'], 'status' => $status, 'version' => $version];
+        });
+    }
+
+    private function audit(string $action, string $target, string $reason = ''): void
+    {
+        (new Audit($this->db))->record($this->accountId, $action, $target, self::emptyToNull($reason));
+    }
+
+    private static function emptyToNull(string $text): ?string
+    {
+        if ($text === '') {
+            return null;
+        }
+        return $text;
+    }
+
+    private static function isSlug(string $slug): bool
+    {
+        return strlen($slug) <= self::SLUG_LENGTH && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) === 1;
+    }
+
+    private static function checkSlug(string $slug): void
+    {
+        if (!self::isSlug($slug)) {
+            throw new DraftError(
+                'invalid_slug',
+                '/slug',
+                hint: 'Höchstens ' . self::SLUG_LENGTH . ' Kleinbuchstaben und Ziffern, Wörter mit Bindestrich trennen.',
+            );
+        }
+    }
+
+    /** @return array{title: string, summary: string, body: string, note: string} */
+    private static function checkGuideText(array $input): array
+    {
+        $summary = trim($input['summary']);
+        if ($summary === '' || mb_strlen($summary) > self::SUMMARY_LENGTH || preg_match('/\p{Cc}/u', $summary)) {
+            throw new DraftError(
+                'invalid_summary',
+                '/summary',
+                hint: 'In 1 bis ' . self::SUMMARY_LENGTH . ' Zeichen ohne Zeilenumbruch sagen, wofür der Leitfaden da ist.',
+            );
+        }
+        if (trim($input['body']) === '') {
+            throw new DraftError('invalid_body', '/body', hint: 'Der Text darf nicht leer sein.');
+        }
+        self::checkBody($input['body']);
+        return [
+            'title' => self::checkTitle($input['title']), 'summary' => $summary, 'body' => $input['body'],
+            'note' => self::checkNote($input['note']),
+        ];
+    }
+
     private static function checkTitle(string $title): string
     {
         $title = trim($title);
@@ -304,11 +604,11 @@ final readonly class Documents
         }
     }
 
-    private static function checkNote(string $note): string
+    private static function checkNote(string $note, string $path = '/note'): string
     {
         $note = trim($note);
         if (mb_strlen($note) > self::NOTE_LENGTH) {
-            throw new DraftError('invalid_note', '/note', hint: 'Die Notiz darf höchstens ' . self::NOTE_LENGTH . ' Zeichen lang sein.');
+            throw new DraftError('invalid_note', $path, hint: 'Notiz und Grund dürfen höchstens ' . self::NOTE_LENGTH . ' Zeichen lang sein.');
         }
         return $note;
     }

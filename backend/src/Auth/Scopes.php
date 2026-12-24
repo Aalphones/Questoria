@@ -10,17 +10,17 @@ final class Scopes
     private const REMOTE = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
         'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
-        'contribution:review', 'contribution:merge', 'world:report', 'moderation:decide', 'concept:read', 'concept:write',
+        'contribution:review', 'contribution:merge', 'world:report', 'moderation:decide', 'concept:read', 'concept:write', 'guide:propose',
     ];
     public const PRESELECTED = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
-        'contribution:create', 'contribution:submit', 'world:report', 'concept:read', 'concept:write',
+        'contribution:create', 'contribution:submit', 'world:report', 'concept:read', 'concept:write', 'guide:propose',
     ];
     public const ALL = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
         'release:publish', 'release:rollback', 'world:share', 'world:share:revoke',
         'community:publish', 'contribution:create', 'contribution:submit', 'contribution:review',
-        'contribution:merge', 'world:report', 'jobs:work', 'moderation:decide', 'concept:read', 'concept:write',
+        'contribution:merge', 'world:report', 'jobs:work', 'moderation:decide', 'concept:read', 'concept:write', 'guide:propose',
     ];
 
     public static function local(): bool
@@ -38,7 +38,7 @@ final class Scopes
     public static function available(): array
     {
         if (self::local()) {
-            return [self::READ, 'draft:write', 'assets:write', 'preview:read', 'jobs:work', 'concept:read', 'concept:write'];
+            return [self::READ, 'draft:write', 'assets:write', 'preview:read', 'jobs:work', 'concept:read', 'concept:write', 'guide:propose'];
         }
 
         return empty($_ENV['OPERATOR_USER_IDS'])

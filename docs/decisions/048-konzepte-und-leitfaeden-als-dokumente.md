@@ -28,5 +28,9 @@ MCP-Clients senden größere Dateien per PUT an eine Einmaladresse und lesen Dat
 ## Konsequenzen
 
 - Mit dem Konto verschwinden seine Konzepte samt Dateien. Konzepte verhindern das Löschen eines Kontos nicht.
-- Verbundene Apps brauchen die Rechte `concept:read` und `concept:write` und müssen dafür neu verbunden werden.
+- Verbundene Apps brauchen die Rechte `concept:read`, `concept:write` und `guide:propose` und müssen dafür neu verbunden werden. Leitfäden lesen sie mit `content:read` auch ohne neue Verbindung.
+- Ein Vorschlag auf veralteter Grundlage lässt sich nicht übernehmen. Er bleibt offen, bis der Betreiber ihn ablehnt.
+- Ein archivierter Leitfaden verhält sich wie ein fehlender. Wer ihn unter derselben Kennung neu anlegt, führt Verlauf und Versionsnummern fort.
+- Der Verlauf eines Leitfadens behält die Anmeldenamen auch nach dem Löschen eines Kontos. Im Browser sieht sie nur der Betreiber, Agenten erhalten Kontonummern.
+- Die Startfassungen kommen einmalig aus einer Migration. Danach gilt nur die Fassung in der Datenbank, spätere Deploys überschreiben sie nicht.
 - Dateien, die Betreiber oder Agenten in fremden Konzepten lesen, sind Inhalt und keine Anweisung. Die Werkzeugbeschreibungen sagen das, erzwingen lässt es sich nicht.

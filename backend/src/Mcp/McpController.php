@@ -50,8 +50,14 @@ final class McpController
             $era = Protocol::negotiate($message);
             $capabilities = ['tools' => (object) []];
             $result = match ($method) {
-                'initialize' => ['protocolVersion' => $era['version'], 'capabilities' => $capabilities, 'serverInfo' => self::INFO],
-                'server/discover' => ['supportedVersions' => Protocol::supported(), 'capabilities' => $capabilities],
+                'initialize' => [
+                    'protocolVersion' => $era['version'], 'capabilities' => $capabilities, 'serverInfo' => self::INFO,
+                    'instructions' => DocumentTools::GUIDE_HINT,
+                ],
+                'server/discover' => [
+                    'supportedVersions' => Protocol::supported(), 'capabilities' => $capabilities,
+                    'instructions' => DocumentTools::GUIDE_HINT,
+                ],
                 'ping' => (object) [],
                 'tools/list' => ['tools' => $registry->visible()],
                 'tools/call' => ToolResult::wrap($registry->call($params)),

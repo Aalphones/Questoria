@@ -83,6 +83,10 @@ final readonly class AuthorTools
             'save_concept' => 'concept_id version',
             'add_concept_file' => 'concept_id file_id status name mime bytes origin license created_at url expires_in',
             'get_concept_file' => 'concept_id file_id name mime bytes origin license created_at url expires_in',
+            'list_guides' => 'items',
+            'get_guide' => 'slug title summary body version current_version updated_at versions',
+            'propose_guide_change' => 'proposal_id status',
+            'list_guide_proposals' => 'items next_cursor',
             'get_preview_report' => 'preview_id draft_id revision mission_id expires_at expired stale validation client_errors',
             default => 'world_id draft_id revision objects local_ids',
         };

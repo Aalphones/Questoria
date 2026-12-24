@@ -74,6 +74,8 @@ Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `as
 
 ## Eine Welt auf questoria.info bauen
 
+Vor dem Bauen mit `list_guides` die gemeinsamen Leitfäden auflisten und mit `get_guide("ablauf")` beginnen. Er führt über ein Spielkonzept (`save_concept`) zur Welt. `designregeln`, `konzeptvorlage` und `asset-quellen` ergänzen ihn. Änderungen an Leitfäden reicht `propose_guide_change` als Vorschlag ein, sie gelten erst nach der Freigabe durch den Betreiber im Browser.
+
 1. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.
 2. Mit `begin_draft` eine neue Welt reservieren oder auf dem aktiven Release der eigenen Welt beginnen. Eine neue Welt mit `create_world` und einem englischen `art_style` füllen. [Weltkanon](#weltkanon-story-und-beitragsrichtlinie), Gebiete, Missionen und Aufgaben mit `upsert_content`, `upsert_area` und `upsert_mission` anlegen. Zusammengehörige Änderungen mit `apply_changes` und der zuletzt bestätigten Revision übernehmen.
 3. Vorhandene Medien über `search_assets` finden. Neue Medien [hochladen oder importieren](ASSET_REQUIREMENTS.md) oder [Bilder und Sprachzeilen beauftragen](#bilder-und-sprachzeilen-beauftragen). Die zurückgegebenen Asset-IDs im Entwurf referenzieren.
