@@ -108,6 +108,17 @@ Grenzen, aus den Nicht-Zielen in [PROJECT.md](../../PROJECT.md) und dem [Masterp
 
 Für die Planung offen: Kampf und Tor-Läufer brauchen neue Eventtypen. Heldenfortschritt gehört in den Spielstand. Wie die Stadt die Stärke des Trupps bestimmt, ist ungeklärt.
 
+## Heldensammeln als Team-RPG
+
+Sascha, 24.12.2026: „Können wir dieses Spieleprinzip bitte auch hinzufügen?“, mit dem Konzeptvorschlag [Hero Collector Core](../2026-12-24_heldensammler/README.md) als Anhang. Gehört in die Neuplanung; noch nicht freigegeben und nicht begonnen.
+
+Figuren sammeln, entwickeln, als Team aufstellen und in rundenbasierten Kämpfen einsetzen. Belohnungen aus Missionen schalten weitere Figuren frei.
+
+Für die Planung offen:
+
+- Das Konzept überschneidet sich mit „Trupp und Basis“ und „Helden ausbauen“ im Abschnitt „Last War“. Dort kämpft der Trupp automatisch, im Konzept wählt der Spieler jede Fähigkeit und jedes Ziel; automatischer Kampf kommt dort erst als späterer Ausbau. Zu klären ist, ob es ein System mit einem Heldenbestand wird und welche Kampfart zuerst kommt.
+- Rang gegenüber dem Tor-Läufer, der bisher an erster Stelle steht.
+
 ## Verteidigung auf dem Spielfeld (Tower Defense)
 
 Sascha, 23.12.2026: „Können wir das spielprinzip von plants vs zombies auch mit einplanen? Also ein Tower Defense Spiel auf einem Schachbrett.“ Gehört in die Neuplanung.
