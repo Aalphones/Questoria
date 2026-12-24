@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |
 | `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude, Ziel 512 × 512 |
-| `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild |
+| `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild, im Spiel noch nicht angezeigt |
 | `package.feedback_asset_id` | `voice` | `voice` | Kurze gesprochene Rückmeldung |
 | `entries[].image_asset_id` im Datenpool | `answer` | `answer_image` | Quadratisches Bild des Elements |
 | `entries[].audio_asset_id` im Datenpool | `voice` | `voice` | Gesprochenes Element |
