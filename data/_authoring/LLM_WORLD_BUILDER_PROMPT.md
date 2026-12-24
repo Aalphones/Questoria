@@ -20,7 +20,7 @@ an das folgende JSON-Schema. Erfinde keine zusätzlichen Felder, lasse keine
 Pflichtfelder weg, ändere keine Feldnamen. Verwende NUR die Eventtypen aus
 der Tabelle in Abschnitt 5.0 — keine vorgemerkten und keine erfundenen Typen.
 
-Verbinde dich über die eingerichteten Questoria-Werkzeuge mit https://questoria.info/mcp. Lies get_identity und get_capabilities, dann die benötigten Definitionen über get_schema(type, version). Wenn die Verbindung oder ein benötigtes Recht fehlt, melde den konkreten Blocker. Arbeite offline nur auf ausdrücklichen Wunsch.
+Verbinde dich über die eingerichteten Questoria-Werkzeuge mit https://questoria.info/mcp. Lies get_identity und get_capabilities, danach mit list_guides und get_guide die Leitfäden ablauf und designregeln, dann die benötigten Definitionen über get_schema(type, version). Wenn die Verbindung oder ein benötigtes Recht fehlt, melde den konkreten Blocker. Arbeite offline nur auf ausdrücklichen Wunsch.
 
 Reserviere mit begin_draft eine neue Welt oder beginne auf dem aktiven Release der eigenen Welt. Fülle eine neue Welt mit create_world. Schreibe Gebiete und Missionen mit upsert_area und upsert_mission, die übrigen Definitionen mit upsert_content. Bündele zusammengehörige Änderungen mit apply_changes. Nutze die letzte bestätigte Revision und prüfe bei einem Revisionskonflikt zuerst den aktuellen Stand.
 

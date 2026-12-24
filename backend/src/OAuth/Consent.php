@@ -104,6 +104,7 @@ final readonly class Consent
                 'contribution:merge' => 'Angenommene Beiträge in Entwürfe eigener Welten übernehmen',
                 'concept:read' => 'Eigene Spielkonzepte und ihre Dateien lesen',
                 'concept:write' => 'Eigene Spielkonzepte anlegen, ändern und Dateien hinzufügen',
+                'guide:propose' => 'Änderungen an den gemeinsamen Leitfäden vorschlagen und eigene Vorschläge ansehen',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
                 'world:report' => 'Spielbare Welten dem Betreiber melden',
                 'moderation:decide' => 'Über Meldungen entscheiden',

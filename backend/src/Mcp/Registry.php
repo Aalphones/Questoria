@@ -21,7 +21,7 @@ final readonly class Registry
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',
-                'Listet spielbare Eventtypen, Content-Schemata mit Prüfsumme und Grenzen. Zuerst aufrufen.',
+                'Listet spielbare Eventtypen, Content-Schemata mit Prüfsumme und Grenzen. Zuerst aufrufen. ' . DocumentTools::GUIDE_HINT,
                 $category,
                 Tool::annotations('Engine-Funktionen', 'R'),
                 Scopes::READ,

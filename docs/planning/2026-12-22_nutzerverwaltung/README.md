@@ -12,7 +12,7 @@ Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkon
 | 2 | [Mein Profil statt Profilauswahl](phase-2-profil.md) | standard | complete |
 | 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | complete |
 | 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | complete |
-| 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | pending |
+| 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | complete |
 | 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | pending |
 | 7 | [Auslieferung auf questoria.info](phase-7-betrieb.md) | standard | pending |
 
@@ -115,6 +115,10 @@ Alle verlangen eine Sitzung.
   - Fehler: 404 fremd oder unbekannt, 403 Betreiber will ändern, 409 veraltete Version oder Stückzahl erreicht, 413 Datei oder Kontingent zu groß, 422 ungültige Eingabe.
 - `GET /api/guides`, `GET /api/guides/{slug}`
 - `PUT /api/admin/guides/{slug}`, `DELETE /api/admin/guides/{slug}` (archivieren), `GET /api/admin/guide-proposals`, `POST /api/admin/guide-proposals/{id}/decision` mit `{decision: approve|reject, reason?}`
+  - Liste: `{guides: [{slug, title, summary, version, updated_at}]}`. Lesen und Speichern: `{guide: {slug, title, summary, body, version, current_version, updated_at, versions: [{version, title, note, source, account_id, created_at}]}}`, für Betreiber je Version zusätzlich `author_name` und `approved_by_name` (null bei direkter Änderung). Archivieren: 204.
+  - Speichern sendet `title`, `summary`, `body`, `note?`, `expected_version` (0 = neu oder archiviert).
+  - Vorschläge, nur offene: `{proposals: [{proposal_id, slug, title, summary, body, base_version, current_version, note, account_id, author_name, created_at}]}`. Entscheidung: `{proposal: {proposal_id, slug, status, version}}`, `version` ist bei Ablehnung null.
+  - Fehler: 404 unbekannt oder kein Betreiber, 409 veraltete Version oder schon entschieden, 422 ungültige Eingabe.
 
 ## Finale Abnahmekriterien
 

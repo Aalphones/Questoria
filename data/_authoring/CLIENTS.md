@@ -8,11 +8,12 @@ Auf der Questoria-Zustimmungsseite mit dem eigenen Konto anmelden und die Rechte
 
 | Aufgabe | Rechte |
 |---|---|
-| Welten, Schemata, Medien und Auftragsstatus lesen | `content:read` |
+| Welten, Schemata, Medien, Auftragsstatus und Leitfäden lesen | `content:read` |
 | Eigene Entwürfe erstellen und ändern | zusätzlich `draft:write` |
 | Medien hochladen, importieren oder beauftragen | zusätzlich `assets:write` |
 | Entwürfe im Spiel ansehen und Vorschau-Berichte lesen | zusätzlich `preview:read` |
 | Spielkonzepte lesen oder schreiben, auch ohne Welt | `concept:read` bzw. `concept:write` |
+| Änderungen an Leitfäden vorschlagen und eigene Vorschläge ansehen | `guide:propose` |
 | Zur Prüfung einreichen und anschließend veröffentlichen | `release:submit` und für die Aktivierung ausdrücklich `release:publish` |
 | Zurückrollen, teilen, Freigaben widerrufen oder Community-Sichtbarkeit ändern | je nach Aktion `release:rollback`, `world:share`, `world:share:revoke` oder `community:publish` |
 | Beiträge anlegen und einreichen | `contribution:create`, `contribution:submit` und für die Bearbeitung die passenden Entwurfs- und Medienrechte |
