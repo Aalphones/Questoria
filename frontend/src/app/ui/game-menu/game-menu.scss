@@ -52,6 +52,33 @@
     @include frame.menu-row;
   }
 
+  &__more {
+    @include frame.control;
+    min-block-size: var(--size-frame-side);
+    padding-block: var(--space-3);
+    font-size: var(--font-size-frame-switch);
+  }
+
+  &__reset {
+    max-inline-size: min(34rem, 90vw);
+    padding: var(--space-5);
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+
+    &::backdrop {
+      background: var(--color-backdrop);
+    }
+  }
+
+  &__reset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--size-frame-gap);
+  }
+
   // Das Wort zum Schalter sagt Vorleseprogrammen schon `aria-checked`.
   &__state {
     color: var(--look-muted);

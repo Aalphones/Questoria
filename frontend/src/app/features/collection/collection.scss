@@ -1,0 +1,139 @@
+@use '../../../styles/frame';
+
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-inline-size: 0;
+  block-size: 100%;
+  background: var(--look-ground);
+  color: var(--look-text);
+}
+
+.collection {
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-frame-gap);
+    padding: var(--size-frame-block-start) var(--size-frame-inline) 0;
+
+    h1 {
+      font: var(--look-title-font);
+      font-size: var(--font-size-frame-note-title);
+      margin: 0;
+    }
+  }
+
+  &__rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(18rem, 75vw, 55dvh);
+    align-items: center;
+    gap: var(--size-frame-gap);
+    margin: 0;
+    padding: var(--space-3) var(--size-frame-inline);
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    list-style: none;
+    user-select: none;
+    cursor: grab;
+
+    &--dragging {
+      scroll-snap-type: none;
+      cursor: grabbing;
+    }
+  }
+
+  &__slot {
+    scroll-snap-align: center;
+    min-inline-size: 0;
+  }
+
+  &__card {
+    @include frame.surface;
+    @include frame.control;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    inline-size: 100%;
+    block-size: min(23rem, 65dvh);
+    overflow: auto;
+    border-radius: var(--look-radius);
+    padding: var(--space-2);
+    font: inherit;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    &--missing {
+      border-style: dashed;
+      background: var(--look-ground);
+      color: var(--look-text);
+    }
+  }
+
+  &__category {
+    font-size: var(--font-size-frame-small);
+  }
+
+  &__image {
+    block-size: min(28dvh, 12rem);
+    pointer-events: none;
+  }
+
+  &__detail {
+    inline-size: min(90vw, 34rem);
+    max-block-size: 90dvh;
+    padding: var(--size-frame-menu-block-start) var(--space-5) var(--space-5);
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    text-align: center;
+
+    &::backdrop {
+      background: var(--color-backdrop);
+    }
+  }
+
+  &__detail-image {
+    block-size: min(48dvh, 26rem);
+  }
+
+  &__close {
+    position: absolute;
+    inset: var(--space-3) var(--space-3) auto auto;
+  }
+
+  &__empty {
+    align-self: center;
+    text-align: center;
+  }
+}
+
+@media (orientation: portrait) {
+  .collection {
+    &__rail {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      grid-auto-rows: max-content;
+      justify-items: center;
+      overflow: hidden auto;
+      overscroll-behavior-block: contain;
+      scroll-snap-type: y mandatory;
+
+      &--dragging {
+        scroll-snap-type: none;
+      }
+    }
+
+    &__slot {
+      inline-size: min(70vw, 18rem);
+    }
+
+    &__card {
+      block-size: min(42dvh, 23rem);
+    }
+  }
+}

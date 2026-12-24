@@ -1,243 +1,62 @@
-@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/frame';
 
-// Kopfleiste oben in ihrer natürlichen Höhe, Karte darunter über den Rest.
-// Die Höhe kommt von der Bühne, hier wird sie nur aufgeteilt (ADR-017).
 :host {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: block;
+  position: relative;
   block-size: 100%;
+  background: var(--look-ground);
+  color: var(--look-text);
 }
 
 .map {
-  block-size: 100%;
-
-  &__canvas {
-    position: relative;
-    // Füllt die Bühne randlos (AK 1) — map-canvas übernimmt die Cover-Skalierung.
-    inline-size: 100%;
-    block-size: 100%;
+  &__menu,
+  &__stock,
+  &__city,
+  &__next {
+    position: absolute;
+    max-inline-size: calc(100% - 2 * var(--size-frame-inline));
   }
 
-  &__node-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    border: none;
-    background: none;
-    padding: 0;
+  &__menu {
+    inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
+  }
+
+  &__stock {
+    inset: var(--size-frame-block-start) var(--size-frame-inline) auto auto;
+    max-inline-size: calc(100% - var(--size-frame-round) - 3 * var(--size-frame-inline));
+  }
+
+  &__city {
+    inset: auto auto var(--size-frame-block-end) var(--size-frame-inline);
+  }
+
+  &__next {
+    inset: auto var(--size-frame-inline) var(--size-frame-block-end) auto;
+    max-inline-size: calc(100% - 8rem);
+  }
+
+  &__marker {
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-frame-touch);
+    block-size: var(--size-frame-touch);
+    // Die Standfläche erbt den Kartenzoom, das Antippziel bleibt bildschirmfest.
+    transform: scale(var(--map-inverse-scale));
+    border: var(--border-width-frame) solid currentColor;
+    border-radius: 50%;
+    background: var(--look-surface);
+    color: var(--look-on-surface);
     text-decoration: none;
-    font: inherit;
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
+      @include frame.focus;
     }
   }
 
-  // Umhüllt das Sprite, damit Plakette (done) und gestrichelter Ring (hinted)
-  // relativ dazu sitzen können, ohne die Bildschirmgröße des Sprites selbst
-  // zu ändern (Phase 3, ADR-024).
-  &__node-image-wrap {
-    position: relative;
-    display: block;
-
-    &--hinted {
-      border: var(--ring-map-hinted) dashed var(--color-progress-current-strong);
-      border-radius: 50%;
-      padding: var(--space-1);
-    }
-  }
-
-  // Echtes PNG-Sprite statt eines reinen Punkts (AK 7 Gesamtplan). Vier
-  // Zustände seit ADR-024: geschafft/aktuell bleiben wie zuvor, „gesperrt"
-  // ist der halb entsättigte Köder des entdeckten Zustands geworden —
-  // ganz unsichtbare Orte zeigen gar kein Sprite mehr (`&__node-unknown`).
-  // Wächst/schrumpft mit der Karte (kein Gegen-Zoom mehr, siehe
-  // map-point.scss) — der Mindest-Boden hält das Antippziel über
-  // --size-touch-target, auch weit herausgezoomt.
-  &__node-image {
-    display: block;
-    inline-size: var(--size-map-point);
-    block-size: var(--size-map-point);
-    min-inline-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1));
-    min-block-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1));
-    object-fit: contain;
-    filter: drop-shadow(var(--shadow-md));
-
-    &--done {
-      filter: drop-shadow(var(--shadow-md)) drop-shadow(0 0 0 var(--color-progress-done-strong));
-    }
-
-    &--current {
-      // Wächst über den Standard-Durchmesser, siehe AK: aktuell größer als geschafft/gesperrt.
-      inline-size: var(--size-map-point-current);
-      block-size: var(--size-map-point-current);
-      animation: eqPulse var(--duration-pulse) var(--easing-standard) infinite;
-    }
-
-    &--hinted {
-      opacity: 0.72;
-      filter: saturate(0.5);
-    }
-  }
-
-  // Häkchen-Plakette am Sprite eines geschafften Orts — Form-Signal zusätzlich
-  // zur Farbe (AK 5, Graustufen-Probe).
-  &__node-badge {
-    position: absolute;
-    inset-block-end: calc(var(--size-map-badge) * -0.2);
-    inset-inline-end: calc(var(--size-map-badge) * -0.2);
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-map-badge);
-    block-size: var(--size-map-badge);
-    border-radius: 50%;
-    scale: max(1, var(--map-inverse-scale, 1));
-    background: var(--color-progress-done-strong);
-    box-shadow: var(--shadow-sm);
-    color: var(--color-text-on-accent);
-    font-size: var(--font-size-detail);
-    line-height: 1;
-  }
-
-  // Unbekannter Ort: kein Sprite, kein Name — nur eine Scheibe mit Fragezeichen.
-  // Für Hilfstechnik unsichtbar (E4): kein Button/Link, `aria-hidden`.
-  &__node-unknown {
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-map-point);
-    block-size: var(--size-map-point);
-    min-inline-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1));
-    min-block-size: calc(var(--size-touch-target) * var(--map-inverse-scale, 1));
-    border-radius: 50%;
-    background: var(--color-map-fog-deep);
-    box-shadow: var(--shadow-sm);
-  }
-
-  &__node-unknown-mark {
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: calc(var(--font-size-card-title) * max(1, var(--map-inverse-scale, 1)));
-    color: var(--color-text-muted);
-  }
-
-  &__label {
-    // Herausgezoomt behält die Beschriftung ihre Lesegröße.
-    scale: max(1, var(--map-inverse-scale, 1));
-    transform-origin: top center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-pill);
-    background: var(--color-map-label-bg);
-    box-shadow: var(--shadow-sm);
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-control);
-    color: var(--color-text);
-    white-space: nowrap;
-  }
-
-  &__label-status {
-    font-family: var(--font-body);
-    font-weight: 400;
-    font-size: var(--font-size-kicker);
-    color: var(--color-text-muted);
-  }
-
-  // Reine Deko (AK 5) — trägt keine Information, daher aria-hidden im Template.
-  // Oben links: unten links sitzt seit Phase 5 das Karten-Panel (AK4).
-  &__compass {
-    position: absolute;
-    inset-block-start: var(--space-4);
-    inset-inline-start: var(--space-4);
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-map-compass);
-    block-size: var(--size-map-compass);
-    border-radius: 50%;
-    background: var(--color-map-label-bg);
-    box-shadow: var(--shadow-md);
-  }
-
-  &__compass-label {
-    position: absolute;
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-detail);
-    color: var(--color-text-muted);
-
-    &--n {
-      inset-block-start: var(--space-1);
-    }
-
-    &--o {
-      inset-inline-end: var(--space-1);
-    }
-
-    &--s {
-      inset-block-end: var(--space-1);
-    }
-
-    &--w {
-      inset-inline-start: var(--space-1);
-    }
-  }
-
-  &__compass-needle {
-    inline-size: var(--size-map-compass-needle-inline);
-    block-size: var(--size-map-compass-needle-block);
-    background: linear-gradient(180deg, var(--color-accent-hover) 50%, var(--color-progress-locked) 50%);
-  }
-
-  &__hint-dialog {
-    max-inline-size: 26rem;
-    padding: var(--space-6);
-    border: none;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-
-    &::backdrop {
-      background: color-mix(in srgb, var(--palette-ink) 55%, transparent);
-    }
-  }
-
-  &__hint-text {
-    margin: 0 0 var(--space-4);
-    color: var(--color-text);
-  }
-
-  &__hint-close {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-4);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-soft-text);
-    font-family: var(--font-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-}
-
-@container map-view (max-width: #{bp.$map-narrow}) {
-  // Die Kompassrose ist reine Deko und frisst auf einer schmalen Karte ein
-  // Viertel der Fläche — dort weicht sie den Orten.
-  .map__compass {
-    display: none;
-  }
-
-  .map__label {
-    padding-inline: var(--space-2);
-    font-size: var(--font-size-kicker);
+  &__marker[data-state='current'] {
+    background: var(--look-primary);
+    color: var(--look-on-primary);
+    animation: eqPulse var(--duration-pulse) infinite;
   }
 }

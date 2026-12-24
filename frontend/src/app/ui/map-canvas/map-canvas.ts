@@ -10,44 +10,16 @@ import {
   signal,
 } from '@angular/core';
 
-import { RoutePair } from '../../models/content.types';
 import { ImageSlot } from '../image-slot/image-slot';
-import { MapCanvasPoint, MapCanvasRoute, MapCanvasTile } from './map-canvas.types';
+import { MapCanvasPoint, MapCanvasTile } from './map-canvas.types';
 
 /** Weltkoordinaten == Bildpixel einer Kachel, 1:1. */
-export const TILE_SIZE = 1024;
-
-/** Bauch der Routenkurve: 18 % ihrer Länge, aber nie mehr als 110 Einheiten. */
-const BOW_RATIO = 0.18;
-const MAX_BOW = 110;
+const TILE_SIZE = 1024;
 
 /** Ein Weltpixel ist ein Bildschirmpixel — eine Kachel erreicht ihre native Größe. */
 const NATIVE_SCALE = 1;
 /** So weit vergrößert der Startzustand über die ganze Karte hinaus, um Rand zu sparen. */
 const START_ZOOM_LIMIT = 1.25;
-
-/** Sichtbarer Nebelrand um die freigeschaltete Fläche, damit „hier geht es weiter" lesbar ist. */
-const FOG_MARGIN = TILE_SIZE;
-
-/**
- * Zwei Nebellagen statt einer, damit es nach Dunst aussieht und nicht nach
- * Weichzeichner (ADR-023): eine enge, kräftige Lage (Kern) und eine weite,
- * schwache (Hof). Beide in Weltpixeln, damit die Nebelkante beim Hineinzoomen
- * mit der Karte mitwächst — der Nebel gehört zur Welt, nicht zur Oberfläche.
- */
-const FOG_BLUR_CORE = 48;
-const FOG_BLUR_HALO = 190;
-
-/**
- * Weicher Weltrand (ADR-023, „Weltrand"): eine Void-Fläche mit weichgezeichnetem
- * Loch. Das Loch ist die Bounding-Box aller Kacheln, um `EDGE_INSET` nach innen
- * eingerückt; `EDGE_BLUR` bestimmt die Breite des Verlaufs. Weltpixel, damit der
- * Rand beim Hineinzoomen mit der Karte mitwächst. `EDGE_REACH` ist die Umgebung,
- * die Filter, Maske und Fläche über die Welt hinaus abdecken.
- */
-const EDGE_INSET = 90;
-const EDGE_BLUR = 55;
-const EDGE_REACH = 1200;
 
 /** Erst ab dieser Bewegung gilt eine Berührung als Ziehen statt als Tipp. */
 const DRAG_THRESHOLD_PX = 6;
@@ -55,36 +27,15 @@ const DRAG_THRESHOLD_PX = 6;
 /** Toleranz beim Vergleich von `scale` mit `fitScale` für die Zoom-Ansage (Rundungsfehler). */
 const ZOOM_ANNOUNCE_EPSILON = 0.001;
 
-/** Radius der Knotenpunkte in der Minikarte, in Weltpixeln. */
-const MINIMAP_POINT_RADIUS = TILE_SIZE * 0.05;
-
 /**
  * Zoomschritte sind multiplikativ, nicht additiv: ein fester Summand fühlt
  * sich am herausgezoomten Ende träge und am hineingezoomten ruckartig an,
  * weil derselbe Betrag dort ein Vielfaches und hier ein Bruchteil ist.
  */
 const WHEEL_FACTOR = 1.15;
-const BUTTON_FACTOR = 1.4;
+const MARKER_SPACING = 62;
 
-/**
- * Gemeinsame Kartenfläche von Planeten-, Etappen- und Ortskarte: eine Liste
- * quadratischer Kacheln in einem offenen Koordinatensystem, Routenlinien
- * zwischen Knoten, und ein Platz für die Knoten selbst, die jeder Screen
- * eigenständig zeichnet.
- *
- * Nur freigeschaltete Kacheln (`unlockedTileIds`) werden überhaupt gerendert
- * — nicht freigeschaltete zeigen einen Nebel-Platzhalter ohne Bild-Request.
- *
- * Die sichtbare Fläche ist die Bounding-Box der freigeschalteten Kacheln,
- * um eine Kachelbreite erweitert und auf die Gesamtfläche beschnitten
- * (ADR-022). So ist immer so viel Nebel zu sehen, dass er als „hier geht es
- * weiter" liest, ohne dass man in eine leere Fläche hinauswandern kann.
- *
- * Ziehen und Zoomen laufen ohne Fremdbibliothek (ADR-019) und sind auf diese
- * Fläche geklemmt. Der herausgezoomte Anschlag zeigt sie vollständig
- * (`fitScale`), der Startzustand vergrößert sie höchstens leicht, um Rand zu
- * sparen (`startScale`), und hinein geht es bis zur nativen Kachelgröße.
- */
+/** Gemeinsame Kartenfläche mit Kacheln, Farbrückkehr und Zieh- und Zoomgesten. */
 @Component({
   selector: 'qst-map-canvas',
   imports: [ImageSlot],
@@ -105,152 +56,30 @@ export class MapCanvas {
   readonly tiles = input<readonly MapCanvasTile[]>([]);
   /** Nur für die Routengeometrie — das Aussehen der Knoten liefert der Screen. */
   readonly points = input<readonly MapCanvasPoint[]>([]);
-  readonly routes = input<readonly RoutePair[]>([]);
-  /** Knoten, deren Routen neutral gezeichnet werden (gesperrte Enden). */
-  readonly dimmedPointIds = input<readonly string[]>([]);
-  /** Welche `MapCanvasTile.id` gerade freigeschaltet sind. Fortschritt/Savegame kennt `MapCanvas` selbst nicht. */
-  readonly unlockedTileIds = input<readonly string[]>([]);
-  /** Punkt, auf den beim Laden/Wechsel animiert zentriert wird — `null` heißt keine Zentrierung. */
   readonly focusPointId = input<string | null>(null);
-  /** Minikarte oben rechts einblenden — Anzeige, kein Bedienelement (E4). */
-  readonly showMinimap = input<boolean>(true);
 
-  protected readonly tilesById = computed<ReadonlyMap<string, MapCanvasTile>>(
-    () => new Map(this.tiles().map((tile: MapCanvasTile) => [tile.id, tile])),
-  );
+  private readonly tilesById = computed(() => new Map(this.tiles().map((tile) => [tile.id, tile])));
+  private readonly visibleBounds = computed(() => boundingBoxOf(this.tiles()));
 
-  protected readonly unlockedTileSet = computed<ReadonlySet<string>>(
-    () => new Set(this.unlockedTileIds()),
-  );
+  protected readonly backdrop = computed(() => this.tiles()[0]?.url ?? null);
 
-  protected readonly unlockedTiles = computed<readonly MapCanvasTile[]>(() =>
-    this.tiles().filter((tile: MapCanvasTile) => this.unlockedTileSet().has(tile.id)),
-  );
-
-  protected readonly routePaths = computed<readonly MapCanvasRoute[]>(() => {
-    const pointsById = new Map<string, MapCanvasPoint>(
-      this.points().map((point: MapCanvasPoint) => [point.id, point]),
-    );
-    const dimmed = new Set<string>(this.dimmedPointIds());
-    const tilesById = this.tilesById();
-    const paths: MapCanvasRoute[] = [];
-
-    for (const [fromId, toId] of this.routes()) {
-      const from = pointsById.get(fromId);
-      const to = pointsById.get(toId);
-
-      // Ein Tippfehler im Content darf keinen Screen abschießen.
-      if (from === undefined || to === undefined) {
-        continue;
-      }
-
-      const path = buildRoutePath(from, to, tilesById);
-
-      if (path === null) {
-        continue;
-      }
-
-      paths.push({
-        id: `${fromId}--${toId}`,
-        path,
-        dimmed: dimmed.has(fromId) || dimmed.has(toId),
-      });
-    }
-
-    return paths;
-  });
-
-  private readonly unlockedBounds = computed<WorldRect | null>(() =>
-    boundingBoxOf(this.unlockedTiles()),
-  );
-
-  private readonly allTilesBounds = computed<WorldRect | null>(() => boundingBoxOf(this.tiles()));
-
-  /**
-   * Die Fläche, auf der gezoomt und geklemmt wird: freigeschaltete Kacheln
-   * plus einen Kachelrand Nebel, beschnitten auf das, was die Karte überhaupt
-   * hergibt. Sind alle Kacheln frei, ist der Rand automatisch weg.
-   */
-  private readonly visibleBounds = computed<WorldRect | null>(() => {
-    const unlocked = this.unlockedBounds();
-    const all = this.allTilesBounds();
-
-    if (unlocked === null) {
-      return all;
-    }
-
-    if (all === null) {
-      return unlocked;
-    }
-
-    return {
-      left: Math.max(all.left, unlocked.left - FOG_MARGIN),
-      top: Math.max(all.top, unlocked.top - FOG_MARGIN),
-      right: Math.min(all.right, unlocked.right + FOG_MARGIN),
-      bottom: Math.min(all.bottom, unlocked.bottom + FOG_MARGIN),
-    };
-  });
-
-  /** Ein Rechteck je freigeschalteter Kachel, in Weltkoordinaten — die Löcher der Nebelmaske (ADR-023). */
-  protected readonly fogTileRects = computed<readonly FogRect[]>(() =>
-    this.unlockedTiles().map((tile: MapCanvasTile) => {
+  protected readonly tileMasks = computed(() => {
+    const completed = this.points()
+      .filter(({ state }) => state === 'done')
+      .map((point) => pointWorldPosition(point, this.tilesById()))
+      .filter((point) => point !== null);
+    return new Map(this.tiles().map((tile) => {
       const origin = tileWorldOrigin(tile);
-
-      return { id: tile.id, x: origin.x, y: origin.y, width: TILE_SIZE, height: TILE_SIZE };
-    }),
-  );
-
-  /** Die volle Nebelfläche (= `visibleBounds`), als SVG-Rechteck statt Kanten. */
-  protected readonly fogArea = computed<FogRect>(() => {
-    const bounds = this.visibleBounds();
-
-    if (bounds === null) {
-      return { id: 'fog-area', x: 0, y: 0, width: TILE_SIZE, height: TILE_SIZE };
-    }
-
-    return {
-      id: 'fog-area',
-      x: bounds.left,
-      y: bounds.top,
-      width: bounds.right - bounds.left,
-      height: bounds.bottom - bounds.top,
-    };
+      const positions = completed.map(({ x, y }) => ({
+        x: 100 * (x - origin.x) / TILE_SIZE,
+        y: 100 * (y - origin.y) / TILE_SIZE,
+      })).filter(({ x, y }) => x > -26 && x < 126 && y > -26 && y < 126);
+      const masks = positions.map(({ x, y }) =>
+        `radial-gradient(circle at ${x}% ${y}%, black ${TILE_SIZE * 0.14}px, transparent ${TILE_SIZE * 0.26}px)`,
+      );
+      return [tile.id, masks.join(', ')];
+    }));
   });
-
-  /**
-   * Das Loch der Randmaske: Bounding-Box **aller** Kacheln (nicht nur der
-   * freigeschalteten — an der Nebelgrenze soll kein zweiter Rand entstehen),
-   * um `EDGE_INSET` eingerückt.
-   */
-  protected readonly edgeHole = computed<FogRect>(() => {
-    const bounds = this.allTilesBounds() ?? { left: 0, top: 0, right: TILE_SIZE, bottom: TILE_SIZE };
-
-    return {
-      id: 'edge-hole',
-      x: bounds.left + EDGE_INSET,
-      y: bounds.top + EDGE_INSET,
-      width: bounds.right - bounds.left - 2 * EDGE_INSET,
-      height: bounds.bottom - bounds.top - 2 * EDGE_INSET,
-    };
-  });
-
-  /** Die Void-Fläche samt Filter-/Maskenbereich: Welt ± `EDGE_REACH`. */
-  protected readonly edgeArea = computed<FogRect>(() => {
-    const bounds = this.allTilesBounds() ?? { left: 0, top: 0, right: TILE_SIZE, bottom: TILE_SIZE };
-
-    return {
-      id: 'edge-area',
-      x: bounds.left - EDGE_REACH,
-      y: bounds.top - EDGE_REACH,
-      width: bounds.right - bounds.left + 2 * EDGE_REACH,
-      height: bounds.bottom - bounds.top + 2 * EDGE_REACH,
-    };
-  });
-
-  protected readonly edgeBlur = EDGE_BLUR;
-
-  protected readonly fogBlurCore = FOG_BLUR_CORE;
-  protected readonly fogBlurHalo = FOG_BLUR_HALO;
 
   protected readonly worldWidth = computed<number>(() => {
     const bounds = this.visibleBounds();
@@ -362,27 +191,38 @@ export class MapCanvas {
     return clamp(requested ?? this.startScale(), this.fitScale(), this.maxScale());
   });
 
-  /**
-   * Kehrwert des Maßstabs — seit 07.09.2026 nicht mehr, um Kartenknoten
-   * gegen den Zoom festzuhalten (das ließ sie wie ein bildschirmfestes
-   * Overlay statt wie Teil der Welt wirken, siehe `map-point.scss`), sondern
-   * als Baustein für `--map-min-tap-size`: die Weltpixel-Größe, die nach dem
-   * Hochskalieren durch `worldTransform()` genau `--size-touch-target` auf
-   * dem Schirm ergibt. Die Screens setzen das als `min-inline-size` /
-   * `min-block-size` neben ihre eigentliche, mit der Karte mitwachsende
-   * Größe — ein Antippziel darf beim Herauszoomen kleiner *wirken*, aber nie
-   * kleiner *werden* als das Mindestmaß.
-   *
-   * Als Custom Property auf dem Host, nicht als Style-Bindung im Template:
-   * Angulars Bindung auf Custom Properties ist nicht zugesichert (dieselbe
-   * Begründung wie in `map-point.ts`), und über den Host erbt sie an jeden
-   * `qst-map-point` weiter.
-   */
   private readonly applyInverseScale = effect(() => {
-    this.hostElement.nativeElement.style.setProperty(
-      '--map-inverse-scale',
-      String(1 / this.scale()),
-    );
+    this.hostElement.nativeElement.style.setProperty('--map-inverse-scale', String(1 / this.scale()));
+  });
+
+  // Dicht beieinanderliegende Marken bekommen den nächsten freien Platz. Die
+  // Farbflecken bleiben an den vom Content vorgegebenen Bildkoordinaten.
+  readonly markerPositions = computed(() => {
+    const spacing = MARKER_SPACING / this.scale();
+    const positions = new Map<string, PointerPosition>();
+    const points = this.points();
+    const focus = this.focusPoint();
+    const ordered = focus ? [focus, ...points.filter((point) => point !== focus)] : points;
+    for (const point of ordered) {
+      const origin = pointWorldPosition(point, this.tilesById());
+      if (origin === null) continue;
+      const isFree = (candidate: PointerPosition): boolean =>
+        [...positions.values()].every(({ x, y }) => Math.hypot(candidate.x - x, candidate.y - y) >= spacing - 0.01);
+      let candidate = origin;
+      for (let ring = 1; !isFree(candidate); ring += 1) {
+        const slots = 8 * ring;
+        for (let slot = 0; slot < slots; slot += 1) {
+          const angle = 2 * Math.PI * slot / slots;
+          candidate = {
+            x: origin.x + Math.cos(angle) * ring * spacing,
+            y: origin.y + Math.sin(angle) * ring * spacing,
+          };
+          if (isFree(candidate)) break;
+        }
+      }
+      positions.set(point.id, candidate);
+    }
+    return positions;
   });
 
   /** Bildschirmposition der linken Kante der freigeschalteten Fläche, ungeklemmt. */
@@ -414,79 +254,12 @@ export class MapCanvas {
   protected readonly tileSize = TILE_SIZE;
 
   /**
-   * Sichtbarer Ausschnitt in Weltkoordinaten (E3) — dieselbe Rechnung, die das
-   * Konzept vorgibt. `translateX/Y` sind hier absolute Weltpixel-Offsets
-   * (siehe `worldTransform`), keine relativen zu `worldOriginOffset` — die
-   * Formel braucht deshalb keinen zweiten Term.
-   */
-  protected readonly viewportRect = computed<MinimapRect>(() => {
-    const scale = this.scale();
-
-    return {
-      x: -this.translateX() / scale,
-      y: -this.translateY() / scale,
-      width: this.viewportWidth() / scale,
-      height: this.viewportHeight() / scale,
-    };
-  });
-
-  /** Ein Rechteck je Kachel für die Minikarte — anders als `fogTileRects` auch die gesperrten (AK 4). */
-  protected readonly minimapTiles = computed<readonly MinimapTileRect[]>(() => {
-    const unlocked = this.unlockedTileSet();
-
-    return this.tiles().map((tile: MapCanvasTile) => {
-      const origin = tileWorldOrigin(tile);
-
-      return {
-        id: tile.id,
-        x: origin.x,
-        y: origin.y,
-        width: TILE_SIZE,
-        height: TILE_SIZE,
-        unlocked: unlocked.has(tile.id),
-      };
-    });
-  });
-
-  /** Ein Punkt je Knoten für die Minikarte (E2) — `dimmed` steht hier für „gesperrtes Ende", dieselbe Information wie bei den Routen. */
-  protected readonly minimapPoints = computed<readonly MinimapPoint[]>(() => {
-    const tilesById = this.tilesById();
-    const dimmed = new Set<string>(this.dimmedPointIds());
-    const points: MinimapPoint[] = [];
-
-    for (const point of this.points()) {
-      const world = pointWorldPosition(point, tilesById);
-
-      if (world === null) {
-        continue; // Content-Tippfehler: Punkt zeigt auf unbekannte Kachel
-      }
-
-      points.push({ id: point.id, x: world.x, y: world.y, dimmed: dimmed.has(point.id) });
-    }
-
-    return points;
-  });
-
-  protected readonly minimapPointRadius = MINIMAP_POINT_RADIUS;
-
-  /** `viewBox` der Minikarte — dieselbe Fläche wie der Nebel (`fogArea`), als String für die Template-Bindung. */
-  protected readonly minimapViewBox = computed<string>(() => {
-    const area = this.fogArea();
-
-    return `${area.x} ${area.y} ${area.width} ${area.height}`;
-  });
-
-  /**
    * Textauskunft für Hilfstechnik (E4) — zwei Zustände genügen: entweder ist
    * die ganze Karte zu sehen (Anschlag bei `fitScale`), oder ein Ausschnitt.
    */
   protected readonly zoomAnnouncement = computed<string>(() =>
     this.scale() <= this.fitScale() + ZOOM_ANNOUNCE_EPSILON ? 'Ganze Karte sichtbar' : 'Ausschnitt vergrößert',
   );
-
-  protected openLegend(dialog: HTMLDialogElement): void {
-    dialog.showModal();
-  }
 
   protected onPointerDown(event: PointerEvent): void {
     this.suppressNextClick = false;
@@ -545,19 +318,6 @@ export class MapCanvas {
     }
   }
 
-  /** `factor > 1` zoomt hinein, `factor < 1` heraus — immer um die Mitte der Fläche. */
-  protected zoomBy(factor: number): void {
-    const rect = this.hostElement.nativeElement.getBoundingClientRect();
-
-    this.zoomAround(
-      this.scale() * factor,
-      rect.left + rect.width / 2,
-      rect.top + rect.height / 2,
-    );
-  }
-
-  protected readonly buttonFactor = BUTTON_FACTOR;
-
   /** Zurück auf den randlos füllenden Startzustand, mittig. */
   protected resetView(): void {
     this.requestedScale.set(null);
@@ -568,22 +328,6 @@ export class MapCanvas {
   private readonly focusPoint = computed<MapCanvasPoint | null>(
     () => this.points().find((point: MapCanvasPoint) => point.id === this.focusPointId()) ?? null,
   );
-
-  private readonly focusWorldPosition = computed<{ x: number; y: number } | null>(() => {
-    const point = this.focusPoint();
-
-    if (point === null) {
-      return null;
-    }
-
-    const origin = resolveTileOrigin(this.tiles(), point.tileId);
-
-    if (origin === null) {
-      return null; // Content-Tippfehler: Fokuspunkt zeigt auf unbekannte Kachel
-    }
-
-    return { x: origin.x + (point.x / 100) * TILE_SIZE, y: origin.y + (point.y / 100) * TILE_SIZE };
-  });
 
   private readonly lastAppliedFocusId = signal<string | null>(null);
 
@@ -604,22 +348,8 @@ export class MapCanvas {
       return;
     }
 
-    const worldPosition = this.focusWorldPosition();
-
-    if (worldPosition === null) {
-      return;
-    }
-
-    // Sicherheitsnetz: die aktuelle Station sollte laut Phase 3 immer auf
-    // einer freigeschalteten Kachel liegen — als Sonnet-Phase trotzdem
-    // geprüft statt stillschweigend vorausgesetzt.
-    if (!this.unlockedTileSet().has(point.tileId)) {
-      console.warn(
-        `qst-map-canvas: Fokuspunkt "${point.id}" liegt auf der gesperrten Kachel "${point.tileId}" — Zentrierung übersprungen.`,
-      );
-      this.lastAppliedFocusId.set(point.id);
-      return;
-    }
+    const worldPosition = pointWorldPosition(point, this.tilesById());
+    if (!worldPosition) return;
 
     this.lastAppliedFocusId.set(point.id);
     this.applyFocus(worldPosition);
@@ -793,36 +523,6 @@ interface WorldRect {
   readonly bottom: number;
 }
 
-/** Ein Rechteck in Weltkoordinaten für die SVG-Nebelmaske (ADR-023). */
-interface FogRect {
-  readonly id: string;
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-/** Ein Rechteck ohne Kennung — für den sichtbaren Ausschnitt in der Minikarte (E3). */
-interface MinimapRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-/** Eine Kachel in der Minikarte, mit Freischalt-Flag statt einer vorgefilterten Liste (AK 4). */
-interface MinimapTileRect extends FogRect {
-  readonly unlocked: boolean;
-}
-
-/** Ein Knoten in der Minikarte (E2). */
-interface MinimapPoint {
-  readonly id: string;
-  readonly x: number;
-  readonly y: number;
-  readonly dimmed: boolean;
-}
-
 function tileWorldOrigin(tile: MapCanvasTile): { x: number; y: number } {
   return { x: tile.col * TILE_SIZE, y: tile.row * TILE_SIZE };
 }
@@ -861,46 +561,4 @@ function boundingBoxOf(tiles: readonly MapCanvasTile[]): WorldRect | null {
   }
 
   return { left, top, right, bottom };
-}
-
-/** Quadratische Bézierkurve zwischen zwei Knoten (Weltkoordinaten); `null`, wenn sie keine Länge hätte. */
-function buildRoutePath(
-  from: MapCanvasPoint,
-  to: MapCanvasPoint,
-  tilesById: ReadonlyMap<string, MapCanvasTile>,
-): string | null {
-  const fromWorld = pointWorldPosition(from, tilesById);
-  const toWorld = pointWorldPosition(to, tilesById);
-
-  if (fromWorld === null || toWorld === null) {
-    return null;
-  }
-
-  const deltaX = toWorld.x - fromWorld.x;
-  const deltaY = toWorld.y - fromWorld.y;
-  const length = Math.hypot(deltaX, deltaY);
-
-  if (length === 0) {
-    return null;
-  }
-
-  const bow = Math.min(MAX_BOW, length * BOW_RATIO);
-  // Kontrollpunkt = Mittelpunkt, verschoben entlang der Normalen der Verbindung.
-  const controlX = (fromWorld.x + toWorld.x) / 2 + (-deltaY / length) * bow;
-  const controlY = (fromWorld.y + toWorld.y) / 2 + (deltaX / length) * bow;
-
-  return `M ${fromWorld.x} ${fromWorld.y} Q ${controlX} ${controlY} ${toWorld.x} ${toWorld.y}`;
-}
-
-/**
- * Weltposition (Pixel) einer Kachel, für Screens, die `qst-map-point` direkt
- * mit Pixelkoordinaten füttern (siehe `map-point.ts`).
- */
-export function resolveTileOrigin(
-  tiles: readonly MapCanvasTile[],
-  tileId: string,
-): { x: number; y: number } | null {
-  const tile = tiles.find((candidate: MapCanvasTile) => candidate.id === tileId);
-
-  return tile === undefined ? null : { x: tile.col * TILE_SIZE, y: tile.row * TILE_SIZE };
 }

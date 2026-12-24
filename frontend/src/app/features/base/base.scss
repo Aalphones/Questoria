@@ -377,7 +377,7 @@
     box-shadow: var(--shadow-lg);
 
     &::backdrop {
-      background: color-mix(in srgb, var(--palette-ink) 45%, transparent);
+      background: var(--color-backdrop);
     }
   }
 

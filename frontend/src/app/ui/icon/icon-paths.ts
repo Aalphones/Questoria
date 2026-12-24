@@ -17,6 +17,7 @@ export const ICON_PATHS = {
   build: 'M12 5v14M5 12h14',
   check: 'M5 13l5 5 9-11',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
+  info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8v.1',
   collection: 'M7 3h12v16H7zM4 7v14h11',
   close: 'M6 6l12 12M18 6L6 18',
   leave: 'M10 4H5v16h5M14 8l5 4-5 4M19 12H9',

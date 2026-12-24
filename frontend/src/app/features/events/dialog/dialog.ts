@@ -1,6 +1,8 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -33,8 +35,10 @@ import { StageFigure } from './dialog.types';
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'episode-stage-fill', '(window:keydown)': 'onKey($event)' },
 })
 export class Dialog {
+  private readonly document = inject(DOCUMENT);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -47,6 +51,7 @@ export class Dialog {
 
   constructor() {
     this.run.trackInteraction({ lineIndex: this.lineIndex });
+    inject(DestroyRef).onDestroy(() => this.narration.stop());
   }
 
   private readonly lines = computed<readonly DialogueLine[]>(() => this.config().lines);
@@ -54,9 +59,6 @@ export class Dialog {
   protected readonly currentLine = computed<DialogueLine | null>(
     () => this.lines()[this.lineIndex()] ?? null,
   );
-
-  protected readonly lineNumber = computed<number>(() => this.lineIndex() + 1);
-  protected readonly lineCount = computed<number>(() => this.lines().length);
 
   /** Angezeigt wird die Fassung, die zum Modus passt — im Vorlesemodus die kurze. */
   protected readonly lineText = computed<string>(() => {
@@ -67,7 +69,6 @@ export class Dialog {
 
   protected readonly speakerName = computed<string>(() => this.currentLine()?.name ?? '');
 
-  protected readonly isSpeakingLeft = computed<boolean>(() => this.currentLine()?.position === 'left');
   protected readonly isSpeakingRight = computed<boolean>(
     () => this.currentLine()?.position === 'right',
   );
@@ -107,13 +108,24 @@ export class Dialog {
   });
 
   protected next(): void {
-    if (this.lineNumber() < this.lineCount()) {
+    if (this.lineIndex() + 1 < this.lines().length) {
       this.lineIndex.update((index: number) => index + 1);
       return;
     }
 
     this.narration.stop();
     this.finishStep({ kind: 'story' });
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+      this.document.querySelector('dialog:modal')) return;
+    if (event.key !== 'ArrowRight' && event.key !== ' ') return;
+    const target = event.target;
+    if (event.key === ' ' && target instanceof HTMLElement &&
+      target.closest('button, a, input, select, textarea, [contenteditable]')) return;
+    event.preventDefault();
+    this.next();
   }
 
   /** Wer auf einem Platz steht: die zuletzt gespielte Zeile dieser Seite belegt ihn. */

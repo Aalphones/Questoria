@@ -44,13 +44,36 @@
         Vorlesen
         <span class="game-menu__state" aria-hidden="true"></span>
       </button>
-      @if (world(); as current) {
-        <qst-save-status [world]="current" [isMenuRow]="true" />
-      }
       <a class="game-menu__row" routerLink="/profile" (click)="close()">
         Mein Profil
         <qst-icon class="game-menu__arrow" name="next" />
       </a>
+      @if (world(); as current) {
+        <details>
+          <summary class="game-menu__more">Mehr</summary>
+          @if (levelLabel(); as level) {
+            <a class="game-menu__row" [routerLink]="['/theme', current.world_id, 'level']" (click)="close()">
+              Lernstufe <span>{{ level }}</span>
+            </a>
+          }
+          <qst-save-status [world]="current" [isMenuRow]="true" />
+          <button type="button" class="game-menu__row" aria-haspopup="dialog" (click)="openReset(resetDialog)">
+            Fortschritt zurücksetzen
+          </button>
+        </details>
+      }
     </div>
+  </div>
+</dialog>
+
+<dialog #resetDialog class="game-menu__reset" aria-label="Fortschritt zurücksetzen">
+  <p>Alles in dieser Welt auf Anfang setzen? Geschaffte Orte und Sterne, die angefangene Mission, Basis, Vorräte, Medaillen und Belohnungen gehen auf allen Geräten verloren. Das lässt sich nicht rückgängig machen. Erfolge und Statistik bleiben.</p>
+  @if (resetProblem(); as problem) {
+    <p role="alert">{{ problem }}</p>
+  }
+  <div class="game-menu__reset-actions">
+    <qst-main-button kind="side" text="Abbrechen" (pressed)="resetDialog.close()" />
+    <qst-main-button [text]="isResetting() ? 'Wird zurückgesetzt …' : 'Zurücksetzen'"
+      [disabled]="isResetting()" (pressed)="confirmReset(resetDialog)" />
   </div>
 </dialog>

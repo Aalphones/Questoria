@@ -1,269 +1,76 @@
-@use 'sass:math';
-
 :host {
   display: grid;
   position: relative;
-  justify-self: center;
-  align-content: center;
-  justify-items: center;
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-4);
+  min-block-size: 0;
+  block-size: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--size-frame-gap);
+  padding: var(--size-frame-menu-block-start) var(--size-frame-inline) var(--size-frame-block-end);
+  background: var(--color-backdrop);
+  color: var(--look-text);
 }
 
 .result {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-4);
-  text-align: center;
+  &__content {
+    grid-column: 1 / -1;
+    justify-self: center;
+    max-inline-size: 45rem;
+    max-block-size: 100%;
+    overflow: auto;
+    display: grid;
+    justify-items: center;
+    gap: var(--size-frame-gap);
+    padding: var(--space-3);
+    text-align: center;
 
-  &__confetti {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    pointer-events: none;
-  }
+    h2,
+    p {
+      margin: 0;
+    }
 
-  &__confetti-piece {
-    position: absolute;
-    // Negativ, damit die Rauten hinter Sternen, Titel und Karten liegen statt
-    // darüber (Phase 5, Befund 2) — die Elemente danach im Markup sind
-    // unpositioniert und würden sonst dieselbe Stapelebene wie die Konfetti
-    // teilen, aber erst nach ihr gezeichnet. `.episode` trägt `isolation:
-    // isolate`, das ist der Stapelkontext, in dem `-1` greift.
-    z-index: -1;
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    rotate: 45deg;
-    background: var(--color-accent-soft-text);
-    animation: eqBob var(--duration-ambient) var(--easing-standard) infinite;
-
-    // Zehn Rauten an festen, über die Fläche verteilten Positionen — reine
-    // Dekoration, die Werte selbst tragen keine Bedeutung.
-    @for $index from 1 through 10 {
-      &:nth-child(#{$index}) {
-        inset-inline-start: math.percentage(math.div($index * 37 % 100, 100));
-        inset-block-start: math.percentage(math.div($index * 23 % 90, 100));
-        animation-duration: calc(var(--duration-ambient) * (0.6 + math.div($index, 10)));
-        animation-delay: calc(var(--duration-ambient) * math.div($index, 20) * -1);
-
-        @if $index % 2 == 0 {
-          background: var(--color-support);
-        }
-      }
+    h2 {
+      font: var(--look-title-font);
+      font-size: clamp(1.5rem, 5vmin, 3rem);
     }
   }
 
   &__stars {
-    display: flex;
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    font-size: var(--font-size-frame-note-title);
+    letter-spacing: 0.1em;
   }
 
-  &__star {
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-    rotate: 45deg;
-    background: var(--color-progress-locked);
-    animation: eqPop var(--duration-enter) var(--easing-standard) both;
-
-    &:nth-child(2) {
-      animation-delay: calc(var(--duration-enter) * 0.55);
-    }
-
-    &:nth-child(3) {
-      animation-delay: var(--duration-enter);
-    }
-
-    &--filled {
-      background: var(--color-progress-current-strong);
-    }
-  }
-
-  // Kontrastfläche hinter Titel und Hinweis (Phase 5, Befund 1) — vorher stand
-  // der Text direkt auf dem Bühnenbild, das je nach Motiv zu wenig Kontrast
-  // trägt. Dieselbe Fläche wie die Statistik-Karten, damit der Screen aus
-  // einem Guss wirkt.
-  &__panel {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    padding: var(--space-4) var(--space-6);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-md);
-  }
-
-  &__title {
-    margin: 0;
-    color: var(--color-accent);
-    font-size: clamp(2rem, 4.4vw, 3.25rem);
-  }
-
-  &__rewards {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-1);
-    text-align: center;
-
-    p {
-      margin: 0;
-    }
-  }
-
-  &__clear {
-    font-weight: 600;
-  }
-
-  // Verlust zusätzlich zur Farbe durch das ▲ im Text und den gestrichelten Rahmen markiert.
-  &__loss {
-    padding: 0 var(--space-3);
-    border: 1px dashed var(--color-status-error);
-    border-radius: var(--radius-sm);
-    color: var(--color-status-error);
-    font-weight: 600;
-  }
-
-  &__next-link {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--size-touch-target);
-    margin-inline-start: var(--space-2);
-    color: var(--color-text-accent);
-    font-weight: 600;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-
-  &__hint {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-
-    p {
-      margin: 0;
-      // Volle Textfarbe statt gedämpft: auf der neuen Kontrastfläche reißt
-      // `--color-text-muted` das Kontrastverhältnis unter 4,5:1 (gerechnet
-      // ~3,45:1 gegen `--color-surface`), `--color-text` liegt bei ~12,4:1.
-      color: var(--color-text);
-    }
-  }
-
-  &__stats {
+  &__gains {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-4);
-  }
-
-  &__stat {
-    display: grid;
-    gap: var(--space-1);
-    min-inline-size: 12rem;
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-md);
-  }
-
-  &__stat-value {
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-title);
-  }
-
-  &__stat-label {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-detail);
-  }
-
-  &__achievements {
-    display: grid;
-    gap: var(--space-3);
-    margin: 0;
+    gap: var(--size-frame-gap);
     padding: 0;
+    margin: 0;
     list-style: none;
-  }
 
-  &__achievement {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-3) var(--space-6);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    animation: eqRise var(--duration-enter) var(--easing-standard) both;
-  }
-
-  &__achievement-icon {
-    position: relative;
-    flex: none;
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-    background: var(--color-accent);
-  }
-
-  &__achievement-copy {
-    display: grid;
-    text-align: start;
-  }
-
-  &__achievement-kicker {
-    font-size: var(--font-size-kicker);
-    letter-spacing: var(--letter-spacing-kicker);
-    text-transform: uppercase;
-    color: var(--color-accent-soft-text);
-  }
-
-  &__achievement-title {
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-card-title);
-  }
-
-  &__ctas {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
-  }
-
-  &__cta {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-6);
-    border: none;
-    border-radius: var(--radius-pill);
-    font-family: var(--font-body);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
+    li {
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--look-radius);
+      background: var(--look-surface);
+      color: var(--look-on-surface);
     }
+  }
 
-    &--primary {
-      background: var(--color-accent);
-      color: var(--color-text-on-accent);
+  &__award-image {
+    inline-size: min(45vw, 35dvh);
+    block-size: min(60vw, 35dvh);
+  }
 
-      &:hover {
-        background: var(--color-accent-hover);
-      }
-    }
+  &__map {
+    grid-column: 1;
+    justify-self: start;
+  }
 
-    &--secondary {
-      background: var(--color-accent-soft);
-      color: var(--color-accent-soft-text);
-    }
+  &__next {
+    grid-column: 2;
+    justify-self: end;
+    max-inline-size: 100%;
   }
 }

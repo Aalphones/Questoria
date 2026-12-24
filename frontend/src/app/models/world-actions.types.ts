@@ -165,6 +165,7 @@ export type WorldEffect =
       readonly stars: number;
       readonly isFirst: boolean;
       readonly gains: readonly string[];
+      readonly newCardIds: readonly string[];
     }
   | { readonly type: 'mission_failed'; readonly reason: string }
   | {

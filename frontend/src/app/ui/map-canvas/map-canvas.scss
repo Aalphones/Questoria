@@ -1,264 +1,41 @@
-@use '../../../styles/breakpoints' as bp;
-
 :host {
   display: block;
   position: relative;
   inline-size: 100%;
   block-size: 100%;
-  overflow: clip; // ADR-017: niemals `hidden`
-  container: map-view / inline-size; // Bezugsgröße für die Breakpoints der Screens
-  touch-action: none; // sonst scrollt der Browser statt die Karte zu ziehen
-  background: var(--color-map-void); // Fläche außerhalb der Karte, voll herausgezoomt
+  overflow: clip;
+  touch-action: none;
+  background: var(--look-ground);
 }
 
 .map-canvas {
+  &__backdrop {
+    position: absolute;
+    inset: 0;
+    filter: grayscale(1) brightness(0.55) blur(var(--space-4));
+    pointer-events: none;
+  }
+
   &__world {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    // Eine Kachel breit und eigener Bezugsrahmen: Größen in `cqw` meinen damit
-    // die Karte. Am Fenster gemessen wüchsen sie mit Fenster und Zoom doppelt.
-    inline-size: 1024px;
-    container-type: inline-size;
+    inset: 0 auto auto 0;
+    inline-size: var(--map-tile-size);
     transform-origin: 0 0;
-    user-select: none; // kein Textmarkieren beim Ziehen
+    user-select: none;
 
-    // Nur außerhalb einer laufenden Geste: beim Ziehen soll die Karte am
-    // Finger kleben, nicht hinterherlaufen. Bewegungsreduktion setzt die
-    // Dauer über das Token auf 0.
     &--animated {
       transition: transform var(--duration-map-view) var(--easing-standard);
     }
   }
 
-  &__background-tile {
+  &__tile {
     position: absolute;
-    inline-size: 1024px;
-    block-size: 1024px;
-  }
-
-  &__routes {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    overflow: visible;
+    inline-size: var(--map-tile-size);
+    block-size: var(--map-tile-size);
     pointer-events: none;
-  }
 
-  &__fog {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  &__fog-rect {
-    &--core {
-      fill: var(--color-map-fog);
-      fill-opacity: 0.96;
+    &--gray {
+      filter: grayscale(1);
     }
-
-    &--halo {
-      fill: var(--color-map-fog-deep);
-      fill-opacity: 0.5;
-    }
-  }
-
-  // Weicher Weltrand: Void-Fläche, durch die Maske nur am echten Kartenende sichtbar.
-  &__edge {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  &__edge-rect {
-    fill: var(--color-map-void);
-  }
-
-  &__route {
-    fill: none;
-    stroke: var(--color-map-route);
-    stroke-width: var(--stroke-map-route);
-    stroke-dasharray: var(--dash-map-route);
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-
-    &--dimmed {
-      stroke: var(--color-map-route-locked);
-    }
-  }
-
-  // Reine Anzeige (E4) — kein Klick-/Ziehbereich, deshalb `pointer-events: none`
-  // zusätzlich zum `aria-hidden` im Template.
-  &__minimap {
-    position: absolute;
-    inset-block-start: var(--space-4);
-    inset-inline-end: var(--space-4);
-    inline-size: 8.5rem;
-    block-size: 8.5rem;
-    border-radius: var(--radius-md);
-    background: var(--color-map-label-bg);
-    box-shadow: var(--shadow-md);
-    overflow: clip;
-    pointer-events: none;
-    z-index: 2;
-
-    svg {
-      inline-size: 100%;
-      block-size: 100%;
-    }
-  }
-
-  &__minimap-tile {
-    fill: var(--color-map-chart-bg);
-
-    &--locked {
-      fill: var(--color-map-fog);
-    }
-  }
-
-  &__minimap-point {
-    fill: var(--color-map-route);
-
-    &--dimmed {
-      fill: var(--color-map-route-locked);
-    }
-  }
-
-  &__minimap-viewport {
-    fill: none;
-    stroke: var(--color-accent);
-    stroke-width: 3;
-    vector-effect: non-scaling-stroke;
-  }
-
-  &__legend {
-    max-inline-size: 26rem;
-    padding: var(--space-6);
-    border: none;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-
-    &::backdrop {
-      background: color-mix(in srgb, var(--palette-ink) 55%, transparent);
-    }
-  }
-
-  &__legend-list {
-    margin: 0 0 var(--space-4);
-  }
-
-  &__legend-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding-block: var(--space-2);
-
-    dt {
-      font-family: var(--font-heading);
-      font-weight: var(--font-heading-weight);
-      color: var(--color-text);
-    }
-
-    dd {
-      margin: 0;
-      color: var(--color-text-muted);
-      font-size: var(--font-size-detail);
-    }
-  }
-
-  &__legend-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    border-radius: 50%;
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-detail);
-
-    &--unknown {
-      background: var(--color-map-fog-deep);
-      color: var(--color-text-muted);
-    }
-
-    &--discovered {
-      border: var(--ring-map-hinted) dashed var(--color-progress-current-strong);
-      background: var(--color-map-label-bg);
-    }
-
-    &--explored {
-      background: var(--color-progress-done-strong);
-      color: var(--color-text-on-accent);
-    }
-
-    &--current {
-      background: var(--color-progress-current-strong);
-      animation: eqPulse var(--duration-pulse) var(--easing-standard) infinite;
-    }
-  }
-
-  &__legend-close {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-4);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-soft-text);
-    font-family: var(--font-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-
-  &__zoom-controls {
-    position: absolute;
-    inset-block-end: var(--space-4);
-    inset-inline-end: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    z-index: 2;
-  }
-
-  &__zoom-button {
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-touch-target);
-    block-size: var(--size-touch-target);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--color-map-label-bg) 90%, transparent);
-    box-shadow: var(--shadow-md);
-    color: var(--color-accent);
-    font-size: var(--font-size-label);
-    line-height: 1;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-map-label-bg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-}
-
-@container map-view (max-width: #{bp.$map-narrow}) {
-  // Auf einer schmalen Karte ist der Ausschnitt ohnehin fast die ganze Karte
-  // (E6) — Zoom- und Legenden-Knopf bleiben, wie bei der Kompassrose auf der
-  // Ortskarte (map.scss).
-  .map-canvas__minimap {
-    display: none;
   }
 }

@@ -1,16 +1,20 @@
+@use '../../../../styles/frame';
+
 :host {
   display: contents;
 }
 
 .resume-prompt {
+  @include frame.neutral-theme;
   max-inline-size: 30rem;
   padding: var(--space-6);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--look-radius);
+  background: var(--look-surface);
   box-shadow: var(--shadow-lg);
 
   &::backdrop {
-    background: color-mix(in srgb, var(--palette-ink) 55%, transparent);
+    background: var(--color-backdrop);
   }
 
   &__question {

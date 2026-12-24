@@ -5,13 +5,18 @@ import {
   computed,
   inject,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { WorldContext } from '../../models/content.types';
 import { ContentService } from '../../services/content.service';
+import { GameStateService } from '../../services/game-state.service';
 import { NarrationService } from '../../services/narration.service';
+import { offersLevelChoice } from '../../services/progress.rules';
+import { ProgressService } from '../../services/progress.service';
+import type { ResetOutcome } from '../../services/save-sync.service';
 import { SaveStatus } from '../hud/save-status/save-status';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icon-paths';
@@ -23,6 +28,12 @@ interface Way {
   readonly icon: IconName;
   readonly link: readonly string[];
 }
+
+const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = {
+  offline: 'Der Server ist nicht erreichbar. Zurücksetzen geht nur online. Es wurde nichts geändert.',
+  unclear: 'Der Server hat nicht geantwortet. Ob zurückgesetzt wurde, zeigt sich, sobald die Verbindung wieder steht.',
+  failed: 'Das Zurücksetzen hat nicht geklappt. Dein Stand bleibt. Bitte versuche es noch einmal.',
+};
 
 /**
  * Der Knopf oben links und das Menü dahinter, auf jedem Spielbildschirm gleich. Den Fokus fängt
@@ -37,7 +48,10 @@ interface Way {
 })
 export class GameMenu {
   private readonly content = inject(ContentService);
+  private readonly gameState = inject(GameStateService);
   private readonly narration = inject(NarrationService);
+  private readonly progress = inject(ProgressService);
+  private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   /** Ohne Welt, also auf der Galaxie, entfallen die Wege. */
@@ -72,6 +86,9 @@ export class GameMenu {
     if (this.content.rulesFor(world.world_id, world.release_id)?.base !== undefined) {
       ways.push({ label: 'Stadt', icon: 'city', link: [...root, 'base'] });
     }
+    if (world.cards?.cards?.length || Object.keys(world.economy?.medal ?? {}).length || world.achievements?.length) {
+      ways.push({ label: 'Sammlung', icon: 'collection', link: [...root, 'collection'] });
+    }
     ways.push({ label: 'Andere Welt', icon: 'leave', link: ['/'] });
 
     return ways;
@@ -79,6 +96,34 @@ export class GameMenu {
 
   protected readonly soundOn = this.narration.soundOn;
   protected readonly isListening = computed<boolean>(() => this.narration.mode() === 'listen');
+  protected readonly levelLabel = computed(() => {
+    const world = this.world();
+    if (!world || !offersLevelChoice(world)) return null;
+    return world.difficulty_levels.find(({ id }) => id === this.gameState.activeDifficultyLevel())?.label ?? 'Wählen';
+  });
+  protected readonly isResetting = signal(false);
+  protected readonly resetProblem = signal<string | null>(null);
+
+  protected openReset(dialog: HTMLDialogElement): void {
+    this.close();
+    this.resetProblem.set(null);
+    dialog.showModal();
+  }
+
+  protected async confirmReset(dialog: HTMLDialogElement): Promise<void> {
+    const world = this.world();
+    if (!world || this.isResetting()) return;
+    this.isResetting.set(true);
+    this.resetProblem.set(null);
+    const outcome = await this.progress.resetTheme(world.world_id);
+    this.isResetting.set(false);
+    if (outcome === 'done') {
+      dialog.close();
+      await this.router.navigate(['/theme', world.world_id, 'timeline'], { replaceUrl: true });
+    } else {
+      this.resetProblem.set(RESET_PROBLEMS[outcome]);
+    }
+  }
 
   protected open(): void {
     this.dialog().nativeElement.showModal();

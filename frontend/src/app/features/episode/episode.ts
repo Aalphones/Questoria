@@ -23,7 +23,6 @@ import { resolveData } from './resolve-data';
 
 import {
   Achievement,
-  DialogConfig,
   Episode,
   EpisodeEvent,
   EventType,
@@ -34,7 +33,7 @@ import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
 import { evaluate } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
-import { baseSnapshot, nextGoal, nextStepOf, type NextStep } from '../../services/base-view.rules';
+import { nextWorldStep } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
 import { NarrationService } from '../../services/narration.service';
@@ -45,7 +44,7 @@ import { VariantHistoryService } from '../../services/variant-history.service';
 import { seededRandom } from '../../services/variation';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
-import { Hud } from '../../ui/hud/hud';
+import { GameMenu } from '../../ui/game-menu/game-menu';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result } from '../result/result';
 import { EpisodeRun } from './episode-run';
@@ -67,7 +66,7 @@ import { ResumePrompt } from './resume-prompt/resume-prompt';
  */
 @Component({
   selector: 'qst-episode',
-  imports: [NgComponentOutlet, RouterLink, Hud, ContentError, ImageSlot, Result, ResumePrompt],
+  imports: [NgComponentOutlet, RouterLink, GameMenu, ContentError, ImageSlot, Result, ResumePrompt],
   templateUrl: './episode.html',
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,13 +97,6 @@ export class EpisodeScreen {
     }
 
     return ['/theme', this.themeId(), 'map', mapId];
-  });
-
-  protected readonly levelLabel = computed<string | null>(() => {
-    const world = this.world();
-    const levelId = this.gameState.activeDifficultyLevel();
-
-    return world?.difficulty_levels.find((level) => level.id === levelId)?.label ?? null;
   });
 
   /** Anzeigename des Orts — der Node-Name, nicht die Episode (die kennt keinen eigenen Namen). */
@@ -300,9 +292,18 @@ export class EpisodeScreen {
   protected readonly missedGoal = signal<string | null>(null);
   protected readonly gains = signal<readonly string[]>([]);
   protected readonly resultStars = signal(0);
-  /** `null`: kein Belohnungssystem in dieser Welt, also keine Aussage darüber. */
-  protected readonly isFirstClear = signal<boolean | null>(null);
-  protected readonly nextStep = signal<NextStep | null>(null);
+  protected readonly rewardAudioUrl = signal<string | undefined>(undefined);
+  protected readonly newCardIds = signal<readonly string[]>([]);
+  protected readonly nextStep = computed(() => {
+    const world = this.world();
+    return world ? nextWorldStep(
+      world,
+      this.content.rulesFor(world.world_id, world.release_id),
+      this.progressService.worldProgressOf(this.themeId()),
+      this.actions.nowMs(),
+      (episodeId) => this.progressService.isEpisodeCompleted(this.themeId(), episodeId),
+    ) : null;
+  });
 
   private readonly checkForResumableRun = effect(() => {
     const episode = this.loadedEpisode();
@@ -313,6 +314,8 @@ export class EpisodeScreen {
       this.pendingResume.set(null);
       this.completion.set('open');
       this.newAchievements.set([]);
+      this.newCardIds.set([]);
+      this.rewardAudioUrl.set(undefined);
       this.missedGoal.set(null);
       if (!episode) return;
       const stored = this.runStore.load();
@@ -358,40 +361,7 @@ export class EpisodeScreen {
     );
   });
 
-  /**
-   * Summe der Dialogzeilen aller `dialog`-Events der Episode — die einzige
-   * Stelle, an der das Gerüst einen Eventtyp beim Namen nennt. Es ist eine
-   * Statistik über den Content, keine Ablaufsteuerung, und fällt weg, sobald
-   * Meilenstein 4 echte Statistiken führt.
-   */
-  protected readonly dialogLineCount = computed<number>(() =>
-    (this.loadedEpisode()?.events ?? [])
-      .filter((event: EpisodeEvent): boolean => event.type === 'dialog')
-      .reduce(
-        (sum: number, event: EpisodeEvent) => sum + (event.config as DialogConfig).lines.length,
-        0,
-      ),
-  );
-
-  protected readonly timelineLink = computed<readonly string[]>(() => [
-    '/theme',
-    this.themeId(),
-    'timeline',
-  ]);
-
-  /** Eingaben für den Ergebnis-Screen — der rechnet nicht selbst (Plan AK 13). */
-  protected readonly resultCorrectFirstTry = this.run.correctFirstTryCount;
   protected readonly resultScoredTotal = this.run.scoredCount;
-
-  /**
-   * Insgesamt in dieser Welt geschaffte Aufgaben — die dritte Statistik-Kachel
-   * (Plan Phase 8, „Entschieden vor dem Bauen" Punkt 6). Bestätigter
-   * Serverstand plus noch offene Zuwächse, inklusive des gerade geschafften
-   * Laufs, sobald `completeWhenFinished` ihn eingereicht hat.
-   */
-  protected readonly resultEventsCompletedTotal = computed<number>(
-    () => this.statisticsService.totalsByTheme()[this.themeId()]?.eventsCompleted ?? 0,
-  );
 
   /**
    * Neu erreichte Erfolge dieses Laufs — wandern an die Pille im
@@ -451,51 +421,26 @@ export class EpisodeScreen {
     } else {
       this.resultStars.set(effect.stars);
       this.gains.set(effect.gains);
-      const nextStep = this.describeNextStep(world, themeId);
-      this.nextStep.set(nextStep);
-      this.isFirstClear.set(nextStep === null ? null : effect.isFirst);
+      this.newCardIds.set(effect.newCardIds);
       this.evaluateAchievements(world, themeId);
-      this.speakRewardFeedback(world, effect.isFirst, effect.gains);
+      this.rewardAudioUrl.set(effect.gains.length ? this.rewardRecording(world, effect.isFirst) : undefined);
     }
     this.reportStatistics(themeId);
     this.completion.set('saved');
   }
 
   /**
-   * Spricht die aufgenommene Rückmeldung eines Pakets, das dieser Abschluss tatsächlich
-   * vergeben hat. Ohne Aufnahme bleibt die Ergebnisansicht beim Text, damit nichts
-   * Ungesagtes vertont wird. Bei „Lesen“ oder ausgeschaltetem Ton bleibt es still.
+   * Aufnahme der Rückmeldung eines Pakets, das dieser Abschluss tatsächlich vergeben hat.
    */
-  private speakRewardFeedback(
-    world: WorldContext | null,
-    isFirst: boolean,
-    gains: readonly string[],
-  ): void {
-    if (world === null || this.narration.mode() !== 'listen') return;
+  private rewardRecording(world: WorldContext | null, isFirst: boolean): string | undefined {
+    if (world === null) return undefined;
     const rules = this.content.rulesFor(world.world_id, world.release_id);
     const mission = rules?.missions?.[this.episodeId()];
     const ids = (isFirst ? mission?.first_clear_reward_ids : mission?.repeat_reward_ids) ?? [];
     const assetId = ids
       .map((id: string) => world.economy?.reward[id]?.feedback_asset_id)
       .find((entry: string | undefined): entry is string => entry !== undefined);
-    if (assetId === undefined || gains.length === 0) return;
-    this.narration.speak(gains.join('. '), this.content.assetUrl(world, assetId));
-  }
-
-  /** Nur Welten mit Basis nennen ein nächstes Ziel, Altwelten behalten ihre bisherige Ergebnisansicht. */
-  private describeNextStep(world: WorldContext | null, themeId: string): NextStep | null {
-    const rules = world === null ? undefined : this.content.rulesFor(world.world_id, world.release_id);
-    if (world === null || rules?.base === undefined) {
-      return null;
-    }
-    const snapshot = baseSnapshot(
-      world,
-      rules,
-      this.progressService.worldProgressOf(themeId),
-      this.actions.nowMs(),
-    );
-
-    return snapshot === null ? null : nextStepOf(nextGoal(world, rules, snapshot), themeId);
+    return assetId === undefined ? undefined : this.content.assetUrl(world, assetId);
   }
 
   /**

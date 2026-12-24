@@ -1,0 +1,47 @@
+@if (world(); as loadedWorld) {
+  <header class="collection__header">
+    <qst-round-button icon="back" label="Zur Karte" [link]="['/theme', loadedWorld.world_id, 'timeline']" />
+    <h1>Sammlung</h1>
+  </header>
+
+  @if (entries().length) {
+    <ul #rail class="collection__rail" [class.collection__rail--dragging]="isDragging()"
+      (pointerdown)="startDrag($event, rail)" (pointermove)="moveDrag($event, rail)"
+      (pointerup)="endDrag(rail)" (pointercancel)="endDrag(rail)" (lostpointercapture)="endDrag(rail)">
+      @for (item of entries(); track item.key) {
+        <li class="collection__slot">
+          <button type="button" class="collection__card" [class.collection__card--missing]="!item.earned"
+            (click)="open(item, detail, $event)" (keydown)="browse($event, rail)" aria-haspopup="dialog">
+            @if (item.imageUrl; as url) {
+              <qst-image-slot class="collection__image" [src]="url" label="" fit="contain" />
+            } @else {
+              <qst-icon [name]="item.earned ? 'collection' : 'lock'" />
+            }
+            <span class="collection__category">{{ item.category }}</span>
+            <strong>{{ item.name }}</strong>
+            @if (!item.earned) {
+              <span>{{ item.hint }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="collection__empty">In dieser Welt gibt es noch nichts zu sammeln.</p>
+  }
+
+  <dialog #detail class="collection__detail" [attr.aria-label]="selected()?.name ?? 'Sammelstück'">
+    <qst-round-button class="collection__close" icon="close" label="Schließen" (pressed)="detail.close()" />
+    @if (selected(); as item) {
+      <p>{{ item.category }}</p>
+      <h2>{{ item.name }}</h2>
+      @if (item.imageUrl; as url) {
+        <qst-image-slot class="collection__detail-image" [src]="url" label="" fit="contain" />
+      } @else if (!item.earned) {
+        <p>{{ item.hint }}</p>
+      }
+    }
+  </dialog>
+} @else {
+  <qst-content-error message="Diese Sammlung konnte nicht geladen werden." />
+}

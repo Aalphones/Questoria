@@ -1,138 +1,38 @@
+@use '../../../../styles/frame';
+
 :host {
   display: block;
 }
 
 .difficulty-picker {
-  &__group {
-    padding: 0;
-    border: 0;
-    margin: 0;
-  }
-
-  &__legend {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0;
-    margin-block-end: var(--space-4);
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-card-title);
-  }
-
-  &__info {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-soft-text);
-    font-family: var(--font-body);
-    font-size: var(--font-size-kicker);
-    cursor: help;
-  }
-
   &__options {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-4);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--size-frame-gap);
   }
 
   &__option {
-    cursor: pointer;
-  }
-
-  // Farbstufe und Textfarbe kommen als lokale Variablen von `data-tier` — so
-  // steht die Farbregel einmal da, statt je Stufe im Layout wiederholt zu werden.
-  &__card {
-    --level-surface: var(--color-level-rest-surface);
-    --level-text: var(--color-level-rest-text);
-
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    @include frame.surface;
+    @include frame.control;
+    display: grid;
+    justify-items: center;
+    align-content: center;
     gap: var(--space-2);
-    inline-size: var(--size-level-card-inline);
-    block-size: 100%;
+    min-block-size: var(--size-frame-main);
     padding: var(--space-4);
-    border-radius: var(--radius-card);
-    background: var(--level-surface);
-    box-shadow: var(--shadow-sm);
-    color: var(--level-text);
-    transition:
-      transform var(--duration-fast) var(--easing-standard),
-      box-shadow var(--duration-fast) var(--easing-standard);
+    border-radius: var(--look-radius);
+    font: inherit;
 
-    &[data-tier='1'] {
-      --level-surface: var(--color-level-1-surface);
-      --level-text: var(--color-level-1-text);
+    &[aria-current='true'] {
+      border-color: var(--look-mark);
     }
 
-    &[data-tier='2'] {
-      --level-surface: var(--color-level-2-surface);
-      --level-text: var(--color-level-2-text);
-    }
-
-    &[data-tier='3'] {
-      --level-surface: var(--color-level-3-surface);
-      --level-text: var(--color-level-3-text);
+    strong {
+      font-size: var(--font-size-frame-main);
     }
   }
 
-  // Bildfläche nur, wenn die Stufe ein Bild nennt — sonst steht hier nichts,
-  // und die Karte schließt ohne Loch am Namen an (Phase 4, AK 2).
   &__image {
-    display: block;
-    inline-size: 100%;
-    block-size: var(--size-level-image-block);
-  }
-
-  &__name {
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-section);
-    line-height: var(--line-height-heading);
-  }
-
-  &__pips {
-    display: flex;
-    gap: var(--space-1);
-  }
-
-  // Die Punkte tragen die Reihenfolge allein — ohne Bildkenntnis und ohne
-  // Farbsehen ablesbar (Phase 4, AK 4).
-  &__pip {
-    inline-size: var(--size-level-pip-inline);
-    block-size: var(--size-level-pip-block);
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, currentcolor 22%, transparent);
-
-    &--on {
-      background: currentcolor;
-    }
-  }
-
-  &__description {
-    font-size: var(--font-size-body);
-    text-wrap: pretty;
-  }
-
-  &__option:hover &__card {
-    box-shadow: var(--shadow-lg);
-    transform: translateY(-4px);
-  }
-
-  &__option:has(input:checked) &__card {
-    box-shadow:
-      0 0 0 3px var(--color-accent),
-      var(--shadow-md);
-  }
-
-  &__option:has(input:focus-visible) &__card {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    block-size: clamp(3rem, 16dvh, 8rem);
   }
 }
