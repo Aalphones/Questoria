@@ -1,0 +1,17 @@
+@use '../../../styles/frame';
+
+:host {
+  display: inline-block;
+}
+
+.round-button {
+  @include frame.surface;
+  @include frame.control;
+
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-frame-round);
+  block-size: var(--size-frame-round);
+  padding: 0;
+  border-radius: var(--radius-pill);
+}

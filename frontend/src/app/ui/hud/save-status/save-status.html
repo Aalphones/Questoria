@@ -1,4 +1,13 @@
-@if (kind(); as status) {
+@if (isMenuRow()) {
+  @if (kind(); as status) {
+    @if (status !== 'saved') {
+      <button type="button" class="save-row" aria-haspopup="dialog" (click)="open(dialog)">
+        Spielstand
+        <span class="save-row__state" role="status">{{ label() }}</span>
+      </button>
+    }
+  }
+} @else if (kind(); as status) {
   <button
     type="button"
     class="save-status"

@@ -123,6 +123,8 @@
     "world": {
       "reference_rules": {
         "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen.",
+        "/look": "Weltkleid des Spielrahmens, freiwillig. Bestehende Welten setzen oder ändern es mit upgrade_world, immer mit allen sieben Feldern.",
+        "/look/ground": "Auf ground, surface, primary und paper muss dunkle (#14202c) oder helle Schrift (#fbf4e6) den Kontrast 4,5 erreichen, sonst meldet die Prüfung low_contrast mit Pfad und erreichtem Wert.",
         "/difficulty_levels/*/id": "Eindeutig innerhalb der Welt.",
         "/difficulty_levels/*/image": "Asset-ID (level).",
         "/achievements/*/icon": "Asset-ID (achievement).",

@@ -1,0 +1,47 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.stock-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  min-block-size: var(--size-frame-touch);
+  margin: 0;
+  padding: 0.3em 0.8em;
+  border-radius: var(--look-radius);
+  background: var(--look-ground);
+  color: var(--look-text);
+  font-size: var(--font-size-frame-main);
+  font-weight: 700;
+  line-height: 1.25;
+  list-style: none;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__image {
+    inline-size: auto;
+    block-size: var(--size-frame-stock-image);
+  }
+
+  &__name {
+    color: var(--look-muted);
+    font-size: var(--font-size-frame-small);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: #{bp.$frame-narrow}) {
+  .stock-bar {
+    gap: 0.6em;
+    padding-inline: 0.6em;
+    font-size: var(--font-size-frame-side);
+  }
+}

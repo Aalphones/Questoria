@@ -1,0 +1,14 @@
+@if (items().length > 0) {
+  <ul class="stock-bar" aria-label="Vorrat">
+    @for (item of items(); track item.id) {
+      <li class="stock-bar__item">
+        @if (item.imageUrl; as url) {
+          <img class="stock-bar__image" [src]="url" [alt]="item.name" />
+        } @else {
+          <span class="stock-bar__name">{{ item.name }}</span>
+        }
+        {{ item.amount }}
+      </li>
+    }
+  </ul>
+}

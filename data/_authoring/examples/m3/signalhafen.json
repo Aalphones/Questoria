@@ -38,6 +38,7 @@
         "title": "Signalhafen",
         "subject": "Entdecken",
         "art_style": "Hand-painted gouache harbor scenery with deep teal water, warm lantern glow and chunky, readable shapes.",
+        "look": { "ground": "#0f2c44", "surface": "#17466a", "primary": "#ff8b5e", "paper": "#fdf7ec", "title_font": "figtree", "corner": "sharp", "seam": "double" },
         "difficulty_levels": [{ "id": "basis", "label": "Basis" }],
         "arc_overview": {
           "title": "Signalhafen und Leuchtfeuerinsel",

@@ -2,6 +2,8 @@
 // Zwei Ebenen: unten die Palette (rohe Werte), darüber die Zweck-Tokens.
 // Komponenten-Stylesheets greifen ausschließlich auf die Zweck-Tokens zu.
 
+@use 'breakpoints' as bp;
+
 :root {
   // ── Palette ──────────────────────────────────────────────────────────────
   --palette-neutral-100: #f9f4ed;
@@ -288,6 +290,60 @@
   --color-base-invalid: var(--palette-accent-700);
   --color-base-invalid-wash: color-mix(in srgb, var(--palette-accent-400) 38%, transparent);
 
+  // ── Weltkleid ────────────────────────────────────────────────────────────
+  // Neutrale Werte. In einer Welt mit `look` überschreibt der WorldLookService
+  // sie auf der App-Hülle (ADR-049). Gebraucht vom gemeinsamen Rahmen.
+  --look-ground: #0c1116;
+  --look-text: #eef3f6;
+  --look-muted: #aebbc6;
+  // Hervorgehobenes Wort auf dem Grund, etwa der Zustand eines Schalters.
+  --look-mark: #eef3f6;
+  --look-surface: #18212a;
+  --look-on-surface: #eef3f6;
+  --look-line: #33404d;
+  --look-primary: #eef3f6;
+  --look-on-primary: #0c1116;
+  --look-paper: #18212a;
+  --look-on-paper: #eef3f6;
+  // Ganze `font`-Angabe, weil jede Schrift ihre Stärke mitbringt.
+  --look-title-font: 700 1em/1.1 'Figtree', system-ui, sans-serif;
+  --look-radius: 0.875rem;
+  --look-seam: 0 none;
+  --look-seam-color: transparent;
+  // Fokusring aus heller und dunkler Linie, damit er auf jedem Weltbild auffällt.
+  --look-focus-inner: #ffffff;
+  --look-focus-outer: #0c1116;
+
+  // ── Rahmen ───────────────────────────────────────────────────────────────
+  // Vergrößert Knöpfe und Menü auf Tablet und Schreibtisch.
+  --scale-frame: 1;
+  --size-frame-inline: max(0.875rem, 1.8vw);
+  --size-frame-block-start: 0.875rem;
+  --size-frame-block-end: 1rem;
+  --size-frame-gap: calc(0.625rem * var(--scale-frame));
+  // Kleinste Berührungsfläche, auch bei verkleinerter Grundschrift.
+  --size-frame-touch: max(44px, 2.75rem * var(--scale-frame));
+  --size-frame-round: calc(3.25rem * var(--scale-frame));
+  --size-frame-main: calc(4rem * var(--scale-frame));
+  --size-frame-side: calc(3.25rem * var(--scale-frame));
+  --size-frame-way: calc(3.5rem * var(--scale-frame));
+  --size-frame-icon: calc(1.5rem * var(--scale-frame));
+  --size-frame-stock-image: calc(1.75rem * var(--scale-frame));
+  --size-frame-note-inline: min(24.375rem * var(--scale-frame), 60vw);
+  --size-frame-toast-inline: 80vw;
+  --size-frame-toast-block-end: 6rem;
+  --size-frame-menu-inline: max(1.5rem, 6vw);
+  --size-frame-menu-block-start: calc(5rem * var(--scale-frame));
+  --size-frame-seam-inset: 5px;
+  --border-width-frame: 2px;
+  --font-size-frame-main: calc(1.25rem * var(--scale-frame));
+  --font-size-frame-way: calc(1.1875rem * var(--scale-frame));
+  --font-size-frame-switch: calc(1.125rem * var(--scale-frame));
+  --font-size-frame-side: calc(1.0625rem * var(--scale-frame));
+  --font-size-frame-text: calc(1rem * var(--scale-frame));
+  --font-size-frame-small: calc(0.875rem * var(--scale-frame));
+  --font-size-frame-note-title: calc(1.375rem * var(--scale-frame));
+
   // ── Elevation ────────────────────────────────────────────────────────────
   --shadow-sm: 0 1px 2px color-mix(in srgb, var(--palette-neutral-900) 14%, transparent);
   --shadow-md: 0 3px 10px color-mix(in srgb, var(--palette-neutral-900) 16%, transparent);
@@ -313,6 +369,20 @@
   // Aus- und Einblenden der Ansage über der Bühne.
   --duration-pokemon-intro-fade: 600ms;
   --easing-standard: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+// Hochkant wird der Hauptknopf etwas kleiner, der Zettel nimmt die Breite.
+@media (max-width: #{bp.$frame-narrow}) {
+  :root {
+    --font-size-frame-main: 1.125rem;
+    --size-frame-note-inline: 88vw;
+  }
+}
+
+@media (min-width: #{bp.$frame-large-inline}) and (min-height: #{bp.$frame-large-block}) {
+  :root {
+    --scale-frame: 1.3;
+  }
 }
 
 // Die Pokéball-Dauern stehen bewusst NICHT hier drin: Bewegungsreduktion heißt

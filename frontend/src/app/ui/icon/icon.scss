@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  flex: none;
+  inline-size: var(--size-frame-icon);
+  block-size: var(--size-frame-icon);
+}
+
+.icon {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}

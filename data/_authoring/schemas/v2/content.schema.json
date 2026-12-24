@@ -4089,6 +4089,57 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "look": {
+          "type": "object",
+          "properties": {
+            "ground": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "surface": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "primary": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "paper": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "title_font": {
+              "enum": [
+                "figtree",
+                "caprasimo"
+              ]
+            },
+            "corner": {
+              "enum": [
+                "sharp",
+                "soft",
+                "round"
+              ]
+            },
+            "seam": {
+              "enum": [
+                "none",
+                "stitch",
+                "double"
+              ]
+            }
+          },
+          "required": [
+            "ground",
+            "surface",
+            "primary",
+            "paper",
+            "title_font",
+            "corner",
+            "seam"
+          ],
+          "additionalProperties": false
+        },
         "difficulty_levels": {
           "type": "array",
           "items": {

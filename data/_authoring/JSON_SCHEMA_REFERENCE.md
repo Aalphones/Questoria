@@ -8,7 +8,7 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
 - `building` bestimmt Breite, Höhe und Höchstzahl. In `levels` ab Stufe 1 lückenlos Kosten und Sprite angeben. Optional gelten eine Bedingung, ein Lagerbonus und ein Rezept mit `resource_id`, `units` und `period_ms`. `base` gibt Spalten, Zeilen, HQ und Position ab 0 sowie Material und Baupläne beim ersten Aufbau vor.
 - `progression.areas` und `.missions` nennen jedes Gebiet und jede Mission der Welt genau einmal mit `requires`. Start ist `true`. Sonst genau ein Schlüssel aus `mission_completed`, `base_level_at_least`, `building_level_at_least`, `blueprint_owned`, `all` oder `any`. Die Bedingung einer Mission muss ihren Vorgänger in der Kartenreihenfolge enthalten, sonst sperrt die Karte zusätzlich (`map_order_blocks`).
 - `required_path` ist der private Nachweis in Spielreihenfolge mit den Schritten `{mission, count}`, `{build, instance, x, y}`, `{upgrade}` (Instanz, die Zentrale heißt `hq`), `{wait_ms}` und `{collect}`. Die Vollprüfung spielt ihn mit den Regeln des Browsers durch: nur garantierte Beträge aus Erst- und Wiederholungspaketen und festen `reward_id`-Schritten, Lager mit Kappung, Produktion mit Restzeit, Raster, Belegung und Höchstzahl. Er muss alle Gebiete und Missionen erreichen und die Zentrale voll ausbauen. Vor jeder Ausgabe braucht der Rohstoff eine zugängliche wiederholbare Quelle (`repeat_reward_ids` oder ein Rezept). Blocker nennen Pfad und Abhilfe, zum Beispiel `prerequisite_cycle`, `missing_condition`, `exceeds_capacity`, `insufficient_funds`, `no_repeatable_source`, `invalid_storage`, `occupied`, `limit`, `locked_step` und `incomplete_path`. Wartezeiten melden die Warnungen `path_wait` und `idle_wait`. [Regeln und Grenzen](../../docs/decisions/041-erreichbarkeit-und-community-vertrag.md).
-- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id` und `progression_id` setzt ([Beispiel](schemas/v2/migration.json)).
+- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id` und `look` setzt ([Beispiel](schemas/v2/migration.json)).
 - Community-Releases brauchen Basis, Fortschritt und bestandenen Nachweis (`missing_base_contract`). Private Welten ohne Basis bleiben erlaubt. Releases, die schon für die Community aktiv waren, bleiben spielbar und per Rückruf aktivierbar.
 - Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
 
@@ -317,6 +317,26 @@ Beispiel aus `pokemon`:
 ```json
 "art_style": "Bright anime illustration in the style of a children's television series: clean confident linework with a slightly heavier outline around each subject, soft cel-shading in two tones, warm saturated colours, gentle rounded shapes, even friendly lighting without harsh shadows, and no photographic texture."
 ```
+
+### `look` — das Weltkleid
+
+Freiwillig, nur in Schemaversion 2. Färbt Menü, Knöpfe, Vorrat und Zettel des Spielrahmens. Ohne `look` gilt der neutrale Rahmen ([ADR-049](../../docs/decisions/049-rahmen-und-weltkleid.md)). Wer es angibt, füllt alle sieben Felder:
+
+```json
+"look": { "ground": "#10282f", "surface": "#17434d", "primary": "#f2b632", "paper": "#f6ead4", "title_font": "caprasimo", "corner": "round", "seam": "stitch" }
+```
+
+| Feld | Werte | Wirkung |
+|---|---|---|
+| `ground` | Farbe | Hintergrund von Menü und Vorrat |
+| `surface` | Farbe | Rundknöpfe, Nebenwege, Menüzeilen |
+| `primary` | Farbe | der eine Hauptknopf und aktive Schalter |
+| `paper` | Farbe | Zettel und Hinweise |
+| `title_font` | `figtree`, `caprasimo` | Schrift der Titel |
+| `corner` | `sharp`, `soft`, `round` | Rundung 8, 14 oder 20 Pixel |
+| `seam` | `none`, `stitch`, `double` | Naht im Hauptknopf: keine, gestrichelt oder doppelt |
+
+Farben immer als `#` mit sechs Hexziffern. Die Schriftfarbe wählt die Engine je Fläche selbst, dunkel (`#14202c`) oder hell (`#fbf4e6`). Erreicht keine davon den Kontrast 4,5, meldet `validate_draft` den Blocker `low_contrast` mit Pfad und erreichtem Wert. Das trifft mittlere Töne wie `#808080`: Farbe deutlich heller oder dunkler wählen. Eine bestehende Welt bekommt ihr Kleid mit `apply_changes` und `{"op": "upgrade_world", "definition": {"look": {…}}}`.
 
 **Erfolge sind optional** — eine Welt ohne `achievements[]` ist gültig, aber
 kein Designziel (ADR-010).

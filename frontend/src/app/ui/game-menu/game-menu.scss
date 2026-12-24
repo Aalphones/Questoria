@@ -1,0 +1,83 @@
+@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/frame';
+
+:host {
+  display: inline-block;
+}
+
+.game-menu {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--look-ground);
+  color: var(--look-text);
+  font-family: var(--font-body);
+
+  &__page {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    align-content: center;
+    gap: 0.75rem 2.5rem;
+    min-block-size: 100%;
+    padding: var(--size-frame-menu-block-start) var(--size-frame-menu-inline) 1.25rem;
+  }
+
+  &__page--wayless {
+    grid-template-columns: minmax(0, 26rem);
+    justify-content: center;
+  }
+
+  &__close {
+    position: absolute;
+    inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
+  }
+
+  &__ways {
+    display: grid;
+    align-content: center;
+    gap: var(--size-frame-gap);
+  }
+
+  &__settings {
+    display: grid;
+    align-content: center;
+  }
+
+  &__row {
+    @include frame.menu-row;
+  }
+
+  // Das Wort zum Schalter sagt Vorleseprogrammen schon `aria-checked`.
+  &__state {
+    color: var(--look-muted);
+    font-weight: 700;
+
+    &::after {
+      content: 'Aus';
+    }
+  }
+
+  &__row[aria-checked='true'] &__state {
+    color: var(--look-mark);
+
+    &::after {
+      content: 'An';
+    }
+  }
+
+  &__arrow {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+}
+
+@media (max-width: #{bp.$frame-narrow}) {
+  .game-menu__page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

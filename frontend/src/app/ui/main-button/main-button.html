@@ -1,0 +1,35 @@
+@if (link(); as target) {
+  <a
+    class="main-button"
+    [class.main-button--side]="kind() !== 'main'"
+    [class.main-button--way]="kind() === 'way'"
+    [routerLink]="target"
+    [queryParams]="queryParams()"
+    (click)="pressed.emit()"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </a>
+} @else {
+  <button
+    type="button"
+    class="main-button"
+    [class.main-button--side]="kind() !== 'main'"
+    [class.main-button--way]="kind() === 'way'"
+    [disabled]="disabled()"
+    (click)="pressed.emit()"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </button>
+}
+
+<ng-template #content>
+  <span class="main-button__text">
+    @if (detail(); as line) {
+      <small class="main-button__detail">{{ line }}</small>
+    }
+    {{ text() }}
+  </span>
+  @if (icon(); as name) {
+    <qst-icon class="main-button__icon" [name]="name" />
+  }
+</ng-template>

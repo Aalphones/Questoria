@@ -1,0 +1,34 @@
+:host {
+  display: block;
+  max-inline-size: var(--size-frame-note-inline);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.875em 1.25em;
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+  font-size: var(--font-size-frame-text);
+  line-height: 1.4;
+
+  &__body {
+    display: grid;
+    flex: 1;
+    justify-items: start;
+    gap: 0.625em;
+    min-inline-size: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font: var(--look-title-font);
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__text {
+    margin: 0.125em 0 0;
+  }
+}

@@ -1,0 +1,25 @@
+:host {
+  display: contents;
+}
+
+.toast {
+  inset: auto 0 var(--size-frame-toast-block-end);
+  inline-size: fit-content;
+  max-inline-size: var(--size-frame-toast-inline);
+  margin: 0 auto;
+  padding: 0.6em 1.05em;
+  // Ohne Kante verschwindet die Meldung über einem Zettel in derselben Farbe.
+  border: var(--border-width-frame) solid var(--look-line);
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+  font-family: var(--font-body);
+  font-size: var(--font-size-frame-side);
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: none;
+
+  &:popover-open {
+    animation: eqRise var(--duration-enter) var(--easing-standard);
+  }
+}

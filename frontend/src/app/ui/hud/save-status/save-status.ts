@@ -43,6 +43,8 @@ export class SaveStatus {
   private readonly preview = inject(DraftPreviewService);
 
   readonly world = input<WorldContext | null>(null);
+  /** Zeile im Menü statt Marke in der Kopfleiste. Sie erscheint nur, wenn etwas nicht gesichert ist. */
+  readonly isMenuRow = input(false);
 
   private readonly entry = computed<JournalEntry | null>(() => {
     const world = this.game.activeThemeId();

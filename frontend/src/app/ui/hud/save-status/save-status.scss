@@ -1,7 +1,17 @@
 @use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/frame';
 
 :host {
   display: contents;
+}
+
+.save-row {
+  @include frame.menu-row;
+
+  &__state {
+    color: var(--look-mark);
+    font-weight: 700;
+  }
 }
 
 .save-status {

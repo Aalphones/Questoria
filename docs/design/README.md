@@ -1,5 +1,7 @@
 # Design — Questoria
 
+> **Abgelöst am 24.12.2026.** Aufbau, Farben und Bedienung gibt jetzt der [Entwurf des Spielausbaus](../planning/2026-12-24_spielausbau/artifacts/README.md) vor, die Entscheidung steht in [ADR-049](../decisions/049-rahmen-und-weltkleid.md). Diese Vorlage beschreibt nur noch Bildschirme, die noch nicht umgezogen sind. Verbindlich bleiben die Maße des Druckbogens (63 × 88 mm, A4, 3×3, mittig).
+
 Visuelle und interaktive Vorlage für die gesamte Spieloberfläche. Erstellt am
 31.07.2026 mit Claude Design, wortgetreu übernommen in
 [HANDOFF.md](HANDOFF.md), lauffähiger Prototyp unter [prototype/](prototype/).

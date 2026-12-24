@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { DraftPreviewService } from './services/draft-preview.service';
+import { WorldLookService } from './services/world-look.service';
 import { DraftPreviewBanner } from './ui/draft-preview-banner/draft-preview-banner';
 
 @Component({
@@ -10,8 +11,12 @@ import { DraftPreviewBanner } from './ui/draft-preview-banner/draft-preview-bann
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.app--preview]': 'preview.active()' },
+  host: {
+    '[class.app--preview]': 'preview.active()',
+    '[style]': 'worldLook.variables()',
+  },
 })
 export class App {
   protected readonly preview = inject(DraftPreviewService);
+  protected readonly worldLook = inject(WorldLookService);
 }

@@ -1,0 +1,26 @@
+@if (link(); as target) {
+  <a
+    class="round-button"
+    [routerLink]="target"
+    [attr.aria-label]="label()"
+    [title]="label()"
+    (click)="pressed.emit()"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </a>
+} @else {
+  <button
+    type="button"
+    class="round-button"
+    [attr.aria-label]="label()"
+    [attr.aria-haspopup]="opensDialog() ? 'dialog' : null"
+    [title]="label()"
+    (click)="pressed.emit()"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </button>
+}
+
+<ng-template #content>
+  <qst-icon [name]="icon()" />
+</ng-template>
