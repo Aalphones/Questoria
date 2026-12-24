@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 
 import {
   GALAXY_FILTERS,
@@ -20,8 +20,11 @@ import {
 export class GalaxyFilter {
   readonly filter = model<GalaxyFilterId>('all');
   readonly search = model<string>('');
+  readonly isAdmin = input(false);
 
-  protected readonly options: readonly GalaxyFilterOption[] = GALAXY_FILTERS;
+  protected readonly options = computed(() =>
+    GALAXY_FILTERS.filter((option: GalaxyFilterOption) => option.id !== 'operator' || this.isAdmin()),
+  );
   protected readonly searchMaxLength = GALAXY_SEARCH_MAX_LENGTH;
 
   protected choose(option: GalaxyFilterOption): void {

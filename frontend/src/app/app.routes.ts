@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard } from './routing/admin.guard';
 import { authGuard } from './routing/auth.guard';
 import { profileLoadedGuard } from './routing/profile-loaded.guard';
 import { worldConfigResolver } from './routing/world-config.resolver';
@@ -25,6 +26,11 @@ export const routes: Routes = [
     canActivate: [authGuard, profileLoadedGuard],
     data: { profileOnly: true },
     loadComponent: () => import('./features/profile/my-profile').then((module) => module.MyProfile),
+  },
+  {
+    path: 'users',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/users/users').then((module) => module.Users),
   },
   {
     path: 'spielstand-fehler',

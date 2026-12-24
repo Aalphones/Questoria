@@ -34,7 +34,7 @@
         <span class="hud__profile-name">{{ profile.display_name }}</span>
       } @else {
         <span class="hud__profile-avatar" aria-hidden="true"></span>
-        <span class="hud__profile-name">Gast</span>
+        <span class="hud__profile-name">{{ currentUser()?.username ?? 'Gast' }}</span>
       }
     </button>
 
@@ -47,6 +47,9 @@
         >
           Mein Profil
         </a>
+        @if (isAdmin()) {
+          <a class="hud__profile-menu-item" routerLink="/users" (click)="closeProfileMenu()">Nutzer</a>
+        }
         <button
           type="button"
           class="hud__profile-menu-item"

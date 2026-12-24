@@ -104,6 +104,7 @@ export class MainHub {
   });
 
   protected readonly filter = signal<GalaxyFilterId>('all');
+  protected readonly isAdmin = computed(() => this.auth.currentUser()?.is_admin === true);
   protected readonly search = signal<string>('');
 
   /**
@@ -221,15 +222,17 @@ export class MainHub {
     void this.router.navigate(['theme', themeId, 'level']);
   }
 
-  /** Fremde Welten nennen ihren Owner, damit man Community-Welten auseinanderhält. */
+  /** Fremde Welten nennen ihren Eigentümer. Betreiber sehen zusätzlich Sichtbarkeit und Sperre. */
   private worldLabel(theme: InstalledTheme): string {
     const status = this.statusLabel(theme.world_id);
-
-    if (theme.relation === 'own') {
-      return status;
+    const labels: string[] = [];
+    if (this.isAdmin()) {
+      if (theme.blocked) labels.push('Gesperrt');
+      if (theme.visibility === 'private' && theme.relation !== 'own') labels.push('Privat');
     }
-
-    return `von ${theme.owner_name} · ${status}`;
+    if (theme.relation !== 'own') labels.push(`von ${theme.owner_name}`);
+    labels.push(status);
+    return labels.join(' · ');
   }
 
   protected statusLabel(themeId: string): string {
@@ -297,7 +300,7 @@ interface PlacedTheme {
 function matchesFilter(theme: InstalledTheme, filter: GalaxyFilterId, search: string): boolean {
   const isInFilter =
     filter === 'all' ||
-    (filter === 'community' && theme.visibility === 'community') ||
+    (filter === 'community' && theme.visibility === 'community' && !theme.blocked) ||
     (filter !== 'community' && theme.relation === filter);
 
   return isInFilter && theme.title.toLocaleLowerCase('de').includes(search);
@@ -315,6 +318,8 @@ function emptyFilterHint(filter: GalaxyFilterId, search: string): string {
       return 'Mit dir ist noch keine Welt geteilt.';
     case 'community':
       return 'Noch hat niemand eine Welt für die Community freigegeben.';
+    case 'operator':
+      return 'Es gibt keine Welten, die nur für Betreiber zusätzlich sichtbar sind.';
     case 'all':
       return 'Für dieses Konto ist noch keine Welt freigegeben.';
   }

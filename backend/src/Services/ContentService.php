@@ -72,6 +72,7 @@ final readonly class ContentService
                 'world_id' => $row['world_id'], 'release_id' => $row['release_id'],
                 'galaxy_slot' => $row['galaxy_slot'] === null ? null : (int) $row['galaxy_slot'],
                 'visibility' => $row['visibility'], 'owner_name' => $row['owner_name'], 'relation' => $relation,
+                'blocked' => (bool) $row['blocked'],
             ] + $definition;
         }
         try {

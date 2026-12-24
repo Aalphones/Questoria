@@ -1,0 +1,122 @@
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--color-bg);
+}
+
+.users {
+  inline-size: min(100%, var(--size-users-inline));
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-end: var(--space-4);
+  }
+
+  h1 {
+    font-size: var(--font-size-title);
+  }
+
+  &__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  button {
+    min-block-size: var(--size-touch-target);
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width-base-cell) solid var(--color-text-muted);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button.users__new:not(:disabled) {
+    background: var(--color-accent-active);
+    color: var(--color-text-on-accent);
+  }
+
+  button:disabled {
+    opacity: .65;
+    cursor: default;
+  }
+
+  button:focus-visible {
+    outline-color: var(--color-text-accent);
+  }
+
+  button.users__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, .7fr) minmax(0, .4fr);
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    padding: var(--space-3);
+    border-radius: var(--radius-card);
+    text-align: start;
+  }
+
+  button.users__row:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  &__avatar {
+    inline-size: var(--size-touch-target);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+  }
+
+  &__identity,
+  &__login {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-detail);
+  }
+
+  &__badge {
+    justify-self: start;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-soft-text);
+    font-size: var(--font-size-detail);
+  }
+
+  &__badge--blocked,
+  [role='alert'] {
+    color: var(--color-status-error);
+  }
+
+  [role='status']:empty {
+    margin: 0;
+  }
+}
+
+@container (inline-size < 32rem) {
+  .users button.users__row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .users__login,
+  .users__badge {
+    grid-column: 2;
+  }
+}

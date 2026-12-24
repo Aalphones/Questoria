@@ -1,0 +1,51 @@
+<qst-hud [backLink]="['/']" />
+
+<section class="users" aria-labelledby="users-title">
+  <header class="users__header">
+    <h1 id="users-title">Nutzer</h1>
+    <button #createButton class="users__new" type="button" [disabled]="loading() || !!error()" (click)="createDialog.open()">
+      Neuer Nutzer
+    </button>
+  </header>
+
+  @if (loading()) {
+    <p role="status">Nutzer werden geladen …</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button type="button" (click)="load()">Erneut laden</button>
+  } @else {
+    <p role="status">{{ notice() }}</p>
+    <ul class="users__list">
+      @for (account of accounts(); track account.id) {
+        <li>
+          <button type="button" class="users__row" (click)="editDialog.open(account)">
+            <qst-image-slot class="users__avatar" [src]="avatarUrl(account)"
+              [label]="account.display_name.charAt(0)" aria-hidden="true" />
+            <span class="users__identity">
+              <strong><bdi>{{ account.display_name }}</bdi></strong>
+              <small>Anmeldename <bdi>{{ account.username }}</bdi></small>
+            </span>
+            <span class="users__login">
+              <small>Zuletzt angemeldet</small>
+              @if (account.last_login; as login) {
+                <time [attr.datetime]="login.replace(' ', 'T')">{{ login.replace(' ', 'T') | date:'dd.MM.yyyy, HH:mm' }}</time>
+              } @else {
+                <span>noch nie</span>
+              }
+            </span>
+            @if (account.is_admin || account.blocked) {
+              <span class="users__badge" [class.users__badge--blocked]="account.blocked">
+                {{ account.blocked ? 'Gesperrt' : 'Admin' }}
+              </span>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li>Hier erscheinen die Konten, die du über „Neuer Nutzer“ anlegst.</li>
+      }
+    </ul>
+  }
+</section>
+
+<qst-create-user-dialog #createDialog (created)="update($event)" />
+<qst-edit-user-dialog #editDialog (updated)="update($event)" (deleted)="remove($event)" />

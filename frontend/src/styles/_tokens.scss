@@ -45,6 +45,7 @@
   --color-surface: var(--palette-parchment-deep);
   --color-text: var(--palette-ink);
   --color-text-muted: color-mix(in srgb, var(--palette-ink) 55%, transparent);
+  --color-text-secondary: color-mix(in srgb, var(--palette-ink) 70%, transparent);
   --color-text-on-accent: var(--palette-parchment);
   // Text in Akzentfarbe auf hellem Grund (Statuszeilen, Zähler).
   --color-text-accent: var(--palette-accent-700);
@@ -206,6 +207,7 @@
   // Zeilenlänge des Dialogtexts — gute Lesbarkeit, nicht quer über den Schirm.
   --measure-dialog-text: 52ch;
   --size-profile-inline: 640px;
+  --size-users-inline: 800px;
   --size-profile-avatar: 6rem;
   --size-avatar-option: 4.5rem;
   --size-avatar-preview: 15rem;
