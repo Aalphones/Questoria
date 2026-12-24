@@ -58,6 +58,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 | `data/_authoring/README.md` | Content-Authoring-Toolkit: JSON-Schema, LLM-Prompt, Asset-Vorgaben, Bild-Prompts |
 | [data/_authoring/CLIENTS.md](data/_authoring/CLIENTS.md) | OAuth-Verbindung, Rechte und Medienwege für ChatGPT, claude.ai, Codex CLI und Claude Code |
 | [tools/worker/README.md](tools/worker/README.md) | Desktop-Worker für Bild-, Sprach- und Gebäudegenerierung über Aufträge |
+| `tools/browser/` | Browser-Proben ohne eigenes Treiberskript: `node tools/browser/shot.cjs <route ohne /> <ziel.png> --size 390x844 --mobile` fotografiert das gebaute Frontend; längere Läufe nutzen `serve`, `withBrowser` und `openPage` aus `lib.cjs`. Einmalig `npm ci` im Ordner |
 
 ## Content-Repository
 

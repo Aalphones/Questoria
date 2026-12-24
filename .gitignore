@@ -48,3 +48,4 @@ Thumbs.db
 /tools/worker/out/
 /tools/m0/scene/public/generated/
 /tools/worker/node_modules/
+/tools/browser/node_modules/
