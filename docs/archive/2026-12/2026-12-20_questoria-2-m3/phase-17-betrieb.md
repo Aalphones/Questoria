@@ -32,4 +32,4 @@
 
 **Bestätigt:** Sascha hat die ausgelieferten Korrekturen am 22.12.2026 abgenommen („Deine fixes passen.“).
 
-**Abgeschlossen mit offenen Punkten (Sascha, 22.12.2026):** Tablet, Ton und Vorlesen sowie zwei echte Geräte am selben Spielstand sind ungeprüft. Sie gehen als [offene Abnahme](../../../operations/m3.md#offene-abnahme) an Phase 18. Davor läuft das [Probestück](../../../planning/2026-12-22_probestueck/README.md), weil Phase 18 die Probewelten aufräumt und M3 seinen Spielfluss erst danach neu bewertet.
+**Abgeschlossen mit offenen Punkten (Sascha, 22.12.2026):** Tablet, Ton und Vorlesen sowie zwei echte Geräte am selben Spielstand sind ungeprüft. Sie gehen als [offene Abnahme](../../../operations/m3.md#offene-abnahme) an Phase 18. Davor läuft das [Probestück](../2026-12-22_probestueck/README.md), weil Phase 18 die Probewelten aufräumt und M3 seinen Spielfluss erst danach neu bewertet.

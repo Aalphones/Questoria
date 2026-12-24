@@ -1,6 +1,6 @@
 # Nutzerverwaltung, Spielkonzepte und Leitfäden
 
-Stand 23.12.2026, freigegeben (Spielkonzepte und Leitfäden, Phasen 4–6, am 23.12.2026). Start nach dem [Probestück](../2026-12-22_probestueck/README.md) und dem Abschluss von [M3](../../archive/2026-12/2026-12-20_questoria-2-m3/README.md), vor den [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md), dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md).
+Stand 23.12.2026, freigegeben (Spielkonzepte und Leitfäden, Phasen 4–6, am 23.12.2026). Start nach dem [Probestück](../../archive/2026-12/2026-12-22_probestueck/README.md) und dem Abschluss von [M3](../../archive/2026-12/2026-12-20_questoria-2-m3/README.md), vor den [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md), dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md).
 
 Ziel: Ein Nutzer ist ein Spieler. Die Profilauswahl entfällt. Der Betreiber legt Nutzer mit Passwort in der Oberfläche an und verwaltet sie. Jeder Nutzer bearbeitet sein eigenes Profil samt Bild und Passwort. Der Betreiber sieht und spielt außerdem alle veröffentlichten Welten, auch private anderer Nutzer.
 

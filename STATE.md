@@ -1,14 +1,12 @@
 # STATE
 
-**Aktiver Plan:** [Probestück: Dächer der Altstadt](docs/planning/2026-12-22_probestueck/README.md)
+**Aktiver Plan:** keiner. Das [Probestück](docs/archive/2026-12/2026-12-22_probestueck/README.md) ist abgeschlossen (24.12.2026), Urteil: ausbauen.
 
-**Phase:** P5 · Spielen und entscheiden (offen). Alles ist auf questoria.info, drei Darstellungsfehler sind behoben (24.12.2026). Angemeldet auf dem Server hat es noch niemand gesehen ([Report-Back](docs/planning/2026-12-22_probestueck/phase-5-entscheidung.md#report-back)).
-
-**Nächster Schritt:** Sascha spielt `https://questoria.info/probe` angemeldet auf dem Telefon und entscheidet nach [P5](docs/planning/2026-12-22_probestueck/phase-5-entscheidung.md).
+**Nächster Schritt:** Mit Sascha den nächsten Meilenstein planen (Auftrag vom 24.12.2026). Dabei zuerst klären, ob der Ausbau vor die Nutzerverwaltung rückt.
 
 **Nach M3:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). M3 ist abgeschlossen, die Umsetzung im Verwalter ist noch nicht angelegt: anlegen, je Phase eine Station, Phasen 1, 4 und 5 heikel.
 
-**Oberfläche und Gesamtspiel neu planen:** erst nach Saschas Urteil über das Probestück und nach der [Nutzerverwaltung](docs/planning/2026-12-22_nutzerverwaltung/README.md) (Reihenfolge vom 23.12.2026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md). Dazu gehört seit dem 24.12.2026 der Konzeptvorschlag [Heldensammeln als Team-RPG](docs/planning/2026-12-24_heldensammler/README.md) (nicht freigegeben, nicht begonnen).
+**Oberfläche und Gesamtspiel neu planen:** bisher nach der [Nutzerverwaltung](docs/planning/2026-12-22_nutzerverwaltung/README.md) vorgesehen (Reihenfolge vom 23.12.2026). Was aus dem Probestück gilt: [Urteil](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md). Dazu gehört seit dem 24.12.2026 der Konzeptvorschlag [Heldensammeln als Team-RPG](docs/planning/2026-12-24_heldensammler/README.md) (nicht freigegeben, nicht begonnen).
 
 **Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026) · [M3 – Von der ersten Mission zur eigenen Basis](docs/archive/2026-12/2026-12-20_questoria-2-m3/README.md) (abgeschlossen 24.12.2026; Tablet, Ton und zwei Geräte ungeprüft, [offene Abnahme](docs/operations/m3.md#offene-abnahme))
 

@@ -2,6 +2,8 @@
 
 Stand 22.12.2026, Geschichte freigegeben. Start nach Abschluss der [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) und vor den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung sind `memory`, `light_sequence` und `platformer` auf questoria.info.
 
+Vor Beginn mit dem [Urteil über das Probestück](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026) abgleichen.
+
 Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont und auf questoria.info spielbar. Fünf Missionen, zusammen 30 bis 40 Minuten. Alles entsteht über MCP, ohne Änderung am Programm.
 
 | Nr. | Phase | Komplexität | Stand |

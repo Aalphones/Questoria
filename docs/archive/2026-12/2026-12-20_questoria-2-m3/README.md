@@ -83,7 +83,7 @@ Auf `master`: `git log e41a7c6..e2e201c` (Phasen 1–17), ab `9cf8e09` Phase 18.
 
 - Abnahme und Auslieferung in Phase 16 auf questoria.info statt lokal, auf Saschas Anweisung. Ausgeliefert wurde dabei ohne vorherige Sicherung, Phase 17 hat Sicherung und Rückweg nachgeholt.
 - Geräte- und Tonprüfung nicht erbracht (Entscheidung vom 24.12.2026), die betroffenen finalen Kriterien bleiben ohne Haken.
-- Zwischen Phase 17 und 18 lief das [Probestück](../../../planning/2026-12-22_probestueck/README.md) P1–P4b.
+- Zwischen Phase 17 und 18 lief das [Probestück](../2026-12-22_probestueck/README.md) P1–P4b.
 
 ## Follow-ups
 
