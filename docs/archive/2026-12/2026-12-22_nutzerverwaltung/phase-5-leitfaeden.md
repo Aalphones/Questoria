@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md) (Leitfäden, Werkzeuge, Routen) · `B/Documents/Documents.php`, `B/Mcp/DocumentTools.php` und die Migration aus Phase 4, B/Mcp/McpController.php, B/Mcp/Registry.php, B/Auth/{Scopes,Audit}.php, B/OAuth/Consent.php, [Feedback zur Oberfläche](../2026-12-22_oberflaeche-neu/FEEDBACK.md), `data/_authoring/{ASSET_SOURCES.md,README.md,LLM_WORLD_BUILDER_PROMPT.md}`, [AGENTS.md](../../../AGENTS.md) „Assets aus freien Vorlagen“.
+[Kontrakt](README.md) (Leitfäden, Werkzeuge, Routen) · `B/Documents/Documents.php`, `B/Mcp/DocumentTools.php` und die Migration aus Phase 4, B/Mcp/McpController.php, B/Mcp/Registry.php, B/Auth/{Scopes,Audit}.php, B/OAuth/Consent.php, [Feedback zur Oberfläche](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md), `data/_authoring/{ASSET_SOURCES.md,README.md,LLM_WORLD_BUILDER_PROMPT.md}`, [AGENTS.md](../../../../AGENTS.md) „Assets aus freien Vorlagen“.
 
 Vault: `systeme/mysql.md` und `protokolle/mcp.md` → Fehlerklassen (wie Phase 4).
 

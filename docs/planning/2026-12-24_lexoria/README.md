@@ -2,7 +2,7 @@
 
 **Stand 24.12.2026 · Konzept vorgemerkt, nicht freigegeben, nicht begonnen.**
 
-**Basis:** Entscheidung Sascha vom 24.12.2026: Konzept nur festhalten, **Planung separat nach Abschluss der laufenden Umsetzung**. Die laufende Umsetzung im Verwalter ([Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) M3a, [Spielausbau](../2026-12-24_spielausbau/README.md) M3b, [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) M3c) bleibt unverändert. Direkt danach sollen [Lexoria](Lexoria.md) und das Schwesterkonzept [Numeria](../2026-12-24_numeria/README.md) soweit möglich **parallel** entstehen — auf gemeinsamer Basis mit [Persönliche Aufgaben per MCP](../2026-12-22_persoenliche-aufgaben/README.md).
+**Basis:** Entscheidung Sascha vom 24.12.2026: Konzept nur festhalten, **Planung separat nach Abschluss der laufenden Umsetzung**. Die laufende Umsetzung im Verwalter ([Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md) M3a, [Spielausbau](../2026-12-24_spielausbau/README.md) M3b, [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) M3c) bleibt unverändert. Direkt danach sollen [Lexoria](Lexoria.md) und das Schwesterkonzept [Numeria](../2026-12-24_numeria/README.md) soweit möglich **parallel** entstehen — auf gemeinsamer Basis mit [Persönliche Aufgaben per MCP](../2026-12-22_persoenliche-aufgaben/README.md).
 
 Vollständiges Weltkonzept: [Lexoria.md](Lexoria.md). Der dort genannte Querverweis `Numeria.md` zeigt auf das Schwesterkonzept unter [docs/planning/2026-12-24_numeria/README.md](../2026-12-24_numeria/README.md).
 

@@ -1,6 +1,6 @@
 # Nutzerverwaltung, Spielkonzepte und Leitfäden
 
-Stand 23.12.2026, freigegeben (Spielkonzepte und Leitfäden, Phasen 4–6, am 23.12.2026). Start nach dem [Probestück](../../archive/2026-12/2026-12-22_probestueck/README.md) und dem Abschluss von [M3](../../archive/2026-12/2026-12-20_questoria-2-m3/README.md), vor dem [Spielausbau](../2026-12-24_spielausbau/README.md), dem [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md).
+Abgeschlossen am 24.12.2026, auf questoria.info ausgeliefert. Freigegeben (Spielkonzepte und Leitfäden, Phasen 4–6, am 23.12.2026). Start nach dem [Probestück](../2026-12-22_probestueck/README.md) und dem Abschluss von [M3](../2026-12-20_questoria-2-m3/README.md), vor dem [Spielausbau](../../../planning/2026-12-24_spielausbau/README.md), dem [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md).
 
 Ziel: Ein Nutzer ist ein Spieler. Die Profilauswahl entfällt. Der Betreiber legt Nutzer mit Passwort in der Oberfläche an und verwaltet sie. Jeder Nutzer bearbeitet sein eigenes Profil samt Bild und Passwort. Der Betreiber sieht und spielt außerdem alle veröffentlichten Welten, auch private anderer Nutzer.
 
@@ -14,9 +14,9 @@ Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkon
 | 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | complete |
 | 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | complete |
 | 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | complete |
-| 7 | [Auslieferung auf questoria.info](phase-7-betrieb.md) | standard | pending |
+| 7 | [Auslieferung auf questoria.info](phase-7-betrieb.md) | standard | complete |
 
-Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`.
+Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`.
 
 ## Kontrakt
 
@@ -28,7 +28,7 @@ Betreiber ist, wer in `OPERATOR_USER_IDS` steht (`Scopes::isOperator`). Die Spal
 
 ### Weltzugriff des Betreibers
 
-Auftrag vom 22.12.2026: Der Admin sieht alles, ohne dass ihm jemand eine Welt teilt. Bisher war das bewusst nicht so ([Moderation](../../operations/moderation.md): „Das Betreiberrecht gibt kein zusätzliches Spielrecht“). Für Betreiber entfallen beim Spielen und Lesen veröffentlichter Welten die Prüfungen auf Besitz, Freigabe und Community. Release und Status werden weiter geprüft. Im Katalog tragen Welten, die nur dadurch sichtbar sind, `relation: 'operator'`. Der Zugriff wird über `Scopes::isOperator` je Anfrage bestimmt und nie als Freigabe gespeichert. Schreibende Vorgänge, fremde Entwürfe, privater Kanon und Freigaben bleiben beim Eigentümer.
+Auftrag vom 22.12.2026: Der Admin sieht alles, ohne dass ihm jemand eine Welt teilt. Bisher war das bewusst nicht so ([Moderation](../../../operations/moderation.md): „Das Betreiberrecht gibt kein zusätzliches Spielrecht“). Für Betreiber entfallen beim Spielen und Lesen veröffentlichter Welten die Prüfungen auf Besitz, Freigabe und Community. Release und Status werden weiter geprüft. Im Katalog tragen Welten, die nur dadurch sichtbar sind, `relation: 'operator'`. Der Zugriff wird über `Scopes::isOperator` je Anfrage bestimmt und nie als Freigabe gespeichert. Schreibende Vorgänge, fremde Entwürfe, privater Kanon und Freigaben bleiben beim Eigentümer.
 
 Der Katalog liefert außerdem `blocked` als Wahrheitswert für die Kennzeichnung „Gesperrt“. „Alle Nutzer“ zeigt die Welten mit `relation: 'operator'`.
 
@@ -122,17 +122,17 @@ Alle verlangen eine Sitzung.
 
 ## Finale Abnahmekriterien
 
-- [ ] Nach der Anmeldung landet jeder Nutzer direkt in der Galaxie. Eine Profilauswahl gibt es nirgends mehr.
-- [ ] Der Betreiber legt in der Oberfläche einen Nutzer mit Name und Passwort an, ohne E-Mail. Dieser meldet sich sofort damit an.
-- [ ] Der Betreiber ändert Name und Bild, setzt ein Passwort neu, sperrt, entsperrt und löscht. Ein gesperrter Nutzer ist auf allen Geräten und in allen verbundenen Apps sofort draußen.
-- [ ] Jeder Nutzer ändert Anzeigename, Bild, E-Mail und Passwort selbst. Ein eigenes Foto wird hochgeladen und zugeschnitten.
-- [ ] Ein normaler Nutzer sieht die Seite „Nutzer“ nicht und erhält auf deren Adressen 404.
-- [ ] Der Betreiber sieht in der Galaxie ohne Freigabe jede veröffentlichte Welt, erkennt fremde private als solche und kann sie spielen. Für normale Nutzer ändert sich nichts.
-- [ ] Saschas bestehender Nutzer behält Spielstand, Bild, Welten und verbundene Apps.
-- [ ] Ein Agent legt per MCP ohne Welt ein Konzept mit Bild an und ändert es; der Nutzer liest und bearbeitet es im Browser, frühere Fassungen bleiben abrufbar.
-- [ ] Ein anderer Nutzer erfährt nicht, dass das Konzept existiert. Der Betreiber liest es und kann es nicht ändern.
-- [ ] Ein neuer Agent wird beim Verbinden auf die Leitfäden hingewiesen und liest sie ohne weiteres Recht als `content:read`.
-- [ ] Ein Regelvorschlag wirkt erst nach Freigabe im Browser; der Verlauf nennt, wer vorgeschlagen und wer freigegeben hat.
+- [x] Nach der Anmeldung landet jeder Nutzer direkt in der Galaxie. Eine Profilauswahl gibt es nirgends mehr.
+- [x] Der Betreiber legt in der Oberfläche einen Nutzer mit Name und Passwort an, ohne E-Mail. Dieser meldet sich sofort damit an.
+- [x] Der Betreiber ändert Name und Bild, setzt ein Passwort neu, sperrt, entsperrt und löscht. Ein gesperrter Nutzer ist auf allen Geräten und in allen verbundenen Apps sofort draußen.
+- [x] Jeder Nutzer ändert Anzeigename, Bild, E-Mail und Passwort selbst. Ein eigenes Foto wird hochgeladen und zugeschnitten.
+- [x] Ein normaler Nutzer sieht die Seite „Nutzer“ nicht und erhält auf deren Adressen 404.
+- [x] Der Betreiber sieht in der Galaxie ohne Freigabe jede veröffentlichte Welt, erkennt fremde private als solche und kann sie spielen. Für normale Nutzer ändert sich nichts.
+- [x] Saschas bestehender Nutzer behält Spielstand, Bild, Welten und verbundene Apps.
+- [x] Ein Agent legt per MCP ohne Welt ein Konzept mit Bild an und ändert es; der Nutzer liest und bearbeitet es im Browser, frühere Fassungen bleiben abrufbar.
+- [x] Ein anderer Nutzer erfährt nicht, dass das Konzept existiert. Der Betreiber liest es und kann es nicht ändern.
+- [x] Ein neuer Agent wird beim Verbinden auf die Leitfäden hingewiesen und liest sie ohne weiteres Recht als `content:read`.
+- [x] Ein Regelvorschlag wirkt erst nach Freigabe im Browser; der Verlauf nennt, wer vorgeschlagen und wer freigegeben hat.
 
 ## Unsicherste Stellen
 
@@ -158,7 +158,7 @@ Alle verlangen eine Sitzung.
 - Konzepte und ihre Dateien verschwinden mit dem Nutzer. Der Regelverlauf behält den Anmeldenamen.
 - Namen im Regelverlauf sieht im Browser nur der Betreiber, Agenten bekommen Kontonummern.
 - Die Quellenliste für Assets zieht als Leitfaden um; die Datei im Repo verweist nur noch darauf.
-- Die weltübergreifende Asset-Bibliothek bleibt [geparkt](../2026-12-23_asset-bibliothek.md).
+- Die weltübergreifende Asset-Bibliothek bleibt [geparkt](../../../planning/2026-12-23_asset-bibliothek.md).
 
 ## Erwogene Alternative
 
@@ -166,10 +166,23 @@ Alle verlangen eine Sitzung.
 
 ## Summary
 
+Ein Nutzer ist ein Spieler: keine Profilauswahl, Konten verwaltet der Betreiber in der Oberfläche, jeder pflegt sein Profil selbst. Spielkonzepte und gemeinsame Leitfäden gibt es per MCP und im Browser. Alles läuft auf questoria.info, alle finalen Kriterien sind dort mit Probekonten belegt ([Report-Back Phase 7](phase-7-betrieb.md#report-back)).
+
 ## Files touched
+
+`backend/src/` (Auth, Konten, `Documents/`, `Mcp/DocumentTools.php`, Migrationen 039–041), `frontend/src/app/` (`features/users/`, `features/concepts/`, `features/guides/`, Profil, Galaxie), `frontend/public/.htaccess`, Doku unter `docs/` samt ADR-048.
 
 ## Commits
 
+`65df1e2`, `bb94c24`, `d0eadbc`, `f4a9202`, `919a74c`, `52b14a3`, `a524817`, `89c01f5`, `23f6a90` und die Plan-Commits dazwischen.
+
 ## Deviations from plan
 
+Ein zweiter Deploy am selben Tag, um die auf dem Server gefundenen Fehler zu beheben. Die Probewelt ließ sich nicht über die Oberfläche entfernen und wurde per SQL gelöscht.
+
 ## Follow-ups
+
+- Kamera am echten Handy: eigenes Foto aufnehmen, zuschneiden, speichern.
+- ChatGPT-Connector neu anlegen und Claude Code neu anmelden, damit Konzepte und Regelvorschläge verfügbar sind.
+- ChatGPT und claude.ai: Hinweis auf die Leitfäden und Größe übertragbarer Dateien prüfen.
+- Welten lassen sich in der Oberfläche nicht löschen, ein Konto mit Welt deshalb auch nicht.
