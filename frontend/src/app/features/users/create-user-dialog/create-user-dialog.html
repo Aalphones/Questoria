@@ -1,0 +1,45 @@
+<dialog #dialog class="create-user-dialog" aria-labelledby="create-user-title" (cancel)="cancel($event)">
+  <h2 #heading id="create-user-title" tabindex="-1">{{ details() ? 'Nutzer angelegt' : 'Neuer Nutzer' }}</h2>
+  @if (details(); as login) {
+    <dl class="create-user-dialog__credentials">
+      <dt>Adresse</dt><dd>{{ loginUrl }}</dd>
+      <dt>Anmeldename</dt><dd><bdi>{{ login.username }}</bdi></dd>
+      <dt>Passwort</dt><dd><bdi>{{ login.password }}</bdi></dd>
+    </dl>
+    <p>Das Passwort wird danach nicht mehr angezeigt.</p>
+    <div class="create-user-dialog__actions">
+      <button type="button" class="create-user-dialog__primary" (click)="copy(login)">Kopieren</button>
+      <button type="button" (click)="close()">Schließen</button>
+    </div>
+    <p role="status">{{ copyStatus() }}</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="create()" [attr.aria-busy]="busy()">
+      <label for="create-user-name">Anmeldename</label>
+      <input id="create-user-name" formControlName="username" autocomplete="off" required maxlength="50"
+        [readOnly]="busy()" autofocus />
+
+      <label for="create-user-password">Passwort</label>
+      <input id="create-user-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+        autocomplete="new-password" required [readOnly]="busy()" aria-describedby="create-user-password-hint" />
+      <p class="create-user-dialog__hint" id="create-user-password-hint">Mindestens 8 Zeichen.</p>
+      <div class="create-user-dialog__actions">
+        <button type="button" aria-controls="create-user-password" [attr.aria-pressed]="showPassword()"
+          (click)="showPassword.set(!showPassword())">Anzeigen</button>
+        <button type="button" [disabled]="busy()" (click)="suggest()">Vorschlagen</button>
+      </div>
+
+      <label for="create-user-display">Anzeigename (freiwillig)</label>
+      <input id="create-user-display" formControlName="displayName" autocomplete="off" maxlength="50" [readOnly]="busy()" />
+      <label for="create-user-email">E-Mail (freiwillig)</label>
+      <input id="create-user-email" type="email" formControlName="email" autocomplete="off" maxlength="255" [readOnly]="busy()" />
+
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      <div class="create-user-dialog__actions">
+        <button type="submit" class="create-user-dialog__primary" [disabled]="busy()">
+          {{ busy() ? 'Wird angelegt …' : 'Nutzer anlegen' }}
+        </button>
+        <button type="button" [disabled]="busy()" (click)="close()">Abbrechen</button>
+      </div>
+    </form>
+  }
+</dialog>

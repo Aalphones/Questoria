@@ -61,6 +61,11 @@ export class ProfileService {
     );
   }
 
+  refreshIdentity(profileId: number, identity: Pick<PlayerProfile, 'display_name' | 'avatar'>): void {
+    const profile = this.profile();
+    if (profile?.id === profileId) this.current.set({ ...profile, ...identity });
+  }
+
   reset(): void {
     this.reset$.next();
     this.current.set(null);

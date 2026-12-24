@@ -1,0 +1,91 @@
+@mixin styles($block) {
+  :host {
+    display: block;
+    position: absolute;
+  }
+
+  dialog.#{$block} {
+    inline-size: min(calc(100% - var(--space-6)), var(--size-profile-inline));
+    max-block-size: calc(100% - var(--space-6));
+    padding: var(--space-4);
+    overflow: auto;
+    overflow-wrap: anywhere;
+    border: var(--border-width-placeholder) solid var(--color-divider);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-md);
+
+    &::backdrop {
+      background: color-mix(in srgb, var(--color-text) 55%, transparent);
+    }
+
+    h2 {
+      margin-block-end: var(--space-3);
+      font-size: var(--font-size-section);
+    }
+
+    form {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    :where(input) {
+      inline-size: 100%;
+      min-block-size: var(--size-touch-target);
+      padding: var(--space-2) var(--space-3);
+      border: var(--border-width-placeholder) solid var(--color-text-muted);
+      border-radius: var(--radius-sm);
+      background: var(--color-bg);
+      color: var(--color-text);
+      font: inherit;
+    }
+
+    :where(button) {
+      min-block-size: var(--size-touch-target);
+      padding: var(--space-2) var(--space-3);
+      border: var(--border-width-base-cell) solid var(--color-text-muted);
+      border-radius: var(--radius-pill);
+      background: var(--color-bg);
+      color: var(--color-text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    :where(button):disabled {
+      opacity: .65;
+      cursor: default;
+    }
+
+    :where(button, input, a):focus-visible {
+      outline-color: var(--color-text-accent);
+    }
+
+    [role='alert'] {
+      color: var(--color-status-error);
+    }
+
+    [role='status']:empty {
+      margin: 0;
+    }
+  }
+
+  .#{$block}__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .#{$block}__hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-control);
+  }
+
+  dialog.#{$block} .#{$block}__primary:not(:disabled) {
+    background: var(--color-accent-active);
+    color: var(--color-text-on-accent);
+  }
+}

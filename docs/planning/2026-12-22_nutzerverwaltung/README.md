@@ -10,7 +10,7 @@ Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkon
 |---|---|---|---|
 | 1 | [Konten, Anmeldung und Verwaltung im Backend](phase-1-konten.md) | heikel | complete |
 | 2 | [Mein Profil statt Profilauswahl](phase-2-profil.md) | standard | complete |
-| 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | pending |
+| 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | complete |
 | 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | pending |
 | 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | pending |
 | 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | pending |
@@ -29,6 +29,8 @@ Betreiber ist, wer in `OPERATOR_USER_IDS` steht (`Scopes::isOperator`). Die Spal
 ### Weltzugriff des Betreibers
 
 Auftrag vom 22.12.2026: Der Admin sieht alles, ohne dass ihm jemand eine Welt teilt. Bisher war das bewusst nicht so ([Moderation](../../operations/moderation.md): „Das Betreiberrecht gibt kein zusätzliches Spielrecht“). Für Betreiber entfallen beim Spielen und Lesen veröffentlichter Welten die Prüfungen auf Besitz, Freigabe und Community. Release und Status werden weiter geprüft. Im Katalog tragen Welten, die nur dadurch sichtbar sind, `relation: 'operator'`. Der Zugriff wird über `Scopes::isOperator` je Anfrage bestimmt und nie als Freigabe gespeichert. Schreibende Vorgänge, fremde Entwürfe, privater Kanon und Freigaben bleiben beim Eigentümer.
+
+Der Katalog liefert außerdem `blocked` als Wahrheitswert für die Kennzeichnung „Gesperrt“. „Alle Nutzer“ zeigt die Welten mit `relation: 'operator'`.
 
 ### Datenbank
 

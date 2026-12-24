@@ -32,8 +32,8 @@ export interface WorldRelease {
 
 export type WorldVisibility = 'private' | 'community';
 
-/** Beziehung des Kontos zur Welt, in dieser Rangfolge: eigene vor geteilter vor Community-Welt. */
-export type WorldRelation = 'own' | 'shared' | 'community';
+/** Betreiberzugriff auf gesperrte oder sonst nicht sichtbare Welten, danach eigene, geteilte und Community-Welten. */
+export type WorldRelation = 'own' | 'shared' | 'community' | 'operator';
 
 export interface InstalledTheme extends WorldRelease {
   title: string;
@@ -41,6 +41,7 @@ export interface InstalledTheme extends WorldRelease {
   /** Fester Platz in der Galaxie; `null` nur bei einer Welt, die nie aktiviert wurde. */
   galaxy_slot: number | null;
   visibility: WorldVisibility;
+  blocked?: boolean;
   owner_name: string;
   relation: WorldRelation;
 }

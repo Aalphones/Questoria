@@ -1,0 +1,26 @@
+@use '../user-dialog';
+
+@include user-dialog.styles('create-user-dialog');
+
+.create-user-dialog {
+  &__credentials {
+    padding: var(--space-3);
+    border: var(--border-width-base-cell) solid var(--color-divider);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    user-select: text;
+  }
+
+  dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-control);
+  }
+
+  dd {
+    margin-inline-start: 0;
+  }
+
+  dd + dt {
+    margin-block-start: var(--space-2);
+  }
+}

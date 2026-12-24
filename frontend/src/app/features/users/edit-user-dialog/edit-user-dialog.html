@@ -1,0 +1,97 @@
+<dialog #dialog class="edit-user-dialog" aria-labelledby="edit-user-title" (cancel)="cancel($event)" (close)="clear()">
+  <h2 #heading id="edit-user-title" tabindex="-1">
+    @switch (action()) {
+      @case ('profile') { Nutzer bearbeiten }
+      @case ('password') { Neues Passwort setzen }
+      @case ('block') { {{ user()?.blocked ? 'Nutzer entsperren?' : 'Nutzer sperren?' }} }
+      @case ('delete') { Nutzer löschen? }
+    }
+  </h2>
+  @if (user(); as account) {
+    @switch (action()) {
+      @case ('profile') {
+        <form [formGroup]="form" (ngSubmit)="save(account)">
+          <div class="edit-user-dialog__identity">
+            <qst-image-slot class="edit-user-dialog__avatar" [src]="avatarUrl()"
+              [label]="account.display_name.charAt(0)" aria-hidden="true" />
+            <button type="button" [disabled]="busy()" (click)="openAvatar(picker, account)">Bild ändern</button>
+          </div>
+          <label for="edit-user-display">Anzeigename</label>
+          <input id="edit-user-display" formControlName="displayName" autocomplete="off" required maxlength="50" [readOnly]="busy()" />
+          @if (!account.is_admin) {
+            <label for="edit-user-name">Anmeldename</label>
+            <input id="edit-user-name" formControlName="username" autocomplete="off" required maxlength="50" [readOnly]="busy()" />
+          }
+          <label for="edit-user-email">E-Mail (freiwillig)</label>
+          <input id="edit-user-email" type="email" formControlName="email" autocomplete="off" maxlength="255" [readOnly]="busy()" />
+          <!-- Persönliche Aufgaben: Hier profile_id mit Info-Hinweis ergänzen, sobald die Nummer gebraucht wird. -->
+          <div class="edit-user-dialog__actions">
+            <button type="submit" class="edit-user-dialog__primary" [disabled]="busy()">Speichern</button>
+            <button type="button" [disabled]="busy()" (click)="dialog.close()">Schließen</button>
+          </div>
+        </form>
+
+        <div class="edit-user-dialog__account-actions">
+          @if (ownAccount()) {
+            <a routerLink="/profile" (click)="dialog.close()">Passwort unter „Mein Profil“ ändern</a>
+          } @else {
+            <button type="button" [disabled]="busy()" (click)="setAction('password')">Neues Passwort setzen</button>
+          }
+          @if (!account.is_admin) {
+            <button type="button" [disabled]="busy()" (click)="setAction('block')">{{ account.blocked ? 'Entsperren' : 'Sperren' }}</button>
+            <button type="button" class="edit-user-dialog__danger" [disabled]="busy()" (click)="setAction('delete')">Löschen</button>
+          }
+        </div>
+      }
+      @case ('password') {
+        <form (submit)="$event.preventDefault(); setPassword(account)">
+          <p>Wird überall sofort abgemeldet, auch in verbundenen Apps.</p>
+          <label for="edit-user-password">Neues Passwort</label>
+          <input id="edit-user-password" type="password" [formControl]="password" autocomplete="new-password"
+            [readOnly]="busy()" aria-describedby="edit-user-password-hint" />
+          <p class="edit-user-dialog__hint" id="edit-user-password-hint">Mindestens 8 Zeichen.</p>
+          <div class="edit-user-dialog__actions">
+            <button type="submit" class="edit-user-dialog__primary" [disabled]="busy()">Passwort setzen</button>
+            <button type="button" [disabled]="busy()" (click)="setAction('profile')">Zurück</button>
+          </div>
+        </form>
+      }
+      @case ('block') {
+        @if (account.blocked) {
+          <p><bdi>{{ account.username }}</bdi> kann sich danach wieder anmelden.</p>
+        } @else {
+          <p><bdi>{{ account.username }}</bdi> kann sich danach nicht mehr anmelden.</p>
+          <p>Wird überall sofort abgemeldet, auch in verbundenen Apps.</p>
+        }
+        <div class="edit-user-dialog__actions">
+          <button type="button" class="edit-user-dialog__primary" [disabled]="busy()" (click)="toggleBlock(account)">
+            {{ account.blocked ? 'Nutzer entsperren' : 'Nutzer sperren' }}
+          </button>
+          <button type="button" [disabled]="busy()" (click)="setAction('profile')">Zurück</button>
+        </div>
+      }
+      @case ('delete') {
+        <p>Das Konto und sein Spielstand werden endgültig gelöscht.</p>
+        <form (submit)="$event.preventDefault(); deleteUser(account)">
+          <label for="edit-user-confirmation">Tippe den Anmeldenamen <bdi>{{ account.username }}</bdi> ein.</label>
+          <input #confirmationField id="edit-user-confirmation" autocomplete="off" spellcheck="false"
+            [readOnly]="busy()" [value]="confirmation()" (input)="confirmation.set(confirmationField.value)" />
+          <div class="edit-user-dialog__actions">
+            <button type="submit" class="edit-user-dialog__danger" [disabled]="busy() || confirmation() !== account.username">Nutzer löschen</button>
+            <button type="button" [disabled]="busy()" (click)="setAction('profile')">Zurück</button>
+          </div>
+        </form>
+      }
+    }
+    <p role="status">{{ busy() ? 'Wird ausgeführt …' : notice() }}</p>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (deleteConflict()) {
+      @if (account.blocked) {
+        <p>Der Nutzer ist bereits gesperrt.</p>
+      } @else {
+        <button type="button" (click)="setAction('block')">Sperren</button>
+      }
+    }
+  }
+  <qst-avatar-picker #picker [allowUpload]="false" [saving]="busy()" [error]="error()" (chosen)="saveAvatar(picker, $event)" />
+</dialog>

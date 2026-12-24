@@ -1,0 +1,31 @@
+@use '../user-dialog';
+
+@include user-dialog.styles('edit-user-dialog');
+
+.edit-user-dialog {
+  &__identity,
+  &__account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__avatar {
+    inline-size: var(--size-avatar-option);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+  }
+
+  &__account-actions {
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width-base-cell) solid var(--color-divider);
+  }
+
+  &__danger {
+    color: var(--color-status-error);
+    border-color: currentColor;
+  }
+}

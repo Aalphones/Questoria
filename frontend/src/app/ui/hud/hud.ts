@@ -88,6 +88,8 @@ export class Hud {
   protected readonly soundOn = this.narration.soundOn;
 
   protected readonly activeProfile = this.profileService.profile;
+  protected readonly currentUser = this.authService.currentUser;
+  protected readonly isAdmin = computed(() => this.authService.currentUser()?.is_admin === true);
 
   protected readonly avatarUrl = computed<string | null>(() => {
     const file = this.activeProfile()?.avatar ?? null;
