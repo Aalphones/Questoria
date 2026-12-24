@@ -39,6 +39,7 @@ import { GameStateService } from '../../services/game-state.service';
 import { NarrationService } from '../../services/narration.service';
 import { ProgressService } from '../../services/progress.service';
 import { RunStoreService } from '../../services/run-store.service';
+import { SaveJournal } from '../../services/save-journal';
 import { StatisticsService } from '../../services/statistics.service';
 import { VariantHistoryService } from '../../services/variant-history.service';
 import { seededRandom } from '../../services/variation';
@@ -52,6 +53,7 @@ import { assertPlayableConfig, loadEventComponent } from './event-type-map';
 import { checkSection, scoredTotal } from './rounds';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
+import { StagePause } from './stage-pause';
 
 /**
  * Das Ablauf-Gerüst unter `theme/:themeId/episode/:episodeId`: Es lädt die
@@ -70,7 +72,7 @@ import { ResumePrompt } from './resume-prompt/resume-prompt';
   templateUrl: './episode.html',
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [EpisodeRun],
+  providers: [EpisodeRun, StagePause],
 })
 export class EpisodeScreen {
   private readonly content = inject(ContentService);
@@ -82,7 +84,9 @@ export class EpisodeScreen {
   private readonly variantHistory = inject(VariantHistoryService);
   private readonly actions = inject(WorldActions);
   private readonly narration = inject(NarrationService);
+  private readonly journal = inject(SaveJournal);
   private readonly run = inject(EpisodeRun);
+  protected readonly pause = inject(StagePause);
 
   readonly themeId = input.required<string>();
   readonly episodeId = input.required<string>();
@@ -279,16 +283,23 @@ export class EpisodeScreen {
 
   /**
    * Wie viele Aufgaben diese Episode hat — die Aufgaben-Karte zeigt daraus ihre
-   * Fortschrittspunkte. Welche Typen bewertet werden, weiß allein die Typ-Tabelle.
+   * Fortschrittspunkte. Was bewertet wird, weiß allein die Typ-Tabelle.
    */
   private readonly trackScoredTotal = effect(() => {
     const episode = this.loadedEpisode();
-    const total = episode ? scoredTotal(episode, this.run.roundsPlayed()) : 0;
+    const world = this.world();
+    const rules = world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
+    const climbs = rules?.missions?.[this.episodeId()]?.climbs;
+    const total = episode ? scoredTotal(episode, this.run.roundsPlayed(), climbs) : 0;
     this.run.scoredTotal.set(Math.max(total, this.run.scoredCount()));
   });
 
   protected readonly pendingResume = signal<StoredRun | null>(null);
   protected readonly saveFailed = this.run.saveFailed;
+  /** Der Server hat einen neueren Stand, als diese App lesen kann. Erneutes Speichern hilft nicht. */
+  protected readonly isAppOutdated = computed<boolean>(
+    () => this.journal.blockOf(this.themeId()) === 'update_required',
+  );
   protected readonly missedGoal = signal<string | null>(null);
   protected readonly gains = signal<readonly string[]>([]);
   protected readonly resultStars = signal(0);
@@ -344,6 +355,10 @@ export class EpisodeScreen {
       resume,
       episode.rounds,
     );
+  }
+
+  protected reloadApp(): void {
+    location.reload();
   }
 
   protected retrySave(): void {

@@ -10,9 +10,17 @@ final class RoundRules
     public const MAX_RESULTS = 2000;
     /** Medienrollen, aus denen ein Bildstapel (`layered_image`) bestehen darf. */
     public const LAYER_ROLES = ['sprite', 'illustration', 'prop', 'answer', 'background'];
-    public const SCORED = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search'];
+    /** Eventtypen, die eine Aufgabe sein können. Ob ein Schritt wirklich bewertet wird, sagt `isScored`. */
+    public const SCORABLE = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search', ClimbRules::TYPE];
 
-    public static function check(array $mission, string $path): void
+    /** Ein Kletterlevel ist nur mit Fragentoren eine Aufgabe. */
+    public static function isScored(array $event, array $objects): bool
+    {
+        return in_array($event['type'], self::SCORABLE, true)
+            && ($event['type'] !== ClimbRules::TYPE || ClimbRules::hasGates($event, $objects));
+    }
+
+    public static function check(array $mission, string $path, array $objects): void
     {
         $events = $mission['events'];
         $section = $mission['rounds'] ?? null;
@@ -48,7 +56,7 @@ final class RoundRules
             }
             if ($success !== isset($view['step']) || ($success && ($step >= $index
                 || ($step >= $first && $step <= $last) !== $inside
-                || !in_array($events[$step]['type'] ?? null, self::SCORED, true)))) {
+                || !isset($events[$step]) || !self::isScored($events[$step], $objects)))) {
                 throw new DraftError('invalid_step', "$base/step", hint: 'Nur bei successful_interaction einen früheren bewerteten Schritt derselben Runde nennen.');
             }
             foreach (['covered', 'visible'] as $side) {

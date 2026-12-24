@@ -1,12 +1,12 @@
 import { BODY_HEIGHT } from '../events/platformer/body';
 import { Bridge, pointOnBridge } from '../events/platformer/bridge';
 import { CRITTER_SIZE, CritterState } from '../events/platformer/critters';
-import { PowerKind } from '../events/platformer/level';
+import { PlatformerEffects, Point } from '../events/platformer/effects';
+import { fillCircle } from '../events/platformer/item-art';
 import { FALL_STEPS, PlatformerState } from '../events/platformer/physics';
+import { isShown } from '../events/platformer/powers';
 import { ProbeArt, paintSprite } from './probe-art';
-import { Point, ProbeEffects } from './probe-effects';
 import { transparent } from './probe-house-art';
-import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
 import { RomyFrame, RomyPose } from './probe-pose';
 
@@ -19,17 +19,7 @@ const ZWIRN_IMAGE_HEIGHT = 0.8;
 const CRITTER_IMAGE_HEIGHT = 0.85;
 /** Schrittlänge der Beine je gelaufener Kachel. */
 const STRIDE = 3.4;
-/** So lange vor dem Ende blinkt eine Wirkung. */
-const ENDING_STEPS = 120;
-const BLINK_STEPS = 8;
 const BRIDGE_SEGMENTS = 28;
-
-/** Ist eine Wirkung gerade zu sehen? Kurz vor dem Ende blinkt sie. */
-export function isShown(state: PlatformerState, power: PowerKind): boolean {
-  const rest = state.powers[power];
-
-  return rest > ENDING_STEPS || Math.floor(rest / BLINK_STEPS) % 2 === 1;
-}
 
 export class FigureArtist {
   constructor(
@@ -40,7 +30,7 @@ export class FigureArtist {
   ) {}
 
   /** @param figure Gemittelte Lage zwischen zwei Rechenschritten. */
-  paintRomy(state: PlatformerState, figure: Point, pose: RomyPose, effects: ProbeEffects): void {
+  paintRomy(state: PlatformerState, figure: Point, pose: RomyPose, effects: PlatformerEffects): void {
     const size = this.romySize(state.fallSteps) * effects.size;
     const stretch = effects.stretch * pose.stretch;
 
@@ -56,7 +46,7 @@ export class FigureArtist {
     context.scale((state.facing * size) / stretch, size * stretch);
     context.rotate(pose.tilt);
     // Mit dem Riesenknopf blinkt sie, kurz bevor sie wieder schrumpft.
-    context.globalAlpha = state.isBig && !isShown(state, 'giant') ? 0.55 : 1;
+    context.globalAlpha = state.isBig && !isShown(state.powers, 'giant') ? 0.55 : 1;
 
     if (state.isGliding) {
       this.paintUmbrella();
@@ -338,7 +328,7 @@ export class FigureArtist {
     context.lineTo(0.1 + swing, -0.08);
     context.stroke();
 
-    context.fillStyle = isShown(state, 'shoes') ? palette.shoes : palette.metal;
+    context.fillStyle = isShown(state.powers, 'shoes') ? palette.shoes : palette.metal;
 
     for (const footX of [-0.1 - swing, 0.1 + swing]) {
       context.beginPath();

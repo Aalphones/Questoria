@@ -53,6 +53,7 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   sorting: ['question', 'question_simple', 'categories', 'items'],
   word_match: ['question', 'question_simple', 'pairs'],
   reward: ['card_id', 'reward_id'],
+  platformer: ['gates', 'lines'],
   compose: ['inputs', 'cases', 'default'],
 };
 

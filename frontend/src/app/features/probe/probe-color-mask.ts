@@ -1,7 +1,7 @@
 import { PlatformerCamera } from '../events/platformer/camera';
+import { Point } from '../events/platformer/effects';
 import { Level } from '../events/platformer/level';
 import { House } from './levels';
-import { Point } from './probe-effects';
 import { createSurface } from './probe-surface';
 
 /**

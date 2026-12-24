@@ -68,6 +68,9 @@ final class VariantRules
                 throw new DraftError('out_of_bounds', "$path/show_count");
             }
         }
+        if (isset($c['level'])) {
+            ClimbRules::config($c, $path);
+        }
         if (isset($c['target'])) {
             $step = $c['step'] ?? 1;
             if ($c['max'] <= $c['min'] || floor(($c['max'] - $c['min']) / $step) > 20) {

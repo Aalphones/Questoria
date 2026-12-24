@@ -1,4 +1,11 @@
-<qst-game-menu class="episode__menu" [world]="world()" [isPause]="true" [mapLink]="mapBackLink()" />
+<qst-game-menu
+  class="episode__menu"
+  [world]="world()"
+  [isPause]="true"
+  [mapLink]="mapBackLink()"
+  [extraWays]="pause.ways()"
+  [(isOpen)]="pause.isOpen"
+/>
 
 @let episode = episodeState();
 
@@ -35,6 +42,16 @@
               Hier geht es deshalb nicht weiter. Der gespeicherte Stand bleibt erhalten.
             </p>
             <a class="episode__save-action" [routerLink]="mapBackLink()">Zurück zur Karte</a>
+          </div>
+        } @else if (isAppOutdated() && (saveFailed() || completion() === 'failed')) {
+          <div class="episode__save-problem" role="alert">
+            <p>
+              Dein Spielstand braucht eine neuere Version des Spiels. Lade die Seite neu. Bis dahin wird
+              nichts gespeichert.
+            </p>
+            <button type="button" class="episode__save-action" (click)="reloadApp()">
+              Seite neu laden
+            </button>
           </div>
         } @else if (saveFailed()) {
           <div class="episode__save-problem" role="alert">

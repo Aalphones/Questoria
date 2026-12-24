@@ -114,6 +114,15 @@ export interface Label {
 /** Anzeigedaten nach Art: `resources`, `items`, `blueprints`, `medals`, `cards`, `rewards`. */
 export type Labels = Readonly<Record<string, Readonly<Record<string, Label>>>>;
 
+/** Was ein Kletterlevel höchstens hergibt, über alle Fassungen des Schritts. */
+export interface ClimbRule {
+  readonly hasGates: boolean;
+  /** Höchstmenge je Rohstoff. */
+  readonly loot: Readonly<Record<string, number>>;
+  /** Rohstoff je Fundstelle, die nur einmal zählt, als „spalte,zeile“. */
+  readonly finds: Readonly<Record<string, string>>;
+}
+
 export interface MissionRule {
   readonly eventCount: number;
   readonly objectives?: readonly Objective[];
@@ -122,6 +131,8 @@ export interface MissionRule {
   readonly unlocks?: Pick<RewardPackage, 'unlockedAreas' | 'unlockedMissions'>;
   /** Vergabestellen nach Schritt. */
   readonly awards?: Readonly<Record<string, AwardSource>>;
+  /** Kletterlevel nach Schritt. */
+  readonly climbs?: Readonly<Record<string, ClimbRule>>;
 }
 
 /** `true` steht für „von Anfang an offen“. */

@@ -23,10 +23,29 @@ export interface Bridge {
   readonly arch: number;
 }
 
-export const NO_BRIDGE: Bridge | null = null;
+export const NO_BRIDGES: readonly Bridge[] = [];
+
+/** Die Figur auf einer Brücke, `progress` ist der Anteil des Wegs. */
+export interface BridgeRide {
+  readonly bridge: Bridge;
+  readonly progress: number;
+}
+
+/** Eine Kette von Halt zu Halt, jede Brücke beginnt, wo die vorige endet. */
+export function spanBridges(terrain: Terrain, stops: readonly Cell[]): readonly Bridge[] {
+  return stops
+    .slice(1)
+    .map((goal: Cell, index: number) => spanBridge(terrain, stops[index] ?? goal, goal));
+}
+
+export function isBridgeTo({ to }: Bridge, cell: Cell): boolean {
+  const goal = feetOn(cell);
+
+  return to.x === goal.x && to.y === goal.y;
+}
 
 /** Der flachste Bogen, der an keiner Wand hängen bleibt. Gibt es keinen, führt er hindurch. */
-export function spanBridge(terrain: Terrain, start: Cell, goal: Cell): Bridge {
+function spanBridge(terrain: Terrain, start: Cell, goal: Cell): Bridge {
   const from = feetOn(start);
   const to = feetOn(goal);
   const direction = to.x < from.x ? -1 : 1;

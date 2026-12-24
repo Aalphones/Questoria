@@ -14,7 +14,7 @@ import {
 
 import { NarrationService } from '../../services/narration.service';
 import { MainButton } from '../main-button/main-button';
-import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
+import { QuestionStrip } from '../question-strip/question-strip';
 import { TaskStep, TaskStepState } from './task-card.types';
 
 /**
@@ -28,7 +28,7 @@ import { TaskStep, TaskStepState } from './task-card.types';
  */
 @Component({
   selector: 'qst-task-card',
-  imports: [MainButton, ReadAloudButton],
+  imports: [MainButton, QuestionStrip],
   templateUrl: './task-card.html',
   styleUrl: './task-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

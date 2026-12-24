@@ -1,5 +1,6 @@
 import { CameraTarget, PlatformerCamera } from '../events/platformer/camera';
 import { CritterState } from '../events/platformer/critters';
+import { PlatformerEffects, Point } from '../events/platformer/effects';
 import { Box, Cell } from '../events/platformer/level';
 import {
   BOX_THREADS,
@@ -16,7 +17,6 @@ import { House, Section, houseAt } from './levels';
 import { ProbeArt } from './probe-art';
 import { ProbeColorMask } from './probe-color-mask';
 import { ProbeDarkness } from './probe-darkness';
-import { Point, ProbeEffects } from './probe-effects';
 import { ProbeGlance } from './probe-glance';
 import { ProbePalette } from './probe-palette';
 import { ProbeRenderer } from './probe-renderer';
@@ -46,7 +46,7 @@ export interface StageStep {
 /** Ein Abschnitt, während er gespielt wird: Zustand, Kamera, Farbe, Licht und Zeichnung. */
 export class ProbeStage {
   readonly camera: PlatformerCamera;
-  readonly effects: ProbeEffects;
+  readonly effects: PlatformerEffects;
 
   private readonly mask: ProbeColorMask;
   private readonly darkness: ProbeDarkness;
@@ -84,7 +84,7 @@ export class ProbeStage {
     this.figure = this.current;
     this.companion = companionSpot(this.current);
     this.camera = new PlatformerCamera(level, isMotionReduced);
-    this.effects = new ProbeEffects(isMotionReduced);
+    this.effects = new PlatformerEffects(isMotionReduced);
     this.mask = new ProbeColorMask(level, isMotionReduced);
     this.darkness = new ProbeDarkness(section, palette, isMotionReduced, options.areLampsLit);
     this.renderer = new ProbeRenderer(

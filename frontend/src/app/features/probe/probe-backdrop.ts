@@ -1,8 +1,8 @@
 import { PlatformerCamera } from '../events/platformer/camera';
+import { fillCircle } from '../events/platformer/item-art';
 import { SectionId } from './levels';
 import { ProbeArt } from './probe-art';
 import { transparent } from './probe-house-art';
-import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
 import { Surface, createSurface, releaseSurface, variation } from './probe-surface';
 

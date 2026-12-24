@@ -350,6 +350,9 @@
   --size-frame-side: calc(3.25rem * var(--scale-frame));
   --size-frame-way: calc(3.5rem * var(--scale-frame));
   --size-frame-icon: calc(1.5rem * var(--scale-frame));
+  // Steuerknöpfe im Kletterlevel, für den Daumen ohne Hinsehen.
+  --size-frame-run: calc(4.75rem * var(--scale-frame));
+  --size-frame-jump: calc(6rem * var(--scale-frame));
   --size-frame-stock-image: calc(1.75rem * var(--scale-frame));
   --size-frame-note-inline: min(24.375rem * var(--scale-frame), 60vw);
   --size-frame-toast-inline: 80vw;

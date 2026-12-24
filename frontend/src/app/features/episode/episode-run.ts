@@ -45,6 +45,12 @@ export class EpisodeRun {
   });
   readonly data = computed(() => this.current()?.data);
   readonly pending = computed(() => this.current()?.pendingRewards ?? []);
+  /** Stellen mit Knöpfen und Fundstücken, die frühere Läufe dieser Mission geholt haben. */
+  readonly foundBefore = computed<readonly string[]>(() => {
+    const episodeId = this.current()?.episodeId ?? '';
+
+    return this.runStore.worldProgress()?.foundButtons[episodeId] ?? [];
+  });
   readonly dataError = signal(false);
   readonly isDisplaced = signal(false);
   readonly saveFailed = signal(false);

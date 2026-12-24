@@ -1,6 +1,6 @@
 import { MirroredSavegame, WorldSave } from '../models/savegame.types';
 import { WorldActionInput } from '../models/world-actions.types';
-import { decodeState } from './savegame-codec';
+import { decodeState, isReleaseBound } from './savegame-codec';
 
 /**
  * Übernahme der Sitzungspuffer aus der Zeit vor dem Journal. Kann entfallen, sobald kein Tab von
@@ -91,7 +91,7 @@ function readMirrored(value: unknown): { save: WorldSave | null; revision: numbe
 }
 
 function isCurrentFormat(original: unknown): boolean {
-  return (original as Partial<MirroredSavegame> | null)?.state?.version === 3;
+  return isReleaseBound((original as Partial<MirroredSavegame> | null)?.state);
 }
 
 function stamp(original: unknown): string {

@@ -17,6 +17,7 @@ final class EconomyCatalog
             'card_ids' => 'card',
             'medal_ids' => 'medal',
             'data_pool_ids' => DataPools::KIND,
+            'loot' => 'resource',
             'names' => null,
             default => match ($key) {
                 'base_id' => 'base',
@@ -52,14 +53,19 @@ final class EconomyCatalog
             foreach ($objects[$kind] ?? [] as $id => $row) {
                 $path = "/$kind/$id";
                 if ($kind === 'mission') {
+                    self::climbs($row['events'], $objects, $targets, "$path/events");
                     foreach ($row['objectives'] ?? [] as $index => $goal) {
-                        self::goal($goal, $row, "$path/objectives/$index");
+                        self::goal($goal, $row, $objects, "$path/objectives/$index");
                     }
                     unset($row['episode_id'], $row['events']);
                 }
                 self::resolve($row, $targets, $path);
             }
         }
+        self::climbs(array_map(
+            static fn (string|int $id): array => ['type' => ClimbRules::TYPE, 'config' => ['ref' => $id]],
+            array_keys($objects[ClimbRules::TYPE] ?? []),
+        ), $objects, $targets, '');
         foreach ($objects[DataPools::KIND] ?? [] as $id => $pool) {
             foreach (DataPools::contents($pool, "/data_pool/$id") as $reference) {
                 self::known($targets, $reference['kind'], $reference['id'], $reference['path']);
@@ -88,19 +94,36 @@ final class EconomyCatalog
         }
     }
 
+    /** Rohstoffe, die Kletterlevel hergeben. */
+    private static function climbs(array $events, array $objects, array $targets, string $path): void
+    {
+        foreach ($events as $step => $event) {
+            if ($event['type'] !== ClimbRules::TYPE) {
+                continue;
+            }
+            foreach (DataFlow::configs($event, $objects, "$path/$step") as $base => $config) {
+                self::resolve($config['loot'] ?? [], $targets, "$base/loot", 'loot');
+            }
+        }
+    }
+
     /** Ein unerreichbares Ziel macht die Mission unlösbar. */
-    private static function goal(array $goal, array $mission, string $path): void
+    private static function goal(array $goal, array $mission, array $objects, string $path): void
     {
         if ($goal['type'] === 'collected_at_least') {
-            throw new DraftError('unreachable_goal', $path, hint: 'Noch kein Eventtyp zählt Gesammeltes. completed, correct oder elapsed_ms_at_most verwenden.');
+            $isFound = array_any($mission['events'], static fn (array $event): bool => $event['type'] === ClimbRules::TYPE
+                && isset(ClimbRules::rule($event, $objects)['loot'][$goal['id']]));
+            if (!$isFound) {
+                throw new DraftError('unreachable_goal', "$path/id", hint: 'Kein Kletterlevel dieser Mission gibt diesen Rohstoff her. In loot eintragen und im Level verteilen.');
+            }
         }
         if ($goal['type'] !== 'correct') {
             return;
         }
         $step = $goal['step'];
-        $type = $mission['events'][$step]['type'] ?? throw new DraftError('missing_step', "$path/step", hint: 'Schritte in Spielreihenfolge ab 0 zählen.');
-        if (!in_array($type, RoundRules::SCORED, true)) {
-            throw new DraftError('unreachable_goal', "$path/step", hint: "$type wird nicht bewertet. Eine Aufgabe nennen.");
+        $event = $mission['events'][$step] ?? throw new DraftError('missing_step', "$path/step", hint: 'Schritte in Spielreihenfolge ab 0 zählen.');
+        if (!RoundRules::isScored($event, $objects)) {
+            throw new DraftError('unreachable_goal', "$path/step", hint: "{$event['type']} wird hier nicht bewertet. Eine Aufgabe nennen.");
         }
         $rounds = $mission['rounds'] ?? null;
         $count = $rounds && $step >= $rounds['start'] && $step <= $rounds['end'] ? $rounds['count'] : 1;

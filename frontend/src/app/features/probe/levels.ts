@@ -214,7 +214,7 @@ const SECTIONS: Readonly<Record<SectionId, Section>> = {
   },
   tower: {
     id: 'tower',
-    level: parseLevel(TOWER_ROWS, TOWER_CLIMB_COLUMNS),
+    level: parseLevel(TOWER_ROWS, { climbColumns: TOWER_CLIMB_COLUMNS }),
     houses: [
       { name: 'Glockenturm', from: 0, to: 18, look: 'belltower', window: { x: 6.8, y: 9 } },
       { name: 'Unterstadt', from: 19, to: 44, look: 'oldtown', window: { x: 40.5, y: 20.4 } },

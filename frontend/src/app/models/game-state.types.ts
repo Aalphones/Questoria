@@ -29,6 +29,8 @@ export interface StepResult {
   readonly retries: number;
   readonly correct: boolean | null;
   readonly collected: Readonly<Record<string, number>>;
+  /** Fundstellen der Knöpfe und Fundstücke in `collected` als „spalte,zeile“. */
+  readonly found?: readonly string[];
 }
 
 export interface PendingReward {

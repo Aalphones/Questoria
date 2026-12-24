@@ -302,6 +302,7 @@ export const EVENT_TYPES = [
   'sorting',
   'number_line',
   'pokemon_catch',
+  'platformer',
   'generate',
   'reveal',
   'compose',
@@ -548,6 +549,77 @@ export interface PokemonCatchConfig {
   intro: string;
   /** relativer Pfad unter audio/voices/ für die Ansage; fehlt er, spricht die Gerätestimme */
   intro_audio_path?: string;
+}
+
+/** Ein Fragentor eines Kletterlevels. Die Antworten stehen auf den Blöcken 1 bis 3 im Level. */
+export interface PlatformerGate {
+  readonly question: string;
+  /** Aufnahme der Frage, siehe Abschnitt 6 */
+  readonly question_audio_path?: string;
+  /** zwei oder drei Antworten */
+  readonly answers: readonly { readonly label: string }[];
+  readonly correct_index: number;
+}
+
+/** Rohstoff je Fundart. Was hier fehlt, zählt nicht und kommt nicht ins Lager. */
+export interface PlatformerLoot {
+  readonly thread?: string;
+  readonly button?: string;
+  readonly treasure?: string;
+}
+
+/** Satz einer Figur, sobald die Spielfigur Spalte `at` erreicht. Hält das Spiel nie an. */
+export interface PlatformerLine {
+  readonly at: number;
+  readonly speaker_name: string;
+  readonly text: string;
+  readonly audio_path?: string;
+}
+
+export interface PlatformerSprite {
+  readonly sprite: string;
+}
+
+export interface PlatformerProp {
+  readonly prop: string;
+}
+
+/** Bilder des Levels, jedes freiwillig. Ohne sie stehen einfache Formen in den Farben der Welt. */
+export interface PlatformerLook {
+  readonly hero?: {
+    readonly idle?: PlatformerSprite;
+    readonly run?: readonly PlatformerSprite[];
+    readonly jump?: PlatformerSprite;
+  };
+  readonly companion?: PlatformerSprite;
+  /** Decken alle Spalten lückenlos ab. */
+  readonly segments?: readonly {
+    readonly from: number;
+    readonly to: number;
+    readonly name: string;
+    readonly facade?: PlatformerProp;
+  }[];
+  readonly layers?: readonly { readonly background: string }[];
+  readonly tiles?: Readonly<
+    Partial<
+      Record<
+        'thread' | 'button' | 'treasure' | 'critter' | 'box' | 'door' | 'checkpoint',
+        PlatformerProp
+      >
+    >
+  >;
+}
+
+/** Die aufgelöste Konfiguration eines `platformer`-Events (Abschnitt 5.10, inline oder ausgelagert). */
+export interface PlatformerConfig {
+  /** ein Zeichen je Kachel, Zeile 0 oben */
+  readonly level: readonly string[];
+  /** in der Reihenfolge der `!` im Level von links nach rechts, höchstens fünf */
+  readonly gates?: readonly PlatformerGate[];
+  readonly loot?: PlatformerLoot;
+  /** höchstens zehn */
+  readonly lines?: readonly PlatformerLine[];
+  readonly look?: PlatformerLook;
 }
 
 /**

@@ -1,9 +1,9 @@
 import { ProgressStore, StoredRun } from './game-state.types';
 import { WorldProgress } from './world-progress.types';
 
-/** Normalisierte Lesesicht und Schreibformat ab M3 (ADR-034). */
+/** Normalisierte Lesesicht und Schreibformat (ADR-034, ADR-050). */
 export interface SavegameState {
-  readonly version: 3;
+  readonly version: 4;
   readonly worldProgress: WorldProgress;
   readonly sync: SavegameSync;
   /** Fortschritt **dieser** Welt, indiziert über `episode_id`. */
@@ -78,9 +78,9 @@ export interface MirroredSavegame extends SavegamePosition {
 }
 
 export const EMPTY_SAVEGAME_STATE: SavegameState = {
-  version: 3,
+  version: 4,
   worldProgress: {
-    version: 2,
+    version: 3,
     releaseId: null,
     base: { buildings: [] },
     resources: {},
@@ -93,6 +93,9 @@ export const EMPTY_SAVEGAME_STATE: SavegameState = {
     receipts: [],
     unlockedAreas: [],
     unlockedMissions: [],
+    roads: [],
+    orders: {},
+    foundButtons: {},
   },
   sync: { generation: INITIAL_GENERATION, packages: [] },
   progress: {},

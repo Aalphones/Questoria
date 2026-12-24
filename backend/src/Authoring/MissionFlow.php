@@ -419,12 +419,19 @@ final class MissionFlow
     private static function outcome(string $type, array $config, Closure $choose): array
     {
         $result = ['completed' => true];
-        if (in_array($type, ['dialog', 'reward'], true)) {
+        if (in_array($type, ['dialog', 'reward'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
         if ($type === 'multiple_choice') {
             $answer = $choose(count($config['options']));
             $isCorrect = $answer === $config['correct_index'];
+        } elseif ($type === ClimbRules::TYPE) {
+            $isCorrect = $choose(2) === 0;
+            // Erste Wahl je Tor. Der falsche Verlauf wählt überall einen anderen Block.
+            $answer = array_map(
+                static fn (array $gate): int => $isCorrect ? $gate['correct_index'] : (int) ($gate['correct_index'] === 0),
+                $config['gates'],
+            );
         } else {
             $isCorrect = $choose(2) === 0;
             $rows = match ($type) {

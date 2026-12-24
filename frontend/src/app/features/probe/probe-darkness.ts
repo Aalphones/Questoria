@@ -1,7 +1,7 @@
 import { PlatformerCamera } from '../events/platformer/camera';
+import { Point } from '../events/platformer/effects';
 import { Cell } from '../events/platformer/level';
 import { DarkArea, Section } from './levels';
-import { Point } from './probe-effects';
 import { ProbePalette } from './probe-palette';
 import { createSurface } from './probe-surface';
 

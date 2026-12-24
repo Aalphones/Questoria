@@ -364,9 +364,9 @@ dieselbe Kette wie bei den Sprites, siehe
 
 ## 10. Spielgegenstände (props/)
 
-Gegenstände, die ein Franchise-Spiel braucht — der Pokéball ist der erste
-([`pokemon_catch`](JSON_SCHEMA_REFERENCE.md), 21.08.2026), später z. B. Netz
-oder Lasso für andere Franchises.
+Gegenstände, die ein Franchise-Spiel braucht — der Pokéball ist der erste ([`pokemon_catch`](JSON_SCHEMA_REFERENCE.md), 21.08.2026), später z. B. Netz oder Lasso für andere Franchises.
+
+Kletterlevel (`platformer`) kommen ohne Bilder aus. Ihr Feld `look` nimmt Bilder schon an (Figur und Begleiter mit Rolle `sprite`, Fassaden und Ebenen mit `background`, Kacheln mit `prop`), das Spiel zeigt sie aber noch nicht. Bis dahin keine Bilder dafür erzeugen.
 
 | Eigenschaft | Vorgabe |
 |---|---|

@@ -4,7 +4,8 @@ import {
   SavegameState,
   SavegameSync,
 } from '../models/savegame.types';
-import { WorldProgress } from '../models/world-progress.types';
+import type { DataObject, DataValue } from '../models/dynamic-data.types';
+import type { OrderState, WorldProgress } from '../models/world-progress.types';
 import { readValues } from './data-context';
 
 const MAX_BYTES = 262144;
@@ -54,12 +55,40 @@ function readData(value: unknown) {
   };
 }
 
+/** Zwischenstand eines Kletterlevels, Stellen als „spalte,zeile“. */
+function readClimb(value: unknown): DataObject {
+  const climb = record(value, [
+    'checkpoint',
+    'openGates',
+    'firstAnswers',
+    'mistakes',
+    'threads',
+    'buttons',
+    'treasures',
+    'boxes',
+  ]);
+  const { checkpoint, openGates, firstAnswers, mistakes } = climb;
+  check(Array.isArray(openGates) && Array.isArray(firstAnswers));
+  return {
+    checkpoint: checkpoint === null ? null : id(checkpoint),
+    openGates: openGates.map(count),
+    firstAnswers: firstAnswers.map(count),
+    mistakes: count(mistakes),
+    threads: ids(climb['threads']),
+    buttons: ids(climb['buttons']),
+    treasures: ids(climb['treasures']),
+    boxes: ids(climb['boxes']),
+  };
+}
+
 /** Sortier-IDs sind Content-IDs und dürfen etwa Bindestriche enthalten. */
 function readInteraction(value: unknown) {
   const interaction = record(value);
-  return Object.fromEntries<import('../models/dynamic-data.types').DataValue>(
+  return Object.fromEntries<DataValue>(
     Object.entries(interaction).map(([key, field]) => {
     switch (key) {
+      case 'climb':
+        return [key, readClimb(field)] as const;
       case 'placements':
         return [key, dictionary(field, id)] as const;
       case 'matchedPairs':
@@ -159,12 +188,13 @@ function readRun(value: unknown): SavegameRun | null {
     ...(elapsedMs === undefined ? {} : { elapsedMs: count(elapsedMs) }),
     ...(playtimeMs === undefined ? {} : { playtimeMs: count(playtimeMs) }),
     results: results.map((entry: unknown) => {
-      const { step, round, retries, correct, collected } = record(entry, [
+      const { step, round, retries, correct, collected, found } = record(entry, [
         'step',
         'round',
         'retries',
         'correct',
         'collected',
+        'found',
       ]);
       check(correct === null || typeof correct === 'boolean');
       return {
@@ -173,6 +203,7 @@ function readRun(value: unknown): SavegameRun | null {
         retries: count(retries),
         correct,
         collected: dictionary(collected, count),
+        ...(found === undefined ? {} : { found: ids(found) }),
       };
     }),
     pendingRewards: pendingRewards.map((entry: unknown) => {
@@ -204,8 +235,18 @@ function readSync(value: unknown): SavegameSync {
   };
 }
 
-function readWorld(value: unknown, legacy: boolean): WorldProgress {
-  const world = record(legacy && value === undefined ? { version: 1 } : value, [
+function readOrder(value: unknown): OrderState {
+  const order = record(value, ['recipeId', 'resourceId', 'units', 'readyAtMs']);
+  return {
+    recipeId: id(order['recipeId']),
+    resourceId: id(order['resourceId']),
+    units: count(order['units']),
+    readyAtMs: count(order['readyAtMs']),
+  };
+}
+
+function readWorld(value: unknown, version: number): WorldProgress {
+  const world = record(version === 1 && value === undefined ? { version } : value, [
     'version',
     'releaseId',
     'base',
@@ -219,9 +260,11 @@ function readWorld(value: unknown, legacy: boolean): WorldProgress {
     'receipts',
     'unlockedAreas',
     'unlockedMissions',
+    ...(version < 3 ? [] : ['roads', 'orders', 'foundButtons']),
   ]);
-  check(world['version'] === (legacy ? 1 : 2));
+  check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
+  const { orders = {}, foundButtons = {} } = world;
   const { buildings = [] } = record(base, ['buildings']);
   check(Array.isArray(buildings));
   const instances = buildings.map((entry: unknown) => {
@@ -236,7 +279,7 @@ function readWorld(value: unknown, legacy: boolean): WorldProgress {
   });
   check(new Set(instances.map((building) => building.id)).size === instances.length);
   return {
-    version: 2,
+    version: 3,
     releaseId: releaseId == null ? null : id(releaseId),
     base: { buildings: instances },
     resources: dictionary(resources, count),
@@ -256,7 +299,16 @@ function readWorld(value: unknown, legacy: boolean): WorldProgress {
     receipts: ids(world['receipts']),
     unlockedAreas: ids(world['unlockedAreas']),
     unlockedMissions: ids(world['unlockedMissions']),
+    roads: ids(world['roads']),
+    orders: dictionary(orders, readOrder),
+    foundButtons: dictionary(foundButtons, (cells) => ids(cells)),
   };
+}
+
+/** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */
+export function isReleaseBound(state: unknown): boolean {
+  const version = (state as { readonly version?: unknown } | null | undefined)?.version;
+  return version === 3 || version === 4;
 }
 
 /**
@@ -276,14 +328,15 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
     'revealedTiles',
   ]);
   const { version, attempts = {}, recentVariants = {}, revealedTiles = {} } = state;
-  check(version === 2 || version === 3);
-  const worldProgress = readWorld(state['worldProgress'], version === 2);
+  check(version === 2 || version === 3 || version === 4);
+  // Der Weltfortschritt zählt seine Fassungen eine Nummer tiefer.
+  const worldProgress = readWorld(state['worldProgress'], version - 1);
   const run = readRun(state['run']);
   check(run?.releaseId === undefined || run.releaseId === worldProgress.releaseId);
   check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);
   return {
-    version: 3,
+    version: 4,
     worldProgress,
     sync: readSync(state['sync']),
     progress: dictionary(state['progress'], (entry) => {

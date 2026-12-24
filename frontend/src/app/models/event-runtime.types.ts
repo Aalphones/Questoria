@@ -16,7 +16,10 @@ export type EventOutcome = (
   readonly data?: MissionData;
   readonly answer?: DataValue;
   readonly round?: number;
+  /** Rohstoffe aus dem Level, auch die an schon früher gefundenen Stellen. */
   readonly collected?: Readonly<Record<string, number>>;
+  /** Fundstellen der Knöpfe und Fundstücke in `collected` als „spalte,zeile“. */
+  readonly found?: readonly string[];
   readonly rewardIds?: readonly string[];
 };
 

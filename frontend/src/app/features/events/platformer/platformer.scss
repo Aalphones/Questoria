@@ -1,0 +1,124 @@
+@use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/frame';
+
+:host {
+  position: relative;
+  display: block;
+  overflow: clip;
+  // Den Fokus hält die ganze Fläche nur für die Tastatur, ein Rahmen darum zeigte nichts an.
+  outline: none;
+  // Kein Rollen, Zoomen, Markieren und kein Halte-Menü beim Spielen.
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.platformer {
+  &__canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  // Links steht der Pausenknopf des Gerüsts, deshalb bleibt die erste Spalte leer. Gleich breite
+  // Seiten halten die Frage in der Mitte, solange Platz ist.
+  &__top {
+    position: absolute;
+    inset: var(--size-frame-block-start) var(--size-frame-inline) auto;
+    display: grid;
+    grid-template-columns: minmax(var(--size-frame-round), 1fr) minmax(0, auto) minmax(auto, 1fr);
+    align-items: start;
+    gap: var(--size-frame-gap);
+    pointer-events: none;
+  }
+
+  &__question {
+    grid-column: 2;
+    pointer-events: auto;
+  }
+
+  &__stock {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  // Die Flächen reichen über die sichtbaren Knöpfe hinaus bis an den Rand: der Daumen trifft sie,
+  // ohne hinzusehen.
+  &__run-pad,
+  &__jump-pad {
+    position: absolute;
+    inset-block-end: 0;
+    display: none;
+    align-items: end;
+    padding: var(--space-6) var(--size-frame-inline) var(--size-frame-block-end);
+    touch-action: none;
+
+    &--visible {
+      display: flex;
+    }
+  }
+
+  &__run-pad {
+    inset-inline-start: 0;
+    gap: var(--size-frame-gap);
+  }
+
+  &__jump-pad {
+    inset-inline-end: 0;
+    justify-content: end;
+    min-inline-size: 34%;
+    min-block-size: 45%;
+  }
+
+  &__key {
+    @include frame.surface;
+
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-frame-run);
+    block-size: var(--size-frame-run);
+    border-radius: var(--radius-pill);
+    pointer-events: none;
+    transition: scale var(--duration-fast) var(--easing-standard);
+
+    &--jump {
+      inline-size: var(--size-frame-jump);
+      block-size: var(--size-frame-jump);
+      border-color: var(--look-on-primary);
+      background: var(--look-primary);
+      color: var(--look-on-primary);
+    }
+  }
+
+  // Welcher Knopf gedrückt ist, meldet `PlatformerControls`.
+  &__run-pad[data-held='left'] &__key--left,
+  &__run-pad[data-held='right'] &__key--right,
+  &__jump-pad[data-held='jump'] &__key--jump {
+    border-color: var(--look-focus-inner);
+    scale: 0.92;
+  }
+}
+
+// Hochkant steht die Frage in der ganzen Breite unter Pause und Vorrat.
+@media (max-width: #{bp.$frame-narrow}) {
+  .platformer {
+    &__top {
+      grid-template-columns: var(--size-frame-round) minmax(0, 1fr);
+      grid-template-rows: minmax(var(--size-frame-round), auto) auto;
+    }
+
+    &__question {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-content: space-between;
+    }
+
+    &__stock {
+      grid-column: 2;
+    }
+  }
+}

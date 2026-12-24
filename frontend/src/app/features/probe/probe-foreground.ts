@@ -1,7 +1,7 @@
 import { PlatformerCamera } from '../events/platformer/camera';
+import { fillCircle } from '../events/platformer/item-art';
 import { Level, tileAt } from '../events/platformer/level';
 import { ProbeArt } from './probe-art';
-import { fillCircle } from './probe-item-art';
 import { ProbePalette } from './probe-palette';
 import { variation } from './probe-surface';
 

@@ -12,8 +12,16 @@ export interface ProductionState {
   readonly ready: number;
 }
 
+/** Ein laufender Auftrag in einem Gebäude. */
+export interface OrderState {
+  readonly recipeId: string;
+  readonly resourceId: string;
+  readonly units: number;
+  readonly readyAtMs: number;
+}
+
 export interface WorldProgress {
-  readonly version: 2;
+  readonly version: 3;
   readonly releaseId: string | null;
   readonly base: { readonly buildings: readonly BuildingInstance[] };
   readonly resources: Readonly<Record<string, number>>;
@@ -26,4 +34,10 @@ export interface WorldProgress {
   readonly receipts: readonly string[];
   readonly unlockedAreas: readonly string[];
   readonly unlockedMissions: readonly string[];
+  /** Straßenfelder der Stadt als „x,y“. */
+  readonly roads: readonly string[];
+  /** Laufende Aufträge je Gebäude-Instanz. */
+  readonly orders: Readonly<Record<string, OrderState>>;
+  /** Schon verbuchte Knöpfe und Fundstücke je Mission als „spalte,zeile“. */
+  readonly foundButtons: Readonly<Record<string, readonly string[]>>;
 }

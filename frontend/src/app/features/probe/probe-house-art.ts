@@ -1,5 +1,5 @@
+import { fillCircle } from '../events/platformer/item-art';
 import { HouseLook } from './levels';
-import { fillCircle } from './probe-item-art';
 import { ColorName, ProbePalette } from './probe-palette';
 import { variation } from './probe-surface';
 

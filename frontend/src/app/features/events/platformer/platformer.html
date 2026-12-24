@@ -1,0 +1,33 @@
+<canvas #canvas class="platformer__canvas" aria-hidden="true" (pointerdown)="showPads()"></canvas>
+
+<p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+<div class="platformer__top">
+  @if (question(); as gate) {
+    <qst-question-strip
+      class="platformer__question"
+      [question]="gate.question"
+      [audioUrl]="questionAudioUrl()"
+      [notice]="notice()"
+    />
+  }
+  <qst-stock-bar #stockBar class="platformer__stock" [items]="stock()" />
+</div>
+
+<div
+  #runPad
+  class="platformer__run-pad"
+  [class.platformer__run-pad--visible]="hasPads()"
+  aria-hidden="true"
+>
+  <span class="platformer__key platformer__key--left"><qst-icon name="previous" /></span>
+  <span class="platformer__key platformer__key--right"><qst-icon name="next" /></span>
+</div>
+<div
+  #jumpPad
+  class="platformer__jump-pad"
+  [class.platformer__jump-pad--visible]="hasPads()"
+  aria-hidden="true"
+>
+  <span class="platformer__key platformer__key--jump"><qst-icon name="jump" /></span>
+</div>

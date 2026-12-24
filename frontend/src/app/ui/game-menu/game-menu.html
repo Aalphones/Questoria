@@ -2,10 +2,15 @@
   [icon]="triggerIcon()"
   [label]="triggerLabel()"
   [opensDialog]="true"
-  (pressed)="open()"
+  (pressed)="isOpen.set(true)"
 />
 
-<dialog #dialog class="game-menu" [attr.aria-label]="triggerLabel()">
+<dialog
+  #dialog
+  class="game-menu"
+  [attr.aria-label]="triggerLabel()"
+  (close)="isOpen.set(false)"
+>
   <div class="game-menu__page" [class.game-menu__page--wayless]="ways().length === 0">
     <qst-round-button class="game-menu__close" icon="close" label="Schließen" (pressed)="close()" />
 
@@ -17,7 +22,7 @@
             [text]="way.label"
             [icon]="way.icon"
             [link]="way.link"
-            (pressed)="close()"
+            (pressed)="follow(way)"
           />
         }
       </nav>
