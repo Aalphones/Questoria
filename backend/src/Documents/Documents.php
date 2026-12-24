@@ -477,7 +477,7 @@ final readonly class Documents
     public function openProposals(): array
     {
         $this->requireOperator();
-        return $this->query(
+        $proposals = $this->query(
             'SELECT p.proposal_id, p.slug, p.title, p.summary, p.body, p.base_version,
              IF(d.archived_at IS NULL, COALESCE(d.version, 0), 0) AS current_version, p.note,
              CAST(p.author_id AS CHAR) AS account_id, p.author_name, DATE_FORMAT(p.created_at, ' . self::ISO . ") AS created_at
@@ -485,6 +485,12 @@ final readonly class Documents
              WHERE p.status = 'open' ORDER BY p.created_at, p.proposal_id",
             [],
         )->fetchAll();
+
+        // MariaDB liefert den berechneten Wert als Zeichenkette, die Oberfläche vergleicht ihn mit base_version.
+        return array_map(
+            static fn (array $proposal): array => [...$proposal, 'current_version' => (int) $proposal['current_version']],
+            $proposals,
+        );
     }
 
     /**
