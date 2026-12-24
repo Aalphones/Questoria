@@ -16,8 +16,22 @@ Die aufladbaren Aktionen sind die Spezialangriffe der Figuren, und jede Figur ha
 
 Die in §6 vorgesehenen Effekte tragen das nur teilweise: Verteidigung senken oder Angriff erhöhen verstärkt fremde Treffer, ein Effekt, der auf einen bestimmten Zustand des Ziels reagiert, fehlt. Die in §5 skizzierte `hero_synergy` ist ein Teambonus nach Eigenschaften der Figuren und deckt das Zusammenspiel der Spezialangriffe nicht ab. Beides ist beim Kampfvertrag zu ergänzen, weiterhin als geschlossene Regeln ohne Creator-Code.
 
+### Vorbild für die Tiefe einer Figur
+
+Sascha, 24.12.2026: „Hier mal ahsoka aus swgoh damit du eine vorstellung bekommst was ich meine. https://swgoh.gg/units/ahsoka-tano/“
+
+Die verlinkte Seite ließ sich nicht abrufen (HTTP 403). Die folgenden Punkte stammen aus einer [älteren Besprechung derselben Figur](https://playerassist.com/swgoh-ahsoka-tano-review/); der heutige Stand im Spiel kann davon abweichen. Übernommen wird nur das Spielprinzip, keine Namen, Texte, Werte oder Bilder.
+
+| Baustein je Figur | Bei Ahsoka | Im Konzept unten |
+|---|---|---|
+| Grundangriff mit Nebenwirkung | heilt die Figur selbst, bei kritischem Treffer stärker | Grundangriff ohne Abklingzeit vorhanden; kritische Treffer ausgeschlossen (§6) |
+| Spezialangriff mit Abklingzeit und Bedingung | 4 Züge; über halbem Leben des Ziels heilt er das ganze Team, darunter trifft er härter | Abklingzeit vorhanden, Wirkung mit Bedingung fehlt |
+| Passive Eigenheit | starke Boni, die durch erlittene kritische Treffer einzeln verloren gehen und durch einen ausschaltenden Treffer zurückkommen | Passive erst nach eigener Auslöserregel (§5, §11 P6) |
+| Anführerbonus | Verbündete bestimmter Gruppen weichen öfter aus; Ausweichen füllt die eigene Zugleiste | Anführer erst später (§3); Ausweichen und Zugleiste fehlen, die Zugfolge ist je Runde fest (§6) |
+
 Für die Detailplanung offen:
 
+- Ob „aufladbar“ eine Abklingzeit meint wie beim Vorbild oder eine Leiste, die sich im Kampf füllt.
 - Wodurch sich eine Aktion auflädt: eigene Züge, ausgeteilter oder erlittener Schaden, oder eine Mischung.
 - Wann eine geladene Aktion ausgelöst werden darf: nur im eigenen Zug der Figur oder jederzeit dazwischen.
 - Ob Autoplay nur die geladenen Aktionen auslöst oder den ganzen Kampf führt, und ob es je Kampf oder je Figur geschaltet wird.
