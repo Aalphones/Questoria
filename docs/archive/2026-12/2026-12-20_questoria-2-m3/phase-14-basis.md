@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Gesamtvertrag und Prüfweg](README.md) · [Designvorgaben](../../design/HANDOFF.md), [Tokens](../../design/prototype/ds/styles.css), A/features/{map,timeline,result}/, A/ui/hud/, A/services/narration.service.ts, A/app.routes.ts. Die Basis ist als neue 2D-Ansicht nach Konzept freigegeben. Bestehende Karte und Ergebnisansicht behalten ihren Aufbau.
+[Gesamtvertrag und Prüfweg](README.md) · [Designvorgaben](../../../design/HANDOFF.md), [Tokens](../../../design/prototype/ds/styles.css), A/features/{map,timeline,result}/, A/ui/hud/, A/services/narration.service.ts, A/app.routes.ts. Die Basis ist als neue 2D-Ansicht nach Konzept freigegeben. Bestehende Karte und Ergebnisansicht behalten ihren Aufbau.
 
 ## Umsetzung
 

@@ -849,7 +849,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M0 — Cinematic-3D-Spike & Baseline | Alte Welt stabil; steuerbare 3D-Szene mit Spielziel, identischer Renderer-Test, ACL-/Hosting-ADR | 6–12 Tage |
 | M1 — MCP Content Authoring & Ownership | Zwei getrennte Creator-Accounts erstellen private Missionen mit vorhandenen Mechaniken, lokal spielbar; Beitragsmodell vorbereitet | 12–24 Tage |
 | M2 — Asset Factory, Scene-Compiler-Proof, Community & Contributions | Community-Planet veröffentlichen, fremden Beitrag prüfen, übernehmen und als neues Release spielen; erste generierte GLB-Szene im Preview | 30–55 Tage |
-| M3 — [Wirtschaft, Basis, Story](2026-12-20_questoria-2-m3/README.md) und [dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
+| M3 — [Wirtschaft, Basis, Story](../archive/2026-12/2026-12-20_questoria-2-m3/README.md) und [dynamische Spielmechaniken](../archive/2026-12/2026-12-18_m3-dynamische-spielmechaniken/README.md) | Wiederholbare Missionen → Material → Gebäude → Produktion → neue Story-Gebiete und Missionen | 10–20 Tage für den bisherigen Umfang, Zusatzaufwand offen |
 | M3 Probestück — [Dächer der Altstadt](2026-12-22_probestueck/README.md) | Zehn Minuten Spiel mit Klettern, Atelier und echter Wahl. Saschas Urteil bestimmt den weiteren Ausbau | noch nicht geschätzt |
 | M3a — [Nutzerverwaltung, Spielkonzepte und Leitfäden](2026-12-22_nutzerverwaltung/README.md) | Ein Nutzer ist ein Spieler, Betreiber legt Nutzer an und verwaltet sie, jeder bearbeitet sein eigenes Profil; Spielkonzepte je Nutzer und gemeinsame Designregeln per MCP und im Browser | noch nicht geschätzt |
 | Neuplanung nach der Nutzerverwaltung — [Oberfläche und Gesamtspiel](2026-12-22_oberflaeche-neu/FEEDBACK.md) | Aufbau und Design der Oberfläche neu, Basisbau als Städtebau, Basis und Missionen greifen ineinander, Tor-Läufer zuerst | noch nicht geschätzt |
@@ -940,20 +940,20 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 ### M3 — Spielkreislauf: Ressourcen, Belohnungen und persönliche Basis
 
-**Reihenfolge:** Der [M3-Gesamtplan](2026-12-20_questoria-2-m3/README.md) erweitert den bestehenden Revisionsschutz aus M2 um Konfliktbehandlung, stabile Läufe und gemeinsame Vergaben. Darauf baut der [Teilplan für dynamische Spielmechaniken](2026-12-18_m3-dynamische-spielmechaniken/README.md) auf. Er nutzt die Autoren- und Medienwege aus M2. Die bisherige Gesamtschätzung in § 9 enthält den Zusatzaufwand noch nicht.
+**Reihenfolge:** Der [M3-Gesamtplan](../archive/2026-12/2026-12-20_questoria-2-m3/README.md) erweitert den bestehenden Revisionsschutz aus M2 um Konfliktbehandlung, stabile Läufe und gemeinsame Vergaben. Darauf baut der [Teilplan für dynamische Spielmechaniken](../archive/2026-12/2026-12-18_m3-dynamische-spielmechaniken/README.md) auf. Er nutzt die Autoren- und Medienwege aus M2. Die bisherige Gesamtschätzung in § 9 enthält den Zusatzaufwand noch nicht.
 
 **Ziel:** Erstmals ist Questoria mehr als eine Story mit Eventliste: Missionen finanzieren den eigenen, dauerhaft gespeicherten Ausbau.
 
 **Arbeitspakete**
 
-- [ ] Optionale `worldProgress`-Erweiterung mit Defaults für alte Saves; `SavegameService` serialisieren und Serverrevisionen/CAS einführen. Alte Client-Kompatibilität/Upgrade-Strategie testen. Größenbudget festlegen.
-- [ ] `MissionResult`, First-clear/Repeat-Rewards, Medaillen, Sammelobjekte, Baupläne, Ressourcen und konsistente Transaktionen. Alte Lernsterne und `reward`-Events als Legacy-Capabilities beibehalten; keine Doppelvergütung. Story-Fortschritt und Basislevel als getrennte, kombinierbare Voraussetzungen modellieren.
-- [ ] Dynamische Missionen über MCP aus wiederverwendbaren Datenpools, typisierten Ergebnissen, Auswahl, Kombination, vorhandenen Interaktionen, Enthüllung und wiederaufnehmbaren Runden erstellen. Nach der Pflichtabnahme dynamische Vergaben und transparente Bildebenen ergänzen.
-- [ ] Basis-Route über Weltkarte/HUD, einfache aber spielbare Rasteransicht mit dem in M0 gewählten 3D-Renderer oder einer kleinen Übergangsansicht, wenn M4 den endgültigen Scene Host liefert. Zustand/Regeln nicht an Grafik koppeln. Gebäude platzieren, upgraden, bewegen; Ressourcen/Kosten anzeigen.
-- [ ] Produktionsregel mit `settle(now)`, Kapazität, Offline-Ertrag und definierter Zeitbasis. Basislevel über Hauptquartier, Gebiet-/Mission-Freischaltung.
-- [ ] MCP-Registry für `resource`, `item`, `medal`, `reward`, `blueprint`, `building`, `base`, `progression` und passende Asset-Rollen; Beispiele und Validation.
-- [ ] Bau-/Reward-/Missionsfeedback (Sound, sichtbare Ressourcengutschrift, Baufortschritt), Touch-Menü und optionaler Vorlesemodus.
-- [ ] World-Bible/Story-Graph aus M2 mit verbindlichen Story- und Basis-Freischaltbedingungen verbinden, Validator für erreichbare Ressourcen/Baupläne, Voraussetzungen und deterministische Progression ausbauen. Neue Community-Releases ab M3 mit Basisvertrag; vorhandene Releases nicht rückwirkend sperren, Migration anbieten.
+- [x] Optionale `worldProgress`-Erweiterung mit Defaults für alte Saves; `SavegameService` serialisieren und Serverrevisionen/CAS einführen. Alte Client-Kompatibilität/Upgrade-Strategie testen. Größenbudget festlegen.
+- [x] `MissionResult`, First-clear/Repeat-Rewards, Medaillen, Sammelobjekte, Baupläne, Ressourcen und konsistente Transaktionen. Alte Lernsterne und `reward`-Events als Legacy-Capabilities beibehalten; keine Doppelvergütung. Story-Fortschritt und Basislevel als getrennte, kombinierbare Voraussetzungen modellieren.
+- [x] Dynamische Missionen über MCP aus wiederverwendbaren Datenpools, typisierten Ergebnissen, Auswahl, Kombination, vorhandenen Interaktionen, Enthüllung und wiederaufnehmbaren Runden erstellen. Nach der Pflichtabnahme dynamische Vergaben und transparente Bildebenen ergänzen.
+- [x] Basis-Route über Weltkarte/HUD, einfache aber spielbare Rasteransicht mit dem in M0 gewählten 3D-Renderer oder einer kleinen Übergangsansicht, wenn M4 den endgültigen Scene Host liefert. Zustand/Regeln nicht an Grafik koppeln. Gebäude platzieren, upgraden, bewegen; Ressourcen/Kosten anzeigen.
+- [x] Produktionsregel mit `settle(now)`, Kapazität, Offline-Ertrag und definierter Zeitbasis. Basislevel über Hauptquartier, Gebiet-/Mission-Freischaltung.
+- [x] MCP-Registry für `resource`, `item`, `medal`, `reward`, `blueprint`, `building`, `base`, `progression` und passende Asset-Rollen; Beispiele und Validation.
+- [x] Bau-/Reward-/Missionsfeedback (Sound, sichtbare Ressourcengutschrift, Baufortschritt), Touch-Menü und optionaler Vorlesemodus.
+- [x] World-Bible/Story-Graph aus M2 mit verbindlichen Story- und Basis-Freischaltbedingungen verbinden, Validator für erreichbare Ressourcen/Baupläne, Voraussetzungen und deterministische Progression ausbauen. Neue Community-Releases ab M3 mit Basisvertrag; vorhandene Releases nicht rückwirkend sperren, Migration anbieten.
 
 **Spielbarer Slice:** Drei Ressourcen, fünf Gebäudetypen, zwei HQ-Level, ein Produktionsgebäude, zwei Gebiete mit zusammen mindestens vier Missionen. Mission 1 liefert Material und Bauplan; Gebäude wird gebaut; Produktion beginnt; Ausbau öffnet Gebiet 2. Alte Missionen bleiben erneut spielbar, eine Medaille und ein Gegenstand werden gesammelt.
 
@@ -965,7 +965,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 **Zusätzliche Abnahme M3:** Fantasienamen lesen, Rechenschatz und Farbenlabor sind allein durch Content spielbar. Ein laufender Versuch übersteht Neuladen ohne erneute Auswahl oder Doppelvergütung. Die drei Beispiele ergänzen die Story- und Basisabnahme. Andere Welten brauchen keine Lernaufgaben.
 
-**Stand 24.12.2026:** ausgeliefert und auf questoria.info abgenommen ([Plan](2026-12-20_questoria-2-m3/README.md#summary), [Belege](../operations/m3.md)). Die Basis ist eine 2D-Rasteransicht. Tablet, Ton, Vorlesen und zwei echte Geräte sind ungeprüft, das Belohnungsbild wird noch nicht angezeigt.
+**Stand 24.12.2026:** ausgeliefert und auf questoria.info abgenommen ([Plan](../archive/2026-12/2026-12-20_questoria-2-m3/README.md#summary), [Belege](../operations/m3.md)). Die Basis ist eine 2D-Rasteransicht. Tablet, Ton, Vorlesen und zwei echte Geräte sind ungeprüft, das Belohnungsbild wird noch nicht angezeigt.
 
 ### M4 — Living 3D Worlds, Scene Compiler und Exploration
 

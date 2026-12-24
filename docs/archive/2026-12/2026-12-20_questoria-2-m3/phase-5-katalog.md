@@ -19,7 +19,7 @@
 
 ## Report-Back
 
-**Status** complete · 21.12.2026 · ausschließlich lokal. [ADR-037](../../decisions/037-katalog-und-spielerprojektion.md) und [verbundene Beispiele](../../../data/_authoring/schemas/README.md).
+**Status** complete · 21.12.2026 · ausschließlich lokal. [ADR-037](../../../decisions/037-katalog-und-spielerprojektion.md) und [verbundene Beispiele](../../../../data/_authoring/schemas/README.md).
 
 - Isoliertes MySQL 8.4 auf Loopback mit 37 Migrationen, eigener Ablage und beiden Katalogen unter `backend/resources`. Aufruf der MCP-Registry mit lokalen Rechten direkt in PHP. `get_schema` und der Definitionsprüfer akzeptierten 20 Beispiele für v1 und 38 für v2. Kein Netzwerk-Client, keine Produktionsdaten.
 - Kompassstation aus den verbundenen Beispielen, neutrale lokale Medien und Weltdokument zuletzt in `apply_changes`. 13 Objekte, keine offenen Verweise, keine Blocker. Alle Arten mit `list_content` und `get_content` gelesen. `upsert_mission` bewahrte die Paketverweise. Nach Austausch des Ressourcenicons gegen ein echtes Asset einer zweiten Welt meldete der Diff die offene Rolle achievement. Die Vollprüfung meldete `invalid_asset` an `/resource/f089b9f15c72baf25f7fe4e58602e99a/icon_asset_id`. Unbekannte Art an `/operations/0/kind` abgewiesen. Mit dem ursprünglichen Icon auf Revision 4 exportiert.

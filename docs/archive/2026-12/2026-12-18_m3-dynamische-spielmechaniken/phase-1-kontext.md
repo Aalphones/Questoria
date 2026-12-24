@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt und Prüfweg](README.md) · [Konventionen](../../conventions/) · [ADR-031](../../decisions/031-spielstandrevisionen.md). Vor dem ersten Eingriff den dann aktuellen M3-Stand gegen `frontend/src/app/models/{content,game-state,savegame}.types.ts`, `features/episode/`, `services/{variation,run-store.service,savegame.service}.ts`, `backend/src/Authoring/`, `Mcp/ContentSchemaCatalog.php` und `Validators/SavegameValidator.php` abgleichen. Stand 18.12.2026 nutzt der Katalog v1, der Spielstand v2. `RunStoreService` überträgt Episoden-ID, Index, Zähler und Seed. `EpisodeRun.runId` entsteht je Instanz. Vor Wiederaufnahme die dauerhafte Laufkennung aus M3 verifizieren.
+[Kontrakt und Prüfweg](README.md) · [Konventionen](../../../conventions/) · [ADR-031](../../../decisions/031-spielstandrevisionen.md). Vor dem ersten Eingriff den dann aktuellen M3-Stand gegen `frontend/src/app/models/{content,game-state,savegame}.types.ts`, `features/episode/`, `services/{variation,run-store.service,savegame.service}.ts`, `backend/src/Authoring/`, `Mcp/ContentSchemaCatalog.php` und `Validators/SavegameValidator.php` abgleichen. Stand 18.12.2026 nutzt der Katalog v1, der Spielstand v2. `RunStoreService` überträgt Episoden-ID, Index, Zähler und Seed. `EpisodeRun.runId` entsteht je Instanz. Vor Wiederaufnahme die dauerhafte Laufkennung aus M3 verifizieren.
 
 ## Umsetzung
 
@@ -19,7 +19,7 @@
 
 ## Report-Back
 
-**Status** complete · 21.12.2026 · ausschließlich lokal. [ADR-038](../../decisions/038-datenpools-und-dynamische-felder.md) und [Feldvertrag](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder).
+**Status** complete · 21.12.2026 · ausschließlich lokal. [ADR-038](../../../decisions/038-datenpools-und-dynamische-felder.md) und [Feldvertrag](../../../../data/_authoring/JSON_SCHEMA_REFERENCE.md#datenpools-und-dynamische-felder).
 
 **Umfang**
 

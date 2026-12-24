@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt und Prüfweg](README.md) · [Konventionen](../../conventions/) · `backend/src/Mcp/ContentSchemaCatalog.php`, `backend/src/Authoring/{DraftBatch,DraftReader,DraftValidator,DraftGraph,AssetValidator,VariantRules,DraftPreview,Releases}.php`, `backend/src/{Controllers/SavegameController,Repositories/SavegameRepository,Validators/SavegameValidator}.php`, `data/_authoring/schemas/{v1,v2}/` und M3-Vergabevertrag. DraftBatch ordnet Missionen episode_id zu. Die Spieler-API liefert nur geschützte Inhalte.
+[Kontrakt und Prüfweg](README.md) · [Konventionen](../../../conventions/) · `backend/src/Mcp/ContentSchemaCatalog.php`, `backend/src/Authoring/{DraftBatch,DraftReader,DraftValidator,DraftGraph,AssetValidator,VariantRules,DraftPreview,Releases}.php`, `backend/src/{Controllers/SavegameController,Repositories/SavegameRepository,Validators/SavegameValidator}.php`, `data/_authoring/schemas/{v1,v2}/` und M3-Vergabevertrag. DraftBatch ordnet Missionen episode_id zu. Die Spieler-API liefert nur geschützte Inhalte.
 
 ## Umsetzung
 
@@ -33,4 +33,4 @@
 
 **Änderung im Altformat.** Mehr als acht Gegenstände in `sorting` ohne `show_count` blockieren jetzt auch in Version 1. Das Spiel konnte solche Aufgaben schon bisher nicht anzeigen.
 
-**Prüfungen.** `tools/check.ps1` nach dem letzten Codeedit mit allen vier Prüfungen bestanden. Kein Push oder Deploy. Entscheidungen und Grenzen des Nachweises in [ADR-039](../../decisions/039-durchrechnung-und-vergabestellen.md), Ablauf für Autoren im [Toolkit](../../../data/_authoring/README.md#eine-mechanik-nachschlagen-und-prüfen).
+**Prüfungen.** `tools/check.ps1` nach dem letzten Codeedit mit allen vier Prüfungen bestanden. Kein Push oder Deploy. Entscheidungen und Grenzen des Nachweises in [ADR-039](../../../decisions/039-durchrechnung-und-vergabestellen.md), Ablauf für Autoren im [Toolkit](../../../../data/_authoring/README.md#eine-mechanik-nachschlagen-und-prüfen).

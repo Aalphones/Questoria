@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt und Prüfweg](README.md) · [Konventionen](../../conventions/) · `frontend/src/app/services/variation.ts`, `features/episode/{episode,episode-run,event-type-map,resolve-event-config,star-rules}.ts`, `features/events/`, `models/content.types.ts` und `backend/src/Authoring/VariantRules.php`. Die Typentabelle und Guards bestätigen dialog, multiple_choice, text_input, image_search, reward, word_match, sorting, number_line und pokemon_catch. Die separate Liste bewerteter Events steuert Sterne und Fortschritt.
+[Kontrakt und Prüfweg](README.md) · [Konventionen](../../../conventions/) · `frontend/src/app/services/variation.ts`, `features/episode/{episode,episode-run,event-type-map,resolve-event-config,star-rules}.ts`, `features/events/`, `models/content.types.ts` und `backend/src/Authoring/VariantRules.php`. Die Typentabelle und Guards bestätigen dialog, multiple_choice, text_input, image_search, reward, word_match, sorting, number_line und pokemon_catch. Die separate Liste bewerteter Events steuert Sterne und Fortschritt.
 
 ## Umsetzung
 

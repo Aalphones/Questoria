@@ -20,7 +20,7 @@ Stand: complete · lokal am 21.12.2026
 
 ## Report-Back
 
-Die folgenden lokalen Rechenbeispiele liefen mit dem echten Reducer, Spielstand-Codec und Konfliktabgleich in Node. Die Regeln kamen aus dem Speicher. [ADR-036](../../decisions/036-basis-und-produktion.md) beschreibt die Entscheidungen. Kein Push oder Deploy.
+Die folgenden lokalen Rechenbeispiele liefen mit dem echten Reducer, Spielstand-Codec und Konfliktabgleich in Node. Die Regeln kamen aus dem Speicher. [ADR-036](../../../decisions/036-basis-und-produktion.md) beschreibt die Entscheidungen. Kein Push oder Deploy.
 
 - Auf 8 × 5 Feldern startete ein HQ bei (0, 0). Eine Mine mit 2 × 2 Feldern bei (2, 0) erhielt die Zug-ID m und den Bauzeitpunkt 10 000 ms. Eine zweite Mine bei (3, 1) scheiterte mit `occupied`, bei (7, 0) mit `bounds`. Verschieben der ersten auf (3, 0) gelang. Fehlender Bauplan und geforderte HQ-Stufe 2 bei Stufe 1 ergaben jeweils `requirement`.
 - Limit 10 Holz, Bestand 2, Rate 2 je 60 000 ms. Bei 100 000 ms waren 2 bereit und 30 000 ms übrig. Rücksprung auf 40 000 ms ließ Anker, Menge und Rest gleich. Nach JSON-Rundlauf durch `decodeState` und fünf Tagen waren 8 bereit und 0 ms übrig. Auch bei 9 007 199 254 740 991 ms blieben es 8. Zwei gleichzeitig gebaute Quellen m und a reservierten nach drei Minuten in ID-Reihenfolge 6 für a und 2 für m.

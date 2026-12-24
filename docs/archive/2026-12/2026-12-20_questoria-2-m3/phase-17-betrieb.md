@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Gesamtvertrag und Prüfweg](README.md) · [Sicherung und Wiederherstellung](../../operations/backup.md), docs/operations/m3.md aus Phase 16, deploy.cmd, T/CLIENTS.md, backend/README.md. Ziel questoria.info. Keine Freigabe aus der Planung ableiten.
+[Gesamtvertrag und Prüfweg](README.md) · [Sicherung und Wiederherstellung](../../../operations/backup.md), docs/operations/m3.md aus Phase 16, deploy.cmd, T/CLIENTS.md, backend/README.md. Ziel questoria.info. Keine Freigabe aus der Planung ableiten.
 
 ## Umsetzung
 
@@ -18,7 +18,7 @@
 
 ## Report-Back
 
-22.12.2026, Zahlen und Ablauf in [docs/operations/m3.md](../../operations/m3.md) (Sicherung, Rückweg, Community-Sichtbarkeit).
+22.12.2026, Zahlen und Ablauf in [docs/operations/m3.md](../../../operations/m3.md) (Sicherung, Rückweg, Community-Sichtbarkeit).
 
 **Zunächst kein Deploy.** M3 war seit Phase 16 ausgeliefert. Das Frontend auf dem Server gleicht in allen 55 Dateien einem frischen Build, beide Kataloge haben dieselbe Prüfsumme wie das Repository. Die Reihenfolge Backend vor Frontend wurde deshalb nicht erneut durchlaufen. Der alte Client gegen das neue Backend ist in Phase 16 und in der Rückwegprobe nachgestellt. `tools/check.ps1` ist grün.
 
@@ -28,8 +28,8 @@
 
 **Weiterverwendet:** Probewelten, Beitrag, Medienwechsel und Salden stammen aus Phase 16 (IDs in der Matrix), es wurden keine neuen Welten angelegt. Die Betreibersperre wurde nicht erneut geprüft.
 
-**Erste Rückmeldung aus dem Gerätetest (22.12.2026):** Stillstand nach falscher Antwort, Kopfleiste auf dem Telefon, Vorlesestimme, Kartenkreise samt Startzoom, beschnittene Figuren und leere Bildplätze sind behoben und seit dem 22.12.2026 mit Saschas Freigabe ausgeliefert (nur Frontend, Stand `42ba665`). Live mit dem Probekonto auf drei Bildschirmgrößen nachgespielt, falsche und dann richtige Antwort bei Quiz und Texteingabe. Überladene Bildschirme und zäher Spielfluss gehen in eine [eigene Neuplanung der Oberfläche](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
+**Erste Rückmeldung aus dem Gerätetest (22.12.2026):** Stillstand nach falscher Antwort, Kopfleiste auf dem Telefon, Vorlesestimme, Kartenkreise samt Startzoom, beschnittene Figuren und leere Bildplätze sind behoben und seit dem 22.12.2026 mit Saschas Freigabe ausgeliefert (nur Frontend, Stand `42ba665`). Live mit dem Probekonto auf drei Bildschirmgrößen nachgespielt, falsche und dann richtige Antwort bei Quiz und Texteingabe. Überladene Bildschirme und zäher Spielfluss gehen in eine [eigene Neuplanung der Oberfläche](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
 **Bestätigt:** Sascha hat die ausgelieferten Korrekturen am 22.12.2026 abgenommen („Deine fixes passen.“).
 
-**Abgeschlossen mit offenen Punkten (Sascha, 22.12.2026):** Tablet, Ton und Vorlesen sowie zwei echte Geräte am selben Spielstand sind ungeprüft. Sie gehen als [offene Abnahme](../../operations/m3.md#offene-abnahme) an Phase 18. Davor läuft das [Probestück](../2026-12-22_probestueck/README.md), weil Phase 18 die Probewelten aufräumt und M3 seinen Spielfluss erst danach neu bewertet.
+**Abgeschlossen mit offenen Punkten (Sascha, 22.12.2026):** Tablet, Ton und Vorlesen sowie zwei echte Geräte am selben Spielstand sind ungeprüft. Sie gehen als [offene Abnahme](../../../operations/m3.md#offene-abnahme) an Phase 18. Davor läuft das [Probestück](../../../planning/2026-12-22_probestueck/README.md), weil Phase 18 die Probewelten aufräumt und M3 seinen Spielfluss erst danach neu bewertet.

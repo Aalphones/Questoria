@@ -1,6 +1,6 @@
 # M3 · Dynamische Spielmechaniken
 
-Teilplan zum [Masterplan § 9, M3](../QUESTORIA_2_MASTERPLAN.md). Stand 18.12.2026. Start nach M2 und der gemeinsamen M3-Grundlage für Spielstandrevisionen, stabile Laufkennungen, MissionResult und Belohnungsquittungen. Abschluss vor der M3-Gesamtabnahme. Die Basis und der Story-Fortschritt bleiben eigene M3-Arbeitspakete. Lerninhalte sind optionale Beispiele.
+Teilplan zum [Masterplan § 9, M3](../../../planning/QUESTORIA_2_MASTERPLAN.md). Stand 18.12.2026. Start nach M2 und der gemeinsamen M3-Grundlage für Spielstandrevisionen, stabile Laufkennungen, MissionResult und Belohnungsquittungen. Abschluss vor der M3-Gesamtabnahme. Die Basis und der Story-Fortschritt bleiben eigene M3-Arbeitspakete. Lerninhalte sind optionale Beispiele.
 
 Die Phasen 1–6 entsprechen den Phasen 6–11 im [M3-Gesamtplan](../2026-12-20_questoria-2-m3/README.md). Dessen Speicher-, Konflikt- und Vergabevertrag gilt auch hier. Die lokale Abnahme bleibt von der späteren Betriebsfreigabe getrennt.
 
@@ -19,14 +19,14 @@ Die Phasen 1–6 entsprechen den Phasen 6–11 im [M3-Gesamtplan](../2026-12-20_
 - Datenquelle, Auswahl, Kombination, Interaktion, fachliche Prüfung, Präsentation und Vergabe haben getrennte Konfigurationen. Ein weltgebundener `data_pool` liefert Elemente. `generate` und `compose` schreiben typisierte Ergebnisse. Bestehende Komponenten lesen diese vor der Konfigurationsprüfung. `reveal` zeigt ein feststehendes Ergebnis. Neue Typen erst mit verfügbarer Komponente in die Typentabelle aufnehmen. Keine Fachbegriffe oder thematischen Regeln in der Engine.
 - Nur explizit deklarierte dynamische Felder der neuen Schemaversion auflösen. Beispiel: `${round.parts}` liefert eine Liste, `Dein Ergebnis ist ${round.result}` einen Text. Der Missionskontext endet mit dem Lauf. Nur die Wiederaufnahme desselben Laufs stellt ihn wieder her. Dauerhafte Ergebnisse laufen über den bestehenden Spielstand und die M3-Quittungen.
 - Autorenzugriff ausschließlich über MCP. Entwurf, Vorschau, Release, Spielerprofil und Welt strikt trennen. Schema, Katalog, Beispiele und Toolkit unter `data/_authoring/` mit jeder Formatänderung im selben Commit pflegen. Bestehende Inhalte, alte Spielstände und statische Varianten ohne manuelle Migration laden.
-- Je Phase nach [Projektstandard](../../conventions/testing.md) Lint, Typprüfung, Build und betroffene Abläufe lokal manuell prüfen, mit Ergebnis und reproduzierbaren Eingaben im Report-Back belegen. Keine automatisierten Tests oder Testinfrastruktur. Keine Veröffentlichung, kein Produktivdeploy. Keine Sprachaufzeichnung, zusätzlichen Personendaten, KI-Dienste, Multiplayer-, Diagnose-, Editor-, Konto- oder Inventarneuentwicklung.
+- Je Phase nach [Projektstandard](../../../conventions/testing.md) Lint, Typprüfung, Build und betroffene Abläufe lokal manuell prüfen, mit Ergebnis und reproduzierbaren Eingaben im Report-Back belegen. Keine automatisierten Tests oder Testinfrastruktur. Keine Veröffentlichung, kein Produktivdeploy. Keine Sprachaufzeichnung, zusätzlichen Personendaten, KI-Dienste, Multiplayer-, Diagnose-, Editor-, Konto- oder Inventarneuentwicklung.
 
 ## Finale Abnahmekriterien
 
 - [x] Ein Agent erstellt alle drei spielbaren Missionen aus MCP-Beschreibungen und Content allein. Der Wechsel zwischen Welten erfordert keine Codeänderung. Fehler benennen Feldpfad und Abhilfe. — Inhalte vom Coding-Agenten, auf dem Server per Skript über MCP eingespielt.
 - [x] Neuladen, Wiederholung, parallele Schreibversuche und Doppelklick ändern weder Auslosung noch bereits bestätigte Vergaben. Selbstbestätigung zählt nie als richtige Antwort.
 - [ ] Bestehende Welten und Spielstände bleiben nutzbar. Neue Abläufe funktionieren auf Telefon, Tablet und Desktop, mit Tastatur, Maus, Touch und reduzierter Bewegung. — Tablet nur emuliert, von Sascha am 24.12.2026 als ungeprüft abgenommen.
-- [x] Alle Pflichtphasen sind belegt. Beide Erweiterungen folgen danach. Technisch blockierte Erweiterungen mit Ursache und Auswirkung einzeln ausweisen. Abschlussbericht und vollständige Beispieldefinitionen liegen vor. — Beide Erweiterungen gebaut, Beispiele aus `get_schema` und [examples/m3](../../../data/_authoring/examples/m3/README.md).
+- [x] Alle Pflichtphasen sind belegt. Beide Erweiterungen folgen danach. Technisch blockierte Erweiterungen mit Ursache und Auswirkung einzeln ausweisen. Abschlussbericht und vollständige Beispieldefinitionen liegen vor. — Beide Erweiterungen gebaut, Beispiele aus `get_schema` und [examples/m3](../../../../data/_authoring/examples/m3/README.md).
 
 ## Summary
 
