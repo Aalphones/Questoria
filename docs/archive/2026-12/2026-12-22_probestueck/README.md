@@ -1,8 +1,8 @@
 # Probestück: Dächer der Altstadt
 
-Stand 22.12.2026, freigegeben. Start nach M3 Phase 17, vor M3 Phase 18, Nutzerverwaltung, neuen Spielmodi und Nachtatelier.
+Stand 22.12.2026, freigegeben. **Abgeschlossen am 24.12.2026, Urteil: ausbauen.** Start nach M3 Phase 17, vor M3 Phase 18, Nutzerverwaltung, neuen Spielmodi und Nachtatelier.
 
-Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinandergreift. Sascha spielt sie auf dem Telefon und entscheidet danach, ob Questoria in diese Richtung ausgebaut wird. Grundlage sind [Feedback und Befund](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
+Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinandergreift. Sascha spielt sie auf dem Telefon und entscheidet danach, ob Questoria in diese Richtung ausgebaut wird. Grundlage sind [Feedback und Befund](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -12,9 +12,9 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | ausgeliefert, nicht auf dem Telefon |
 | P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | ausgeliefert, im Spiel nicht abgenommen |
 | P4b | [Private Bilderwelt](phase-4-ausstattung.md#report-back) | standard | fertig, Anzeige angemeldet ungeprüft |
-| P5 | [Spielen und entscheiden](phase-5-entscheidung.md) | standard | pending |
+| P5 | [Spielen und entscheiden](phase-5-entscheidung.md) | standard | fertig: ausbauen |
 
-Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`.
+Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`.
 
 ## Von Sascha entschieden (22.12.2026)
 
@@ -86,10 +86,10 @@ Maßstab ist das Telefon quer, Hochformat bleibt spielbar. Beim Laufen sieht man
 ## Finale Abnahmekriterien
 
 - [ ] Von der Adresse bis zum ersten Schritt vergehen höchstens fünf Sekunden nach dem Laden, ohne Text und ohne Menü.
-- [ ] Beide Reihenfolgen (erst Schirm, erst Laterne) führen bis zum Schluss, auf dem Telefon quer und hoch und am Desktop mit Tastatur.
-- [ ] Nach der Wahl spielt sich der nächste Abschnitt mit einem Griff, den es vorher nicht gab.
-- [ ] Nirgends steht der Spieler ohne nächsten Zug da, auch nicht mit der kleinstmöglichen Fadenzahl.
-- [ ] Sascha hat das Probestück auf seinem Telefon gespielt und eine der drei Entscheidungen aus P5 getroffen.
+- [x] Beide Reihenfolgen (erst Schirm, erst Laterne) führen bis zum Schluss, auf dem Telefon quer und hoch und am Desktop mit Tastatur. (Nur lokal mit nachgebildeter Anmeldung und künstlicher Berührung.)
+- [x] Nach der Wahl spielt sich der nächste Abschnitt mit einem Griff, den es vorher nicht gab.
+- [ ] Nirgends steht der Spieler ohne nächsten Zug da, auch nicht mit der kleinstmöglichen Fadenzahl. (Nicht erfüllt: Sascha wusste nach dem Atelier nicht, wohin.)
+- [x] Sascha hat das Probestück auf seinem Telefon gespielt und eine der drei Entscheidungen aus P5 getroffen.
 
 ## Unsicherste Stellen
 
@@ -106,14 +106,30 @@ Maßstab ist das Telefon quer, Hochformat bleibt spielbar. Beim Laufen sieht man
 
 ## Danach
 
-Trägt das Probestück, plant eine eigene Runde den Ausbau: Kräfte aus Gebäuden als Teil jeder Welt, Oberfläche in dieser Machart, Lernaufgaben in der Spielhandlung, neuer Zuschnitt von [Spielmodi](../2026-12-22_neue-spielmodi/README.md) und [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md) (bisher „keine Basis, keine Rohstoffe“). Bis dahin bleiben beide Pläne unverändert geparkt.
+Trägt das Probestück, plant eine eigene Runde den Ausbau: Kräfte aus Gebäuden als Teil jeder Welt, Oberfläche in dieser Machart, Lernaufgaben in der Spielhandlung, neuer Zuschnitt von [Spielmodi](../../../planning/2026-12-22_neue-spielmodi/README.md) und [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) (bisher „keine Basis, keine Rohstoffe“). Bis dahin bleiben beide Pläne unverändert geparkt.
 
 ## Summary
 
+Romys Heimweg unter `/probe`: Dächer, Atelier mit Wahl zwischen Schirm und Laterne, Turm, Hof und Schluss, mit Bildern und Stimmen aus einer privaten Welt. Sascha hat bis ins Atelier gespielt und „ausbauen“ entschieden. Was weitergilt, steht im [Urteil](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
+
 ## Files touched
+
+`frontend/src/app/features/probe/` (alles Übrige, als ein Ordner löschbar), `frontend/src/app/features/events/platformer/` (Bewegung), Route `/probe`, `tools/platformer/` (Nachrechnen der Level), ADR-047, private Welt „Probestück Altstadt“.
 
 ## Commits
 
+`bc742cd`, `5f92c82` (P1), `62b5cb8` (P2), `6d2c0b7` (P3), `039768c` bis `659c6ce` (P4), `eb64a07` (P4b), `e5e6eea` (P5).
+
 ## Deviations from plan
 
+- P1b (Items und Musik) kam vor P2 dazu.
+- Die Dächer bestehen aus ganzen Häusern statt aus Spaltenstücken, die Turmluke hängt am Ballon.
+- P5: eigener Durchlauf lokal statt auf questoria.info (kein Login). Der gerade Weg ist entschieden, aber nicht gebaut.
+
 ## Follow-ups
+
+- Ateliertür direkt an den neuen Ort und zurück (Vorgabe für den Ausbau).
+- Turm und Hof wiederholen sichtbar dieselben Häuser und Wände. Im Atelier sind Tisch und Tür gezeichnet, die Laterne ist viel größer als Romy.
+- `atelier.scss` liegt über der Warnschwelle des Builds.
+- Am Telefon ungeprüft: Halten beim Flicken, Plattenspieler, Tempo von Kamerablick und Farbwelle. Sieben Aufnahmen sind nie angehört.
+- Nach Änderungen an Turm oder Hof `tools/platformer/probe.cjs` laufen lassen.

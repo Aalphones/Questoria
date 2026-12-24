@@ -1,6 +1,6 @@
 # Oberfläche neu planen: Feedback von Sascha
 
-Stand 22.12.2026. Erster Schritt daraus ist das freigegebene [Probestück](../2026-12-22_probestueck/README.md), erst danach wird die Oberfläche geplant. Diese Datei bleibt die Vorlage dafür. Auftrag: **Aufbau und Design der gesamten Oberfläche neu planen**, nicht einzelne Stellen ausbessern. Entstanden im Gerätetest von M3 mit der Probewelt Signalhafen auf questoria.info.
+Stand 22.12.2026. Erster Schritt daraus ist das freigegebene [Probestück](../../archive/2026-12/2026-12-22_probestueck/README.md), erst danach wird die Oberfläche geplant. Diese Datei bleibt die Vorlage dafür. Auftrag: **Aufbau und Design der gesamten Oberfläche neu planen**, nicht einzelne Stellen ausbessern. Entstanden im Gerätetest von M3 mit der Probewelt Signalhafen auf questoria.info.
 
 ## Saschas Worte
 
@@ -87,7 +87,7 @@ Nicht mehr einzeln umgebaut wird der Hinweis auf fehlendes Material, er gehört 
 
 ## Basisbau: Städtebau gewünscht
 
-Sascha, 23.12.2026: „Ich hatte beim Basis Bau eher an eine Art Sim City Bauerlebnis gedacht.“ Entschieden: Städtebau ist das Ziel. Geplant wird er nach dem Urteil zum [Probestück](../2026-12-22_probestueck/README.md), damit Basis und Missionen ineinandergreifen.
+Sascha, 23.12.2026: „Ich hatte beim Basis Bau eher an eine Art Sim City Bauerlebnis gedacht.“ Entschieden: Städtebau ist das Ziel. Geplant wird er nach dem Urteil zum [Probestück](../../archive/2026-12/2026-12-22_probestueck/README.md), damit Basis und Missionen ineinandergreifen.
 
 Vorbild ist ein Bild, das wegen fremder Rechte nicht im Repository liegt: eine Low-Poly-Stadt in schräger Aufsicht (laut Bild rund 1600 × 1200 Meter) auf mehreren durch Brücken verbundenen Inseln, mit Straßennetz, Stadtvierteln (Chinatown, Zukunftsviertel, Ökoviertel, gewöhnliches Viertel), Park mit Freizeitpark, Strand, Hafen und Staudamm.
 
@@ -279,3 +279,21 @@ Die fünf Entscheidungen oben sind damit nachrangig. Zuerst steht fest, was der 
 - Jump and Run bringt die fehlende Handlung, schließt aber „Gesammeltes als Material für die Basis“ aus. Die Schleife bliebe offen.
 - Das Nachtatelier ist ohne Basis und ohne Rohstoffe geplant, obwohl die Geschichte beides anbietet: reparierte Dinge verleihen Kräfte, das Atelier ist der Ort dafür.
 - Ohne Kursänderung entstünden also wieder Teile, die nicht ineinandergreifen.
+
+## Urteil über das Probestück: ausbauen (24.12.2026)
+
+Diese Stelle gilt für alle Pläne: was aus dem [Probestück „Dächer der Altstadt“](../../archive/2026-12/2026-12-22_probestueck/README.md) weitergilt und was nicht. Sascha hat auf questoria.info bis ins Atelier gespielt und „ausbauen“ gewählt.
+
+**Gilt weiter**
+
+- Springen und Sammeln, und dass dabei die Farbe zurückkommt: beides hat Sascha als das Beste genannt.
+- Gerader Weg. Sascha: „wusste nicht ganz wo es danach weiter ging und hatte dann keine lust mehr. Level geradliniger designen damit es nicht zu verwirrungen kommt“. Entschieden: Die Ateliertür führt direkt an den neuen Ort und vom Ort direkt zurück. Noch nicht gebaut.
+- Bewegung „flott“ und die Bausteine unter `frontend/src/app/features/events/platformer/`.
+
+**Gilt nicht**
+
+- Nach dem Atelier selbst zum neuen Ort zurücklaufen, mit nur einem kurzen Kamerablick als Hinweis.
+
+**Nicht belegt**
+
+- Die Wahl im Atelier, Turm, Hof und Schluss: so weit ist Sascha nicht gekommen. Das Kind hat noch nicht gespielt.

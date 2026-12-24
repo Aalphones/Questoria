@@ -80,7 +80,7 @@ Nur kostenlose Vorlagen, keine gekauften Pakete oder Abos. Erlaubt sind CC0-1.0 
 
 ## Charaktere mit Blender
 
-3D-Charaktere (Modell, Skelett, Bewegungen, gerenderte Bilder) entstehen in einer eigenen Station mit Opus oder Astra, nicht nebenbei in einer anderen Sitzung, außer Sascha verlangt es im Chat. Astra 6.3 ist mit Blender besonders gut. Ausgangsstand für Romy: [Probestück Phase 4](docs/planning/2026-12-22_probestueck/phase-4-ausstattung.md), Abschnitt „3D-Test“.
+3D-Charaktere (Modell, Skelett, Bewegungen, gerenderte Bilder) entstehen in einer eigenen Station mit Opus oder Astra, nicht nebenbei in einer anderen Sitzung, außer Sascha verlangt es im Chat. Astra 6.3 ist mit Blender besonders gut. Ausgangsstand für Romy: [Probestück Phase 4](docs/archive/2026-12/2026-12-22_probestueck/phase-4-ausstattung.md), Abschnitt „3D-Test“.
 
 ## Bilder kannst du selbst erzeugen
 

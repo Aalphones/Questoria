@@ -1,6 +1,6 @@
 # ADR-047 · Laufen und Springen auf 2D-Canvas ohne Bibliothek
 
-Angenommen am 23.12.2026 für das [Probestück](../planning/2026-12-22_probestueck/README.md). Ergänzt [ADR-019](019-panzoom-ohne-bibliothek.md) und [ADR-032](032-renderer-licht-und-25d.md).
+Angenommen am 23.12.2026 für das [Probestück](../archive/2026-12/2026-12-22_probestueck/README.md). Ergänzt [ADR-019](019-panzoom-ohne-bibliothek.md) und [ADR-032](032-renderer-licht-und-25d.md).
 
 ## Entscheidung
 
