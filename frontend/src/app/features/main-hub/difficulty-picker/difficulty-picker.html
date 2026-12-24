@@ -20,7 +20,7 @@
           name="difficulty-level"
           [value]="card.id"
           [checked]="card.id === selectedLevelId()"
-          (change)="chosen.emit(card.id)"
+          (click)="chosen.emit(card.id)"
         />
         <span class="difficulty-picker__card" [attr.data-tier]="card.tier">
           @if (card.imageUrl !== null) {
