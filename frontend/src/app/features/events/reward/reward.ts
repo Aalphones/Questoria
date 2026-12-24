@@ -7,12 +7,13 @@ import type { Label } from '../../../models/world-actions.types';
 import type { Award } from '../../../services/award.rules';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { MainButton } from '../../../ui/main-button/main-button';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
 
 @Component({
   selector: 'qst-reward',
-  imports: [ReadAloudButton],
+  imports: [MainButton, ReadAloudButton],
   templateUrl: './reward.html',
   styleUrl: './reward.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

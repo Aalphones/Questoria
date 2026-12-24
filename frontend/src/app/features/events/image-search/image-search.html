@@ -6,12 +6,19 @@
   [stepTotal]="stepTotal()"
   [solved]="solved()"
   [fill]="true"
+  [notice]="notice()"
+  (next)="finish()"
 >
   <button type="button" class="image-search__area" (click)="onImageTap($event)">
     <qst-image-slot [src]="imageUrl()" [label]="config().image" />
 
     @for (view of targetViews(); track view.index) {
-      <qst-map-point [x]="view.target.x" [y]="view.target.y" [size]="view.target.radius * 2">
+      <span
+        class="image-search__point"
+        [style.left.%]="view.target.x"
+        [style.top.%]="view.target.y"
+        [style.--point-size]="view.target.radius * 2 + 'cqw'"
+      >
         @if (view.found) {
           <span class="image-search__mark">
             <span class="image-search__mark-ring" aria-hidden="true">✓</span>
@@ -20,13 +27,13 @@
         } @else {
           <span class="image-search__hit-floor" aria-hidden="true"></span>
         }
-      </qst-map-point>
+      </span>
     }
 
     @if (missMarker(); as marker) {
-      <qst-map-point [x]="marker.x" [y]="marker.y">
+      <span class="image-search__point" [style.left.%]="marker.x" [style.top.%]="marker.y">
         <span class="image-search__miss" aria-hidden="true">Da ist nichts</span>
-      </qst-map-point>
+      </span>
     }
   </button>
 
@@ -44,12 +51,7 @@
     }
   </ul>
 
-  <p class="image-search__counter" role="status" aria-live="polite">{{ foundLabel() }}</p>
-
-  <div task-card-feedback class="image-search__feedback" role="status" aria-live="polite">
-    @if (feedbackTitle(); as title) {
-      <p class="image-search__feedback-title">{{ title }}</p>
-      <button type="button" class="image-search__next" (click)="finish()">Weiter</button>
-    }
-  </div>
+  <p task-card-action class="image-search__counter" role="status" aria-live="polite">
+    {{ foundLabel() }}
+  </p>
 </qst-task-card>

@@ -15,11 +15,10 @@ import { NarrationService, ReadingMode } from '../../../services/narration.servi
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { AnswerState, AnswerView } from './multiple-choice.types';
-
-const LETTER_KEYS = ['A', 'B', 'C', 'D'] as const;
 
 const ANSWER_MARKS: Readonly<Record<AnswerState, string | null>> = {
   open: null,
@@ -34,7 +33,7 @@ const ANSWER_STATE_LABELS: Readonly<Record<AnswerState, string | null>> = {
 };
 
 /**
- * Eventtyp `multiple_choice`: eine Frage, vier Antworten im 2×2-Raster.
+ * Eventtyp `multiple_choice`: eine Frage, zwei bis vier Antworten in einer Reihe.
  *
  * Eine falsche Antwort ist kein Sackgassen-Ende — sie wird ausgegraut, das Kind
  * darf weitertippen, bis es richtig ist. Für die Sterne zählt ausschließlich der
@@ -115,16 +114,14 @@ export class MultipleChoice {
     const mode = this.narration.mode();
 
     // `index` bleibt der Platz aus der Content-Datei — daran hängen Auswertung
-    // und `track`. Gemischt wird nur, an welcher Stelle die Antwort steht;
-    // Buchstabe bzw. Ziffer folgen deshalb der Anzeigeposition.
-    return this.answerOrder().map((index: number, position: number) => {
+    // und `track`. Gemischt wird nur, an welcher Stelle die Antwort steht.
+    return this.answerOrder().map((index: number) => {
       const option: AnswerOption = config.options[index];
       const state = answerState(index, config.correct_index, picked);
 
       return {
         index,
         label: option.label,
-        key: answerKey(position, mode),
         imageUrl: this.answerImageUrl(option, mode),
         state,
         mark: ANSWER_MARKS[state],
@@ -134,22 +131,16 @@ export class MultipleChoice {
     });
   });
 
-  /** Erscheint nach dem ersten Tipp und wird bei jedem weiteren aktualisiert. */
-  protected readonly feedbackTitle = computed<string | null>(() => {
+  /** Erscheint nach dem ersten Tipp. */
+  protected readonly notice = computed<string | null>(() => {
     if (this.firstPick() === null) {
       return null;
     }
 
-    return this.solved() ? 'Richtig!' : 'Fast!';
+    return this.solved() ? 'Richtig!' : MISS_NOTICE;
   });
 
-  protected readonly feedbackText = computed<string>(() =>
-    this.solved()
-      ? 'Super gemacht — weiter geht die Reise.'
-      : 'Das war es noch nicht. Probier eine andere Antwort, du schaffst das.',
-  );
-
-  /** Vor dieser Aufgabe abgeschlossene Aufgaben — der Kopf zeigt daraus die Punkte. */
+  /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
   protected readonly stepDone = this.run.scoredCount;
   protected readonly stepTotal = this.run.scoredTotal;
 
@@ -187,15 +178,6 @@ export class MultipleChoice {
 
     return this.content.assetUrl(this.context(), option.image);
   }
-}
-
-/** Vorlesemodus: Ziffern, Lesemodus: Buchstaben. */
-function answerKey(index: number, mode: ReadingMode): string {
-  if (mode === 'listen') {
-    return String(index + 1);
-  }
-
-  return LETTER_KEYS[index] ?? String(index + 1);
 }
 
 function answerState(

@@ -26,7 +26,8 @@ import { RoundButton } from '../round-button/round-button';
 interface Way {
   readonly label: string;
   readonly icon: IconName;
-  readonly link: readonly string[];
+  /** Ohne Ziel schließt der Weg nur das Menü. */
+  readonly link: readonly string[] | null;
 }
 
 const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = {
@@ -58,6 +59,8 @@ export class GameMenu {
   readonly world = input<WorldContext | null>(null);
   /** Während einer Mission heißt derselbe Knopf „Pause“. */
   readonly isPause = input(false);
+  /** Ziel von „Zur Karte“ in der Pause. */
+  readonly mapLink = input<readonly string[] | null>(null);
 
   protected readonly triggerIcon = computed<IconName>(() => {
     if (this.isPause()) {
@@ -74,8 +77,15 @@ export class GameMenu {
     return 'Menü';
   });
 
-  /** Ein Weg steht nur da, wenn es ihn in dieser Welt gibt. */
+  /** Ein Weg steht nur da, wenn es ihn in dieser Welt gibt. Die Pause kennt nur zurück ins Spiel und zur Karte. */
   protected readonly ways = computed<readonly Way[]>(() => {
+    if (this.isPause()) {
+      return [
+        { label: 'Weiterspielen', icon: 'next', link: null },
+        { label: 'Zur Karte', icon: 'map', link: this.mapLink() },
+      ];
+    }
+
     const world = this.world();
     if (world === null) {
       return [];

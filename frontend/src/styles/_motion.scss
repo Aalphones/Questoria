@@ -50,3 +50,14 @@
     scale: 1.14;
   }
 }
+
+// Eine falsche Antwort schüttelt den Kopf.
+@keyframes eqShake {
+  25% {
+    translate: -8px 0;
+  }
+
+  75% {
+    translate: 8px 0;
+  }
+}

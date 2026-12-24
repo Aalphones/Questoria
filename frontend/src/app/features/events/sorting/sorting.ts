@@ -19,6 +19,7 @@ import { PickPlace } from '../../../ui/pick-place/pick-place';
 import { PickSource } from '../../../ui/pick-place/pick-source';
 import { PickTarget } from '../../../ui/pick-place/pick-target';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { CategoryView, ItemState, ItemView, PlacedItemView, drawPlayedItems } from './sorting.types';
@@ -80,6 +81,8 @@ export class Sorting {
   private readonly wrongItemId = signal<string | null>(null);
   /** Ein einziger Fehlgriff kostet den Stern für die ganze Aufgabe. */
   private readonly mistakeCount = signal(0);
+  /** Der Hinweis bleibt bis zum nächsten richtigen Griff, die rote Markierung nur kurz. */
+  private readonly isMissed = signal(false);
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -137,23 +140,15 @@ export class Sorting {
     });
   });
 
-  protected readonly feedbackTitle = computed<string | null>(() => {
+  protected readonly notice = computed<string | null>(() => {
     if (!this.solved()) {
-      return null;
+      return this.isMissed() ? MISS_NOTICE : null;
     }
 
     return this.mistakeCount() === 0 ? 'Alles richtig einsortiert!' : 'Geschafft!';
   });
 
-  protected readonly feedbackText = computed<string>(() => {
-    if (this.mistakeCount() === 0) {
-      return 'Jeder Gegenstand saß auf Anhieb im richtigen Korb.';
-    }
-
-    return 'Alles liegt an seinem Platz. Weiter geht die Reise.';
-  });
-
-  /** Vor dieser Aufgabe abgeschlossene Aufgaben — der Kopf zeigt daraus die Punkte. */
+  /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
   protected readonly stepDone = this.run.scoredCount;
   protected readonly stepTotal = this.run.scoredTotal;
 
@@ -180,11 +175,13 @@ export class Sorting {
         ...placements,
         [itemId]: categoryId,
       }));
+      this.isMissed.set(false);
 
       return;
     }
 
     this.mistakeCount.update((count: number) => count + 1);
+    this.isMissed.set(true);
     this.wrongItemId.set(itemId);
 
     this.wrongTimeout = setTimeout(() => this.wrongItemId.set(null), WRONG_FEEDBACK_MS);

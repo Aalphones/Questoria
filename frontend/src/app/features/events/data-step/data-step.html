@@ -32,17 +32,18 @@
       </div>
     }
     @if (phase === 'blocked') { <p>Diesmal bleibt das Ergebnis verdeckt.</p> }
-    <div class="actions">
-      @if (phase === 'covered') {
-        @if (display()?.trigger === 'confirmation') {
-          <button type="button" (click)="uncover()">{{ side.button ?? 'Aufdecken' }}</button>
-        } @else { <span role="status">Gleich wird aufgedeckt …</span> }
-      } @else {
-        <button type="button" (click)="next()">{{ phase === 'blocked' ? 'Weiter' : side.button ?? 'Weiter' }}</button>
-      }
-      @if (narration.soundOn()) {
-        <button class="read" type="button" (click)="speak(side)">Vorlesen</button>
-      }
-    </div>
   </section>
+
+  <div class="actions">
+    @if (phase === 'covered') {
+      @if (display()?.trigger === 'confirmation') {
+        <qst-main-button [text]="side.button ?? 'Aufdecken'" (pressed)="uncover()" />
+      } @else { <span class="wait" role="status">Gleich wird aufgedeckt …</span> }
+    } @else {
+      <qst-main-button [text]="phase === 'blocked' ? 'Weiter' : side.button ?? 'Weiter'" icon="next" (pressed)="next()" />
+    }
+    @if (narration.soundOn()) {
+      <qst-main-button text="Vorlesen" kind="side" icon="sound" (pressed)="speak(side)" />
+    }
+  </div>
 }

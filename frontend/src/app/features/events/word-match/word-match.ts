@@ -16,6 +16,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { ImageTileView, SlotState, WordCardView } from './word-match.types';
@@ -87,6 +88,8 @@ export class WordMatch {
   );
   /** Ein einziger Fehlgriff kostet den Stern für die ganze Aufgabe. */
   private readonly mistakeCount = signal(0);
+  /** Der Hinweis bleibt bis zum nächsten richtigen Paar, die rote Markierung nur kurz. */
+  private readonly isMissed = signal(false);
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -144,23 +147,15 @@ export class WordMatch {
     });
   });
 
-  protected readonly feedbackTitle = computed<string | null>(() => {
+  protected readonly notice = computed<string | null>(() => {
     if (!this.solved()) {
-      return null;
+      return this.isMissed() ? MISS_NOTICE : null;
     }
 
     return this.mistakeCount() === 0 ? 'Alles richtig!' : 'Geschafft!';
   });
 
-  protected readonly feedbackText = computed<string>(() => {
-    if (this.mistakeCount() === 0) {
-      return 'Jedes Wort saß auf Anhieb — weiter geht die Reise.';
-    }
-
-    return 'Alle Paare liegen. Weiter geht die Reise.';
-  });
-
-  /** Vor dieser Aufgabe abgeschlossene Aufgaben — der Kopf zeigt daraus die Punkte. */
+  /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
   protected readonly stepDone = this.run.scoredCount;
   protected readonly stepTotal = this.run.scoredTotal;
 
@@ -226,11 +221,13 @@ export class WordMatch {
 
     if (imagePairIndex === wordPairIndex) {
       this.matchedPairs.update((matched: readonly number[]) => [...matched, imagePairIndex]);
+      this.isMissed.set(false);
 
       return;
     }
 
     this.mistakeCount.update((count: number) => count + 1);
+    this.isMissed.set(true);
     this.wrongAttempt.set({ image: imagePairIndex, word: wordPairIndex });
 
     clearTimeout(this.wrongTimeout);

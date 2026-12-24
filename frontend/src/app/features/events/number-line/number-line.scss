@@ -1,3 +1,5 @@
+@use '../../../../styles/task';
+
 :host {
   display: contents;
 }
@@ -5,40 +7,39 @@
 .number-line {
   &__board {
     display: block;
-    // Bleibt als Sicherheitsnetz stehen, greift im Normalfall aber nicht mehr:
-    // Die Felder schrumpfen unten selbst auf die verfügbare Breite.
-    overflow-x: auto;
+    padding: var(--space-3);
+    border-radius: var(--look-radius);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
   }
 
-  // Die Felder liegen auf einer durchgehenden Linie — die Linie ist der
-  // Hintergrund der Leiste, nicht ein eigenes Element, damit sie unter jedem
-  // Feld gleich weiterläuft.
+  // Passen nicht alle Felder fingerbreit nebeneinander, läuft der Strahl in der nächsten Reihe weiter — bis zu 21 Felder bleiben so ohne Rollen erreichbar.
   &__fields {
-    display: flex;
-    justify-content: center;
-    gap: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--size-frame-touch), 1fr));
+    row-gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
-    background-image: linear-gradient(var(--color-answer-border), var(--color-answer-border));
-    background-position: 0 calc(100% - var(--size-number-tick));
-    background-repeat: repeat-x;
-    background-size: 100% 2px;
   }
 
+  // Die Felder liegen auf einer durchgehenden Linie. Jedes trägt sein Stück als Hintergrund, so läuft sie in jeder Reihe mit.
   &__slot {
     display: grid;
+    background-image: linear-gradient(var(--look-line), var(--look-line));
+    background-position: 0 calc(100% - var(--size-number-tick));
+    background-repeat: no-repeat;
+    background-size: 100% 2px;
   }
 
   &__field {
     display: grid;
     justify-items: center;
     gap: var(--space-1);
-    inline-size: var(--size-number-field);
     padding: var(--space-2) 0 0;
     border: none;
     background: none;
-    color: var(--color-text);
+    color: inherit;
     cursor: pointer;
 
     &:disabled {
@@ -46,99 +47,55 @@
     }
   }
 
-  // Die Zahl sitzt in einem eigenen Feld über dem Strich — beim Treffer färbt
-  // sich dieses Feld, nicht der ganze Knopf, sonst verrutschte die Linie.
+  // Die Zahl sitzt in einem eigenen Feld über dem Strich — beim Treffer färbt sich dieses Feld, nicht der ganze Knopf, sonst verrutschte die Linie.
   &__value {
     display: flex;
     align-items: center;
     justify-content: center;
     inline-size: 100%;
-    min-block-size: var(--size-number-field);
-    border: 2px solid transparent;
+    min-block-size: var(--size-frame-touch);
+    border: var(--border-width-tile) solid transparent;
     border-radius: var(--radius-sm);
-    font-family: var(--font-heading);
     font-size: var(--font-size-answer);
+    font-weight: 700;
     line-height: var(--line-height-heading);
     transition: background var(--duration-fast) var(--easing-standard);
   }
 
   &__field:hover:not(:disabled) &__value {
-    background: var(--color-accent-soft);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
   }
 
-  // Ein unbeschriftetes Feld versteckt die Zahl absichtlich (Schwierigkeit,
-  // siehe label_every) — aber es muss trotzdem als eigener Tipp-Punkt zu
-  // erkennen sein, sonst sieht das Kind dort nur leeren Weißraum und weiß
-  // nicht, dass dort überhaupt etwas antippbar ist.
+  // Ein unbeschriftetes Feld versteckt die Zahl absichtlich (Schwierigkeit, siehe label_every) — aber es muss trotzdem als eigener Tipp-Punkt zu erkennen sein, sonst sieht das Kind dort nur leeren Weißraum und weiß nicht, dass dort überhaupt etwas antippbar ist.
   &__dot {
     display: block;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: var(--radius-pill);
-    background: var(--color-answer-border);
+    background: var(--look-line);
   }
 
   &__field:hover:not(:disabled) &__dot {
-    background: var(--color-accent);
+    background: var(--look-primary);
   }
 
   &__field--correct &__value {
-    border-color: var(--color-answer-correct-border);
-    background: var(--color-answer-correct-surface);
+    @include task.correct;
   }
 
   &__field--wrong &__value {
-    border-color: var(--color-answer-wrong-border);
-    background: var(--color-answer-wrong-surface);
+    @include task.wrong;
   }
 
-  // Der Strich, der jedes Feld mit der Linie verbindet — unbeschriftete Felder
-  // haben sonst nichts, woran das Kind sie erkennt.
+  // Der Strich, der jedes Feld mit der Linie verbindet — unbeschriftete Felder haben sonst nichts, woran das Kind sie erkennt.
   &__tick {
     inline-size: 2px;
     block-size: var(--size-number-tick);
-    background: var(--color-answer-border);
+    background: var(--look-line);
   }
 
   &__field--correct &__tick {
     background: var(--color-answer-correct-border);
   }
-
-  &__feedback {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-  }
-
-  &__feedback-title {
-    margin: 0;
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-section);
-  }
-
-  &__feedback-text {
-    margin: 0;
-  }
-
-  &__next {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-6);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    font-family: var(--font-body);
-    font-size: var(--font-size-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-accent-hover);
-    }
-  }
-}
-
-.number-line__feedback:not(:empty) {
-  animation: eqRise var(--duration-enter) var(--easing-standard);
 }

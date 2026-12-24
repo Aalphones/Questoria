@@ -58,7 +58,7 @@
 
     &::before {
       position: absolute;
-      inset: var(--space-5) auto auto calc(-1 * var(--space-2));
+      inset: var(--space-4) auto auto calc(-1 * var(--space-2));
       inline-size: var(--space-4);
       block-size: var(--space-4);
       rotate: 45deg;

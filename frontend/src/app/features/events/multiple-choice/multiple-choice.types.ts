@@ -7,8 +7,6 @@ export type AnswerState = 'open' | 'correct' | 'wrong';
 export interface AnswerView {
   readonly index: number;
   readonly label: string;
-  /** Ziffer im Vorlesemodus, Buchstabe im Lesemodus. */
-  readonly key: string;
   /** Nur im Vorlesemodus gesetzt; `null` zeigt den beschrifteten Platzhalter. */
   readonly imageUrl: string | null;
   readonly state: AnswerState;

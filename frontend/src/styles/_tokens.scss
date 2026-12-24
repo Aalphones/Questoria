@@ -87,7 +87,6 @@
   --color-answer-correct-border: var(--palette-moss-600);
   --color-answer-wrong-surface: var(--palette-accent-200);
   --color-answer-wrong-border: var(--palette-accent-600);
-  --color-answer-border: var(--palette-neutral-300);
 
   // Zeilenvergleich eines Regelvorschlags, zusätzlich immer mit Zeichen.
   --color-diff-removed: var(--palette-accent-200);
@@ -233,18 +232,22 @@
   --size-avatar-option: 4.5rem;
   --size-avatar-preview: 15rem;
 
-  // Aufgaben-Karte: zentriert, wächst mit dem Fenster bis zu ihrer Maximalbreite.
-  --size-task-card-max-inline: 58.75rem;
-  --size-progress-dot: 1.0625rem;
-  --size-answer-min-block: clamp(3.75rem, 8dvh, 4.875rem);
-  --size-answer-key: 2.75rem;
-  --size-answer-image: clamp(4rem, 12vh, 8.75rem);
+  // Aufgaben in der Szene: Fortschrittspunkte, Randstärke der Karten und Schilder.
+  --size-progress-dot: 0.625rem;
+  --border-width-tile: 3px;
+  // Quiz-Antworten: Breite der Reihe und eines Schilds, Höhe eines Dings mit Bild quer und als Zeile hochkant.
+  --size-answer-row-inline: 60rem;
+  --size-answer-sign-inline: 16rem;
+  --size-answer-thing: min(46dvh, 20rem);
+  --size-answer-thing-row: 9rem;
+  --filter-answer-thing: drop-shadow(0 10px 6px #0008);
   // Höchste Höhe der gemeinsamen Bezugsfläche eines Bildstapels (`layered_image`).
   --size-layered-stage-block: min(55dvh, 30rem);
   // Vorgemerkte Vergabe im Zwischenstand: Karte oder Paketbild.
   --size-reward-image: clamp(6rem, 22vh, 12rem);
   --measure-task-question: 34ch;
-  --font-size-task-question: clamp(1.5rem, 2.6vw, 2.125rem);
+  // Nach der Höhe: Quer am Telefon muss unter der Frage jede Antwort Platz behalten.
+  --font-size-task-question: clamp(1.125rem, 5.6dvh, 1.625rem);
   --font-size-answer: clamp(1.125rem, 1.9vw, 1.375rem);
 
   // Zuordnungs-Aufgabe: quadratische Bildkachel, Paarnummer auf beiden Seiten.
@@ -257,8 +260,7 @@
   --size-sorting-placed: clamp(2.25rem, 6vh, 3.5rem);
   --size-sorting-basket-min: 11rem;
 
-  // Zahlenstrahl: Kantenlänge eines Felds und Höhe des Strichs darunter.
-  --size-number-field: clamp(2.875rem, 7vh, 4rem);
+  // Zahlenstrahl: Höhe des Strichs unter einem Feld.
   --size-number-tick: 0.75rem;
 
   // Pokéball-Wurf: Ziel-Sprite wie eine Dialogfigur, Ball deutlich kleiner darunter.

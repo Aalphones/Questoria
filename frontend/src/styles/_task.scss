@@ -1,0 +1,42 @@
+// Gemeinsames Aussehen der Aufgaben in der Szene: Karten und Schilder auf der Papierfläche der Welt.
+// Nur Mixins, ohne eigenes CSS.
+
+@use 'frame';
+
+@mixin tile {
+  @include frame.control;
+
+  border: var(--border-width-tile) solid transparent;
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+  font-family: var(--font-body);
+  font-size: var(--font-size-answer);
+  font-weight: 700;
+  line-height: var(--line-height-heading);
+
+  &:disabled {
+    cursor: default;
+    scale: 1;
+  }
+}
+
+@mixin selected {
+  border-color: var(--look-on-primary);
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+}
+
+// Richtig und falsch bringen ihre eigene Fläche mit, deshalb auch die eigene Schriftfarbe.
+@mixin correct {
+  border-color: var(--color-answer-correct-border);
+  background: var(--color-answer-correct-surface);
+  color: var(--color-text);
+}
+
+@mixin wrong {
+  border-color: var(--color-answer-wrong-border);
+  background: var(--color-answer-wrong-surface);
+  color: var(--color-text);
+  animation: eqShake var(--duration-enter) var(--easing-standard);
+}

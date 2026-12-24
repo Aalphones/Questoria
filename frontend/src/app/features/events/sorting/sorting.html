@@ -5,6 +5,8 @@
   [stepDone]="stepDone()"
   [stepTotal]="stepTotal()"
   [solved]="solved()"
+  [notice]="notice()"
+  (next)="finish()"
 >
   <div class="sorting__board">
     <ul class="sorting__supply" aria-label="Gegenstände zum Einsortieren">
@@ -74,14 +76,5 @@
         </li>
       }
     </ul>
-  </div>
-
-  <div task-card-feedback class="sorting__feedback" role="status" aria-live="polite">
-    @if (feedbackTitle(); as title) {
-      <p class="sorting__feedback-title">{{ title }}</p>
-      <p class="sorting__feedback-text">{{ feedbackText() }}</p>
-
-      <button type="button" class="sorting__next" (click)="finish()">Weiter</button>
-    }
   </div>
 </qst-task-card>

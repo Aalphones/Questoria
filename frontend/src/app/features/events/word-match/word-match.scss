@@ -1,24 +1,29 @@
 @use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/task';
 
 :host {
   display: contents;
 }
 
 .word-match {
-  // Misst die Breite, die der Aufgabe im Karteninneren bleibt. Eigenes Element,
-  // weil eine Container Query nur Nachfahren des Containers erreicht — läge
+  // Misst die Breite, die der Aufgabe bleibt. Eigenes Element, weil eine
+  // Container Query nur Nachfahren des Containers erreicht — läge
   // `container-type` auf dem Raster selbst, träfe die Regel darunter nichts.
   &__board {
     display: block;
+    justify-self: center;
+    inline-size: 100%;
+    max-inline-size: var(--size-answer-row-inline);
     container-type: inline-size;
   }
 
   // Zwei Reihen übereinander: oben die Bilder, unten die Wörter. Nebeneinander
-  // in zwei Spalten wurde die Aufgabe bei vier Paaren höher als die Karte und
-  // musste gescrollt werden — quer passt alles auf einen Blick.
+  // in zwei Spalten wurde die Aufgabe bei vier Paaren zu hoch und musste
+  // gescrollt werden — quer passt alles auf einen Blick.
   &__rows {
     display: grid;
     gap: var(--space-4);
+    padding: var(--space-2);
   }
 
   // `grid-auto-flow: column` legt die drei oder vier Einträge nebeneinander,
@@ -33,8 +38,8 @@
     padding: 0;
     list-style: none;
 
-    // Auf schmalem Schirm (Tablet hochkant) wird eine Viererreihe zu schmal für
-    // Kinderfinger — dann bricht jede Reihe auf zwei mal zwei um.
+    // Auf schmalem Schirm wird eine Viererreihe zu schmal für Kinderfinger —
+    // dann bricht jede Reihe auf zwei mal zwei um.
     @container (max-width: #{bp.$task-board-narrow}) {
       grid-auto-flow: row;
       grid-template-columns: 1fr 1fr;
@@ -46,45 +51,31 @@
   }
 
   &__image {
+    @include task.tile;
+
     display: flex;
     position: relative;
     align-items: center;
     justify-content: center;
     padding: var(--space-2);
-    border: 2px solid var(--color-answer-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    cursor: pointer;
-    transition: translate var(--duration-fast) var(--easing-standard);
-
-    &:hover:not(:disabled) {
-      translate: 0 -3px;
-    }
-
-    &:disabled {
-      cursor: default;
-    }
 
     &--selected {
-      border-color: var(--color-accent);
-      background: var(--color-accent-soft);
+      @include task.selected;
     }
 
     &--matched {
-      border-color: var(--color-answer-correct-border);
-      background: var(--color-answer-correct-surface);
+      @include task.correct;
     }
 
     &--wrong {
-      border-color: var(--color-answer-wrong-border);
-      background: var(--color-answer-wrong-surface);
+      @include task.wrong;
     }
   }
 
   // Quadratisch wie die Bilddateien (512 × 512) — der Bildplatz braucht eine
   // feste Fläche, sonst hat `qst-image-slot` nichts, worin es füllen kann.
   // In einer Viererreihe kann die Spalte schmaler sein als die Wunschgröße;
-  // dann gibt das Feld nach, statt die Reihe breiter zu machen als die Karte.
+  // dann gibt das Feld nach, statt die Reihe breiter zu machen als die Fläche.
   &__frame {
     display: block;
     position: relative;
@@ -95,49 +86,28 @@
   // Nebeneinander stehende Karten werden mittig gesetzt — linksbündig sähe in
   // einer Reihe aus wie versehentlich verrutscht.
   &__word {
+    @include task.tile;
+
     display: flex;
     position: relative;
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
-    min-block-size: var(--size-answer-min-block);
+    min-block-size: var(--size-frame-main);
     padding: var(--space-3) var(--space-4);
-    border: 2px solid var(--color-answer-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
     text-align: center;
-    cursor: pointer;
-    transition: translate var(--duration-fast) var(--easing-standard);
-
-    &:hover:not(:disabled) {
-      translate: 0 -3px;
-    }
-
-    &:disabled {
-      cursor: default;
-    }
 
     &--selected {
-      border-color: var(--color-accent);
-      background: var(--color-accent-soft);
+      @include task.selected;
     }
 
     &--matched {
-      border-color: var(--color-answer-correct-border);
-      background: var(--color-answer-correct-surface);
+      @include task.correct;
     }
 
     &--wrong {
-      border-color: var(--color-answer-wrong-border);
-      background: var(--color-answer-wrong-surface);
+      @include task.wrong;
     }
-  }
-
-  &__label {
-    font-family: var(--font-heading);
-    font-size: var(--font-size-answer);
-    line-height: var(--line-height-heading);
   }
 
   // Die Nummer steht auf beiden Seiten eines gelegten Paares — wer Farben
@@ -154,45 +124,6 @@
     border-radius: var(--radius-pill);
     background: var(--color-answer-correct-border);
     color: var(--color-text-on-accent);
-    font-family: var(--font-heading);
     font-size: var(--font-size-detail);
   }
-
-  &__feedback {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-  }
-
-  &__feedback-title {
-    margin: 0;
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-section);
-  }
-
-  &__feedback-text {
-    margin: 0;
-  }
-
-  &__next {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-6);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    font-family: var(--font-body);
-    font-size: var(--font-size-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-accent-hover);
-    }
-  }
-}
-
-.word-match__feedback:not(:empty) {
-  animation: eqRise var(--duration-enter) var(--easing-standard);
 }

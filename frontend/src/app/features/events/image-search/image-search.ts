@@ -13,8 +13,8 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
-import { MapPoint } from '../../../ui/map-canvas/map-point/map-point';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { hitTarget } from './image-search.types';
@@ -40,7 +40,7 @@ interface TargetView {
  */
 @Component({
   selector: 'qst-image-search',
-  imports: [TaskCard, ImageSlot, MapPoint],
+  imports: [TaskCard, ImageSlot],
   templateUrl: './image-search.html',
   styleUrl: './image-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +58,9 @@ export class ImageSearch {
   protected readonly foundIndexes = signal<readonly number[]>([]);
   protected readonly missCount = signal(0);
   protected readonly missMarker = signal<{ readonly x: number; readonly y: number } | null>(null);
+
+  /** Der Hinweis bleibt bis zum nächsten Treffer, die Marke im Bild nur kurz. */
+  private readonly isMissed = signal(false);
 
   private missMarkerTimeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -104,9 +107,13 @@ export class ImageSearch {
     () => this.foundIndexes().length >= this.requiredFinds(),
   );
 
-  protected readonly feedbackTitle = computed<string | null>(() =>
-    this.solved() ? 'Richtig!' : null,
-  );
+  protected readonly notice = computed<string | null>(() => {
+    if (this.solved()) {
+      return 'Richtig!';
+    }
+
+    return this.isMissed() ? MISS_NOTICE : null;
+  });
 
   protected readonly stepDone = this.run.scoredCount;
   protected readonly stepTotal = this.run.scoredTotal;
@@ -118,7 +125,8 @@ export class ImageSearch {
 
   /** Fängt Tipps auf die Bildfläche — egal ob auf einem unsichtbaren Ziel oder daneben. */
   protected onImageTap(event: MouseEvent): void {
-    if (this.solved()) {
+    // Enter auf der Fläche trägt keine Tipp-Stelle (`detail` 0) und wäre sonst immer ein Fehlgriff.
+    if (this.solved() || event.detail === 0) {
       return;
     }
 
@@ -174,6 +182,7 @@ export class ImageSearch {
   private registerMiss(xPercent: number, yPercent: number): void {
     this.missCount.update((count: number) => count + 1);
     this.missMarker.set({ x: xPercent, y: yPercent });
+    this.isMissed.set(true);
 
     clearTimeout(this.missMarkerTimeout);
     this.missMarkerTimeout = setTimeout(() => this.clearMissMarker(), MISS_FEEDBACK_MS);
@@ -181,5 +190,6 @@ export class ImageSearch {
 
   private markFound(index: number): void {
     this.foundIndexes.update((found: readonly number[]) => [...found, index]);
+    this.isMissed.set(false);
   }
 }

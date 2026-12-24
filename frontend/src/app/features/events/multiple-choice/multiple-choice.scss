@@ -1,138 +1,140 @@
 @use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/task';
 
 :host {
   display: contents;
 }
 
+// Eine Reihe am Boden der Szene, gleich viele Spalten wie Antworten.
 .multiple-choice {
   &__options {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    justify-self: center;
+    gap: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: var(--size-answer-row-inline);
+    block-size: 100cqh;
     margin: 0;
-    padding: 0;
+    padding: var(--space-2);
     list-style: none;
-
-    // Auf schmalen Fenstern stehen die Antworten untereinander, sonst wird der
-    // Text in zwei Spalten zur Buchstabensuppe.
-    @media (max-width: #{bp.$screen-narrow}) {
-      grid-template-columns: 1fr;
-    }
   }
 
-  &__answer {
+  &__option {
     display: grid;
-    gap: var(--space-2);
+    align-self: end;
+    justify-items: center;
+    min-block-size: 0;
+  }
+
+  // Reine Textantworten sind Schilder.
+  &__answer {
+    @include task.tile;
+
+    display: grid;
+    place-items: center;
     inline-size: 100%;
-    min-block-size: var(--size-answer-min-block);
-    block-size: 100%;
-    padding: var(--space-3);
-    border: 2px solid var(--color-answer-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font-family: var(--font-body);
-    text-align: start;
-    cursor: pointer;
-    transition: translate var(--duration-fast) var(--easing-standard);
-
-    &:hover:not(:disabled) {
-      translate: 0 -3px;
-    }
-
-    &:disabled {
-      cursor: default;
-    }
-
-    // Nicht gewählte Antworten treten zurück, sobald die Aufgabe gelöst ist.
-    &:disabled:not(&--correct):not(&--wrong) {
-      opacity: 0.6;
-    }
+    max-inline-size: var(--size-answer-sign-inline);
+    min-block-size: var(--size-frame-main);
+    margin-block-end: 6cqh;
+    padding: var(--space-3) var(--space-4);
+    text-wrap: pretty;
 
     &--correct {
-      border-color: var(--color-answer-correct-border);
-      background: var(--color-answer-correct-surface);
+      @include task.correct;
     }
 
     &--wrong {
-      border-color: var(--color-answer-wrong-border);
-      background: var(--color-answer-wrong-surface);
-      opacity: 0.75;
+      @include task.wrong;
     }
+  }
+
+  // Antworten mit Bild stehen als Dinge in der Szene, der Name darunter auf einem Schild.
+  &__options--things &__option {
+    block-size: 100%;
+  }
+
+  &__options--things &__answer {
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    align-self: end;
+    block-size: min(100%, var(--size-answer-thing));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--look-on-paper);
+    animation: none;
   }
 
   &__image {
     display: block;
-    block-size: var(--size-answer-image);
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    filter: var(--filter-answer-thing);
   }
 
-  &__row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
+  &__options--things &__label {
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width-tile) solid transparent;
+    border-radius: var(--look-radius);
+    background: var(--look-paper);
   }
 
-  &__key {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--size-answer-key);
-    block-size: var(--size-answer-key);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-soft-text);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-body);
+  &__options--things &__answer--correct &__label {
+    @include task.correct;
   }
 
-  &__label {
-    font-family: var(--font-heading);
-    font-size: var(--font-size-answer);
-    line-height: var(--line-height-heading);
-    text-wrap: pretty;
+  &__options--things &__answer--wrong &__label {
+    @include task.wrong;
   }
 
-  &__mark {
-    margin-inline-start: auto;
-    font-size: var(--font-size-section);
+  &__options--things &__answer--wrong &__image {
+    opacity: 0.35;
+    animation: eqShake var(--duration-enter) var(--easing-standard);
   }
 
-  &__feedback {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
+  // Ist die Aufgabe gelöst, hebt sich die richtige Antwort hervor und die übrigen treten zurück.
+  &__options--solved &__answer--correct {
+    scale: 1.06;
   }
 
-  &__feedback-title {
-    margin: 0;
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-section);
-  }
-
-  &__feedback-text {
-    margin: 0;
-  }
-
-  &__next {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-6);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    font-family: var(--font-body);
-    font-size: var(--font-size-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-accent-hover);
-    }
+  &__options--solved &__answer:not(&__answer--correct) {
+    opacity: 0.45;
   }
 }
 
-.multiple-choice__feedback:not(:empty) {
-  animation: eqRise var(--duration-enter) var(--easing-standard);
+// Hochkant untereinander, ein Ding steht dann links neben seinem Namen.
+@media (max-width: #{bp.$frame-narrow}) {
+  .multiple-choice {
+    &__options {
+      grid-auto-flow: row;
+      grid-auto-rows: minmax(var(--size-frame-main), max-content);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      align-content: end;
+    }
+
+    &__answer {
+      margin-block-end: 0;
+    }
+
+    &__options--things {
+      grid-auto-rows: minmax(0, var(--size-answer-thing-row));
+    }
+
+    &__options--things &__option {
+      align-self: stretch;
+    }
+
+    &__options--things &__answer {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(0, 1fr);
+      align-items: center;
+      block-size: 100%;
+    }
+  }
 }

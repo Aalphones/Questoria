@@ -4,10 +4,15 @@ import { TextInputConfig } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { MainButton } from '../../../ui/main-button/main-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { matchesAcceptedAnswer } from './text-input.types';
+import { KeypadKey, keypadKeys, matchesAcceptedAnswer } from './text-input.types';
+
+/** Telefon hochkant oder quer — ein Tablet behält seine eigene Zahlentastatur. */
+const PHONE_QUERY = '(pointer: coarse) and (max-width: 35rem), (pointer: coarse) and (max-height: 30rem)';
 
 /**
  * Eventtyp `text_input`: eine Frage, ein Eingabefeld, ein Prüfen-Knopf.
@@ -18,7 +23,7 @@ import { matchesAcceptedAnswer } from './text-input.types';
  */
 @Component({
   selector: 'qst-text-input',
-  imports: [TaskCard],
+  imports: [MainButton, TaskCard],
   templateUrl: './text-input.html',
   styleUrl: './text-input.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +43,8 @@ export class TextInput {
   protected readonly solved = signal(false);
   /** Nur der erste Prüf-Versuch entscheidet über den Stern. */
   private readonly firstTryCorrect = signal<boolean | null>(null);
+  /** Falsch geprüft und noch nichts geändert. */
+  protected readonly isMissed = signal(false);
 
   constructor() {
     this.run.trackInteraction({ firstTryCorrect: this.firstTryCorrect, firstAnswer: this.firstAnswer, retries: this.retries, solved: this.solved, value: this.value });
@@ -57,19 +64,22 @@ export class TextInput {
     this.config().input_type === 'number' ? 'numeric' : 'text',
   );
 
-  protected readonly feedbackTitle = computed<string | null>(() => {
-    if (this.firstTryCorrect() === null) {
-      return null;
+  protected readonly notice = computed<string | null>(() => {
+    if (this.solved()) {
+      return 'Richtig!';
     }
 
-    return this.solved() ? 'Richtig!' : 'Fast!';
+    return this.isMissed() ? MISS_NOTICE : null;
   });
 
-  protected readonly feedbackText = computed<string>(() =>
-    this.solved()
-      ? 'Super gemacht — weiter geht die Reise.'
-      : 'Das war es noch nicht. Versuch es nochmal, du schaffst das.',
+  /** Am Telefon nähme die Gerätetastatur der Frage den Platz weg. */
+  private readonly isPhone = window.matchMedia(PHONE_QUERY).matches;
+
+  protected readonly hasKeypad = computed<boolean>(
+    () => this.isPhone && this.config().input_type === 'number',
   );
+
+  protected readonly keys = computed<readonly KeypadKey[]>(() => keypadKeys(this.config()));
 
   protected readonly stepDone = this.run.scoredCount;
   protected readonly stepTotal = this.run.scoredTotal;
@@ -77,11 +87,19 @@ export class TextInput {
   protected onInput(event: Event): void {
     const field = event.target as HTMLInputElement;
 
-    this.value.set(field.value);
+    this.enter(field.value);
   }
 
-  protected check(event: Event): void {
-    event.preventDefault();
+  protected press(char: string): void {
+    this.enter(this.value() + char);
+  }
+
+  protected erase(): void {
+    this.enter(this.value().slice(0, -1));
+  }
+
+  protected check(event?: Event): void {
+    event?.preventDefault();
 
     if (this.solved()) {
       return;
@@ -98,6 +116,7 @@ export class TextInput {
       this.solved.set(true);
     } else {
       this.retries.update(n => n + 1);
+      this.isMissed.set(true);
     }
   }
 
@@ -113,5 +132,10 @@ export class TextInput {
       correctFirstTry: this.firstTryCorrect() === true,
       retries: this.retries(),
     });
+  }
+
+  private enter(value: string): void {
+    this.value.set(value);
+    this.isMissed.set(false);
   }
 }

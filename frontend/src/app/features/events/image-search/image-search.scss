@@ -6,49 +6,45 @@
   &__area {
     display: block;
     position: relative;
-    // Seitenverhältnis bleibt fest 16:9 (Content-Kontrakt für die x/y-Prozente
-    // der Ziele, siehe IMAGE_ASPECT_RATIO in image-search.ts) — nur wie viel
-    // Platz die Fläche dafür bekommt, ist neu: `flex-basis: 0` lässt sie den
-    // ganzen Rest der Körperhöhe beanspruchen (Phase 5, AK 1+2), statt sich an
-    // der vollen Breite auszurichten und dann zu klein zu geraten.
+    // Seitenverhältnis bleibt fest 16:9 (Content-Kontrakt für die x/y-Prozente der Ziele, siehe IMAGE_ASPECT_RATIO in image-search.ts). `flex-basis: 0` lässt die Fläche den ganzen Rest der Körperhöhe beanspruchen, statt sich an der vollen Breite auszurichten und dann zu klein zu geraten.
     flex: 1 1 0%;
     align-self: center;
     inline-size: auto;
     max-inline-size: 100%;
     min-inline-size: 0;
     min-block-size: 0;
-    // KRITISCH: Ohne diesen Deckel gewinnt auf hohen Fenstern die vom Flex
-    // erzwungene Höhe, die Breite läuft in `max-inline-size` — und das
-    // Seitenverhältnis kippt. Dann sitzen die Ziel-Prozente nicht mehr auf
-    // ihren Motiven. Bezug ist die Körperbreite der Aufgaben-Hülle.
+    // KRITISCH: Ohne diesen Deckel gewinnt auf hohen Fenstern die vom Flex erzwungene Höhe, die Breite läuft in `max-inline-size` — und das Seitenverhältnis kippt. Dann sitzen die Ziel-Prozente nicht mehr auf ihren Motiven. Bezug ist die Körperbreite der Aufgabe.
     max-block-size: calc(100cqw * 9 / 16);
     aspect-ratio: 16 / 9;
     padding: 0;
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--look-radius);
     overflow: hidden;
     background: none;
     cursor: crosshair;
-    // Bezugsgröße für die cqw-Angaben der Ziel-Punkte, siehe qst-map-point.
+    // Bezugsgröße für die cqw-Angaben der Ziel-Punkte.
     container-type: inline-size;
 
     &:focus-visible {
-      outline: 2px solid var(--color-accent);
+      outline: 2px solid var(--look-focus-inner);
       outline-offset: 2px;
     }
   }
 
-  // Unsichtbare Fläche über jedem noch nicht gefundenen Ziel. Sie ändert die
-  // Treffer-Prüfung nicht — die läuft immer über die Tipp-Koordinaten gegen
-  // `radius` (hitTarget()) — sondern sorgt nur dafür, dass auf schmalen
-  // Fenstern eine Mindestgröße zum Antippen dort steht, wo `radius` selbst
-  // dafür zu klein wäre.
+  // left/top sind Prozente des Bilds und zeigen auf die Mitte des Punkts.
+  &__point {
+    display: block;
+    position: absolute;
+    translate: -50% -50%;
+  }
+
+  // Unsichtbare Fläche über jedem noch nicht gefundenen Ziel. Sie ändert die Treffer-Prüfung nicht — die läuft immer über die Tipp-Koordinaten gegen `radius` (hitTarget()) — sondern sorgt nur dafür, dass auf schmalen Fenstern eine Mindestgröße zum Antippen dort steht, wo `radius` selbst dafür zu klein wäre.
   &__hit-floor {
     display: block;
-    inline-size: var(--map-point-size, 0px);
-    block-size: var(--map-point-size, 0px);
-    min-inline-size: var(--size-touch-target);
-    min-block-size: var(--size-touch-target);
+    inline-size: var(--point-size, 0px);
+    block-size: var(--point-size, 0px);
+    min-inline-size: var(--size-frame-touch);
+    min-block-size: var(--size-frame-touch);
     border-radius: var(--radius-pill);
   }
 
@@ -63,8 +59,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--size-answer-key);
-    block-size: var(--size-answer-key);
+    inline-size: var(--size-frame-touch);
+    block-size: var(--size-frame-touch);
     border-radius: var(--radius-pill);
     background: var(--color-progress-done-strong);
     box-shadow: var(--shadow-md);
@@ -73,66 +69,30 @@
     animation: eqPop var(--duration-enter) var(--easing-standard);
   }
 
-  &__mark-label {
+  &__mark-label,
+  &__miss,
+  &__counter {
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-pill);
-    background: var(--color-bg);
-    box-shadow: var(--shadow-sm);
-    color: var(--color-text);
-    font-size: var(--font-size-detail);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    font-size: var(--font-size-frame-small);
     white-space: nowrap;
+  }
+
+  &__mark-label {
+    box-shadow: var(--shadow-sm);
   }
 
   &__miss {
     display: block;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-hover-wash);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-detail);
-    white-space: nowrap;
     pointer-events: none;
-    animation: eqPop var(--duration-enter) var(--easing-standard);
+    animation: eqShake var(--duration-enter) var(--easing-standard);
   }
 
+  // Steht in der Knopfzeile, damit das Bild die ganze Höhe dazwischen bekommt.
   &__counter {
-    flex: none;
+    align-self: center;
     margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-detail);
   }
-
-  &__feedback {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-  }
-
-  &__feedback-title {
-    margin: 0;
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-section);
-  }
-
-  &__next {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-6);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    font-family: var(--font-body);
-    font-size: var(--font-size-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-accent-hover);
-    }
-  }
-}
-
-.image-search__feedback:not(:empty) {
-  animation: eqRise var(--duration-enter) var(--easing-standard);
 }

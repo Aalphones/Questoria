@@ -5,6 +5,8 @@
   [stepDone]="stepDone()"
   [stepTotal]="stepTotal()"
   [solved]="solved()"
+  [notice]="notice()"
+  (next)="finish()"
 >
   <div class="word-match__board">
     <div class="word-match__rows">
@@ -70,14 +72,5 @@
         }
       </ul>
     </div>
-  </div>
-
-  <div task-card-feedback class="word-match__feedback" role="status" aria-live="polite">
-    @if (feedbackTitle(); as title) {
-      <p class="word-match__feedback-title">{{ title }}</p>
-      <p class="word-match__feedback-text">{{ feedbackText() }}</p>
-
-      <button type="button" class="word-match__next" (click)="finish()">Weiter</button>
-    }
   </div>
 </qst-task-card>
