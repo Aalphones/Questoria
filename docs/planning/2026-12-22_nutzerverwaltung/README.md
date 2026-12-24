@@ -13,7 +13,7 @@ Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkon
 | 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | complete |
 | 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | complete |
 | 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | complete |
-| 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | pending |
+| 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | complete |
 | 7 | [Auslieferung auf questoria.info](phase-7-betrieb.md) | standard | pending |
 
 Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`.

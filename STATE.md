@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). Das [Probestück](docs/archive/2026-12/2026-12-22_probestueck/README.md) ist abgeschlossen (24.12.2026), Urteil: ausbauen.
 
-**Phase:** 5/7 [Leitfäden mit Vorschlägen und Freigabe](docs/planning/2026-12-22_nutzerverwaltung/phase-5-leitfaeden.md) abgeschlossen. Vier Leitfäden, Vorschläge per MCP und Freigabe über Browser-Routen lokal mit PHP und MySQL geprüft, unter MariaDB noch nicht. Auslieferung in Phase 7.
+**Phase:** 6/7 [Seiten „Spielkonzepte“ und „Designregeln“](docs/planning/2026-12-22_nutzerverwaltung/phase-6-oberflaeche.md) abgeschlossen. Lint und Build grün, im Browser gegen eine nachgebildete API geprüft, gegen das echte Backend und auf dem Server noch nicht.
 
-**Nächster Schritt:** Phase 6 [Seiten „Spielkonzepte“ und „Designregeln“](docs/planning/2026-12-22_nutzerverwaltung/phase-6-oberflaeche.md). Die Routen für Konzepte und Leitfäden stehen, es fehlt die Oberfläche dafür.
+**Nächster Schritt:** Phase 7 [Auslieferung auf questoria.info](docs/planning/2026-12-22_nutzerverwaltung/phase-7-betrieb.md). Vorher `deploy.cmd backup`; die Prüfpunkte stehen in [FINDINGS.md](docs/planning/2026-12-22_nutzerverwaltung/FINDINGS.md).
 
 **Danach (Sascha, 24.12.2026):** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 17 Phasen, freigegeben am 24.12.2026): neue Oberfläche, Klettern mit Kräften, gemalte Stadt. Anschließend das [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen) als erste Welt, die alles nutzt. Beide hängen im Verwalter an derselben Umsetzung wie die Nutzerverwaltung. Danach folgen die [persönlichen Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (freigegeben) und direkt im Anschluss — soweit möglich parallel — die Schwesterwelten [Lexoria – Die Nacht der verlorenen Namen](docs/planning/2026-12-24_lexoria/README.md) und [Numeria – Die letzte Fahrt der Abendfähre](docs/planning/2026-12-24_numeria/README.md) (beide Konzepte festgehalten am 24.12.2026, Planung separat nach Abschluss der laufenden Umsetzung).
 
