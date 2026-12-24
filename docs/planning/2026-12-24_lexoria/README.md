@@ -2,9 +2,13 @@
 
 **Stand 24.12.2026 · Konzept vorgemerkt, nicht freigegeben, nicht begonnen.**
 
-**Basis:** Entscheidung Sascha vom 24.12.2026: Lexoria wird hinten angestellt und komplett nach dem [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) (N1–N7) zusammen mit [Persönliche Aufgaben per MCP](../2026-12-22_persoenliche-aufgaben/README.md) geplant. Die laufende Umsetzung im Verwalter (Nutzerverwaltung M3a, Spielausbau S1–S17, Nachtatelier N1–N7) bleibt unverändert.
+**Basis:** Entscheidung Sascha vom 24.12.2026: Konzept nur festhalten, **Planung separat nach Abschluss der laufenden Umsetzung**. Die laufende Umsetzung im Verwalter ([Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) M3a, [Spielausbau](../2026-12-24_spielausbau/README.md) M3b, [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) M3c) bleibt unverändert. Direkt danach sollen [Lexoria](Lexoria.md) und das Schwesterkonzept [Numeria](../2026-12-24_numeria/README.md) soweit möglich **parallel** entstehen — auf gemeinsamer Basis mit [Persönliche Aufgaben per MCP](../2026-12-22_persoenliche-aufgaben/README.md).
 
-Vollständiges Weltkonzept: [Lexoria.md](Lexoria.md). Der dort genannte Querverweis auf `Numeria.md` liegt noch nicht im Repository.
+Vollständiges Weltkonzept: [Lexoria.md](Lexoria.md). Der dort genannte Querverweis `Numeria.md` zeigt auf das Schwesterkonzept unter [docs/planning/2026-12-24_numeria/README.md](../2026-12-24_numeria/README.md).
+
+## Gemeinsame Basis und Parallelisierung mit Numeria
+
+Beide Konzepte teilen denselben Abschnitt „Vertonung und Bedienung ab dem ersten Schultag“ (Auto-Play nach bewusstem Erststart, 48 × 48 CSS-px Lautsprecher je Text/Option — gegenüber 44 px beim geplanten `read-aloud-button` in [Spielausbau Phase 1/4](../2026-12-24_spielausbau/README.md) —, getrennte Auswahlflächen, Prüflauf Text-ID↔Voice-Asset) sowie dieselbe adaptive MCP-Schnittstelle. Diese Grundlage entsteht einmal gemeinsam; die Weltinhalte und die jeweiligen drei neuen Eventtypen (Lexoria: `sound_hunt`, `word_loom`, `scene_instruction`; Numeria: `split_tray`, `ten_frame_dock`, `mirror_tiles`) lassen sich danach unabhängig und parallel bauen.
 
 ## Abgleich mit Bestand und laufenden Plänen
 
