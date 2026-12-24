@@ -17,6 +17,7 @@ import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { GalaxyCanvas } from '../../ui/galaxy-canvas/galaxy-canvas';
 import { GalaxyWorld } from '../../ui/galaxy-canvas/galaxy-canvas.types';
 import { formatLightYears } from '../../ui/galaxy-canvas/galaxy-world';
+import { Hud } from '../../ui/hud/hud';
 import { MapPanel } from '../../ui/map-panel/map-panel';
 import { GalaxyFilter } from './galaxy-filter/galaxy-filter';
 import { ReportWorld } from './report-world/report-world';
@@ -29,12 +30,11 @@ const PANEL_HINT = 'Zieh in eine Richtung – hinter jeder Welt liegt die nächs
  * Galaxiekarte (ADR-025). Die Wahl einer Welt führt auf ihre Lernstufen-Auswahl;
  * die Lernstufe selbst wird hier nicht mehr gewählt (eigener Screen seit Phase 5).
  *
- * Keine Kopfleiste: von hier führt kein Weg zurück, die Kopfleiste beginnt eine
- * Ebene tiefer (Design-Handoff, Abschnitt 0).
+ * Die Kopfleiste öffnet das Profilmenü auch bei leerem oder nicht geladenem Katalog.
  */
 @Component({
   selector: 'qst-main-hub',
-  imports: [RouterLink, GalaxyCanvas, MapPanel, ImageSlot, GalaxyFilter, ReportWorld],
+  imports: [RouterLink, GalaxyCanvas, Hud, MapPanel, ImageSlot, GalaxyFilter, ReportWorld],
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,85 @@
+<qst-hud [backLink]="['/']" />
+
+<div class="my-profile">
+  <h1>Mein Profil</h1>
+
+  <section class="my-profile__card" aria-labelledby="profile-identity">
+    <h2 id="profile-identity">Bild und Name</h2>
+    <div class="my-profile__identity">
+      <div class="my-profile__avatar" aria-hidden="true">
+        @if (avatarUrl() && !avatarFailed()) {
+          <img [src]="avatarUrl()" alt="" (error)="avatarFailed.set(true)" />
+        } @else {
+          {{ profile()?.display_name?.charAt(0) }}
+        }
+      </div>
+      <button type="button" [disabled]="nameBusy() || avatarBusy()" (click)="openAvatar(picker)">
+        Bild ändern
+      </button>
+    </div>
+    <p role="status">{{ avatarNotice() }}</p>
+    <qst-avatar-picker #picker [saving]="avatarBusy()" [error]="avatarError()"
+      (chosen)="saveAvatar(picker, $event)" />
+
+    <form class="my-profile__form" [formGroup]="nameForm" ngNativeValidate (ngSubmit)="saveName()">
+      <label for="profile-name">Anzeigename</label>
+      <input id="profile-name" type="text" formControlName="name" autocomplete="nickname"
+        required maxlength="50" [readOnly]="nameBusy()" />
+      <button class="my-profile__save" type="submit" [disabled]="nameBusy() || avatarBusy()">
+        {{ nameBusy() ? 'Wird gespeichert …' : 'Speichern' }}
+      </button>
+      @if (nameFeedback(); as message) {
+        <p [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+      }
+    </form>
+
+    <div class="my-profile__username">
+      <span>Anmeldename <bdi>{{ user()?.username }}</bdi></span>
+      <qst-info-hint topic="Anmeldename" text="Damit meldest du dich an. Ändern kann ihn nur der Admin." />
+    </div>
+  </section>
+
+  <section class="my-profile__card" aria-labelledby="profile-credentials">
+    <h2 id="profile-credentials">Anmeldung</h2>
+    <form class="my-profile__form" [formGroup]="emailForm" ngNativeValidate (ngSubmit)="saveEmail()">
+      <h3>E-Mail ändern</h3>
+      <label for="profile-email">E-Mail (freiwillig)</label>
+      <input id="profile-email" type="email" formControlName="email" autocomplete="email"
+        maxlength="255" [readOnly]="emailBusy()" />
+      <label for="profile-email-password">Aktuelles Passwort</label>
+      <input id="profile-email-password" type="password" formControlName="current"
+        autocomplete="current-password" required [readOnly]="emailBusy()" />
+      <button class="my-profile__save" type="submit" [disabled]="emailBusy() || passwordBusy()">
+        {{ emailBusy() ? 'Wird gespeichert …' : 'E-Mail speichern' }}
+      </button>
+      @if (emailFeedback(); as message) {
+        <p [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+      }
+    </form>
+
+    <form class="my-profile__form my-profile__form--separated" [formGroup]="passwordForm"
+      ngNativeValidate (ngSubmit)="savePassword()">
+      <h3>Passwort ändern</h3>
+      <label for="profile-password-current">Aktuelles Passwort</label>
+      <input id="profile-password-current" type="password" formControlName="current"
+        autocomplete="current-password" required [readOnly]="passwordBusy()" />
+      <label for="profile-password-new">Neues Passwort</label>
+      <input id="profile-password-new" type="password" formControlName="next"
+        autocomplete="new-password" required minlength="8" [readOnly]="passwordBusy()"
+        aria-describedby="profile-password-hint" />
+      <p class="my-profile__hint" id="profile-password-hint">
+        Mindestens 8 Zeichen. Auf anderen Geräten musst du dich danach neu anmelden.
+      </p>
+      <button class="my-profile__save" type="submit" [disabled]="passwordBusy() || emailBusy()">
+        {{ passwordBusy() ? 'Wird geändert …' : 'Passwort ändern' }}
+      </button>
+      @if (passwordFeedback(); as message) {
+        <p [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+      }
+    </form>
+  </section>
+
+  <section class="my-profile__card" aria-labelledby="connected-apps">
+    <qst-connected-apps />
+  </section>
+</div>

@@ -1,7 +1,6 @@
-// Die Planetenkarte trägt keine Kopfleiste, also füllt sie die Bühne allein.
 :host {
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   block-size: 100%;
 }
 

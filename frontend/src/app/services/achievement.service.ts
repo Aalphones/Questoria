@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, map, of, shareReplay, takeUntil, tap } from 'rxjs';
 
 import {
   AchievementMirror,
@@ -9,6 +9,7 @@ import {
   MirroredAchievement,
   UnlockedAchievement,
 } from '../models/achievement.types';
+import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 
@@ -26,6 +27,7 @@ const STORAGE_KEY = 'questoria.achievements.v1';
 @Service()
 export class AchievementService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly gameState = inject(GameStateService);
   private readonly preview = inject(DraftPreviewService);
   private readonly localStorage = inject(DOCUMENT).defaultView?.localStorage;
@@ -37,6 +39,10 @@ export class AchievementService {
 
   /** Ein Ladelauf je Profil und Sitzung — der Wächter fragt vor jedem Screen. */
   private readonly loads = new Map<number, Observable<UnlockedAchievement[]>>();
+
+  constructor() {
+    this.auth.sessionChanged$.subscribe(() => this.loads.clear());
+  }
 
   /** Erreichte Erfolgs-Schlüssel des aktiven Profils, gruppiert nach Welt. */
   readonly unlockedByTheme = computed<Record<string, ReadonlySet<string>>>(() => {
@@ -81,6 +87,7 @@ export class AchievementService {
     return this.http
       .get<{ achievements: AchievementResponse[] }>(`/api/profiles/${profileId}/achievements`)
       .pipe(
+        takeUntil(this.auth.sessionChanged$),
         map((response: { achievements: AchievementResponse[] }) =>
           response.achievements.map(toUnlockedAchievement),
         ),
@@ -162,6 +169,7 @@ export class AchievementService {
         theme_id: themeId,
         achievement_key: achievementKey,
       })
+      .pipe(takeUntil(this.auth.sessionChanged$))
       .subscribe({
         next: () => {
           const current = this.mirror()[profileId]?.[themeId]?.[achievementKey];

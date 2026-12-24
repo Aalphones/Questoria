@@ -1,12 +1,13 @@
 /**
  * Anmeldung und Profile, verbindlich beschrieben im Plan-Kontrakt
- * (`docs/planning/2026-08-17_nutzerverwaltung-und-spielstand/README.md`).
+ * (`docs/planning/2026-12-22_nutzerverwaltung/README.md`).
  */
 
 export interface AuthUser {
   id: number;
   username: string;
-  role: string;
+  email: string | null;
+  is_admin: boolean;
 }
 
 export interface PlayerProfile {
@@ -17,17 +18,18 @@ export interface PlayerProfile {
   selected_level: string | null;
 }
 
-/**
- * Feste Auswahl mitgelieferter Bilder für die Profilanlage (Plan Phase 4,
- * Checkliste „Bildauswahl") — kein Datei-Upload. Reine Dateinamen, keine
- * Pfade: Die Dateien selbst liegen unter `data/avatars/` (Google-Drive-Junction,
- * nicht im öffentlichen Repo, siehe `AGENTS.md` → Content-Repository) und werden über
- * `ContentService.avatarUrl()` zur Adresse. Fehlt eine Datei, zeigt
- * `qst-image-slot` den Farbkreis-Ersatz aus dem Mockup.
- */
+/** Mitgelieferte Bilder unter `data/avatars/`, synchron mit dem ProfileValidator. */
 export const AVAILABLE_AVATARS: readonly string[] = [
   'ladybug.png',
   'bloom.png',
   'einhorn.png',
-  'gabby.png'
+  'gabby.png',
+  'avatar_drache.png',
+  'avatar_fuchs.png',
+  'avatar_eule.png',
+  'avatar_katze.png',
+  'avatar_roboter.png',
+  'avatar_astronautin.png',
+  'avatar_pirat.png',
+  'avatar_meerjungfrau.png',
 ];

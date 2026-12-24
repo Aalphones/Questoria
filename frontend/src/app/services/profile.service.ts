@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
-import { Observable, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, Subject, finalize, map, of, shareReplay, takeUntil, tap } from 'rxjs';
 
 import { PlayerProfile } from '../models/auth.types';
 import { GameStateService } from './game-state.service';
@@ -9,43 +9,39 @@ type ProfilePatch = Partial<
   Pick<PlayerProfile, 'display_name' | 'avatar' | 'selected_theme' | 'selected_level'>
 >;
 
-/**
- * Hält die Profile des angemeldeten Accounts (Plan Phase 4). `ensureLoaded()`
- * fragt die Liste genau einmal pro Sitzung ab — dabei prüft sie auch, ob das
- * lokal gemerkte aktive Profil noch zu diesem Account gehört, und wirft es
- * sonst weg ([README.md](../../../../docs/planning/2026-08-17_nutzerverwaltung-und-spielstand/README.md) → „GameStateService um activeProfileId erweitern").
- */
+/** Lädt das Profil des angemeldeten Kontos, bevor dessen Spielstand geöffnet wird. */
 @Service()
 export class ProfileService {
   private readonly http = inject(HttpClient);
   private readonly gameState = inject(GameStateService);
+  private readonly current = signal<PlayerProfile | null>(null);
+  private readonly reset$ = new Subject<void>();
 
-  readonly profiles = signal<PlayerProfile[]>([]);
+  readonly profile = this.current.asReadonly();
 
-  private loaded = false;
-  private load$: Observable<PlayerProfile[]> | null = null;
+  private load$: Observable<PlayerProfile> | null = null;
 
-  ensureLoaded(): Observable<PlayerProfile[]> {
-    if (this.loaded) {
-      return of(this.profiles());
+  ensureLoaded(): Observable<PlayerProfile> {
+    const profile = this.profile();
+    if (profile !== null) {
+      return of(profile);
     }
 
     if (this.load$ === null) {
       this.load$ = this.http.get<{ profiles: PlayerProfile[] }>('/api/profiles').pipe(
-        map((response) => response.profiles),
-        tap((profiles) => {
-          this.profiles.set(profiles);
-          this.loaded = true;
-
-          const activeProfileId = this.gameState.activeProfileId();
-
-          if (
-            activeProfileId !== null &&
-            !profiles.some((profile) => profile.id === activeProfileId)
-          ) {
-            this.gameState.clearActiveProfile();
+        takeUntil(this.reset$),
+        map(({ profiles }) => {
+          const [profile] = profiles;
+          if (!profile || profiles.length !== 1) {
+            throw new Error('Das Spielprofil fehlt.');
           }
+          return profile;
         }),
+        tap((profile) => {
+          this.gameState.setActiveProfile(profile.id);
+          this.current.set(profile);
+        }),
+        finalize(() => (this.load$ = null)),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
     }
@@ -53,46 +49,30 @@ export class ProfileService {
     return this.load$;
   }
 
-  create(displayName: string, avatar: string | null): Observable<PlayerProfile> {
-    return this.http
-      .post<{ profile: PlayerProfile }>('/api/profiles', { display_name: displayName, avatar })
-      .pipe(
-        map((response) => response.profile),
-        tap((profile) => this.profiles.update((list) => [...list, profile])),
-      );
-  }
-
   update(profileId: number, patch: ProfilePatch): Observable<PlayerProfile> {
-    return this.http.patch<{ profile: PlayerProfile }>(`/api/profiles/${profileId}`, patch).pipe(
-      map((response) => response.profile),
-      tap((profile) =>
-        this.profiles.update((list) =>
-          list.map((existing) => (existing.id === profile.id ? profile : existing)),
-        ),
-      ),
+    return this.applyUpdate(
+      this.http.patch<{ profile: PlayerProfile }>(`/api/profiles/${profileId}`, patch),
     );
   }
 
-  remove(profileId: number): Observable<void> {
-    return this.http.delete<void>(`/api/profiles/${profileId}`).pipe(
-      tap(() => {
-        this.profiles.update((list) => list.filter((profile) => profile.id !== profileId));
-
-        if (this.gameState.activeProfileId() === profileId) {
-          this.gameState.clearActiveProfile();
-        }
-      }),
+  uploadAvatar(profileId: number, png: Blob): Observable<PlayerProfile> {
+    return this.applyUpdate(
+      this.http.put<{ profile: PlayerProfile }>(`/api/profiles/${profileId}/avatar`, png),
     );
   }
 
-  select(profileId: number): void {
-    this.gameState.setActiveProfile(profileId);
-  }
-
-  /** Nach dem Abmelden — die nächste Sitzung soll die Liste neu abfragen. */
   reset(): void {
-    this.profiles.set([]);
-    this.loaded = false;
+    this.reset$.next();
+    this.current.set(null);
     this.load$ = null;
+    this.gameState.clearActiveProfile();
+  }
+
+  private applyUpdate(request: Observable<{ profile: PlayerProfile }>): Observable<PlayerProfile> {
+    return request.pipe(
+      takeUntil(this.reset$),
+      map(({ profile }) => profile),
+      tap((profile) => this.current.set(profile)),
+    );
   }
 }

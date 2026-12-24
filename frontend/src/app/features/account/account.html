@@ -1,7 +1,4 @@
-<header>
-  <a routerLink="/profiles">‹ Zur Profilauswahl</a>
-  <h1>Verbundene Apps</h1>
-</header>
+<h2 id="connected-apps">Verbundene Apps</h2>
 <p role="status">{{ busy() ? 'Verbindung wird getrennt …' : notice() }}</p>
 @if (error()) {
   <p role="alert">{{ error() }}</p>
@@ -10,7 +7,7 @@
 @if (apps(); as connections) {
   @for (app of connections; track app.family) {
     <article>
-      <h2><bdi>{{ app.client_name }}</bdi></h2>
+      <h3><bdi>{{ app.client_name }}</bdi></h3>
       <p>Rücksprungziel · <bdi>{{ app.client_host }}</bdi></p>
       <ul aria-label="Erlaubte Zugriffe">
         @for (scope of app.scopes; track scope) {
@@ -27,16 +24,13 @@
       >Trennen</button>
     </article>
   } @empty {
-    <article>
-      <h2>Noch keine App verbunden</h2>
-      <p><span aria-hidden="true">?</span> Füge <code>https://questoria.info/mcp</code> in deiner Chat-App als MCP-Server hinzu und wähle nach der Anmeldung die Rechte aus.</p>
-    </article>
+    <p>Noch keine App verbunden. Füge <code>https://questoria.info/mcp</code> in deiner Chat-App als MCP-Server hinzu und wähle nach der Anmeldung die Rechte aus.</p>
   }
 } @else if (!error()) {
   <p role="status">Verbindungen werden geladen …</p>
 }
 <dialog #confirmDialog aria-labelledby="disconnect-title" aria-describedby="disconnect-hint">
-  <h2 id="disconnect-title"><bdi>{{ selected()?.client_name }}</bdi> trennen?</h2>
+  <h3 id="disconnect-title"><bdi>{{ selected()?.client_name }}</bdi> trennen?</h3>
   <p id="disconnect-hint">Die App verliert sofort den Zugriff. Neu verbinden geht jederzeit.</p>
   <footer>
     <button type="button" (click)="confirmDialog.close()">Abbrechen</button>

@@ -1,5 +1,7 @@
 @let hub = hubState();
 
+<qst-hud />
+
 @switch (hub.status) {
   @case ('loading') {
     <p class="main-hub__note">Welten werden geladen …</p>
@@ -27,7 +29,7 @@
           @if (continueThemeId(); as themeId) {
             <a class="main-hub__continue" [routerLink]="continuePath(themeId)">Weiterspielen</a>
           } @else if (hasNoWorlds()) {
-            <a class="main-hub__continue" routerLink="/account">Verbundene Apps</a>
+            <a class="main-hub__continue" routerLink="/profile">Mein Profil</a>
           }
         </qst-map-panel>
 

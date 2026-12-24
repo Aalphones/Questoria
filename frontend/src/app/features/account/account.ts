@@ -1,18 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AccountService, ConnectedApp } from '../../services/account.service';
 
 @Component({
-  selector: 'qst-account',
-  imports: [DatePipe, RouterLink],
+  selector: 'qst-connected-apps',
+  imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account.html',
   styleUrl: './account.scss',
 })
-export class Account {
+export class ConnectedApps {
   private readonly service = inject(AccountService);
   protected readonly apps = signal<ConnectedApp[] | null>(null);
   protected readonly selected = signal<ConnectedApp | null>(null);

@@ -20,7 +20,7 @@ Die Bausteine aus dem ersten Ausbau bleiben als Code erhalten:
 - **Event Engine:** ein Ablaufmechanismus für alles Spielbare. Der Event Loader wählt pro Event über `ngComponentOutlet` die passende Komponente; das Repertoire ist offen.
 - Dialog als Eventtyp inklusive Audio, zwei feste Bühnenplätze `left`/`right`
 - Vorlesemodus („Bilder & Vorlesen“ / „Selbst lesen“), Lernstufen-Filterung, Sammelkarten mit Trophäenhalle und Druckbogen
-- Nutzerverwaltung: Accounts, mehrere Spielerprofile pro Account, Login. Kein Registrierungs-UI — Accounts legt ausschließlich der Betreiber an ([docs/knowledge/erster-account.md](knowledge/erster-account.md))
+- Nutzerverwaltung: Anmeldung mit Name oder E-Mail und einem Profil je Nutzer. Unter „Mein Profil“ ändern Nutzer Anzeigename, Bild, E-Mail und Passwort und verwalten verbundene Apps. Neue Konten legt der Betreiber an ([ADR-046](decisions/046-ein-nutzer-ist-ein-spieler.md), [erster Zugang](knowledge/erster-account.md)).
 - Spielstände: Speichern, Laden, Fortschritt, Erfolge, Statistiken
 - Einheitliches Design-System nach [docs/design/](design/)
 

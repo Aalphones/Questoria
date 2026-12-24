@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, takeUntil, tap } from 'rxjs';
 
 import {
   EMPTY_STATISTICS_TOTALS,
@@ -11,6 +11,7 @@ import {
   StatisticsResponse,
   StatisticsTotals,
 } from '../models/statistics.types';
+import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
 
@@ -30,6 +31,7 @@ const STORAGE_KEY = 'questoria.statistics.v1';
 @Service()
 export class StatisticsService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly gameState = inject(GameStateService);
   private readonly preview = inject(DraftPreviewService);
   private readonly localStorage = inject(DOCUMENT).defaultView?.localStorage;
@@ -44,6 +46,10 @@ export class StatisticsService {
 
   /** Ein Ladelauf je Profil und Sitzung — der Wächter fragt vor jedem Screen. */
   private readonly loads = new Map<number, Observable<StatisticsResponse[]>>();
+
+  constructor() {
+    this.auth.sessionChanged$.subscribe(() => this.loads.clear());
+  }
 
   /** Bestätigter Stand plus offene Zuwächse — das zeigt der Ergebnis-Screen. */
   readonly totalsByTheme = computed<Record<string, StatisticsTotals>>(() => {
@@ -88,6 +94,7 @@ export class StatisticsService {
     return this.http
       .get<{ statistics: StatisticsResponse[] }>(`/api/profiles/${profileId}/statistics`)
       .pipe(
+        takeUntil(this.auth.sessionChanged$),
         map((response: { statistics: StatisticsResponse[] }) => response.statistics),
         tap((statistics: StatisticsResponse[]) => {
           this.mergeFromServer(profileId, statistics);
@@ -176,16 +183,16 @@ export class StatisticsService {
         wrong_answers: delta.wrongAnswers,
         playtime_minutes: delta.playtimeMinutes,
       })
+      .pipe(
+        takeUntil(this.auth.sessionChanged$),
+        finalize(() => this.inFlight.delete(key)),
+      )
       .subscribe({
         next: (response: { statistics: StatisticsResponse }) => {
-          this.inFlight.delete(key);
           this.confirmDelta(profileId, themeId, delta.runId, toTotals(response.statistics));
         },
-        error: () => {
-          // Absicht: kein Aufräumen. Der Zuwachs bleibt in der Warteschlange
-          // und geht beim nächsten Anlass erneut auf die Reise (Puffer-Regel 2).
-          this.inFlight.delete(key);
-        },
+        // Der Zuwachs bleibt offen, bis der Server ihn bestätigt.
+        error: () => undefined,
       });
   }
 

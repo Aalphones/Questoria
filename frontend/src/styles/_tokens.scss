@@ -205,6 +205,10 @@
   --size-dialog-figure-block: min(46dvh, 24.5rem);
   // Zeilenlänge des Dialogtexts — gute Lesbarkeit, nicht quer über den Schirm.
   --measure-dialog-text: 52ch;
+  --size-profile-inline: 640px;
+  --size-profile-avatar: 6rem;
+  --size-avatar-option: 4.5rem;
+  --size-avatar-preview: 15rem;
 
   // Aufgaben-Karte: zentriert, wächst mit dem Fenster bis zu ihrer Maximalbreite.
   --size-task-card-max-inline: 58.75rem;

@@ -1,0 +1,91 @@
+<dialog
+  #dialog
+  class="avatar-picker"
+  aria-label="Profilbild ändern"
+  (cancel)="cancel($event)"
+  (close)="clearImage()"
+>
+  <h2>Profilbild ändern</h2>
+  <div class="avatar-picker__content">
+    @if (!source()) {
+      <fieldset class="avatar-picker__images" [disabled]="saving() || decoding()">
+        <legend>Bild auswählen</legend>
+        @for (file of avatars; track file) {
+          <label class="avatar-picker__option">
+            <input
+              type="radio"
+              class="visually-hidden"
+              name="profile-avatar"
+              [checked]="selected() === file"
+              (change)="selected.set(file)"
+            />
+            <span>
+              <img [src]="avatarUrl(file)" alt="" loading="lazy" />
+              {{ avatarLabel(file) }}
+            </span>
+          </label>
+        }
+      </fieldset>
+    }
+
+    @if (allowUpload()) {
+      <input #fileInput class="visually-hidden" tabindex="-1" type="file" accept="image/*"
+        aria-label="Eigenes Bild auswählen" (change)="readFile(fileInput)" />
+      <button type="button" [disabled]="saving() || decoding() || encoding()" (click)="fileInput.click()">
+        {{ source() ? 'Anderes Bild wählen' : 'Eigenes Bild' }}
+      </button>
+    }
+    @if (decoding()) {
+      <p role="status">Bild wird geöffnet …</p>
+    }
+
+    <div [hidden]="!source()">
+      <fieldset class="avatar-picker__crop" [disabled]="saving() || encoding()">
+        <legend>Bildausschnitt</legend>
+        <p>Ziehe das Bild oder verschiebe den Ausschnitt mit den Reglern.</p>
+        <canvas
+          #canvas
+          class="avatar-picker__preview"
+          [width]="size"
+          [height]="size"
+          role="img"
+          aria-label="Vorschau des quadratischen Bildausschnitts"
+          (pointerdown)="startDrag($event)"
+          (pointermove)="moveDrag($event)"
+          (lostpointercapture)="stopDrag()"
+        ></canvas>
+        <label class="avatar-picker__range">
+          <span>Größe <output>{{ zoom() }} %</output></span>
+          <input #zoomInput type="range" min="100" max="300" step="5" [value]="zoom()"
+            (input)="zoom.set(zoomInput.valueAsNumber); draw()" />
+        </label>
+        <label class="avatar-picker__range">
+          <span>Waagerecht</span>
+          <input #horizontalInput type="range" min="0" max="100" [value]="horizontal()"
+            (input)="horizontal.set(horizontalInput.valueAsNumber); draw()" />
+        </label>
+        <label class="avatar-picker__range">
+          <span>Senkrecht</span>
+          <input #verticalInput type="range" min="0" max="100" [value]="vertical()"
+            (input)="vertical.set(verticalInput.valueAsNumber); draw()" />
+        </label>
+        <button type="button" (click)="clearImage()">Zur Bildauswahl</button>
+      </fieldset>
+    </div>
+
+    @if (fileError() || error()) {
+      <p class="avatar-picker__error" role="alert">{{ fileError() || error() }}</p>
+    }
+  </div>
+  <footer class="avatar-picker__actions">
+    <button type="button" [disabled]="saving() || encoding()" (click)="close()">Abbrechen</button>
+    <button
+      type="button"
+      class="avatar-picker__save"
+      [disabled]="saving() || decoding() || encoding() || (!source() && !selected())"
+      (click)="confirm()"
+    >
+      {{ saving() || encoding() ? 'Wird gespeichert …' : 'Bild speichern' }}
+    </button>
+  </footer>
+</dialog>

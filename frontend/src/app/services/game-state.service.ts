@@ -10,10 +10,9 @@ const ACTIVE_PROFILE_STORAGE_KEY = 'questoria.profile.v1';
  * Main-Hub; Fortschritt und Savegame kommen später dazu und leben dann
  * ebenfalls hier, nicht im Content.
  *
- * `activeProfileId` überlebt ein Neuladen der Seite über den Browser-Speicher
- * (Plan Phase 4, AK 5) — geprüft gegen die geladene Profilliste wird der Wert
- * in `ProfileService.ensureLoaded()`, nicht hier: diese Klasse kennt nur den
- * Speicherplatz, nicht den Account.
+ * `activeProfileId` überlebt ein Neuladen der Seite über den Browser-Speicher.
+ * Vor dem Öffnen des Spielstands setzt `ProfileService.ensureLoaded()` das
+ * vom Server bestätigte Profil für das angemeldete Konto.
  */
 @Service()
 export class GameStateService {

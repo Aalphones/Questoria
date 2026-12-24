@@ -1,0 +1,127 @@
+.avatar-picker {
+  inline-size: min(calc(100% - var(--space-6)), var(--size-profile-inline));
+  max-block-size: calc(100% - var(--space-6));
+  padding: var(--space-4);
+  border: var(--border-width-placeholder) solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+
+  &[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--color-text) 55%, transparent);
+  }
+
+  &__content {
+    overflow-y: auto;
+    padding: var(--space-1);
+  }
+
+  &__images,
+  &__crop {
+    min-inline-size: 0;
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2);
+    border: 0;
+  }
+
+  &__images {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--size-avatar-option), 1fr));
+    gap: var(--space-2);
+  }
+
+  &__option {
+    text-align: center;
+    cursor: pointer;
+  }
+
+  &__option span {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+    font-size: var(--font-size-control);
+  }
+
+  &__option img {
+    inline-size: var(--size-touch-target);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+  }
+
+  &__option :checked + span {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-soft-text);
+    box-shadow: inset 0 0 0 var(--border-width-placeholder) currentColor;
+  }
+
+  &__option :focus-visible + span {
+    outline: var(--border-width-placeholder) solid var(--color-focus-ring);
+    outline-offset: var(--border-width-placeholder);
+  }
+
+  &__preview {
+    display: block;
+    inline-size: min(100%, var(--size-avatar-preview));
+    block-size: auto;
+    margin-inline: auto;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  &__range {
+    display: grid;
+    margin-block: var(--space-2);
+  }
+
+  &__range input {
+    min-block-size: var(--size-touch-target);
+    accent-color: var(--color-text-accent);
+  }
+
+  &__error {
+    margin-block: var(--space-3);
+    color: var(--color-status-error);
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  :where(button) {
+    min-block-size: var(--size-touch-target);
+    padding-inline: var(--space-4);
+    border: var(--border-width-placeholder) solid var(--color-divider);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  &__save:not(:disabled) {
+    background: var(--color-accent-active);
+    color: var(--color-text-on-accent);
+  }
+
+  button:disabled {
+    opacity: .65;
+    cursor: default;
+  }
+}
