@@ -9,6 +9,11 @@ import { createSurface } from './probe-surface';
 
 const PIXELS_PER_TILE = 6;
 const DARKNESS = 0.95;
+/** So weit läuft die Dunkelheit nach außen aus, in Kacheln: sonst steht ein Kasten am Himmel. */
+const FEATHER_TILES = 2;
+const FEATHER_STEPS = 10;
+/** Deckkraft je Lage, damit alle Lagen übereinander `DARKNESS` ergeben. */
+const LAYER_ALPHA = 1 - (1 - DARKNESS) ** (1 / FEATHER_STEPS);
 /** Abstand, in dem die Laternen des Hofs nacheinander angehen. */
 const LAMP_DELAY_SECONDS = 0.35;
 const LAMP_GROW_SECONDS = 0.8;
@@ -103,10 +108,10 @@ export class ProbeDarkness {
     );
     dark.globalCompositeOperation = 'source-over';
     dark.fillStyle = this.palette.night;
-    dark.globalAlpha = DARKNESS;
+    dark.globalAlpha = LAYER_ALPHA;
 
     for (const area of areas) {
-      dark.fillRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+      shadeArea(dark, area);
     }
 
     dark.globalAlpha = 1;
@@ -141,12 +146,29 @@ export class ProbeDarkness {
   }
 }
 
+/** Lagen von weit außen bis zur Fläche selbst: innen bleibt es voll dunkel. */
+function shadeArea(context: CanvasRenderingContext2D, area: DarkArea): void {
+  for (let layer = 0; layer < FEATHER_STEPS; layer++) {
+    const spread = FEATHER_TILES * (1 - layer / (FEATHER_STEPS - 1));
+
+    context.beginPath();
+    context.roundRect(
+      area.left - spread,
+      area.top - spread,
+      area.right - area.left + spread * 2,
+      area.bottom - area.top + spread * 2,
+      spread,
+    );
+    context.fill();
+  }
+}
+
 function isInView(area: DarkArea, camera: PlatformerCamera): boolean {
   return (
-    area.left < camera.left + camera.viewColumns &&
-    area.right > camera.left &&
-    area.top < camera.top + camera.viewRows &&
-    area.bottom > camera.top
+    area.left - FEATHER_TILES < camera.left + camera.viewColumns &&
+    area.right + FEATHER_TILES > camera.left &&
+    area.top - FEATHER_TILES < camera.top + camera.viewRows &&
+    area.bottom + FEATHER_TILES > camera.top
   );
 }
 
