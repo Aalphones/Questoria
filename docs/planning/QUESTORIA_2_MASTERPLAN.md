@@ -782,7 +782,7 @@ Gemeinsam: Canvas/Engine-Lifecycle, AssetLoader, Kamera, Input-Actions, Track-/S
 - **Exploration:** begrenzt frei begehbarer Stadtblock oder Innenraum; Third-Person-Kamera, analoges Laufen, Sprung, Schwerkraft/Kollision, Interaktion und Sammelmission. Echte räumliche Bewegungsfreiheit in einem kontrollierten Gebiet; keine Open World. M4 liefert einen ersten kleinen spielbaren Abschnitt, wenn M0-Test tragfähig.
 - **Runner/Traversal:** automatisch vorwärts, horizontale Spurwahl oder begrenzt freie Seitenbewegung, Sprung, Ausweichen, Höhenwechsel, Checkpoints, Sammelobjekte. Module definieren Anschlüsse und erreichbare Übergänge. Kein Zwang, sämtliche Level als drei Spuren darzustellen.
 - **Swing:** sichtbarer Anker und Seil, kontrollierte Flugkurve oder begrenztes physikalisches Pendelmodell, Impulserhalt beim Loslassen, Zielhilfe, Landung und schnelles Recovery. Mehrere alternative Anker/Routen und zeitliche Entscheidungen statt vollständig automatisierter Zwischensequenz. Erst kinematisch; ein Rope/Constraint-Spike nur bei unzureichendem Spielgefühl.
-- **Flight:** kontinuierliche horizontale/vertikale Kontrolle im 3D-Korridor, Ringe, Ausweichen, Boost, Ziele, weiche Grenzen und Kamera. Optionaler Schwebemodus später; keine 6DoF-Flugsimulation nötig.
+- **Flight:** kontinuierliche horizontale/vertikale Kontrolle im 3D-Korridor, Ringe, Ausweichen, Boost, Ziele, weiche Grenzen und Kamera. Optionaler Schwebemodus später; keine 6DoF-Flugsimulation nötig. Die erste Fassung fliegt mit Spuren und festen Höhen (M5), die freie Steuerung folgt in M6. Runner und Flug sind ein Eventtyp `runner` ([Entwurf](2026-12-24_runner-framework.md)); die Beispiele mit `traversal_3d` in § 3 und § 4 sind älter.
 - **Racing:** echte Lenkung entlang Kurve/Rundstrecke, Geschwindigkeit, Bremsen, Grip-/Drift-Parameter, Checkpoints/Runden, Zeitmessung und Pfad-Gegner oder Ghost. Nicht bloß drei Runner-Spuren. Zunächst Arcade-Kinematik, komplexe Reifen-/Fahrwerksphysik kein Ziel.
 
 Touch und Desktop nutzen dieselben Input-Actions; gerätespezifische Eingabe und UI, nicht separate Spielregeln. Kamera-Kollision und Lesbarkeit bei kleinen Displays, optional Auto-Kamera und Assist. Gamepad optional. Plattform definiert Parameterbereiche und Objectives, Agenten liefern Tracks, Geometrie, Figuren, Hindernisse, Collectibles, visuelle Inszenierung und Rewards. Kein Level darf auf ein bestimmtes Qualitätsprofil angewiesen sein.
@@ -858,9 +858,9 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M3d — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |
 | M4 — Living 3D Worlds & Exploration | Lebendige isometrische Basis, animierte Gebiete, erster begehbarer 3D-Abschnitt | 18–35 Tage |
 | M4a — [Gemeinsame Asset-Bibliothek](2026-12-23_asset-bibliothek.md) | Selbst angepasste 3D-Figuren und Gebäude lassen sich in anderen Welten finden und anpassen. Ausgeplant wird, sobald das erste Modell fertig ist | noch nicht geschätzt |
-| M5 — 3D Traversal/Runner | Hochwertiger Dachparcours, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage |
+| M5 — [Runner-Framework](2026-12-24_runner-framework.md): Lauf- und Flugspiel in 3D | Hochwertiger Dachparcours und eine Flugstrecke aus demselben Eventtyp, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage (der Entwurf schätzt 11–21 für Boden und Flug ohne Ausbau) |
 | M5a — Arena-Kampf | Kampf zweier 3D-Figuren in kleiner Arena gegen den Computer, freie Bewegung auch in die Tiefe | noch nicht geschätzt |
-| M6 — Schwingen & Flug | Superhelden-Schwingmission und Flugmission mit echtem Steuerungsgefühl | 15–30 Tage |
+| M6 — Schwingen & freier Flug | Superhelden-Schwingmission und Flugmission mit freier Steuerung | 15–30 Tage |
 | M7 — Racing & zweite Referenzwelt | Echtes Arcade-Rennen und eigenständig generierte zweite Welt | 12–25 Tage |
 | M8 — Content Factory & strategische Tiefe | Tägliche Draft-Produktion, Forschung, Produktionsketten, Expansion | 12–25 Tage |
 
@@ -991,6 +991,8 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 **Ziel:** Eine vollständig spielbare, attraktive 3D-Action-Mission aus Assets und JSON. Kein 3D-Technikdemo ohne Spielziel.
 
+**Vorlage:** [Runner-Framework](2026-12-24_runner-framework.md). Ein Eventtyp `runner` mit zwei Bewegungsprofilen: zuerst am Boden (Spuren, Sprung, Rutschen), dann im Flug (Spuren, feste Höhen, Fernkampf). Wo die Arbeitspakete unten abweichen, gilt die Einordnung dort.
+
 **Arbeitspakete**
 
 - [ ] M4-3D-Scene-Host und Compiler wiederverwenden, Lazy-Import des neuen Event-/Controller-Moduls. Asset-Bundles/Qualitätsprofile, Kameraführung, Checkpoints und GPU-Freigabe an kontinuierlich geladene Tracks anpassen; keine zweite Runtime.
@@ -998,7 +1000,8 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 - [ ] Runner-Controller mit Laufen, Spur-/Seitenwechsel, Sprungpuffer/Coyote Time, Ausweichen, Kollision, Retry und optionalem Assist. Touch-/Tastatur-Input-Actions, Kamera und klarer HUD. Reaktionszeit, FOV/Bewegungsfeedback, kontrollierte Effekte und Audio iterativ im realen Spiel abstimmen.
 - [ ] Charakter-Preset mit einem rechtmäßig nutzbaren rigged GLB, Animation-Slot-Bindings, Sammelobjekte, VFX/Audio und Zielprüfung. Fallback nur zur Entwicklung.
 - [ ] Event-Ergebnis und Belohnungen an M3-Vertrag anschließen; der Lauf bleibt innerhalb EpisodeRun und ist wiederholbar. Keine zusätzliche Szenen-Navigation ins Backend verlagern.
-- [ ] MCP-Capabilities für `traversal_3d`, Track, Segmente, Props, Charakter, Animations-/Collider-Bindings, Objectives und Schwierigkeit. GLB/Clip-/Geometrie-Validatoren, Preview/Replay-Test.
+- [ ] MCP-Capabilities für `runner`, Track, Segmente, Props, Charakter, Animations-/Collider-Bindings, Objectives und Schwierigkeit. GLB/Clip-/Geometrie-Validatoren, Preview/Replay-Test.
+- [ ] Flugprofil auf demselben Kern: drei Spuren, drei Höhen, Fernkampf, Gegner. Eine zweite Strecke entsteht ohne neue Kern-Datei.
 
 **Spielbarer Slice:** 60–90 Sekunden langer, optisch ausformulierter 3D-Dachparcours mit mindestens drei unterschiedlichen Streckenabschnitten, Hindernissen, Höhenwechseln, alternativen Wegen, Sammelobjekten und Ziel. Vollständiges Lighting-/Materialprofil, bewegte Umgebung, animierte Figur und Sound. Kein grauer Würfelparcours als Endabnahme. Belohnung finanziert ein Basisgebäude. Ein Agent erstellt danach eine neue Streckenvariante ausschließlich aus vorhandenen Bausteinen und eigenen Texturen.
 
@@ -1030,7 +1033,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 - [ ] Swing-Controller mit registrierten Ankern, kontrollierten Kurven/Impuls, sichtbarem Seil/Yo-Yo, Release-/Timingfenster, Landung, großzügigem Assist. Mehrere alternative Anker und bewusst gesteuerte Loslass-/Richtungsentscheidungen. Wenn kinematische Lösung nicht trägt, begrenzten Pendel-/Constraint-Spike messen. Keine physikalisch perfekte Seilwelt.
 - [ ] Szenen-/Track-Module für Schluchten zwischen Gebäuden, Dächer, Ankerpunkte, alternative Wege und Höhenwechsel. Missionsziel/Checkpoint prüfen.
-- [ ] Flight-Controller mit horizontaler/vertikaler Lenkung, Boost, Ringen, Hindernissen, Korridorgrenzen und visuellen Effekten. Klare Tablet-Eingabe ohne Zwang zu komplizierten Gesten.
+- [ ] Freier Flug als weiteres Bewegungsprofil des Events `runner` aus M5: stufenlose horizontale/vertikale Lenkung, Boost, Ringe, Hindernisse, Korridorgrenzen und visuelle Effekte. Klare Tablet-Eingabe ohne Zwang zu komplizierten Gesten.
 - [ ] Charakter-/Fahrzeug-Slots und VFX-Profile ausbauen: `swing`, `flight`, `boost`, `land` sowie Attachments. Animationen und Geometrie technisch prüfen.
 - [ ] MCP-Registry um diese tatsächlichen Fähigkeiten, Assets, Objective-Typen, Parameter und Limits ergänzen. Jeweils eine neue Mission per Agent erzeugen und testen.
 

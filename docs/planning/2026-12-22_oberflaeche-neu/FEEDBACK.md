@@ -158,6 +158,16 @@ Für die Planung offen:
 - Ob man eine Runde verlieren kann. Die geparkten [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md) kennen beim Jump and Run kein Verlieren.
 - Ob Aufgaben den Vorrat füllen, etwa eine gelöste Rechnung.
 
+## Runner: Lauf- und Flugspiel
+
+Sascha, 24.12.2026, mit einem Entwurf: „Können wir dieses spieleprinzip bitte auch hinzufügen bzw das geplante entsprechend erweitern“. Der [Entwurf](../2026-12-24_runner-framework.md) ist im Masterplan die Vorlage für M5.
+
+Für die Planung offen:
+
+- Vorschlag, nicht entschieden: Der Tor-Läufer entsteht auf demselben Kern, mit Toren und Trupp als zusätzlichen Streckenobjekten, statt als zweites Laufspiel. Der Entwurf kennt beides noch nicht.
+- Der Tor-Läufer steht an erster Stelle, der Runner als M5 erst nach den lebendigen 3D-Welten. Bei gemeinsamem Kern wird der Rang neu festgelegt.
+- Ist der Tor-Läufer 3D wie der Runner?
+
 ## Lockere Spiele ohne Lernziel
 
 Sascha, 23.12.2026: „Lernen muss nicht immer die Spielhandlung sein. Gerne zwischendrin auch lockere Spiele zum runterfahren und einfach nur spaß haben sowie hand auge koordination oder strategie verbessern“
@@ -167,7 +177,7 @@ Gehört in die Neuplanung: Neben den Lernaufgaben gibt es Spiele, die nichts abf
 | Zweck | Gebaut oder geplant | Idee oder vorgemerkt |
 |---|---|---|
 | Runterfahren | Memory | Malen, Suchbild, Erkunden |
-| Hand-Auge-Koordination | Pokéball werfen, Jump and Run | Fangspiel, Zielwerfen, Labyrinth |
+| Hand-Auge-Koordination | Pokéball werfen, Jump and Run, Runner | Fangspiel, Zielwerfen, Labyrinth |
 | Strategie | keines | Tower Defense, Städtebau, Kartenspiel, Tic Tac Toe |
 
 Für die Planung offen:
