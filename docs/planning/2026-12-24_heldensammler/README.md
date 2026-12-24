@@ -8,7 +8,7 @@
 
 Sascha, 24.12.2026: „Hast du auch direkt die aufladbaren aktionen die man manuell oder per autoplay auslösen kann während dem kampf direkt mit vorgesehen?“
 
-Ergänzung zum Konzept: Figuren haben Aktionen, die sich im Kampf aufladen. Der Spieler löst sie selbst aus oder lässt das Autoplay sie auslösen. Beides gehört von Anfang an zum Kampf. Wo die folgenden Abschnitte nur Abklingzeiten kennen (§6) und den automatischen Kampf erst als Ausbau führen (§11, P6), gilt dieser Nachtrag.
+Ergänzung zum Konzept: Figuren haben Aktionen, die sich im Kampf aufladen. Der Spieler löst sie selbst aus oder lässt das Autoplay sie auslösen. Beides gehört von Anfang an zum Kampf. Wo die folgenden Abschnitte den automatischen Kampf erst als Ausbau führen (§11, P6), gilt dieser Nachtrag.
 
 Sascha, 24.12.2026: „Denk dran das sind die speziall angriffe der charaktere die von char zu char unterschiedlich sind. dadurch entsteht die team dynamik indem man spezialaktionen hat die synergien bilden“
 
@@ -31,12 +31,10 @@ Die verlinkte Seite ließ sich nicht abrufen (HTTP 403). Die folgenden Punkte st
 
 Für die Detailplanung offen:
 
-- Ob „aufladbar“ eine Abklingzeit meint wie beim Vorbild oder eine Leiste, die sich im Kampf füllt.
-- Wodurch sich eine Aktion auflädt: eigene Züge, ausgeteilter oder erlittener Schaden, oder eine Mischung.
+- Entschieden (Sascha, 24.12.2026): Spezialangriffe laden über eine Wartezeit in Zügen wie beim Vorbild, ohne eigene Ladeleiste. Das entspricht den Abklingzeiten in §6.
 - Wann eine geladene Aktion ausgelöst werden darf: nur im eigenen Zug der Figur oder jederzeit dazwischen.
-- Ob Autoplay nur die geladenen Aktionen auslöst oder den ganzen Kampf führt, und ob es je Kampf oder je Figur geschaltet wird.
-- Ob die Abklingzeiten neben der Aufladung bestehen bleiben.
-- Ladestand und Autoplay-Schalter gehören in den gespeicherten Kampfstand und in die Testvektoren.
+- Ob Autoplay nur die Spezialangriffe auslöst oder den ganzen Kampf führt, und ob es je Kampf oder je Figur geschaltet wird.
+- Restliche Wartezeit und Autoplay-Schalter gehören in den gespeicherten Kampfstand und in die Testvektoren.
 
 ## 1. Ziel und Produktentscheidung
 
