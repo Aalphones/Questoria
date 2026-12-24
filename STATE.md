@@ -6,7 +6,7 @@
 
 **Nächster Schritt:** Sascha spielt `https://questoria.info/probe` angemeldet auf dem Telefon und entscheidet nach [P5](docs/planning/2026-12-22_probestueck/phase-5-entscheidung.md).
 
-**Danach:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Phase 17 ist abgeschlossen, Tablet, Ton und zwei Geräte sind ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)). Teilplan `2026-12-18_m3-dynamische-spielmechaniken` erst in Phase 18 archivieren.
+**Davor offen:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Abschlussbericht steht, das Löschen der Probedaten [wartet auf Saschas Ja](docs/planning/2026-12-20_questoria-2-m3/phase-18-abschlussbericht.md#report-back). Danach Vergleich mit der Ausgangslage, beide M3-Ordner archivieren. Tablet, Ton und zwei Geräte bleiben ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)).
 
 **Nach M3:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). Die Umsetzung im Verwalter ist noch nicht angelegt, weil neben der laufenden M3-Umsetzung keine zweite möglich ist: mit dem Abschluss von M3 anlegen, je Phase eine Station, Phasen 1, 4 und 5 heikel.
 

@@ -59,10 +59,36 @@ Alle Phasen laufen nacheinander. 6–11 verwenden die sechs Originaldateien des 
 
 ## Summary
 
+M3 ist seit dem 22.12.2026 auf questoria.info. Belege je Fall: [Abnahme und Rückweg](../../operations/m3.md).
+
+**Ausgeliefert.** Spielstände mit Konfliktbehandlung ohne Doppelbuchung ([ADR-034](../../decisions/034-spielstand-und-konflikte.md), [ADR-035](../../decisions/035-missionsergebnis-und-vergabe.md)), 2D-Basis mit Produktion ([ADR-036](../../decisions/036-basis-und-produktion.md)), Autorenkatalog v2 per MCP ([ADR-037](../../decisions/037-katalog-und-spielerprojektion.md)), dynamische Missionen ([ADR-038](../../decisions/038-datenpools-und-dynamische-felder.md), [ADR-039](../../decisions/039-durchrechnung-und-vergabestellen.md)), Vergaben aus Auswahl und Bildebenen ([ADR-040](../../decisions/040-dynamische-vergaben-und-bildebenen.md)), Freischaltungen und Community-Vertrag ([ADR-041](../../decisions/041-erreichbarkeit-und-community-vertrag.md)).
+
+**Manuell belegt.** Auf dem Server in Chrome: zwei Profile mit Pflichtweg, Konflikte, Offline-Zeit, Releasewechsel, Beitrag, Medienwechsel, dynamische Beispiele, Tastatur, reduzierte Bewegung, Sicherung und Rückweg. Telefon und Tablet nur als emulierte Größe, auf dem echten Telefon Saschas Gerätetest vom 22.12.2026.
+
+**Einschränkungen.** Von Sascha am 24.12.2026 als ungeprüft abgenommen: echtes Tablet, Ton und Vorlesen, zwei echte Geräte am selben Spielstand. Das Belohnungsbild wird nicht angezeigt. Gebäudenamen sind im Raster abgeschnitten. Das alte Programm darf nie allein zurückgespielt werden.
+
+**Restarbeiten.** Unter Follow-ups.
+
 ## Files touched
+
+`frontend/src/app/` (Spielstand, Basis, Sammlung, Events, Regeln), `backend/src/` (`Authoring/`, `Mcp/`, Migration 038), `data/_authoring/` (Schema v2, Beispiele, Toolkit), `tools/m3/`, `tools/testdb/`, `docs/decisions/034`–`041`, `docs/code-map.md`, `docs/operations/m3.md`.
 
 ## Commits
 
+Auf `master`: `git log e41a7c6..e2e201c` (Phasen 1–17), ab `9cf8e09` Phase 18.
+
 ## Deviations from plan
 
+- Abnahme und Auslieferung in Phase 16 auf questoria.info statt lokal, auf Saschas Anweisung. Ausgeliefert wurde dabei ohne vorherige Sicherung, Phase 17 hat Sicherung und Rückweg nachgeholt.
+- Geräte- und Tonprüfung nicht erbracht (Entscheidung vom 24.12.2026), die betroffenen finalen Kriterien bleiben ohne Haken.
+- Zwischen Phase 17 und 18 lief das [Probestück](../2026-12-22_probestueck/README.md) P1–P4b.
+
 ## Follow-ups
+
+- Belohnungsbild in der Ergebnisansicht anzeigen.
+- Basisraster und Gebäudenamen: [Neuplanung der Oberfläche](../2026-12-22_oberflaeche-neu/FEEDBACK.md).
+- `frontend/src/app/services/legacy-save-import.ts` entfernen, sobald kein Gerät mehr einen Tab oder Puffer von vor M3 haben kann.
+- Obergrenze für die Sendebelege im Spielstand entscheiden (Grenze nach rund 930 Missionsläufen, dann rund 256 KB je Speichern).
+- Ungeprüft: Tablet, Safari, zwei Geräte, Ton, Vorlesen, Geräteschlaf, Sitzungswechsel in dynamischer Mission, lange Texteingaben mit Konflikthistorie, gesperrtes Gebiet samt Hinweis und Zurück-Link, Vorschau mit eigenem Fortschritt, Basis mit Screenreader, Ton aus und fehlenden Bildern, Bildstapel im Querformat.
+- Einmal beobachtet: erste Dialogzeile doppelt gesprochen; bei 1280 × 800 kann ein Ort unter der Infokarte liegen.
+- Die Korrektur am Schema-Prüfer (`9cf8e09`) ist noch nicht ausgeliefert, sie geht mit dem nächsten Backend-Deploy mit.

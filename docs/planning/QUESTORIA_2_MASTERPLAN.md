@@ -965,6 +965,8 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 **Zusätzliche Abnahme M3:** Fantasienamen lesen, Rechenschatz und Farbenlabor sind allein durch Content spielbar. Ein laufender Versuch übersteht Neuladen ohne erneute Auswahl oder Doppelvergütung. Die drei Beispiele ergänzen die Story- und Basisabnahme. Andere Welten brauchen keine Lernaufgaben.
 
+**Stand 24.12.2026:** ausgeliefert und auf questoria.info abgenommen ([Plan](2026-12-20_questoria-2-m3/README.md#summary), [Belege](../operations/m3.md)). Die Basis ist eine 2D-Rasteransicht. Tablet, Ton, Vorlesen und zwei echte Geräte sind ungeprüft, das Belohnungsbild wird noch nicht angezeigt.
+
 ### M4 — Living 3D Worlds, Scene Compiler und Exploration
 
 **Ziel:** Sichtbarer Qualitätssprung: eine echte räumliche Basis, animierte Umgebung und eine kleine frei steuerbare 3D-Mission. Der Compiler wird für die ersten produktiven Szenen einsatzfähig.

@@ -64,6 +64,8 @@ Fahrplan, Abnahmen und Richtwerte stehen im [Masterplan § 9](planning/QUESTORIA
 
 M1 ist abgeschlossen (17.12.2026). Import, zwei Missionen, Fortsetzen nach Neuladen und Releasewechsel im laufenden Spiel sind belegt. Der Autorenlauf mit Claude Code und weitere Zugriffsbelege werden in M2 direkt auf questoria.info erbracht. [Phase 10](archive/2026-12/2026-12-16_questoria-2-m1/phase-10-abnahme.md).
 
+M2 (Veröffentlichen, Teilen, Beiträge) ist seit dem 20.12.2026 abgeschlossen. M3 (Basis, Wirtschaft, Story-Freischaltungen, dynamische Missionen) ist auf questoria.info; Tablet, Ton, Vorlesen und zwei echte Geräte sind ungeprüft ([Betrieb](operations/m3.md)).
+
 ## Offene Fragen
 
 - Musik hat noch kein Erzeugungswerkzeug — vor M2 zu entscheiden: lokales Modell, Bezahl-API mit Budget oder lizenzfreie Bibliothek ([ADR-027](decisions/027-autorenebene-php-mcp-auf-strato.md)).

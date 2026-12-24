@@ -23,17 +23,27 @@ Die Phasen 1–6 entsprechen den Phasen 6–11 im [M3-Gesamtplan](../2026-12-20_
 
 ## Finale Abnahmekriterien
 
-- [ ] Ein Agent erstellt alle drei spielbaren Missionen aus MCP-Beschreibungen und Content allein. Der Wechsel zwischen Welten erfordert keine Codeänderung. Fehler benennen Feldpfad und Abhilfe.
-- [ ] Neuladen, Wiederholung, parallele Schreibversuche und Doppelklick ändern weder Auslosung noch bereits bestätigte Vergaben. Selbstbestätigung zählt nie als richtige Antwort.
-- [ ] Bestehende Welten und Spielstände bleiben nutzbar. Neue Abläufe funktionieren auf Telefon, Tablet und Desktop, mit Tastatur, Maus, Touch und reduzierter Bewegung.
-- [ ] Alle Pflichtphasen sind belegt. Beide Erweiterungen folgen danach. Technisch blockierte Erweiterungen mit Ursache und Auswirkung einzeln ausweisen. Abschlussbericht und vollständige Beispieldefinitionen liegen vor.
+- [x] Ein Agent erstellt alle drei spielbaren Missionen aus MCP-Beschreibungen und Content allein. Der Wechsel zwischen Welten erfordert keine Codeänderung. Fehler benennen Feldpfad und Abhilfe. — Inhalte vom Coding-Agenten, auf dem Server per Skript über MCP eingespielt.
+- [x] Neuladen, Wiederholung, parallele Schreibversuche und Doppelklick ändern weder Auslosung noch bereits bestätigte Vergaben. Selbstbestätigung zählt nie als richtige Antwort.
+- [ ] Bestehende Welten und Spielstände bleiben nutzbar. Neue Abläufe funktionieren auf Telefon, Tablet und Desktop, mit Tastatur, Maus, Touch und reduzierter Bewegung. — Tablet nur emuliert, von Sascha am 24.12.2026 als ungeprüft abgenommen.
+- [x] Alle Pflichtphasen sind belegt. Beide Erweiterungen folgen danach. Technisch blockierte Erweiterungen mit Ursache und Auswirkung einzeln ausweisen. Abschlussbericht und vollständige Beispieldefinitionen liegen vor. — Beide Erweiterungen gebaut, Beispiele aus `get_schema` und [examples/m3](../../../data/_authoring/examples/m3/README.md).
 
 ## Summary
 
+**Ausgeliefert** (seit 22.12.2026 auf questoria.info): Datenpools, vier Auswahlverfahren, Kombination, Runden mit Enthüllung und Wiederaufnahme, Autorenweg per MCP, Fantasienamen, Rechenschatz, Farbenlabor, Vergaben aus Auswahl, Bildebenen. **Manuell belegt, Einschränkungen und Restarbeiten:** gemeinsam im [M3-Gesamtplan](../2026-12-20_questoria-2-m3/README.md#summary).
+
 ## Files touched
+
+`frontend/src/app/` (`features/events/`, `services/data-*.ts`), `backend/src/Authoring/` (`DataPools.php`, `DataFlow.php`, `PoolDraws.php`, `DataValues.php`), `data/_authoring/schemas/v2/`, `docs/decisions/038`–`040`.
 
 ## Commits
 
+Teil der M3-Reihe `e41a7c6..e2e201c` auf `master`.
+
 ## Deviations from plan
 
+Die lokale Abnahme wurde in der Gesamtabnahme auf questoria.info wiederholt. Tablet und Vorlesen sind ungeprüft.
+
 ## Follow-ups
+
+Gemeinsam im [M3-Gesamtplan](../2026-12-20_questoria-2-m3/README.md#follow-ups).
