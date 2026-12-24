@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "start": [
+    { "name": "Repo-Lage", "run": ["git", "status", "--short", "--branch"] },
+    { "name": "Letzte Commits", "run": ["git", "log", "--oneline", "-5"] }
+  ],
   "gate": [
     { "name": "Lint und Build", "run": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/check.ps1"], "stages": ["Umsetzung"], "timeout_s": 300 }
   ]
