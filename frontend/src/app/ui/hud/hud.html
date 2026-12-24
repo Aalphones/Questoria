@@ -15,7 +15,6 @@
       type="button"
       #profileButton
       class="hud__profile-trigger"
-      aria-haspopup="menu"
       [attr.aria-expanded]="profileMenuOpen()"
       (click)="toggleProfileMenu()"
     >
@@ -40,27 +39,26 @@
     </button>
 
     @if (profileMenuOpen()) {
-      <div class="hud__profile-menu" role="menu">
+      <nav class="hud__profile-menu" aria-label="Profil">
         <a
           class="hud__profile-menu-item"
-          role="menuitem"
-          routerLink="/profiles"
+          routerLink="/profile"
           (click)="closeProfileMenu()"
         >
-          Profil wechseln
+          Mein Profil
         </a>
-        <a
+        <button
+          type="button"
           class="hud__profile-menu-item"
-          role="menuitem"
-          routerLink="/account"
-          (click)="closeProfileMenu()"
+          [disabled]="logoutBusy()"
+          (click)="logout()"
         >
-          Verbundene Apps
-        </a>
-        <button type="button" class="hud__profile-menu-item" role="menuitem" (click)="logout()">
-          Abmelden
+          {{ logoutBusy() ? 'Wird abgemeldet …' : 'Abmelden' }}
         </button>
-      </div>
+        @if (logoutError()) {
+          <p role="alert">{{ logoutError() }}</p>
+        }
+      </nav>
     }
   </div>
 

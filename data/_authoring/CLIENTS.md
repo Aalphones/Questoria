@@ -4,7 +4,7 @@ Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldu
 
 ## Rechte für alle Clients
 
-Auf der Questoria-Zustimmungsseite mit dem eigenen Konto anmelden und die Rechte für die jeweilige Aufgabe wählen. Auf der Kontoseite „Verbundene Apps“ lassen sich die erteilten Rechte einsehen und die Verbindung widerrufen.
+Auf der Questoria-Zustimmungsseite mit dem eigenen Konto anmelden und die Rechte für die jeweilige Aufgabe wählen. Unter „Verbundene Apps“ in [Mein Profil](https://questoria.info/profile) lassen sich die erteilten Rechte einsehen und die Verbindung widerrufen.
 
 | Aufgabe | Rechte |
 |---|---|
@@ -49,7 +49,7 @@ ChatGPT meldet sich mit der Rücksprungadresse `https://chatgpt.com/connector_pl
 
 **Neue Rechte erscheinen erst nach Neuanlage.** ChatGPT merkt sich die Rechteliste vom ersten Verbinden und fragt beim erneuten Anmelden nur diese an. Bietet der Server später neue Rechte an (etwa Veröffentlichen ab Phase 2), den Connector in ChatGPT löschen und neu anlegen; erneutes Anmelden allein reicht nicht. Prüfen lässt sich das im Chat mit `get_identity`.
 
-Die Verbindung steht danach auf der Kontoseite „Verbundene Apps“ (Profilmenü) mit Name, Host, Rechten und letztem Zugriff und lässt sich dort trennen. Trennen widerruft auch die Verlängerung.
+Die Verbindung steht danach unter „Verbundene Apps“ in „Mein Profil“ mit Name, Host, Rechten und letztem Zugriff und lässt sich dort trennen. Trennen widerruft auch die Verlängerung.
 
 ### Bestätigungen in ChatGPT
 

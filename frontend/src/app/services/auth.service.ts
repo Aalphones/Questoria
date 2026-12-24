@@ -28,8 +28,8 @@ export class AuthService {
 
   private restoreSession$: Observable<AuthUser | null> | null = null;
 
-  login(email: string, password: string): Observable<AuthUser> {
-    return this.http.post<{ user: AuthUser }>('/api/auth/login', { email, password }).pipe(
+  login(login: string, password: string): Observable<AuthUser> {
+    return this.http.post<{ user: AuthUser }>('/api/auth/login', { login, password }).pipe(
       map((response) => response.user),
       tap((user) => {
         this.setUser(user);
@@ -51,10 +51,10 @@ export class AuthService {
   markSignedOut(): void {
     this.setUser(null);
     this.sessionChecked = true;
-    // Ohne das würde nach einer erneuten Anmeldung mit einem anderen Account
-    // noch die Profilliste des vorherigen im Speicher stehen (Plan Phase 4:
-    // „beim Anmelden mit einem anderen Account wird der Wert verworfen").
-    this.profileService.reset();
+  }
+
+  refreshUser(user: AuthUser): void {
+    if (this.currentUser()?.id === user.id) this.user.set(user);
   }
 
   /**
@@ -87,8 +87,10 @@ export class AuthService {
   }
 
   private setUser(user: AuthUser | null): void {
-    const accountChanged = this.currentUser()?.id !== user?.id;
+    const previous = this.currentUser();
+    const accountChanged = previous?.id !== user?.id;
 
+    if (accountChanged) this.profileService.reset();
     this.user.set(user);
     if (accountChanged) {
       this.sessionChanges.next();

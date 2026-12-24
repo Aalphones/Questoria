@@ -12,7 +12,20 @@ final class ProfileValidator
 {
     private const MAXIMUM_DISPLAY_NAME_LENGTH = 50;
 
-    private const AVATARS = ['ladybug.png', 'bloom.png', 'einhorn.png', 'gabby.png'];
+    private const AVATARS = [
+        'ladybug.png',
+        'bloom.png',
+        'einhorn.png',
+        'gabby.png',
+        'avatar_drache.png',
+        'avatar_fuchs.png',
+        'avatar_eule.png',
+        'avatar_katze.png',
+        'avatar_roboter.png',
+        'avatar_astronautin.png',
+        'avatar_pirat.png',
+        'avatar_meerjungfrau.png',
+    ];
 
     /**
      * PATCH erlaubt eine Teilmenge — nur Felder pruefen, die tatsaechlich

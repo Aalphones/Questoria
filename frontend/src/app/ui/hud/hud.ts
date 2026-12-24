@@ -13,24 +13,21 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
-import { PlayerProfile } from '../../models/auth.types';
 import { WorldContext } from '../../models/content.types';
 import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
-import { GameStateService } from '../../services/game-state.service';
 import { NarrationService, ReadingMode } from '../../services/narration.service';
 import { ProfileService } from '../../services/profile.service';
 import { InfoHint } from '../info-hint/info-hint';
 import { SaveStatus } from './save-status/save-status';
 
 /**
- * Kopfleiste auf jedem Spiel-Screen außer der Planetenkarte. Wird von jedem
+ * Kopfleiste auf jedem Spiel-Screen. Wird von jedem
  * Screen selbst eingebunden, nicht aus der Hülle heraus — jeder Screen kennt
- * seinen eigenen Rückweg (Design: `hub→login, level→hub, timeline→level,
+ * seinen eigenen Rückweg (Design: `level→hub, timeline→level,
  * map→timeline, dialog→map`). Modus-Umschalter und Ton-Knopf gehören der
  * Kopfleiste selbst — sie injiziert den `NarrationService` direkt. Ebenso der
- * Profil-Chip (Plan Phase 9): er zeigt das aktive Profil direkt aus
- * `ProfileService`/`GameStateService`, kein Screen reicht das durch.
+ * Profil-Chip: er zeigt das eigene Profil direkt aus dem `ProfileService`.
  */
 @Component({
   selector: 'qst-hud',
@@ -46,7 +43,6 @@ import { SaveStatus } from './save-status/save-status';
 export class Hud {
   private readonly narration = inject(NarrationService);
   private readonly profileService = inject(ProfileService);
-  private readonly gameState = inject(GameStateService);
   private readonly authService = inject(AuthService);
   private readonly content = inject(ContentService);
   private readonly router = inject(Router);
@@ -91,15 +87,7 @@ export class Hud {
   protected readonly mode = this.narration.mode;
   protected readonly soundOn = this.narration.soundOn;
 
-  protected readonly activeProfile = computed<PlayerProfile | null>(() => {
-    const profileId = this.gameState.activeProfileId();
-
-    if (profileId === null) {
-      return null;
-    }
-
-    return this.profileService.profiles().find((profile) => profile.id === profileId) ?? null;
-  });
+  protected readonly activeProfile = this.profileService.profile;
 
   protected readonly avatarUrl = computed<string | null>(() => {
     const file = this.activeProfile()?.avatar ?? null;
@@ -114,6 +102,8 @@ export class Hud {
   });
 
   protected readonly profileMenuOpen = signal(false);
+  protected readonly logoutBusy = signal(false);
+  protected readonly logoutError = signal('');
   protected readonly moreOpen = signal(false);
 
   private readonly profileWrapper = viewChild<ElementRef<HTMLElement>>('profileWrapper');
@@ -158,16 +148,23 @@ export class Hud {
   }
 
   protected logout(): void {
-    this.closeProfileMenu();
-
-    // Landet auf `/login` auch, wenn der Aufruf selbst scheitert (z. B. totes
-    // Netz) — Abmelden darf niemanden im Spiel gefangen halten.
+    if (this.logoutBusy()) return;
+    this.logoutBusy.set(true);
+    this.logoutError.set('');
     this.authService
       .logout()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => void this.router.navigateByUrl('/login'),
-        error: () => void this.router.navigateByUrl('/login'),
+        next: () => {
+          this.logoutBusy.set(false);
+          this.closeProfileMenu();
+          void this.router.navigateByUrl('/login');
+        },
+        error: () => {
+          this.logoutBusy.set(false);
+          this.logoutError.set('Abmelden fehlgeschlagen. Versuche es noch einmal.');
+          this.profileMenuOpen.set(true);
+        },
       });
   }
 

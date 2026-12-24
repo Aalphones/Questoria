@@ -22,8 +22,8 @@ werden daraus Routen/Features (siehe [code-map.md](../code-map.md)):
 
 | Screen im Prototyp | Feature | Inhalt |
 |---|---|---|
-| *(kein Prototyp-Screen)* | `features/auth/` | Echter Anmeldebildschirm (E-Mail/Passwort) — kommt vor der Profilauswahl, freihändig gebaut aus vorhandenen Tokens, siehe Abweichung 9 |
-| `login` | `features/profile/` | Profilauswahl, 3 Demo-Profile + „Neues Profil" — der Prototyp-Name ist irreführend: das ist die Profilwahl, **nicht** die Anmeldung (siehe Abweichung 9) |
+| *(kein Prototyp-Screen)* | `features/auth/` | Anmeldung mit Name oder E-Mail und Passwort, siehe Abweichung 9 |
+| *(kein Prototyp-Screen)* | `features/profile/` | „Mein Profil“ mit Bild, Name, Anmeldung und verbundenen Apps |
 | `hub` | `features/main-hub/` | Planetenkarte mit den installierten Themenwelten |
 | `level` | `features/main-hub/level-select/` | Lernstufen-Auswahl (Matrose/Navigator/Kapitän) — eigener Screen unter derselben Feature-Wurzel |
 | `timeline` | `features/timeline/` | Etappenkarte der Story-Arcs, Sterne pro Etappe |
@@ -100,13 +100,7 @@ weichen in der Umsetzung ab — jeweils mit Grund:
    die Ziel-Koordinaten), Zähler und Rückmeldung bleiben ohne Rollen sichtbar.
    `fill` ist ein Opt-in-Eingang an `ui/task-card/` — die anderen drei
    Aufgaben-Typen setzen ihn nicht und bleiben unverändert.
-9. **Kein Mockup für den Account-Login.** Der Prototyp-Screen `login` ist die
-   Profilauswahl (`features/profile/`, Phase 4), nicht die neue
-   E-Mail/Passwort-Anmeldung davor. `features/auth/login.ts` baut freihändig,
-   aber ausschließlich aus vorhandenen Tokens: gleiche Deko wie die
-   Profilauswahl (Kreis, Wolken-Pillen, Wellen-Halbkreise), Kicker + H1
-   „Questoria", eine Karte mit E-Mail-/Passwort-Feld. Struktur im Detail:
-   [phase-3-anmeldebildschirm.md](../planning/2026-08-17_nutzerverwaltung-und-spielstand/phase-3-anmeldebildschirm.md).
+9. **Anmeldung und eigenes Profil.** Der Prototyp-Screen `login` zeigt die frühere Profilauswahl. In der App führt die Anmeldung direkt in die Galaxie. Die Galaxie hat eine Kopfleiste, damit „Mein Profil“ und „Abmelden“ auch bei leerem Katalog erreichbar sind. Aufbau und Verhalten stehen in [Phase 2 der Nutzerverwaltung](../planning/2026-12-22_nutzerverwaltung/phase-2-profil.md).
 
 10. **Der Druckbogen wird ein PDF, kein Browserdruck.** Der Prototyp blendet
     per `@media print` alles außer dem Bogen aus und ruft `window.print()`.
@@ -121,7 +115,7 @@ weichen in der Umsetzung ab — jeweils mit Grund:
     liegen deshalb auch nicht als gestrichelter Rahmen auf den Zellen, sondern
     als kurze Striche in den Blatträndern — über eine Karte läuft nie ein Strich.
 11. **Die Kopfleiste bleibt beim Screen, statt in die App-Hülle zu ziehen.** Im
-    Design steht sie „sticky oben" auf allen Screens außer der Profilauswahl.
+    Design steht sie „sticky oben" auf allen Spiel-Screens.
     Produktiv steht sie still, weil sie die obere Zeile eines Screen-Grids ist —
     kein `sticky` mehr nötig. Eingebunden wird sie weiterhin von jedem Screen
     selbst: sie nimmt Rückweg, Welttitel, Lernstufe und Fortschritt als Eingaben
