@@ -17,6 +17,7 @@ final readonly class Registry
         $category['required'] = [];
         $this->tools = [
             ...$authors->tools(),
+            ...(new DocumentTools($grant))->tools(),
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',

@@ -102,6 +102,8 @@ final readonly class Consent
                 'contribution:submit' => 'Eigene Beiträge beim Owner einreichen und zurückziehen',
                 'contribution:review' => 'Beiträge zu eigenen Welten ansehen und annehmen, ablehnen oder Änderungen anfordern',
                 'contribution:merge' => 'Angenommene Beiträge in Entwürfe eigener Welten übernehmen',
+                'concept:read' => 'Eigene Spielkonzepte und ihre Dateien lesen',
+                'concept:write' => 'Eigene Spielkonzepte anlegen, ändern und Dateien hinzufügen',
                 'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
                 'world:report' => 'Spielbare Welten dem Betreiber melden',
                 'moderation:decide' => 'Über Meldungen entscheiden',

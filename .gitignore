@@ -39,6 +39,7 @@ data/_authoring/map-canvases/
 /backend/storage/probe/
 /backend/storage/drafts/
 /backend/storage/preview/
+/backend/storage/concepts/
 .DS_Store
 Thumbs.db
 .vscode/

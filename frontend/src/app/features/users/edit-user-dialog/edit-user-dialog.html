@@ -71,7 +71,7 @@
         </div>
       }
       @case ('delete') {
-        <p>Das Konto und sein Spielstand werden endgültig gelöscht.</p>
+        <p>Das Konto, sein Spielstand und seine Spielkonzepte samt Dateien werden endgültig gelöscht.</p>
         <form (submit)="$event.preventDefault(); deleteUser(account)">
           <label for="edit-user-confirmation">Tippe den Anmeldenamen <bdi>{{ account.username }}</bdi> ein.</label>
           <input #confirmationField id="edit-user-confirmation" autocomplete="off" spellcheck="false"

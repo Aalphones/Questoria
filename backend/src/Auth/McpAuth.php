@@ -84,15 +84,20 @@ final readonly class McpAuth
         return $plain;
     }
 
+    private function claimUpload(string $hash, string $scope): bool
+    {
+        $consume = $this->pdo->prepare(
+            "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND kind = 'upload'
+             AND scope = ? AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
+        );
+        $consume->execute([$hash, $scope]);
+        return $consume->rowCount() > 0;
+    }
+
     public function consumeUpload(string $key): ?array
     {
         $hash = hash('sha256', $key);
-        $consume = $this->pdo->prepare(
-            "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND kind = 'upload'
-             AND scope = 'assets:write' AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
-        );
-        $consume->execute([$hash]);
-        if (!$consume->rowCount()) {
+        if (!$this->claimUpload($hash, 'assets:write')) {
             return null;
         }
         // Eigener Weltentwurf oder eigener Beitrag zu einer fremden Welt, wie Access::assetDraft.
@@ -106,6 +111,23 @@ final readonly class McpAuth
              AND d.status = 'open' AND w.blocked = 0
              AND (w.owner_id = u.user_id AND d.contribution_id IS NULL AND w.status IN ('reserved','active')
                   OR w.owner_id <> u.user_id AND d.contribution_id IS NOT NULL AND w.status = 'active')",
+        );
+        $query->execute([$hash]);
+        return $query->fetch() ?: null;
+    }
+
+    public function consumeConceptUpload(string $key): ?array
+    {
+        $hash = hash('sha256', $key);
+        if (!$this->claimUpload($hash, 'concept:write')) {
+            return null;
+        }
+        $query = $this->pdo->prepare(
+            "SELECT f.file_id, f.document_id, f.mime, f.bytes, d.owner_id FROM document_files f
+             JOIN documents d ON d.document_id = f.document_id
+             JOIN users account ON account.id = d.owner_id AND account.blocked_at IS NULL
+             JOIN mcp_tokens t ON t.token_hash = f.token_hash AND t.user_id = d.owner_id
+             WHERE f.token_hash = ? AND f.status = 'pending'",
         );
         $query->execute([$hash]);
         return $query->fetch() ?: null;

@@ -8,9 +8,11 @@ use App\Auth\McpAuth;
 use App\Authoring\AssetUploads;
 use App\Authoring\DraftError;
 use App\Database\Connection;
+use App\Documents\ConceptFiles;
 use App\Http\JsonResponse;
 use App\Mcp\McpController;
 use App\Mcp\ToolResult;
+use DomainException;
 use FastRoute\RouteCollector;
 use Throwable;
 
@@ -30,6 +32,8 @@ final class AuthorEndpoint
         $routes->addRoute('POST', '/oauth/revoke', [self::class, 'revoke']);
         $routes->addRoute('POST', '/mcp', [self::class, 'mcp']);
         $routes->addRoute('PUT', '/upload/{key:[a-f0-9]{64}}', [self::class, 'upload']);
+        $routes->addRoute('PUT', '/upload/concept/{key:[a-f0-9]{64}}', [self::class, 'conceptUpload']);
+        $routes->addRoute('GET', '/concept-files/{token:[A-Za-z0-9_.-]+}', [self::class, 'conceptFile']);
     }
 
     public static function handle(string $action, array $params): never
@@ -52,17 +56,36 @@ final class AuthorEndpoint
             if ($action === 'mcp') {
                 McpController::handle(new McpAuth($pdo), $config);
             }
-            if ($action === 'upload') {
-                $upload = (new McpAuth($pdo))->consumeUpload($params['key']);
+            if ($action === 'conceptFile') {
+                try {
+                    [$file, $bytes] = ConceptFiles::open($params['token']);
+                } catch (DomainException) {
+                    JsonResponse::error(404, 'Nicht gefunden');
+                }
+                ConceptFiles::send($file, $bytes);
+            }
+            if ($action === 'upload' || $action === 'conceptUpload') {
+                $isConcept = $action === 'conceptUpload';
+                $auth = new McpAuth($pdo);
+                $upload = $isConcept ? $auth->consumeConceptUpload($params['key']) : $auth->consumeUpload($params['key']);
                 if (!$upload) {
                     JsonResponse::send(401, ToolResult::denied());
                 }
                 try {
+                    if ($isConcept) {
+                        $stored = (new ConceptFiles($upload['owner_id']))->receive($upload);
+                        JsonResponse::send(200, ['ok' => true, 'concept_id' => $upload['document_id']] + $stored);
+                    }
                     AssetUploads::receive($upload);
-                } catch (DraftError $error) {
+                } catch (DomainException $error) {
                     JsonResponse::send(
                         $error->getMessage() === 'ASSET_LIMIT_EXCEEDED' ? 413 : 400,
-                        ToolResult::error($error->getMessage(), 'Upload abgelehnt.', 'Upload erneut vorbereiten.', $error->path),
+                        ToolResult::error(
+                            $error->getMessage(),
+                            'Upload abgelehnt.',
+                            'Upload erneut vorbereiten.',
+                            $error instanceof DraftError ? $error->path : '',
+                        ),
                     );
                 }
                 JsonResponse::send(200, ['ok' => true, 'upload_id' => $upload['upload_id']]);
