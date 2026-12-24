@@ -22,8 +22,8 @@ import { apiError, errorStatus } from '../../../services/api-error';
 import { AuthService } from '../../../services/auth.service';
 import { ConceptService } from '../../../services/concept.service';
 import { ConfirmDialog } from '../../../ui/confirm-dialog/confirm-dialog';
-import { Hud } from '../../../ui/hud/hud';
 import { MarkdownView } from '../../../ui/markdown-view/markdown-view';
+import { PageFrame } from '../../../ui/page-frame/page-frame';
 import { ConceptFiles } from './concept-files/concept-files';
 import { ConceptHistory } from './concept-history/concept-history';
 
@@ -32,7 +32,7 @@ const NEW_ID = 'new';
 
 @Component({
   selector: 'qst-concept',
-  imports: [ConceptFiles, ConceptHistory, ConfirmDialog, Hud, MarkdownView, ReactiveFormsModule],
+  imports: [ConceptFiles, ConceptHistory, ConfirmDialog, MarkdownView, PageFrame, ReactiveFormsModule],
   templateUrl: './concept.html',
   styleUrl: './concept.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

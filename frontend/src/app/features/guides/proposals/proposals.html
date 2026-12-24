@@ -1,31 +1,31 @@
-<qst-hud [backLink]="['/guides']" />
+<qst-page-frame [backLink]="['/guides']">
+  <section class="proposals" aria-labelledby="proposals-title">
+    <h1 id="proposals-title">Offene Vorschläge</h1>
 
-<section class="proposals" aria-labelledby="proposals-title">
-  <h1 id="proposals-title">Offene Vorschläge</h1>
-
-  @if (loading()) {
-    <p role="status">Vorschläge werden geladen …</p>
-  } @else if (error()) {
-    <p role="alert">{{ error() }}</p>
-    <button type="button" (click)="load()">Erneut laden</button>
-  } @else {
-    <ul class="proposals__list">
-      @for (proposal of proposals(); track proposal.proposal_id) {
-        <li>
-          <a [routerLink]="['/guide-proposals', proposal.proposal_id]">
-            <strong><bdi>{{ proposal.title }}</bdi></strong>
-            <span><bdi>{{ proposal.note }}</bdi></span>
-            <small>
-              Von <bdi>{{ proposal.author_name }}</bdi> am
-              <time [attr.datetime]="proposal.created_at">{{ proposal.created_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
-              @if (proposal.base_version === 0) { · neuer Leitfaden }
-              @if (proposal.base_version !== proposal.current_version) { · veraltet }
-            </small>
-          </a>
-        </li>
-      } @empty {
-        <li>Keine offenen Vorschläge.</li>
-      }
-    </ul>
-  }
-</section>
+    @if (loading()) {
+      <p role="status">Vorschläge werden geladen …</p>
+    } @else if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" (click)="load()">Erneut laden</button>
+    } @else {
+      <ul class="proposals__list">
+        @for (proposal of proposals(); track proposal.proposal_id) {
+          <li>
+            <a [routerLink]="['/guide-proposals', proposal.proposal_id]">
+              <strong><bdi>{{ proposal.title }}</bdi></strong>
+              <span><bdi>{{ proposal.note }}</bdi></span>
+              <small>
+                Von <bdi>{{ proposal.author_name }}</bdi> am
+                <time [attr.datetime]="proposal.created_at">{{ proposal.created_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
+                @if (proposal.base_version === 0) { · neuer Leitfaden }
+                @if (proposal.base_version !== proposal.current_version) { · veraltet }
+              </small>
+            </a>
+          </li>
+        } @empty {
+          <li>Keine offenen Vorschläge.</li>
+        }
+      </ul>
+    }
+  </section>
+</qst-page-frame>

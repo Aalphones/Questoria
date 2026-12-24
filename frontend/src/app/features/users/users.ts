@@ -9,14 +9,14 @@ import { ContentService } from '../../services/content.service';
 import { ProfileService } from '../../services/profile.service';
 import { UserAdminService, userAdminError } from '../../services/user-admin.service';
 import type { ManagedUser } from '../../services/user-admin.service';
-import { Hud } from '../../ui/hud/hud';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
+import { PageFrame } from '../../ui/page-frame/page-frame';
 import { CreateUserDialog } from './create-user-dialog/create-user-dialog';
 import { EditUserDialog } from './edit-user-dialog/edit-user-dialog';
 
 @Component({
   selector: 'qst-users',
-  imports: [CreateUserDialog, DatePipe, EditUserDialog, Hud, ImageSlot],
+  imports: [CreateUserDialog, DatePipe, EditUserDialog, ImageSlot, PageFrame],
   templateUrl: './users.html',
   styleUrl: './users.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

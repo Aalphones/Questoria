@@ -1,99 +1,61 @@
+@use '../../../../styles/frame';
+
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .galaxy-filter {
-  &__chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  &__chip {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-3);
-    border: 1px solid var(--color-divider);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font: inherit;
-    font-size: var(--font-size-detail);
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-hover-wash);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-
-    &--active {
-      border-color: var(--color-accent);
-      background: var(--color-accent-soft);
-      color: var(--color-accent-soft-text);
-      font-weight: 600;
-    }
-  }
-
-  &__help {
-    position: relative;
-  }
-
-  &__help-toggle {
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-touch-target);
-    block-size: var(--size-touch-target);
-    border-radius: var(--radius-pill);
-    color: var(--color-text-muted);
-    font-weight: 600;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-
-  &__help-text {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-detail);
-  }
-
   &__search {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
 
-  &__search-label {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-detail);
+  &__search-label,
+  &__hint {
+    margin: 0;
+    color: var(--look-muted);
+    font-size: var(--font-size-frame-small);
   }
 
   &__search-input {
-    min-block-size: var(--size-touch-target);
+    min-block-size: var(--size-frame-side);
     padding-inline: var(--space-3);
-    border: 1px solid var(--color-divider);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
+    border: var(--border-width-frame) solid var(--look-muted);
+    border-radius: var(--look-radius);
+    background: var(--look-ground);
+    color: var(--look-text);
     font: inherit;
+    font-size: var(--font-size-frame-switch);
 
     &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
+      @include frame.focus;
+    }
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  &__chip {
+    @include frame.surface;
+    @include frame.control;
+
+    min-block-size: var(--size-frame-touch);
+    padding-inline: var(--space-4);
+    border-radius: var(--look-radius);
+    font: inherit;
+    font-size: var(--font-size-frame-small);
+    font-weight: 600;
+
+    &--active {
+      border-color: var(--look-primary);
+      background: var(--look-primary);
+      color: var(--look-on-primary);
     }
   }
 }

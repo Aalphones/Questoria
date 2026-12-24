@@ -9,11 +9,11 @@ import type { ConceptSummary } from '../../models/document.types';
 import { apiError } from '../../services/api-error';
 import { AuthService } from '../../services/auth.service';
 import { ConceptService } from '../../services/concept.service';
-import { Hud } from '../../ui/hud/hud';
+import { PageFrame } from '../../ui/page-frame/page-frame';
 
 @Component({
   selector: 'qst-concepts',
-  imports: [DatePipe, Hud, RouterLink],
+  imports: [DatePipe, PageFrame, RouterLink],
   templateUrl: './concepts.html',
   styleUrl: './concepts.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

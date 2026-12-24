@@ -37,11 +37,17 @@ const MIN_HIT_RADIUS_PX = 24;
 const HAZE_DISTANCE = 11000;
 const HAZE_MIN_ALPHA = 0.3;
 
-const LABEL_FONT_PX = 13;
-const LABEL_STATUS_FONT_PX = 11;
-const LABEL_PADDING_PX = 8;
-const LABEL_LINE_HEIGHT_PX = 22;
-const LABEL_STATUS_LINE_HEIGHT_PX = 16;
+/** Schild einer installierten Welt: groß und hell. Entdeckte Welten bleiben leise. */
+const INSTALLED_LABEL: LabelStyle = { fontPx: 17, weight: 700, height: 28 };
+const HINT_LABEL: LabelStyle = { fontPx: 13, weight: 500, height: 22 };
+const LABEL_PADDING_PX = 10;
+const LABEL_RADIUS_PX = 8;
+
+interface LabelStyle {
+  readonly fontPx: number;
+  readonly weight: number;
+  readonly height: number;
+}
 
 /** Eine Welt, die der Weltgenerator nicht kennt: Position und Anzeigedaten der installierten Welt. */
 export interface InstalledWorldView {
@@ -320,7 +326,7 @@ export class GalaxyRenderer {
     context.setLineDash([]);
 
     if (camera.zoom >= DISCOVERED_LABEL_MIN_ZOOM) {
-      this.drawLabel(`${world.name} · verschlossen`, null, screenX, screenY + radius * 1.4 + 10, false);
+      this.drawLabel(`${world.name} · verschlossen`, screenX, screenY + radius * 1.4 + 10, HINT_LABEL);
     }
 
     this.hitTargets.push({
@@ -389,21 +395,19 @@ export class GalaxyRenderer {
     isFocused: boolean,
   ): void {
     const context = this.context;
-    const pulse = this.isMotionReduced ? 0 : (Math.sin(time / 600 + installed.position.x) + 1) / 2;
 
-    context.globalAlpha = 0.9 - pulse * 0.6;
-    context.strokeStyle = this.palette.liveRing;
-    context.lineWidth = 4;
-    context.beginPath();
-    context.arc(screenX, screenY, radius * (1.35 + pulse * 0.35), 0, FULL_CIRCLE);
-    context.stroke();
+    // Die gewählte Welt trägt den pulsierenden Ring; ihr Name steht über der Karte.
+    if (installed.world.active) {
+      const pulse = this.isMotionReduced ? 0.5 : (Math.sin(time / 700) + 1) / 2;
 
-    context.globalAlpha = installed.world.active ? 0.55 : 0.35;
-    context.fillStyle = this.palette.liveGlow;
-    context.beginPath();
-    context.arc(screenX, screenY, radius * 1.3, 0, FULL_CIRCLE);
-    context.fill();
-    context.globalAlpha = 1;
+      context.globalAlpha = 0.95 - pulse * 0.5;
+      context.strokeStyle = this.palette.liveRing;
+      context.lineWidth = 4;
+      context.beginPath();
+      context.arc(screenX, screenY, radius + 8 + pulse * 7, 0, FULL_CIRCLE);
+      context.stroke();
+      context.globalAlpha = 1;
+    }
 
     if (installed.image === null) {
       this.drawSphere(screenX, screenY, radius, installed.hue, 62, 60);
@@ -419,7 +423,9 @@ export class GalaxyRenderer {
       context.stroke();
     }
 
-    this.drawLabel(installed.world.name, installed.world.statusLabel, screenX, screenY + radius * 1.45 + 8, true);
+    if (!installed.world.active) {
+      this.drawLabel(installed.world.name, screenX, screenY + radius * 1.45 + 8, INSTALLED_LABEL);
+    }
 
     this.hitTargets.push({
       kind: 'installed',
@@ -503,39 +509,23 @@ export class GalaxyRenderer {
     context.globalAlpha = 1;
   }
 
-  /** Namens-Schild; mit `status` zweizeilig. `top` ist die obere Kante. */
-  private drawLabel(text: string, status: string | null, centerX: number, top: number, isBold: boolean): void {
+  /** Namens-Schild; `top` ist die obere Kante. */
+  private drawLabel(text: string, centerX: number, top: number, style: LabelStyle): void {
     const context = this.context;
-    const nameFont = `${isBold ? '600 ' : ''}${LABEL_FONT_PX}px ${this.palette.fontFamily}`;
-    const statusFont = `${LABEL_STATUS_FONT_PX}px ${this.palette.fontFamily}`;
+    const isInstalled = style === INSTALLED_LABEL;
 
-    context.font = nameFont;
-    let textWidth = context.measureText(text).width;
+    context.font = `${style.weight} ${style.fontPx}px ${this.palette.fontFamily}`;
+    const width = context.measureText(text).width + LABEL_PADDING_PX * 2;
 
-    if (status !== null) {
-      context.font = statusFont;
-      textWidth = Math.max(textWidth, context.measureText(status).width);
-    }
-
-    const width = textWidth + LABEL_PADDING_PX * 2;
-    const height = status === null ? LABEL_LINE_HEIGHT_PX : LABEL_LINE_HEIGHT_PX + LABEL_STATUS_LINE_HEIGHT_PX;
-
-    context.fillStyle = this.palette.labelBackground;
+    context.fillStyle = isInstalled ? this.palette.labelBackground : this.palette.hintLabelBackground;
     context.beginPath();
-    context.roundRect(centerX - width / 2, top, width, height, 7);
+    context.roundRect(centerX - width / 2, top, width, style.height, LABEL_RADIUS_PX);
     context.fill();
 
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = this.palette.ink;
-    context.font = nameFont;
-    context.fillText(text, centerX, top + LABEL_LINE_HEIGHT_PX / 2 + 0.5);
-
-    if (status !== null) {
-      context.fillStyle = this.palette.unknownMark;
-      context.font = statusFont;
-      context.fillText(status, centerX, top + LABEL_LINE_HEIGHT_PX + LABEL_STATUS_LINE_HEIGHT_PX / 2 - 3);
-    }
+    context.fillStyle = isInstalled ? this.palette.labelText : this.palette.hintLabelText;
+    context.fillText(text, centerX, top + style.height / 2 + 1);
   }
 }
 

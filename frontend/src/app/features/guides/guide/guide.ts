@@ -21,13 +21,13 @@ import { apiError, errorStatus } from '../../../services/api-error';
 import { AuthService } from '../../../services/auth.service';
 import { GuideService } from '../../../services/guide.service';
 import { ConfirmDialog } from '../../../ui/confirm-dialog/confirm-dialog';
-import { Hud } from '../../../ui/hud/hud';
 import { MarkdownView } from '../../../ui/markdown-view/markdown-view';
+import { PageFrame } from '../../../ui/page-frame/page-frame';
 import { GuideEditor } from './guide-editor/guide-editor';
 
 @Component({
   selector: 'qst-guide',
-  imports: [ConfirmDialog, DatePipe, GuideEditor, Hud, MarkdownView],
+  imports: [ConfirmDialog, DatePipe, GuideEditor, MarkdownView, PageFrame],
   templateUrl: './guide.html',
   styleUrl: './guide.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

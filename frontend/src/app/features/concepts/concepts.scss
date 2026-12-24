@@ -3,7 +3,7 @@
 @include page.screen;
 
 .concepts {
-  @include page.column;
+  @include page.column(100%);
   @include page.controls;
 
   &__head {

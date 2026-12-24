@@ -14,7 +14,7 @@
   }
 
   &::backdrop {
-    background: color-mix(in srgb, var(--color-text) 55%, transparent);
+    background: var(--color-backdrop);
   }
 
   &__content {

@@ -43,6 +43,35 @@
   text-decoration: none;
 }
 
+// Seiten ohne Weltkleid: die Zweck-Farben aus den neutralen Rahmenwerten, damit Listen, Formulare
+// und Dialoge darin dunkel werden, ohne eigene Regeln zu brauchen.
+@mixin neutral-theme {
+  --color-bg: var(--look-ground);
+  --color-surface: var(--look-surface);
+  --color-text: var(--look-text);
+  --color-text-muted: var(--look-muted);
+  --color-text-secondary: var(--look-muted);
+  --color-text-on-accent: var(--look-on-primary);
+  --color-text-accent: var(--look-text);
+  --color-accent: var(--look-primary);
+  --color-accent-hover: var(--look-primary);
+  --color-accent-active: var(--look-primary);
+  --color-accent-soft: var(--look-line);
+  --color-accent-soft-text: var(--look-text);
+  --color-divider: var(--look-line);
+  --color-hover-wash: color-mix(in srgb, var(--look-text) 8%, transparent);
+  --color-focus-ring: var(--look-focus-inner);
+  --color-status-error: var(--color-night-error);
+  --color-diff-removed: var(--color-night-diff-removed);
+  --color-diff-added: var(--color-night-diff-added);
+  --color-backdrop: color-mix(in srgb, var(--look-ground) 75%, transparent);
+  --font-heading: 'Figtree', system-ui, sans-serif;
+  --font-heading-weight: 700;
+
+  color: var(--color-text);
+  color-scheme: dark;
+}
+
 // Leise Fläche mit Kante: runde Knöpfe und Nebenwege.
 @mixin surface {
   border: var(--border-width-frame) solid var(--look-line);

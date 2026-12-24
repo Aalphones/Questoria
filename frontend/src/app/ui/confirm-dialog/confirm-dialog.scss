@@ -15,7 +15,7 @@
   box-shadow: var(--shadow-md);
 
   &::backdrop {
-    background: color-mix(in srgb, var(--color-text) 55%, transparent);
+    background: var(--color-backdrop);
   }
 
   &__actions {

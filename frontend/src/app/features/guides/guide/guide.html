@@ -1,47 +1,47 @@
-<qst-hud [backLink]="['/guides']" />
-
-<div class="guide">
-  @if (loading()) {
-    <p role="status">Leitfaden wird geladen …</p>
-  } @else if (loadError()) {
-    <p role="alert">{{ loadError() }}</p>
-    <button type="button" (click)="open(slug())">Erneut laden</button>
-  } @else {
-    @if (guide(); as current) {
-      @if (isEditing()) {
-        <h1>Leitfaden bearbeiten</h1>
-        <qst-guide-editor [guide]="current" (saved)="saved($event)" (cancelled)="cancel()" />
-      } @else {
-        <h1><bdi>{{ current.title }}</bdi></h1>
-        @if (isAdmin()) {
-          <div class="guide__actions">
-            <button type="button" (click)="edit()">Bearbeiten</button>
-            <button type="button" [disabled]="busy()" (click)="archive(current)">Archivieren</button>
+<qst-page-frame [backLink]="['/guides']">
+  <div class="guide">
+    @if (loading()) {
+      <p role="status">Leitfaden wird geladen …</p>
+    } @else if (loadError()) {
+      <p role="alert">{{ loadError() }}</p>
+      <button type="button" (click)="open(slug())">Erneut laden</button>
+    } @else {
+      @if (guide(); as current) {
+        @if (isEditing()) {
+          <h1>Leitfaden bearbeiten</h1>
+          <qst-guide-editor [guide]="current" (saved)="saved($event)" (cancelled)="cancel()" />
+        } @else {
+          <h1><bdi>{{ current.title }}</bdi></h1>
+          @if (isAdmin()) {
+            <div class="guide__actions">
+              <button type="button" (click)="edit()">Bearbeiten</button>
+              <button type="button" [disabled]="busy()" (click)="archive(current)">Archivieren</button>
+            </div>
+          }
+          <p role="status">{{ notice() }}</p>
+          @if (error()) { <p role="alert">{{ error() }}</p> }
+          <div class="guide__text">
+            <qst-markdown-view [source]="current.body" />
           </div>
-        }
-        <p role="status">{{ notice() }}</p>
-        @if (error()) { <p role="alert">{{ error() }}</p> }
-        <div class="guide__text">
-          <qst-markdown-view [source]="current.body" />
-        </div>
 
-        <details>
-          <summary>Verlauf ({{ current.versions.length }})</summary>
-          <ol class="guide__history">
-            @for (entry of current.versions; track entry.version) {
-              <li>
-                <strong>Fassung {{ entry.version }}</strong>
-                · <time [attr.datetime]="entry.created_at">{{ entry.created_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
-                @if (entry.note) { · <bdi>{{ entry.note }}</bdi> }
-                @if (entry.author_name) { · von <bdi>{{ entry.author_name }}</bdi> }
-                @if (entry.approved_by_name) { · freigegeben von <bdi>{{ entry.approved_by_name }}</bdi> }
-              </li>
-            }
-          </ol>
-        </details>
+          <details>
+            <summary>Verlauf ({{ current.versions.length }})</summary>
+            <ol class="guide__history">
+              @for (entry of current.versions; track entry.version) {
+                <li>
+                  <strong>Fassung {{ entry.version }}</strong>
+                  · <time [attr.datetime]="entry.created_at">{{ entry.created_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
+                  @if (entry.note) { · <bdi>{{ entry.note }}</bdi> }
+                  @if (entry.author_name) { · von <bdi>{{ entry.author_name }}</bdi> }
+                  @if (entry.approved_by_name) { · freigegeben von <bdi>{{ entry.approved_by_name }}</bdi> }
+                </li>
+              }
+            </ol>
+          </details>
+        }
       }
     }
-  }
-</div>
+  </div>
 
-<qst-confirm-dialog />
+  <qst-confirm-dialog />
+</qst-page-frame>

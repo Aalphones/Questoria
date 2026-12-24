@@ -1,50 +1,46 @@
-<div class="login">
-  <div class="login__decor login__decor--circle" aria-hidden="true"></div>
-  <div class="login__decor login__decor--cloud-a" aria-hidden="true"></div>
-  <div class="login__decor login__decor--cloud-b" aria-hidden="true"></div>
-  <div class="login__decor login__decor--wave-a" aria-hidden="true"></div>
-  <div class="login__decor login__decor--wave-b" aria-hidden="true"></div>
+<qst-page-frame>
+  <div class="login">
+    <p class="login__kicker">Story-Lernabenteuer</p>
+    <h1 class="login__title">Questoria</h1>
 
-  <p class="login__kicker">Story-Lernabenteuer</p>
-  <h1 class="login__title">Questoria</h1>
+    <section class="login__card">
+      <h2 class="login__card-title">Anmelden</h2>
 
-  <section class="login__card">
-    <h2 class="login__card-title">Anmelden</h2>
+      <form class="login__form" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="login__field">
+          <label class="login__label" for="login-name">Name oder E-Mail</label>
+          <input
+            class="login__input"
+            id="login-name"
+            type="text"
+            formControlName="login"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          />
+        </div>
 
-    <form class="login__form" [formGroup]="form" (ngSubmit)="submit()">
-      <div class="login__field">
-        <label class="login__label" for="login-name">Name oder E-Mail</label>
-        <input
-          class="login__input"
-          id="login-name"
-          type="text"
-          formControlName="login"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck="false"
-          required
-        />
-      </div>
+        <div class="login__field">
+          <label class="login__label" for="login-password">Passwort</label>
+          <input
+            class="login__input"
+            id="login-password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
 
-      <div class="login__field">
-        <label class="login__label" for="login-password">Passwort</label>
-        <input
-          class="login__input"
-          id="login-password"
-          type="password"
-          formControlName="password"
-          autocomplete="current-password"
-          required
-        />
-      </div>
+        @if (errorMessage() !== null) {
+          <p class="login__error" role="alert">{{ errorMessage() }}</p>
+        }
 
-      @if (errorMessage() !== null) {
-        <p class="login__error" role="alert">{{ errorMessage() }}</p>
-      }
+        <button class="login__submit" type="submit" [disabled]="submitting()">Los geht's</button>
+      </form>
 
-      <button class="login__submit" type="submit" [disabled]="submitting()">Los geht's</button>
-    </form>
-
-    <p class="login__hint">Passwort vergessen? Frag den Admin.</p>
-  </section>
-</div>
+      <p class="login__hint">Passwort vergessen? Frag den Admin.</p>
+    </section>
+  </div>
+</qst-page-frame>

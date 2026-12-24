@@ -111,16 +111,27 @@
 
   // ── Galaxiekarte (Phase 8, ADR-025) ──────────────────────────────────────
   // Die Zeichenfläche liest diese Werte einmal beim Start und malt sie auf
-  // das Canvas. Sternenstraßen zwischen erzeugten Welten:
-  --color-galaxy-lane: var(--palette-neutral-500);
+  // das Canvas. Der Himmel ist in jeder Welt derselbe und bleibt dunkel.
+  --color-galaxy-sky: #0c1116;
+  --color-galaxy-star: #e6f0ff;
+  --color-galaxy-label-bg: #eef3f6;
+  --color-galaxy-label-text: #0c1116;
+  --color-galaxy-hint-label-bg: #18212ad9;
+  --color-galaxy-hint-label-text: #aebbc6;
+  // Routen zwischen installierten Welten:
+  --color-galaxy-route: #f2b63288;
+  // Sternenstraßen zwischen erzeugten Welten:
+  --color-galaxy-lane: #7d8e9b;
   // Ring um erzeugte Planeten (Saturn-Ring):
-  --color-galaxy-world-ring: var(--palette-neutral-600);
-  // Fragezeichen auf unbekannten Welten:
-  --color-galaxy-unknown-mark: var(--palette-neutral-700);
+  --color-galaxy-world-ring: #8fa0ad;
+  // Unbekannte Welten und ihr Fragezeichen:
+  --color-galaxy-unknown-fill: #2b3742;
+  --color-galaxy-unknown-mark: #aebbc6;
   // Gestrichelter Ring um entdeckte Welten:
-  --color-galaxy-hint-ring: var(--palette-accent-500);
-  // Pulsierender Ring um installierte Welten:
-  --color-galaxy-live-ring: var(--palette-accent-400);
+  --color-galaxy-hint-ring: #7d8e9b;
+  // Pulsierender Ring um die gewählte Welt:
+  --color-galaxy-live-ring: #f2b632;
+  --color-galaxy-focus-ring: #ffffff;
 
   // ── Lernstufen ───────────────────────────────────────────────────────────
   // Drei Farbstufen von ruhig nach kräftig (Design Abschnitt 3). Die Farbe
@@ -213,7 +224,6 @@
   // Zeilenlänge des Dialogtexts — gute Lesbarkeit, nicht quer über den Schirm.
   --measure-dialog-text: 52ch;
   --size-profile-inline: 640px;
-  --size-users-inline: 800px;
   // Konzepte und Designregeln: Lesespalte, breiter Vergleich, Schreibfeld, Vorschaubild.
   --size-document-inline: 50rem;
   --size-compare-inline: 75rem;
@@ -313,6 +323,16 @@
   // Fokusring aus heller und dunkler Linie, damit er auf jedem Weltbild auffällt.
   --look-focus-inner: #ffffff;
   --look-focus-outer: #0c1116;
+
+  // ── Seiten ohne Weltkleid ────────────────────────────────────────────────
+  // Zustände auf dunklem Grund (Galaxie und Kontoseiten, siehe frame.neutral-theme).
+  --color-night-error: #ff9d8a;
+  --color-night-diff-removed: #4a2328;
+  --color-night-diff-added: #1f3b2c;
+  // Abdunkelung hinter Dialogen.
+  --color-backdrop: color-mix(in srgb, var(--palette-ink) 55%, transparent);
+  // Formulare stehen als eine Spalte.
+  --size-frame-form-inline: 380px;
 
   // ── Rahmen ───────────────────────────────────────────────────────────────
   // Vergrößert Knöpfe und Menü auf Tablet und Schreibtisch.

@@ -1,8 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AccountService } from '../../services/account.service';
@@ -10,13 +21,13 @@ import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
 import { ProfileService } from '../../services/profile.service';
 import { AvatarChoice, AvatarPicker } from '../../ui/avatar-picker/avatar-picker';
-import { Hud } from '../../ui/hud/hud';
 import { InfoHint } from '../../ui/info-hint/info-hint';
+import { PageFrame } from '../../ui/page-frame/page-frame';
 import { ConnectedApps } from '../account/account';
 
 @Component({
   selector: 'qst-my-profile',
-  imports: [AvatarPicker, ConnectedApps, Hud, InfoHint, ReactiveFormsModule, RouterLink],
+  imports: [AvatarPicker, ConnectedApps, InfoHint, PageFrame, ReactiveFormsModule, RouterLink],
   templateUrl: './my-profile.html',
   styleUrl: './my-profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +39,9 @@ export class MyProfile {
   private readonly content = inject(ContentService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly forms = inject(FormBuilder).nonNullable;
+  private readonly router = inject(Router);
+  private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
+  private readonly connectedApps = viewChild.required<ElementRef<HTMLElement>>('connectedApps');
 
   protected readonly user = this.auth.currentUser;
   protected readonly profile = this.profiles.profile;
@@ -61,6 +75,31 @@ export class MyProfile {
   protected readonly avatarNotice = signal('');
   protected readonly emailFeedback = signal<Feedback | null>(null);
   protected readonly passwordFeedback = signal<Feedback | null>(null);
+  protected readonly logoutBusy = signal(false);
+  protected readonly hasLogoutFailed = signal(false);
+
+  constructor() {
+    // Der Anker-Sprung des Routers rollt nur das Fenster, hier rollt aber der Rahmen.
+    afterNextRender(() => {
+      if (this.fragment === 'connected-apps') {
+        this.connectedApps().nativeElement.scrollIntoView({ block: 'start' });
+      }
+    });
+  }
+
+  protected async logout(): Promise<void> {
+    if (this.logoutBusy()) return;
+    this.logoutBusy.set(true);
+    this.hasLogoutFailed.set(false);
+    try {
+      await firstValueFrom(this.auth.logout().pipe(takeUntilDestroyed(this.destroyRef)));
+      await this.router.navigateByUrl('/login');
+    } catch {
+      this.hasLogoutFailed.set(true);
+    } finally {
+      this.logoutBusy.set(false);
+    }
+  }
 
   protected async saveName(): Promise<void> {
     const profile = this.profile();

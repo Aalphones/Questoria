@@ -21,9 +21,6 @@ const MIN_INSTALLED_DISTANCE = 650;
 /** Weltradius einer installierten Welt bei Zoom 1 — fest, nicht aus dem Content. */
 export const INSTALLED_RADIUS = 92;
 
-/** Ein Lichtjahr (Lj) sind 100 Weltpixel — nur Anzeige, keine Physik. */
-export const WORLD_PIXELS_PER_LIGHT_YEAR = 100;
-
 /** Beim Überschreiten wird der Zwischenspeicher geleert; er füllt sich beim Weiterziehen von selbst. */
 const CACHE_LIMIT = 1500;
 
@@ -111,13 +108,6 @@ export function placeInstalledWorlds(slots: readonly number[]): readonly WorldPo
 
     return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
   });
-}
-
-/** Entfernung in Weltpixeln → Anzeige „x,x Lj" mit Komma. */
-export function formatLightYears(worldPixels: number): string {
-  const lightYears = worldPixels / WORLD_PIXELS_PER_LIGHT_YEAR;
-
-  return `${lightYears.toFixed(1).replace('.', ',')} Lj`;
 }
 
 /**

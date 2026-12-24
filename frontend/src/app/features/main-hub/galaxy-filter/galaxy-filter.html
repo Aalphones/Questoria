@@ -1,22 +1,3 @@
-<div class="galaxy-filter__chips" role="group" aria-label="Welten filtern">
-  @for (option of options(); track option.id) {
-    <button
-      type="button"
-      class="galaxy-filter__chip"
-      [class.galaxy-filter__chip--active]="filter() === option.id"
-      [attr.aria-pressed]="filter() === option.id"
-      (click)="choose(option)"
-    >
-      {{ option.label }}
-    </button>
-  }
-
-  <details class="galaxy-filter__help">
-    <summary class="galaxy-filter__help-toggle" aria-label="Was heißt Community?">?</summary>
-    <p class="galaxy-filter__help-text">Community: für alle angemeldeten Konten sichtbar.</p>
-  </details>
-</div>
-
 <label class="galaxy-filter__search">
   <span class="galaxy-filter__search-label">Welt suchen</span>
   <input
@@ -29,3 +10,21 @@
     (input)="updateSearch(searchField.value)"
   />
 </label>
+
+<div class="galaxy-filter__chips" role="group" aria-label="Welten filtern">
+  @for (option of options(); track option.id) {
+    <button
+      type="button"
+      class="galaxy-filter__chip"
+      [class.galaxy-filter__chip--active]="filter() === option.id"
+      [attr.aria-pressed]="filter() === option.id"
+      (click)="choose(option)"
+    >
+      {{ option.label }}
+    </button>
+  }
+</div>
+
+@if (filter() === 'community') {
+  <p class="galaxy-filter__hint">Community: für alle angemeldeten Konten sichtbar.</p>
+}

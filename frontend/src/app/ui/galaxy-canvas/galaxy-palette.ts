@@ -8,8 +8,12 @@
  */
 export interface GalaxyPalette {
   readonly background: string;
+  /** Sterne und Umrisse der Kugeln. */
   readonly ink: string;
   readonly labelBackground: string;
+  readonly labelText: string;
+  readonly hintLabelBackground: string;
+  readonly hintLabelText: string;
   readonly route: string;
   readonly lane: string;
   readonly worldRing: string;
@@ -17,25 +21,26 @@ export interface GalaxyPalette {
   readonly unknownMark: string;
   readonly hintRing: string;
   readonly liveRing: string;
-  readonly liveGlow: string;
   readonly focusRing: string;
   readonly fontFamily: string;
 }
 
 /** Zweck-Token je Feld — die einzige Stelle, die Token-Namen kennt. */
 const TOKEN_BY_FIELD: Readonly<Record<Exclude<keyof GalaxyPalette, 'fontFamily'>, string>> = {
-  background: '--color-surface',
-  ink: '--color-text',
-  labelBackground: '--color-map-label-bg',
-  route: '--color-map-route',
+  background: '--color-galaxy-sky',
+  ink: '--color-galaxy-star',
+  labelBackground: '--color-galaxy-label-bg',
+  labelText: '--color-galaxy-label-text',
+  hintLabelBackground: '--color-galaxy-hint-label-bg',
+  hintLabelText: '--color-galaxy-hint-label-text',
+  route: '--color-galaxy-route',
   lane: '--color-galaxy-lane',
   worldRing: '--color-galaxy-world-ring',
-  unknownFill: '--color-map-fog-deep',
+  unknownFill: '--color-galaxy-unknown-fill',
   unknownMark: '--color-galaxy-unknown-mark',
   hintRing: '--color-galaxy-hint-ring',
   liveRing: '--color-galaxy-live-ring',
-  liveGlow: '--color-progress-current',
-  focusRing: '--color-focus-ring',
+  focusRing: '--color-galaxy-focus-ring',
 };
 
 /** Liest die Palette vom Host. Erst aufrufen, wenn dessen Stile angewendet sind. */
@@ -48,6 +53,9 @@ export function readGalaxyPalette(host: HTMLElement): GalaxyPalette {
     background: read('background'),
     ink: read('ink'),
     labelBackground: read('labelBackground'),
+    labelText: read('labelText'),
+    hintLabelBackground: read('hintLabelBackground'),
+    hintLabelText: read('hintLabelText'),
     route: read('route'),
     lane: read('lane'),
     worldRing: read('worldRing'),
@@ -55,7 +63,6 @@ export function readGalaxyPalette(host: HTMLElement): GalaxyPalette {
     unknownMark: read('unknownMark'),
     hintRing: read('hintRing'),
     liveRing: read('liveRing'),
-    liveGlow: read('liveGlow'),
     focusRing: read('focusRing'),
     fontFamily: style.fontFamily,
   };

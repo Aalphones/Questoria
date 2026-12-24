@@ -9,11 +9,11 @@ import type { GuideProposal, GuideSummary } from '../../models/document.types';
 import { apiError } from '../../services/api-error';
 import { AuthService } from '../../services/auth.service';
 import { GuideService } from '../../services/guide.service';
-import { Hud } from '../../ui/hud/hud';
+import { PageFrame } from '../../ui/page-frame/page-frame';
 
 @Component({
   selector: 'qst-guides',
-  imports: [DatePipe, Hud, RouterLink],
+  imports: [DatePipe, PageFrame, RouterLink],
   templateUrl: './guides.html',
   styleUrl: './guides.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

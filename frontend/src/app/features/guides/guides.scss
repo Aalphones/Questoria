@@ -3,7 +3,7 @@
 @include page.screen;
 
 .guides {
-  @include page.column;
+  @include page.column(100%);
   @include page.controls;
 
   &__head {
