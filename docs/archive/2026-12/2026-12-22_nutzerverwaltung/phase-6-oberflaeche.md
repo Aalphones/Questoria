@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md) (Browser-Routen) · A/app.routes.ts, A/features/profile/ aus Phase 2 und A/features der Seite „Nutzer“ aus Phase 3 als Muster, A/ui/hud/, A/services/auth.service.ts (`is_admin`), `docs/conventions/{angular,typescript,css,linting}.md`, `docs/design/README.md`. Kein Entwurf, der Aufbau steht unten. Saschas Urteil zu überladenen Bildschirmen ([Feedback](../2026-12-22_oberflaeche-neu/FEEDBACK.md)) gilt: eine Hauptsache je Ansicht, keine Kopfleisten-Sammlung, Erklärung als kurzer Satz am Ort.
+[Kontrakt](README.md) (Browser-Routen) · A/app.routes.ts, A/features/profile/ aus Phase 2 und A/features der Seite „Nutzer“ aus Phase 3 als Muster, A/ui/hud/, A/services/auth.service.ts (`is_admin`), `docs/conventions/{angular,typescript,css,linting}.md`, `docs/design/README.md`. Kein Entwurf, der Aufbau steht unten. Saschas Urteil zu überladenen Bildschirmen ([Feedback](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md)) gilt: eine Hauptsache je Ansicht, keine Kopfleisten-Sammlung, Erklärung als kurzer Satz am Ort.
 
 ## Umsetzung
 

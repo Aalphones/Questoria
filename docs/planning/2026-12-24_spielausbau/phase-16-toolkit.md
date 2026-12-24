@@ -2,7 +2,7 @@
 
 ## Kontext
 
-Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifacts/](artifacts/README.md) (`stadtbilder.cjs`, `frei_stadt.py`) · T/`{README,LLM_WORLD_BUILDER_PROMPT,JSON_SCHEMA_REFERENCE,ASSET_REQUIREMENTS,ASSET_SOURCES}.md`, T/image-prompts/, T/image-tools/, `.claude/skills/{krea2-bilder,flux2-bilder,audio-erzeugen,vertonung}/`, Spielkonzepte und Leitfäden aus der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md), B/Mcp/. Die einzelnen Felder stehen seit ihrer Phase in der Referenz. Hier entsteht der Weg von der Idee zur fertigen Welt.
+Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifacts/](artifacts/README.md) (`stadtbilder.cjs`, `frei_stadt.py`) · T/`{README,LLM_WORLD_BUILDER_PROMPT,JSON_SCHEMA_REFERENCE,ASSET_REQUIREMENTS,ASSET_SOURCES}.md`, T/image-prompts/, T/image-tools/, `.claude/skills/{krea2-bilder,flux2-bilder,audio-erzeugen,vertonung}/`, Spielkonzepte und Leitfäden aus der [Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md), B/Mcp/. Die einzelnen Felder stehen seit ihrer Phase in der Referenz. Hier entsteht der Weg von der Idee zur fertigen Welt.
 
 ## Umsetzung
 

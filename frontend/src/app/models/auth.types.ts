@@ -1,6 +1,6 @@
 /**
  * Anmeldung und Profile, verbindlich beschrieben im Plan-Kontrakt
- * (`docs/planning/2026-12-22_nutzerverwaltung/README.md`).
+ * (`docs/archive/2026-12/2026-12-22_nutzerverwaltung/README.md`).
  */
 
 export interface AuthUser {

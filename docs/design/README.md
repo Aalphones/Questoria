@@ -100,7 +100,7 @@ weichen in der Umsetzung ab — jeweils mit Grund:
    die Ziel-Koordinaten), Zähler und Rückmeldung bleiben ohne Rollen sichtbar.
    `fill` ist ein Opt-in-Eingang an `ui/task-card/` — die anderen drei
    Aufgaben-Typen setzen ihn nicht und bleiben unverändert.
-9. **Anmeldung und eigenes Profil.** Der Prototyp-Screen `login` zeigt die frühere Profilauswahl. In der App führt die Anmeldung direkt in die Galaxie. Die Galaxie hat eine Kopfleiste, damit „Mein Profil“ und „Abmelden“ auch bei leerem Katalog erreichbar sind. Aufbau und Verhalten stehen in [Phase 2 der Nutzerverwaltung](../planning/2026-12-22_nutzerverwaltung/phase-2-profil.md).
+9. **Anmeldung und eigenes Profil.** Der Prototyp-Screen `login` zeigt die frühere Profilauswahl. In der App führt die Anmeldung direkt in die Galaxie. Die Galaxie hat eine Kopfleiste, damit „Mein Profil“ und „Abmelden“ auch bei leerem Katalog erreichbar sind. Aufbau und Verhalten stehen in [Phase 2 der Nutzerverwaltung](../archive/2026-12/2026-12-22_nutzerverwaltung/phase-2-profil.md).
 
 10. **Der Druckbogen wird ein PDF, kein Browserdruck.** Der Prototyp blendet
     per `@media print` alles außer dem Bogen aus und ruft `window.print()`.
@@ -111,7 +111,7 @@ weichen in der Umsetzung ab — jeweils mit Grund:
     mit Prozent-Positionen. Das Verfahren ist erprobt — gedruckt, geschnitten,
     nachgemessen — und liegt vollständig in
     [docs/knowledge/druckbogen-geometrie.md](../knowledge/druckbogen-geometrie.md)
-    ([ADR-013](../decisions/013-druckbogen-als-pdf.md)). Die Schnittmarken
+    (ADR-013, nicht abgelegt). Die Schnittmarken
     liegen deshalb auch nicht als gestrichelter Rahmen auf den Zellen, sondern
     als kurze Striche in den Blatträndern — über eine Karte läuft nie ein Strich.
 11. **Die Kopfleiste bleibt beim Screen, statt in die App-Hülle zu ziehen.** Im
