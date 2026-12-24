@@ -125,8 +125,8 @@ Alle verlangen eine Sitzung.
 
 ## Unsicherste Stellen
 
-- 🟡 **Nutzer mit mehreren Profilen.** Nur ein Profil bleibt sichtbar. Auf dem Screenshot vom 22.12.2026 hat Saschas Konto genau eines, weitere Konten sind ungeprüft. Phase 4 zählt vor dem Deploy und fragt nach, statt etwas zu löschen.
-- 🟡 **Fehlendes Profilbild auf dem Server.** Ursache ungeklärt: kein Bild am Profil oder Bilder nicht hochgeladen. Phase 4 prüft beides.
+- 🟡 **Nutzer mit mehreren Profilen.** Nur ein Profil bleibt sichtbar. Auf dem Screenshot vom 22.12.2026 hat Saschas Konto genau eines, weitere Konten sind ungeprüft. Phase 7 zählt vor dem Deploy und fragt nach, statt etwas zu löschen.
+- 🟡 **Fehlendes Profilbild auf dem Server.** Ursache ungeklärt: kein Bild am Profil oder Bilder nicht hochgeladen. Phase 7 prüft beides.
 - 🟡 **Gemeinsames Tablet.** Wer wechselt, muss sich ab- und anmelden. Die Sitzung hält 30 Tage.
 - 🟡 **Dateien aus claude.ai und ChatGPT.** Über MCP gehen dort voraussichtlich nur kleine Dateien bis 256 KiB; größere lädt man im Browser hoch. Phase 7 prüft es.
 - 🟡 **Ob Clients den Hinweis auf die Leitfäden zeigen,** ist nicht belegt. Phase 7 prüft es mit einem neuen Chat ohne weitere Vorgabe.
