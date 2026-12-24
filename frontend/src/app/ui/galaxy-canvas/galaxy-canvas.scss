@@ -1,14 +1,12 @@
-@use '../../../styles/breakpoints' as bp;
-
 :host {
   display: block;
   position: relative;
   inline-size: 100%;
   block-size: 100%;
   overflow: clip; // ADR-017: niemals `hidden`
-  container-type: inline-size; // Bezugsgröße für Panel-Breakpoints (wie map-canvas)
+  container-type: inline-size;
   touch-action: none; // sonst scrollt der Browser statt die Karte zu ziehen
-  background: var(--color-map-void);
+  background: var(--color-galaxy-sky);
   font-family: var(--font-body); // das Canvas liest die Schrift von hier
 }
 
@@ -36,193 +34,32 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    box-shadow: inset 0 0 110px 30px var(--color-map-void);
+    box-shadow: inset 0 0 110px 30px var(--color-galaxy-sky);
   }
 
-  // Heimat-Knopf (E7): sitzt am Bildrand auf dem Strahl zur Heimatwelt. Lage und
-  // Richtung setzt die Zeichenschleife als Custom Properties, solange er sichtbar ist.
-  &__home {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    display: none;
-    align-items: center;
-    gap: var(--space-2);
-    min-inline-size: var(--size-touch-target);
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-4);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    box-shadow: var(--shadow-md);
-    color: var(--color-text-on-accent);
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: var(--font-size-detail);
-    white-space: nowrap;
-    cursor: pointer;
-    transform: translate(var(--galaxy-home-x, 0), var(--galaxy-home-y, 0)) translate(-50%, -50%);
-
-    &--visible {
-      display: flex;
-    }
-
-    &:hover {
-      background: var(--color-accent-hover);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-
-  &__home-arrow {
-    display: inline-block;
-    transform: rotate(var(--galaxy-home-angle, 0rad));
-  }
-
-  &__controls {
-    position: absolute;
-    inset-block-end: var(--space-4);
-    inset-inline-end: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    z-index: 2;
-  }
-
-  &__control {
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-touch-target);
-    block-size: var(--size-touch-target);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--color-map-label-bg) 90%, transparent);
-    box-shadow: var(--shadow-md);
-    color: var(--color-accent);
-    font-size: var(--font-size-label);
-    line-height: 1;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-map-label-bg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-
-  // Meldung „… noch verschlossen." — erscheint oben mittig und gleitet wieder hinaus.
+  // Meldung „… noch verschlossen.“ über den unteren Ecken.
   &__toast {
     position: absolute;
-    inset-block-start: var(--space-4);
+    inset-block-end: var(--size-frame-toast-block-end);
     inset-inline-start: 50%;
-    max-inline-size: 80%;
+    inline-size: max-content;
+    max-inline-size: var(--size-frame-toast-inline);
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-sm);
-    background: var(--color-text);
-    color: var(--color-map-label-bg);
+    padding: 0.6em 1.1em;
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+    font-size: var(--font-size-frame-text);
     text-align: center;
     pointer-events: none;
     z-index: 5;
-    transform: translate(-50%, -150%);
-    transition: transform var(--duration-enter) var(--easing-standard);
+    translate: -50% 0;
+    opacity: 0;
+    transition: opacity var(--duration-enter) var(--easing-standard);
 
     &--visible {
-      transform: translate(-50%, 0);
+      opacity: 1;
     }
-  }
-
-  &__legend {
-    max-inline-size: 26rem;
-    padding: var(--space-6);
-    border: none;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-
-    &::backdrop {
-      background: color-mix(in srgb, var(--color-text) 55%, transparent);
-    }
-  }
-
-  &__legend-list {
-    margin: 0 0 var(--space-4);
-  }
-
-  &__legend-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding-block: var(--space-2);
-
-    dt {
-      font-family: var(--font-heading);
-      font-weight: var(--font-heading-weight);
-      color: var(--color-text);
-    }
-
-    dd {
-      margin: 0;
-      color: var(--color-text-muted);
-      font-size: var(--font-size-detail);
-    }
-  }
-
-  &__legend-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    border-radius: 50%;
-    font-family: var(--font-heading);
-    font-weight: var(--font-heading-weight);
-    font-size: var(--font-size-detail);
-
-    &--installed {
-      border: 2px solid var(--color-text);
-      background: var(--color-progress-current-strong);
-      box-shadow: 0 0 0 var(--ring-map-point) var(--color-progress-current);
-    }
-
-    &--discovered {
-      border: var(--ring-map-hinted) dashed var(--color-galaxy-hint-ring);
-      background: var(--color-map-fog-deep);
-    }
-
-    &--unknown {
-      background: var(--color-map-fog-deep);
-      color: var(--color-galaxy-unknown-mark);
-    }
-  }
-
-  &__legend-close {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-4);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-soft-text);
-    font-family: var(--font-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
-  }
-}
-
-// Schmale Karte: das Panel ist eine Leiste unten (map-panel.scss) — die
-// Zoom-Knöpfe rücken darüber, damit sie die Leiste nicht überlappen.
-@container (max-width: #{bp.$map-narrow}) {
-  .galaxy-canvas__controls {
-    inset-block-end: calc(var(--size-touch-target) + var(--space-6) + env(safe-area-inset-bottom));
   }
 }

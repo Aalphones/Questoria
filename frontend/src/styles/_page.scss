@@ -1,18 +1,18 @@
 // Gemeinsame Bausteine der Dokumentseiten (Konzepte, Designregeln). Nur Mixins, ohne eigenes CSS.
 
-// Kopfleiste oben, darunter eine Spalte, die allein rollt.
+// Die Seite füllt die Bühne mit ihrem Rahmen (qst-page-frame); gerollt wird darin.
 @mixin screen {
   :host {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    background: var(--color-bg);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
   }
 }
 
+// Ohne Angabe Lesebreite; Listen nehmen die volle Breite.
 @mixin column($inline: var(--size-document-inline)) {
-  inline-size: 100%;
-  padding: var(--space-6) max(var(--space-4), (100% - #{$inline}) / 2);
-  overflow: auto;
+  inline-size: min(100%, #{$inline});
+  margin-inline: auto;
   overflow-wrap: anywhere;
 
   h1 {

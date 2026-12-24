@@ -1,58 +1,80 @@
 @let hub = hubState();
 
-<qst-hud />
+<div class="main-hub">
+  <h1 class="visually-hidden">Deine Welten</h1>
 
-@switch (hub.status) {
-  @case ('loading') {
-    <p class="main-hub__note">Welten werden geladen …</p>
-  }
-  @case ('error') {
-    <p class="main-hub__note main-hub__note--error">
-      Die Welten konnten nicht geladen werden: {{ hub.message }}
-    </p>
-  }
-  @case ('loaded') {
-    <div class="main-hub">
+  @switch (hub.status) {
+    @case ('loading') {
+      <p class="main-hub__center" role="status">Welten werden geladen …</p>
+    }
+    @case ('error') {
+      <p class="main-hub__center main-hub__center--error" role="alert">
+        Die Welten konnten nicht geladen werden: {{ hub.message }}
+      </p>
+    }
+    @case ('loaded') {
       <qst-galaxy-canvas
-        class="main-hub__canvas"
         [worlds]="galaxyWorlds()"
         [reservedSlots]="reservedSlots()"
-        [focusWorldId]="continueThemeId()"
-        (worldChosen)="chooseTheme($event)"
-        (homeDistanceChange)="homeDistance.set($event)"
-      >
-        <qst-map-panel tag="Planetenkarte" title="Deine Themenwelten" [hint]="panelHint()">
-          @if (!hasNoWorlds()) {
-            <qst-report-world [worlds]="installedThemes()" />
-            <qst-galaxy-filter [(filter)]="filter" [(search)]="search" [isAdmin]="isAdmin()" />
-          }
-          @if (continueThemeId(); as themeId) {
-            <a class="main-hub__continue" [routerLink]="continuePath(themeId)">Weiterspielen</a>
-          } @else if (hasNoWorlds()) {
-            <a class="main-hub__continue" routerLink="/profile">Mein Profil</a>
-          }
-        </qst-map-panel>
-
-        @if (achievementEntries().length > 0) {
-          <div class="main-hub__achievements">
-            <span class="main-hub__achievements-tag">Erfolge</span>
-            <ul class="main-hub__achievements-list">
-              @for (entry of achievementEntries(); track entry.key) {
-                <li
-                  class="main-hub__achievement"
-                  [class.main-hub__achievement--locked]="!entry.unlocked"
-                  [title]="entry.unlocked ? entry.title : entry.hint"
-                >
-                  <div class="main-hub__achievement-icon">
-                    <qst-image-slot [src]="entry.iconUrl" [label]="entry.title" />
-                  </div>
-                  <span class="main-hub__achievement-name">{{ entry.title }}</span>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-      </qst-galaxy-canvas>
-    </div>
+        [focusWorldId]="startWorldId()"
+        (worldChosen)="chooseWorld($event)"
+        (homeOffscreenChange)="isHomeOffscreen.set($event)"
+        (pointerdown)="closeSearch()"
+      />
+    }
   }
-}
+
+  <qst-game-menu class="main-hub__menu" />
+
+  @if (hub.status === 'loaded') {
+    @if (installedThemes().length === 0) {
+      <div class="main-hub__center">
+        <p>{{ notice() ?? 'Für dieses Konto ist noch keine Welt freigegeben.' }}</p>
+        <qst-main-button kind="side" text="Verbundene Apps" (pressed)="openConnectedApps()" />
+      </div>
+    } @else {
+      <div class="main-hub__tools">
+        @if (isHomeOffscreen()) {
+          <qst-round-button icon="home" label="Zurück zur Heimatwelt" (pressed)="flyHome()" />
+        }
+        <qst-round-button icon="search" label="Welt suchen" (pressed)="toggleSearch()" />
+      </div>
+
+      @if (notice(); as text) {
+        <p class="main-hub__notice" role="status">{{ text }}</p>
+      }
+
+      @if (emptyHint(); as text) {
+        <p class="main-hub__center" role="status">{{ text }}</p>
+      }
+
+      @if (isSearching()) {
+        <div class="main-hub__sheet">
+          <qst-galaxy-filter
+            [filter]="filter()"
+            [search]="search()"
+            [isAdmin]="isAdmin()"
+            (filterChange)="changeFilter($event)"
+            (searchChange)="changeSearch($event)"
+          />
+        </div>
+      }
+
+      @if (selected(); as current) {
+        <div class="main-hub__world">
+          <div aria-live="polite">
+            <h2 class="main-hub__title"><bdi>{{ current.theme.title }}</bdi></h2>
+            <p class="main-hub__status">{{ selectedLabel() }}</p>
+          </div>
+          <qst-world-details [theme]="current.theme" [world]="selectedConfig()" />
+        </div>
+
+        <qst-main-button
+          class="main-hub__play"
+          [text]="playText()"
+          (pressed)="openWorld(current.theme.world_id)"
+        />
+      }
+    }
+  }
+</div>

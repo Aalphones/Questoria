@@ -12,7 +12,7 @@ import { ReportService } from '../../../services/report.service';
   styleUrl: './report-world.scss',
 })
 export class ReportWorld {
-  readonly worlds = input.required<readonly InstalledTheme[]>();
+  readonly world = input.required<InstalledTheme>();
   private readonly reports = inject(ReportService);
   protected readonly sending = signal(false);
   protected readonly sent = signal(false);
@@ -27,19 +27,18 @@ export class ReportWorld {
     dialog.showModal();
   }
 
-  protected async send(id: string, category: string, reason: string): Promise<void> {
+  protected async send(category: string, reason: string): Promise<void> {
     if (this.sending() || this.sent()) {
       return;
     }
-    const world = this.worlds().find((item: InstalledTheme) => item.world_id === id);
-    if (!world || !category || !reason.trim()) {
-      this.error.set('Wähle Welt und Kategorie und beschreibe den Grund.');
+    if (!category || !reason.trim()) {
+      this.error.set('Wähle eine Kategorie und beschreibe den Grund.');
       return;
     }
     this.sending.set(true);
     this.error.set('');
     try {
-      await firstValueFrom(this.reports.send(world, category, reason.trim()));
+      await firstValueFrom(this.reports.send(this.world(), category, reason.trim()));
       this.sent.set(true);
     } catch (error: unknown) {
       this.error.set(reportError(error));

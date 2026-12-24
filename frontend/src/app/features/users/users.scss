@@ -1,14 +1,8 @@
-:host {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  background: var(--color-bg);
-}
+@use '../../../styles/page';
+
+@include page.screen;
 
 .users {
-  inline-size: min(100%, var(--size-users-inline));
-  margin-inline: auto;
-  padding: var(--space-6) var(--space-4);
-  overflow: auto;
   overflow-wrap: anywhere;
   container-type: inline-size;
 

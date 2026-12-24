@@ -5,10 +5,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../services/auth.service';
+import { PageFrame } from '../../ui/page-frame/page-frame';
 
 @Component({
   selector: 'qst-login',
-  imports: [ReactiveFormsModule],
+  imports: [PageFrame, ReactiveFormsModule],
   templateUrl: './login.html',
   styleUrl: './login.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

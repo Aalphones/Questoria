@@ -10,12 +10,12 @@ import type { Observable } from 'rxjs';
 import type { Guide, GuideProposal, ProposalDecision } from '../../../../models/document.types';
 import { apiError, errorStatus } from '../../../../services/api-error';
 import { GuideService } from '../../../../services/guide.service';
-import { Hud } from '../../../../ui/hud/hud';
+import { PageFrame } from '../../../../ui/page-frame/page-frame';
 import { diffLines } from './line-diff';
 
 @Component({
   selector: 'qst-proposal',
-  imports: [DatePipe, Hud, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, PageFrame, ReactiveFormsModule, RouterLink],
   templateUrl: './proposal.html',
   styleUrl: './proposal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

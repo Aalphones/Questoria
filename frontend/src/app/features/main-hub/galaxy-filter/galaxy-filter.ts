@@ -8,7 +8,7 @@ import {
 } from './galaxy-filter.types';
 
 /**
- * Filterleiste und Titelsuche im Weltpanel der Planetenkarte. Sie blendet nur
+ * Titelsuche und Filter im Suchblatt der Galaxie. Sie blendet nur
  * aus — die Plätze der Welten bleiben, wo sie sind.
  */
 @Component({

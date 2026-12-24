@@ -1,0 +1,32 @@
+<qst-main-button kind="side" text="Mehr" (pressed)="dialog.showModal()" />
+
+<dialog #dialog class="world-details" aria-labelledby="world-details-title">
+  <h2 id="world-details-title"><bdi>{{ theme().title }}</bdi></h2>
+  <p class="world-details__author">Von <bdi>{{ theme().owner_name }}</bdi></p>
+
+  @if (world(); as config) {
+    <p>{{ config.subject }}</p>
+  }
+
+  @if (entries().length > 0) {
+    <h3>Erfolge</h3>
+    <ul class="world-details__achievements">
+      @for (entry of entries(); track entry.key) {
+        <li class="world-details__achievement" [class.world-details__achievement--locked]="!entry.isUnlocked">
+          <span class="world-details__icon" aria-hidden="true">
+            <qst-image-slot [src]="entry.iconUrl" [label]="entry.title.charAt(0)" />
+          </span>
+          <span>
+            {{ entry.title }}
+            <small>{{ entry.isUnlocked ? 'Geschafft' : entry.hint }}</small>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="world-details__actions">
+    <qst-report-world [world]="theme()" />
+    <qst-main-button kind="side" text="Schließen" (pressed)="dialog.close()" />
+  </div>
+</dialog>

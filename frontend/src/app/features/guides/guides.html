@@ -1,35 +1,35 @@
-<qst-hud [backLink]="['/']" />
-
-<section class="guides" aria-labelledby="guides-title">
-  <header class="guides__head">
-    <h1 id="guides-title">Designregeln</h1>
-    @if (isAdmin()) {
-      <a class="guides__proposals" routerLink="/guide-proposals">
-        Offene Vorschläge
-        @if (openProposals() !== null) { ({{ openProposals() }}) }
-      </a>
-    }
-  </header>
-  <p>Diese Leitfäden liest jeder Agent, der an Spielen arbeitet. Änderungen schlägt er vor, der Betreiber entscheidet.</p>
-
-  @if (loading()) {
-    <p role="status">Designregeln werden geladen …</p>
-  } @else if (error()) {
-    <p role="alert">{{ error() }}</p>
-    <button type="button" (click)="load()">Erneut laden</button>
-  } @else {
-    <ul class="guides__list">
-      @for (guide of guides(); track guide.slug) {
-        <li>
-          <a [routerLink]="['/guides', guide.slug]">
-            <strong><bdi>{{ guide.title }}</bdi></strong>
-            <span><bdi>{{ guide.summary }}</bdi></span>
-            <small>Geändert <time [attr.datetime]="guide.updated_at">{{ guide.updated_at | date: 'dd.MM.yyyy' }}</time></small>
-          </a>
-        </li>
-      } @empty {
-        <li>Noch gibt es keine Leitfäden.</li>
+<qst-page-frame [backLink]="['/']">
+  <section class="guides" aria-labelledby="guides-title">
+    <header class="guides__head">
+      <h1 id="guides-title">Designregeln</h1>
+      @if (isAdmin()) {
+        <a class="guides__proposals" routerLink="/guide-proposals">
+          Offene Vorschläge
+          @if (openProposals() !== null) { ({{ openProposals() }}) }
+        </a>
       }
-    </ul>
-  }
-</section>
+    </header>
+    <p>Diese Leitfäden liest jeder Agent, der an Spielen arbeitet. Änderungen schlägt er vor, der Betreiber entscheidet.</p>
+
+    @if (loading()) {
+      <p role="status">Designregeln werden geladen …</p>
+    } @else if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" (click)="load()">Erneut laden</button>
+    } @else {
+      <ul class="guides__list">
+        @for (guide of guides(); track guide.slug) {
+          <li>
+            <a [routerLink]="['/guides', guide.slug]">
+              <strong><bdi>{{ guide.title }}</bdi></strong>
+              <span><bdi>{{ guide.summary }}</bdi></span>
+              <small>Geändert <time [attr.datetime]="guide.updated_at">{{ guide.updated_at | date: 'dd.MM.yyyy' }}</time></small>
+            </a>
+          </li>
+        } @empty {
+          <li>Noch gibt es keine Leitfäden.</li>
+        }
+      </ul>
+    }
+  </section>
+</qst-page-frame>

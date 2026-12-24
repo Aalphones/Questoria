@@ -1,14 +1,11 @@
-:host {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  background: var(--color-bg);
-}
+@use '../../../styles/page';
+
+@include page.screen;
 
 .my-profile {
-  inline-size: min(100%, var(--size-profile-inline));
+  display: grid;
+  inline-size: min(100%, var(--size-frame-form-inline));
   margin-inline: auto;
-  padding: var(--space-6) var(--space-4);
-  overflow: auto;
   overflow-wrap: anywhere;
 
   h1 {
@@ -24,11 +21,8 @@
   }
 
   &__card {
-    margin-block: var(--space-4);
-    padding: var(--space-4);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
+    padding-block: var(--space-4);
+    border-block-start: var(--border-width-placeholder) solid var(--color-divider);
   }
 
   &__identity,
@@ -39,11 +33,14 @@
     gap: var(--space-3);
   }
 
+  &__links {
+    display: grid;
+    gap: var(--space-2);
+  }
+
   &__link {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--size-touch-target);
-    color: var(--color-text-accent);
+    @include page.button;
+    min-block-size: var(--size-frame-side);
   }
 
   &__username {
@@ -83,9 +80,9 @@
 
   &__form input {
     inline-size: 100%;
-    min-block-size: var(--size-touch-target);
+    min-block-size: var(--size-frame-side);
     padding: var(--space-2) var(--space-3);
-    border: var(--border-width-placeholder) solid var(--color-divider);
+    border: var(--border-width-placeholder) solid var(--color-text-muted);
     border-radius: var(--radius-sm);
     background: var(--color-bg);
     color: var(--color-text);
@@ -98,15 +95,13 @@
   }
 
   :where(button) {
+    @include page.button;
     justify-self: start;
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-4);
-    border: var(--border-width-placeholder) solid var(--color-divider);
-    border-radius: var(--radius-pill);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font: inherit;
-    cursor: pointer;
+  }
+
+  :where(.my-profile__form button, .my-profile__card > button) {
+    justify-self: stretch;
+    min-block-size: var(--size-frame-side);
   }
 
   &__save:not(:disabled) {

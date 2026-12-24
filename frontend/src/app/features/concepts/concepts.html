@@ -1,43 +1,43 @@
-<qst-hud [backLink]="['/']" />
+<qst-page-frame [backLink]="['/']">
+  <section class="concepts" aria-labelledby="concepts-title">
+    <header class="concepts__head">
+      <h1 id="concepts-title">Spielkonzepte</h1>
+      <a class="concepts__new" routerLink="/concepts/new">Neues Konzept</a>
+    </header>
 
-<section class="concepts" aria-labelledby="concepts-title">
-  <header class="concepts__head">
-    <h1 id="concepts-title">Spielkonzepte</h1>
-    <a class="concepts__new" routerLink="/concepts/new">Neues Konzept</a>
-  </header>
+    @if (isAdmin()) {
+      <label class="concepts__all">
+        <input #all type="checkbox" [checked]="showsAll()" (change)="toggleAll(all.checked)" />
+        Alle Nutzer
+      </label>
+    }
 
-  @if (isAdmin()) {
-    <label class="concepts__all">
-      <input #all type="checkbox" [checked]="showsAll()" (change)="toggleAll(all.checked)" />
-      Alle Nutzer
-    </label>
-  }
-
-  @if (loading()) {
-    <p role="status">Konzepte werden geladen …</p>
-  } @else if (error()) {
-    <p role="alert">{{ error() }}</p>
-    <button type="button" (click)="load()">Erneut laden</button>
-  } @else {
-    <ul class="concepts__list">
-      @for (concept of concepts(); track concept.concept_id) {
-        <li>
-          <a [routerLink]="['/concepts', concept.concept_id]">
-            <strong><bdi>{{ concept.title }}</bdi></strong>
-            <small>
-              Geändert <time [attr.datetime]="concept.updated_at">{{ concept.updated_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
-              @if (concept.world_id; as world) {
-                · Welt: <bdi>{{ worldTitles().get(world) ?? 'noch nicht veröffentlicht' }}</bdi>
-              }
-              @if (concept.account_id !== ownAccount()) {
-                · von <bdi>{{ concept.owner_name }}</bdi>
-              }
-            </small>
-          </a>
-        </li>
-      } @empty {
-        <li>Hier sammelst du Spielideen. Du kannst selbst schreiben oder Claude bzw. ChatGPT daran arbeiten lassen.</li>
-      }
-    </ul>
-  }
-</section>
+    @if (loading()) {
+      <p role="status">Konzepte werden geladen …</p>
+    } @else if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" (click)="load()">Erneut laden</button>
+    } @else {
+      <ul class="concepts__list">
+        @for (concept of concepts(); track concept.concept_id) {
+          <li>
+            <a [routerLink]="['/concepts', concept.concept_id]">
+              <strong><bdi>{{ concept.title }}</bdi></strong>
+              <small>
+                Geändert <time [attr.datetime]="concept.updated_at">{{ concept.updated_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
+                @if (concept.world_id; as world) {
+                  · Welt: <bdi>{{ worldTitles().get(world) ?? 'noch nicht veröffentlicht' }}</bdi>
+                }
+                @if (concept.account_id !== ownAccount()) {
+                  · von <bdi>{{ concept.owner_name }}</bdi>
+                }
+              </small>
+            </a>
+          </li>
+        } @empty {
+          <li>Hier sammelst du Spielideen. Du kannst selbst schreiben oder Claude bzw. ChatGPT daran arbeiten lassen.</li>
+        }
+      </ul>
+    }
+  </section>
+</qst-page-frame>

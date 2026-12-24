@@ -1,113 +1,118 @@
+@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/frame';
+
 :host {
+  @include frame.neutral-theme;
+
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   block-size: 100%;
+  background: var(--color-galaxy-sky);
 }
 
+// Die Karte füllt die Fläche, alles andere liegt in ihren Ecken.
 .main-hub {
   position: relative;
-  block-size: 100%;
+  min-block-size: 0;
+  container-type: inline-size;
 
-  &__canvas {
-    position: relative;
-    // Füllt die Bühne randlos (AK 1) — map-canvas übernimmt die Cover-Skalierung.
-    inline-size: 100%;
-    block-size: 100%;
+  &__menu,
+  &__tools,
+  &__world,
+  &__play {
+    position: absolute;
+    z-index: 1;
   }
 
-  &__note {
-    padding: var(--space-6) var(--space-4);
-    color: var(--color-text-muted);
+  &__menu {
+    inset-block-start: var(--size-frame-block-start);
+    inset-inline-start: var(--size-frame-inline);
+  }
+
+  &__tools {
+    inset-block-start: var(--size-frame-block-start);
+    inset-inline-end: var(--size-frame-inline);
+    display: flex;
+    gap: var(--size-frame-gap);
+  }
+
+  &__sheet {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: calc(var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap));
+    inset-inline-end: var(--size-frame-inline);
+    inline-size: min(var(--size-frame-form-inline), 100% - 2 * var(--size-frame-inline));
+    max-block-size: calc(100% - var(--size-frame-round) - 3 * var(--size-frame-block-end));
+    padding: var(--space-4);
+    overflow: auto;
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+  }
+
+  &__world {
+    inset-block-end: var(--size-frame-block-end);
+    inset-inline-start: var(--size-frame-inline);
+    max-inline-size: 46%;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 4px var(--look-ground);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__status {
+    margin: var(--space-1) 0 var(--space-2);
+    color: var(--look-muted);
+    font-size: var(--font-size-frame-text);
+  }
+
+  &__play {
+    inset-block-end: var(--size-frame-block-end);
+    inset-inline-end: var(--size-frame-inline);
+  }
+
+  &__notice {
+    position: absolute;
+    inset-block-start: calc(var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap));
+    inset-inline: var(--size-frame-inline);
+    margin: 0;
+    color: var(--look-muted);
+    font-size: var(--font-size-frame-text);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  &__center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--size-frame-inline);
+    font-size: var(--font-size-frame-text);
+    text-align: center;
+    pointer-events: none;
+
+    qst-main-button {
+      pointer-events: auto;
+    }
 
     &--error {
       color: var(--color-status-error);
     }
   }
+}
 
-  // Erfolge-Panel oben rechts (Design-Handoff Abschnitt 2) — reine Anzeige,
-  // kein Ausklapp-Verhalten wie beim Info-Panel: die Liste ist kurz genug.
-  &__achievements {
-    position: absolute;
-    inset-block-start: var(--space-4);
-    inset-inline-end: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    max-inline-size: min(70cqw, 18rem);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--color-map-label-bg) 90%, transparent);
-    box-shadow: var(--shadow-md);
-  }
-
-  &__achievements-tag {
-    font-size: var(--font-size-kicker);
-    letter-spacing: var(--letter-spacing-kicker);
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-
-  &__achievements-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  &__achievement {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--color-text-accent);
-    font-weight: 600;
-    font-size: var(--font-size-detail);
-
-    &--locked {
-      opacity: 0.85;
-      color: var(--color-text-muted);
-      font-weight: 400;
-
-      .main-hub__achievement-icon {
-        background: var(--color-progress-locked);
-      }
-    }
-  }
-
-  &__achievement-icon {
-    position: relative;
-    flex: none;
-    inline-size: 16px;
-    block-size: 16px;
-    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-    background: var(--color-progress-current-strong);
-  }
-
-  &__achievement-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__continue {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      background: var(--color-accent-hover);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
+// Hochkant steht der Weltname über dem Hauptknopf.
+@container (inline-size < #{bp.$frame-narrow}) {
+  .main-hub__world {
+    inset-block-end: calc(var(--size-frame-block-end) + var(--size-frame-main) + var(--size-frame-gap));
+    max-inline-size: 88%;
   }
 }

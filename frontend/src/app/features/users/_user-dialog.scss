@@ -5,7 +5,7 @@
   }
 
   dialog.#{$block} {
-    inline-size: min(calc(100% - var(--space-6)), var(--size-profile-inline));
+    inline-size: min(calc(100% - var(--space-6)), var(--size-frame-form-inline));
     max-block-size: calc(100% - var(--space-6));
     padding: var(--space-4);
     overflow: auto;
@@ -17,7 +17,7 @@
     box-shadow: var(--shadow-md);
 
     &::backdrop {
-      background: color-mix(in srgb, var(--color-text) 55%, transparent);
+      background: var(--color-backdrop);
     }
 
     h2 {

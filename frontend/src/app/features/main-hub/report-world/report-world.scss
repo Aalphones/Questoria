@@ -25,16 +25,18 @@ select, textarea {
 
 .report-world {
   &__open {
+    min-inline-size: var(--size-touch-target);
     padding-inline: 0;
     font-size: var(--font-size-detail);
     background: transparent;
     border: none;
+    color: var(--color-text-muted);
     text-decoration: underline;
   }
 
   &__dialog {
     margin: auto;
-    inline-size: min(92vw, 30rem);
+    inline-size: min(92vw, var(--size-frame-form-inline));
     max-block-size: 90dvh;
     overflow: auto;
     padding: var(--space-4);
@@ -45,7 +47,7 @@ select, textarea {
     box-shadow: var(--shadow-md);
 
     &::backdrop {
-      background: color-mix(in srgb, var(--color-text) 60%, transparent);
+      background: var(--color-backdrop);
     }
   }
 

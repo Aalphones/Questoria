@@ -1,0 +1,49 @@
+@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/frame';
+
+:host {
+  @include frame.neutral-theme;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+  background: var(--color-bg);
+}
+
+// Rechts bleibt so viel frei wie links der Knopf belegt, damit die Spalte mittig steht.
+:host(:has(.page-frame__back)) {
+  grid-template-columns: auto minmax(0, 1fr);
+
+  .page-frame__scroll {
+    padding-inline-end: calc(var(--size-frame-round) + 2 * var(--size-frame-inline));
+  }
+}
+
+.page-frame__back {
+  align-self: start;
+  padding-block-start: var(--size-frame-block-start);
+  padding-inline-start: var(--size-frame-inline);
+}
+
+.page-frame__scroll {
+  min-block-size: 0;
+  padding: var(--size-frame-block-start) var(--size-frame-inline) var(--size-frame-block-end);
+  overflow: auto;
+}
+
+// Hochkant steht der Knopf in einer eigenen Zeile über dem Inhalt.
+@media (max-width: #{bp.$frame-narrow}) {
+  :host(:has(.page-frame__back)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+
+    .page-frame__scroll {
+      padding-inline-end: var(--size-frame-inline);
+    }
+  }
+
+  .page-frame__back {
+    justify-self: start;
+  }
+}

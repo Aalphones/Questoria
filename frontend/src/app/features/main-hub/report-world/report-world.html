@@ -4,16 +4,9 @@
   (cancel)="sending() && $event.preventDefault()">
   <h2 id="report-title">Welt melden</h2>
   <p role="status">{{ sent() ? 'Danke, deine Meldung wurde gesendet.' : '' }}</p>
-  <form #form [hidden]="sent()" (submit)="$event.preventDefault(); send(world.value, category.value, reason.value)">
+  <form #form [hidden]="sent()" (submit)="$event.preventDefault(); send(category.value, reason.value)">
     <fieldset class="report-world__fields" [disabled]="sending()">
-      <label>Welt
-        <select #world required>
-          <option value="">Welt auswählen</option>
-          @for (item of worlds(); track item.world_id) {
-            <option [value]="item.world_id">{{ item.title }} · von {{ item.owner_name }}</option>
-          }
-        </select>
-      </label>
+      <p><bdi>{{ world().title }}</bdi> · von <bdi>{{ world().owner_name }}</bdi></p>
       <label>Kategorie
         <select #category required>
           <option value="">Kategorie auswählen</option>

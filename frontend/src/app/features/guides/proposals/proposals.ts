@@ -8,11 +8,11 @@ import { firstValueFrom } from 'rxjs';
 import type { GuideProposal } from '../../../models/document.types';
 import { apiError } from '../../../services/api-error';
 import { GuideService } from '../../../services/guide.service';
-import { Hud } from '../../../ui/hud/hud';
+import { PageFrame } from '../../../ui/page-frame/page-frame';
 
 @Component({
   selector: 'qst-proposals',
-  imports: [DatePipe, Hud, RouterLink],
+  imports: [DatePipe, PageFrame, RouterLink],
   templateUrl: './proposals.html',
   styleUrl: './proposals.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

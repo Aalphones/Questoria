@@ -14,33 +14,19 @@ import {
 } from '@angular/core';
 
 import { GalaxyWorld } from './galaxy-canvas.types';
-import { GalaxyCamera, HOME_ZOOM, ZOOM_STEP, clampZoom } from './galaxy-camera';
+import { GalaxyCamera, HOME_ZOOM, clampZoom } from './galaxy-camera';
 import { GalaxyCovers } from './galaxy-covers';
 import { GalaxyCursor, GalaxyGestures, ScreenPoint } from './galaxy-gestures';
-import {
-  HOME_DISTANCE_PANEL_MIN,
-  HOME_POSITION,
-  distanceToHome,
-  homeIndicatorFor,
-} from './galaxy-home';
+import { HOME_POSITION, isHomeOffscreen } from './galaxy-home';
 import { readGalaxyPalette } from './galaxy-palette';
 import { GalaxyRenderer, InstalledWorldView } from './galaxy-renderer';
-import {
-  GalaxyChunkCache,
-  WorldPoint,
-  formatLightYears,
-  hash,
-  placeInstalledWorlds,
-} from './galaxy-world';
+import { GalaxyChunkCache, WorldPoint, hash, placeInstalledWorlds } from './galaxy-world';
 
 /** Wie lange die Meldung „noch verschlossen" stehen bleibt. */
 const TOAST_DURATION_MS = 2200;
 
 /** Höchstauflösung der Zeichenfläche — mehr kostet auf dem Tablet, ohne dass man es sieht. */
 const MAX_PIXEL_RATIO = 2;
-
-/** Die Heimat-Entfernung wird in Schritten von 0,1 Lj (10 Weltpixel) gemeldet, nicht pro Bild. */
-const DISTANCE_STEP_PX = 10;
 
 /**
  * Die endlose Galaxiekarte der Planetenkarte (ADR-025): eine `<canvas>`-Fläche,
@@ -67,7 +53,6 @@ export class GalaxyCanvas {
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  private readonly homeButtonRef = viewChild.required<ElementRef<HTMLButtonElement>>('homeButton');
 
   readonly worlds = input<readonly GalaxyWorld[]>([]);
   /**
@@ -79,13 +64,12 @@ export class GalaxyCanvas {
   readonly focusWorldId = input<string | null>(null);
   readonly startZoom = input<number>(HOME_ZOOM);
 
+  /** Eine installierte Welt wurde angetippt oder in der Liste ausgelöst. */
   readonly worldChosen = output<string>();
-  /** Entfernung der Bildmitte zur Heimat in Weltpixeln; `null`, solange sie unter 300 liegt. */
-  readonly homeDistanceChange = output<number | null>();
+  /** Die Heimatwelt liegt außerhalb des Bildes. */
+  readonly homeOffscreenChange = output<boolean>();
 
   protected readonly cursor = signal<GalaxyCursor>('idle');
-  protected readonly isHomeOffscreen = signal<boolean>(false);
-  protected readonly homeLabel = signal<string>('');
   protected readonly toastMessage = signal<string>('');
   protected readonly isToastVisible = signal<boolean>(false);
   protected readonly focusedWorldId = signal<string | null>(null);
@@ -101,7 +85,7 @@ export class GalaxyCanvas {
   private frameHandle = 0;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private appliedStartKey: string | null = null;
-  private lastDistanceStep = -1;
+  private wasHomeOffscreen = false;
   /** Gezeichneter Stand — ohne Änderung wird bei reduzierter Bewegung gar nicht neu gezeichnet. */
   private drawnView = { x: NaN, y: NaN, zoom: NaN, width: NaN, height: NaN };
   private isStale = true;
@@ -124,18 +108,17 @@ export class GalaxyCanvas {
     });
   }
 
-  protected openLegend(dialog: HTMLDialogElement): void {
-    dialog.showModal();
-  }
-
-  protected zoomBy(factor: number): void {
-    this.camera.flyTo(this.camera.x, this.camera.y, clampZoom(this.camera.zoom * factor));
-  }
-
-  protected readonly buttonFactor = ZOOM_STEP * ZOOM_STEP;
-
-  protected flyHome(): void {
+  flyHome(): void {
     this.camera.flyTo(HOME_POSITION.x, HOME_POSITION.y, HOME_ZOOM);
+  }
+
+  /** Fliegt zum Platz einer Welt, auch wenn die Liste sie gerade erst wieder aufnimmt. */
+  flyTo(slot: number): void {
+    const [position] = placeInstalledWorlds([slot]);
+
+    if (position !== undefined) {
+      this.camera.flyTo(position.x, position.y);
+    }
   }
 
   protected chooseWorld(worldId: string): void {
@@ -298,7 +281,7 @@ export class GalaxyCanvas {
       this.isStale = false;
     }
 
-    this.updateHomeIndicator();
+    this.reportHomeOffscreen();
   };
 
   private hasViewChanged(): boolean {
@@ -317,35 +300,13 @@ export class GalaxyCanvas {
     return hasChanged;
   }
 
-  /** Heimat-Knopf (Lage, Pfeil, Entfernung) und Entfernungsmeldung für das Panel nachführen. */
-  private updateHomeIndicator(): void {
-    const distance = distanceToHome(this.camera);
-    const distanceStep = Math.round(distance / DISTANCE_STEP_PX);
+  /** Nur Wechsel melden, damit nicht jedes Bild die Änderungserkennung anstößt. */
+  private reportHomeOffscreen(): void {
+    const isOffscreen = isHomeOffscreen(this.camera);
 
-    if (distanceStep !== this.lastDistanceStep) {
-      this.lastDistanceStep = distanceStep;
-      this.homeLabel.set(formatLightYears(distanceStep * DISTANCE_STEP_PX));
-      this.homeDistanceChange.emit(
-        distance < HOME_DISTANCE_PANEL_MIN ? null : distanceStep * DISTANCE_STEP_PX,
-      );
+    if (isOffscreen !== this.wasHomeOffscreen) {
+      this.wasHomeOffscreen = isOffscreen;
+      this.homeOffscreenChange.emit(isOffscreen);
     }
-
-    const indicator = homeIndicatorFor(this.camera);
-
-    if (indicator.isOffscreen !== this.isHomeOffscreen()) {
-      this.isHomeOffscreen.set(indicator.isOffscreen);
-    }
-
-    if (!indicator.isOffscreen) {
-      return;
-    }
-
-    // Lage und Richtung ändern sich in jedem Bild — direkt als Custom Properties,
-    // nicht über Signals, damit nicht jedes Bild die Änderungserkennung anstößt.
-    const button = this.homeButtonRef().nativeElement;
-
-    button.style.setProperty('--galaxy-home-x', `${Math.round(indicator.x)}px`);
-    button.style.setProperty('--galaxy-home-y', `${Math.round(indicator.y)}px`);
-    button.style.setProperty('--galaxy-home-angle', `${indicator.angle}rad`);
   }
 }
