@@ -44,7 +44,7 @@ Lokal am 21.12.2026 geprüft. Kein Push, kein Deploy, keine Verbindung zum Betri
 | Zwei Tabs ohne Web Locks | Beide senden dasselbe Paket, einmal angenommen, einmal 409, eine Buchung. |
 | Zurücksetzen offline, online und mit verlorener Antwort | Offline ohne Änderung abgelehnt. Online leer mit neuer Generation. Der offene Zug des anderen Geräts wird Konflikt. |
 | Schreibfehler in IndexedDB beim Abschluss | „Nicht gespeichert“, kein Ergebnisbildschirm und keine Statistik, nach Wiederholung beides. |
-| Gekürzte Historie, verschwundenes Release, alter Sitzungspuffer, Abmelden mit offenem Zug, Entwurfsvorschau | Jeweils wie in [ADR-034](../../decisions/034-spielstand-und-konflikte.md) beschrieben. Vorschau ohne PUT und ohne Datenbank. |
+| Gekürzte Historie, verschwundenes Release, alter Sitzungspuffer, Abmelden mit offenem Zug, Entwurfsvorschau | Jeweils wie in [ADR-034](../../../decisions/034-spielstand-und-konflikte.md) beschrieben. Vorschau ohne PUT und ohne Datenbank. |
 
 Der echte `SavegameValidator` nahm einen Zustand mit `sync` an und gab ihn unverändert weiter. TypeScript ohne Ausgabe, Lint und Produktionsbuild erfolgreich, der Build meldet weiterhin Größenwarnungen für Stylesheets.
 

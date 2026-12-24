@@ -19,7 +19,7 @@
 
 ## Report-Back
 
-Lokal abgeschlossen am 22.12.2026, ohne Deploy. Regeln in [ADR-041](../../decisions/041-erreichbarkeit-und-community-vertrag.md).
+Lokal abgeschlossen am 22.12.2026, ohne Deploy. Regeln in [ADR-041](../../../decisions/041-erreichbarkeit-und-community-vertrag.md).
 
 **Abweichungen:** Das ADR heißt 041, weil 038 schon vergeben war. Die Migration für den Veröffentlichungsnachweis ist `038_community_releases.sql`. Beide Zugänge sind Umschalten der Sichtbarkeit und Aktivierung, und die Aktivierung prüft auch beim Rückruf. Die Migration braucht zwei neue Vertragsteile: die Operation `upgrade_world` und `progression.transitions`.
 

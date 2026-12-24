@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt und Prüfweg](README.md) · [Konventionen](../../conventions/) · M3-Quittungen, `frontend/src/app/features/events/reward/`, `features/episode/episode-run.ts`, geschützte Medienauslieferung, Präsentation aus Phase 3 und Beispiele aus Phase 5. Die bisherigen Karten bleiben fertige Bilder. Beide Erweiterungen haben SOLL-Priorität.
+[Kontrakt und Prüfweg](README.md) · [Konventionen](../../../conventions/) · M3-Quittungen, `frontend/src/app/features/events/reward/`, `features/episode/episode-run.ts`, geschützte Medienauslieferung, Präsentation aus Phase 3 und Beispiele aus Phase 5. Die bisherigen Karten bleiben fertige Bilder. Beide Erweiterungen haben SOLL-Priorität.
 
 ## Umsetzung
 
@@ -28,7 +28,7 @@ Stand: beide Erweiterungen sind lokal umgesetzt. Nichts wurde veröffentlicht, a
 
 ### Architekturentscheidungen
 
-Begründung und Grenzen in [ADR-040](../../decisions/040-dynamische-vergaben-und-bildebenen.md). Kurz: Zeitpunkt folgt der Position des Schritts (kein zweiter Zeitgeber). Der Reducer prüft Zulässigkeit der gesicherten Wahl statt sie nachzurechnen, weil sich der Bestand nach einem Konflikt geändert haben kann. Bildebenen sind eine Variante von `reveal`, kein neuer Eventtyp. Die Fläche hat ein festes Seitenverhältnis und skaliert, Position und Breite sind Prozentwerte (Critical Rule 7 sinngemäß), deshalb dieselbe Anordnung auf jeder Bildschirmgröße.
+Begründung und Grenzen in [ADR-040](../../../decisions/040-dynamische-vergaben-und-bildebenen.md). Kurz: Zeitpunkt folgt der Position des Schritts (kein zweiter Zeitgeber). Der Reducer prüft Zulässigkeit der gesicherten Wahl statt sie nachzurechnen, weil sich der Bestand nach einem Konflikt geändert haben kann. Bildebenen sind eine Variante von `reveal`, kein neuer Eventtyp. Die Fläche hat ein festes Seitenverhältnis und skaliert, Position und Breite sind Prozentwerte (Critical Rule 7 sinngemäß), deshalb dieselbe Anordnung auf jeder Bildschirmgröße.
 
 ### Event- und Contenttypen, Datenmodell, MCP
 

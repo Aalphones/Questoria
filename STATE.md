@@ -6,19 +6,17 @@
 
 **Nächster Schritt:** Sascha spielt `https://questoria.info/probe` angemeldet auf dem Telefon und entscheidet nach [P5](docs/planning/2026-12-22_probestueck/phase-5-entscheidung.md).
 
-**Davor offen:** [M3](docs/planning/2026-12-20_questoria-2-m3/README.md) Phase 18. Abschlussbericht steht, das Löschen der Probedaten [wartet auf Saschas Ja](docs/planning/2026-12-20_questoria-2-m3/phase-18-abschlussbericht.md#report-back). Danach Vergleich mit der Ausgangslage, beide M3-Ordner archivieren. Tablet, Ton und zwei Geräte bleiben ungeprüft ([offene Abnahme](docs/operations/m3.md#offene-abnahme)).
+**Nach M3:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). M3 ist abgeschlossen, die Umsetzung im Verwalter ist noch nicht angelegt: anlegen, je Phase eine Station, Phasen 1, 4 und 5 heikel.
 
-**Nach M3:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). Die Umsetzung im Verwalter ist noch nicht angelegt, weil neben der laufenden M3-Umsetzung keine zweite möglich ist: mit dem Abschluss von M3 anlegen, je Phase eine Station, Phasen 1, 4 und 5 heikel.
+**Oberfläche und Gesamtspiel neu planen:** erst nach Saschas Urteil über das Probestück und nach der [Nutzerverwaltung](docs/planning/2026-12-22_nutzerverwaltung/README.md) (Reihenfolge vom 23.12.2026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
 
-**Oberfläche und Gesamtspiel neu planen:** erst nach Saschas Urteil über das Probestück, dem Rest von M3 und der [Nutzerverwaltung](docs/planning/2026-12-22_nutzerverwaltung/README.md) (Reihenfolge vom 23.12.2026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md).
-
-**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026)
+**Abgeschlossene Umsetzungen:** [Questoria 2.0 – M0](docs/planning/2026-12-14_questoria-2-m0/README.md) · [M1 – Private Welten per MCP erstellen und lokal spielen](docs/archive/2026-12/2026-12-16_questoria-2-m1/README.md) (auf questoria.info abgeschlossen 20.12.2026) · [M2 – Welten auf questoria.info veröffentlichen, teilen und gemeinsam erweitern](docs/archive/2026-12/2026-12-17_questoria-2-m2/README.md) (abgeschlossen 20.12.2026) · [M3 – Von der ersten Mission zur eigenen Basis](docs/archive/2026-12/2026-12-20_questoria-2-m3/README.md) (abgeschlossen 24.12.2026; Tablet, Ton und zwei Geräte ungeprüft, [offene Abnahme](docs/operations/m3.md#offene-abnahme))
 
 **Stand:** Babylon.js auf WebGL2 ist verbindlich gewählt ([ADR-032](docs/decisions/032-renderer-licht-und-25d.md)). M2 ist auf questoria.info ausgeliefert und per Skript abgenommen: Medien, Aufträge über den Desktop-Worker, Vorschau, Veröffentlichen und Rückrollen, Teilen und Community, Beiträge, Melden und Sperren, Gebäudegenerator. Sascha hat entschieden, ohne den Slice aus einem Chat-Client abzuschließen. Die offenen Punkte stehen unter „Follow-ups“ in der archivierten M2-README (Slice aus claude.ai mit Browser-Spiel, ChatGPT-Station 3, Codex CLI, CLI `export`/`preview-import`, Quoten an der Grenze, Browser-Belege).
 
 **Offen aus M0:** Tablet und freies Spiel blieben ungemessen.
 
-**Server aufgeräumt (20.12.2026):** Die Probewelten der M2-Abnahme sind per `tools/m2/probes/probewelten-loeschen.sql` gelöscht, übrig sind nur die beiden „Wächter von Paris“-Welten von aalphones. `backend/storage/` auf dem Server ist leer, die Konten probe_b und probe_c bestehen weiter.
+**Server aufgeräumt (24.12.2026):** Probewelten und Probekonten sind gelöscht. Übrig sind das Konto aalphones, die beiden „Wächter von Paris“-Welten, „Probestück Altstadt“ und ihr nie veröffentlichter erster Anlauf.
 
 ---
 

@@ -33,7 +33,7 @@
 | Selbstbestätigung statt bewerteter Antwort | Versuch 5 verfehlte `correct` trotz gesammelter Menge. Ergebnis mit Begründung und ohne Lauf. Salden unverändert. |
 | Alter Story-Lauf | Version 2 ohne Weltblock und Lauf-ID, Index 1, Seed 42, zuvor 2 Sterne. Nach Aufwertung und erneutem Laden gleiche ID, Schritt 2 und gleiche Schrittkennung. Ohne Ziele regulär beendet, 0 neue Sterne, Bestwert 2 erhalten, kein Erstbonus. |
 
-**Einheit der Buchung.** [ADR-035](../../decisions/035-missionsergebnis-und-vergabe.md) beschreibt den Vertrag. `reward.rules.ts` berechnet die gesamte Änderung auf Kopien. `world-actions.ts` übernimmt sie mit dem Abschlusszug in die Journaltransaktion. Erst ihr Erfolg schaltet die Ergebnisansicht frei. `save-reconcile.ts` friert diesen Stand mit dem Paketbeleg ein. Statistik verwendet separat dieselbe Lauf-ID.
+**Einheit der Buchung.** [ADR-035](../../../decisions/035-missionsergebnis-und-vergabe.md) beschreibt den Vertrag. `reward.rules.ts` berechnet die gesamte Änderung auf Kopien. `world-actions.ts` übernimmt sie mit dem Abschlusszug in die Journaltransaktion. Erst ihr Erfolg schaltet die Ergebnisansicht frei. `save-reconcile.ts` friert diesen Stand mit dem Paketbeleg ein. Statistik verwendet separat dieselbe Lauf-ID.
 
 **Entscheidungen.** Bei bisherigen Aufgaben zählt die erste richtige Antwort im ersten Versuch für `correct`. Die Zeit eines vor der Rückmeldung verlassenen Schritts wird nicht gespeichert. Statt wie früher eine Pool-Fassung schon bei Anzeige zu meiden, wird sie mit dem Schritt gespeichert, damit ein Neustart der Ansicht die Ziehung behält.
 

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Gesamtvertrag und Prüfweg](README.md) · [Gesamtziele](README.md), beide Beispielwelten, T/examples/m3/, Teilplan einschließlich Phase 6, [Betrieb](../../operations/backup.md), backend/README.md, deploy.cmd. Lokale Datenbank und zugelassene Geräte verwenden.
+[Gesamtvertrag und Prüfweg](README.md) · [Gesamtziele](README.md), beide Beispielwelten, T/examples/m3/, Teilplan einschließlich Phase 6, [Betrieb](../../../operations/backup.md), backend/README.md, deploy.cmd. Lokale Datenbank und zugelassene Geräte verwenden.
 
 ## Umsetzung
 
@@ -18,7 +18,7 @@
 
 ## Report-Back
 
-22.12.2026. Matrix, Zahlen, Probedaten und Rückweg: [docs/operations/m3.md](../../operations/m3.md). Die Freigabe bleibt offen.
+22.12.2026. Matrix, Zahlen, Probedaten und Rückweg: [docs/operations/m3.md](../../../operations/m3.md). Die Freigabe bleibt offen.
 
 **Abweichung vom Auftrag:** Geprüft wurde auf questoria.info statt lokal, und dafür wurde M3 ohne vorherige Sicherung ausgeliefert (beides auf ausdrückliche Anweisung). Damit ist „Keine Live-Änderung erfolgt“ nicht erfüllt.
 

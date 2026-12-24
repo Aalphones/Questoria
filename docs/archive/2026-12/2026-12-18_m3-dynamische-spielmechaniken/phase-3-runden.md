@@ -4,7 +4,7 @@
 
 ## Kontext
 
-[Kontrakt und Prüfweg](README.md) · [Konventionen](../../conventions/) · `frontend/src/app/features/episode/`, `services/{run-store.service,savegame.service}.ts`, `ui/task-card/`, [Design](../../design/) und [CSS](../../conventions/css.md). Der bisherige Abschluss erhöht den Eventindex und speichert. Eine Ziehung oder Enthüllung muss bereits vor dem nächsten Abschluss gesichert sein.
+[Kontrakt und Prüfweg](README.md) · [Konventionen](../../../conventions/) · `frontend/src/app/features/episode/`, `services/{run-store.service,savegame.service}.ts`, `ui/task-card/`, [Design](../../../design/) und [CSS](../../../conventions/css.md). Der bisherige Abschluss erhöht den Eventindex und speichert. Eine Ziehung oder Enthüllung muss bereits vor dem nächsten Abschluss gesichert sein.
 
 ## Umsetzung
 
