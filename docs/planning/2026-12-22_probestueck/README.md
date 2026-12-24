@@ -10,8 +10,8 @@ Ziel: Zehn Minuten Spiel, die für sich Spaß machen und in denen alles ineinand
 | P1b | [Items, Stoffknöpfe und Musik](phase-1b-items.md) | standard | fertig, Klang nicht eigens bestätigt |
 | P2 | [Dächer, Farbe und zwei Kräfte](phase-2-daecher.md) | heikel | fertig |
 | P3 | [Das Atelier und die Wahl](phase-3-atelier.md) | standard | ausgeliefert, nicht auf dem Telefon |
-| P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | Code ausgeliefert, Bilderwelt fehlt (P4b) |
-| P4b | [Private Bilderwelt](phase-4-ausstattung.md#report-back) | standard | pending |
+| P4 | [Bilder, Ton und Stimmen](phase-4-ausstattung.md) | standard | ausgeliefert, im Spiel nicht abgenommen |
+| P4b | [Private Bilderwelt](phase-4-ausstattung.md#report-back) | standard | fertig, Anzeige angemeldet ungeprüft |
 | P5 | [Spielen und entscheiden](phase-5-entscheidung.md) | standard | pending |
 
 Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`.
