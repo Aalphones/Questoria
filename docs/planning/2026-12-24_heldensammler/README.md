@@ -10,6 +10,12 @@ Sascha, 24.12.2026: „Hast du auch direkt die aufladbaren aktionen die man manu
 
 Ergänzung zum Konzept: Figuren haben Aktionen, die sich im Kampf aufladen. Der Spieler löst sie selbst aus oder lässt das Autoplay sie auslösen. Beides gehört von Anfang an zum Kampf. Wo die folgenden Abschnitte nur Abklingzeiten kennen (§6) und den automatischen Kampf erst als Ausbau führen (§11, P6), gilt dieser Nachtrag.
 
+Sascha, 24.12.2026: „Denk dran das sind die speziall angriffe der charaktere die von char zu char unterschiedlich sind. dadurch entsteht die team dynamik indem man spezialaktionen hat die synergien bilden“
+
+Die aufladbaren Aktionen sind die Spezialangriffe der Figuren, und jede Figur hat ihren eigenen. Die Teamdynamik entsteht daraus, dass sich Spezialangriffe gegenseitig verstärken, etwa indem einer eine Lage schafft, die ein anderer ausnutzt (Beispiel, noch nicht festgelegt: betäuben, dann mehr Schaden gegen Betäubte). Diese Synergien gehören zum Kern und zum ersten Probestück, nicht erst zum Ausbau (§4, §11 P6).
+
+Die in §6 vorgesehenen Effekte tragen das nur teilweise: Verteidigung senken oder Angriff erhöhen verstärkt fremde Treffer, ein Effekt, der auf einen bestimmten Zustand des Ziels reagiert, fehlt. Die in §5 skizzierte `hero_synergy` ist ein Teambonus nach Eigenschaften der Figuren und deckt das Zusammenspiel der Spezialangriffe nicht ab. Beides ist beim Kampfvertrag zu ergänzen, weiterhin als geschlossene Regeln ohne Creator-Code.
+
 Für die Detailplanung offen:
 
 - Wodurch sich eine Aktion auflädt: eigene Züge, ausgeteilter oder erlittener Schaden, oder eine Mischung.
