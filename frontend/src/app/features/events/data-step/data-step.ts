@@ -3,11 +3,13 @@ import type { MissionData } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { MainButton } from '../../../ui/main-button/main-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import type { DisplayData, Face } from './presentation';
 
 @Component({
   selector: 'qst-data-step',
+  imports: [MainButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-step.html',
   styleUrl: './data-step.scss',

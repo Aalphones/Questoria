@@ -22,6 +22,7 @@ import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { MainButton } from '../../../ui/main-button/main-button';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import {
@@ -72,7 +73,7 @@ import {
  */
 @Component({
   selector: 'qst-pokemon-catch',
-  imports: [ImageSlot, ReadAloudButton],
+  imports: [ImageSlot, MainButton, ReadAloudButton],
   templateUrl: './pokemon-catch.html',
   styleUrl: './pokemon-catch.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

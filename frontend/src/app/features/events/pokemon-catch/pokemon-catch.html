@@ -88,13 +88,13 @@
   </p>
 
   @if (celebrated()) {
-    <button type="button" class="pokemon-catch__next" (click)="finish()">Weiter</button>
+    <qst-main-button text="Weiter" icon="next" (pressed)="finish()" />
   } @else if (!caught()) {
     <!--
       Bewusst nicht gesperrt, solange ein Ball fliegt: ein gesperrter Knopf
       verliert den Tastatur-Fokus, und das Kind käme nach dem ersten Wurf mit
       der Leertaste nicht mehr weiter. Den zweiten Wurf hält der Zustand ab.
     -->
-    <button type="button" class="pokemon-catch__throw" (click)="throwBall()">Ball werfen</button>
+    <qst-main-button text="Ball werfen" (pressed)="throwBall()" />
   }
 </footer>

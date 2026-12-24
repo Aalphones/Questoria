@@ -5,31 +5,47 @@
   [stepDone]="stepDone()"
   [stepTotal]="stepTotal()"
   [solved]="solved()"
+  [notice]="notice()"
+  (next)="finish()"
 >
   <form class="text-input__form" (submit)="check($event)">
-    <label class="text-input__label" for="text-input-field">Deine Antwort</label>
+    <label class="visually-hidden" for="text-input-field">Deine Antwort</label>
     <input
       id="text-input-field"
       class="text-input__field"
+      [class.text-input__field--wrong]="isMissed()"
       type="text"
-      [attr.inputmode]="inputMode()"
+      [attr.inputmode]="hasKeypad() ? 'none' : inputMode()"
       autocomplete="off"
       autocapitalize="off"
       [disabled]="solved()"
       [value]="value()"
       (input)="onInput($event)"
     />
-    <button type="submit" class="text-input__submit" [disabled]="solved()">Prüfen</button>
+
+    @if (hasKeypad() && !solved()) {
+      <div class="text-input__keypad" role="group" aria-label="Ziffernblock">
+        @for (key of keys(); track key.char) {
+          <button type="button" class="text-input__key" [attr.aria-label]="key.name" (click)="press(key.char)">
+            {{ key.char }}
+          </button>
+        }
+
+        <button
+          type="button"
+          class="text-input__key text-input__key--erase"
+          aria-label="Letztes Zeichen löschen"
+          (click)="erase()"
+        >
+          ⌫
+        </button>
+      </div>
+    }
   </form>
 
-  <div task-card-feedback class="text-input__feedback" role="status" aria-live="polite">
-    @if (feedbackTitle(); as title) {
-      <p class="text-input__feedback-title">{{ title }}</p>
-      <p class="text-input__feedback-text">{{ feedbackText() }}</p>
-
-      @if (solved()) {
-        <button type="button" class="text-input__next" (click)="finish()">Weiter</button>
-      }
-    }
-  </div>
+  @if (!solved()) {
+    <div task-card-action>
+      <qst-main-button text="Prüfen" (pressed)="check()" />
+    </div>
+  }
 </qst-task-card>

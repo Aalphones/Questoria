@@ -1,4 +1,4 @@
-<qst-game-menu class="episode__menu" [world]="world()" [isPause]="true" />
+<qst-game-menu class="episode__menu" [world]="world()" [isPause]="true" [mapLink]="mapBackLink()" />
 
 @let episode = episodeState();
 
@@ -15,9 +15,10 @@
         <qst-image-slot [src]="backgroundUrl()" [label]="backgroundLabel()" />
       </div>
 
-      <h1 class="episode__title">{{ locationName() ?? episode.data.episode_id }}
+      <h1 class="episode__title">
+        <span class="visually-hidden">{{ locationName() ?? episode.data.episode_id }}</span>
         @if (section(); as part) {
-          <span aria-live="polite"> · Runde {{ round() + 1 }}{{ part.count === 'free' ? '' : ' von ' + part.count }}</span>
+          <span class="episode__round" aria-live="polite">Runde {{ round() + 1 }}{{ part.count === 'free' ? '' : ' von ' + part.count }}</span>
         }
       </h1>
 

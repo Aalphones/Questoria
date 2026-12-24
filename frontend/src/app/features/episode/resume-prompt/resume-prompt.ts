@@ -11,6 +11,8 @@ import {
 
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { MainButton } from '../../../ui/main-button/main-button';
+import { Note } from '../../../ui/note/note';
 
 /** Die Ansage ist ein fester Engine-Satz, keine Content-Zeile — eine Aufnahme reicht für jede Welt. */
 const QUESTION_AUDIO_FILE = 'erzaehler_resume_prompt.mp3';
@@ -29,6 +31,7 @@ const QUESTION = 'Du warst hier schon mittendrin! Willst du weiterspielen oder v
  */
 @Component({
   selector: 'qst-resume-prompt',
+  imports: [MainButton, Note],
   templateUrl: './resume-prompt.html',
   styleUrl: './resume-prompt.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

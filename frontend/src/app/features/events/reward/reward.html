@@ -15,6 +15,8 @@
   @if (pendingNames().length) {
     <p class="reward__pending">Bisher vorgemerkt: {{ pendingNames().join(', ') }}</p>
   }
+</div>
 
-  <button type="button" class="reward__next" [disabled]="award() === undefined" (click)="finish()">Weiter</button>
+<div class="reward__actions">
+  <qst-main-button text="Weiter" icon="next" [disabled]="award() === undefined" (pressed)="finish()" />
 </div>

@@ -1,19 +1,27 @@
-:host { min-inline-size: 0; }
+:host {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-frame-gap);
+  min-inline-size: 0;
+}
 .panel {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  box-sizing: border-box;
+  align-self: safe center;
+  justify-self: center;
   max-inline-size: 48rem;
-  margin: auto;
   padding: var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--look-radius);
   text-align: center;
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
   overflow-wrap: anywhere;
 }
 .back { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; z-index: -1; opacity: .35; }
-.items, .actions {
+.items {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
@@ -50,7 +58,8 @@
   min-inline-size: 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--look-surface);
+  color: var(--look-on-surface);
   img { max-inline-size: 100%; max-block-size: 12rem; object-fit: contain; }
 }
 [data-layout='cards'] .tile { min-block-size: 10rem; }
@@ -63,20 +72,19 @@
   background: var(--color-level-2-surface);
   color: var(--color-level-2-text);
 }
-.actions { margin-block-start: var(--space-4); align-items: center; }
-button {
-  background: var(--color-text);
-  color: var(--color-bg);
-  border: 2px solid var(--color-text);
-  border-radius: var(--radius-pill);
-  padding-inline: var(--space-4);
-  min-block-size: var(--size-touch-target);
-  font: inherit;
-  cursor: pointer;
-  overflow-wrap: anywhere;
+/* Rückwärts gereiht: Der Hauptknopf steht rechts außen und bleibt im Quelltext der erste. */
+.actions {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  align-items: center;
+  gap: var(--size-frame-gap);
 }
-.read { background: var(--color-bg); color: var(--color-text); }
-:focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
+.wait {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+}
 [data-animation='fade'] { animation: fade .4s ease-out; }
 [data-animation='flip'] { animation: flip .4s ease-out; }
 [data-animation='spin'] { animation: spin .4s ease-out; }

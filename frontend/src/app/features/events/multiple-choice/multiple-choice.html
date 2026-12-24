@@ -5,8 +5,14 @@
   [stepDone]="stepDone()"
   [stepTotal]="stepTotal()"
   [solved]="solved()"
+  [notice]="notice()"
+  (next)="finish()"
 >
-  <ul class="multiple-choice__options">
+  <ul
+    class="multiple-choice__options"
+    [class.multiple-choice__options--things]="showAnswerImages()"
+    [class.multiple-choice__options--solved]="solved()"
+  >
     @for (answer of answers(); track answer.index) {
       <li class="multiple-choice__option">
         <button
@@ -23,12 +29,11 @@
             </span>
           }
 
-          <span class="multiple-choice__row">
-            <span class="multiple-choice__key">{{ answer.key }}</span>
-            <span class="multiple-choice__label">{{ answer.label }}</span>
+          <span class="multiple-choice__label">
+            {{ answer.label }}
 
             @if (answer.mark; as mark) {
-              <span class="multiple-choice__mark" aria-hidden="true">{{ mark }}</span>
+              <span aria-hidden="true">{{ mark }}</span>
               <span class="visually-hidden">{{ answer.stateLabel }}</span>
             }
           </span>
@@ -36,15 +41,4 @@
       </li>
     }
   </ul>
-
-  <div task-card-feedback class="multiple-choice__feedback" role="status" aria-live="polite">
-    @if (feedbackTitle(); as title) {
-      <p class="multiple-choice__feedback-title">{{ title }}</p>
-      <p class="multiple-choice__feedback-text">{{ feedbackText() }}</p>
-
-      @if (solved()) {
-        <button type="button" class="multiple-choice__next" (click)="finish()">Weiter</button>
-      }
-    }
-  </div>
 </qst-task-card>

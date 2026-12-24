@@ -1,3 +1,5 @@
+@use '../../../styles/frame';
+
 :host {
   display: grid;
   position: relative;
@@ -12,54 +14,60 @@
 }
 
 .episode__note {
-  padding: var(--space-6) var(--space-4);
-  color: var(--color-text-muted);
+  justify-self: center;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
 }
 
 .episode__save-problem {
   justify-self: center;
   max-inline-size: 34rem;
   padding: var(--space-6);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text);
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
 }
 
 .episode__save-action + .episode__save-action {
   margin: var(--space-2);
-  background: var(--color-bg);
-  color: var(--color-text);
-  border: 2px solid currentColor;
+  background: var(--look-surface);
+  color: var(--look-on-surface);
 }
 
 .episode__save-action {
+  @include frame.control;
+
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--size-touch-target);
+  min-block-size: var(--size-frame-side);
   padding-inline: var(--space-4);
   border: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  border-radius: var(--look-radius);
+  background: var(--look-primary);
+  color: var(--look-on-primary);
   font-family: var(--font-body);
   font-weight: 600;
   text-decoration: none;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
 }
 
 .episode {
   display: grid;
   position: relative;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-block-size: 0;
-  padding: var(--space-4);
+  // Oben bleibt der Pausenknopf frei.
+  padding: calc(var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap)) var(--size-frame-inline)
+    var(--size-frame-block-end);
   background: var(--color-stage-bg);
   isolation: isolate;
+
+  // Die Fragezeile steht zwischen den Ecken, deshalb beginnt die Aufgabe ganz oben.
+  &:has(qst-task-card) {
+    padding-block-start: var(--size-frame-block-start);
+  }
 
   // Bühnenbild: liegt hinter dem laufenden Event, nicht daneben.
   &__backdrop {
@@ -69,18 +77,24 @@
     opacity: 0.85;
   }
 
+  // Der Ortsname ist nur für Vorleseprogramme, sichtbar ist oben rechts allein die Runde.
   &__title {
-    justify-self: start;
-    margin: 0 0 0 calc(var(--size-frame-round) + var(--size-frame-gap));
-    padding: var(--space-1) var(--space-4);
+    position: absolute;
+    inset: var(--size-frame-block-start) var(--size-frame-inline) auto auto;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-small);
+  }
+
+  &__round {
+    display: block;
+    padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-pill);
-    background: var(--color-map-label-bg);
-    color: var(--color-text-accent);
-    font-size: var(--font-size-card-title);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
   }
 
   &:has(> .episode__stage > .episode-stage-fill) {
-    grid-template-rows: minmax(0, 1fr);
     padding: 0;
   }
 
@@ -90,32 +104,17 @@
 
   &__stage {
     display: grid;
-    // Dialoge und Aufgaben sitzen mittig in der Fläche — am unteren Rand sahen
-    // flache Karten auf dem großen Hintergrund verloren aus. `safe` ist die
-    // eingebaute CSS-Antwort auf den Gegenfall: Passt die Karte nicht in die
-    // Fläche, weicht die Ausrichtung auf `start` aus, statt den oberen Rand
-    // (Titel-Tag, Überschrift) über den sichtbaren Bereich hinauszuschieben.
-    // Ohne das sah eine hohe Karte oben abgeschnitten aus, auch mit
-    // `overflow: auto` — eine Karte muss immer vollständig lesbar sein,
-    // notfalls mit Bildlauf nach unten statt Text, der nach oben verschwindet.
+    // Flache Karten sitzen mittig in der Fläche — am unteren Rand sahen sie auf dem großen Hintergrund verloren aus. `safe` weicht auf `start` aus, wenn die Karte nicht hineinpasst, statt ihren oberen Rand über den sichtbaren Bereich hinauszuschieben.
     align-content: safe center;
     min-inline-size: 0;
-    // Passt ein Ereignis nicht in die Fläche, rollt die Fläche — nicht die
-    // Seite. Phase 5 nimmt der Bildsuche den Grund dafür.
+    // Passt ein Ereignis nicht in die Fläche, rollt die Fläche — nicht die Seite.
     min-block-size: 0;
     overflow: auto;
 
-    // KRITISCH: Jede Ausrichtung außer `stretch` schneidet die Zeile auf
-    // Inhaltshöhe zu.
-    // Eine Aufgabe, die die Höhe ausfüllen will (Bildsuche), rechnet aber mit
-    // Prozenthöhe — die fällt an einer Zeile ohne eigene Höhe auf 0, und die
-    // Bildfläche verschwindet ganz. Für diesen Fall streckt sich die Zeile.
-    //
-    // Der Pokéball-Wurf gehört auch dazu, obwohl er keine Aufgabenkarte ist:
-    // Er setzt seine Ansage an den oberen Rand seiner eigenen Fläche. Ist die
-    // nur inhaltshoch und mittig gesetzt, landet „oben" mitten im Bild — und
-    // die Ansage lag über dem Pokémon.
-    &:has(.task-card--fill),
+    // KRITISCH: Jede Ausrichtung außer `stretch` schneidet die Zeile auf Inhaltshöhe zu. Wer die Höhe ausfüllt — Aufgaben mit ihrer Fragezeile oben und dem Hauptknopf unten, der Wurf mit seiner Ansage am oberen Rand, Dialog und Ergebnis —, braucht die gestreckte Zeile.
+    &:has(qst-task-card),
+    &:has(qst-data-step),
+    &:has(qst-reward),
     &:has(qst-pokemon-catch),
     &:has(> .episode-stage-fill) {
       align-content: stretch;

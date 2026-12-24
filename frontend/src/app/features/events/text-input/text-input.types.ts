@@ -38,6 +38,26 @@ export function matchesAcceptedAnswer(rawInput: string, config: TextInputConfig)
   );
 }
 
+export interface KeypadKey {
+  readonly char: string;
+  /** Wie ein Vorleseprogramm die Taste nennt. */
+  readonly name: string;
+}
+
+/** Tasten des Ziffernblocks: Ziffern, Minus und das Trennzeichen, das die Lösungen verwenden. */
+export function keypadKeys(config: TextInputConfig): readonly KeypadKey[] {
+  const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit: string) => ({
+    char: digit,
+    name: digit,
+  }));
+  const usesPoint =
+    config.accepted_answers.some((answer: string) => answer.includes('.')) &&
+    !config.accepted_answers.some((answer: string) => answer.includes(','));
+  const separator = usesPoint ? { char: '.', name: 'Punkt' } : { char: ',', name: 'Komma' };
+
+  return [...digits, { char: '-', name: 'Minus' }, { char: '0', name: '0' }, separator];
+}
+
 function normalize(value: string, caseSensitive: boolean): string {
   const trimmed = value.trim();
 

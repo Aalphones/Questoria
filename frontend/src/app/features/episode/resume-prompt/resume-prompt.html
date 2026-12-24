@@ -1,7 +1,8 @@
-<dialog #dialog class="resume-prompt" (cancel)="preventCancel($event)">
-  <p class="resume-prompt__question">{{ question }}</p>
-  <div class="resume-prompt__actions">
-    <button type="button" class="resume-prompt__resume" (click)="chooseResume()">Weiterspielen</button>
-    <button type="button" class="resume-prompt__restart" (click)="chooseRestart()">Von vorn anfangen</button>
-  </div>
+<dialog #dialog class="resume-prompt" aria-label="Weiterspielen?" (cancel)="preventCancel($event)">
+  <qst-note heading="Willkommen zurück!" [text]="question" [audioUrl]="questionAudioUrl">
+    <div class="resume-prompt__actions">
+      <qst-main-button text="Weiterspielen" icon="next" (pressed)="chooseResume()" />
+      <qst-main-button text="Von vorn anfangen" kind="side" (pressed)="chooseRestart()" />
+    </div>
+  </qst-note>
 </dialog>

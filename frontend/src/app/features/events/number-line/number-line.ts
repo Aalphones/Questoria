@@ -13,6 +13,7 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { FieldState, NumberFieldView, fieldValues, isLabelled } from './number-line.types';
@@ -88,23 +89,15 @@ export class NumberLine {
     });
   });
 
-  protected readonly feedbackTitle = computed<string | null>(() => {
+  protected readonly notice = computed<string | null>(() => {
     if (!this.solved()) {
-      return null;
+      return this.mistakeCount() === 0 ? null : MISS_NOTICE;
     }
 
     return this.mistakeCount() === 0 ? 'Genau die richtige Zahl!' : 'Gefunden!';
   });
 
-  protected readonly feedbackText = computed<string>(() => {
-    if (this.mistakeCount() === 0) {
-      return 'Auf Anhieb die richtige Stelle getroffen.';
-    }
-
-    return `Die ${this.config().target} war es. Weiter geht die Reise.`;
-  });
-
-  /** Vor dieser Aufgabe abgeschlossene Aufgaben — der Kopf zeigt daraus die Punkte. */
+  /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
   protected readonly stepDone = this.run.scoredCount;
   protected readonly stepTotal = this.run.scoredTotal;
 

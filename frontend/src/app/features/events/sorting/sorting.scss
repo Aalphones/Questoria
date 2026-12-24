@@ -1,21 +1,42 @@
 @use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/task';
+
+// Flache Körbe: Zeichen neben dem Namen, Einsortiertes nur noch als Bild.
+@mixin compact-baskets {
+  .sorting__basket {
+    min-block-size: min(var(--size-sorting-basket-min), 16dvh);
+    padding: var(--space-2);
+  }
+
+  .sorting__basket-head {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .sorting__basket-frame {
+    inline-size: var(--size-sorting-placed);
+    block-size: var(--size-sorting-placed);
+  }
+
+  // Der Korb ist für Vorleseprogramme beschriftet, sein Inhalt ohnehin verborgen.
+  .sorting__placed-frame + .sorting__placed-label {
+    display: none;
+  }
+}
 
 :host {
   display: contents;
 }
 
 .sorting {
-  // Misst die Breite, die der Aufgabe im Karteninneren bleibt — gleiche
-  // Begründung wie bei der Zuordnungs-Aufgabe: eine Container Query erreicht
-  // nur Nachfahren des Containers.
+  // Misst die Breite, die der Aufgabe bleibt — eine Container Query erreicht nur Nachfahren des Containers.
   &__board {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-4);
     container-type: inline-size;
   }
 
-  // Der Vorrat läuft in Zeilen um, damit acht Gegenstände nicht in eine
-  // einzige, unerreichbar schmale Spalte gedrängt werden.
+  // Der Vorrat läuft in Zeilen um, damit acht Gegenstände nicht in eine einzige, unerreichbar schmale Spalte gedrängt werden.
   &__supply {
     display: flex;
     flex-wrap: wrap;
@@ -24,7 +45,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    min-block-size: var(--size-sorting-item);
+    min-block-size: var(--size-frame-main);
   }
 
   &__baskets {
@@ -35,8 +56,7 @@
     padding: 0;
     list-style: none;
 
-    // Auf schmalem Schirm stehen die Körbe untereinander, sonst wird jeder zu
-    // schmal für einen Kinderfinger.
+    // Auf schmalem Schirm stehen die Körbe untereinander, sonst wird jeder zu schmal für einen Kinderfinger.
     @container (max-width: #{bp.$task-board-narrow}) {
       grid-template-columns: 1fr;
     }
@@ -47,36 +67,28 @@
   }
 
   &__item {
+    @include task.tile;
+
     display: flex;
     position: relative;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
+    min-inline-size: var(--size-frame-main);
+    min-block-size: var(--size-frame-main);
     padding: var(--space-2) var(--space-3);
-    border: 2px solid var(--color-answer-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
     cursor: grab;
-    transition: translate var(--duration-fast) var(--easing-standard);
-
-    &:hover:not(:disabled) {
-      translate: 0 -3px;
-    }
 
     &--selected {
-      border-color: var(--color-accent);
-      background: var(--color-accent-soft);
+      @include task.selected;
     }
 
     &--wrong {
-      border-color: var(--color-answer-wrong-border);
-      background: var(--color-answer-wrong-surface);
+      @include task.wrong;
     }
 
-    // Während des Ziehens klebt der Gegenstand am Finger. Er muss über allem
-    // liegen, sonst verschwindet er hinter dem Korb, auf den er gerade zielt —
-    // und die Übergangs-Animation muss weg, sonst schleppt er hinterher.
+    // Während des Ziehens klebt der Gegenstand am Finger. Er muss über allem liegen, sonst verschwindet er hinter dem Korb, auf den er gerade zielt — und die Übergangs-Animation muss weg, sonst schleppt er hinterher.
     &.pick-source--dragging {
       z-index: 2;
       transition: none;
@@ -93,35 +105,30 @@
   }
 
   &__item-label {
-    font-family: var(--font-heading);
-    font-size: var(--font-size-detail);
+    font-size: var(--font-size-frame-small);
   }
 
   &__basket {
+    @include task.tile;
+
     display: grid;
     align-content: start;
     gap: var(--space-2);
-    min-block-size: var(--size-sorting-basket-min);
+    min-block-size: min(var(--size-sorting-basket-min), 30dvh);
     padding: var(--space-3);
-    border: 2px dashed var(--color-answer-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
+    border-style: dashed;
+    border-color: var(--look-line);
     text-align: center;
-    cursor: pointer;
 
-    // Liegt etwas in der Hand, zeigen alle Körbe, dass sie es annehmen — sonst
-    // ist nach dem Antippen nicht zu sehen, wohin es überhaupt gehen kann.
+    // Liegt etwas in der Hand, zeigen alle Körbe, dass sie es annehmen — sonst ist nach dem Antippen nicht zu sehen, wohin es überhaupt gehen kann.
     &.pick-target--ready {
       border-style: solid;
-      border-color: var(--color-accent);
+      border-color: var(--look-primary);
     }
 
-    // Der Korb unter dem ziehenden Finger — die Antwort auf „lasse ich hier los,
-    // landet es hier".
+    // Der Korb unter dem ziehenden Finger — die Antwort auf „lasse ich hier los, landet es hier".
     &.pick-target--hovered {
-      border-color: var(--color-accent);
-      background: var(--color-accent-soft);
+      @include task.selected;
     }
   }
 
@@ -139,12 +146,6 @@
     block-size: var(--size-sorting-item);
   }
 
-  &__basket-label {
-    font-family: var(--font-heading);
-    font-size: var(--font-size-answer);
-    line-height: var(--line-height-heading);
-  }
-
   &__basket-content {
     display: flex;
     flex-wrap: wrap;
@@ -158,9 +159,10 @@
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-1) var(--space-2);
-    border: 2px solid var(--color-answer-correct-border);
+    border: var(--border-width-tile) solid var(--color-answer-correct-border);
     border-radius: var(--radius-sm);
     background: var(--color-answer-correct-surface);
+    color: var(--color-text);
     animation: eqRise var(--duration-enter) var(--easing-standard);
   }
 
@@ -172,44 +174,31 @@
   }
 
   &__placed-label {
-    font-size: var(--font-size-detail);
+    font-size: var(--font-size-frame-small);
   }
 
-  &__feedback {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
+  // Ist alles einsortiert, gehört die Höhe des Vorrats den Körben.
+  &__supply:empty {
+    display: none;
   }
 
-  &__feedback-title {
-    margin: 0;
-    color: var(--color-text-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-section);
-  }
+  // Quer am Telefon stehen Bild und Wort nebeneinander, sonst passen Vorrat und Körbe nicht in die Höhe.
+  @media (max-height: bp.$screen-low) {
+    &__board {
+      gap: var(--space-2);
+    }
 
-  &__feedback-text {
-    margin: 0;
-  }
-
-  &__next {
-    min-block-size: var(--size-touch-target);
-    padding-inline: var(--space-6);
-    border: none;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-text-on-accent);
-    font-family: var(--font-body);
-    font-size: var(--font-size-body);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-accent-hover);
+    &__item {
+      flex-direction: row;
     }
   }
 }
 
-.sorting__feedback:not(:empty) {
-  animation: eqRise var(--duration-enter) var(--easing-standard);
+@media (max-height: bp.$screen-low) {
+  @include compact-baskets;
+}
+
+// Stehen die Körbe untereinander, müssen beide mit dem Vorrat in die Höhe passen.
+@container (max-width: #{bp.$task-board-narrow}) {
+  @include compact-baskets;
 }

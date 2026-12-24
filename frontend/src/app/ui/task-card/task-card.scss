@@ -1,65 +1,72 @@
+@use '../../../styles/breakpoints' as bp;
+
+// Oben die Fragezeile, unten rechts der Hauptknopf, dazwischen gehört alles der Aufgabe.
 :host {
   display: grid;
-  position: relative;
-  justify-self: center;
-  align-content: start;
-  gap: var(--space-4);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-frame-gap);
   inline-size: 100%;
-  max-inline-size: var(--size-task-card-max-inline);
-  padding: var(--space-6) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
+  block-size: 100%;
+  min-block-size: 0;
   animation: eqPop var(--duration-enter) var(--easing-standard);
 }
 
-// Opt-in für Aufgaben, die die Bühnenhöhe ausfüllen müssen (bisher nur die
-// Bildsuche, Phase 5). Der Körper bekommt eine eigene Zeile mit dem Rest der
-// Höhe, statt sich wie im Normalfall am Inhalt zu bemessen. Andere
-// Aufgaben-Typen setzen `fill` nicht und bleiben unverändert.
-:host(.task-card--fill) {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  block-size: 100%;
-  min-block-size: 0;
-
-  .task-card__body {
-    display: flex;
-    flex-direction: column;
-    min-block-size: 0;
-    gap: var(--space-2);
-    // Bezugsbreite für Inhalte, die ihre Höhe an der verfügbaren Breite
-    // deckeln müssen (Bildsuche: 16:9 darf auf hohen Fenstern nicht kippen).
-    container-type: inline-size;
-  }
+// Aufgaben, die die Fläche selbst aufteilen (Bildsuche).
+:host(.task-card--fill) .task-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .task-card {
-  // Ohne `fill` verhält sich der Körper wie vorher: jedes projizierte Element
-  // wird sein eigenes Grid-Item der Hülle, `display: contents` nimmt den `div`
-  // aus dem Box-Baum.
-  &__body {
-    display: contents;
+  // Links und rechts bleibt Platz für die Knöpfe in den Ecken.
+  &__top {
+    display: grid;
+    justify-self: center;
+    justify-items: center;
+    gap: var(--space-2);
+    max-inline-size: calc(100% - 2 * (var(--size-frame-round) + var(--size-frame-gap)));
   }
 
-  &__head {
+  &__strip {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    gap: 0.75em;
+    padding: 0.4em 0.5em 0.4em 1em;
+    border-radius: var(--look-radius);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    font-size: var(--font-size-task-question);
   }
 
-  &__tag {
-    color: var(--color-text-accent);
-    font-size: var(--font-size-kicker);
-    letter-spacing: var(--letter-spacing-kicker);
-    text-transform: uppercase;
+  &__lines {
+    min-inline-size: 0;
+  }
+
+  &__question {
+    max-inline-size: var(--measure-task-question);
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: inherit;
+    font-weight: 700;
+    line-height: var(--line-height-heading);
+    text-wrap: pretty;
+  }
+
+  &__notice {
+    margin: 0;
+    font-size: var(--font-size-frame-text);
+    font-weight: 600;
   }
 
   &__steps {
     display: flex;
     gap: var(--space-2);
     margin: 0;
-    padding: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--look-paper);
     list-style: none;
   }
 
@@ -78,59 +85,33 @@
     }
   }
 
-  &__question {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  &__question-text {
-    max-inline-size: var(--measure-task-question);
-    margin: 0;
-    font-size: var(--font-size-task-question);
-    line-height: var(--line-height-heading);
-    letter-spacing: var(--letter-spacing-heading);
-    text-wrap: pretty;
-  }
-
-  // Der projizierte `[task-card-feedback]`-Knoten selbst steht in jedem der
-  // sechs Aufgaben-Typen fest im Template — nur SEIN Inhalt ist `@if`-gated.
-  // `&__feedback` (dieser Wrapper) hat also immer genau ein Kind-Element und
-  // wäre nie `:empty`. Geprüft wird deshalb, ob der projizierte Knoten selbst
-  // leer ist (`:has()` reicht durch die Projektion). Nach einer falschen
-  // Antwort steht die Rückmeldung unter den Antworten, sonst fängt sie jeden
-  // weiteren Versuch ab. Erst bei Erfolg legt
-  // sich das Ergebnis als eigene Ebene über die ganze Karte, statt sich nur
-  // darunterzuschieben: Das Board bleibt sichtbar (abgedunkelt), aber der
-  // Blick geht eindeutig auf „Alles richtig!" statt auf zwei gleichrangige
-  // Blöcke untereinander.
-  &__feedback:not(:has([task-card-feedback]:not(:empty))) {
-    display: none;
-  }
-
-  &__feedback--solved:has([task-card-feedback]:not(:empty)) {
+  // Bezugsfläche der Aufgabe: Ihre Teile messen sich in `cqw` und `cqh` daran. Reicht die
+  // Fläche nicht, rollt sie, und nichts liegt über einer Antwort.
+  &__body {
     display: grid;
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    place-content: center;
-    place-items: center;
-    padding: var(--space-6);
-    border-radius: var(--radius-card);
-    background: color-mix(in srgb, var(--palette-ink) 55%, transparent);
-    animation: eqPop var(--duration-enter) var(--easing-standard);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
+    min-block-size: 0;
+    overflow: auto;
+    container-type: size;
+  }
 
-    // Reicht in die projizierte Feedback-Leiste jedes Aufgaben-Typs hinein —
-    // nur für Hintergrund/Rahmen, nichts, was die sechs Aufgaben-Typen selbst
-    // schon setzen (display, Ausrichtung). Ohne ein helles Panel läge deren
-    // dunkler Kartentext unlesbar auf dem abgedunkelten Scrim, und keiner der
-    // sechs soll dafür eigenen Code tragen.
-    ::ng-deep [task-card-feedback] {
-      max-inline-size: 26rem;
-      padding: var(--space-6);
-      border-radius: var(--radius-card);
-      background: var(--color-surface);
-      box-shadow: var(--shadow-lg);
-    }
+  // Die Höhe bleibt auch leer stehen, damit beim Lösen nichts springt.
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--size-frame-gap);
+    min-block-size: var(--size-frame-main);
+  }
+}
+
+// Hochkant steht die Fragezeile unter dem Pausenknopf.
+@media (max-width: #{bp.$frame-narrow}) {
+  :host {
+    padding-block-start: calc(var(--size-frame-round) + var(--size-frame-gap));
+  }
+
+  .task-card__top {
+    max-inline-size: 100%;
   }
 }
