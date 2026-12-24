@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Auth\Audit;
 use App\Auth\Scopes;
 use App\Database\Connection;
+use App\Documents\ConceptFiles;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
 use App\Http\RequestBody;
@@ -124,19 +125,21 @@ final readonly class UserAdminController
     {
         $this->requireOperator();
         $target = (int) $id;
-        $avatars = $this->users->transaction(function () use ($target) {
+        [$avatars, $conceptFiles] = $this->users->transaction(function () use ($target) {
             $this->users->lock($target);
             if (Scopes::isOperator($target)) {
                 throw new ApiException(409, 'Betreiber können nicht gelöscht werden');
             }
             $avatars = $this->profiles->avatars($target);
+            $conceptFiles = ConceptFiles::ownedBy($target);
             $this->users->delete($target);
             $this->audit->record($this->operator, 'user.delete', (string) $target);
-            return $avatars;
+            return [$avatars, $conceptFiles];
         });
         foreach ($avatars as $avatar) {
             AvatarStorage::remove($avatar);
         }
+        ConceptFiles::remove($conceptFiles);
         JsonResponse::noContent();
     }
 }

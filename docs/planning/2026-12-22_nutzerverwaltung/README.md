@@ -11,7 +11,7 @@ Dazu: Jeder Nutzer arbeitet mit seinem Agenten (MCP) oder im Browser an Spielkon
 | 1 | [Konten, Anmeldung und Verwaltung im Backend](phase-1-konten.md) | heikel | complete |
 | 2 | [Mein Profil statt Profilauswahl](phase-2-profil.md) | standard | complete |
 | 3 | [Seite „Nutzer“ für den Betreiber](phase-3-nutzer.md) | standard | complete |
-| 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | pending |
+| 4 | [Spielkonzepte speichern und per MCP bearbeiten](phase-4-konzepte.md) | heikel | complete |
 | 5 | [Leitfäden mit Vorschlägen und Freigabe](phase-5-leitfaeden.md) | heikel | pending |
 | 6 | [Seiten „Spielkonzepte“ und „Designregeln“](phase-6-oberflaeche.md) | standard | pending |
 | 7 | [Auslieferung auf questoria.info](phase-7-betrieb.md) | standard | pending |
@@ -102,12 +102,17 @@ Rechte: `concept:read` und `concept:write`, `guide:propose` (alle vorausgewählt
 
 Löschen kann kein Werkzeug. Freigeben kann kein Werkzeug.
 
+Die Kennung eines Konzepts heißt in allen Antworten `concept_id`. `get_concept` nennt mit `version` die gelesene und mit `current_version` die neueste Fassung.
+
 ### Browser-Routen für Dokumente
 
 Alle verlangen eine Sitzung.
 
 - `GET /api/concepts` (`?all=1` nur Betreiber), `POST /api/concepts`, `GET|PUT|DELETE /api/concepts/{id}`, `GET /api/concepts/{id}/versions/{version}`
 - `PUT /api/concepts/{id}/files?name=…` (Rohdaten), `GET|DELETE /api/concepts/{id}/files/{fileId}`
+  - Liste: `{concepts: [{concept_id, title, version, world_id, account_id, owner_name, updated_at}]}`. Einzelnes Konzept, Anlegen (201) und Ändern: `{concept: {…, body, current_version, versions, files}}`. Alte Fassung: `{version: {version, title, body, note, source, created_at}}`. Datei-Upload: 201 `{file: {file_id, name, mime, bytes, origin, license, created_at}}`. Löschen: 204.
+  - Anlegen und Ändern senden `title`, `body`, `note?`, `world_id?` (leer oder `null` löst die Verknüpfung, ohne Angabe bleibt sie), Ändern zusätzlich `expected_version`.
+  - Fehler: 404 fremd oder unbekannt, 403 Betreiber will ändern, 409 veraltete Version oder Stückzahl erreicht, 413 Datei oder Kontingent zu groß, 422 ungültige Eingabe.
 - `GET /api/guides`, `GET /api/guides/{slug}`
 - `PUT /api/admin/guides/{slug}`, `DELETE /api/admin/guides/{slug}` (archivieren), `GET /api/admin/guide-proposals`, `POST /api/admin/guide-proposals/{id}/decision` mit `{decision: approve|reject, reason?}`
 

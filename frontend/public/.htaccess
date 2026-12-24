@@ -4,7 +4,7 @@ Options -Indexes
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
     # Relative Ziele wie in der API-Brücke, damit die Domain im zugewiesenen Webverzeichnis bleibt.
-    RewriteRule ^(mcp|upload/[a-f0-9]{64}|oauth/.*|\.well-known/oauth-(authorization-server|protected-resource)(/mcp)?)$ api/index.php [QSA,L]
+    RewriteRule ^(mcp|upload/(?:concept/)?[a-f0-9]{64}|concept-files/[A-Za-z0-9_.-]+|oauth/.*|\.well-known/oauth-(authorization-server|protected-resource)(/mcp)?)$ api/index.php [QSA,L]
     RewriteRule ^account/?$ index.html [L]
     RewriteRule ^draft-preview/[A-Za-z0-9_-]{43}/?$ index.html [L]
     RewriteRule ^content(?:/|$) /api/content-gate.php [END,NC]

@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Nutzerverwaltung, Spielkonzepte und Leitfäden](docs/planning/2026-12-22_nutzerverwaltung/README.md) (M3a, sieben Phasen, freigegeben am 23.12.2026). Das [Probestück](docs/archive/2026-12/2026-12-22_probestueck/README.md) ist abgeschlossen (24.12.2026), Urteil: ausbauen.
 
-**Phase:** 3/7 [Seite „Nutzer“ für den Betreiber](docs/planning/2026-12-22_nutzerverwaltung/phase-3-nutzer.md) abgeschlossen. Nutzerverwaltung, Sitzungswiderruf und private Welten lokal im Browser mit PHP und MySQL geprüft. Auslieferung in Phase 7.
+**Phase:** 4/7 [Spielkonzepte speichern und per MCP bearbeiten](docs/planning/2026-12-22_nutzerverwaltung/phase-4-konzepte.md) abgeschlossen. Konzepte, Versionen, Dateien und Rechte lokal über HTTP mit PHP und MySQL geprüft, unter MariaDB noch nicht. Auslieferung in Phase 7.
 
-**Nächster Schritt:** Phase 4 [Spielkonzepte speichern und per MCP bearbeiten](docs/planning/2026-12-22_nutzerverwaltung/phase-4-konzepte.md). Die Speicherung von Spielkonzepten und ihren Versionen samt MCP-Zugriff umsetzen.
+**Nächster Schritt:** Phase 5 [Leitfäden mit Vorschlägen und Freigabe](docs/planning/2026-12-22_nutzerverwaltung/phase-5-leitfaeden.md). Leitfäden in den vorhandenen Dokumenttabellen speichern, Vorschläge per MCP annehmen und die Freigabe im Browser ermöglichen.
 
 **Danach (Sascha, 24.12.2026):** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 17 Phasen, freigegeben am 24.12.2026): neue Oberfläche, Klettern mit Kräften, gemalte Stadt. Anschließend das [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen) als erste Welt, die alles nutzt. Beide hängen im Verwalter an derselben Umsetzung wie die Nutzerverwaltung. Danach folgen die [persönlichen Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (freigegeben) und direkt im Anschluss — soweit möglich parallel — die Schwesterwelten [Lexoria – Die Nacht der verlorenen Namen](docs/planning/2026-12-24_lexoria/README.md) und [Numeria – Die letzte Fahrt der Abendfähre](docs/planning/2026-12-24_numeria/README.md) (beide Konzepte festgehalten am 24.12.2026, Planung separat nach Abschluss der laufenden Umsetzung).
 

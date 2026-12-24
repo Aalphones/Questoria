@@ -6,6 +6,7 @@ namespace App\Authoring;
 
 use App\Auth\McpAuth;
 use App\Database\Connection;
+use App\Documents\ConceptFiles;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -31,20 +32,25 @@ final readonly class AssetUploads
         return $query;
     }
 
-    private function usage(?string $exclude = null): int
+    /** Weltmedien, Konzeptdateien und vorgemerkte Uploads teilen sich ein Kontingent je Konto. */
+    private static function usage(int $account, ?string $exclude = null): int
     {
-        $used = $this->query('SELECT SUM(bytes) FROM world_assets WHERE owner_id = ?', [$this->access->accountId])->fetchColumn();
-        $reserved = $this->query(
-            "SELECT SUM(bytes) FROM asset_uploads WHERE user_id = ? AND upload_id <> ?
-             AND status IN ('prepared','received') AND expires_at > UTC_TIMESTAMP()",
-            [$this->access->accountId, $exclude ?? ''],
-        )->fetchColumn();
-        return (int) $used + (int) $reserved;
+        $query = Connection::pdo()->prepare(
+            "SELECT (SELECT COALESCE(SUM(bytes), 0) FROM world_assets WHERE owner_id = ?)
+             + (SELECT COALESCE(SUM(bytes), 0) FROM asset_uploads WHERE user_id = ? AND upload_id <> ?
+                AND status IN ('prepared','received') AND expires_at > UTC_TIMESTAMP())
+             + (SELECT COALESCE(SUM(f.bytes), 0) FROM document_files f JOIN documents d ON d.document_id = f.document_id
+                WHERE d.owner_id = ? AND f.file_id <> ?
+                AND (f.status = 'ready' OR f.created_at > UTC_TIMESTAMP() - INTERVAL ? SECOND))",
+        );
+        $query->execute([$account, $account, $exclude ?? '', $account, $exclude ?? '', ConceptFiles::ADDRESS_SECONDS]);
+        return (int) $query->fetchColumn();
     }
 
-    private function remaining(?string $exclude = null): int
+    /** `$exclude` nennt den Upload oder die Konzeptdatei, deren Vormerkung gerade eingelöst wird. */
+    public static function remaining(int $account, ?string $exclude = null): int
     {
-        return max(0, self::quota() - $this->usage($exclude));
+        return max(0, self::quota() - self::usage($account, $exclude));
     }
 
     private static function quota(): int
@@ -54,7 +60,7 @@ final readonly class AssetUploads
 
     public function limits(): array
     {
-        $used = $this->usage();
+        $used = self::usage($this->access->accountId);
         return [
             'asset_roles' => AssetValidator::limits(), 'inline_limit' => AssetValidator::INLINE,
             'quota_asset_bytes' => self::quota(), 'remaining_asset_bytes' => max(0, self::quota() - $used),
@@ -85,7 +91,7 @@ final readonly class AssetUploads
         }
         try {
             $world = $this->lock($args['draft_id']);
-            if ($args['bytes'] < 1 || $args['bytes'] > min($max, $this->remaining())) {
+            if ($args['bytes'] < 1 || $args['bytes'] > min($max, self::remaining($this->access->accountId))) {
                 throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
             }
             $id = bin2hex(random_bytes(16));
@@ -134,7 +140,7 @@ final readonly class AssetUploads
         }
     }
 
-    private static function write(string $path, string $bytes): void
+    public static function write(string $path, string $bytes): void
     {
         $dir = dirname($path);
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
@@ -235,7 +241,7 @@ final readonly class AssetUploads
         if ($upload === null) {
             $role = $args['role'];
             $mime = AssetValidator::sourceMime($id);
-            $bytes = AssetImport::download($args['source_url'], min($this->remaining(), AssetValidator::limit($role, $mime)));
+            $bytes = AssetImport::download($args['source_url'], min(self::remaining($this->access->accountId), AssetValidator::limit($role, $mime)));
         }
         try {
             $world = $this->lock($draft);
@@ -254,7 +260,7 @@ final readonly class AssetUploads
             foreach ($meta['roles'] as $other) {
                 AssetValidator::limit($other, $mime);
             }
-            $remaining = $this->remaining($upload);
+            $remaining = self::remaining($this->access->accountId, $upload);
             if (strlen($bytes) > $remaining) {
                 throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
             }

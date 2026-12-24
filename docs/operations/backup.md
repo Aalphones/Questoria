@@ -18,7 +18,7 @@ Der Endpunkt gehört zum Backend. Nach dem ersten Eintragen von `BACKUP_TOKEN` e
 `deploy.cmd backup` (Doppelklick oder `cmd /c ".\deploy.cmd backup < NUL"`). Ergebnis unter `BACKUP_DIR\JJJJ-MM-TT_hhmm\`:
 
 - `db.sql.gz`: alle Tabellen mit `DROP TABLE IF EXISTS`, `CREATE TABLE` und `INSERT` in Blöcken zu 500 Zeilen, aus einer einzigen Momentaufnahme. Das Skript prüft den Abzug sofort (vollständiges gzip, Ende-Zeichen am Schluss) und nennt Tabellenzahl, Größe und SHA256.
-- `storage/`: Kopie von `backend/storage/` (Entwürfe, Quarantäne, Pakete, Releases, Builds, hochgeladene Profilbilder).
+- `storage/`: Kopie von `backend/storage/` (Entwürfe, Quarantäne, Pakete, Releases, Builds, hochgeladene Profilbilder, Dateien der Spielkonzepte unter `concepts/`).
 
 Der Abzug enthält nur, was die Datenbank selbst speichert: Passwort-Hashes und Token-Hashes, keine Klartext-Geheimnisse. Er ist trotzdem personenbezogen (Benutzernamen, Mail-Adressen, Spielstände) und bleibt außerhalb des Repositorys.
 

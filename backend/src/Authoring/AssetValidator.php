@@ -86,6 +86,12 @@ final class AssetValidator
         };
     }
 
+    /** Rasterbilder werden beim Prüfen neu kodiert, das Ergebnis hat unabhängig von der Quelle dieses Format. */
+    public static function storedImageMime(): string
+    {
+        return function_exists('imagewebp') && (imagetypes() & IMG_WEBP) ? 'image/webp' : 'image/png';
+    }
+
     public static function check(string $bytes, string $declaredMime, string $role): array
     {
         $max = self::limit($role, $declaredMime);
@@ -116,15 +122,14 @@ final class AssetValidator
             }
             imagepalettetotruecolor($image);
             imagesavealpha($image, true);
-            $webp = function_exists('imagewebp') && (imagetypes() & IMG_WEBP);
+            $mime = self::storedImageMime();
             ob_start();
             try {
-                $ok = $webp ? imagewebp($image) : imagepng($image);
+                $ok = $mime === 'image/webp' ? imagewebp($image) : imagepng($image);
                 $bytes = ob_get_contents();
             } finally {
                 ob_end_clean();
             }
-            $mime = $webp ? 'image/webp' : 'image/png';
             if (!$ok || !$bytes || self::detect($bytes) !== $mime) {
                 throw new DraftError('encoding_failed', '/bytes');
             }
