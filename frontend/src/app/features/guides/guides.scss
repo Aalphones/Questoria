@@ -1,0 +1,20 @@
+@use '../../../styles/page';
+
+@include page.screen;
+
+.guides {
+  @include page.column;
+  @include page.controls;
+
+  &__head {
+    @include page.head;
+  }
+
+  &__proposals {
+    @include page.button;
+  }
+
+  &__list {
+    @include page.list;
+  }
+}

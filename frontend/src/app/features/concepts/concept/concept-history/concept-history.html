@@ -1,0 +1,36 @@
+<details class="concept-history">
+  <summary>Verlauf ({{ versions().length }})</summary>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  <ol class="concept-history__list">
+    @for (entry of versions(); track entry.version) {
+      <li class="concept-history__item">
+        <p>
+          <strong>Fassung {{ entry.version }}</strong>
+          @if (entry.version === currentVersion()) { (aktuell) }
+          · <time [attr.datetime]="entry.created_at">{{ entry.created_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
+          · {{ entry.source === 'mcp' ? 'per Agent' : 'im Browser' }}
+          @if (entry.note) { · <bdi>{{ entry.note }}</bdi> }
+        </p>
+        @let old = opened(entry.version);
+        @if (old) {
+          <div class="concept-history__old">
+            <p><strong><bdi>{{ old.title }}</bdi></strong></p>
+            <qst-markdown-view [source]="old.body" />
+          </div>
+        }
+        <div class="concept-history__actions">
+          @if (old) {
+            <button type="button" (click)="shown.set(null)">Fassung schließen</button>
+            @if (!readOnly() && entry.version !== currentVersion()) {
+              <button type="button" [disabled]="busy()" (click)="restore.emit(old)">Wiederherstellen</button>
+            }
+          } @else {
+            <button type="button" [attr.aria-label]="'Fassung ' + entry.version + ' ansehen'" (click)="show(entry.version)">
+              Diese Fassung ansehen
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ol>
+</details>

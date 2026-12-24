@@ -1,0 +1,12 @@
+@use '../../../../styles/page';
+
+@include page.screen;
+
+.proposals {
+  @include page.column;
+  @include page.controls;
+
+  &__list {
+    @include page.list;
+  }
+}

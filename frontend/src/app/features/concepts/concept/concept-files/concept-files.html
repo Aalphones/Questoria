@@ -1,0 +1,41 @@
+<section class="concept-files" aria-labelledby="concept-files-title">
+  <h2 id="concept-files-title">Dateien</h2>
+
+  <ul class="concept-files__list">
+    @for (file of files(); track file.file_id) {
+      <li class="concept-files__item">
+        @switch (kind(file)) {
+          @case ('image') {
+            <a [href]="url(file)" target="_blank" rel="noopener">
+              <img class="concept-files__preview" [src]="url(file)" [alt]="file.name" loading="lazy" />
+            </a>
+          }
+          @case ('audio') {
+            <audio controls preload="none" [src]="url(file)" [attr.aria-label]="file.name"></audio>
+          }
+          @default {
+            <a [href]="url(file)" [attr.download]="file.name">Herunterladen</a>
+          }
+        }
+        <span class="concept-files__name"><bdi>{{ file.name }}</bdi> <small>{{ size(file) }}</small></span>
+        @if (!readOnly()) {
+          <button type="button" [disabled]="busy()" [attr.aria-label]="file.name + ' entfernen'" (click)="remove(file)">
+            Entfernen
+          </button>
+        }
+      </li>
+    } @empty {
+      <li>Noch keine Dateien.</li>
+    }
+  </ul>
+
+  @if (!readOnly()) {
+    <input #picker type="file" multiple hidden accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/ogg,audio/wav,.glb"
+      (change)="upload(picker)" />
+    <button type="button" [disabled]="busy()" (click)="picker.click()">Datei hochladen</button>
+  }
+  <p role="status">{{ status() }}</p>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+</section>
+
+<qst-confirm-dialog />

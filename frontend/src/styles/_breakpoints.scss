@@ -22,3 +22,7 @@ $screen-low: 30rem;
 // Darunter passen Bilderspalte und Wortspalte nicht mehr nebeneinander — sie
 // rücken untereinander. ≈ 544px Aufgabenbreite.
 $task-board-narrow: 34rem;
+
+// Bezug: BREITE DES REGELVERGLEICHS (Container Query). Darunter stehen alte und
+// neue Fassung untereinander. ≈ 700px.
+$compare-narrow: 43.75rem;

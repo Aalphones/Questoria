@@ -1,0 +1,92 @@
+<qst-hud [backLink]="['/guide-proposals']" />
+
+<div class="proposal">
+  @if (loading()) {
+    <p role="status">Vorschlag wird geladen …</p>
+  } @else if (loadError()) {
+    <p role="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()">Erneut laden</button>
+  } @else {
+    @if (proposal(); as suggested) {
+      <h1><bdi>{{ suggested.title }}</bdi></h1>
+      <p class="proposal__meta">
+        {{ suggested.base_version === 0 ? 'Neuer Leitfaden' : 'Änderung' }} von <bdi>{{ suggested.author_name }}</bdi> am
+        <time [attr.datetime]="suggested.created_at">{{ suggested.created_at | date: 'dd.MM.yyyy, HH:mm' }}</time>
+      </p>
+      <p class="proposal__reason">Begründung: <bdi>{{ suggested.note }}</bdi></p>
+
+      <dl class="proposal__fields">
+        @if (current(); as guide) {
+          @if (guide.title !== suggested.title) {
+            <dt>Titel bisher</dt><dd><bdi>{{ guide.title }}</bdi></dd>
+            <dt>Titel neu</dt><dd><bdi>{{ suggested.title }}</bdi></dd>
+          }
+        }
+        @if (current()?.summary !== suggested.summary) {
+          @if (current(); as guide) {
+            <dt>Zusammenfassung bisher</dt><dd><bdi>{{ guide.summary }}</bdi></dd>
+          }
+          <dt>Zusammenfassung neu</dt><dd><bdi>{{ suggested.summary }}</bdi></dd>
+        }
+      </dl>
+
+      <div class="proposal__compare">
+        <div class="proposal__diff">
+          <h2 class="proposal__side proposal__side--before">Bisher</h2>
+          @for (row of rows(); track $index) {
+            <div class="proposal__line proposal__line--before" [style.--row]="$index + 2"
+              [class.proposal__line--removed]="row.isChanged && row.before !== null"
+              [class.proposal__line--empty]="row.before === null">
+              @if (row.isChanged && row.before !== null) {
+                <span aria-hidden="true">−</span><span class="visually-hidden">Entfernt:</span>
+              }
+              <span class="proposal__text">{{ row.before }}</span>
+            </div>
+          }
+          <h2 class="proposal__side proposal__side--after">Vorschlag</h2>
+          @for (row of rows(); track $index) {
+            <div class="proposal__line proposal__line--after" [style.--row]="$index + 2"
+              [class.proposal__line--added]="row.isChanged && row.after !== null"
+              [class.proposal__line--empty]="row.after === null">
+              @if (row.isChanged && row.after !== null) {
+                <span aria-hidden="true">+</span><span class="visually-hidden">Neu:</span>
+              }
+              <span class="proposal__text">{{ row.after }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (decision(); as result) {
+        <p role="status">
+          @if (result.status === 'approved') { Übernommen als Fassung {{ result.version }}. } @else { Abgelehnt. }
+        </p>
+        <div class="proposal__actions">
+          @if (result.status === 'approved') {
+            <a class="proposal__link" [routerLink]="['/guides', result.slug]">Leitfaden ansehen</a>
+          }
+          <a class="proposal__link" routerLink="/guide-proposals">Zu den Vorschlägen</a>
+        </div>
+      } @else {
+        @if (isStale()) {
+          <p id="proposal-stale">
+            Übernehmen ist gesperrt: Der Vorschlag baut auf Fassung {{ suggested.base_version }} auf, gültig ist jetzt
+            {{ suggested.current_version === 0 ? 'keine (archiviert)' : 'Fassung ' + suggested.current_version }}. Lehne ihn
+            ab und bitte um einen neuen.
+          </p>
+        }
+        <button class="proposal__approve" type="button" [disabled]="busy() || isStale()"
+          [attr.aria-describedby]="isStale() ? 'proposal-stale' : null" (click)="decide('approve')">
+          Übernehmen
+        </button>
+
+        <div class="proposal__reject">
+          <label for="proposal-reason">Grund für die Ablehnung</label>
+          <textarea id="proposal-reason" rows="3" maxlength="500" [formControl]="reason"></textarea>
+          <button type="button" [disabled]="busy()" (click)="decide('reject')">Ablehnen</button>
+        </div>
+        @if (error()) { <p role="alert">{{ error() }}</p> }
+      }
+    }
+  }
+</div>

@@ -1,0 +1,101 @@
+<qst-hud [backLink]="['/concepts']" />
+
+<div class="concept">
+  @if (loading()) {
+    <p role="status">Konzept wird geladen …</p>
+  } @else if (loadError()) {
+    <p role="alert">{{ loadError() }}</p>
+    <button type="button" (click)="open(id())">Erneut laden</button>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (mode() === 'edit') {
+        <h1 class="visually-hidden">{{ isNew() ? 'Neues Konzept' : 'Konzept bearbeiten' }}</h1>
+      } @else {
+        <h1><bdi>{{ title() }}</bdi></h1>
+      }
+
+      @if (concept(); as current) {
+        @if (current.world_id; as world) {
+          <p class="concept__meta">Welt: <bdi>{{ worldTitles().get(world) ?? 'noch nicht veröffentlicht' }}</bdi></p>
+        }
+        @if (isReadOnly()) {
+          <p class="concept__meta">Von <bdi>{{ current.owner_name }}</bdi>. Du kannst es lesen, nicht ändern.</p>
+        }
+      }
+
+      @if (!isReadOnly()) {
+        <div class="concept__head">
+          <div class="concept__modes" role="group" aria-label="Ansicht">
+            <button type="button" [attr.aria-pressed]="mode() === 'read'" [disabled]="isNew() && !body()"
+              (click)="mode.set('read')">Lesen</button>
+            <button type="button" [attr.aria-pressed]="mode() === 'edit'" (click)="mode.set('edit')">Bearbeiten</button>
+          </div>
+          <button class="concept__save" type="submit" [disabled]="busy() || (!isNew() && !isDirty())">
+            {{ busy() ? 'Wird gespeichert …' : 'Speichern' }}
+          </button>
+        </div>
+      }
+
+      <p role="status">{{ notice() }}</p>
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (hasConflict()) {
+        <div class="concept__conflict">
+          <p role="alert">Das Konzept wurde inzwischen geändert. Dein Text ist noch da.</p>
+          @if (!newer()) {
+            <button type="button" (click)="showNewer()">Neue Fassung ansehen</button>
+          }
+        </div>
+      }
+      @if (newer(); as latest) {
+        <section class="concept__newer" aria-labelledby="concept-newer">
+          <h2 id="concept-newer">Neue Fassung: <bdi>{{ latest.title }}</bdi></h2>
+          <qst-markdown-view [source]="latest.body" />
+          <div class="concept__actions">
+            <button type="button" (click)="keepOwnText(latest)">Mit meinem Text weitermachen</button>
+            <button type="button" (click)="takeNewer(latest)">Meinen Text verwerfen</button>
+          </div>
+          <p class="concept__meta">
+            Speicherst du deinen Text, steht er über der neuen Fassung. Diese bleibt im Verlauf.
+          </p>
+        </section>
+      }
+
+      @if (mode() === 'edit') {
+        <div class="concept__fields">
+          <label for="concept-title">Titel</label>
+          <input id="concept-title" formControlName="title" autocomplete="off" maxlength="120" [readOnly]="busy()" />
+          <label for="concept-body">Text</label>
+          <textarea id="concept-body" formControlName="body" [readOnly]="busy()"
+            aria-describedby="concept-body-hint"></textarea>
+          <p class="concept__meta" id="concept-body-hint">
+            Markdown: # für Überschriften, - für Listen, **fett**.
+          </p>
+        </div>
+      } @else {
+        <div class="concept__text">
+          <qst-markdown-view [source]="body()" />
+        </div>
+      }
+    </form>
+
+    @if (concept(); as current) {
+      <qst-concept-files [conceptId]="current.concept_id" [files]="current.files" [readOnly]="isReadOnly()"
+        (added)="addFile($event)" (removed)="removeFile($event)" />
+
+      <qst-concept-history [conceptId]="current.concept_id" [versions]="current.versions"
+        [currentVersion]="current.current_version" [readOnly]="isReadOnly()" [busy]="busy()"
+        (restore)="restore($event)" />
+
+      @if (!isReadOnly()) {
+        <details class="concept__menu">
+          <summary>Mehr</summary>
+          <button type="button" [disabled]="busy()" (click)="deleteConcept()">Konzept löschen</button>
+        </details>
+      }
+    } @else {
+      <p class="concept__meta">Nach dem ersten Speichern kannst du Bilder, Töne und 3D-Modelle anhängen.</p>
+    }
+  }
+</div>
+
+<qst-confirm-dialog />

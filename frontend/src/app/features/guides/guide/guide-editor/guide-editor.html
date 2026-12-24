@@ -1,0 +1,32 @@
+<form class="guide-editor" [formGroup]="form" (ngSubmit)="save()">
+  <label for="guide-title">Titel</label>
+  <input id="guide-title" formControlName="title" autocomplete="off" maxlength="120" [readOnly]="busy()" />
+  <label for="guide-summary">Zusammenfassung</label>
+  <input id="guide-summary" formControlName="summary" autocomplete="off" maxlength="300" [readOnly]="busy()" />
+  <label for="guide-body">Text (Markdown)</label>
+  <textarea class="guide-editor__body" id="guide-body" formControlName="body" [readOnly]="busy()"></textarea>
+  <label for="guide-note">Was hat sich geändert? (freiwillig)</label>
+  <input id="guide-note" formControlName="note" autocomplete="off" maxlength="500" [readOnly]="busy()" />
+
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (hasConflict()) {
+    <p role="alert">Der Leitfaden wurde inzwischen geändert. Dein Text ist noch da.</p>
+    @if (newer(); as latest) {
+      <section class="guide-editor__newer" aria-labelledby="guide-newer">
+        <h2 id="guide-newer">Neue Fassung: <bdi>{{ latest.title }}</bdi></h2>
+        <p><bdi>{{ latest.summary }}</bdi></p>
+        <qst-markdown-view [source]="latest.body" />
+        <button type="button" (click)="keepOwnText(latest)">Mit meinem Text weitermachen</button>
+      </section>
+    } @else {
+      <button type="button" (click)="showNewer()">Neue Fassung ansehen</button>
+    }
+  }
+
+  <div class="guide-editor__actions">
+    <button class="guide-editor__save" type="submit" [disabled]="busy()">
+      {{ busy() ? 'Wird gespeichert …' : 'Speichern' }}
+    </button>
+    <button type="button" [disabled]="busy()" (click)="cancelled.emit()">Abbrechen</button>
+  </div>
+</form>

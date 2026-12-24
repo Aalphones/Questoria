@@ -1,0 +1,61 @@
+@use '../../../../styles/page';
+
+@include page.screen;
+
+.concept {
+  @include page.column;
+  @include page.controls;
+
+  &__meta {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-control);
+  }
+
+  &__head {
+    @include page.head;
+  }
+
+  &__modes,
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  &__modes [aria-pressed='true'] {
+    border-color: var(--color-accent-active);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-soft-text);
+  }
+
+  &__save {
+    @include page.primary;
+  }
+
+  &__fields {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  &__fields textarea {
+    min-block-size: var(--size-editor-block);
+  }
+
+  &__text,
+  &__newer {
+    @include page.card;
+    margin-block-end: var(--space-4);
+  }
+
+  &__newer {
+    border: var(--border-width-placeholder) solid var(--color-accent);
+  }
+
+  &__conflict {
+    margin-block-end: var(--space-3);
+  }
+
+  &__menu {
+    margin-block-start: var(--space-6);
+  }
+}

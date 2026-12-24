@@ -1,0 +1,136 @@
+// Gemeinsame Bausteine der Dokumentseiten (Konzepte, Designregeln). Nur Mixins, ohne eigenes CSS.
+
+// Kopfleiste oben, darunter eine Spalte, die allein rollt.
+@mixin screen {
+  :host {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--color-bg);
+  }
+}
+
+@mixin column($inline: var(--size-document-inline)) {
+  inline-size: 100%;
+  padding: var(--space-6) max(var(--space-4), (100% - #{$inline}) / 2);
+  overflow: auto;
+  overflow-wrap: anywhere;
+
+  h1 {
+    font-size: var(--font-size-title);
+  }
+
+  h2 {
+    font-size: var(--font-size-section);
+  }
+}
+
+@mixin head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+@mixin card {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+// Zeilen einer Liste, jede ganz anklickbar.
+@mixin list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    @include card;
+    display: grid;
+    gap: var(--space-1);
+    min-block-size: var(--size-touch-target);
+    border: var(--border-width-base-cell) solid transparent;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  a:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  small {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-detail);
+  }
+}
+
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--size-touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width-base-cell) solid var(--color-text-muted);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@mixin primary {
+  &:not(:disabled) {
+    background: var(--color-accent-active);
+    color: var(--color-text-on-accent);
+  }
+}
+
+// Knöpfe, Felder und Meldungen. `:where` hält die Spezifität flach, Varianten überschreiben ohne Kniffe.
+@mixin controls {
+  :where(button) {
+    @include button;
+  }
+
+  :where(button:disabled) {
+    opacity: .65;
+    cursor: default;
+  }
+
+  :where(input:not([type='file'], [type='checkbox']), textarea) {
+    inline-size: 100%;
+    min-block-size: var(--size-touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width-placeholder) solid var(--color-text-muted);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  :where(textarea) {
+    resize: vertical;
+  }
+
+  :where(summary) {
+    min-block-size: var(--size-touch-target);
+    padding-block: var(--space-2);
+    cursor: pointer;
+  }
+
+  :where(button, input, textarea, summary, a):focus-visible {
+    outline-color: var(--color-text-accent);
+  }
+
+  [role='alert'] {
+    color: var(--color-status-error);
+  }
+
+  [role='status']:empty {
+    margin: 0;
+  }
+}

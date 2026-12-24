@@ -1,0 +1,30 @@
+@use '../../../styles/page';
+
+@include page.screen;
+
+.concepts {
+  @include page.column;
+  @include page.controls;
+
+  &__head {
+    @include page.head;
+  }
+
+  &__new {
+    @include page.button;
+    background: var(--color-accent-active);
+    color: var(--color-text-on-accent);
+  }
+
+  &__all {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-touch-target);
+    margin-block-end: var(--space-3);
+  }
+
+  &__list {
+    @include page.list;
+  }
+}

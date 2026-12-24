@@ -1,0 +1,32 @@
+@use '../../../styles/page';
+
+:host {
+  display: block;
+}
+
+.confirm-dialog {
+  inline-size: min(calc(100% - var(--space-6)), var(--size-profile-inline));
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+  border: var(--border-width-placeholder) solid var(--color-divider);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--color-text) 55%, transparent);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  @include page.controls;
+
+  &__confirm {
+    @include page.primary;
+  }
+}
