@@ -1,4 +1,4 @@
-// Die zwei Schwellen, an denen die Oberfläche umbricht — eine Quelle für alle
+// Die Schwellen, an denen die Oberfläche umbricht — eine Quelle für alle
 // Komponenten. Bewusst SCSS-Variablen statt Custom Properties: Media- und
 // Container-Bedingungen können keine Custom Properties lesen.
 //
@@ -26,3 +26,12 @@ $task-board-narrow: 34rem;
 // Bezug: BREITE DES REGELVERGLEICHS (Container Query). Darunter stehen alte und
 // neue Fassung untereinander. ≈ 700px.
 $compare-narrow: 43.75rem;
+
+// Bezug: FENSTERBREITE (Media Query). Darunter steht der Rahmen hochkant: das Menü
+// in einer Spalte, der Hauptknopf kleiner. ≈ 560px Fenster.
+$frame-narrow: 35rem;
+
+// Bezug: FENSTER (Media Query). Ab hier ist Platz für den vergrößerten Rahmen.
+// ≈ 1100 × 760px.
+$frame-large-inline: 68.75rem;
+$frame-large-block: 47.5rem;

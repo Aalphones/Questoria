@@ -19,7 +19,7 @@ Dieselben Zahlen laufen in PHP und im Browser. Eine Regeländerung in den drei B
 
 ## Migration von Altwelten
 
-`apply_changes` kennt `upgrade_world`. Die Operation ändert an einer bestehenden Welt nur `schema_version`, `base_id` und `progression_id`, die Version steigt nur, und sie gilt höchstens einmal je Batch unter der normalen Revisionssperre. Welt-, Gebiets- und Missions-IDs bleiben. Das Beispiel steht in `data/_authoring/schemas/v2/migration.json`.
+`apply_changes` kennt `upgrade_world`. Die Operation ändert an einer bestehenden Welt nur `schema_version`, `base_id`, `progression_id` und seit [ADR-049](049-rahmen-und-weltkleid.md) `look`, die Version steigt nur, und sie gilt höchstens einmal je Batch unter der normalen Revisionssperre. Welt-, Gebiets- und Missions-IDs bleiben. Das Beispiel steht in `data/_authoring/schemas/v2/migration.json`.
 
 Profile, die eine alte Mission schon abgeschlossen haben, bekommen ihren Erstbonus nie mehr ([ADR-035](035-missionsergebnis-und-vergabe.md)). Deshalb braucht jede Mission aus einem Ausgangsrelease ohne Basis einen Eintrag in `progression.transitions` mit einmaliger Ersatzausstattung (`missing_transition`, notfalls mit leerer `reward_ids`). Der Übergang muss mindestens die Baupläne des Erstbonus vergeben (`transition_incomplete`), denn Pläne öffnen Wege. Die Vollprüfung spielt den Nachweis zusätzlich für ein Altprofil, in dem alle Übergangsmissionen erledigt sind und ihre Übergänge zu Beginn gutgeschrieben werden.
 

@@ -1,0 +1,56 @@
+<qst-round-button
+  [icon]="triggerIcon()"
+  [label]="triggerLabel()"
+  [opensDialog]="true"
+  (pressed)="open()"
+/>
+
+<dialog #dialog class="game-menu" [attr.aria-label]="triggerLabel()">
+  <div class="game-menu__page" [class.game-menu__page--wayless]="ways().length === 0">
+    <qst-round-button class="game-menu__close" icon="close" label="Schließen" (pressed)="close()" />
+
+    @if (ways().length > 0) {
+      <nav class="game-menu__ways" aria-label="Wege">
+        @for (way of ways(); track way.label) {
+          <qst-main-button
+            kind="way"
+            [text]="way.label"
+            [icon]="way.icon"
+            [link]="way.link"
+            (pressed)="close()"
+          />
+        }
+      </nav>
+    }
+
+    <div class="game-menu__settings">
+      <button
+        type="button"
+        class="game-menu__row"
+        role="switch"
+        [attr.aria-checked]="soundOn()"
+        (click)="toggleSound()"
+      >
+        Ton
+        <span class="game-menu__state" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        class="game-menu__row"
+        role="switch"
+        [attr.aria-checked]="isListening()"
+        (click)="toggleListening()"
+      >
+        Vorlesen
+        <span class="game-menu__state" aria-hidden="true"></span>
+      </button>
+      @if (world(); as current) {
+        <qst-save-status [world]="current" [isMenuRow]="true" />
+      }
+      <a class="game-menu__row" routerLink="/profile" (click)="close()">
+        Mein Profil
+        <qst-icon class="game-menu__arrow" name="next" />
+      </a>
+    </div>
+  </div>
+</dialog>

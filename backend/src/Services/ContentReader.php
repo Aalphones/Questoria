@@ -53,7 +53,7 @@ final readonly class ContentReader
         $result = $objects["world/$world"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
         $result = array_intersect_key($result, array_flip([
             'theme_id', 'title', 'subject', 'difficulty_levels', 'arc_overview', 'maps', 'achievements',
-            'schema_version', 'base_id', 'progression_id',
+            'schema_version', 'base_id', 'progression_id', 'look',
         ]));
         $result['maps'] = array_map(self::forPlayers(...), $result['maps']);
         $result['cards'] = self::forPlayers($objects["cards/$world"]['definition'] ?? []);

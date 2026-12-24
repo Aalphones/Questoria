@@ -256,8 +256,21 @@ export interface Economy {
   >;
 }
 
+/** Farben, Schrift und Kanten, mit denen eine Welt den gemeinsamen Rahmen einkleidet. */
+export interface WorldLook {
+  /** Farben als `#rrggbb`. Die Schriftfarbe darauf rechnet `world-look.rules.ts` aus. */
+  readonly ground: string;
+  readonly surface: string;
+  readonly primary: string;
+  readonly paper: string;
+  readonly title_font: 'figtree' | 'caprasimo';
+  readonly corner: 'sharp' | 'soft' | 'round';
+  readonly seam: 'none' | 'stitch' | 'double';
+}
+
 export interface WorldConfig {
   readonly schema_version?: 2;
+  readonly look?: WorldLook;
   readonly economy?: Economy;
   readonly cards?: {
     readonly cards?: readonly { readonly id: string; readonly name?: string; readonly asset?: string }[];

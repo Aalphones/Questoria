@@ -36,6 +36,10 @@ Komponente. Ein Wert, der zweimal vorkommt, wird ein Token.
 }
 ```
 
+## Weltkleid und Rahmen
+
+Die Bausteine des Spielrahmens (`ui/game-menu/`, `round-button/`, `main-button/`, `stock-bar/`, `note/`, `toast/`) nehmen Farben, Titelschrift, Rundung und Naht nur aus den Zweck-Tokens `--look-*`, Maße aus `--size-frame-*` und `--font-size-frame-*`. Die neutralen Werte stehen in `_tokens.scss`, eine Welt überschreibt sie auf der App-Hülle ([ADR-049](../decisions/049-rahmen-und-weltkleid.md)). Auf `--look-primary` steht immer `--look-on-primary`, ebenso bei `surface` und `paper`, weil die passende Schriftfarbe je Welt wechselt. Gemeinsame Formen (Bedienfläche, Fokusring, Menüzeile) liefern die Mixins in `frontend/src/styles/_frame.scss`.
+
 ## Klassennamen benennen die Sache, nicht das Aussehen
 
 `.theme-card__title`, `.difficulty-picker--active` — nie `.mt-4`,

@@ -1,0 +1,77 @@
+@use '../../../styles/frame';
+
+:host {
+  display: inline-block;
+}
+
+:host(.main-button-host--way) {
+  display: block;
+}
+
+.main-button {
+  @include frame.control;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-block-size: var(--size-frame-main);
+  padding: 0.5em 1.4em;
+  border: 0;
+  border-radius: var(--look-radius);
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-frame-main);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: start;
+  text-decoration: none;
+
+  // Die Naht der Welt, knapp innerhalb der Kante.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: var(--size-frame-seam-inset);
+    border: var(--look-seam) var(--look-seam-color);
+    border-radius: calc(var(--look-radius) - var(--size-frame-seam-inset));
+    pointer-events: none;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    scale: 1;
+  }
+
+  &__detail {
+    display: block;
+    font-size: var(--font-size-frame-small);
+    font-weight: 600;
+  }
+
+  &--side {
+    @include frame.surface;
+
+    gap: 0.6em;
+    min-block-size: var(--size-frame-side);
+    padding: 0.45em 1.15em;
+    font-size: var(--font-size-frame-side);
+    font-weight: 600;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  // Im Nebenweg steht das Zeichen vorn, im Hauptknopf zeigt es hinten die Richtung.
+  &--side &__icon {
+    order: -1;
+  }
+
+  &--way {
+    inline-size: 100%;
+    min-block-size: var(--size-frame-way);
+    font-size: var(--font-size-frame-way);
+  }
+}

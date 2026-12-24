@@ -1,0 +1,51 @@
+// Gemeinsames Verhalten der Rahmen-Bausteine. Nur Mixins, ohne eigenes CSS.
+
+// Grundlage jedes Rahmenknopfs: Druck, Fokus, keine Vorgaben des Browsers.
+@mixin control {
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: scale var(--duration-fast) var(--easing-standard);
+
+  &:active {
+    scale: 0.96;
+  }
+
+  &:focus-visible {
+    @include focus;
+  }
+}
+
+@mixin focus {
+  outline: 3px solid var(--look-focus-inner);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--look-focus-outer);
+}
+
+// Zeile im Menü: links der Name, rechts Zustand oder Zeichen.
+@mixin menu-row {
+  @include control;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  inline-size: 100%;
+  min-block-size: var(--size-frame-side);
+  padding: 0 0.25em;
+  border: 0;
+  border-block-end: 1px solid var(--look-line);
+  background: none;
+  color: var(--look-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-frame-switch);
+  line-height: 1.4;
+  text-align: start;
+  text-decoration: none;
+}
+
+// Leise Fläche mit Kante: runde Knöpfe und Nebenwege.
+@mixin surface {
+  border: var(--border-width-frame) solid var(--look-line);
+  background: var(--look-surface);
+  color: var(--look-on-surface);
+}

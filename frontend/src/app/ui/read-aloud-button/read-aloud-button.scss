@@ -1,35 +1,32 @@
+@use '../../../styles/frame';
+
 :host {
   display: inline-block;
+  flex: none;
 }
 
+// Der Knopf steht auf Papier, auf dunklem Grund und auf den alten hellen Seiten,
+// deshalb leitet er seine Fläche von der Schriftfarbe der Umgebung ab.
 .read-aloud-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--size-touch-target);
-  block-size: var(--size-touch-target);
-  border: 0;
+  @include frame.control;
+
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-frame-touch);
+  block-size: var(--size-frame-touch);
+  padding: 0;
+  border: var(--border-width-frame) solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-soft-text);
-  cursor: pointer;
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+  color: inherit;
 
-  &:hover:not(:disabled) {
-    background: var(--color-hover-wash);
+  &--speaking {
+    border-color: var(--look-on-primary);
+    background: var(--look-primary);
+    color: var(--look-on-primary);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
+  &[aria-disabled='true'] {
     opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  &__icon {
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
   }
 }

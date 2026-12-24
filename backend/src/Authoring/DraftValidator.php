@@ -64,6 +64,11 @@ final readonly class DraftValidator
                     $version,
                 );
                 $definitions[$object['kind']][$object['id']] = $object['definition'];
+                if ($object['kind'] === 'world' && isset($object['definition']['look'])) {
+                    foreach (LookRules::check($object['definition']['look'], "/$key/look") as $error) {
+                        $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
+                    }
+                }
             } catch (DraftError $error) {
                 $blockers[] = self::issue($error->getMessage(), $error->path, $error->hint);
             }
@@ -149,7 +154,11 @@ final readonly class DraftValidator
     private static function issue(string $code, string $path, ?string $hint = null): array
     {
         return compact('code', 'path') + [
-            'message' => $code === 'invalid_asset' ? 'Medium für diese Rolle nicht verfügbar.' : 'Ungültige Definition oder Referenz.',
+            'message' => match ($code) {
+                'invalid_asset' => 'Medium für diese Rolle nicht verfügbar.',
+                'low_contrast' => 'Auf dieser Fläche ist keine Schrift lesbar.',
+                default => 'Ungültige Definition oder Referenz.',
+            },
             'hint' => $hint ?? 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',
         ];
     }

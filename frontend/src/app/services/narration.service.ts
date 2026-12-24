@@ -16,6 +16,11 @@ interface NarrationSettings {
   readonly soundOn: boolean;
 }
 
+export interface SpokenLine {
+  readonly text: string;
+  readonly audioUrl: string | undefined;
+}
+
 const DEFAULT_SETTINGS: NarrationSettings = { mode: 'listen', soundOn: true };
 
 /**
@@ -35,7 +40,12 @@ export class NarrationService {
   readonly soundOn = signal<boolean>(this.initialSettings.soundOn);
   readonly autoplayBlocked = signal(false);
 
+  private readonly currentLine = signal<SpokenLine | null>(null);
+  /** Was gerade zu hören ist, `null` bei Stille. */
+  readonly spokenLine = this.currentLine.asReadonly();
+
   private currentAudio: HTMLAudioElement | null = null;
+  private currentUtterance: SpeechSynthesisUtterance | null = null;
   private pendingText: string | null = null;
   private pendingAudioUrl: string | undefined;
   private unlockListenerAttached = false;
@@ -76,6 +86,8 @@ export class NarrationService {
       return;
     }
 
+    this.currentLine.set({ text, audioUrl });
+
     if (audioUrl) {
       this.playAudio(text, audioUrl);
       return;
@@ -87,6 +99,8 @@ export class NarrationService {
   stop(): void {
     const audio = this.currentAudio;
     this.currentAudio = null;
+    this.currentUtterance = null;
+    this.currentLine.set(null);
     this.pendingText = null;
     this.pendingAudioUrl = undefined;
     this.autoplayBlocked.set(false);
@@ -113,6 +127,8 @@ export class NarrationService {
     }
   }
 
+  // Meldungen einer abgelösten Aufnahme oder Stimme kommen verspätet an und dürfen die neue Zeile
+  // nicht beenden, deshalb prüft jeder Zuhörer unten, ob sie noch die laufende ist.
   private playAudio(text: string, audioUrl: string): void {
     const audioCtor = this.window?.Audio;
 
@@ -123,8 +139,14 @@ export class NarrationService {
 
     const audio = new audioCtor(audioUrl);
     this.currentAudio = audio;
+    audio.addEventListener('ended', () => {
+      if (this.currentAudio === audio) {
+        this.currentLine.set(null);
+      }
+    });
     audio.addEventListener('error', () => {
       if (this.currentAudio === audio) {
+        this.currentLine.set(null);
         this.preview.report('media_missing', this.preview.assetOf(audioUrl));
       }
     });
@@ -147,6 +169,15 @@ export class NarrationService {
     const utterance = new utteranceCtor(text);
     utterance.lang = 'de-DE';
     utterance.voice = this.germanVoice(speechSynthesis);
+    this.currentUtterance = utterance;
+    const finish = (): void => {
+      if (this.currentUtterance === utterance) {
+        this.currentUtterance = null;
+        this.currentLine.set(null);
+      }
+    };
+    utterance.addEventListener('end', finish);
+    utterance.addEventListener('error', finish);
     speechSynthesis.speak(utterance);
 
     if (!speechSynthesis.speaking) {
@@ -166,6 +197,7 @@ export class NarrationService {
   }
 
   private markAutoplayBlocked(text: string, audioUrl?: string): void {
+    this.currentLine.set(null);
     this.pendingText = text;
     this.pendingAudioUrl = audioUrl;
     this.autoplayBlocked.set(true);
