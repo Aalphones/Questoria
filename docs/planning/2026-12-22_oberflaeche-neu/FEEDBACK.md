@@ -282,7 +282,7 @@ Die fünf Entscheidungen oben sind damit nachrangig. Zuerst steht fest, was der 
 
 ## Urteil über das Probestück: ausbauen (24.12.2026)
 
-Ausgeplant am 24.12.2026 im [Spielausbau](../2026-12-24_spielausbau/README.md), dort steht auch der freigegebene Entwurf der neuen Oberfläche.
+Ausgeplant am 24.12.2026 im [Spielausbau](../../archive/2026-12/2026-12-24_spielausbau/README.md), dort steht auch der freigegebene Entwurf der neuen Oberfläche.
 
 Diese Stelle gilt für alle Pläne: was aus dem [Probestück „Dächer der Altstadt“](../../archive/2026-12/2026-12-22_probestueck/README.md) weitergilt und was nicht. Sascha hat auf questoria.info bis ins Atelier gespielt und „ausbauen“ gewählt.
 

@@ -1,6 +1,6 @@
 # Spielausbau: neue Oberfläche, Klettern mit Kräften, gemalte Stadt
 
-Stand 24.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md), danach folgen die [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md) und dann das [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) als erste Welt, die alles benutzt. Ersetzt die [neuen Spielmodi](../../archive/2026-12/2026-12-22_neue-spielmodi/README.md): Memory und Lichterfolge ziehen hierher um, das Jump and Run ist neu zugeschnitten.
+**Abgeschlossen am 25.12.2026, auf questoria.info.** Die Abnahme auf echten Geräten steht aus. Stand 24.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md), danach folgen die [Entwicklungssteuerung](../../../planning/2026-12-25_entwicklungssteuerung/README.md) und dann das [Nachtatelier, Kapitel 1](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) als erste Welt, die alles benutzt. Ersetzt die [neuen Spielmodi](../2026-12-22_neue-spielmodi/README.md): Memory und Lichterfolge ziehen hierher um, das Jump and Run ist neu zugeschnitten.
 
 Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen Wege, die Stadt wächst sichtbar und macht das Klettern leichter. Jede Welt kann das per MCP nutzen, ohne Änderung am Programm. Die ganze Oberfläche bekommt den neuen Rahmen.
 
@@ -23,9 +23,9 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 15 | [Musik und Geräusche](phase-15-klang.md) | standard | complete |
 | 15a | [Sterne, Sammelziele und Figurenjubel](phase-15a-belohnungen.md) | heikel | complete |
 | 16 | [Baukasten für Autoren](phase-16-toolkit.md) | standard | complete |
-| 17 | [Auslieferung auf questoria.info](phase-17-betrieb.md) | standard | pending |
+| 17 | [Auslieferung auf questoria.info](phase-17-betrieb.md) | standard | complete |
 
-Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`, B für `backend/src/`, T für `data/_authoring/`. Die Phasen laufen nacheinander. Bis Phase 17 wird nichts ausgeliefert.
+Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`, B für `backend/src/`, T für `data/_authoring/`. Die Phasen laufen nacheinander. Bis Phase 17 wird nichts ausgeliefert.
 
 ## Von Sascha entschieden (24.12.2026)
 
@@ -71,13 +71,13 @@ Verbindlich für Aufbau, Maße und Verhalten: [artifacts/](artifacts/README.md).
 { "ground": "#10282f", "surface": "#17434d", "primary": "#f2b632", "paper": "#f6ead4", "title_font": "caprasimo", "corner": "round", "seam": "stitch" }
 ```
 
-- `title_font`: `figtree` | `caprasimo`. `corner`: `sharp` (8 Pixel) | `soft` (14) | `round` (20). `seam`: `none` | `stitch` | `double`. Geschlossene Mengen, Schriften liegen im Frontend. Wer `look` angibt, füllt alle sieben Felder. Bestehende Welten setzen es mit `upgrade_world` ([ADR-049](../../decisions/049-rahmen-und-weltkleid.md)).
+- `title_font`: `figtree` | `caprasimo`. `corner`: `sharp` (8 Pixel) | `soft` (14) | `round` (20). `seam`: `none` | `stitch` | `double`. Geschlossene Mengen, Schriften liegen im Frontend. Wer `look` angibt, füllt alle sieben Felder. Bestehende Welten setzen es mit `upgrade_world` ([ADR-049](../../../decisions/049-rahmen-und-weltkleid.md)).
 - Die Engine leitet Textfarben, Linien und gedämpften Text ab und wählt je Fläche die hellere oder dunklere Schrift. Ohne `look` gilt der neutrale Rahmen des Entwurfs.
 - Der Server lehnt Farben ab, bei denen keine der beiden Schriftfarben ein Kontrastverhältnis von 4,5 erreicht (`low_contrast`).
 
 ### Eventtyp `platformer`
 
-Grundlage ist das Levelformat aus `A/features/events/platformer/level.ts` ([ADR-047](../../decisions/047-platformer-auf-2d-canvas.md)): 10 bis 40 Zeilen, 20 bis 160 Spalten, Bewegung immer „flott“ (Lauftempo 6,5, Schwerkraft 44, Absprung 17). Dazu kommen vier Zeichen:
+Grundlage ist das Levelformat aus `A/features/events/platformer/level.ts` ([ADR-047](../../../decisions/047-platformer-auf-2d-canvas.md)): 10 bis 40 Zeilen, 20 bis 160 Spalten, Bewegung immer „flott“ (Lauftempo 6,5, Schwerkraft 44, Absprung 17). Dazu kommen vier Zeichen:
 
 | Zeichen | Bedeutung |
 |---|---|
@@ -145,7 +145,7 @@ Nach dem Flicken führt der Hauptknopf direkt zur ersten offenen, noch nicht ges
 | Idee | `blueprint.level`, `costs`, `requires`, `description` | `level` Vorgabe 1; ohne `costs` nur als Belohnung zu haben. Der Plan der Stufe 1 gilt für jeden Ausbau mit, je Gebäude und Stufe höchstens ein Plan |
 
 - **Viertel** hängen zusammen und bilden mit dem Wasser eine geschlossene Fläche. Geschlossene Viertel sind sichtbar, grau und bis auf Straßen und Ruinen leer. Nach dem Öffnen sind sie Bauland.
-- **Bauen und Ausbauen gelten sofort**, zwei Sekunden Baustelle sind nur Bild. Wartezwänge schließt [PROJECT.md](../../PROJECT.md) aus.
+- **Bauen und Ausbauen gelten sofort**, zwei Sekunden Baustelle sind nur Bild. Wartezwänge schließt [PROJECT.md](../../../PROJECT.md) aus.
 - **Aufträge** laufen in Echtzeit weiter, Fertiges wartet ohne Verfall. Der Freude-Bonus wird beim Start eingerechnet. Je Gebäude läuft ein Auftrag. Häuser produzieren wie bisher passiv (`production`).
 - **Straßen** kosten nichts. Eine Straße, die als einzige ein Gebäude anschließt, lässt sich nicht entfernen.
 - **Abreißen** gibt alles zurück, was das Gebäude gekostet hat, und ist gesperrt, wenn Bewohner fehlen oder das Lager es nicht fasst oder ein Auftrag läuft. Pflichtgebäude des Wegs bleiben stehen: Der Browser bekommt dafür `progression.required_buildings` (`{ "<building>": Anzahl }`), der Server leitet es aus `required_path` ab.
@@ -269,10 +269,25 @@ Vor dem Anlegen in `docs/decisions/` und `docs/planning/` prüfen, ob die Nummer
 
 ## Summary
 
+Die ganze Oberfläche hat den neuen Rahmen und ein Weltkleid. Klettern ist ein Eventtyp mit 0 bis 5 Fragentoren, dazu kommen Kräfte und Atelier, die gemalte Stadt mit Vierteln, Ruinen, Aufträgen und Ideen, Memory, Lichterfolge, Klang, Sterne und Feiern. Jede Welt nutzt das per MCP. Seit dem 25.12.2026 läuft der Stand auf questoria.info, belegt mit dem Laternenhof; Einzelheiten im [Report-Back der Phase 17](phase-17-betrieb.md#report-back).
+
 ## Files touched
+
+Überwiegend `frontend/src/app/` (Bildschirme, Eventtypen, Stadt, Belohnungen), `backend/src/Authoring/` (Prüfungen), `data/_authoring/` (Schema, Referenz, Bauprompt, Beispiele) und die ADRs 049 bis 053.
 
 ## Commits
 
+Auf `master` von `36411fb` (Phase 1) bis `ea2398f` (Phase 16), in Phase 17 `93b613a` (Galaxie ohne Zierplaneten) und `cb218f3` (Welten zurückgezogen).
+
 ## Deviations from plan
 
+- Phase 15a kam am 25.12.2026 dazu.
+- Entgegen „Bis Phase 17 wird nichts ausgeliefert“ lag vermutlich seit dem Nachmittag des 25.12.2026 ein Zwischenstand auf dem Server ([Phase 14](phase-14-lichterfolge.md#report-back)); der Gesamtdeploy hat ihn ersetzt.
+- Phase 17: Auf Saschas Weisung kein weiteres Durchspielen, vom alten Spielstand nur das Laden geprüft. Galaxie aufgeräumt, was nicht geplant war.
+
 ## Follow-ups
+
+- Abnahme auf echten Geräten: die offenen Einträge „→ Phase 17“ in [FINDINGS](FINDINGS.md) und die offenen Zeilen der Tabelle im [Report-Back](phase-17-betrieb.md#report-back).
+- Klangdateien für eine Welt erzeugen, Sascha hört sie vorher.
+- Gestaltungsfrage: Wo steht die Hilfe-Meldung der Stadt beim Levelstart im Hochformat (`platformer.scss`, `--size-frame-toast-block-end`)?
+- Probekonto löschen (Sascha).

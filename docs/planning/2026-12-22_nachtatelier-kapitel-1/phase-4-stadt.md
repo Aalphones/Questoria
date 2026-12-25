@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Der gerade Weg](README.md#der-gerade-weg) · [Kontrakt Stadt](../2026-12-24_spielausbau/README.md#stadt) und der Entwurf dort unter `artifacts/` (Stadt, Bauen, Ideen) · T/image-prompts/`CITY.md`, T/image-tools/`city_sprite.py`, T/`JSON_SCHEMA_REFERENCE.md` (Basis, Gebäude, Ideen), Richtwerte im Bauprompt, Skill `krea2-bilder`. Vorbild ist Forge of Empires in Bildqualität und Vielfalt, übernommen wird daraus nichts.
+[Der gerade Weg](README.md#der-gerade-weg) · [Kontrakt Stadt](../../archive/2026-12/2026-12-24_spielausbau/README.md#stadt) und der Entwurf dort unter `artifacts/` (Stadt, Bauen, Ideen) · T/image-prompts/`CITY.md`, T/image-tools/`city_sprite.py`, T/`JSON_SCHEMA_REFERENCE.md` (Basis, Gebäude, Ideen), Richtwerte im Bauprompt, Skill `krea2-bilder`. Vorbild ist Forge of Empires in Bildqualität und Vielfalt, übernommen wird daraus nichts.
 
 ## Umsetzung
 

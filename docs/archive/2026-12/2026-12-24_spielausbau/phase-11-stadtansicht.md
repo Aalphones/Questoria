@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt Stadt](README.md#stadt) · Entwurf: „Stadt“ und „Bauen“, Zeichenweise in `artifacts/iso.js` · A/features/base/{base,base.types}.ts, `base-grid/`, `shortfalls/`, A/services/{city.rules,base-view.rules,catalog.rules}.ts, A/ui/{galaxy-canvas,map-canvas}/ als Muster für Ziehen und Zoomen, A/services/content.service.ts, `docs/conventions/{angular,css}.md`, [ADR-032](../../decisions/032-renderer-licht-und-25d.md).
+[Kontrakt Stadt](README.md#stadt) · Entwurf: „Stadt“ und „Bauen“, Zeichenweise in `artifacts/iso.js` · A/features/base/{base,base.types}.ts, `base-grid/`, `shortfalls/`, A/services/{city.rules,base-view.rules,catalog.rules}.ts, A/ui/{galaxy-canvas,map-canvas}/ als Muster für Ziehen und Zoomen, A/services/content.service.ts, `docs/conventions/{angular,css}.md`, [ADR-032](../../../decisions/032-renderer-licht-und-25d.md).
 
 ## Umsetzung
 

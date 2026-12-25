@@ -2,7 +2,7 @@
 
 ## Kontext
 
-Bausteine aus Phase 1 · Entwurf: „Anmeldung“, „Galaxie“, „Mein Profil“ (`galaxie.js` nur als Anschauung) · A/ui/galaxy-canvas/ (bleibt technisch unverändert, [ADR-025](../../decisions/025-endlose-galaxiekarte.md)), A/features/main-hub/ mit `galaxy-filter`, `report-world`, `theme-card`, A/features/{auth,profile,account}/ und die in der Nutzerverwaltung entstandenen Seiten für Nutzer, Spielkonzepte und Designregeln, `_tokens.scss` Abschnitt „Galaxiekarte“, A/ui/galaxy-canvas/galaxy-palette.ts.
+Bausteine aus Phase 1 · Entwurf: „Anmeldung“, „Galaxie“, „Mein Profil“ (`galaxie.js` nur als Anschauung) · A/ui/galaxy-canvas/ (bleibt technisch unverändert, [ADR-025](../../../decisions/025-endlose-galaxiekarte.md)), A/features/main-hub/ mit `galaxy-filter`, `report-world`, `theme-card`, A/features/{auth,profile,account}/ und die in der Nutzerverwaltung entstandenen Seiten für Nutzer, Spielkonzepte und Designregeln, `_tokens.scss` Abschnitt „Galaxiekarte“, A/ui/galaxy-canvas/galaxy-palette.ts.
 
 ## Umsetzung
 
@@ -11,7 +11,7 @@ Bausteine aus Phase 1 · Entwurf: „Anmeldung“, „Galaxie“, „Mein Profil
 - [x] Ein Tipp auf eine Welt wählt sie und fliegt hin, der Hauptknopf oder ein zweiter Tipp öffnet sie. Beim Öffnen der Seite ist die zuletzt gespielte Welt gewählt.
 - [x] Suchblatt mit Titelsuche und „Alle, Meine, Geteilt, Community“ aus `galaxy-filter`. „Mehr“ neben dem Weltnamen öffnet Autor, Beschreibung, Erfolge und „Welt melden“.
 - [x] Ohne Welten steht in der Mitte ein Satz und der Knopf „Verbundene Apps“.
-- [x] Anmeldung, Mein Profil, Verbundene Apps, Nutzer, Spielkonzepte und Designregeln im neutralen Rahmen: Zurück oben links, Formulare als eine Spalte bis 380 Pixel, Listen in voller Breite. Inhalt und Abläufe bleiben. Auf jeder Seite rollt höchstens eine Fläche ([ADR-017](../../decisions/017-vollbild-doktrin.md)).
+- [x] Anmeldung, Mein Profil, Verbundene Apps, Nutzer, Spielkonzepte und Designregeln im neutralen Rahmen: Zurück oben links, Formulare als eine Spalte bis 380 Pixel, Listen in voller Breite. Inhalt und Abläufe bleiben. Auf jeder Seite rollt höchstens eine Fläche ([ADR-017](../../../decisions/017-vollbild-doktrin.md)).
 
 ## Abnahmekriterien
 

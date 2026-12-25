@@ -2,7 +2,7 @@
 
 ## Kontext
 
-Bausteine aus Phase 1 · Entwurf: „Erster Besuch“, „Karte“, „Dialog“, „Geschafft“, „Sammlung“ · A/features/{timeline,map,result}/, A/features/main-hub/{level-select,difficulty-picker}/, A/features/events/dialog/, A/ui/{map-canvas,map-panel}/, A/services/{base-view.rules,progress.rules,progression.rules,achievement.service}.ts (`NextStep`), A/features/base/collection-list/, A/routing/world-config.resolver.ts, A/app.routes.ts. Befunde zu überladenen Karten: [Feedback](../2026-12-22_oberflaeche-neu/FEEDBACK.md#etappenkarte).
+Bausteine aus Phase 1 · Entwurf: „Erster Besuch“, „Karte“, „Dialog“, „Geschafft“, „Sammlung“ · A/features/{timeline,map,result}/, A/features/main-hub/{level-select,difficulty-picker}/, A/features/events/dialog/, A/ui/{map-canvas,map-panel}/, A/services/{base-view.rules,progress.rules,progression.rules,achievement.service}.ts (`NextStep`), A/features/base/collection-list/, A/routing/world-config.resolver.ts, A/app.routes.ts. Befunde zu überladenen Karten: [Feedback](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#etappenkarte).
 
 ## Umsetzung
 

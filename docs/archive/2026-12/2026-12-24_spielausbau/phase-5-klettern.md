@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt `platformer`](README.md#eventtyp-platformer) und [Checkliste](README.md#checkliste-je-neuem-eventtyp) · Entwurf: „Klettern mit Fragentor“ · A/features/events/platformer/ (Bewegung, steht), A/features/probe/{probe-game,probe-stage,probe-renderer,probe-state}.ts als Vorlage für Schleife, Steuerung und Farbe, A/features/episode/{episode-run,event-type-map,resolve-data}.ts, A/models/event-runtime.types.ts, A/services/{mission-result,world-actions,star.rules}.ts, B/Authoring/{VariantRules,MissionFlow,DataFlow,RoundRules,EconomyCatalog}.php, `tools/platformer/`, [ADR-047](../../decisions/047-platformer-auf-2d-canvas.md), [Urteil über das Probestück](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
+[Kontrakt `platformer`](README.md#eventtyp-platformer) und [Checkliste](README.md#checkliste-je-neuem-eventtyp) · Entwurf: „Klettern mit Fragentor“ · A/features/events/platformer/ (Bewegung, steht), A/features/probe/{probe-game,probe-stage,probe-renderer,probe-state}.ts als Vorlage für Schleife, Steuerung und Farbe, A/features/episode/{episode-run,event-type-map,resolve-data}.ts, A/models/event-runtime.types.ts, A/services/{mission-result,world-actions,star.rules}.ts, B/Authoring/{VariantRules,MissionFlow,DataFlow,RoundRules,EconomyCatalog}.php, `tools/platformer/`, [ADR-047](../../../decisions/047-platformer-auf-2d-canvas.md), [Urteil über das Probestück](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
 
 ## Umsetzung
 
@@ -30,7 +30,7 @@
 
 ## Report-Back
 
-Stand 25.12.2026. Klettern ist als Eventtyp `platformer` fertig, Entscheidungen stehen in [ADR-050](../../decisions/050-klettern-als-eventtyp.md).
+Stand 25.12.2026. Klettern ist als Eventtyp `platformer` fertig, Entscheidungen stehen in [ADR-050](../../../decisions/050-klettern-als-eventtyp.md).
 
 Offen bleibt das erste Kriterium, weil kein echtes Touch-Gerät im Spiel war und das Level mit fünf Toren in der Vorschau nur quer lief, hochkant im normalen Spiel.
 

@@ -4,7 +4,7 @@ Am 25.12.2026 ergänzt. Nach dem Klang und vor dem Baukasten umsetzen. Diese Pha
 
 ## Kontext
 
-[Spielausbau](README.md), [Nachtatelier](../2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen), [Autorenregeln](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) und [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#erfolgsanimationen-und-easter-eggs). A, B und T wie im Spielausbau. Stand bei der Planung siehe A/services/{star.rules,mission-result,reward.rules,climb.rules,achievement.rules}.ts und A/features/{episode,events/platformer,result,map,collection}/. Die bisherigen Punkte einzelner Aufgaben und der Ergebnisbildschirm erfüllen die durchgehende Anzeige noch nicht.
+[Spielausbau](README.md), [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen), [Autorenregeln](../../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) und [Medienvorgaben](../../../../data/_authoring/ASSET_REQUIREMENTS.md#erfolgsanimationen-und-easter-eggs). A, B und T wie im Spielausbau. Stand bei der Planung siehe A/services/{star.rules,mission-result,reward.rules,climb.rules,achievement.rules}.ts und A/features/{episode,events/platformer,result,map,collection}/. Die bisherigen Punkte einzelner Aufgaben und der Ergebnisbildschirm erfüllen die durchgehende Anzeige noch nicht.
 
 ## Umsetzung
 
