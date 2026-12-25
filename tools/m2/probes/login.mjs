@@ -1,6 +1,6 @@
 // Tokens und Abnahme-Konten für die Server-Proben.
 //   node login.mjs --state <ordner> a-full     A im Browser, alle Rechte der Probe
-//   node login.mjs --state <ordner> a-limited  A im Browser, ohne Veröffentlichung
+//   node login.mjs --state <ordner> a-limited  A im Browser, Veröffentlichen danach im Profil ausschalten
 //   node login.mjs --state <ordner> b|c        Konto anlegen (falls nötig), Profil, Token
 // B und C entstehen über POST /api/setup/user; ihre Zugänge landen in deploy.env.
 import { appendFileSync } from 'node:fs';
@@ -18,19 +18,20 @@ if (who === 'a-full' || who === 'a-limited') {
   state[who] = await oauthLogin({
     clientName: `Questoria Schlussprobe (${who})`,
     // A ist Betreiber (OPERATOR_USER_IDS), nur dort bietet der Server moderation:decide an.
-    scopes: [...ALL_SCOPES, 'moderation:decide'].filter(
-      (scope) => who !== 'a-limited' || scope !== 'release:publish',
-    ),
+    scopes: [...ALL_SCOPES, 'moderation:decide'],
     onUrl: (url) => console.log(`Im Browser öffnen und als A anmelden:\n${url}`),
   });
   saveState(dir, state);
   console.log(`${who}: Rechte ${state[who].scope}`);
+  if (who === 'a-limited') {
+    console.log(`Jetzt unter ${BASE}/profile bei dieser Verbindung „Versionen veröffentlichen“ ausschalten.`);
+  }
 } else if (['b', 'c', 'b-limited'].includes(who)) {
   // b-limited: Konto B ohne Veröffentlichen, Teilen und Community, für die Proben „ohne Recht“.
   const account = who.slice(0, 1);
   const grant = who === 'b-limited'
-    ? ['content:read', 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'offline_access']
-    : [...ALL_SCOPES, 'offline_access'];
+    ? ['content:read', 'draft:write', 'assets:write', 'preview:read', 'release:submit']
+    : ALL_SCOPES;
   const key = `PROBE_${account.toUpperCase()}`;
   let email = config[`${key}_EMAIL`];
   let password = config[`${key}_PASSWORD`];

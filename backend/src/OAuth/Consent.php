@@ -33,7 +33,7 @@ final readonly class Consent
         if (array_diff($requested, [...Scopes::available(), 'offline_access']) || !array_intersect(Scopes::available(), $requested)) {
             throw new OAuthError('invalid_scope', 'Diese Rechte sind hier nicht verfügbar.');
         }
-        $scope = implode(' ', array_unique($requested));
+        $scope = implode(' ', array_diff(array_unique($requested), ['offline_access']));
         $id = bin2hex(random_bytes(16));
         $this->repository->deleteStale();
         $this->repository->insertRequest([
@@ -73,16 +73,20 @@ final readonly class Consent
         exit;
     }
 
+    /** Chat-Apps fordern beim Neuverbinden nur die Rechte vom ersten Mal an. Deshalb zählt das Konto, nicht die Anfrage. */
+    private function offered(int $user): array
+    {
+        $offered = Scopes::allowed($user, Scopes::available());
+        if (!$offered) {
+            throw new OAuthError('access_denied', 'Dieses Konto hat keine Rechte für Verbindungen.', 403);
+        }
+
+        return $offered;
+    }
+
     private function choose(array $row, int $user, string $id): never
     {
-        $requested = explode(' ', $row['scope']);
-        $available = Scopes::allowed($user, $requested);
-        if (!$available) {
-            throw new OAuthError('access_denied', 'Keine Freigabe für diese Rechte.', 403);
-        }
-        if (in_array('offline_access', $requested, true)) {
-            $available[] = 'offline_access';
-        }
+        $available = $this->offered($user);
         $name = (new ClientRegistry($this->pdo))->validate($row['client_id'], $row['redirect_uri']);
         $fields = '<p>Mit deiner Zustimmung darf die App sofort alle aufgeführten Aktionen ausführen. '
             . 'Im Profil unter „Verbundene Apps“ kannst du einzelne Rechte später ausschalten.</p><ul>';
@@ -106,7 +110,6 @@ final readonly class Consent
                 'concept:read' => 'Eigene Spielkonzepte und ihre Dateien lesen',
                 'concept:write' => 'Eigene Spielkonzepte anlegen, ändern und Dateien hinzufügen',
                 'guide:propose' => 'Änderungen an den gemeinsamen Leitfäden vorschlagen und eigene Vorschläge ansehen',
-                'offline_access' => 'Zugriff ohne erneute Anmeldung verlängern',
                 'world:report' => 'Spielbare Welten dem Betreiber melden',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };
@@ -146,14 +149,7 @@ final readonly class Consent
         }
         if ($decision === 'allow' && $row['user_id'] !== null) {
             $user = (int) $row['user_id'];
-            $requested = explode(' ', $row['scope']);
-            $granted = Scopes::allowed($user, $requested);
-            if (!$granted) {
-                throw new OAuthError('access_denied', 'Keine Freigabe für diese Rechte.', 403);
-            }
-            if (in_array('offline_access', $requested, true)) {
-                $granted[] = 'offline_access';
-            }
+            $granted = $this->offered($user);
             if (($form['reviewed'] ?? null) !== implode(' ', $granted)) {
                 $this->choose($row, $user, $id);
             }

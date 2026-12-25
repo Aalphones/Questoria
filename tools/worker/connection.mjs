@@ -44,7 +44,7 @@ async function login() {
   });
   const params = new URLSearchParams({
     client_id, redirect_uri: redirect, state, resource, response_type: 'code',
-    scope: [...scopes, 'offline_access'].join(' '), code_challenge_method: 'S256',
+    scope: scopes.join(' '), code_challenge_method: 'S256',
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
   });
   const server = createServer((request, response) => {
@@ -60,7 +60,7 @@ async function login() {
   try {
     server.listen(8765, '127.0.0.1');
     await once(server, 'listening');
-    console.log('[1/2] Im Browser öffnen und alle vier Rechte erlauben: ' + issuer + '/oauth/authorize?' + params);
+    console.log('[1/2] Im Browser öffnen und den Zugriff erlauben:' + issuer + '/oauth/authorize?' + params);
     const [code] = await once(server, 'callback', { signal: AbortSignal.timeout(600000) });
     if (!code) throw new Error('Anmeldung abgelehnt');
     return await exchange(client_id, { grant_type: 'authorization_code', redirect_uri: redirect, code, code_verifier: verifier });

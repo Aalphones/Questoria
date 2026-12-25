@@ -11,6 +11,11 @@ use Throwable;
 
 final readonly class GrantService
 {
+    private const ACCESS_SECONDS = 3600;
+    private const REFRESH_SECONDS = 5184000;
+    /** Chat und geplanter Lauf erneuern gleichzeitig. So lange darf ein eingelöstes Refresh-Token noch einmal kommen. */
+    private const GRACE_SECONDS = 30;
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -27,19 +32,16 @@ final readonly class GrantService
             if ($grant['resource'] !== rtrim($_ENV['MCP_ISSUER'], '/') . '/mcp') {
                 throw new OAuthError('invalid_target', 'Falsche MCP-Ressource.');
             }
-            $requested = explode(' ', $grant['scope']);
-            $scope = implode(' ', Scopes::allowed((int) $grant['user_id'], $requested));
+            $scope = implode(' ', Scopes::allowed((int) $grant['user_id'], explode(' ', $grant['scope'])));
             if (!$scope) {
                 throw new OAuthError('invalid_scope', 'Freigabe erloschen.');
             }
             $auth = new McpAuth($this->pdo);
             $result = [
-                'access_token' => $auth->issue($grant, 'access', $scope, 3600),
-                'token_type' => 'Bearer', 'expires_in' => 3600, 'scope' => $scope,
+                'access_token' => $auth->issue($grant, 'access', $scope, self::ACCESS_SECONDS),
+                'token_type' => 'Bearer', 'expires_in' => self::ACCESS_SECONDS, 'scope' => $scope,
+                'refresh_token' => $auth->issue($grant, 'refresh', $scope, self::REFRESH_SECONDS),
             ];
-            if (in_array('offline_access', $requested, true)) {
-                $result['refresh_token'] = $auth->issue($grant, 'refresh', $scope . ' offline_access', 2592000);
-            }
             $this->pdo->commit();
 
             return $result;
@@ -73,30 +75,53 @@ final readonly class GrantService
     private function rotate(array $form): array
     {
         $query = $this->pdo->prepare(
-            "SELECT t.*, c.resource, c.disabled_scopes FROM mcp_tokens t JOIN oauth_codes c
+            "SELECT t.*, t.expires_at > UTC_TIMESTAMP() AS not_expired, c.resource FROM mcp_tokens t JOIN oauth_codes c
              ON c.family = t.family AND c.user_id = t.user_id AND c.client_id = t.client_id AND c.status = 'used'
-             WHERE t.token_hash = ? AND t.kind = 'refresh' AND t.expires_at > UTC_TIMESTAMP() FOR UPDATE",
+             WHERE t.token_hash = ? AND t.kind = 'refresh' FOR UPDATE",
         );
         $query->execute([hash('sha256', $form['refresh_token'] ?? '')]);
         $row = $query->fetch();
-        if (!$row || $row['client_id'] !== ($form['client_id'] ?? null)) {
+        if (!$row || $row['client_id'] !== ($form['client_id'] ?? null) || (!$row['revoked'] && !$row['not_expired'])) {
             throw new OAuthError('invalid_grant', 'Verbindung abgelaufen.');
         }
-        if ($row['revoked']) {
+        if (!$row['revoked']) {
+            $this->pdo->prepare(
+                'UPDATE mcp_tokens SET revoked = 1, expires_at = LEAST(expires_at, UTC_TIMESTAMP() + INTERVAL ? SECOND)
+                 WHERE token_hash = ?',
+            )->execute([self::GRACE_SECONDS, $row['token_hash']]);
+        } elseif (!$this->revokeSuccessor($row['token_hash'])) {
             $this->rejectReuse($row);
         }
-        if (in_array('offline_access', explode(' ', $row['disabled_scopes']), true)) {
-            throw new OAuthError('invalid_grant', 'Verlängerung im Profil deaktiviert.');
-        }
         if (isset($form['scope'])) {
-            if (array_diff(explode(' ', $form['scope']), explode(' ', $row['scope']))) {
+            $requested = array_diff(explode(' ', $form['scope']), ['offline_access']);
+            if (array_diff($requested, explode(' ', $row['scope']))) {
                 throw new OAuthError('invalid_scope', 'Rechte dürfen nicht erweitert werden.');
             }
-            $row['scope'] = $form['scope'] . ' offline_access';
+            $row['scope'] = implode(' ', $requested);
         }
-        $this->pdo->prepare('UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ?')->execute([$row['token_hash']]);
 
         return $row;
+    }
+
+    /**
+     * Widerruft den Nachfolger eines gerade erst eingelösten Refresh-Tokens, damit genau ein Zweig bleibt.
+     *
+     * Ohne gültigen Nachfolger wurde die Verbindung getrennt oder gesperrt; ein widerrufenes Token mit langer
+     * Restlaufzeit wurde nicht eingelöst. Beides ergibt false. Die Frist prüft erst diese Anweisung, weil die
+     * Abfrage davor auf die Zeilensperre warten kann und dann noch die Uhrzeit vor dem Warten kennt.
+     */
+    private function revokeSuccessor(string $usedHash): bool
+    {
+        $revoke = $this->pdo->prepare(
+            "UPDATE mcp_tokens successor JOIN mcp_tokens used ON used.family = successor.family
+             SET successor.revoked = 1
+             WHERE used.token_hash = ? AND used.expires_at > UTC_TIMESTAMP()
+             AND used.expires_at <= UTC_TIMESTAMP() + INTERVAL ? SECOND
+             AND successor.kind = 'refresh' AND successor.revoked = 0 AND successor.expires_at > UTC_TIMESTAMP()",
+        );
+        $revoke->execute([$usedHash, self::GRACE_SECONDS]);
+
+        return $revoke->rowCount() > 0;
     }
 
     private function rejectReuse(array $row): never
