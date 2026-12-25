@@ -1,8 +1,13 @@
+@use '../../../styles/frame';
+
 :host {
   display: block;
 }
 
+// Bringt ihren eigenen Grund mit: Sie steht auf dunklen Karten ebenso wie auf dem Papier des Ateliers.
 .content-error {
+  @include frame.neutral-theme;
+
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -10,6 +15,8 @@
   max-inline-size: 40rem;
   padding: var(--space-6) var(--space-4);
   margin-inline: auto;
+  border-radius: var(--look-radius);
+  background: var(--color-bg);
 
   &__message {
     color: var(--color-status-error);
