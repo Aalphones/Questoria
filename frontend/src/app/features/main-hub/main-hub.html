@@ -15,7 +15,6 @@
     @case ('loaded') {
       <qst-galaxy-canvas
         [worlds]="galaxyWorlds()"
-        [reservedSlots]="reservedSlots()"
         [focusWorldId]="startWorldId()"
         (worldChosen)="chooseWorld($event)"
         (homeOffscreenChange)="isHomeOffscreen.set($event)"
