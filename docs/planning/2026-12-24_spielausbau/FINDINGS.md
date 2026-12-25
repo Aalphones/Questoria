@@ -28,7 +28,7 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 8: Der Nachweis zählt alle Fundsachen eines Kletterlevels (`ClimbRules::guaranteed`), auch unerreichbare. Mit der Erreichbarkeit nur noch zählen, was die Figur mit den Kräften der Mission holen kann. Welche das sind, folgt aus `item_owned` in der Bedingung der Mission.
 - [x] → Phase 9: `building.opens` gibt es schon, `building.category` noch nicht. Der Eingang zum Atelier hängt allein an `opens`.
 - [x] → Phase 11: Die alte Basis zeigt „Ins Atelier“ im nächsten Ziel und am Gebäude mit `opens`. Beide Wege in die gemalte Stadt übernehmen (`atelierLink` und `needsAtelier` in `features/base/base.ts`).
-- [ ] → Phase 12: Schirm und Laterne halten für immer. `power_seconds` kann deshalb nur Nadelmagnet, Flitzeschuhe und Riesenknopf verlängern, der Beispielhinweis „Schirm hält länger“ passt nicht dazu.
+- [x] → Phase 12: Schirm und Laterne halten für immer. `power_seconds` kann deshalb nur Nadelmagnet, Flitzeschuhe und Riesenknopf verlängern, der Beispielhinweis „Schirm hält länger“ passt nicht dazu.
 - [ ] → Phase 15: Flicken ist noch stumm, ein Geräusch zur Naht fehlt.
 - [ ] → Phase 16: Das Vertonungswerkzeug (`voice_lines.py`) sammelt `description_audio_path` der Dinge nicht ein.
 - [ ] → Phase 17: Das Atelier gegen das ausgelieferte Backend und auf einem echten Touch-Gerät prüfen, bisher nur lokal gegen nachgebildete API-Antworten.
@@ -37,8 +37,10 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 10: Der Nachweis kennt `restore`, Auftrag und Ideenkauf noch nicht. Beim Rechnen gilt [ADR-052](../../decisions/052-stadtregeln.md): Bewohner und Freude zählen alle stehenden Gebäude, der Bonus gilt nur für Aufträge, Wahrzeichen ohne Kosten stehen mit ihrem Viertel da.
 - [x] → Phase 10: `needs_road` in einer Welt ohne `city` wirkt nicht. Einen Hinweis für Autoren ausgeben. Danach die Einschränkungen im Absatz „Abreißen“ der Referenz und im Weltbauprompt streichen.
 - [x] → Phase 11: Für Straßen, Aufträge, Abriss, Wahrzeichen und Ideen hat `feedbackText` in `base-view.rules.ts` noch keine Rückmeldung. Absagegründe haben schon Texte. Fragen zur Stadt beantwortet `city.rules.ts`, die Ansicht rechnet nichts selbst.
-- [ ] → Phase 12: `perks` kommen im Browser an, wirken aber noch nicht. Beim Einbau den Satz „Im Spiel wirken sie noch nicht“ in der Referenz streichen.
-- [ ] → Phase 12: Das Regal (`features/base/build-shelf/`) hat noch keinen Reiter „Ideen“, und der Zettel (`city-note/`) noch keine Aufträge. `feedbackText` hat für beide schon Rückmeldungen. Bewohner und Freude stehen oben links als Zahlen, das Gesicht in drei Stufen und der erklärende Satz fehlen.
-- [ ] → Phase 12: `ui/hud/` nutzt kein Bildschirm mehr, nur `save-status/` darin wird noch vom Menü gebraucht. Vor dem Löschen umziehen.
+- [x] → Phase 12: `perks` kommen im Browser an, wirken aber noch nicht. Beim Einbau den Satz „Im Spiel wirken sie noch nicht“ in der Referenz streichen.
+- [x] → Phase 12: Das Regal (`features/base/build-shelf/`) hat noch keinen Reiter „Ideen“, und der Zettel (`city-note/`) noch keine Aufträge. `feedbackText` hat für beide schon Rückmeldungen. Bewohner und Freude stehen oben links als Zahlen, das Gesicht in drei Stufen und der erklärende Satz fehlen.
+- [x] → Phase 12: `ui/hud/` nutzt kein Bildschirm mehr, nur `save-status/` darin wird noch vom Menü gebraucht. Vor dem Löschen umziehen.
 - [ ] → Phase 16: Gebäudebilder brauchen denselben Blickwinkel und stehen mit der unteren Mitte auf der vorderen Ecke. Die Bilder von Signalhafen haben eigene Wasserflächen und überlappen sich deshalb sichtbar. Das gehört in die Vorgaben für neue Welten.
 - [ ] → Phase 17: Stadt auf einem echten Touch-Gerät prüfen: Schieben, Zoomen mit zwei Fingern, Straße ziehen, Wischen über Blasen und die Leistung mit 200 Gebäuden. Dazu der Spielstand-Abgleich gegen das ausgelieferte Backend.
+- [ ] → Phase 15: Der erste Aufbau einer Ruine erscheint als Moment ohne Geräusch, weil es noch keinen Dienst für Spielgeräusche gibt. Dort `upgrade` aus `world.sounds` abspielen (`features/base/base.ts`).
+- [ ] → Phase 17: Von den Wirkungen der Stadt ist im Browser nur `mission_bonus` samt Hinweis belegt. `power_seconds` und `color_radius` im Level spielen und Ideen und Aufträge gegen das ausgelieferte Backend prüfen.
