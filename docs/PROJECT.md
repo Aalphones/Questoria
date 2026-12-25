@@ -4,7 +4,9 @@
 
 Questoria ist eine **allgemeine Spiele- und Creator-Plattform mit einer gemeinsamen Galaxie** ([ADR-026](decisions/026-produktmodell-creator-plattform.md)). Creator bauen Welten über einen MCP-Client (Claude, ChatGPT, Codex oder einen eigenen Agenten), veröffentlichen sie und erweitern sie fortlaufend; Spieler entdecken die Welten in der Galaxie und spielen sie im Browser. Andere Creator können Änderungen vorschlagen, die nur mit Zustimmung des Welt-Owners übernommen werden.
 
-Es gibt keine vorgeschriebene Zielgruppe. Lernen ist eine optionale Mechanik wie jede andere — Lernstufen und Vorlesemodus bleiben als Fähigkeiten erhalten, sind aber keine Produktvorgabe. Welt, Geschichte und Spielspaß bestimmen die Inhalte.
+Es gibt keine vorgeschriebene Zielgruppe. Lernen ist eine optionale Mechanik wie jede andere — Lernstufen und Vorlesemodus bleiben als Fähigkeiten erhalten, sind aber keine Produktvorgabe. Welt, Geschichte und Spielspaß bestimmen die Inhalte. Lernprofile und angepasste Schwierigkeit werden eine eigene Ausbaulinie, die eine Welt nutzen kann und nicht muss ([ADR-056](decisions/056-lernen-als-eigene-ausbaulinie.md)).
+
+Über dieselbe MCP-Verbindung wird Questoria auch weiterentwickelt und verwaltet: Vorschläge, Aufträge, Freigaben und Nutzer. Wer was darf, hängt an den drei Rollen Betreiber, Autor und Spieler ([ADR-054](decisions/054-drei-rollen-und-alles-per-mcp.md), [ADR-055](decisions/055-eine-auftragswarteschlange.md); geplant in der [Entwicklungssteuerung](planning/2026-12-25_entwicklungssteuerung/README.md)).
 
 Die Hierarchie ist **Galaxie → Welt → Gebiet → Mission → Event**. Jede Welt erzählt eine zusammenhängende Geschichte und bekommt je Spielerprofil eine persönliche Basis und eine eigene Wirtschaft: Mission spielen, Belohnung erhalten, Basis ausbauen, neue Gebiete und Herausforderungen freischalten. Eine Mission ist eine **Eventliste** — Dialog, Erkundung, Rätsel, Action, Belohnung, in der Reihenfolge, die die Geschichte verlangt.
 
@@ -60,7 +62,7 @@ Bestandswelten, der Content-Deploy per `deploy.cmd content` und alte Spielständ
 
 ## Meilensteine
 
-Fahrplan, Abnahmen und Richtwerte stehen im [Masterplan § 9](planning/QUESTORIA_2_MASTERPLAN.md) (M0 bis M8). Der aktive Detailplan steht in [STATE.md](../STATE.md). Der alte Fahrplan (Meilensteine 1 bis 6 der Story-Engine) ist bis Meilenstein 5 umgesetzt; seine Pläne liegen unter [docs/archive/](archive/).
+Fahrplan, Abnahmen und Richtwerte stehen im [Masterplan § 9](planning/QUESTORIA_2_MASTERPLAN.md) (M0 bis M8, seit 25.12.2026 mit Entwicklungssteuerung nach dem Spielausbau und Lernprofilen nach den persönlichen Aufgaben). Der aktive Detailplan steht in [STATE.md](../STATE.md). Der alte Fahrplan (Meilensteine 1 bis 6 der Story-Engine) ist bis Meilenstein 5 umgesetzt; seine Pläne liegen unter [docs/archive/](archive/).
 
 M1 ist abgeschlossen (17.12.2026). Import, zwei Missionen, Fortsetzen nach Neuladen und Releasewechsel im laufenden Spiel sind belegt. Der Autorenlauf mit Claude Code und weitere Zugriffsbelege werden in M2 direkt auf questoria.info erbracht. [Phase 10](archive/2026-12/2026-12-16_questoria-2-m1/phase-10-abnahme.md).
 
@@ -76,4 +78,4 @@ Geklärte Fragen aus dem ersten Ausbau (Koordinaten auf Karten, Tragfähigkeit d
 
 ## Quelle
 
-Produktmodell seit 15.12.2026: [Masterplan Revision 4](planning/QUESTORIA_2_MASTERPLAN.md) und [ADR-026](decisions/026-produktmodell-creator-plattform.md). Das Ursprungskonzept der Story-Engine liegt wortgetreu archiviert unter `docs/archive/2026-07/EduQuest_Engine_MVP_Konzept.md` und beschreibt bewusst den alten Stand.
+Produktmodell seit 15.12.2026: [Masterplan Revision 5](planning/QUESTORIA_2_MASTERPLAN.md) und [ADR-026](decisions/026-produktmodell-creator-plattform.md). Das Ursprungskonzept der Story-Engine liegt wortgetreu archiviert unter `docs/archive/2026-07/EduQuest_Engine_MVP_Konzept.md` und beschreibt bewusst den alten Stand.

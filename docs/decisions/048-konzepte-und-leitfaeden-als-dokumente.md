@@ -2,6 +2,8 @@
 
 **Angenommen am 24.12.2026.** Ergänzt [ADR-027](027-autorenebene-php-mcp-auf-strato.md) und [ADR-028](028-besitz-rechte-und-beitraege.md).
 
+**Teilweise ersetzt am 25.12.2026:** Mit [ADR-054](054-drei-rollen-und-alles-per-mcp.md) darf ein Agent mit entsprechendem Recht löschen und freigeben.
+
 ## Entscheidung
 
 Spielkonzepte und Leitfäden liegen als Markdown-Dokumente mit Versionen in der Datenbank. Sie sind **kein Spiel-Content**: Sie gehören zu keinem Release und wirken weder auf Welten noch auf Spielstände. Ohne angemeldetes Konto werden sie nicht ausgeliefert.
