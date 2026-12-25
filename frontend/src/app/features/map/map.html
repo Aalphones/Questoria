@@ -4,33 +4,64 @@
     <qst-map-canvas
       #canvas
       [tiles]="tiles()"
-      [points]="markers()"
+      [points]="points()"
       [focusPointId]="focusId()"
     >
       @for (marker of markers(); track marker.id) {
         <qst-map-point [x]="canvas.markerPositions().get(marker.id)?.x ?? 0"
           [y]="canvas.markerPositions().get(marker.id)?.y ?? 0">
           @if (canvas.markerPositions().has(marker.id)) {
-            @if (markerLink(marker); as link) {
-              <a class="map__marker" [attr.data-state]="marker.state" [routerLink]="link"
-                [attr.aria-label]="marker.state === 'done' ? marker.name + ', geschafft' : marker.name"
-                [attr.aria-current]="marker.state === 'current' ? 'location' : null" [attr.title]="marker.name">
-                <qst-icon [name]="icons[marker.state]" />
-              </a>
-            } @else {
-              <button type="button" class="map__marker" [attr.data-state]="marker.state"
-                [attr.aria-label]="marker.state === 'locked' ? marker.name + ', verschlossen' : marker.name"
-                [attr.title]="marker.name" (click)="explain(marker, toast)">
-                <qst-icon [name]="marker.target === null && marker.state !== 'locked' ? 'info' : icons[marker.state]" />
-              </button>
-            }
+            <div class="map__place">
+              @if (markerLink(marker); as link) {
+                <a class="map__marker" [class.map__marker--optional]="marker.isOptional"
+                  [attr.data-state]="marker.state" [routerLink]="link"
+                  [attr.aria-label]="markerLabel(marker)"
+                  [attr.aria-current]="marker.state === 'current' ? 'location' : null" [attr.title]="marker.name">
+                  <qst-icon [name]="icons[marker.state]" />
+                </a>
+              } @else {
+                <button type="button" class="map__marker" [class.map__marker--optional]="marker.isOptional"
+                  [attr.data-state]="marker.state"
+                  [attr.aria-label]="marker.state === 'locked' ? marker.name + ', verschlossen' : marker.name"
+                  [attr.title]="marker.name" (click)="explain(marker, toast)">
+                  <qst-icon [name]="marker.target === null && marker.state !== 'locked' ? 'info' : icons[marker.state]" />
+                </button>
+              }
+              @if (marker.stars !== null) {
+                <qst-star-row class="map__stars" aria-hidden="true" [stars]="marker.stars" />
+              }
+            </div>
+          }
+        </qst-map-point>
+      }
+      @for (mark of discoveries(); track mark.id) {
+        <qst-map-point [x]="canvas.markerPositions().get(mark.id)?.x ?? 0"
+          [y]="canvas.markerPositions().get(mark.id)?.y ?? 0">
+          @if (canvas.markerPositions().has(mark.id)) {
+            <button type="button" class="map__discovery" [attr.aria-label]="mark.scene.name"
+              [attr.title]="mark.scene.name" (click)="discoveryDialog.show(mark.scene)">
+              <qst-image-slot [src]="mark.imageUrl" label="?" fit="contain" />
+            </button>
           }
         </qst-map-point>
       }
     </qst-map-canvas>
+    <qst-discovery-dialog #discoveryDialog [release]="loadedWorld" />
 
     <qst-game-menu class="map__menu" [world]="loadedWorld" />
-    <qst-stock-bar class="map__stock" [items]="stock()" />
+    <div class="map__status">
+      <qst-stock-bar [items]="stock()" />
+      @if (tallies(); as tally) {
+        <button type="button" class="map__tally" [attr.aria-label]="tallyText()" (click)="toast.show(tallyText(), tallyMilliseconds)">
+          @if (tally.main.maxStars > 0) {
+            <span><span aria-hidden="true" class="map__tally-star">★</span> {{ tally.main.stars }}/{{ tally.main.maxStars }}</span>
+          }
+          @if (tally.optional.maxStars > 0) {
+            <span class="map__tally-optional">Freiwillig {{ tally.optional.stars }}/{{ tally.optional.maxStars }}</span>
+          }
+        </button>
+      }
+    </div>
     @if (hasBase()) {
       <qst-main-button class="map__city" kind="side" text="Stadt" icon="city"
         [link]="['/theme', themeId(), 'base']" [queryParams]="mapId() ? { from: mapId() } : null" />

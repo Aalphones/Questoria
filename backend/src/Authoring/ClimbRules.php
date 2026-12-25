@@ -13,8 +13,9 @@ final class ClimbRules
     public const TYPE = 'platformer';
     /** Fäden zählen bei jedem Lauf, ein Kästchen „?“ enthält drei. */
     private const THREADS = ['o' => 1, '?' => 3];
+    private const BUTTON = '*';
     /** Zählen je Mission einmal. */
-    private const FINDS = ['*' => 'button', '$' => 'treasure'];
+    private const FINDS = [self::BUTTON => 'button', '$' => 'treasure'];
 
     public static function config(array $config, string $path): void
     {
@@ -99,22 +100,97 @@ final class ClimbRules
         return false;
     }
 
-    /** @return array{hasGates: bool, loot: array<string, int>, finds: array<string, string>} Höchstwerte über alle Fassungen */
+    /**
+     * @return array{hasGates: bool, loot: array<string, int>, finds: array<string, string>, buttons: list<string>}
+     *     Höchstwerte über alle Fassungen, `buttons` nennt die Knöpfe unter den Fundstellen
+     */
     public static function rule(array $event, array $objects): array
     {
-        $loot = $finds = [];
+        $loot = $finds = $buttons = [];
         foreach (DataFlow::configs($event, $objects, '') as $config) {
             $amounts = self::threads($config);
             foreach (self::finds($config) as $cell => $resource) {
                 $amounts[$resource] = ($amounts[$resource] ?? 0) + 1;
                 $finds[$cell] ??= $resource;
             }
+            $buttons += self::cells($config, [self::BUTTON]);
             foreach (array_filter($amounts) as $resource => $amount) {
                 $loot[$resource] = max($loot[$resource] ?? 0, $amount);
             }
         }
 
-        return ['hasGates' => self::hasGates($event, $objects), 'loot' => $loot, 'finds' => $finds];
+        return ['hasGates' => self::hasGates($event, $objects), 'loot' => $loot, 'finds' => $finds, 'buttons' => array_keys($buttons)];
+    }
+
+    /** Der Fundmodus gibt einen Stern für die Tür und je einen für zwei Knöpfe. In jeder Lernstufe müssen beide zu holen sein. */
+    public static function findStars(array $mission, array $objects, string $path): void
+    {
+        $climbs = array_filter($mission['events'], static fn (array $event): bool => $event['type'] === self::TYPE);
+        if (count($climbs) !== 1) {
+            throw new DraftError('invalid_star_mode', "$path/star_mode", hint: 'finds braucht genau ein Kletterlevel in der Mission, hier sind es ' . count($climbs) . '.');
+        }
+        $step = array_key_first($climbs);
+        $first = null;
+        foreach (DataFlow::configs($climbs[$step], $objects, "$path/events/$step") as $base => $config) {
+            $buttons = self::cells($config, [self::BUTTON]);
+            if (count($buttons) !== 2) {
+                throw new DraftError('invalid_star_mode', "$base/level", hint: 'finds braucht genau zwei Knöpfe „*“ im Level, hier sind es ' . count($buttons) . '.');
+            }
+            $first ??= $buttons;
+            if (array_diff_key($buttons, $first)) {
+                throw new DraftError('invalid_star_mode', "$base/level", hint: 'Die Knöpfe in jeder Lernstufe an dieselben Stellen setzen: ' . implode(' und ', array_keys($first)) . ' (Spalte,Zeile ab 0).');
+            }
+        }
+        self::buttonsReachable($mission, $objects, $path);
+    }
+
+    /** Ist jeder Knopf dieser Mission in jeder Fassung zu holen? Ohne Knopf `false`. */
+    public static function buttonsReachable(array $mission, array $objects, string $path): bool
+    {
+        return self::allReachable($mission, $objects, $path, [self::BUTTON], 'Sterne und Erfolge zählen jeden Knopf dieses Levels.');
+    }
+
+    /** Ist jeder Faden dieser Mission in jeder Fassung zu holen? Ohne Faden `false`. */
+    public static function threadsReachable(array $mission, array $objects, string $path): bool
+    {
+        return self::allReachable($mission, $objects, $path, array_keys(self::THREADS), 'Ein Erfolg verlangt alle Fäden dieses Levels.');
+    }
+
+    /** Es zählt, was ein Spieler dieser Welt je können kann: Mit Laterne oder Schirm darf er zurückkommen. */
+    private static function allReachable(array $mission, array $objects, string $path, array $signs, string $why): bool
+    {
+        $isFound = false;
+        foreach ($mission['events'] as $step => $event) {
+            if ($event['type'] !== self::TYPE) {
+                continue;
+            }
+            foreach (DataFlow::configs($event, $objects, "$path/events/$step") as $base => $config) {
+                $cells = self::cells($config, $signs);
+                $isFound = $isFound || $cells;
+                $lost = array_key_first(array_diff_key($cells, LevelRoutes::touched($config['level'], MissionPowers::possible($objects))));
+                if ($lost !== null) {
+                    [$column, $row] = array_map(intval(...), explode(',', $lost));
+                    throw new DraftError('unreachable_find', "$base/level/$row", hint: 'Zeile ' . ($row + 1) . ', Spalte ' . ($column + 1) . ": Dort kommt die Figur nicht heran. $why Höchstens 4 Zeilen über einen erreichbaren Boden setzen.");
+                }
+            }
+        }
+
+        return $isFound;
+    }
+
+    /** @return array<string, true> Stellen „spalte,zeile“ mit einem dieser Zeichen */
+    private static function cells(array $config, array $signs): array
+    {
+        $cells = [];
+        foreach ($config['level'] as $row => $line) {
+            foreach (str_split($line) as $column => $sign) {
+                if (in_array($sign, $signs, true)) {
+                    $cells["$column,$row"] = true;
+                }
+            }
+        }
+
+        return $cells;
     }
 
     /**

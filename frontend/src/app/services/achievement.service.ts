@@ -9,6 +9,10 @@ import {
   MirroredAchievement,
   UnlockedAchievement,
 } from '../models/achievement.types';
+import type { Achievement, WorldConfig } from '../models/content.types';
+import type { ThemeProgress } from '../models/game-state.types';
+import type { WorldProgress } from '../models/world-progress.types';
+import { evaluate } from './achievement.rules';
 import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
@@ -130,6 +134,29 @@ export class AchievementService {
     if (!preview) {
       this.push(profileId, themeId, achievementKey);
     }
+  }
+
+  /**
+   * Schaltet frei, was der abgelegte Stand neu erfüllt, und gibt genau diese Erfolge zurück. Läuft
+   * nach dem Abschluss einer Mission und nach dem Bauen.
+   */
+  unlockEarned(
+    world: WorldConfig,
+    themeId: string,
+    progress: ThemeProgress,
+    worldProgress: WorldProgress,
+  ): readonly Achievement[] {
+    const achievements = world.achievements ?? [];
+    const earned = new Set(evaluate(achievements, world, progress, worldProgress));
+    const added = achievements.filter(
+      ({ key }: Achievement) => earned.has(key) && !this.isUnlocked(themeId, key),
+    );
+
+    for (const { key } of added) {
+      this.unlock(themeId, key);
+    }
+
+    return added;
   }
 
   /** Schickt alle offenen Einträge des aktiven Profils erneut (Puffer-Regel 2). */

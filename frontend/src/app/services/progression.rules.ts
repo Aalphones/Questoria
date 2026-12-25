@@ -10,6 +10,7 @@ import type {
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { settle, type Settlement } from './production.rules';
+import { isAreaCompleted } from './progress.rules';
 import { meets } from './requirement.rules';
 import { credit } from './reward.rules';
 
@@ -151,7 +152,7 @@ export function grantTransitions(
   };
 }
 
-/** Etappenansicht einer Basiswelt: offen heißt erreichbar, fertig heißt alle Missionen erledigt. */
+/** Etappenansicht einer Basiswelt: offen heißt erreichbar, fertig heißt alle Hauptmissionen erledigt. */
 export function areaStates(
   config: WorldConfig,
   world: WorldProgress,
@@ -165,10 +166,7 @@ export function areaStates(
       states.set(map_id, 'locked');
       continue;
     }
-    const isDone = map.nodes.every(
-      (node: MapNode) => node.episode_ref === undefined || isCompleted(node.episode_ref),
-    );
-    states.set(map_id, isDone ? 'done' : 'current');
+    states.set(map_id, isAreaCompleted(config, map, isCompleted) ? 'done' : 'current');
   }
   return states;
 }

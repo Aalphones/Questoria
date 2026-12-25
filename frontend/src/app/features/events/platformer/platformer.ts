@@ -37,7 +37,15 @@ import { questionAudioUrlOf } from '../question-audio';
 import { describeAnswers } from './answer-places';
 import { readClimbColors } from './climb-colors';
 import { ClimbLook, ClimbSegment, climbLook, firstImageUrls } from './climb-look';
-import { ClimbFinds, ClimbSave, NEW_CLIMB, collected, heldFinds, newFinds } from './climb-progress';
+import {
+  ClimbFinds,
+  ClimbSave,
+  NEW_CLIMB,
+  collected,
+  hasAllThreads,
+  heldFinds,
+  newFinds,
+} from './climb-progress';
 import { Gate } from './gates';
 import { Box, Level } from './level';
 import { GateAnswer, PlatformerGame } from './platformer-game';
@@ -95,7 +103,9 @@ export class Platformer {
     readLevel(this.config().level, this.config().gates),
   );
   private readonly climb = signal<ClimbSave>(NEW_CLIMB);
-  private readonly finds = linkedSignal<ClimbFinds>(() => newFinds(this.climb()));
+  /** Was die Figur gerade hält. Gesichert wird erst am Haltepunkt. */
+  private readonly held = linkedSignal<ClimbSave>(() => this.climb());
+  private readonly finds = computed<ClimbFinds>(() => newFinds(this.held()));
   private readonly gate = signal<Gate | null>(null);
   /** Das eben geöffnete Tor, solange seine Frage noch steht. */
   private readonly openedGate = signal<Gate | null>(null);
@@ -216,6 +226,7 @@ export class Platformer {
 
   constructor() {
     this.run.trackInteraction({ climb: this.climb });
+    effect(() => this.run.heldButtons.set(this.held().buttons));
     this.pause.ways.set([
       { label: 'Hilf mir rüber', icon: 'jump', run: () => this.game()?.help() },
       {
@@ -291,7 +302,7 @@ export class Platformer {
         perks: this.context().perks,
       },
       {
-        findsChanged: (finds: ClimbFinds) => this.finds.set(finds),
+        findsChanged: (current: ClimbSave) => this.held.set(current),
         gateChanged: (gate: Gate | null) => this.enterGate(gate),
         answered: (answer: GateAnswer) => this.showAnswer(answer),
         lineReached: (line: PlatformerLine) => this.say(line),
@@ -390,9 +401,11 @@ export class Platformer {
     const level = this.level();
     const save = this.climb();
     const found = heldFinds(level, save, this.run.foundBefore());
+    const allThreads = hasAllThreads(level, save);
     const finds = {
       collected: collected(level, save, found, this.config().loot ?? {}),
       found,
+      ...(allThreads === null ? {} : { allThreads }),
     };
     let outcome: EventOutcome = { kind: 'story', ...finds };
 

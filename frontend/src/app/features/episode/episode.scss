@@ -2,15 +2,27 @@
 
 :host {
   display: grid;
-  position: relative;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
 }
 
+// Die Leiste hat ihre eigene Zeile, damit sie weder Pausenknopf noch Antworten verdeckt.
+.episode__progress {
+  grid-area: 1 / 1;
+}
+
+.episode,
+:host > .episode__note,
+:host > qst-content-error {
+  grid-area: 2 / 1;
+}
+
 .episode__menu {
-  position: absolute;
-  inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
+  grid-area: 2 / 1;
+  place-self: start;
   z-index: 2;
+  margin: var(--size-frame-block-start) 0 0 var(--size-frame-inline);
 }
 
 .episode__note {

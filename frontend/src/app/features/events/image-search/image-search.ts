@@ -115,8 +115,6 @@ export class ImageSearch {
     return this.isMissed() ? MISS_NOTICE : null;
   });
 
-  protected readonly stepDone = this.run.scoredCount;
-  protected readonly stepTotal = this.run.scoredTotal;
 
   constructor() {
     this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount });

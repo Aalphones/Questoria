@@ -26,7 +26,7 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
   - Blocker: `needs_residents`, `needs_road`, `closed_district`, `water`, `outside`, `missing_recipe`, `order_running`, `storage_full` und `invalid_step`. Der Hinweis nennt Gebäude, Ort und fehlende Menge.
   - Warnungen am Weg: `order_not_ready` (zu früh abgeholt) und `scarce_currency` (der Schritt kostet Fundstücke, die nicht für alle Ideen und Ruinen reichen, wer vorher anderes kauft, bleibt stecken).
   - Warnungen an der Welt: `unused_resource`, `idea_unaffordable`, `same_level_art` (zwei Stufen mit demselben Bild), `road_without_city` (`needs_road` ohne `city` wirkt nicht), `unreachable_idea` und `unreachable_district`.
-- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id`, `look`, `music_asset_id` und `sounds` setzt ([Beispiel](schemas/v2/migration.json)).
+- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id`, `look`, `music_asset_id`, `sounds` und `achievements` setzt ([Beispiel](schemas/v2/migration.json)).
 - Community-Releases brauchen Basis, Fortschritt und bestandenen Nachweis (`missing_base_contract`). Private Welten ohne Basis bleiben erlaubt. Releases, die schon für die Community aktiv waren, bleiben spielbar und per Rückruf aktivierbar.
 - Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
 
@@ -56,6 +56,45 @@ Nur in Schemaversion 2, alles freiwillig. Formate und Erzeugung: [ASSET_REQUIREM
 ```
 
 Eine bestehende Welt bekommt beides mit `{"op": "upgrade_world", "definition": {"music_asset_id": …, "sounds": {…}}}`. `sounds` wird dabei als Ganzes ersetzt, also alle gewünschten Ereignisse nennen. Gebiete und Missionen ändern sich wie gewohnt über ihr eigenes Feld.
+
+## Sterne, Sammelziel, Feier und Entdeckung
+
+Nur in Schemaversion 2, alles an der Mission und freiwillig. Ein vollständiges Beispiel mit beiden Sternmodi liefert `get_schema("mission", 2)` unter `mechanic.examples.rewards`.
+
+| Feld der Mission | Bedeutung | Vorgabe |
+|---|---|---|
+| `star_mode` | `tasks`: Sterne aus den Aufgaben im ersten Versuch. `finds`: ein Stern für die Tür und je einer für zwei Knöpfe | `tasks` |
+| `optional` | Freiwillige Mission. Die Karte zählt ihre Sterne getrennt vom Hauptweg, und keine spätere Mission wartet auf sie | `false` |
+| `collectible` | Das Sammelstück dieser Mission, genau eines von `card_id`, `medal_id` und `achievement_key`. Leiste und Sammlung nennen es, solange es fehlt | keins |
+| `celebration` | Folgen für `area`, `first`, `record`, `repeat` und `base` | keine Feier |
+| `discovery` | Ein Motiv auf der Ortskarte, das nach dem Abschluss eine kleine Szene öffnet | keine |
+
+**Sternmodus.** Mit `tasks` zählen alle Tore eines Kletterlevels zusammen als eine Aufgabe. Eine Mission ohne gewertete Aufgabe zeigt keine Sterne. `finds` verlangt genau ein Kletterlevel mit genau zwei Knöpfen, in jeder Fassung an denselben Stellen (`invalid_star_mode`, bei unerreichbaren Knöpfen `unreachable_find`). Knöpfe zählen über mehrere geschaffte Läufe zusammen, auch wenn das Lager voll ist. Tore ändern dort nur die Statistik. Der Bestwert sinkt nie.
+
+**Sammelziel.** Karte oder Medaille muss diese Mission sicher vergeben, über ein Paket oder einen festen `reward`-Schritt. Auswahl und Bindung zählen nicht (`unreachable_collectible`). Ein Erfolg muss sich in dieser Mission entscheiden können.
+
+**Folgen** sind eigene Objekte der Art `animation`, mehrere Missionen dürfen dieselbe nennen:
+
+```json
+{
+  "name": "Lotse jubelt",
+  "frames": [
+    { "sprite_asset_id": "punkt.png", "duration_ms": 180 },
+    { "sprite_asset_id": "haus.png", "duration_ms": 300 }
+  ],
+  "still_asset_id": "haus.png",
+  "sound_asset_id": "tusch.mp3",
+  "description": "Der Lotse wirft seine Mütze in die Luft und fängt sie wieder auf."
+}
+```
+
+1 bis 24 Bilder zu je 80 bis 3000 ms, zusammen höchstens 10 Sekunden (`animation_too_long`). Bilder und Schlussbild haben die Rolle `sprite`, das Geräusch die Rolle `sfx`. `description` erzählt die Szene in einem Satz, `description_audio_path` ist die Aufnahme dazu (Rolle `voice`). Die Folge läuft einmal und bleibt auf dem Schlussbild stehen. Bei reduzierter Bewegung steht es sofort. Fehlende Bilder fallen aus, ohne ein einziges Bild entfällt die Fläche.
+
+**Feier.** Je Abschluss läuft genau eine Folge neben der ersten Auszeichnung oder dem Ergebnis. Gewählt wird in dieser Reihenfolge: Gebiet abgeschlossen (`area`), erster Abschluss (`first`), neuer Bestwert (`record`), Wiederholung (`repeat`). Fehlt `area`, gilt `first`, fehlt auch die, gilt `base`. Fehlen `record` oder `repeat`, gilt ebenfalls `base`. „Weiter“ geht sofort, die Folge bucht nichts. Bringt sie ein Geräusch mit, entfällt `mission_done`.
+
+**Entdeckung.** `tile_id`, `x` und `y` stehen in Prozent der Ortskarte der Mission, dazu `name` (wird vorgelesen), `illustration` als Motiv und `animation_id`. Die Vollprüfung warnt mit `discovery_overlap`, wenn das Motiv näher als 8 Prozent an einer Ortsmarke oder einem anderen Motiv liegt. Es erscheint erst nach dem Abschluss, ist beliebig oft ansehbar und ändert den Spielstand nicht.
+
+**Reihenfolge und Pflichtweg.** Eine freiwillige Mission wartet auf die letzte Hauptmission vor ihr in der Kartenreihenfolge. `required_path` muss auch die freiwilligen Missionen spielen, sonst meldet die Vollprüfung `incomplete_path`.
 
 ## Datenpools und dynamische Felder
 
@@ -398,6 +437,11 @@ ihn auswertet.
 | `stars_total` | `count` | die Sterne der Welt zusammen den Wert erreichen |
 | `episode_perfect` | `episode_id` | diese Episode mit 3 Sternen geschafft ist |
 | `stage_completed` | `stage_id` | alle Episoden dieser Etappe geschafft sind |
+| `mission_completed` | `episode_id` | diese Mission geschafft ist (ab V2) |
+| `threads_complete` | `episode_id` | alle Fäden des Kletterlevels dieser Mission in einem geschafften Lauf berührt sind (ab V2) |
+| `buttons_complete` | `episode_ids` | alle Knöpfe dieser Missionen gefunden sind, über mehrere geschaffte Läufe (ab V2) |
+| `buildings_built` | `count` | so viele verschiedene Gebäude errichtet sind. Zentrale und geschenkte Wahrzeichen zählen nicht (ab V2) |
+| `cards_complete` | `card_ids` | alle genannten Karten in der Sammlung liegen (ab V2) |
 
 ```json
 { "key": "erster_landgang", "title": "Erster Landgang", "description": "…", "icon": "erster_landgang.png", "condition": { "type": "episodes_completed", "count": 1 } }
@@ -1104,7 +1148,7 @@ Lesefähigkeit — die Konfiguration ist inline wie bei `dialog` und `reward`.
 
 ### 5.10 `platformer` (ab V2)
 
-Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager ([ADR-050](../../docs/decisions/050-klettern-als-eventtyp.md)). Inline in der Mission oder ausgelagert mit Lernstufen und Pool. Mit mindestens einem Tor meldet es `kind: 'scored'` und zählt für die Sterne, ohne Tor `kind: 'story'`. Alle Fassungen haben Tore oder keine.
+Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager ([ADR-050](../../docs/decisions/050-klettern-als-eventtyp.md)). Inline in der Mission oder ausgelagert mit Lernstufen und Pool. Mit mindestens einem Tor meldet es `kind: 'scored'` und zählt für die Sterne, ohne Tor `kind: 'story'`. Sterne ohne Tore gibt der [Fundmodus](#sterne-sammelziel-feier-und-entdeckung) der Mission. Alle Fassungen haben Tore oder keine.
 
 ```json
 {

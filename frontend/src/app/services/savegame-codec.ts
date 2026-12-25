@@ -194,15 +194,17 @@ function readRun(value: unknown): SavegameRun | null {
     ...(elapsedMs === undefined ? {} : { elapsedMs: count(elapsedMs) }),
     ...(playtimeMs === undefined ? {} : { playtimeMs: count(playtimeMs) }),
     results: results.map((entry: unknown) => {
-      const { step, round, retries, correct, collected, found } = record(entry, [
+      const { step, round, retries, correct, collected, found, allThreads } = record(entry, [
         'step',
         'round',
         'retries',
         'correct',
         'collected',
         'found',
+        'allThreads',
       ]);
       check(correct === null || typeof correct === 'boolean');
+      check(allThreads === undefined || typeof allThreads === 'boolean');
       return {
         step: count(step),
         round: count(round),
@@ -210,6 +212,7 @@ function readRun(value: unknown): SavegameRun | null {
         correct,
         collected: dictionary(collected, count),
         ...(found === undefined ? {} : { found: ids(found) }),
+        ...(allThreads === undefined ? {} : { allThreads }),
       };
     }),
     pendingRewards: pendingRewards.map((entry: unknown) => {
@@ -266,11 +269,13 @@ function readWorld(value: unknown, version: number): WorldProgress {
     'receipts',
     'unlockedAreas',
     'unlockedMissions',
-    ...(version < 3 ? [] : ['roads', 'orders', 'foundButtons']),
+    ...(version < 3
+      ? []
+      : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
-  const { orders = {}, foundButtons = {} } = world;
+  const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions } = world;
   const { buildings = [] } = record(base, ['buildings']);
   check(Array.isArray(buildings));
   const instances = buildings.map((entry: unknown) => {
@@ -311,6 +316,11 @@ function readWorld(value: unknown, version: number): WorldProgress {
     roads,
     orders: dictionary(orders, readOrder),
     foundButtons: dictionary(foundButtons, (cells) => ids(cells)),
+    // Fehlen, bis etwas darin steht. So lange liest auch eine ältere App den Stand weiter.
+    ...(touchedButtons === undefined
+      ? {}
+      : { touchedButtons: dictionary(touchedButtons, (cells) => ids(cells)) }),
+    ...(fullThreadMissions === undefined ? {} : { fullThreadMissions: ids(fullThreadMissions) }),
   };
 }
 

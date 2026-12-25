@@ -1828,7 +1828,7 @@
         "Vorgehen: Boden mit Stufen bis 3 Kacheln, dann Tore, dann Haltepunkte etwa alle 30 Spalten (höchstens 40), dann Fäden höchstens 4 Zeilen über dem Boden, zuletzt Hindernisse. Richtwert 60 bis 90 Sekunden Spielzeit, etwa 100 bis 150 Spalten mit 2 oder 3 Toren.",
         "validate_draft spielt die Wege nach und nennt bei unreachable_answer, unreachable_goal_tile, level_dead_end und gate_bypass Zeile und Spalte ab 1 und die Abhilfe. Gemeldet wird die erste Stelle, danach neu prüfen.",
         "Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter. Verlieren und Zeitdruck gibt es nicht.",
-        "Bewertet wird nur ein Level mit Toren. Ohne Tore liefert es allein completed. answer nennt die erste Wahl je Tor.",
+        "Bewertet wird nur ein Level mit Toren. Ohne Tore liefert es allein completed, Sterne gibt es dann nur mit star_mode finds an der Mission. answer nennt die erste Wahl je Tor.",
         "Knöpfe und Fundstücke zählen je Mission einmal, Fäden bei jedem Lauf. Jede Art Fundsache im Level braucht einen Eintrag in loot und umgekehrt, sonst folgt loot_mismatch.",
         "look ist freiwillig und bringt Bilder: hero (idle, run, jump), companion, segments (from, to, name, facade), layers (1 bis 3, hinterste zuerst), tiles. Was fehlt, steht als einfache Form in den Farben der Welt. Ein Standbild der Figur allein reicht.",
         "Mit segments beginnt das Level grau und wird entlang der gesammelten Fäden bunt. Abschnitte dort trennen, wo die Dachhöhe wechselt: Die oberste sichtbare Bildzeile einer Fassade liegt auf der höchsten Kachel des Abschnitts.",
@@ -3328,17 +3328,24 @@
       "summary": "Spielt events der Reihe nach. Mit rounds (seit 2) wiederholt sich ein zusammenhängender Abschnitt.",
       "combines": [
         "Schritte vor dem Abschnitt schreiben mission-Werte, die jede Runde liest.",
-        "Schritte nach dem Abschnitt lesen die Ausgaben der letzten Runde."
+        "Schritte nach dem Abschnitt lesen die Ausgaben der letzten Runde.",
+        "collectible nennt eine Karte, eine Medaille oder einen Erfolg, celebration und discovery nennen Folgen der Art animation."
       ],
       "notes": [
         "Jede Runde beginnt mit leerem round-Bereich. Innerhalb des Abschnitts nur round schreiben.",
         "count free lässt den Spieler nach jeder Runde aufhören.",
         "Höchstens zehn Pools je Mission. Bei fester Anzahl höchstens 2000 Schritte über alle Runden.",
         "objectives: completed ohne Zusatzfeld, correct mit step und round ab 0, elapsed_ms_at_most mit ms, collected_at_least mit id und amount.",
-        "collected_at_least braucht ein Kletterlevel (platformer), dessen loot den Rohstoff hergibt, und höchstens so viel, wie ein Lauf bringt."
+        "collected_at_least braucht ein Kletterlevel (platformer), dessen loot den Rohstoff hergibt, und höchstens so viel, wie ein Lauf bringt.",
+        "Sterne: Ohne star_mode zählen die Aufgaben im ersten Versuch, eine Mission ohne Aufgaben trägt keine Sterne. finds gibt einen Stern für die Tür und je einen für zwei Knöpfe eines Kletterlevels. Gefundene Knöpfe bleiben über mehrere geschaffte Läufe erhalten.",
+        "optional trennt die Sterne auf der Karte in Hauptweg und Freiwilliges. Keine Mission und kein Gebiet darf auf eine Mindestzahl Sterne oder eine Entdeckung warten.",
+        "Die Feier läuft einmal zu Beginn des Ergebnisses, auch bei mehreren Gewinnen. „Weiter“ geht sofort, sie vergibt nichts.",
+        "Eine Entdeckung erscheint nach dem ersten Abschluss als eigenes Motiv auf der Ortskarte, beliebig oft ansehbar und ohne Einfluss auf den Spielstand."
       ],
       "defaults": {
-        "/objectives/*/round": 0
+        "/objectives/*/round": 0,
+        "/star_mode": "tasks",
+        "/optional": false
       },
       "examples": {
         "minimal": {
@@ -3565,6 +3572,251 @@
                           }
                         }
                       ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "rewards": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@knopf",
+              "definition": {
+                "name": "Knopf",
+                "icon_asset_id": "symbol.png",
+                "capacity": 20
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "medal",
+              "local_id": "@lotsenabzeichen",
+              "definition": {
+                "name": "Lotsenabzeichen",
+                "icon_asset_id": "symbol.png",
+                "rarity": "selten"
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@erstes_ziel",
+              "definition": {
+                "package": {
+                  "name": "Dein Lotsenabzeichen",
+                  "medal_ids": [
+                    "@lotsenabzeichen"
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "animation",
+              "local_id": "@winken",
+              "definition": {
+                "name": "Lotse winkt",
+                "frames": [
+                  {
+                    "sprite_asset_id": "punkt.png",
+                    "duration_ms": 250
+                  },
+                  {
+                    "sprite_asset_id": "haus.png",
+                    "duration_ms": 250
+                  }
+                ],
+                "still_asset_id": "punkt.png",
+                "description": "Der Lotse winkt mit seiner Mütze."
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "animation",
+              "local_id": "@jubel",
+              "definition": {
+                "name": "Lotse jubelt",
+                "frames": [
+                  {
+                    "sprite_asset_id": "punkt.png",
+                    "duration_ms": 180
+                  },
+                  {
+                    "sprite_asset_id": "haus.png",
+                    "duration_ms": 300
+                  },
+                  {
+                    "sprite_asset_id": "haus_gross.png",
+                    "duration_ms": 400
+                  }
+                ],
+                "still_asset_id": "haus_gross.png",
+                "sound_asset_id": "tusch.mp3",
+                "description": "Der Lotse wirft seine Mütze in die Luft und fängt sie wieder auf."
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "animation",
+              "local_id": "@moewe",
+              "definition": {
+                "name": "Möwe mit Mütze",
+                "frames": [
+                  {
+                    "sprite_asset_id": "punkt.png",
+                    "duration_ms": 400
+                  },
+                  {
+                    "sprite_asset_id": "haus.png",
+                    "duration_ms": 600
+                  }
+                ],
+                "still_asset_id": "haus.png",
+                "description": "Eine Möwe schaut aus dem Fass und trägt die Mütze des Lotsen."
+              }
+            },
+            {
+              "op": "upsert_area",
+              "definition": {
+                "id": "dock",
+                "name": "Dock",
+                "tiles": [
+                  {
+                    "id": "mitte",
+                    "row": 0,
+                    "col": 0,
+                    "background": "karte.png"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "id": "start",
+                    "name": "Start",
+                    "tile_id": "mitte",
+                    "x": 30,
+                    "y": 50,
+                    "illustration": "punkt.png",
+                    "illustration_label": "Start",
+                    "episode_ref": "erste_runde"
+                  },
+                  {
+                    "id": "fenster",
+                    "name": "Über den Dächern",
+                    "tile_id": "mitte",
+                    "x": 70,
+                    "y": 50,
+                    "illustration": "punkt.png",
+                    "illustration_label": "Dachfenster",
+                    "episode_ref": "@dachweg"
+                  }
+                ],
+                "routes": [
+                  [
+                    "start",
+                    "fenster"
+                  ]
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "collectible": {
+                  "medal_id": "@lotsenabzeichen"
+                },
+                "celebration": {
+                  "base": "@winken",
+                  "first": "@jubel",
+                  "area": "@jubel"
+                },
+                "discovery": {
+                  "tile_id": "mitte",
+                  "x": 42,
+                  "y": 68,
+                  "name": "Fass am Kai",
+                  "illustration": "punkt.png",
+                  "animation_id": "@moewe"
+                },
+                "events": [
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": "Wie viel ist 1 + 1?",
+                      "input_type": "number",
+                      "accepted_answers": [
+                        "2"
+                      ]
+                    }
+                  }
+                ],
+                "first_clear_reward_ids": [
+                  "@erstes_ziel"
+                ]
+              }
+            },
+            {
+              "op": "upgrade_world",
+              "local_id": "@welt",
+              "definition": {
+                "achievements": [
+                  {
+                    "key": "knopfsammler",
+                    "title": "Knopfsammler",
+                    "description": "Finde beide Knöpfe über den Dächern.",
+                    "icon": "symbol.png",
+                    "condition": {
+                      "type": "buttons_complete",
+                      "episode_ids": [
+                        "@dachweg"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "local_id": "@dachweg",
+              "definition": {
+                "active_map_id": "dock",
+                "node_id": "fenster",
+                "background": "karte.png",
+                "optional": true,
+                "star_mode": "finds",
+                "collectible": {
+                  "achievement_key": "knopfsammler"
+                },
+                "celebration": {
+                  "base": "@winken",
+                  "record": "@jubel"
+                },
+                "events": [
+                  {
+                    "type": "platformer",
+                    "config": {
+                      "level": [
+                        "..............................",
+                        "..............................",
+                        "..............................",
+                        "..............................",
+                        ".....................*........",
+                        ".............====.............",
+                        ".S....*..................C..T.",
+                        "############.......###########",
+                        "############.......###########",
+                        "############^^^^^^^###########"
+                      ],
+                      "loot": {
+                        "button": "@knopf"
+                      }
                     }
                   }
                 ]

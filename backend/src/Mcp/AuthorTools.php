@@ -161,7 +161,7 @@ final readonly class AuthorTools
             'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden. '
-                . 'upgrade_world hebt eine bestehende Welt gezielt auf eine höhere schema_version und setzt base_id und progression_id, das Weltkleid look, die Musik music_asset_id oder die Geräusche sounds, sonst ändert es nichts'],
+                . 'upgrade_world hebt eine bestehende Welt gezielt auf eine höhere schema_version und setzt base_id und progression_id, das Weltkleid look, die Musik music_asset_id, die Geräusche sounds oder die Erfolge achievements, sonst ändert es nichts'],
             'deprecate_content' => [$changes . 'kind id replacement_id?', 'Objekt des Entwurfs als ersetzt markieren. Verweise darauf blockieren die Vollprüfung. Die ID bleibt reserviert.'],
             'set_contribution_policy' => ['world_id expected_policy_revision enabled allowed_kinds', 'Beiträge zur eigenen Welt an- oder ausschalten und erlaubte Arten festlegen. Jeder Beitrag geht weiter durch die Prüfung des Owners.'],
             'share_world' => ['world_id username idempotency_key', 'Eigene Welt per Benutzername mit einem Konto zum Spielen teilen'],

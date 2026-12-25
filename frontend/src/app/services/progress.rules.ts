@@ -7,16 +7,39 @@ import { MapEntry, WorldConfig } from '../models/content.types';
  * Schnittstelle tauscht (ADR-006).
  */
 
-/**
- * Ein reiner Hinweis-Knoten ohne `episode_ref` (z. B. eine verschlossene
- * Arena) hat nichts, was man "schaffen" könnte — er gilt immer als erledigt,
- * blockiert also nie den nächsten Ort oder die nächste Kachel.
- */
-function nodeCompletedStates(
+/** Freiwillige Missionen halten nichts auf, weder den nächsten Ort noch die nächste Etappe. */
+export function isOptionalMission(world: WorldConfig, episodeId: string): boolean {
+  return world.economy?.mission[episodeId]?.optional === true;
+}
+
+/** Missionen einer Karte in Spielreihenfolge. Hinweisorte ohne Episode zählen nicht. */
+export function missionsOf(map: MapEntry): readonly string[] {
+  return map.nodes.flatMap(({ episode_ref }) => (episode_ref === undefined ? [] : [episode_ref]));
+}
+
+/** Alle Missionen der Welt, erst die Hauptmissionen in Spielreihenfolge, danach die freiwilligen. */
+export function missionsByPriority(
+  world: WorldConfig,
+): readonly { readonly id: string; readonly name: string }[] {
+  const missions = world.arc_overview.stages.flatMap(({ map_id }) =>
+    (world.maps.find(({ id }: MapEntry) => id === map_id)?.nodes ?? []).flatMap(
+      ({ episode_ref, name }) => (episode_ref === undefined ? [] : [{ id: episode_ref, name }]),
+    ),
+  );
+
+  return [
+    ...missions.filter(({ id }) => !isOptionalMission(world, id)),
+    ...missions.filter(({ id }) => isOptionalMission(world, id)),
+  ];
+}
+
+/** Sind alle Hauptmissionen einer Karte geschafft? Ohne Missionen gibt es nichts zu tun, sie gilt als geschafft. */
+export function isAreaCompleted(
+  world: WorldConfig,
   map: MapEntry,
   isCompleted: (episodeId: string) => boolean,
-): boolean[] {
-  return map.nodes.map((node) => node.episode_ref === undefined || isCompleted(node.episode_ref));
+): boolean {
+  return missionsOf(map).every((id: string) => isOptionalMission(world, id) || isCompleted(id));
 }
 
 /** Zustand jeder Etappe, Schlüssel = `map_id`. */
@@ -38,13 +61,9 @@ export function stageStates(
       continue;
     }
 
-    const nodeStatesOfStage = nodeCompletedStates(map, isCompleted);
-    // Eine Etappe ohne Orte gilt als geschafft — sie hat nichts, was man tun könnte.
-    const stageDone = nodeStatesOfStage.length === 0 || nodeStatesOfStage.every(Boolean);
-
     if (!previousStagesDone) {
       states.set(stage.map_id, 'locked');
-    } else if (stageDone) {
+    } else if (isAreaCompleted(world, map, isCompleted)) {
       states.set(stage.map_id, 'done');
     } else {
       states.set(stage.map_id, 'current');
@@ -57,6 +76,7 @@ export function stageStates(
 
 /** Zustand jedes Orts einer Karte, Schlüssel = `node.id`. */
 export function nodeStates(
+  world: WorldConfig,
   map: MapEntry,
   isCompleted: (episodeId: string) => boolean,
   stage: ProgressState,
@@ -87,7 +107,7 @@ export function nodeStates(
     // Erster nicht geschaffter Ort — nur wenn die Etappe nicht gesperrt ist.
     if (!currentAssigned) {
       states.set(node.id, 'current');
-      currentAssigned = true;
+      currentAssigned = !isOptionalMission(world, node.episode_ref);
     } else {
       states.set(node.id, 'locked');
     }

@@ -1,0 +1,109 @@
+@use '../../../../styles/breakpoints' as bp;
+
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9em;
+  min-inline-size: 0;
+  block-size: var(--size-frame-progress);
+  padding-inline: var(--size-frame-inline);
+  background: var(--look-ground);
+  color: var(--look-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-frame-text);
+  font-weight: 700;
+}
+
+:host(.run-progress-host--empty) {
+  display: none;
+}
+
+.run-progress {
+  &__track {
+    flex: 0 1 18rem;
+    min-inline-size: 3rem;
+    block-size: 0.6rem;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--look-line);
+  }
+
+  &__fill {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--look-primary);
+    transition: inline-size var(--duration-map-view) var(--easing-standard);
+  }
+
+  &__count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__finds {
+    display: flex;
+    gap: 0.4em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Offen gestrichelt, früher mit Haken, jetzt gefüllt: drei Formen, nicht nur drei Farben.
+  &__find {
+    --size-frame-icon: 1.1em;
+
+    display: grid;
+    place-items: center;
+    inline-size: 1.75em;
+    block-size: 1.75em;
+    border: var(--border-width-frame) dashed var(--look-muted);
+    border-radius: 50%;
+    color: var(--look-muted);
+
+    &[data-state='before'] {
+      border-style: solid;
+      color: var(--look-text);
+    }
+
+    &[data-state='now'] {
+      border: var(--border-width-frame) solid var(--look-primary);
+      background: var(--look-primary);
+      color: var(--look-on-primary);
+      animation: eqPop var(--duration-enter) var(--easing-standard);
+    }
+  }
+
+  &__goal {
+    --size-frame-icon: 1.2em;
+
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    min-inline-size: 0;
+    color: var(--look-muted);
+    font-weight: 600;
+  }
+
+  &__goal-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Die Berührungsfläche darf über die flache Leiste hinausragen, darunter liegt nur freier Rand.
+  &__explain {
+    margin-block: -1rem;
+  }
+}
+
+@media (max-width: #{bp.$frame-narrow}) {
+  :host {
+    gap: 0.6em;
+  }
+
+  // Der Name steht im vorgelesenen Satz.
+  .run-progress__goal-name {
+    display: none;
+  }
+}

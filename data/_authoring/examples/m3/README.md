@@ -41,6 +41,8 @@ Start: nur die Hafenzentrale Stufe 1 bei (0,0) auf 4 × 3 Feldern, Holz, Stein u
 | M3 „Das Leuchtfeuer“ (verlangt M2, Insel verlangt M2 und Zentrale 2) | Medaille mit Bild und Ton | 0 | 0 | 0 |
 | M4 „Die Heimkehr“ (verlangt M3) | Kompass | 0 | 0 | 0 |
 
+M3 zeigt außerdem die Belohnungen einer Mission: Die Medaille ist als Sammelziel angekündigt, Mira und Tobi freuen sich beim Ergebnis, und danach steht auf der Inselkarte ein Fass mit einer kleinen versteckten Szene. Nichts davon ändert die Salden. Das Beispiel für Knopfsterne, Rekordjubel und Erfolge steht unter `rewards` bei `mission` in [mechanics.json](../../schemas/v2/mechanics.json).
+
 Wiederholungen: M1 +3 Holz, M2 +2 Stein, M3 und M4 je +1 Holz. Medaille und Kompass kommen nicht erneut. Optionale Käufe vor der Zentrale gleichen die Wiederholungen aus, Holz aus M1 und M3 und Stein aus M2 sind jederzeit erneut zu holen.
 
 | Gebäude | Kosten | Wirkung | Bauplan |

@@ -161,6 +161,11 @@ export const ACHIEVEMENT_CONDITION_TYPES = [
   'stars_total',
   'episode_perfect',
   'stage_completed',
+  'mission_completed',
+  'threads_complete',
+  'buttons_complete',
+  'buildings_built',
+  'cards_complete',
 ] as const;
 export type AchievementConditionType = (typeof ACHIEVEMENT_CONDITION_TYPES)[number];
 
@@ -184,12 +189,45 @@ export interface StageCompletedCondition {
   stage_id: string;
 }
 
+export interface MissionCompletedCondition {
+  type: 'mission_completed';
+  episode_id: string;
+}
+
+/** Alle Fäden des Kletterlevels in einem geschafften Lauf. */
+export interface ThreadsCompleteCondition {
+  type: 'threads_complete';
+  episode_id: string;
+}
+
+/** Jeder Knopf dieser Missionen, auch über mehrere Läufe. */
+export interface ButtonsCompleteCondition {
+  type: 'buttons_complete';
+  episode_ids: string[];
+}
+
+/** So viele verschiedene Gebäudearten, ohne Zentrale und geschenkte Wahrzeichen. */
+export interface BuildingsBuiltCondition {
+  type: 'buildings_built';
+  count: number;
+}
+
+export interface CardsCompleteCondition {
+  type: 'cards_complete';
+  card_ids: string[];
+}
+
 /** Als unterscheidbare Vereinigung über `type` (Plan Phase 7, Checkliste). */
 export type AchievementCondition =
   | EpisodesCompletedCondition
   | StarsTotalCondition
   | EpisodePerfectCondition
-  | StageCompletedCondition;
+  | StageCompletedCondition
+  | MissionCompletedCondition
+  | ThreadsCompleteCondition
+  | ButtonsCompleteCondition
+  | BuildingsBuiltCondition
+  | CardsCompleteCondition;
 
 /** Ein Erfolg, wie er im Content steht — Definition, nicht Ergebnis (ADR-010). */
 export interface Achievement {
@@ -240,8 +278,19 @@ export interface City {
   }[];
 }
 
+/** Folge freigestellter Figurenbilder für Feier und Entdeckung. Sie läuft einmal und endet auf dem Schlussbild. */
+export interface PictureSequence {
+  readonly frames: readonly { readonly sprite_asset_id: string; readonly duration_ms: number }[];
+  readonly still_asset_id: string;
+  readonly sound_asset_id?: string;
+  readonly description: string;
+  readonly description_audio_path?: string;
+}
+
 export interface Economy {
   readonly mission: Catalog<MissionRule>;
+  /** Fehlt in Releases aus der Zeit vor den Folgen. */
+  readonly animation?: Catalog<PictureSequence>;
   readonly resource: Catalog<Visible & { capacity: number }>;
   readonly item: Catalog<
     Visible & {

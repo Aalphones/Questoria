@@ -1,8 +1,17 @@
-import { DestroyRef, Service, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  DestroyRef,
+  Service,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import type { RoundSection } from '../../models/content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from '../../models/dynamic-data.types';
 import type { EventOutcome } from '../../models/event-runtime.types';
-import type { StepState, StoredRun } from '../../models/game-state.types';
+import type { StepResult, StepState, StoredRun } from '../../models/game-state.types';
 import type { AwardChoice, DispatchResult, RunToken, WorldRules } from '../../models/world-actions.types';
 import { eligibleAwards, pickAward } from '../../services/award.rules';
 import { recordOutcome } from '../../services/mission-result';
@@ -50,6 +59,12 @@ export class EpisodeRun {
     const episodeId = this.current()?.episodeId ?? '';
 
     return this.runStore.worldProgress()?.foundButtons[episodeId] ?? [];
+  });
+  readonly results = computed<readonly StepResult[]>(() => this.current()?.results ?? []);
+  /** Knöpfe, die das laufende Event gerade hält. Es meldet sie, damit die Leiste sofort mitzählt. */
+  readonly heldButtons = linkedSignal<string, readonly string[]>({
+    source: () => this.slot(),
+    computation: () => [],
   });
   readonly dataError = signal(false);
   readonly isDisplaced = signal(false);

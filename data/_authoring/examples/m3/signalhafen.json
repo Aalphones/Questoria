@@ -141,6 +141,35 @@
     { "op": "upsert_content", "kind": "medal", "local_id": "@medaille", "definition": { "name": "Medaille des Leuchtfeuers", "icon_asset_id": "sh_icon_medaille.png", "rarity": "selten" } },
     {
       "op": "upsert_content",
+      "kind": "animation",
+      "local_id": "@freude",
+      "definition": {
+        "name": "Mira und Tobi freuen sich",
+        "frames": [
+          { "sprite_asset_id": "sh_fig_mira.png", "duration_ms": 700 },
+          { "sprite_asset_id": "sh_fig_tobi.png", "duration_ms": 700 },
+          { "sprite_asset_id": "sh_fig_mira.png", "duration_ms": 400 }
+        ],
+        "still_asset_id": "sh_fig_tobi.png",
+        "description": "Mira und Tobi freuen sich über das Licht."
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "animation",
+      "local_id": "@versteck",
+      "definition": {
+        "name": "Tobi hinter dem Fass",
+        "frames": [
+          { "sprite_asset_id": "sh_fig_mira.png", "duration_ms": 900 },
+          { "sprite_asset_id": "sh_fig_tobi.png", "duration_ms": 900 }
+        ],
+        "still_asset_id": "sh_fig_tobi.png",
+        "description": "Mira sucht ihren Freund. Tobi hat sich hinter dem Fass versteckt."
+      }
+    },
+    {
+      "op": "upsert_content",
       "kind": "building",
       "local_id": "@hq",
       "definition": {
@@ -335,6 +364,9 @@
         "objectives": [{ "type": "completed" }],
         "first_clear_reward_ids": ["@feuer_erst"],
         "repeat_reward_ids": ["@treibholz"],
+        "collectible": { "medal_id": "@medaille" },
+        "celebration": { "base": "@freude" },
+        "discovery": { "tile_id": "karte", "x": 82, "y": 60, "name": "Fass am Strand", "illustration": "sh_marker.png", "animation_id": "@versteck" },
         "events": [
           {
             "type": "dialog",

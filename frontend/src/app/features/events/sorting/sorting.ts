@@ -149,8 +149,6 @@ export class Sorting {
   });
 
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
-  protected readonly stepDone = this.run.scoredCount;
-  protected readonly stepTotal = this.run.scoredTotal;
 
   constructor() {
     this.run.trackInteraction({ placements: this.placements, mistakeCount: this.mistakeCount });

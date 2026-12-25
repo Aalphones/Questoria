@@ -98,7 +98,7 @@ final class ProgressionValidator
                 $this->repairs[$id] = $item['costs'];
             }
         }
-        foreach (StoryCanon::order($overview, $maps)['edges'] as $edge) {
+        foreach (StoryCanon::order($overview, $maps, $this->missions)['edges'] as $edge) {
             $this->predecessor[$edge['to']] = $edge['from'];
         }
     }

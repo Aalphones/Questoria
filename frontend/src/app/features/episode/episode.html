@@ -7,6 +7,10 @@
   [(isOpen)]="pause.isOpen"
 />
 
+@if (isRunning() && world(); as context) {
+  <qst-run-progress class="episode__progress" [world]="context" [episodeId]="episodeId()" />
+}
+
 @let episode = episodeState();
 
 @switch (episode.status) {
@@ -86,10 +90,13 @@
             [stars]="resultStars()"
             [gains]="gains()"
             [nextStep]="nextStep()"
-            [scoredTotal]="resultScoredTotal()"
+            [isRated]="isRated()"
+            [bestStars]="bestStars()"
             [location]="locationName()"
             [achievements]="newAchievements()"
             [cardIds]="newCardIds()"
+            [medalIds]="newMedalIds()"
+            [celebration]="celebration()"
             [rewardAudioUrl]="rewardAudioUrl()"
             [mapLink]="mapBackLink()"
           />

@@ -4,7 +4,15 @@
 
 Für jede [Jubel- und Fundszene](README.md#erfolgsanimationen-und-easter-eggs) die Figur aus der Mission, Bewegung, Requisite, sichtbaren Hinweis und ruhiges Schlussbild in der Bedarfsliste führen. Beim Bau die passenden Posen oder Bewegungsclips und alle benötigten Requisiten im Weltstil erzeugen, freigeben und mit der Szene verknüpfen. Wiederkehrende Tanzschritte je Figur gemeinsam nutzen. Für die Pointe eine eigene Reaktion vorsehen. Keine Schrift für das Verständnis voraussetzen.
 
-Geräusche und gesprochene Zeilen getrennt planen, erzeugen und vor Einbau anhören. Das Standbild muss die Szene auch stumm und mit reduzierter Bewegung verständlich erzählen. Formate und Rollen vor Produktion mit `get_capabilities` und `get_schema` abgleichen. Fehlende Wiedergabe oder Auslöser als offenen Ausbau festhalten. Ein einzelnes Kartenbild ersetzt keine Figur in Bewegung.
+Geräusche und gesprochene Zeilen getrennt planen, erzeugen und vor Einbau anhören. Das Standbild muss die Szene auch stumm und mit reduzierter Bewegung verständlich erzählen. Ein einzelnes Kartenbild ersetzt keine Figur in Bewegung.
+
+| Feld der Folge (`animation`) | Rolle | Vorgabe |
+|---|---|---|
+| `frames[].sprite_asset_id` | `sprite` | Freigestellte Figur, 1 bis 24 Bilder zu je 80 bis 3000 ms, zusammen höchstens 10 Sekunden. Alle Bilder einer Folge in derselben Größe und mit den Füßen auf derselben Höhe, sonst springt die Figur |
+| `still_asset_id` | `sprite` | Schlussbild, erzählt die Pointe allein |
+| `sound_asset_id` | `sfx` | Kurzes Geräusch, freiwillig. Es ersetzt den Abschlussklang der Welt |
+| `description_audio_path` | `voice` | Der Satz aus `description`, gesprochen |
+| `discovery.illustration` | `illustration` | Freigestelltes Motiv auf der Ortskarte, klein erkennbar |
 
 ## Basis und Belohnungen in v2
 

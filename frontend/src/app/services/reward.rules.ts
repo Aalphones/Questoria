@@ -8,9 +8,9 @@ import type {
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { isKnownAward } from './award.rules';
-import { bookedFinds, climbYield, withinLevel } from './climb.rules';
+import { bookedFinds, climbYield, hasAllThreads, touchedButtons, withinLevel } from './climb.rules';
 import { missedGoal, missionResult } from './mission-result';
-import { starsForRun } from './star.rules';
+import { starsForFinds, starsForRun } from './star.rules';
 import { natural } from './material.rules';
 import { cityPerks } from './perks.rules';
 import { settle } from './production.rules';
@@ -218,8 +218,15 @@ export function completeMission(
     if ('error' in after) return after;
     payout.world = after.world;
   }
-  const stars = starsForRun(run.scoredCount, run.correctFirstTryCount);
+  // Für Sterne zählt die Berührung, auch wenn der Knopf nicht mehr ins Lager passte.
+  const touched = touchedButtons(world, episodeId, mission, run.results);
+  const stars = mission?.star_mode === 'finds'
+    ? starsForFinds(touched.length)
+    : starsForRun(run.scoredCount, run.correctFirstTryCount);
+  const previousStars = previous?.stars ?? 0;
+  const threadMissions = world.fullThreadMissions ?? [];
   const newCardIds = payout.world.cards.filter((id) => !world.cards.includes(id));
+  const newMedalIds = payout.world.medals.filter((id) => !world.medals.includes(id));
   return {
     state: {
       ...save,
@@ -230,7 +237,7 @@ export function completeMission(
         progress: {
           ...state.progress,
           [episodeId]: {
-            stars: Math.max(previous?.stars ?? 0, stars),
+            stars: Math.max(previousStars, stars),
             completedAt: previous?.completedAt ?? new Date(action.atMs).toISOString(),
           },
         },
@@ -241,9 +248,24 @@ export function completeMission(
           ...(found.length
             ? { foundButtons: { ...world.foundButtons, [episodeId]: found } }
             : {}),
+          ...(touched.length
+            ? { touchedButtons: { ...world.touchedButtons, [episodeId]: touched } }
+            : {}),
+          ...(hasAllThreads(run.results ?? []) && !threadMissions.includes(episodeId)
+            ? { fullThreadMissions: [...threadMissions, episodeId] }
+            : {}),
         },
       },
     },
-    effects: [{ type: 'mission_completed', episodeId, stars, isFirst, gains: payout.gains, newCardIds }],
+    effects: [{
+      type: 'mission_completed',
+      episodeId,
+      stars,
+      previousStars,
+      isFirst,
+      gains: payout.gains,
+      newCardIds,
+      newMedalIds,
+    }],
   };
 }

@@ -1,0 +1,16 @@
+@if (!isMissing()) {
+  <div class="picture-sequence__stage" role="img" [attr.aria-label]="sequence().description">
+    @for (image of images(); track image.id) {
+      <img
+        class="picture-sequence__image"
+        [class.picture-sequence__image--shown]="image.id === shownId()"
+        [src]="image.url"
+        alt=""
+        draggable="false"
+        (load)="settle(image.id, true)"
+        (error)="settle(image.id, false)"
+      />
+    }
+  </div>
+  <qst-read-aloud-button [text]="sequence().description" [audioUrl]="descriptionUrl()" />
+}

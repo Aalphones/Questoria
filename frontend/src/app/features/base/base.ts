@@ -14,9 +14,10 @@ import {
   viewChild,
 } from '@angular/core';
 
-import type { WorldContext } from '../../models/content.types';
+import type { Achievement, WorldContext } from '../../models/content.types';
 import type { BaseCommand, CityCommand } from '../../models/economy.types';
 import type { WorldEffect, WorldRules } from '../../models/world-actions.types';
+import { AchievementService } from '../../services/achievement.service';
 import {
   baseSnapshot,
   buildOptions,
@@ -144,6 +145,7 @@ function mergeCollected(effects: readonly WorldEffect[]): WorldEffect[] {
 export class Base {
   private readonly content = inject(ContentService);
   private readonly progress = inject(ProgressService);
+  private readonly achievements = inject(AchievementService);
   private readonly actions = inject(WorldActions);
   private readonly narration = inject(NarrationService);
   private readonly sound = inject(GameSound);
@@ -797,14 +799,25 @@ export class Base {
     }
     const { effects, save } = result;
     const { world, rules, snapshot } = before;
-    const text = mergeCollected(effects)
-      .map((entry) => feedbackText(entry, world, rules, snapshot.world, save.state.worldProgress, this.now()))
+    const earned = this.achievements.unlockEarned(
+      world,
+      this.themeId(),
+      this.progress.store()[this.themeId()] ?? {},
+      save.state.worldProgress,
+    );
+    const text = [
+      ...mergeCollected(effects).map((entry) =>
+        feedbackText(entry, world, rules, snapshot.world, save.state.worldProgress, this.now()),
+      ),
+      ...earned.map(({ title }: Achievement) => `Neuer Erfolg: „${title}“.`),
+    ]
       .filter((line) => line !== null)
       .join(' ');
     this.showEffects(effects);
-    const isMoment = effects.some(({ type }) => type === 'landmark_restored');
+    const isMoment = earned.length > 0 || effects.some(({ type }) => type === 'landmark_restored');
     if (text !== '') {
-      this.report(text, effects.every(({ type }) => type === 'collected'), isMoment ? 'moment' : 'done');
+      const isOnlyCollected = earned.length === 0 && effects.every(({ type }) => type === 'collected');
+      this.report(text, isOnlyCollected, isMoment ? 'moment' : 'done');
     }
 
     return effects;

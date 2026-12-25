@@ -6,16 +6,14 @@
       <qst-image-slot class="result__award-image" [src]="url" label="" fit="contain" />
     }
   </section>
-  <qst-main-button class="result__next" text="Weiter" icon="next" (pressed)="revealNext()" />
 } @else {
   <section class="result__content" aria-live="polite">
     <h2>{{ location() ? '„' + location() + '“ geschafft!' : 'Ort geschafft!' }}</h2>
-    @if (scoredTotal() > 0) {
-      <p class="result__stars" [attr.aria-label]="stars() + ' von 3 Sternen'">
-        @for (star of starIndexes; track star) {
-          <span aria-hidden="true">{{ star < stars() ? '★' : '☆' }}</span>
-        }
-      </p>
+    @if (isRated()) {
+      <qst-star-row class="result__stars" [stars]="stars()" />
+      @if (bestStars() > stars()) {
+        <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Sternen</p>
+      }
     }
     @if (received().length) {
       <ul class="result__gains" aria-label="Beute">
@@ -34,6 +32,13 @@
       <p>{{ step.text }}</p>
     }
   </section>
+}
+@if (shownCelebration(); as sequence) {
+  <qst-picture-sequence class="result__celebration" [sequence]="sequence" [release]="release()" />
+}
+@if (reveal()) {
+  <qst-main-button class="result__next" text="Weiter" icon="next" (pressed)="revealNext()" />
+} @else {
   <qst-main-button class="result__map" kind="side" text="Karte" icon="map" [link]="mapLink()" />
   @if (nextStep(); as step) {
     <qst-main-button class="result__next" [text]="step.linkLabel" [link]="step.link" [queryParams]="step.params ?? null" icon="next" />

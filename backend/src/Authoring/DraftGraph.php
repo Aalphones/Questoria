@@ -95,6 +95,7 @@ final class DraftGraph
             $progress = ProgressionValidator::check($objects, $world, $maps, $arc, $full, $legacy);
             array_push($warnings, ...$progress['warnings']);
             $reach = $progress['reach'];
+            array_push($warnings, ...MissionRewards::check($objects, $world, $maps, $cards, $full));
         }
         array_push($warnings, ...StoryCanon::check($objects, $world, $maps, $missions, $reach));
         VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");

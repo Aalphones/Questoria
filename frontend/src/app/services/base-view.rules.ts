@@ -20,6 +20,7 @@ import {
 } from './city.rules';
 import { layout, missingPlan, openBase } from './economy.rules';
 import { perkText } from './perks.rules';
+import { missionsByPriority } from './progress.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
 import { ownsItem } from './requirement.rules';
@@ -584,23 +585,18 @@ export function nextGoal(
   snapshot: BaseSnapshot,
 ): NextGoal {
   const { world } = snapshot;
-  for (const { map_id } of config.arc_overview.stages) {
-    const map = config.maps.find((entry: MapEntry) => entry.id === map_id);
-    for (const node of map?.nodes ?? []) {
-      const episodeId = node.episode_ref;
-      if (episodeId === undefined || world.completedMissions.includes(episodeId)) continue;
-      const missing = missionBlocker(world, rules, episodeId);
-      if (missing === null) return { kind: 'mission', episodeId, name: node.name };
-      const step = stepFor(config, rules, snapshot, missing);
-      return {
-        kind: 'blocked',
-        episodeId,
-        name: node.name,
-        blocker: step ?? { text: missingText(missing, config), shortfalls: [] },
-      };
-    }
-  }
-  return { kind: 'done' };
+  const next = missionsByPriority(config).find(({ id }) => !world.completedMissions.includes(id));
+  if (next === undefined) return { kind: 'done' };
+  const { id: episodeId, name } = next;
+  const missing = missionBlocker(world, rules, episodeId);
+  if (missing === null) return { kind: 'mission', episodeId, name };
+  const step = stepFor(config, rules, snapshot, missing);
+  return {
+    kind: 'blocked',
+    episodeId,
+    name,
+    blocker: step ?? { text: missingText(missing, config), shortfalls: [] },
+  };
 }
 
 type MissionSource = Extract<MaterialSource, { readonly kind: 'mission' }>;

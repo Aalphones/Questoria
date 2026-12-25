@@ -40,4 +40,8 @@ export interface WorldProgress {
   readonly orders: Readonly<Record<string, OrderState>>;
   /** Schon verbuchte Knöpfe und Fundstücke je Mission als „spalte,zeile“. */
   readonly foundButtons: Readonly<Record<string, readonly string[]>>;
+  /** Berührte Knöpfe je Mission für Sterne und Erfolge, auch wenn das Lager voll war. */
+  readonly touchedButtons?: Readonly<Record<string, readonly string[]>>;
+  /** Missionen, in denen ein geschaffter Lauf alle Fäden fand. */
+  readonly fullThreadMissions?: readonly string[];
 }

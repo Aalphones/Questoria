@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Authoring\ClimbRules;
 use App\Authoring\DataPools;
 use App\Authoring\EconomyCatalog;
+use App\Authoring\MissionRewards;
 use App\Exceptions\ApiException;
 
 final readonly class ContentReader
@@ -76,7 +77,8 @@ final readonly class ContentReader
             'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id', 'city'],
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],
-            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids'],
+            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'star_mode', 'optional', 'collectible', 'celebration', 'discovery'],
+            'animation' => ['frames', 'still_asset_id', 'sound_asset_id', 'description', 'description_audio_path'],
             'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],
         ];
         $levels = [];
@@ -113,8 +115,9 @@ final readonly class ContentReader
                 $result[$kind][$id]['climbs'] = (object) array_map(static function (array $event) use ($levels): array {
                     $rule = ClimbRules::rule($event, $levels);
 
-                    return ['hasGates' => $rule['hasGates'], 'loot' => (object) $rule['loot'], 'finds' => (object) $rule['finds']];
+                    return ['loot' => (object) $rule['loot'], 'finds' => (object) $rule['finds']] + $rule;
                 }, $climbs);
+                $result[$kind][$id]['isRated'] = MissionRewards::isRated($row, $levels);
             }
         }
         foreach ($fields as $kind => $_) {

@@ -1,0 +1,34 @@
+@use '../../../../styles/frame';
+
+:host {
+  display: contents;
+}
+
+.discovery-dialog {
+  @include frame.dialog-sheet;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-frame-gap);
+    margin-block-end: var(--space-3);
+
+    h2 {
+      margin: 0;
+      font: var(--look-title-font);
+      font-size: var(--font-size-frame-note-title);
+    }
+  }
+
+  &__scene {
+    // Quer am Telefon bleibt die Wiederholung unter dem Bild erreichbar.
+    block-size: min(55dvh, 26rem, 100dvh - 14rem);
+  }
+
+  &__again {
+    display: grid;
+    justify-items: end;
+    margin-block-start: var(--space-3);
+  }
+}

@@ -61,8 +61,6 @@ export class Memory {
   protected readonly questionAudioUrl = computed(() =>
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
-  protected readonly stepDone = this.run.scoredCount;
-  protected readonly stepTotal = this.run.scoredTotal;
   protected readonly notice = computed(() => {
     if (this.solved()) return 'Alle Paare gefunden!';
     if (this.open().length === 2) return 'Kein Paar.';

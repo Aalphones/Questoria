@@ -1,0 +1,35 @@
+:host {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: var(--size-frame-gap);
+  min-block-size: 0;
+}
+
+:host(.picture-sequence-host--missing) {
+  display: none;
+}
+
+.picture-sequence {
+  &__stage {
+    position: relative;
+    inline-size: 100%;
+    min-block-size: 0;
+  }
+
+  // Alle Bilder liegen fertig geladen übereinander, damit beim Wechsel nichts aufblitzt.
+  &__image {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    visibility: hidden;
+    user-select: none;
+
+    &--shown {
+      visibility: visible;
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<dialog #dialog class="discovery-dialog" aria-labelledby="discovery-name" (close)="end()">
+  <header class="discovery-dialog__head">
+    <h2 id="discovery-name">{{ scene()?.name }}</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="dialog.close()" />
+  </header>
+  @if (scene(); as shown) {
+    <qst-picture-sequence
+      #player
+      class="discovery-dialog__scene"
+      [sequence]="shown.sequence"
+      [release]="release()"
+    />
+    <qst-main-button
+      class="discovery-dialog__again"
+      kind="side"
+      text="Noch einmal"
+      icon="next"
+      (pressed)="player.play()"
+    />
+  }
+</dialog>

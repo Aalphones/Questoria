@@ -69,6 +69,8 @@
   --color-progress-done-strong: var(--palette-moss-600);
   --color-progress-current: var(--palette-accent-300);
   --color-progress-current-strong: var(--palette-accent-500);
+  // Erreichter Stern, in jeder Welt derselbe.
+  --color-star: #f2b632;
   --color-progress-locked: var(--palette-neutral-300);
   --color-progress-locked-strong: var(--palette-neutral-400);
 
@@ -232,8 +234,7 @@
   --size-avatar-option: 4.5rem;
   --size-avatar-preview: 15rem;
 
-  // Aufgaben in der Szene: Fortschrittspunkte, Randstärke der Karten und Schilder.
-  --size-progress-dot: 0.625rem;
+  // Aufgaben in der Szene: Randstärke der Karten und Schilder.
   --border-width-tile: 3px;
   // Quiz-Antworten: Breite der Reihe und eines Schilds, Höhe eines Dings mit Bild quer und als Zeile hochkant.
   --size-answer-row-inline: 60rem;
@@ -375,6 +376,8 @@
   --size-frame-gap: calc(0.625rem * var(--scale-frame));
   // Kleinste Berührungsfläche, auch bei verkleinerter Grundschrift.
   --size-frame-touch: max(44px, 2.75rem * var(--scale-frame));
+  // Fortschrittsleiste über der Bühne.
+  --size-frame-progress: calc(2.25rem * var(--scale-frame));
   --size-frame-round: calc(3.25rem * var(--scale-frame));
   --size-frame-main: calc(4rem * var(--scale-frame));
   --size-frame-side: calc(3.25rem * var(--scale-frame));
