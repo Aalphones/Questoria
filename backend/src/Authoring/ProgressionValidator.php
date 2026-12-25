@@ -39,6 +39,8 @@ final class ProgressionValidator
     /** @var array<string, int> */
     private array $maxCapacity = [];
     private array $warnings = [];
+    /** @var array<string, array<int, list<array>>> Mission → Pakete, unter 1 die des ersten Abschlusses */
+    private array $yields = [];
 
     // Zustand des Nachweises
     private int $now = 0;
@@ -583,31 +585,10 @@ final class ProgressionValidator
         };
     }
 
-    /**
-     * Garantierte Pakete eines Abschlusses: Erst- oder Wiederholungspakete, feste Pakete aus reward-Schritten und
-     * als eigenes Paket, was in den Kletterleveln erreichbar ist. Auswahl und gezogene Werte gelten als Zufall und zählen nie.
-     *
-     * @return list<array>
-     */
+    /** @return list<array> Garantierte Pakete. Der Fixpunkt fragt in jeder Runde danach. */
     private function packages(string $mission, bool $first): array
     {
-        $row = $this->missions[$mission];
-        $ids = $row[$first ? 'first_clear_reward_ids' : 'repeat_reward_ids'] ?? [];
-        $climbed = [];
-        foreach ($row['events'] as $event) {
-            $reward = $event['type'] === 'reward' ? ($event['config']['reward_id'] ?? null) : null;
-            if (is_string($reward)) {
-                $ids[] = $reward;
-            }
-            if ($event['type'] === ClimbRules::TYPE) {
-                foreach (ClimbRules::guaranteed($event, $this->objects, $first, MissionPowers::required($row, $this->objects)) as $id => $amount) {
-                    $climbed[] = ['resource_id' => (string) $id, 'amount' => $amount];
-                }
-            }
-        }
-        $packages = array_map(fn (string $id): array => $this->objects['reward'][$id]['package'], $ids);
-
-        return $climbed ? [...$packages, ['resources' => $climbed]] : $packages;
+        return $this->yields[$mission][(int) $first] ??= MissionYield::packages($this->missions[$mission], $this->objects, $first);
     }
 
     /**
