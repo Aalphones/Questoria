@@ -2,11 +2,11 @@
 
 **Aktiver Plan:** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 17 Phasen, freigegeben am 24.12.2026): neue Oberfläche, Klettern mit Kräften, gemalte Stadt.
 
-**Phase:** 9/17 abgeschlossen. Die Regeln der Stadt laufen im Browser, eine Ansicht dafür gibt es noch nicht. Bestehende Basen spielen unverändert weiter. Stadtprobe, Vergleich mit den alten Regeln, Lint, Build und Beispiellauf sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
+**Phase:** 10/17 abgeschlossen. Der Server prüft Städte nach denselben Regeln, nach denen der Browser spielt, und nennt bei jeder Absage Ort und Grund. Eine Ansicht der Stadt gibt es noch nicht. Bestehende Basen spielen und prüfen unverändert. Gemeinsame Prüffälle, Lint, Build und Beispiellauf sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
 
 🟡 **Zwischenstand vermutlich auf dem Server:** Am 24.12.2026 um 21:28 lief `deploy.cmd` in diesem Arbeitsbaum, während Phase 5 noch in Arbeit war. Einzelheiten im [Report-Back](docs/planning/2026-12-24_spielausbau/phase-5-klettern.md#report-back). Der nächste reguläre Deploy ersetzt den Zwischenstand.
 
-**Nächster Schritt:** Phase 10 [Stadtprüfung für Autoren](docs/planning/2026-12-24_spielausbau/phase-10-stadtpruefung.md).
+**Nächster Schritt:** Phase 11 [Gemalte Stadt zeichnen und bedienen](docs/planning/2026-12-24_spielausbau/phase-11-stadtansicht.md).
 
 **Danach (Sascha, 24.12.2026):** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen) als erste Welt, die alles nutzt. Spielausbau und Nachtatelier hängen im Verwalter an derselben Umsetzung wie die abgeschlossene Nutzerverwaltung. Danach folgen die [persönlichen Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (freigegeben) und direkt im Anschluss — soweit möglich parallel — die Schwesterwelten [Lexoria – Die Nacht der verlorenen Namen](docs/planning/2026-12-24_lexoria/README.md) und [Numeria – Die letzte Fahrt der Abendfähre](docs/planning/2026-12-24_numeria/README.md) (beide Konzepte festgehalten am 24.12.2026, Planung separat nach Abschluss der laufenden Umsetzung).
 
