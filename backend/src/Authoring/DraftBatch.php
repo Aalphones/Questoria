@@ -83,7 +83,9 @@ final readonly class DraftBatch
                 $patch[$key] = $this->world;
             }
         }
-        return array_replace($root, $patch);
+        // Stammt die Wurzel aus create_world desselben Auftrags, trägt sie noch keine ID, aber vielleicht einen Slug.
+        unset($root['slug']);
+        return array_replace($root, $patch, ['theme_id' => $this->world]);
     }
 
     public function entries(): Generator
