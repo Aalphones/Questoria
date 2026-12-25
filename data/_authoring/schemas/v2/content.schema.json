@@ -6649,6 +6649,25 @@
         },
         "building_id": {
           "$ref": "#/$defs/id"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/material"
+          },
+          "minItems": 1
+        },
+        "requires": {
+          "$ref": "#/$defs/requirement"
         }
       },
       "required": [
@@ -6657,6 +6676,11 @@
         "icon_asset_id",
         "building_id"
       ],
+      "dependentRequired": {
+        "requires": [
+          "costs"
+        ]
+      },
       "additionalProperties": false,
       "examples": [
         {
@@ -6670,6 +6694,23 @@
           "name": "Werkplan",
           "icon_asset_id": "symbol.png",
           "building_id": "werk"
+        },
+        {
+          "id": "grosser_ofen",
+          "name": "Großer Ofen",
+          "icon_asset_id": "symbol.png",
+          "building_id": "baeckerei",
+          "level": 2,
+          "description": "Damit backt die Bäckerei doppelt so viel.",
+          "costs": [
+            {
+              "resource_id": "holz",
+              "amount": 4
+            }
+          ],
+          "requires": {
+            "mission_completed": "erste_runde"
+          }
         }
       ]
     },
@@ -6713,6 +6754,25 @@
         },
         "opens": {
           "const": "atelier"
+        },
+        "category": {
+          "enum": [
+            "home",
+            "workshop",
+            "culture",
+            "decor",
+            "landmark"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "description_audio_path": {
+          "$ref": "#/$defs/file"
+        },
+        "needs_road": {
+          "type": "boolean"
         },
         "levels": {
           "type": "array",
@@ -6764,6 +6824,125 @@
                   "period_ms"
                 ],
                 "additionalProperties": false
+              },
+              "residents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "workers": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "joy": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "recipes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "name": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "resource_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "units": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000
+                    },
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 28800000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "resource_id",
+                    "units",
+                    "duration_ms"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 3
+              },
+              "perks": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "power_seconds"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 4
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "color_radius"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "mission_bonus"
+                        },
+                        "resource_id": {
+                          "$ref": "#/$defs/id"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "resource_id",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "minItems": 1
               },
               "sprite_asset_id": {
                 "$ref": "#/$defs/file"
@@ -6838,8 +7017,255 @@
               }
             }
           ]
+        },
+        {
+          "id": "baeckerei",
+          "name": "Bäckerei",
+          "icon_asset_id": "symbol.png",
+          "category": "workshop",
+          "description": "Hier duftet es nach frischem Brot.",
+          "needs_road": true,
+          "width": 1,
+          "height": 1,
+          "max_count": 2,
+          "levels": [
+            {
+              "level": 1,
+              "costs": [
+                {
+                  "resource_id": "holz",
+                  "amount": 2
+                }
+              ],
+              "sprite_asset_id": "haus.png",
+              "workers": 1,
+              "recipes": [
+                {
+                  "id": "brot",
+                  "name": "Brot backen",
+                  "resource_id": "holz",
+                  "units": 2,
+                  "duration_ms": 1800000
+                }
+              ]
+            },
+            {
+              "level": 2,
+              "costs": [
+                {
+                  "resource_id": "holz",
+                  "amount": 4
+                }
+              ],
+              "sprite_asset_id": "haus.png",
+              "workers": 2,
+              "joy": 1,
+              "recipes": [
+                {
+                  "id": "brot",
+                  "name": "Brot backen",
+                  "resource_id": "holz",
+                  "units": 4,
+                  "duration_ms": 1800000
+                }
+              ],
+              "perks": [
+                {
+                  "type": "power_seconds",
+                  "amount": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "brunnen",
+          "name": "Brunnen",
+          "icon_asset_id": "symbol.png",
+          "category": "landmark",
+          "width": 1,
+          "height": 1,
+          "max_count": 1,
+          "levels": [
+            {
+              "level": 1,
+              "costs": [],
+              "sprite_asset_id": "haus.png",
+              "joy": 3
+            }
+          ]
         }
       ]
+    },
+    "city_area": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "city": {
+      "type": "object",
+      "properties": {
+        "ground_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "road_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "music_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "districts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "columns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "requires": {
+                "anyOf": [
+                  {
+                    "const": true
+                  },
+                  {
+                    "$ref": "#/$defs/requirement"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "x",
+              "y",
+              "columns",
+              "rows",
+              "requires"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "water": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/city_area"
+          }
+        },
+        "roads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/city_area"
+          }
+        },
+        "landmarks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "building_id": {
+                "$ref": "#/$defs/id"
+              },
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "ruin_sprite_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "ruin_text": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/material"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "building_id",
+              "x",
+              "y"
+            ],
+            "dependentRequired": {
+              "costs": [
+                "ruin_sprite_asset_id"
+              ],
+              "ruin_sprite_asset_id": [
+                "costs"
+              ],
+              "ruin_text": [
+                "costs"
+              ]
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "districts"
+      ],
+      "additionalProperties": false
     },
     "base": {
       "type": "object",
@@ -6900,6 +7326,9 @@
         },
         "atelier_asset_id": {
           "$ref": "#/$defs/file"
+        },
+        "city": {
+          "$ref": "#/$defs/city"
         }
       },
       "required": [
@@ -6943,6 +7372,79 @@
           "starting_blueprint_ids": [
             "werkplan"
           ]
+        },
+        {
+          "id": "station",
+          "name": "Altstadt",
+          "columns": 8,
+          "rows": 6,
+          "hq_building_id": "hq",
+          "hq_x": 1,
+          "hq_y": 1,
+          "starting_resources": [
+            {
+              "resource_id": "holz",
+              "amount": 2
+            }
+          ],
+          "starting_blueprint_ids": [
+            "werkplan"
+          ],
+          "city": {
+            "districts": [
+              {
+                "id": "markt",
+                "name": "Marktviertel",
+                "x": 0,
+                "y": 0,
+                "columns": 4,
+                "rows": 6,
+                "requires": true
+              },
+              {
+                "id": "hafen",
+                "name": "Hafenviertel",
+                "x": 4,
+                "y": 0,
+                "columns": 4,
+                "rows": 6,
+                "requires": {
+                  "mission_completed": "erste_runde"
+                }
+              }
+            ],
+            "water": [
+              {
+                "x": 7,
+                "y": 0,
+                "columns": 1,
+                "rows": 6
+              }
+            ],
+            "roads": [
+              {
+                "x": 0,
+                "y": 2,
+                "columns": 7,
+                "rows": 1
+              }
+            ],
+            "landmarks": [
+              {
+                "building_id": "brunnen",
+                "x": 5,
+                "y": 3,
+                "ruin_sprite_asset_id": "haus.png",
+                "ruin_text": "Hier sprudelte früher Wasser.",
+                "costs": [
+                  {
+                    "resource_id": "holz",
+                    "amount": 6
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },

@@ -1,4 +1,4 @@
-import type { BaseCommand, ItemPower, Material } from '../models/economy.types';
+import type { BaseCommand, BuildingRule, ItemPower, Material } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
 import type {
   Reduction,
@@ -8,6 +8,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
+import { canPlace, finishedLandmarks, landmarkOf, staffReason } from './city.rules';
 import { aggregate, natural } from './material.rules';
 import { changeRecipes, settle, type Settlement } from './production.rules';
 import { meets, ownsItem } from './requirement.rules';
@@ -61,7 +62,7 @@ export function layout(buildings: readonly BuildingInstance[], rules: WorldRules
   return counts.get(base.hq.building_id) === 1 ? null : { error: 'invalid', path: 'base.hq' };
 }
 
-/** Nur eine leere Basis erhält das kostenlose Startgebäude. */
+/** Nur eine leere Basis erhält das kostenlose Startgebäude. Fertige Wahrzeichen kommen mit ihrem Viertel dazu. */
 export function openBase(
   world: WorldProgress,
   rules: WorldRules,
@@ -75,7 +76,7 @@ export function openBase(
     : [{ id: 'hq', buildingId: building_id, x, y, level: 1 }];
   const error = layout(buildings, rules);
   if (error) return error;
-  const next =
+  let next: WorldProgress =
     buildings === world.base.buildings
       ? world
       : {
@@ -84,15 +85,78 @@ export function openBase(
           resources: { ...rules.base.startingResources, ...world.resources },
           blueprints: [...new Set([...world.blueprints, ...(rules.base.startingBlueprints ?? [])])],
         };
+  for (const landmark of finishedLandmarks(next, rules)) {
+    const joined = [...next.base.buildings, landmark];
+    // Steht der Spieler auf dem Platz, wartet das Wahrzeichen, bis das Feld frei ist.
+    if (layout(joined, rules) === null) next = { ...next, base: { buildings: joined } };
+  }
   return previous ? changeRecipes(previous, next, rules, nowMs) : settle(next, rules, nowMs);
 }
 
-function success(save: WorldSave, worldProgress: WorldProgress, effect: WorldEffect): Reduction {
-  return { state: { ...save, state: { ...save.state, worldProgress } }, effects: [effect] };
+export function success(
+  save: WorldSave,
+  worldProgress: WorldProgress,
+  ...effects: readonly WorldEffect[]
+): Reduction {
+  return { state: { ...save, state: { ...save.state, worldProgress } }, effects };
+}
+
+/** Der Plan der ersten Stufe gilt für jeden Ausbau mit, jeder weitere nur für seine Stufe. */
+export function missingPlan(
+  world: WorldProgress,
+  { plans }: BuildingRule,
+  level: number,
+): string | undefined {
+  return [plans?.[1], plans?.[level]].find(
+    (id) => id !== undefined && !world.blueprints.includes(id),
+  );
+}
+
+/** Räumt Produktion und fertigen Auftrag ab. Was nicht ins Lager passt, wartet im Auftrag weiter. */
+function collect(
+  save: WorldSave,
+  instanceId: string,
+  nowMs: number,
+  rules: WorldRules,
+  { world, free, recipes }: Settlement,
+): Reduction {
+  const building = world.base.buildings.find((b) => b.id === instanceId);
+  const level = building && rules.buildings[building.buildingId]?.levels[building.level - 1];
+  const recipe = recipes.get(instanceId);
+  const order = Object.hasOwn(world.orders, instanceId) ? world.orders[instanceId] : undefined;
+  if (!recipe && !order && !level?.recipes?.length) {
+    return { error: 'unknown', path: 'base.buildings.' + instanceId };
+  }
+  const resources = { ...world.resources };
+  const effects: WorldEffect[] = [];
+  const store = (resourceId: string, amount: number): void => {
+    resources[resourceId] = (resources[resourceId] ?? 0) + amount;
+    effects.push({ type: 'collected', instanceId, resourceId, amount });
+  };
+
+  let { production, orders } = world;
+  const source = recipe ? production[instanceId] : undefined;
+  if (recipe && source?.ready) {
+    // Bereits reserviert, verschiebt nur die Zuordnung im selben Lager.
+    store(recipe.resource_id, source.ready);
+    production = { ...production, [instanceId]: { ...source, ready: 0 } };
+  }
+  if (order && order.readyAtMs <= nowMs) {
+    const amount = Math.min(order.units, free.get(order.resourceId) ?? 0);
+    if (amount > 0) store(order.resourceId, amount);
+    else if (effects.length === 0) return { error: 'storage_full', path: 'orders.' + instanceId };
+    const rest = { ...world.orders };
+    if (amount === order.units) delete rest[instanceId];
+    else rest[instanceId] = { ...order, units: order.units - amount };
+    orders = rest;
+  }
+  return effects.length === 0
+    ? { state: save, effects }
+    : success(save, { ...world, resources, production, orders }, ...effects);
 }
 
 /** Zieht Kosten ab. `lack` ist die Ablehnung, wenn das Lager nicht reicht. */
-function pay(
+export function pay(
   { world, free }: Settlement,
   rows: readonly Material[],
   lack: RejectReason,
@@ -118,34 +182,18 @@ export function applyBaseCommand(
   rules: WorldRules,
   settled: Settlement,
 ): Reduction {
-  const { world, recipes } = settled;
+  const { world } = settled;
   const { buildings } = world.base;
   const instanceId = input.type === 'build' ? actionId : input.id;
   const old = buildings.find((b) => b.id === instanceId);
   const path = 'base.buildings.' + instanceId;
   if (input.type !== 'build' && !old) return { error: 'unknown', path };
-  if (input.type === 'collect') {
-    const recipe = recipes.get(instanceId);
-    if (!recipe) return { error: 'unknown', path };
-    const source = world.production[instanceId];
-    if (!source.ready) return { state: save, effects: [] };
-    const resourceId = recipe.resource_id;
-    const amount = source.ready;
-    // Bereits reserviert, verschiebt nur die Zuordnung im selben Lager.
-    const resources = {
-      ...world.resources,
-      [resourceId]: (world.resources[resourceId] ?? 0) + amount,
-    };
-    const production = { ...world.production, [instanceId]: { ...source, ready: 0 } };
-    return success(
-      save,
-      { ...world, resources, production },
-      { type: 'collected', instanceId, resourceId, amount },
-    );
-  }
+  if (input.type === 'collect') return collect(save, input.id, nowMs, rules, settled);
   if (input.type === 'move_building') {
     const moved = buildings.map((b) => (b.id === input.id ? { ...b, x: input.x, y: input.y } : b));
+    const target = moved.find((b) => b.id === input.id);
     return (
+      (target ? canPlace(world, rules, target) : null) ??
       layout(moved, rules) ??
       success(
         save,
@@ -155,9 +203,13 @@ export function applyBaseCommand(
     );
   }
 
+  // Eine Basis ohne Stadt behält ihre bisherigen Gründe.
+  const hasCity = rules.base?.city !== undefined;
+  const locked: RejectReason = hasCity ? 'not_unlocked' : 'requirement';
   let target: BuildingInstance;
   if (input.type === 'build') {
     if (old || input.buildingId === rules.base?.hq.building_id) return { error: 'limit', path };
+    if (landmarkOf(rules, input.buildingId)) return { error: locked, path };
     target = { id: instanceId, buildingId: input.buildingId, x: input.x, y: input.y, level: 1 };
   } else {
     if (!old || !natural(old.level + 1)) return { error: 'invalid', path };
@@ -168,15 +220,19 @@ export function applyBaseCommand(
   const level = rule.levels[target.level - 1];
   if (!level) return { error: 'limit', path };
   if (
-    (rule.blueprint_id && !world.blueprints.includes(rule.blueprint_id)) ||
+    missingPlan(world, rule, target.level) !== undefined ||
     (level.requires && !meets(world, rules, level.requires))
   )
-    return { error: 'requirement', path };
+    return { error: locked, path };
 
   const updated = old ? buildings.map((b) => (b === old ? target : b)) : [...buildings, target];
-  const error = layout(updated, rules);
+  // Ausgebaut wird auch, wo ein neues Release heute keinen Neubau mehr erlauben würde.
+  const error =
+    (old ? null : canPlace(world, rules, target)) ??
+    layout(updated, rules) ??
+    staffReason(world, rules, old ? rule.levels[old.level - 1] : undefined, level, path);
   if (error) return error;
-  const paid = pay(settled, level.costs, 'funds', path);
+  const paid = pay(settled, level.costs, hasCity ? 'not_enough' : 'funds', path);
   if ('error' in paid) return paid;
   const next = changeRecipes(
     settled,

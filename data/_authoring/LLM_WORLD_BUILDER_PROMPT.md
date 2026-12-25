@@ -8,6 +8,8 @@ Für Bewegung zwischen den Aufgaben gibt es ab Version 2 Kletterlevel (`platform
 
 Hat die Welt eine Basis, kann sie Kräfte vergeben: ein `item` mit `power` (`glide` oder `light`) und `costs`. Der Spieler sammelt das Material im Kletterlevel, flickt das Ding im Atelier und öffnet damit neue Wege. Drei Dinge gehören zusammen: Das Material liegt in einer Mission davor, die neue Mission verlangt das Ding mit `item_owned`, und `required_path` enthält dazwischen `{ "repair": "<item>" }`. Felder und Fehlercodes stehen im [Basisvertrag](JSON_SCHEMA_REFERENCE.md#basiswelt-v2).
 
+Die Felder für eine Stadt (`base.city`, `needs_road`, `residents`, `workers`, `joy`, `recipes`, Ideen) stehen im [Basisvertrag](JSON_SCHEMA_REFERENCE.md#basiswelt-v2). Der Bildschirm der Stadt und die Vollprüfung kommen erst noch. Bis dahin nur verwenden, wenn der Auftrag ausdrücklich eine Stadt verlangt.
+
 Vorlage, um aus einer kurzen Themenbeschreibung eine vollständige Questoria-Welt zu bauen. Für den Server die Vorlage im Chat mit dem verbundenen Questoria-Client verwenden. [Client-Anleitung](CLIENTS.md)
 
 Die [versionierten Schemata](schemas/README.md) und die [Schema-Referenz](JSON_SCHEMA_REFERENCE.md) ergänzen die Vorlage. Die Dateinamen unten bezeichnen die Inhaltsdefinitionen. Im Remote-Modus landen diese über MCP im Entwurf. Die Dateiausgabe ist für einen ausdrücklich angeforderten Offline-Entwurf gedacht.

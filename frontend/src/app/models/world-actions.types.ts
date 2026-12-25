@@ -1,4 +1,12 @@
-import type { BaseCommand, BaseRule, BuildingRule, ItemRule, Requirement } from './economy.types';
+import type {
+  BaseCommand,
+  BaseRule,
+  BuildingRule,
+  CityCommand,
+  IdeaRule,
+  ItemRule,
+  Requirement,
+} from './economy.types';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { WorldProgress } from './world-progress.types';
 
@@ -41,6 +49,7 @@ export type WorldActionInput =
   | { readonly type: 'run_cleared'; readonly expected: RunToken }
   | { readonly type: 'mission_completed'; readonly episodeId: string; readonly run: RunToken }
   | BaseCommand
+  | CityCommand
   | { readonly type: 'repair_item'; readonly itemId: string }
   /** Alte offene Züge dürfen keine vom Aufrufer gewählte Instanz mehr anlegen. */
   | {
@@ -167,6 +176,8 @@ export interface WorldRules {
   readonly buildings: Readonly<Record<string, BuildingRule>>;
   /** Dinge, die sich flicken lassen. */
   readonly items?: Readonly<Record<string, ItemRule>>;
+  /** Baupläne, die sich kaufen lassen. */
+  readonly ideas?: Readonly<Record<string, IdeaRule>>;
 }
 
 /** Liefert `null`, wenn das Release nicht mehr verfügbar ist. */
@@ -189,9 +200,23 @@ export type WorldEffect =
       readonly gains: readonly string[];
     }
   | {
-      readonly type: 'building_constructed' | 'building_upgraded' | 'building_moved';
+      readonly type:
+        | 'building_constructed'
+        | 'building_upgraded'
+        | 'building_moved'
+        | 'building_removed'
+        | 'landmark_restored';
       readonly instanceId: string;
     }
+  | { readonly type: 'roads_laid' | 'roads_removed'; readonly cells: readonly string[] }
+  | {
+      readonly type: 'order_started';
+      readonly instanceId: string;
+      readonly resourceId: string;
+      readonly units: number;
+      readonly readyAtMs: number;
+    }
+  | { readonly type: 'idea_bought'; readonly blueprintId: string }
   | {
       readonly type: 'collected';
       readonly instanceId: string;
@@ -199,15 +224,28 @@ export type WorldEffect =
       readonly amount: number;
     };
 
+/** Warum die Stadt einen Zug ablehnt. */
+export type CityReason =
+  | 'occupied'
+  | 'outside'
+  | 'closed_district'
+  | 'water'
+  | 'needs_road'
+  | 'needs_residents'
+  | 'not_enough'
+  | 'storage_full'
+  | 'road_in_use'
+  | 'not_unlocked'
+  | 'already_restored';
+
 export type RejectReason =
+  | CityReason
   | 'generation'
   | 'history'
   | 'release'
   | 'run'
   | 'funds'
-  | 'not_enough'
   | 'already_owned'
-  | 'occupied'
   | 'bounds'
   | 'requirement'
   | 'limit'

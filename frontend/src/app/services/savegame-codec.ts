@@ -6,6 +6,7 @@ import {
 } from '../models/savegame.types';
 import type { DataObject, DataValue } from '../models/dynamic-data.types';
 import type { OrderState, WorldProgress } from '../models/world-progress.types';
+import { MAX_ORDERS, MAX_ROADS, parseCell } from './city.rules';
 import { readValues } from './data-context';
 
 const MAX_BYTES = 262144;
@@ -278,6 +279,9 @@ function readWorld(value: unknown, version: number): WorldProgress {
     };
   });
   check(new Set(instances.map((building) => building.id)).size === instances.length);
+  const roads = ids(world['roads']);
+  check(roads.length <= MAX_ROADS && roads.every((cell) => parseCell(cell) !== null));
+  check(Object.keys(record(orders)).length <= MAX_ORDERS);
   return {
     version: 3,
     releaseId: releaseId == null ? null : id(releaseId),
@@ -299,7 +303,7 @@ function readWorld(value: unknown, version: number): WorldProgress {
     receipts: ids(world['receipts']),
     unlockedAreas: ids(world['unlockedAreas']),
     unlockedMissions: ids(world['unlockedMissions']),
-    roads: ids(world['roads']),
+    roads,
     orders: dictionary(orders, readOrder),
     foundButtons: dictionary(foundButtons, (cells) => ids(cells)),
   };

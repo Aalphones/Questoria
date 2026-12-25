@@ -1,6 +1,7 @@
 import type { Material, Recipe } from '../models/economy.types';
 import type { Rejection, WorldRules } from '../models/world-actions.types';
 import type { ProductionState, WorldProgress } from '../models/world-progress.types';
+import { cutOffBuildings } from './city.rules';
 import { aggregate, natural } from './material.rules';
 
 export interface Settlement {
@@ -78,6 +79,7 @@ export function settle(
     }
   }
 
+  const cutOff = cutOffBuildings(world, rules);
   const production: Record<string, ProductionState> = Object.create(null);
   for (const id of [...recipes.keys()].sort()) {
     const recipe = recipes.get(id);
@@ -87,7 +89,9 @@ export function settle(
       ? world.production[id]
       : { lastSettledAtMs: nowMs, ready: 0, remainderMs: 0 };
     const lastSettledAtMs = Math.max(old.lastSettledAtMs, nowMs);
-    const elapsed = BigInt(lastSettledAtMs - old.lastSettledAtMs) + BigInt(old.remainderMs);
+    // Ohne Straße läuft der Zeitanker mit, sonst käme die stille Zeit mit dem Anschluss zurück.
+    const passed = cutOff.has(id) ? 0 : lastSettledAtMs - old.lastSettledAtMs;
+    const elapsed = BigInt(passed) + BigInt(old.remainderMs);
     const periods = elapsed / BigInt(period_ms);
     const room = BigInt(free.get(resource_id) ?? 0);
     const added = periods > room / BigInt(units) ? room : periods * BigInt(units);
