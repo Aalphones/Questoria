@@ -2,7 +2,7 @@
 
 Geschichte freigegeben am 22.12.2026, Zuschnitt als ganzes Spiel vom 24.12.2026. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md) und vor den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md). Voraussetzung ist, dass Klettern, Kräfte, Stadt, Memory, Lichterfolge und Klang auf questoria.info laufen.
 
-Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont, mit Musik und auf questoria.info spielbar. Fünf Missionen der Geschichte und drei freie Gassen, dazu Atelier und Stadt, zusammen rund eine Stunde. Alles entsteht über MCP, ohne Änderung am Programm.
+Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, vertont, mit Musik und auf questoria.info spielbar. Fünf Missionen der Geschichte und drei freie Gassen, dazu Atelier und Stadt, zusammen rund eine Stunde. Die gemeinsamen Programmfunktionen für Belohnungen entstehen vorab im Spielausbau, Phase 15a. Die Welt selbst entsteht über MCP.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -44,6 +44,36 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 - Dialogzeilen höchstens 110 Zeichen, mit `text_simple`, wenn die Zeile länger als 60 ist. Je Dialogblock höchstens zehn Zeilen.
 - Fünf Sammelkarten, je Mission der Geschichte eine: Romy und Zwirn, Tilda und Schaum, Elian und Tock, Jaro und Knurps, das Team.
 
+### Belohnungen und versteckte Szenen
+
+**Ab der ersten Vorschau verbindlich.** Der [Fortschrittsbalken](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) wirkt wie eine Naht, die mit jedem erledigten Schritt länger wird. Vom Dialog bis zur Vergabe sind Zähler, Sternplätze für die bisherige Bestleistung und das Sammelziel sichtbar und auf Wunsch hörbar. Auf der Karte fünf Hauptmissionen mit bis zu 15 Sternen und drei freiwillige Gassen mit bis zu neun Sternen getrennt zeigen. Alle 24 Sterne sind in jeder Lernstufe erreichbar. Bei Stufenwechsel keine doppelte Vergabe. Keine Mindeststernzahl, Abzweigung oder Entdeckung sperrt die Geschichte.
+
+| Abschluss | Erstgewinn | Reaktion nach dem Speichern |
+|---|---|---|
+| Der gesprungene Fingerhut | Karte „Romy und Zwirn“ | Romy tanzt auf den Zehenspitzen. Zwirn wickelt sich um ihre Schuhe. Beide hüpfen im Gleichschritt weiter. |
+| Waschgang Grau | Karte „Tilda und Schaum“ | Romy und Tilda wirbeln wie eine Waschtrommel. Schaum bläst ihnen Seifenblasenkrönchen auf. |
+| Takt im Dunkeln | Karte „Elian und Tock“ | Romy klatscht, Elian tanzt. Tock dirigiert mit den Ohren. |
+| Rückenwind | Karte „Jaro und Knurps“ | Jaro verbeugt sich. Romy dreht sich am Schirm, Knurps schläft unbeeindruckt weiter. |
+| Vier gegen Grau | Teamkarte und Kapitelmedaille „Goldener Fingerhut“ | Die vier formen eine leuchtende Naht. Nach dem stillen letzten Bild bei Opa bleibt die Ergebnisfeier leise. |
+| Gasse der Bäcker | Medaille „Goldene Brezel“ | Romy tanzt mit Zwirn, der sich zur Brezel biegt. |
+| Kanalufer | Medaille „Schirmkapitänin“ | Romy dreht den Schirm um. Zwirn steigt ein und rudert mit dem Schwanz. |
+| Uhrturm | Medaille „Pünktlich genug“ | Romy macht den letzten Tanzschritt, Tock schiebt den Minutenzeiger passend zurück. |
+
+Die fünf Hauptmissionen verwenden die normale Erstversuchswertung. In jeder Gasse gibt das Erreichen des Ziels einen Stern, jeder der beiden verschiedenen gefundenen Knöpfe einen weiteren, auch verteilt über mehrere erfolgreiche Läufe. Zahnräder, gekaufte oder hergestellte Knöpfe und wiederholtes Einsammeln derselben Position zählen nicht. Tore dürfen falsch beantwortet werden. Jeder Erstgewinn ist mit Hilfe erreichbar. Der Hauptweg bleibt unverändert. Alle fünf zusätzlichen Erfolge erhalten eigene Symbole und hörbare Hinweise (Phase 3).
+
+**Figurenjubel.** Bei neuer Bestleistung dreht Romy den Fingerhut wie einen Kreisel. Bei einfacher Wiederholung gibt es einen kurzen Gruß. Den ersten Abschluss mit allen gleichzeitig gewonnenen Stücken nur einmal feiern. Die Feier ist sofort überspringbar. Der Nachspann bleibt ungestört. Bei reduzierter Bewegung steht das ruhige Schlussbild bereit.
+
+### 🥚 Easter Eggs (Spoiler für Autoren)
+
+Nach dem jeweiligen Abschluss erscheint auf der Ortskarte neben dem Ort ein kleines, separat bedienbares Detail. Die Pointe funktioniert ohne Ton und ohne Lesen. Erneutes Antippen spielt sie wieder ab. Kein Fund verändert den Spielstand. Weder der Name des Auslösers noch der Hinweis verrät die Pointe.
+
+| Nach Mission | Auslöser | Szene |
+|---|---|---|
+| 1 | Lose Garnschlaufe am Werkstattfenster | Zwirn zieht am Faden. Sein eigener Bauch wird immer kleiner. Er stoppt, schaut auf den Faden und strickt sich einen viel zu großen Pullover. |
+| 2 | Eine einsame Socke am Waschsalon | Schaum schüttelt energisch den Kopf. Eine Seifenblase steigt auf. Darin schwimmt die zweite Socke. Er setzt sich auf die Blase. |
+| 3 | Ein Taktstock am Bühnenvorhang | Tock hebt den Taktstock. Alle Fenster gehen gleichzeitig an. Eines kommt zu spät. Tock läuft hin und stellt es eine Sekunde vor. |
+| 4 | Ein winziger Leitkegel auf dem Dach | Knurps hebt den Kegel wie eine Schlafmütze. Darunter liegt ein noch kleinerer Kegel. Er setzt beide auf und schläft weiter. |
+
 ### Der gerade Weg
 
 Jeder Schritt führt über den Hauptknopf zum nächsten. Freie Gassen, freies Bauen und Ruinen sind immer Zugabe.
@@ -57,7 +87,7 @@ Jeder Schritt führt über den Hauptknopf zum nächsten. Freie Gassen, freies Ba
 | 5 | Atelier: Laterne flicken | Mission 3 |
 | 6 | Mission „Takt im Dunkeln“: `light_sequence` merken, Klettern hinter der dunklen Bühne mit Laterne (ohne Tor), `light_sequence` fortsetzen, `multiple_choice` Reime | Theaterviertel mit der Ruine des Theaters, Gasse Kanalufer |
 | 7 | Stadt: Haus auf Stufe 2 ausbauen | Mission 4 |
-| 8 | Mission „Rückenwind“: das große Dächer-Level mit Schirm und Laterne, drei Tore | Gasse Uhrturm |
+| 8 | Mission „Rückenwind“: Lieferadresse wählen, dann das große Dächer-Level mit Schirm und Laterne, drei Tore | Gasse Uhrturm |
 | 9 | Mission „Vier gegen Grau“: `memory` Zahl und Menge, `number_line`, `light_sequence` merken, Klettern durch die Fadengasse, die dabei bunt wird (ohne Tor) | Kanalviertel mit der Ruine der Mühle, Nachspann |
 
 Freie Gassen, jede ein Klettern mit null bis zwei Toren, zwei Knöpfen und drei Zahnrädern: Gasse der Bäcker, Kanalufer, Uhrturm.
@@ -71,6 +101,9 @@ Freie Gassen, jede ein Klettern mit null bis zwei Toren, zwei Knöpfen und drei 
 | 5 | `he_gs1_mat_zahlenstrahl`, `he_gs1_mat_mengen_erkennen` |
 
 ## Finale Abnahmekriterien
+
+- [ ] Alle acht Orte sind mit einem, zwei oder drei Sternen abschließbar. Im frischen Spielstand sind 24 Sterne, fünf Karten, vier Medaillen und fünf Erfolge tatsächlich erreichbar. Bestleistung, Vergabe und Fundorte stimmen nach Fortsetzen und Wiederholen.
+- [ ] Der erste Vorschauabschnitt zeigt die Fortschrittsnaht, Figurenjubel und zwei Entdeckungen. Für das ganze Kapitel sind alle acht Feiern und vier Easter Eggs mit den fertigen Medien belegt, ohne Zwang zum Warten oder wiederholte Vergabe.
 
 - [ ] Alle fünf Missionen und die drei Gassen spielen auf questoria.info von vorn bis hinten, in beiden Lernstufen, auf Telefon quer, Tablet und Desktop.
 - [ ] Vom ersten Bild bis zum Nachspann führt immer der Hauptknopf weiter. Niemand muss Garn nachholen, um die Geschichte fortzusetzen.

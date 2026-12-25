@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] Für die [acht Feiern und vier Entdeckungen](README.md#belohnungen-und-versteckte-szenen) je Figur die nötigen Posen, Requisiten und Schlussbilder festhalten. Bezüge zu freigegebenen Vorlagen und endgültigen Namen an Phase 2 und 3 übergeben.
+
 - [ ] Websuche nach „Nachtatelier“, „Flicklinge“, „Schnittlinge“ und „Tock“ (heißt schon der Uhrenhund in einem US-Kinderbuch, Ersatzvorschlag „Takto“) als Titel oder Figurennamen in Kinderbuch, Serie und Spiel. Treffer mit Quelle im Report-Back, bei Verwechslungsgefahr Sascha fragen.
 - [x] Romy zuerst: drei verschiedene Entwürfe nach der Beschreibung, `neutral`, Ganzkörper. Sascha wählt einen aus. Erst danach weiter.
 - [x] Aus dem gewählten Bild als Referenz die vier Gefühle von Romy. Jacke mit rotem Reißverschlussanhänger, Bleistift im Haar, zwei Schnürsenkelfarben, Knopf am Handgelenk und Fingerhut müssen auf jedem Bild stimmen.

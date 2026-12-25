@@ -6,6 +6,9 @@
 
 ## Umsetzung
 
+- [ ] Vor dem Einreichen pro Ort alle drei Sternwerte in beiden Lernstufen belegen. Gassen über mehrere Läufe, bei vollem Lager, nach Ausgabe, doppeltem Fund und nach erneutem Laden prüfen. Auch am torlosen Kanalufer sind drei Sterne möglich. Abschluss mit Hilfe und danach schlechteres Ergebnis dürfen keine Gewinne entfernen.
+- [ ] Die [Belohnungstabelle](README.md#belohnungen-und-versteckte-szenen) gegen die Sammlung prüfen. Fünf Karten, vier Medaillen und fünf Erfolge mit Bild, Fundort und hörbarem Hinweis nachweisen. Alle acht Feiern überspringen, die vier Easter Eggs wiederholen, stumm und mit reduzierter Bewegung prüfen. Kein Gag verändert Lernstand, Beute oder Fortschritt. Bei fehlender Funktion, fehlendem Medium oder unerreichbarem Gewinn vor Einreichung korrigieren.
+
 - [ ] Die ganze Welt in der Vorschau mit frischem Spielstand spielen, am Telefon quer, auf einem Tablet und am Desktop, beide Stufen, einmal mit Ton aus und einmal mit reduzierter Bewegung. `get_preview_report` lesen.
 - [ ] Beim Spielen je Schritt festhalten: Garn und Knöpfe im Lager, was bezahlbar war, Dauer. Preise nachstellen, bis nach jeder Mission ein freier Bau möglich ist, danach Vollprüfung.
 - [ ] Bildreihe aller Figuren, Gebäude und Hintergründe noch einmal nebeneinander ansehen: gleiche Handschrift, gleiche Figuren, keine Schrift, keine Ähnlichkeit mit bekannten Figuren.

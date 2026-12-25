@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] Zehn verschiedene Gebäudetypen für den Bauerfolg erreichbar machen. Gleiche Häuser und Ausbaustufen zählen nicht mehrfach. Werkstattaufträge, Ausgaben und Lagerverluste dürfen die Sternwertung der Gassen weder erhöhen noch senken. Für Medaillen keine zusätzlichen Rohstoffe einplanen.
+
 - [ ] Raster 24 × 24 mit drei Vierteln, Kanal und festen Straßen: Altstadt (von Anfang an offen), Theaterviertel (nach Mission 3), Kanalviertel (nach Mission 5). Geschlossene Viertel sind leer bis auf Straßen und je eine Ruine, danach frei bebaubar.
 - [ ] Drei Ruinen: Sternwarte (Altstadt, 3 Zahnräder, die Laterne leuchtet länger), Theater (Theaterviertel, 5 Zahnräder, viel Freude und Garn nach jeder Mission), Mühle (Kanalviertel, 6 Zahnräder, stärkster Auftrag). Opas Werkstatt steht als fertiges Wahrzeichen da. Missionen 2 bis 5 enthalten je ein Zahnrad, die Gassen je drei, zusammen 13 von 14 nötigen; das fehlende kommt als Belohnung für die Fadengasse.
 - [ ] Gebäude und Stufen:

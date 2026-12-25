@@ -134,6 +134,8 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Romy (happy): Wind! Mit dem Schirm trägt er uns bis zur Fadengasse … nein, das hält nie.
 - Jaro: Dann halten wir ihn zu zweit. Fertig?
 
+**Lieferadresse, eigene Aufgabe vor dem Klettern:** Jaro zeigt auf den Adresszettel. „Das Paket ist fürs Haus gleich nach der Sieben. Welches ist das?“ Drei bebilderte Hausnummern zur Wahl. Zahlen je Stufe variieren. Mit der richtigen Adresse kann Jaro los. Die Aufgabe und das folgende Klettern werden getrennt gewertet.
+
 **Klettern, Dächer der Altstadt:** Romy läuft. Drei Abschnitte mit je einem Tor:
 
 1. Dächer der Bäcker, kleine Lücken, zum Üben. „Welche Zahl kommt gleich nach …?“
@@ -173,7 +175,7 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Romy (worried): Meine? Entschuldigung. Ich meine, danke. Ich meine, Laterne.
 - Tilda (happy): Sie meint: Bis morgen.
 
-**Belohnung:** Teamkarte.
+**Belohnung:** Teamkarte und Goldener Fingerhut werden vorgemerkt. Die Vergabe erfolgt beim gespeicherten Abschluss. Kein Jubel unterbricht den Nachspann.
 
 **Nachspann, Elians Zimmer:**
 

@@ -6,6 +6,8 @@ Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifact
 
 ## Umsetzung
 
+- [ ] [Phase 15a](phase-15a-belohnungen.md) in Bauprompt und Vorlagen übernehmen. Im Laternenhof die torlose Mission mit zwei verschiedenen Knöpfen im Fundmodus, die anderen mit je einer weiteren gewerteten Aufgabe ausstatten. Karten, Medaille, sichtbares Ziel, Jubel und ein wiederholbares Easter Egg mit fertigen Medien verknüpfen. Ein Beispiel für jede der fünf neuen Erfolgsbedingungen dokumentieren.
+
 - [ ] `image-prompts/CITY.md`: Prompt-Baustein für Blickwinkel, Grundfläche und Licht, der `art_style` der Welt wörtlich davor. Regeln für Stufen: gleiche Farben und Merkmale, von Stufe zu Stufe höher und reicher. Dazu Ruinen (dasselbe Gebäude verfallen, aus dem fertigen Bild mit `flux2-bilder` abgeleitet, damit Umriss und Merkmale stimmen), Boden- und Straßentexturen.
 - [ ] `image-tools/city_sprite.py` aus `frei_stadt.py`: weißen Grund entfernen, auch in Durchblicken, Erdsockel abschneiden, auf die Breite der Grundfläche bringen, als WebP bis 60 Kilobyte ablegen, Sichtblatt aller Bilder schreiben. Bedienung in `image-tools/README.md`.
 - [ ] Probereihe: 24 Gebäudebilder einer Familie (vier Häuser und zwei Werkstätten mit je drei Stufen, sechs Schmuckstücke) und zwei Ruinenpaare, auf Sichtblatt und in der Stadt angesehen. Ausschussquote und bewährte Formulierungen stehen in `CITY.md`. Die Bilder dienen Phase 17 als Ausstattung.

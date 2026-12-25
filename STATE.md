@@ -1,8 +1,8 @@
 # STATE
 
-**Aktiver Plan:** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 17 Phasen, freigegeben am 24.12.2026): neue Oberfläche, Klettern mit Kräften, gemalte Stadt.
+**Aktiver Plan:** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 18 Phasen einschließlich [15a](docs/planning/2026-12-24_spielausbau/phase-15a-belohnungen.md), ergänzt am 25.12.2026). Fortschritt, Sternwertung der Gassen, Figurenjubel und Easter Eggs entstehen vor dem Weltenbau und gehören zur [Abnahme des Nachtateliers](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen).
 
-**Phase:** 10/17 abgeschlossen. Der Server prüft Städte nach denselben Regeln, nach denen der Browser spielt, und nennt bei jeder Absage Ort und Grund. Eine Ansicht der Stadt gibt es noch nicht. Bestehende Basen spielen und prüfen unverändert. Gemeinsame Prüffälle, Lint, Build und Beispiellauf sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
+**Phase:** 10/18 abgeschlossen. Der Server prüft Städte nach denselben Regeln, nach denen der Browser spielt, und nennt bei jeder Absage Ort und Grund. Eine Ansicht der Stadt gibt es noch nicht. Bestehende Basen spielen und prüfen unverändert. Gemeinsame Prüffälle, Lint, Build und Beispiellauf sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
 
 🟡 **Zwischenstand vermutlich auf dem Server:** Am 24.12.2026 um 21:28 lief `deploy.cmd` in diesem Arbeitsbaum, während Phase 5 noch in Arbeit war. Einzelheiten im [Report-Back](docs/planning/2026-12-24_spielausbau/phase-5-klettern.md#report-back). Der nächste reguläre Deploy ersetzt den Zwischenstand.
 

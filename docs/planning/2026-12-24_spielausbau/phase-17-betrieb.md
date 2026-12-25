@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] Vor Übergabe ans Nachtatelier im Laternenhof auf dem ausgelieferten Stand die [Abnahme von Phase 15a](phase-15a-belohnungen.md) belegen. Vor allem die torlose Gasse über mehrere Läufe, Medaille, Jubel, Easter Egg und gespeicherte Bestleistung prüfen. Fehlende Funktionen vor dem Weltenbau korrigieren.
+
 - [ ] Offene Einträge in [FINDINGS.md](FINDINGS.md) abarbeiten oder benennen.
 - [ ] Vor der Auslieferung Saschas Freigabe einholen, dann `deploy.cmd backup` und Gesamtdeploy.
 - [ ] `schema_hashes` und `event_types` aus `get_capabilities` auf dem Server mit der Entwicklung vergleichen.

@@ -7,7 +7,10 @@
 ## Umsetzung
 
 - [ ] Datenpools `stoffe` (12 Gegenstände mit Bild und Eigenschaft), `werkzeug` (10 Paare Bild und Wort) und `mengen` (Zahlen 1 bis 10 mit Punktebild, für `meister` bis 20). Antwortbilder mit `krea2-bilder`, ohne Schrift im Bild.
-- [ ] Schritt 1 bis 4 vollständig bauen, dann `preview_draft` und Sascha den Link geben. Rückmeldung zu Ton, Tempo, Textlänge und Bauen einarbeiten, bevor der Rest entsteht.
+- [ ] [Belohnungen und versteckte Szenen](README.md#belohnungen-und-versteckte-szenen) schon in Schritt 1 bis 4 einbauen. Zwei Karten, Fortschrittsnaht, Sternplätze, Romys und Tildas Jubel, Garnschlaufe und Socke sowie die freigeschaltete Bäckergasse mit Knopfsternen und Medaille in der ersten Vorschau zeigen. Dann `preview_draft` und Sascha den Link geben. Rückmeldung einarbeiten, bevor der Rest entsteht.
+- [ ] Jede Hauptmission über `reward.card_id` mit der vorgesehenen Karte verbinden. Je Gasse und für Mission 5 die Medaille als Erstabschlusspaket über `first_clear_reward_ids` ergänzen. Vorhandene Rohstoffe und das Zahnrad der Fadengasse erhalten. Keine doppelte Vergabe durch Wiederholungspakete.
+- [ ] Bei allen Hauptmissionen mindestens zwei gewertete Ereignisse nachweisen. Für „Rückenwind“ die Lieferadresse als eigene `multiple_choice` mit `he_gs1_mat_nachbarzahlen` vor dem Klettern ergänzen. Die drei Tore bilden zusammen eine weitere Wertung. Für die freien Gassen ausschließlich den Fundmodus verwenden, je zwei unterschiedliche und mit Hilfe erreichbare Knopfpositionen. Sternzahl und Erfolge getrennt vom Lernstand prüfen.
+- [ ] Alle acht Feiern und vier Entdeckungen an die vorgesehenen Missionen binden. Hauptweg und Nachspann bleiben frei. Freischaltung, Hinweise, Vergabe und alle fünf Erfolgsbedingungen gegen die endgültigen Missions- und Medienverweise prüfen.
 - [ ] Übrige Schritte nach dem Drehbuch. `lehrling`: Memory 4 Paare, Lichterfolge bis Länge 4. `meister`: 6 Paare, bis Länge 6. In Mission 5 steht `reveal` mit der bunten Fadengasse nach dem Klettern.
 - [ ] Acht Level:
 
