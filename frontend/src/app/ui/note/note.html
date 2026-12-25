@@ -1,4 +1,4 @@
-<section class="note">
+<section class="note" [class.note--wraps]="wraps()">
   <div class="note__body">
     <div aria-live="polite">
       <h2 class="note__title">{{ heading() }}</h2>
@@ -7,4 +7,5 @@
     <ng-content />
   </div>
   <qst-read-aloud-button [text]="text()" [audioUrl]="audioUrl()" />
+  <ng-content select="[noteAside]" />
 </section>

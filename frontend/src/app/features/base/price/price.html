@@ -1,0 +1,12 @@
+@for (entry of entries(); track entry.resourceId) {
+  <span class="price">
+    @if (entry.imageUrl; as url) {
+      <img class="price__image" [src]="url" [alt]="entry.name" />
+      {{ entry.label }}
+    } @else {
+      {{ entry.label }} {{ entry.name }}
+    }
+  </span>
+} @empty {
+  kostenlos
+}

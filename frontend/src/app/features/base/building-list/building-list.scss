@@ -1,0 +1,28 @@
+@use '../../../../styles/frame';
+
+.building-list {
+  @include frame.dialog-sheet;
+
+  &__title {
+    margin: 0;
+    font: var(--look-title-font);
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__entries {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__entry {
+    @include frame.menu-row;
+
+    color: inherit;
+  }
+
+  &__state {
+    font-size: var(--font-size-frame-small);
+    text-align: end;
+  }
+}

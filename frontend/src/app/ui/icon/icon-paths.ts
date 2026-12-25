@@ -16,6 +16,8 @@ export const ICON_PATHS = {
   city: 'M4 20V10l5-4 5 4v10M14 20v-7h6v7M8 20v-4h2v4',
   map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
   build: 'M12 5v14M5 12h14',
+  road: 'M8 4L4 20M16 4l4 16M12 4v3M12 10.5v3M12 17v3',
+  erase: 'M9 20h11M4.5 14.5l9-9.5 6 5.5L11 20H9z',
   check: 'M5 13l5 5 9-11',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
   info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8v.1',

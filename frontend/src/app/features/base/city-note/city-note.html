@@ -1,0 +1,53 @@
+@let view = note();
+@let removal = view.removal;
+
+@if (isAsking() && removal !== null) {
+  <qst-note [heading]="view.heading + ' abreißen?'" [text]="removal.problem ?? removal.refundText" [wraps]="true">
+    <div class="city-note__actions">
+      @if (removal.problem === null) {
+        <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="removed.emit()">Ja, abreißen</button>
+      }
+      <button type="button" class="city-note__action" (click)="ask(false)">Stehen lassen</button>
+    </div>
+  </qst-note>
+} @else {
+  <qst-note [heading]="view.heading" [text]="view.text" [audioUrl]="audioUrl()" [wraps]="true">
+    @if (view.facts; as facts) {
+      <p class="city-note__facts">{{ facts }}</p>
+    }
+    @if (view.outlook; as outlook) {
+      <p class="city-note__outlook">{{ outlook }}</p>
+    }
+    @if (removal !== null || view.mission !== null || view.opensAtelier) {
+      <div class="city-note__actions">
+        @if (view.opensAtelier) {
+          <a class="city-note__action" [routerLink]="root().concat('atelier')">Ins Atelier</a>
+        }
+        @if (view.mission; as mission) {
+          <a class="city-note__action" [routerLink]="root().concat('episode', mission.episodeId)">Zu „{{ mission.name }}“</a>
+        }
+        @if (removal !== null) {
+          <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="moved.emit()">Versetzen</button>
+          <button type="button" class="city-note__action" (click)="ask(true)">Abreißen</button>
+        }
+      </div>
+    }
+    @if (view.card; as card) {
+      <button
+        noteAside
+        type="button"
+        class="city-note__card"
+        [class.city-note__card--locked]="!card.isReady"
+        [disabled]="!card.isReady || isBusy()"
+        (click)="improved.emit()"
+      >
+        <qst-image-slot class="city-note__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" aria-hidden="true" />
+        <span class="city-note__copy">
+          <span>{{ card.action }}</span>
+          <strong class="city-note__name">{{ card.name }}</strong>
+          <qst-price class="city-note__price" [release]="release()" [costs]="card.costs" [showsProgress]="card.showsProgress" />
+        </span>
+      </button>
+    }
+  </qst-note>
+}

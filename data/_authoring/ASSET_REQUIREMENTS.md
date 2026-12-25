@@ -13,9 +13,9 @@ Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im K
 | Feld | Upload, Import und Prüfung | Auftrag | Motiv |
 |---|---|---|---|
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |
-| `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude, Ziel 512 × 512. Je Stufe ein eigenes Bild, sonst sieht niemand den Ausbau (`same_level_art`) |
+| `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude schräg von oben, Ziel 512 × 512. Es füllt die Bildbreite, die untere Mitte ist die vordere Ecke der Grundfläche. Je Stufe ein eigenes Bild, sonst sieht niemand den Ausbau (`same_level_art`) |
 | `city.landmarks[].ruin_sprite_asset_id` | `sprite` | `sprite` | Dasselbe Bauwerk verfallen, gleicher Blickwinkel und gleiche Maße wie Stufe 1 |
-| `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten |
+| `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße |
 | `city.music_asset_id` | `music` | kein Auftrag, hochladen | Ruhige Musik, die sich nahtlos wiederholt |
 | `description_audio_path` an Gebäude und Ding | `voice` | `voice` | Der Satz aus `description`, gesprochen |
 | `base.atelier_asset_id` | `background` | `background` | Werkstatt von innen mit ruhiger Mitte, davor hängen die Dinge der Welt. Maße wie andere Hintergründe (Abschnitt 1) |

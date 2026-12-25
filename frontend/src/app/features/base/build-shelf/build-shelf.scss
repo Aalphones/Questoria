@@ -1,0 +1,107 @@
+@use '../../../../styles/frame';
+
+:host {
+  display: block;
+}
+
+.shelf {
+  background: var(--look-ground);
+  color: var(--look-text);
+
+  &__tabs,
+  &__rail {
+    display: flex;
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+
+  &__tabs {
+    padding-inline: calc(var(--size-frame-inline) - 0.25rem);
+  }
+
+  &__tab {
+    @include frame.control;
+
+    flex: none;
+    min-block-size: var(--size-frame-touch);
+    padding: 0 1em;
+    border: 0;
+    border-block-end: var(--border-width-tile) solid transparent;
+    background: none;
+    color: var(--look-muted);
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-text);
+    font-weight: 700;
+
+    &[aria-pressed='true'] {
+      border-color: var(--look-primary);
+      color: var(--look-text);
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+      box-shadow: none;
+    }
+  }
+
+  &__rail {
+    gap: var(--size-frame-gap);
+    margin: 0;
+    padding: var(--size-frame-gap) var(--size-frame-inline);
+    list-style: none;
+    user-select: none;
+  }
+
+  &__card {
+    @include frame.control;
+    @include frame.surface;
+
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    min-block-size: var(--size-city-shelf-card);
+    padding: 0.2em 1em 0.2em 0.5em;
+    border-radius: var(--look-radius);
+    font-family: var(--font-body);
+    text-align: start;
+
+    &--locked {
+      border-style: dashed;
+      color: var(--look-muted);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--look-primary);
+      background: var(--look-primary);
+      color: var(--look-on-primary);
+    }
+  }
+
+  &__image {
+    inline-size: var(--size-city-shelf-image);
+    aspect-ratio: 9 / 8;
+    pointer-events: none;
+  }
+
+  &__card--locked &__image {
+    filter: grayscale(1) brightness(0.7);
+  }
+
+  &__sign {
+    margin-inline: 0.4em 0;
+  }
+
+  &__copy {
+    display: grid;
+    white-space: nowrap;
+  }
+
+  &__name {
+    font-size: var(--font-size-frame-side);
+  }
+
+  &__detail {
+    font-size: var(--font-size-frame-text);
+  }
+}

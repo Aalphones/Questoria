@@ -1,0 +1,19 @@
+<dialog #dialog class="building-list" aria-labelledby="building-list-title">
+  <header class="dialog-header">
+    <h2 id="building-list-title" class="building-list__title">Gebäude</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
+  </header>
+
+  <ul class="building-list__entries">
+    @for (entry of entries(); track entry.id) {
+      <li>
+        <button type="button" class="building-list__entry" (click)="choose(entry.id)">
+          <strong>{{ entry.name }}</strong>
+          <span class="building-list__state">{{ entry.state }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li>Hier steht noch nichts. Tippe auf „Bauen“.</li>
+    }
+  </ul>
+</dialog>

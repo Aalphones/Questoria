@@ -1,0 +1,31 @@
+<canvas
+  #canvas
+  class="city-canvas__canvas"
+  [class.city-canvas__canvas--hot]="pointer() === 'hot'"
+  [class.city-canvas__canvas--drag]="pointer() === 'drag'"
+  [class.city-canvas__canvas--road]="tool() === 'road'"
+  tabindex="0"
+  role="application"
+  aria-label="Deine Stadt. Mit den Pfeiltasten wanderst du über die Felder, mit Enter wählst du, mit Escape brichst du ab."
+  (keydown)="onKey($event)"
+></canvas>
+
+<div #confirm class="city-canvas__confirm" [hidden]="ghost() === null">
+  <button
+    type="button"
+    class="city-canvas__sign"
+    [disabled]="ghost()?.problem !== null || isBusy()"
+    [attr.aria-label]="confirmLabel()"
+    (click)="confirmed.emit()"
+  >
+    <qst-icon name="check" />
+  </button>
+  <button
+    type="button"
+    class="city-canvas__sign city-canvas__sign--cancel"
+    aria-label="Doch nicht"
+    (click)="cancelled.emit()"
+  >
+    <qst-icon name="close" />
+  </button>
+</div>

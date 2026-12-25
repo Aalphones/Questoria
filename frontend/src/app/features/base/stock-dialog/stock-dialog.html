@@ -1,0 +1,49 @@
+<dialog #dialog class="stock-dialog" aria-labelledby="stock-dialog-title">
+  <header class="dialog-header">
+    <h2 id="stock-dialog-title" class="stock-dialog__title">Dein Lager</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
+  </header>
+
+  <ul class="stock-dialog__list">
+    @for (resource of resources(); track resource.id) {
+      <li class="stock-dialog__row">
+        <qst-image-slot class="stock-dialog__image" [src]="imageUrl(resource.image)" [label]="resource.name" fit="contain" aria-hidden="true" />
+        <strong class="stock-dialog__name">{{ resource.name }}</strong>
+        <span>{{ resource.stock }} von {{ resource.limit }}</span>
+        @if (resource.ready > 0) {
+          <span class="stock-dialog__state">{{ resource.ready }} liegen bereit</span>
+        }
+        @if (isFull(resource)) {
+          <span class="stock-dialog__state">Voll. Gib etwas aus, dann geht es weiter.</span>
+        }
+      </li>
+    } @empty {
+      <li>Hier liegt noch nichts.</li>
+    }
+  </ul>
+
+  @if (goal(); as next) {
+    <section aria-labelledby="stock-dialog-goal">
+      <h3 id="stock-dialog-goal" class="stock-dialog__title">Dein nächstes Ziel</h3>
+      @switch (next.kind) {
+        @case ('mission') {
+          <p>Spiele „{{ next.name }}“.</p>
+          <a class="stock-dialog__link" [routerLink]="path('episode', next.episodeId)">Los geht’s</a>
+        }
+        @case ('blocked') {
+          <p>Als Nächstes wartet „{{ next.name }}“. {{ next.blocker.text }}</p>
+          @if (needsAtelier()) {
+            <a class="stock-dialog__link" [routerLink]="path('atelier')">Ins Atelier</a>
+          }
+        }
+        @case ('done') {
+          <p>Du hast alle Missionen dieser Welt geschafft.</p>
+        }
+      }
+    </section>
+  }
+
+  @if (world().releaseNotice; as notice) {
+    <p>{{ notice }}</p>
+  }
+</dialog>

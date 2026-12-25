@@ -12,6 +12,7 @@ async function loadRules() {
         export * from './services/economy.rules';
         export * from './services/catalog.rules';
         export * from './services/base-view.rules';
+        export * from './features/base/city-note/city-note.views';
         export * from './services/world-actions';
         export * from './services/save-reconcile';
         export * from './services/savegame-codec';

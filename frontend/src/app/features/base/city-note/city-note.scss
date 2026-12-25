@@ -1,0 +1,119 @@
+@use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/frame';
+
+:host {
+  --size-frame-note-inline: var(--size-city-note-inline);
+
+  display: block;
+}
+
+.city-note {
+  &__facts,
+  &__outlook {
+    margin: 0;
+  }
+
+  &__facts {
+    font-weight: 700;
+  }
+
+  &__outlook {
+    font-size: var(--font-size-frame-small);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+  }
+
+  &__action {
+    @include frame.control;
+
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-frame-touch);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-text);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__card {
+    @include frame.control;
+
+    display: grid;
+    flex: none;
+    justify-items: center;
+    align-content: center;
+    min-inline-size: 7em;
+    max-inline-size: 11em;
+    padding: 0.5em 0.75em;
+    border: var(--border-width-frame) solid var(--look-primary);
+    border-radius: var(--look-radius);
+    background: var(--look-primary);
+    color: var(--look-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-text);
+    line-height: 1.3;
+
+    &--locked {
+      border: var(--border-width-frame) dashed var(--look-line);
+      background: none;
+      color: inherit;
+      cursor: not-allowed;
+      scale: none;
+    }
+  }
+
+  &__image {
+    inline-size: var(--size-city-shelf-image);
+    block-size: calc(var(--size-city-shelf-image) * 0.94);
+  }
+
+  &__copy {
+    display: grid;
+    justify-items: center;
+    font-size: var(--font-size-frame-small);
+  }
+
+  &__name {
+    font-size: var(--font-size-frame-text);
+  }
+
+  &__price {
+    justify-content: center;
+    font-size: var(--font-size-frame-text);
+    font-weight: 700;
+  }
+}
+
+// Hochkant steht die Karte unter dem Text, das Bild neben dem Preis.
+@media (max-width: #{bp.$frame-narrow}) {
+  :host {
+    --size-frame-note-inline: 100%;
+  }
+
+  .city-note {
+    &__card {
+      flex: 1;
+      grid-auto-flow: column;
+      gap: 0.75em;
+      max-inline-size: none;
+    }
+
+    &__copy {
+      justify-items: start;
+    }
+  }
+}

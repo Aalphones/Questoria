@@ -285,22 +285,40 @@
   // zukünftig jeder Icon-Knopf.
   --size-touch-target: 2.875rem;
 
-  // ── Basis (2D-Raster) ────────────────────────────────────────────────────
-  // Eine Rasterzelle ist nie kleiner als 44 CSS-Pixel, egal wie die Schrift eingestellt ist.
-  --size-base-cell: max(44px, var(--size-touch-target));
-  --size-base-aside-inline: clamp(18rem, 30vw, 25rem);
-  --size-base-sheet-block: 46dvh;
-  --size-base-resource-icon: 1.75rem;
+  // ── Kartenrahmen ─────────────────────────────────────────────────────────
   --border-width-base-cell: 1px;
   --border-width-base-building: 3px;
-  --border-width-base-preview: 3px;
-  --color-base-cell: color-mix(in srgb, var(--palette-neutral-100) 70%, transparent);
-  --color-base-cell-line: color-mix(in srgb, var(--palette-neutral-500) 45%, transparent);
-  --color-base-ground: var(--palette-moss-200);
-  --color-base-valid: var(--palette-moss-700);
-  --color-base-valid-wash: color-mix(in srgb, var(--palette-moss-500) 38%, transparent);
-  --color-base-invalid: var(--palette-accent-700);
-  --color-base-invalid-wash: color-mix(in srgb, var(--palette-accent-400) 38%, transparent);
+
+  // ── Gemalte Stadt ────────────────────────────────────────────────────────
+  // Gelesen von features/base/city/city-palette.ts. Grund und Straße gelten, bis das Bild der Welt da ist.
+  --color-city-ground: #7d9b5a;
+  --color-city-ground-tone: #b9b78c;
+  --color-city-road: #cdb48a;
+  --color-city-road-edge: #6d5a41;
+  --color-city-water: #1b6470;
+  --color-city-water-shade: #0f4650;
+  --color-city-water-glint: #7cc3c455;
+  --color-city-shore: #cbb893;
+  --color-city-bridge: #e2d2ae;
+  --color-city-closed-tone: #8d959c;
+  --color-city-grid: #ffffff66;
+  --color-city-valid: #5fd35fb0;
+  --color-city-invalid: #e2523fb0;
+  --color-city-selected: #ffe08a90;
+  --color-city-scaffold: #6b4a2b;
+  --color-city-scaffold-plank: #c99a5e;
+  --color-city-bubble: #f6ead4;
+  --color-city-bubble-edge: #14232b;
+  // Haken und Kreuz über dem Umriss.
+  --color-city-confirm: #2f8f4e;
+  --color-city-confirm-blocked: #8b3a33;
+  --color-city-cancel: #3d474d;
+  --color-city-confirm-sign: #ffffff;
+  --size-city-confirm: calc(3.75rem * var(--scale-frame));
+  --size-city-shelf-image: calc(4.25rem * var(--scale-frame));
+  --size-city-shelf-card: calc(4.5rem * var(--scale-frame));
+  --size-city-note-inline: min(31rem * var(--scale-frame), 62vw);
+  --size-city-cost-image: calc(1.125rem * var(--scale-frame));
 
   // ── Weltkleid ────────────────────────────────────────────────────────────
   // Neutrale Werte. In einer Welt mit `look` überschreibt der WorldLookService

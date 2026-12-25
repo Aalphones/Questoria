@@ -1,0 +1,55 @@
+<section class="shelf" aria-label="Bauen">
+  <div class="shelf__tabs" role="group" aria-label="Kategorien">
+    @for (entry of tabs(); track entry.id) {
+      <button type="button" class="shelf__tab" [attr.aria-pressed]="tab() === entry.id" (click)="pickTab(entry.id)">
+        {{ entry.label }}
+      </button>
+    }
+  </div>
+
+  <ul
+    #rail
+    class="shelf__rail"
+    (pointerdown)="startDrag($event, rail)"
+    (pointermove)="moveDrag($event, rail)"
+    (pointerup)="endDrag()"
+    (pointercancel)="endDrag()"
+    (pointerleave)="endDrag()"
+  >
+    @if (tab() === 'road') {
+      @for (tool of roadTools; track tool.id) {
+        <li>
+          <button type="button" class="shelf__card" [attr.aria-pressed]="roadTool() === tool.id" (click)="roadChosen.emit(tool.id)">
+            <qst-icon class="shelf__sign" [name]="tool.icon" />
+            <span class="shelf__copy">
+              <strong class="shelf__name">{{ tool.name }}</strong>
+              <span class="shelf__detail">{{ tool.detail }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    } @else {
+      @for (option of shown(); track option.buildingId) {
+        <li>
+          <button
+            type="button"
+            class="shelf__card"
+            [class.shelf__card--locked]="option.blocker !== null"
+            [attr.aria-pressed]="chosenId() === option.buildingId"
+            (click)="choose(option)"
+          >
+            <qst-image-slot class="shelf__image" [src]="imageUrl(option.image)" [label]="option.name" fit="contain" aria-hidden="true" />
+            <span class="shelf__copy">
+              <strong class="shelf__name">{{ option.name }}</strong>
+              @if (option.blocker?.label; as label) {
+                <span class="shelf__detail">{{ label }}</span>
+              } @else {
+                <qst-price class="shelf__detail" [release]="release()" [costs]="option.costs" />
+              }
+            </span>
+          </button>
+        </li>
+      }
+    }
+  </ul>
+</section>
