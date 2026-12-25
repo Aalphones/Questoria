@@ -36,7 +36,7 @@ export function isPlatformerConfig(config: unknown): config is PlatformerConfig 
   }
 
   try {
-    // Mehrere Türen kennt nur das Probestück, hier ist die Tür das Ziel.
+    // `parseLevel` erlaubt mehrere Türen, die Prüflevel in `tools/platformer/` nutzen das.
     return readLevel(level, gates).doors.length === 1;
   } catch (error: unknown) {
     console.warn('Kletterlevel nicht spielbar:', error);

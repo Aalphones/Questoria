@@ -211,15 +211,6 @@ export class PlatformerEffects {
     this.trail = [];
   }
 
-  clear(): void {
-    this.stretch = 1;
-    this.size = 1;
-    this.particles = [];
-    this.flights = [];
-    this.bumps = [];
-    this.trail = [];
-  }
-
   private deform(stretch: number): void {
     if (!this.isMotionReduced) {
       this.stretch = stretch;

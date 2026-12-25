@@ -1,6 +1,6 @@
 // Messwerkzeug für Laufen, Springen, Items, Schirm und Laterne (ADR-047), kein Test-Setup.
 // Aufruf: node tools/platformer/probe.cjs [Teil]. Ohne Angabe laufen alle Teile nebeneinander, Dauer rund eine Minute.
-// Rechnet die erreichbaren Abstände aus `step`, misst Steuerung und Kräfte und sucht jeden Abschnitt des Probestücks
+// Rechnet die erreichbaren Abstände aus `step`, misst Steuerung und Kräfte und sucht jedes Prüflevel aus levels/
 // ab: was ist mit welcher Kraft erreichbar, was ohne sie nicht. Exit 1 bei Abweichung.
 const { spawn } = require('node:child_process');
 const os = require('node:os');
@@ -13,7 +13,7 @@ const UMBRELLA = { hasUmbrella: true, hasLantern: false };
 const LANTERN = { hasUmbrella: false, hasLantern: true };
 const SHOES = { ...NO_POWERS, shoes: POWER_STEPS };
 const ALL_ITEMS = { ...SHOES, giant: POWER_STEPS };
-/** Fadentabelle aus der README des Probestücks. */
+/** Fäden und Knöpfe je Prüflevel. */
 const FINDS = { roofs: [60, 3], tower: [25, 1], yard: [25, 1] };
 
 let failures = 0;
