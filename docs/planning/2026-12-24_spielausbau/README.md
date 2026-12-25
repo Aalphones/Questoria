@@ -16,7 +16,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 8 | [Levelprüfung für Autoren](phase-8-levelpruefung.md) | heikel | complete |
 | 9 | [Stadtregeln im Browser](phase-9-stadtregeln.md) | heikel | complete |
 | 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | complete |
-| 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | pending |
+| 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | complete |
 | 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | pending |
 | 13 | [Memory](phase-13-memory.md) | standard | pending |
 | 14 | [Lichterfolge](phase-14-lichterfolge.md) | standard | pending |
