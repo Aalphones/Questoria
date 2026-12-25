@@ -8,6 +8,8 @@ Sascha hat am 23.12.2026 zwei Wege verworfen: vier einzeln erzeugte Laufbilder (
 
 ## Umsetzung
 
+- [ ] Zusätzlich zu den Laufbildern Romys Jubelschritte, Drehung mit Schirm, Fingerhutkreisel und kurzen Gruß für die [Feiern](README.md#belohnungen-und-versteckte-szenen) erzeugen. Bewegungen mit gemeinsamer Fußlinie rendern und die ruhigen Schlussposen liefern. Die Entscheidung für ein Standbild beim Laufen hebt den Auftrag für eigene Jubelszenen nicht auf.
+
 - [ ] Körper und Kopf aus `romy_3d/` in Blender zusammensetzen, Netz auf höchstens 60 000 Dreiecke verkleinern, Farben auf das kleine Netz übertragen. Vergleich mit `romy_neutral.png` von vorn und von der Seite.
 - [ ] Skelett und Bewegungen aus einer freien Vorlage (CC0 oder CC-BY-4.0) übertragen: Stand, Lauf, Sprung, Fall, Gleiten mit Schirm, Hocken. Herkunft und Lizenz festhalten.
 - [ ] Seitenansicht mit fester Kamera und dem Licht der Welt rendern: Lauf 8 Bilder, übrige Bewegungen 1 bis 4, je 512 × 512, freigestellt, gemeinsame Fußlinie, Blick nach rechts.

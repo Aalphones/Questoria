@@ -11,7 +11,9 @@
 - [ ] Bilder: Weltkugel für die Galaxie, eine Ortskarte der Altstadt mit acht Orten, acht Hintergründe (Werkstatt abends, Waschsalon, Theater, Dächer, Fadengasse grau, Fadengasse bunt, Elians Zimmer, Werkstatt nachts mit Nadel). Alle zeigen eine Stadt von heute: LED-Schilder, moderne Straßenlampen, Fahrräder und E-Roller. Beide Fassungen der Fadengasse aus derselben Vorlage, ebenso beide der Werkstatt.
 - [ ] Klettern: Fassaden, Ebenen und Kacheln des Probestücks übernehmen und nur ergänzen, was fehlt: Regalwand der Werkstatt, Waschsalon von außen, Bühnenrückseite, drei Fassaden der Fadengasse.
 - [ ] Atelierraum, Schirm und Laterne je kaputt und geflickt aus dem Probestück prüfen und übernehmen.
-- [ ] Fünf Sammelkarten und fünf Erfolge (Geschichte zu Ende, alle Fäden der Dächer, alle Knöpfe, zehn verschiedene Gebäude, alle Karten).
+- [ ] [Belohnungstabelle](README.md#belohnungen-und-versteckte-szenen) vollständig bebildern. Fünf Karten im Format 630 × 880 und vier Medaillen mit eigenen Symbolen in 128 × 128 erstellen. Für jeden Gewinn einen eindeutigen Fundort hinterlegen.
+- [ ] Fünf Erfolge mit je eigenem Symbol anlegen. Mission 5 abschließen, in einem Lauf alle Fäden der Dächer holen, alle Knopfpositionen der acht Level über mehrere Läufe finden, zehn verschiedene Gebäudetypen errichten und alle fünf Karten sammeln. Abschließende Verweise auf die gebauten Missionen in Phase 5 prüfen.
+- [ ] Die Figurenfolgen von Phase 2 mit den übrigen Figuren und Requisiten zu acht Feiern ergänzen. Die vier versteckten Szenen mit Hinweis, Bildfolge und ruhigem Schlussbild erstellen. Auf der Ortskarte Platz für unabhängig bedienbare Auslöser lassen. Fertige Medien im Entwurf verknüpfen, fehlende Funktionen aus dem Spielausbau vor der Vorschau klären.
 - [ ] Bilder hochladen, Asset-IDs einsetzen, Entwurf ohne Missionen mit `validate_draft` in der schnellen Stufe prüfen.
 
 ## Abnahmekriterien

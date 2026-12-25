@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] Zusätzlich die Sternbedingungen, Sammelziele, Fundorte und Gewinne in beiden Lernstufen hörbar machen. Für den Jubel und die vier Entdeckungen passende Geräusche erstellen und mit den Szenen verknüpfen. Keine Pointe vorab verraten. Beim Überspringen Ton beenden, keine Stimme überlagern und den Nachspann frei lassen.
+
 - [ ] Je Figur zwei Probezeilen aus dem Drehbuch erzeugen und nebeneinander anhören. Keine zwei Hauptfiguren klingen gleich. Sascha bestätigt die Besetzung, danach in `voices.json` eintragen. Romy (Mia) und Zwirn (Felix) sind freigegeben.
 - [ ] Aussprache prüfen: Romy, Elian, Jaro, Tilda, Knurps, Belmira. Klingt ein Name falsch, lautschriftlich an das Werkzeug geben, der angezeigte Text bleibt.
 - [ ] Alle Dialogzeilen samt `text_simple`, Zurufe im Klettern, Zettel in Atelier und Stadt, Aufgabenfragen und Torfragen erzeugen. Wörter auf Lesekarten bleiben stumm.

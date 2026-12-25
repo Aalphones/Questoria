@@ -21,6 +21,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 13 | [Memory](phase-13-memory.md) | standard | pending |
 | 14 | [Lichterfolge](phase-14-lichterfolge.md) | standard | pending |
 | 15 | [Musik und Geräusche](phase-15-klang.md) | standard | pending |
+| 15a | [Sterne, Sammelziele und Figurenjubel](phase-15a-belohnungen.md) | heikel | pending |
 | 16 | [Baukasten für Autoren](phase-16-toolkit.md) | standard | pending |
 | 17 | [Auslieferung auf questoria.info](phase-17-betrieb.md) | standard | pending |
 
@@ -225,7 +226,8 @@ Jede Stelle zählt Typen einzeln auf, eine vergessene fällt erst beim Prüfen o
 - [ ] Eine private Probewelt auf questoria.info zeigt den ganzen Kreis: klettern, Garn mitbringen, Ding flicken, über den Hauptknopf direkt an den neuen Ort, Haus bauen und ausbauen, Idee kaufen, ein Viertel öffnen und darin bauen, eine Ruine aufbauen, Auftrag starten, und eine Wirkung davon im nächsten Lauf sehen.
 - [ ] Ein Agent legt diese Welt allein per MCP an, ohne Änderung am Programm.
 - [ ] Auf jedem Bildschirm ist in höchstens einem Tipp der nächste Zug möglich. Nirgends endet der Weg an fehlendem Material ohne Angabe, wo es das gibt.
-- [ ] Kletterlevel mit null und mit fünf Toren spielen. Ohne Tore erscheint kein Stern und keine Frage.
+- [ ] Kletterlevel mit null und mit fünf Toren spielen. Im Standardmodus bleibt reines Klettern ohne Tore ungewertet. Im [Fundmodus](phase-15a-belohnungen.md) geben das Ziel und zwei unterschiedliche Knöpfe je einen Stern, auch ohne Fragen.
+- [ ] Fortschritt, Bestwert und Sammelziel bleiben sichtbar. Figurenjubel und freiwillige Easter Eggs funktionieren auf Telefon, Tablet und Desktop, auch stumm und mit reduzierter Bewegung. Wiederholen vergibt nichts doppelt.
 - [ ] Jeder gesprochene Text lässt sich an Ort und Stelle noch einmal anhören.
 - [ ] Alle Bildschirme stimmen im Telefon quer mit dem Entwurf überein und sind hochkant ab 360 Pixel, am Tablet und am Desktop bedienbar, mit Finger, Maus und Tastatur.
 - [ ] Eine Stadt mit 200 Gebäuden bleibt auf Saschas Telefon beim Schieben in 95 Prozent der Bilder unter 33 Millisekunden.
