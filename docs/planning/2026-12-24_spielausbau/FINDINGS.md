@@ -26,9 +26,15 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [ ] → Phase 16: Maße und Prompts für Figur, Fassade, Ebenen und Kacheln stehen in `ASSET_REQUIREMENTS.md`, Abschnitt 11. Das Figurenrezept in `SPRITES.md` baut darauf auf.
 - [ ] → Phase 17: Leistung mit voller Ausstattung auf Saschas Telefon messen, bisher nur gedrosselt am Rechner.
 - [x] → Phase 8: Der Nachweis zählt alle Fundsachen eines Kletterlevels (`ClimbRules::guaranteed`), auch unerreichbare. Mit der Erreichbarkeit nur noch zählen, was die Figur mit den Kräften der Mission holen kann. Welche das sind, folgt aus `item_owned` in der Bedingung der Mission.
-- [ ] → Phase 9: `building.opens` gibt es schon, `building.category` noch nicht. Der Eingang zum Atelier hängt allein an `opens`.
+- [x] → Phase 9: `building.opens` gibt es schon, `building.category` noch nicht. Der Eingang zum Atelier hängt allein an `opens`.
 - [ ] → Phase 11: Die alte Basis zeigt „Ins Atelier“ im nächsten Ziel und am Gebäude mit `opens`. Beide Wege in die gemalte Stadt übernehmen (`atelierLink` und `needsAtelier` in `features/base/base.ts`).
 - [ ] → Phase 12: Schirm und Laterne halten für immer. `power_seconds` kann deshalb nur Nadelmagnet, Flitzeschuhe und Riesenknopf verlängern, der Beispielhinweis „Schirm hält länger“ passt nicht dazu.
 - [ ] → Phase 15: Flicken ist noch stumm, ein Geräusch zur Naht fehlt.
 - [ ] → Phase 16: Das Vertonungswerkzeug (`voice_lines.py`) sammelt `description_audio_path` der Dinge nicht ein.
 - [ ] → Phase 17: Das Atelier gegen das ausgelieferte Backend und auf einem echten Touch-Gerät prüfen, bisher nur lokal gegen nachgebildete API-Antworten.
+- [ ] → Phase 10: `EconomyCatalog.php` (Zeile 77) und `ProgressionValidator.php` (`plans`, Zeile 71) kennen je Gebäude nur einen Bauplan, der Browser einen je Gebäude und Stufe. Regel im Browser: Der Plan der Stufe 1 gilt für jeden Ausbau mit. Ein Plan nur für Stufe 2 sperrt auf dem Server heute noch den Bau.
+- [ ] → Phase 10: Die Vollprüfung prüft an den Stadtfeldern nur die Form. Es fehlen Verweise und Medienrollen für `ground_asset_id`, `road_asset_id`, `music_asset_id`, `ruin_sprite_asset_id` und `description_audio_path`, ihre Aufnahme in das Release und die Vorgaben in `ASSET_REQUIREMENTS.md`.
+- [ ] → Phase 10: Der Nachweis kennt `restore`, Auftrag und Ideenkauf noch nicht. Beim Rechnen gilt [ADR-052](../../decisions/052-stadtregeln.md): Bewohner und Freude zählen alle stehenden Gebäude, der Bonus gilt nur für Aufträge, Wahrzeichen ohne Kosten stehen mit ihrem Viertel da.
+- [ ] → Phase 10: `needs_road` in einer Welt ohne `city` wirkt nicht. Einen Hinweis für Autoren ausgeben. Danach die Einschränkungen im Absatz „Abreißen“ der Referenz und im Weltbauprompt streichen.
+- [ ] → Phase 11: Für Straßen, Aufträge, Abriss, Wahrzeichen und Ideen hat `feedbackText` in `base-view.rules.ts` noch keine Rückmeldung. Absagegründe haben schon Texte. Fragen zur Stadt beantwortet `city.rules.ts`, die Ansicht rechnet nichts selbst.
+- [ ] → Phase 12: `perks` kommen im Browser an, wirken aber noch nicht. Beim Einbau den Satz „Im Spiel wirken sie noch nicht“ in der Referenz streichen.

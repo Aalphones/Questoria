@@ -14,7 +14,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 6 | [Klettern sieht aus wie die Welt](phase-6-ausstattung.md) | heikel | complete |
 | 7 | [Kräfte und Atelier](phase-7-atelier.md) | heikel | complete |
 | 8 | [Levelprüfung für Autoren](phase-8-levelpruefung.md) | heikel | complete |
-| 9 | [Stadtregeln im Browser](phase-9-stadtregeln.md) | heikel | pending |
+| 9 | [Stadtregeln im Browser](phase-9-stadtregeln.md) | heikel | complete |
 | 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | pending |
 | 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | pending |
 | 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | pending |
@@ -140,14 +140,14 @@ Nach dem Flicken führt der Hauptknopf direkt zur ersten offenen, noch nicht ges
 | Bewohner | `level.residents`, `level.workers` | Summe der Bewohner minus Summe der Arbeitenden wird nie negativ |
 | Freude | `level.joy` | Bonus in Prozent: `min(50, floor(100 × Freude / max(1, Bewohner)))` |
 | Aufträge | `level.recipes[]` | `{ id, name, resource_id, units, duration_ms }`, 1 bis 3 je Stufe, höchstens 8 Stunden |
-| Wirkung im Spiel | `level.perks[]` | `power_seconds` 1–4 \| `color_radius` 1–3 \| `mission_bonus` mit `resource_id`, 1–5 |
-| Idee | `blueprint.level`, `costs`, `requires`, `description` | `level` Vorgabe 1; ohne `costs` nur als Belohnung zu haben |
+| Wirkung im Spiel | `level.perks[]` | `{ type, amount, resource_id? }`: `power_seconds` 1–4 \| `color_radius` 1–3 \| `mission_bonus` 1–5, nur dieser mit `resource_id` |
+| Idee | `blueprint.level`, `costs`, `requires`, `description` | `level` Vorgabe 1; ohne `costs` nur als Belohnung zu haben. Der Plan der Stufe 1 gilt für jeden Ausbau mit, je Gebäude und Stufe höchstens ein Plan |
 
 - **Viertel** hängen zusammen und bilden mit dem Wasser eine geschlossene Fläche. Geschlossene Viertel sind sichtbar, grau und bis auf Straßen und Ruinen leer. Nach dem Öffnen sind sie Bauland.
 - **Bauen und Ausbauen gelten sofort**, zwei Sekunden Baustelle sind nur Bild. Wartezwänge schließt [PROJECT.md](../../PROJECT.md) aus.
 - **Aufträge** laufen in Echtzeit weiter, Fertiges wartet ohne Verfall. Der Freude-Bonus wird beim Start eingerechnet. Je Gebäude läuft ein Auftrag. Häuser produzieren wie bisher passiv (`production`).
 - **Straßen** kosten nichts. Eine Straße, die als einzige ein Gebäude anschließt, lässt sich nicht entfernen.
-- **Abreißen** gibt alles zurück, was das Gebäude gekostet hat, und ist gesperrt, wenn Bewohner fehlen oder das Lager es nicht fasst.
+- **Abreißen** gibt alles zurück, was das Gebäude gekostet hat, und ist gesperrt, wenn Bewohner fehlen oder das Lager es nicht fasst oder ein Auftrag läuft. Pflichtgebäude des Wegs bleiben stehen: Der Browser bekommt dafür `progression.required_buildings` (`{ "<building>": Anzahl }`), der Server leitet es aus `required_path` ab.
 - **Ruinen** stehen von Anfang an an ihrem Platz und sind nicht versetzbar. Ist ihr Viertel offen, baut die Aktion `restore_landmark` sie mit `costs` auf. Danach sind sie ein gewöhnliches Gebäude auf Stufe 1 mit Freude, Aufträgen, Wirkung und Ausbau und zählen in `base` wie jedes andere. Ohne `ruin_sprite_asset_id` und `costs` steht das Wahrzeichen fertig da und wird mit seinem Viertel bunt. Schritt `{ "restore": "<building>" }` in `required_path` ist erlaubt.
 
 ### Spielstand
