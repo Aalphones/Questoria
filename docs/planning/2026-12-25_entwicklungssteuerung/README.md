@@ -1,6 +1,6 @@
 # Entwicklungssteuerung: Rollen, Aufträge und Verwaltung per MCP
 
-Stand 25.12.2026, Richtung von Sascha freigegeben. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md), vor dem [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md). Grundlage ist das eingereichte [MCP-First-Konzept](../2026-12-25_mcp-first-konzept.md). Die Entscheidungen stehen in [ADR-054](../../decisions/054-drei-rollen-und-alles-per-mcp.md) und [ADR-055](../../decisions/055-eine-auftragswarteschlange.md).
+Stand 25.12.2026, Richtung von Sascha freigegeben. Start nach dem [Spielausbau](../../archive/2026-12/2026-12-24_spielausbau/README.md), vor dem [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md). Grundlage ist das eingereichte [MCP-First-Konzept](../2026-12-25_mcp-first-konzept.md). Die Entscheidungen stehen in [ADR-054](../../decisions/054-drei-rollen-und-alles-per-mcp.md) und [ADR-055](../../decisions/055-eine-auftragswarteschlange.md).
 
 Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verwalten. Eine Idee wird am Telefon als Vorschlag eingereicht und freigegeben, ein Agent am Rechner holt den Auftrag ab, plant, liefert das Ergebnis, und die Abnahme geht wieder vom Telefon aus. Alles, was im Browser geht, geht auch im Chat. Wer was darf, hängt an drei Rollen.
 

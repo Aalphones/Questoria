@@ -2,7 +2,7 @@
 
 ## Kontext
 
-Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifacts/](artifacts/README.md) (`stadtbilder.cjs`, `frei_stadt.py`) · T/`{README,LLM_WORLD_BUILDER_PROMPT,JSON_SCHEMA_REFERENCE,ASSET_REQUIREMENTS,ASSET_SOURCES}.md`, T/image-prompts/, T/image-tools/, `.claude/skills/{krea2-bilder,flux2-bilder,audio-erzeugen,vertonung}/`, Spielkonzepte und Leitfäden aus der [Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md), B/Mcp/. Die einzelnen Felder stehen seit ihrer Phase in der Referenz. Hier entsteht der Weg von der Idee zur fertigen Welt.
+Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifacts/](artifacts/README.md) (`stadtbilder.cjs`, `frei_stadt.py`) · T/`{README,LLM_WORLD_BUILDER_PROMPT,JSON_SCHEMA_REFERENCE,ASSET_REQUIREMENTS,ASSET_SOURCES}.md`, T/image-prompts/, T/image-tools/, `.claude/skills/{krea2-bilder,flux2-bilder,audio-erzeugen,vertonung}/`, Spielkonzepte und Leitfäden aus der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md), B/Mcp/. Die einzelnen Felder stehen seit ihrer Phase in der Referenz. Hier entsteht der Weg von der Idee zur fertigen Welt.
 
 ## Umsetzung
 
@@ -29,7 +29,7 @@ Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifact
 
 Stand 25.12.2026. Commits 607a908, 825586d, 88a6d58 und 5bca989 auf `master`, kein Deploy.
 
-**Geliefert:** Bildrezept [CITY.md](../../../data/_authoring/image-prompts/CITY.md) mit `city_sprite.py`, Figurenrezept in `SPRITES.md`, neu geordneter Bauprompt mit Richtwerten, zwei Konzeptvorlagen unter `data/_authoring/concepts/`, auf questoria.info als Spielkonzepte „Klettern und Stadt“ und „Kleine Rätselwelt“ angelegt, Beispielwelt [Laternenhof](../../../data/_authoring/examples/laternenhof/README.md). Die 94 Medien der Welt liegen außerhalb von Git unter `data/themes/laternenhof/medien/` und dienen Phase 17 als Ausstattung; Herkunft und Seeds stehen in `medien.json`.
+**Geliefert:** Bildrezept [CITY.md](../../../../data/_authoring/image-prompts/CITY.md) mit `city_sprite.py`, Figurenrezept in `SPRITES.md`, neu geordneter Bauprompt mit Richtwerten, zwei Konzeptvorlagen unter `data/_authoring/concepts/`, auf questoria.info als Spielkonzepte „Klettern und Stadt“ und „Kleine Rätselwelt“ angelegt, Beispielwelt [Laternenhof](../../../../data/_authoring/examples/laternenhof/README.md). Die 94 Medien der Welt liegen außerhalb von Git unter `data/themes/laternenhof/medien/` und dienen Phase 17 als Ausstattung; Herkunft und Seeds stehen in `medien.json`.
 
 **Nebenbei behoben:** Neue Welt und `upgrade_world` in einem Auftrag scheiterten. `cutout.py` warnt jetzt, wenn eine Figur durchscheinend freigestellt wurde. Die Beschriftungen der Lichterfolge brachen am Telefon mitten im Wort um.
 

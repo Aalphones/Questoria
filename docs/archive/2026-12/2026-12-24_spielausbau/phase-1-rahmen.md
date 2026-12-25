@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#rahmen), Abschnitt „Weltkleid“ · [Entwurf](artifacts/README.md): Bildschirm „Menü“, in `oberflaeche.css` Rahmen, Knöpfe, Vorrat · `frontend/src/styles/_tokens.scss`, A/app.{html,scss,ts}, A/ui/{hud,read-aloud-button,info-hint}/, A/services/{narration,auth}.service.ts, A/models/content.types.ts (`WorldConfig`), B/Authoring/DraftValidator.php, T/schemas/v2/content.schema.json (`world`), [ADR-017](../../decisions/017-vollbild-doktrin.md), `docs/conventions/{angular,css,typescript,php}.md`, `docs/design/README.md`. Vault-Fehlerklassen: `knowledge/frameworks/angular.md` (Animationen sind je Komponente gekapselt, `@keyframes` und Verweis gehören ins selbe Stylesheet).
+[Kontrakt](README.md#rahmen), Abschnitt „Weltkleid“ · [Entwurf](artifacts/README.md): Bildschirm „Menü“, in `oberflaeche.css` Rahmen, Knöpfe, Vorrat · `frontend/src/styles/_tokens.scss`, A/app.{html,scss,ts}, A/ui/{hud,read-aloud-button,info-hint}/, A/services/{narration,auth}.service.ts, A/models/content.types.ts (`WorldConfig`), B/Authoring/DraftValidator.php, T/schemas/v2/content.schema.json (`world`), [ADR-017](../../../decisions/017-vollbild-doktrin.md), `docs/conventions/{angular,css,typescript,php}.md`, `docs/design/README.md`. Vault-Fehlerklassen: `knowledge/frameworks/angular.md` (Animationen sind je Komponente gekapselt, `@keyframes` und Verweis gehören ins selbe Stylesheet).
 
 ## Umsetzung
 

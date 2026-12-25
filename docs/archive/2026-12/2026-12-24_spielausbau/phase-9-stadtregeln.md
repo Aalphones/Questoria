@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt Stadt](README.md#stadt) und [Spielstand](README.md#spielstand) · A/services/{economy.rules,production.rules,catalog.rules,world-actions,world-actions.types,base-view.rules,progression.rules,savegame-codec}.ts, B/Validators/SavegameValidator.php, B/Repositories/SavegameRepository.php, T/schemas/v2/, [ADR-036](../../decisions/036-basis-und-produktion.md), `docs/conventions/typescript.md`. Diese Phase ändert keine Ansicht. Die bestehende Basis spielt weiter.
+[Kontrakt Stadt](README.md#stadt) und [Spielstand](README.md#spielstand) · A/services/{economy.rules,production.rules,catalog.rules,world-actions,world-actions.types,base-view.rules,progression.rules,savegame-codec}.ts, B/Validators/SavegameValidator.php, B/Repositories/SavegameRepository.php, T/schemas/v2/, [ADR-036](../../../decisions/036-basis-und-produktion.md), `docs/conventions/typescript.md`. Diese Phase ändert keine Ansicht. Die bestehende Basis spielt weiter.
 
 ## Umsetzung
 
@@ -28,7 +28,7 @@
 
 ## Report-Back
 
-Stand 25.12.2026. Viertel, Wasser, Straßen, Bewohner, Freude, Aufträge, Ideen, Abreißen und Ruinen gelten als Regeln im Browser, bedienen lassen sie sich noch nicht. Entscheidung: [ADR-052](../../decisions/052-stadtregeln.md). Es gibt keinen neuen Endpunkt und kein neues Spielstandformat.
+Stand 25.12.2026. Viertel, Wasser, Straßen, Bewohner, Freude, Aufträge, Ideen, Abreißen und Ruinen gelten als Regeln im Browser, bedienen lassen sie sich noch nicht. Entscheidung: [ADR-052](../../../decisions/052-stadtregeln.md). Es gibt keinen neuen Endpunkt und kein neues Spielstandformat.
 
 **Geprüft:**
 

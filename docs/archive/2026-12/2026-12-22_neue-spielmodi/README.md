@@ -1,6 +1,6 @@
 # Neue Spielmodi: Memory, Lichterfolge, Jump and Run
 
-**Abgelöst am 24.12.2026 durch den [Spielausbau](../../../planning/2026-12-24_spielausbau/README.md), nicht umgesetzt.** Memory und Lichterfolge stehen dort als Phasen 13 und 14, das Jump and Run ist neu zugeschnitten.
+**Abgelöst am 24.12.2026 durch den [Spielausbau](../2026-12-24_spielausbau/README.md), nicht umgesetzt.** Memory und Lichterfolge stehen dort als Phasen 13 und 14, das Jump and Run ist neu zugeschnitten.
 
 Stand 22.12.2026. **Das [Probestück](../2026-12-22_probestueck/README.md) ist gelaufen, was daraus gilt, steht im [Urteil](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).** Es hat die Bewegung aus Phase 3 schon gebaut, vor Beginn werden die Phasen 3 bis 6 neu zugeschnitten. Start nach Abschluss der [Nutzerverwaltung](../2026-12-22_nutzerverwaltung/README.md) und vor dem [Nachtatelier](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md) und den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md), damit deren Phasen 3 und 5 die neuen Typen gleich mitnehmen. Voraussetzung ist Schemaversion 2 auf questoria.info (M3 Phase 17).
 

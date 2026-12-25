@@ -4,7 +4,7 @@
 
 ## Entscheidung
 
-Alle Bildschirme bekommen denselben ruhigen Rahmen: oben links Menü oder Zurück, oben rechts der Vorrat, unten rechts genau ein Hauptknopf mit dem nächsten Zug, unten links höchstens ein Nebenweg. Aufbau, Maße und Verhalten gibt der [Entwurf des Spielausbaus](../planning/2026-12-24_spielausbau/artifacts/README.md) vor.
+Alle Bildschirme bekommen denselben ruhigen Rahmen: oben links Menü oder Zurück, oben rechts der Vorrat, unten rechts genau ein Hauptknopf mit dem nächsten Zug, unten links höchstens ein Nebenweg. Aufbau, Maße und Verhalten gibt der [Entwurf des Spielausbaus](../archive/2026-12/2026-12-24_spielausbau/artifacts/README.md) vor.
 
 Eine Welt darf den Rahmen einkleiden. Das Feld `look` am Weltobjekt (nur Schemaversion 2, freiwillig) nennt vier Farben, Titelschrift, Kantenform und Naht.
 

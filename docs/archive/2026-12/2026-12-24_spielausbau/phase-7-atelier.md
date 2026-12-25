@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt Kräfte](README.md#kräfte-item) · Entwurf: „Atelier“ · A/services/{world-actions,world-actions.types,catalog.rules,economy.rules,progression.rules,base-view.rules,savegame-codec}.ts, A/features/events/platformer/{skills,powers}.ts, B/Authoring/{EconomyCatalog,ProgressionValidator}.php, B/Validators/SavegameValidator.php, T/schemas/v2/, [ADR-036](../../decisions/036-basis-und-produktion.md).
+[Kontrakt Kräfte](README.md#kräfte-item) · Entwurf: „Atelier“ · A/services/{world-actions,world-actions.types,catalog.rules,economy.rules,progression.rules,base-view.rules,savegame-codec}.ts, A/features/events/platformer/{skills,powers}.ts, B/Authoring/{EconomyCatalog,ProgressionValidator}.php, B/Validators/SavegameValidator.php, T/schemas/v2/, [ADR-036](../../../decisions/036-basis-und-produktion.md).
 
 ## Umsetzung
 
@@ -25,7 +25,7 @@
 
 ## Report-Back
 
-Stand 25.12.2026. Dinge mit `costs` hängen kaputt im Atelier, werden dort mit Rohstoffen geflickt und wirken danach im Klettern. Entscheidung: [ADR-051](../../decisions/051-kraefte-als-gegenstaende.md). Es gibt keinen neuen Endpunkt und kein neues Spielstandformat.
+Stand 25.12.2026. Dinge mit `costs` hängen kaputt im Atelier, werden dort mit Rohstoffen geflickt und wirken danach im Klettern. Entscheidung: [ADR-051](../../../decisions/051-kraefte-als-gegenstaende.md). Es gibt keinen neuen Endpunkt und kein neues Spielstandformat.
 
 **Geprüft im lokalen Edge gegen nachgebildete API-Antworten:**
 

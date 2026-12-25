@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt Klang](README.md#klang) · A/services/{narration,game-sound}.service.ts (zweiter aus Phase 14), A/ui/game-menu/, A/features/episode/, B/Authoring/{AssetValidator,DraftValidator,DraftGraph}.php, T/schemas/v2/, T/`ASSET_REQUIREMENTS.md`, Skill `audio-erzeugen`. Medien brauchen Sitzung und Weltzugriff ([ADR-029](../../decisions/029-geschuetzte-auslieferung.md)).
+[Kontrakt Klang](README.md#klang) · A/services/{narration,game-sound}.service.ts (zweiter aus Phase 14), A/ui/game-menu/, A/features/episode/, B/Authoring/{AssetValidator,DraftValidator,DraftGraph}.php, T/schemas/v2/, T/`ASSET_REQUIREMENTS.md`, Skill `audio-erzeugen`. Medien brauchen Sitzung und Weltzugriff ([ADR-029](../../../decisions/029-geschuetzte-auslieferung.md)).
 
 ## Umsetzung
 

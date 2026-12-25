@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt `platformer`](README.md#eventtyp-platformer), Feld `look` · Entwurf: „Klettern mit Fragentor“ · Vorlage, die gut angekommen ist: A/features/probe/{probe-stage,probe-renderer,probe-color-mask,probe-surface,probe-backdrop,probe-foreground,probe-figure-art,probe-pose,probe-house-art,probe-effects,probe-lines,probe-darkness,probe-media,levels}.ts · A/services/content.service.ts, A/features/episode/resolve-data.ts, T/`ASSET_REQUIREMENTS.md`, `docs/conventions/{angular,css}.md`, Skills `flux2-bilder` und `krea2-bilder`. Lob und Tadel dazu: [Urteil über das Probestück](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
+[Kontrakt `platformer`](README.md#eventtyp-platformer), Feld `look` · Entwurf: „Klettern mit Fragentor“ · Vorlage, die gut angekommen ist: A/features/probe/{probe-stage,probe-renderer,probe-color-mask,probe-surface,probe-backdrop,probe-foreground,probe-figure-art,probe-pose,probe-house-art,probe-effects,probe-lines,probe-darkness,probe-media,levels}.ts · A/services/content.service.ts, A/features/episode/resolve-data.ts, T/`ASSET_REQUIREMENTS.md`, `docs/conventions/{angular,css}.md`, Skills `flux2-bilder` und `krea2-bilder`. Lob und Tadel dazu: [Urteil über das Probestück](../../../planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).
 
 ## Umsetzung
 
