@@ -1,4 +1,5 @@
 // Bündelt die echten Spielregeln und liest die Prüflevel aus levels/, damit die Messwerkzeuge in Node damit rechnen.
+const fs = require('node:fs');
 const path = require('node:path');
 const esbuild = require('../../frontend/node_modules/esbuild');
 
@@ -28,4 +29,17 @@ const sections = Object.fromEntries(SECTION_IDS.map((id) => {
   return [id, { level: bundled.exports.parseLevel(rows, climbColumns === undefined ? {} : { climbColumns }), houses }];
 }));
 
-module.exports = { ...bundled.exports, SECTION_IDS, sectionOf: (id) => sections[id] };
+/** Ganze Level wie im Content, dazu das Urteil, das Browser und Server fällen müssen. */
+const COURSE_IDS = fs
+  .readdirSync(path.join(__dirname, 'levels'))
+  .map((file) => path.basename(file, '.json'))
+  .filter((id) => !SECTION_IDS.includes(id));
+
+module.exports = {
+  ...bundled.exports,
+  SECTION_IDS,
+  sectionOf: (id) => sections[id],
+  COURSE_IDS,
+  readCourse: (file) => JSON.parse(fs.readFileSync(file, 'utf8')),
+  fileOf: (id) => path.join(__dirname, 'levels', `${id}.json`),
+};

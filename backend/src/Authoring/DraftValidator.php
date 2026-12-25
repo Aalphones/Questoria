@@ -157,6 +157,9 @@ final readonly class DraftValidator
             'message' => match ($code) {
                 'invalid_asset' => 'Medium für diese Rolle nicht verfügbar.',
                 'low_contrast' => 'Auf dieser Fläche ist keine Schrift lesbar.',
+                'unreachable_answer', 'unreachable_goal_tile', 'level_dead_end', 'gate_bypass' => 'So ist das Kletterlevel nicht zu schaffen.',
+                'loot_mismatch' => 'Level und loot passen nicht zusammen.',
+                'unreachable_goal' => 'Dieses Ziel ist nicht zu erreichen.',
                 default => 'Ungültige Definition oder Referenz.',
             },
             'hint' => $hint ?? 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',

@@ -92,4 +92,71 @@ function inputsTo(node) {
   return inputs.reverse();
 }
 
-module.exports = { explore, inputsTo };
+/** Die Standplätze unter den Füßen, bei zwei Kacheln beide. */
+function spotsUnder(state, level) {
+  const row = Math.round(state.y);
+  const columns = [Math.floor(state.x - 0.399), Math.floor(state.x + 0.399)];
+  return [...new Set(columns)]
+    .filter((column) => level.tiles[row]?.[column] !== undefined && !['air', 'gutter'].includes(level.tiles[row][column]))
+    .map((column) => ({ column, row: row - 1 }));
+}
+
+/**
+ * Sucht eine Strecke ganz ab und merkt sich jeden Übergang. So zeigt sich, von wo aus kein Weg mehr weiterführt.
+ *
+ * @param options.isExit Hier geht es weiter. Ein Sturz und das Verlassen der Strecke zählen auch.
+ * @returns `spots`: alle Standplätze, `trapped`: die davon, von denen nichts weiterführt.
+ */
+function chart(rules, level, start, { isExit, isOutside, timeBucket = () => 0 }) {
+  const bare = withoutFinds(level);
+  const states = [start];
+  const indexOf = new Map([[keyOf(start, timeBucket), 0]]);
+  const sources = [[]];
+  const leading = new Set();
+
+  for (let index = 0; index < states.length; index++) {
+    for (const input of INPUTS) {
+      let state = states[index];
+      let hasLeft = false;
+      for (let step = 0; step < HOLD_STEPS && !hasLeft; step++) {
+        state = rules.step(state, input, bare).state;
+        hasLeft = state.fallSteps > 0 || state.door !== null || isExit(state) || isOutside(state);
+      }
+      if (hasLeft) {
+        leading.add(index);
+        continue;
+      }
+      const key = keyOf(state, timeBucket);
+      if (!indexOf.has(key)) {
+        indexOf.set(key, states.length);
+        states.push(state);
+        sources.push([]);
+      }
+      sources[indexOf.get(key)].push(index);
+    }
+  }
+
+  const open = [...leading];
+  while (open.length > 0) {
+    for (const source of sources[open.pop()]) {
+      if (leading.has(source)) continue;
+      leading.add(source);
+      open.push(source);
+    }
+  }
+
+  const spots = new Map();
+  states.forEach((state, index) => {
+    if (!state.isGrounded) return;
+    for (const spot of spotsUnder(state, level)) {
+      const key = `${spot.column}/${spot.row}`;
+      const isTrapped = !leading.has(index) && (spots.get(key)?.isTrapped ?? true);
+      spots.set(key, { ...spot, isTrapped });
+    }
+  });
+  const all = [...spots.values()];
+
+  return { spots: all, trapped: all.filter((spot) => spot.isTrapped) };
+}
+
+module.exports = { explore, chart, inputsTo };

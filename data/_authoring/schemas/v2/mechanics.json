@@ -1466,17 +1466,21 @@
       "summary": "Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager.",
       "combines": [
         "generate zieht Fragen und Antworten aus einem Pool, das Level bleibt fest.",
-        "loot füllt Rohstoffe der Basis. Ein Ziel collected_at_least zählt, was im Lauf gefunden wurde.",
+        "loot füllt Rohstoffe der Basis. Ein Ziel collected_at_least zählt, was im Lauf gefunden wurde, und darf nicht mehr verlangen, als dort erreichbar liegt.",
         "reward danach vergibt Karten oder Pakete, das Level selbst vergibt nur loot."
       ],
       "notes": [
         "Ein Zeichen je Kachel: „.“ Luft, „#“ fester Boden, „=“ Brett (trägt von oben), „~“ federnde Markise, „^“ Absturz, „S“ Start, „T“ Tür am Ziel, „C“ Haltepunkt, „o“ Faden, „*“ Knopf, „$“ Fundstück, „?“ Kästchen mit drei Fäden, „!“ Beginn eines Tors und Haltepunkt, „1“ „2“ „3“ Antwortblöcke, „|“ Schranke.",
-        "Weitere Zeichen: „x“ Kiste, „M“ „F“ „G“ Kästchen mit Nadelmagnet, Flitzeschuhen, Riesenknopf, „w“ Schnittling, „W“ Schnittling mit Licht. „u“ „a“ „b“ Aufwind trägt nur mit Schirm, „l“ „L“ Leuchtflächen tragen nur mit Laterne, beide gibt es noch nicht.",
-        "Ein Tor von links nach rechts: „!“, je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte „|“ vom oberen Rand bis auf „#“.",
-        "Ein Sprung reicht drei Kacheln hoch. Lücken bis drei Kacheln sind leicht, fünf sind das Äußerste. Antwortblöcke zwei Kacheln über den Boden setzen.",
+        "Weitere Zeichen: „x“ Kiste, „M“ „F“ „G“ Kästchen mit Nadelmagnet, Flitzeschuhen, Riesenknopf, „w“ Schnittling, „W“ Schnittling mit Licht. „u“ „a“ „b“ Aufwind trägt nur mit Schirm, „l“ „L“ Leuchtflächen tragen nur mit Laterne, „L“ nur höchstens 4 Kacheln neben dem Laufweg von „W“.",
+        "Ein Weg zur Tür darf Schirm oder Laterne nur brauchen, wenn progression für die Mission ein item mit power glide oder light über item_owned verlangt.",
+        "Ein Tor von links nach rechts: „!“, je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte „|“ vom oberen Rand bis auf „#“, darunter fest bis zum unteren Rand. Zwischen „!“ und „|“ 12 bis 18 Spalten lassen, Antwortblöcke zwei Kacheln über den Boden setzen.",
+        "Freie Kacheln je Lücke bei einem Ziel 0, 1, 2 und 3 Kacheln höher: auf dem Weg zu Tür, Haltepunkt und Antwort 3, 3, 3, 2. Zu Fundsachen und zurück 4, 4, 3, 2. Mit Schirm 8, 6, 4, 2 und je Zeile tiefer 2 mehr. Höher als 3 Kacheln geht es nur von einer Markise „~“, bis 6 hoch und 3 weit.",
+        "Zum Stehen braucht die Figur 2 freie Zeilen, für einen vollen Sprung 5 über dem Boden. Unter einer Decke wird der Sprung kürzer, bei 3 freien Zeilen sind es 2 Kacheln.",
+        "Vorgehen: Boden mit Stufen bis 3 Kacheln, dann Tore, dann Haltepunkte etwa alle 30 Spalten (höchstens 40), dann Fäden höchstens 4 Zeilen über dem Boden, zuletzt Hindernisse. Richtwert 60 bis 90 Sekunden Spielzeit, etwa 100 bis 150 Spalten mit 2 oder 3 Toren.",
+        "validate_draft spielt die Wege nach und nennt bei unreachable_answer, unreachable_goal_tile, level_dead_end und gate_bypass Zeile und Spalte ab 1 und die Abhilfe. Gemeldet wird die erste Stelle, danach neu prüfen.",
         "Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter. Verlieren und Zeitdruck gibt es nicht.",
         "Bewertet wird nur ein Level mit Toren. Ohne Tore liefert es allein completed. answer nennt die erste Wahl je Tor.",
-        "Knöpfe und Fundstücke zählen je Mission einmal, Fäden bei jedem Lauf. Was in loot fehlt, zählt nicht.",
+        "Knöpfe und Fundstücke zählen je Mission einmal, Fäden bei jedem Lauf. Jede Art Fundsache im Level braucht einen Eintrag in loot und umgekehrt, sonst folgt loot_mismatch.",
         "look ist freiwillig und bringt Bilder: hero (idle, run, jump), companion, segments (from, to, name, facade), layers (1 bis 3, hinterste zuerst), tiles. Was fehlt, steht als einfache Form in den Farben der Welt. Ein Standbild der Figur allein reicht.",
         "Mit segments beginnt das Level grau und wird entlang der gesammelten Fäden bunt. Abschnitte dort trennen, wo die Dachhöhe wechselt: Die oberste sichtbare Bildzeile einer Fassade liegt auf der höchsten Kachel des Abschnitts.",
         "lines erscheinen als Sprechblase, einmal je Lauf. Mindestens 25 Spalten Abstand lassen und keine kurz vor ein Tor setzen, das Tor beendet sie."
@@ -1504,12 +1508,12 @@
                         "..............................",
                         "..............................",
                         "..............................",
-                        "..............ooo.............",
-                        ".............=====............",
-                        ".S....o.o................C..T.",
-                        "####################..########",
-                        "####################..########",
-                        "####################^^########"
+                        "..............................",
+                        ".............====.............",
+                        ".S.......................C..T.",
+                        "############.......###########",
+                        "############.......###########",
+                        "############^^^^^^^###########"
                       ]
                     }
                   }
@@ -2982,7 +2986,7 @@
         "count free lässt den Spieler nach jeder Runde aufhören.",
         "Höchstens zehn Pools je Mission. Bei fester Anzahl höchstens 2000 Schritte über alle Runden.",
         "objectives: completed ohne Zusatzfeld, correct mit step und round ab 0, elapsed_ms_at_most mit ms, collected_at_least mit id und amount.",
-        "collected_at_least blockiert, solange kein Eventtyp sammelt."
+        "collected_at_least braucht ein Kletterlevel (platformer), dessen loot den Rohstoff hergibt, und höchstens so viel, wie ein Lauf bringt."
       ],
       "defaults": {
         "/objectives/*/round": 0

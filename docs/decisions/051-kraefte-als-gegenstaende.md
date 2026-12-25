@@ -11,7 +11,7 @@ Eine Kraft ist ein gewöhnlicher Gegenstand der Welt mit dem Feld `power`. Er en
 - **Jedes Ding gibt es einmal.** Die Aktion `repair_item` prüft Besitz und Kosten, zieht ab und legt Menge 1 an. Ein zweiter Auftrag aus einem Doppeltipp oder einem anderen Tab findet das Ding vor und zieht nichts ab. Der Spielstand behält sein Format.
 - **Das Level fragt nicht nach dem Ding.** Die Mission gibt die besessenen Kräfte über `EventContext` weiter. Wer ein Level mit Schirm bauen will, verlangt ihn in der Bedingung der Mission mit `item_owned`.
 - **Der Nachweis flickt mit.** Der Schritt `repair` in `required_path` bezahlt wie der Browser. Jedes Ding mit `costs` muss erreichbar sein und im Nachweis geflickt werden. Verlangt eine Mission ein Ding, dessen Material nur hinter ihr liegt, scheitert die Prüfung mit der Kette aus Mission, Ding und Rohstoff.
-- **Kletterlevel zählen als Quelle.** Der Nachweis rechnet je Rohstoff mit der kleinsten Menge aller Fassungen, Fäden bei jedem Lauf, Knöpfe und Fundstücke nur im ersten.
+- **Kletterlevel zählen als Quelle.** Der Nachweis rechnet je Rohstoff mit der kleinsten Menge aller Fassungen und nur mit dem, was die Figur mit den verlangten Kräften erreicht, Fäden bei jedem Lauf, Knöpfe und Fundstücke nur im ersten.
 - **Das Atelier ist ein eigener Bildschirm.** `base.atelier_asset_id` ist sein Hintergrund, `building.opens: "atelier"` macht ein Gebäude zum Eingang. Nach dem Flicken führt der Hauptknopf direkt in die erste offene Mission, die dieses Ding verlangt.
 - **Die Stadt verstärkt, sie ersetzt nicht.** Ausgebaute Gebäude dürfen später die Zeit einer Kraft, den Farbfleck je Faden und die Beute einer Mission vergrößern (`level.perks`). Kein Level darf eine solche Wirkung voraussetzen, und die Levelprüfung rechnet nie damit.
 
@@ -25,6 +25,5 @@ Eine Kraft ist ein gewöhnlicher Gegenstand der Welt mit dem Feld `power`. Er en
 ## Konsequenzen
 
 - `repairItem` in `economy.rules.ts` und `repair` in `ProgressionValidator.php` rechnen dasselbe. Beide Seiten nur gemeinsam ändern.
-- Die Prüfung zählt, was im Level liegt, noch nicht, ob die Figur es erreicht. Das folgt mit der Levelprüfung (Phase 8 des Spielausbaus).
-- Bis dahin fällt auch ein Level nicht auf, das eine Kraft braucht, die seine Mission nicht verlangt.
+- Braucht ein Level eine Kraft, die weder seine Mission noch deren Gebiet mit `item_owned` verlangt, lehnt die Prüfung es ab und nennt die Kraft. Geprüft wird zusätzlich mit jeder Kraft, die ein Spieler schon haben kann, damit auch der Schirm niemanden festsetzt oder am Tor vorbeiführt.
 - `level.perks` gibt es noch nicht. Es kommt mit den Stadtregeln und wirkt erst danach im Spiel.

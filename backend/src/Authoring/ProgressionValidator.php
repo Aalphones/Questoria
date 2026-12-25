@@ -585,7 +585,7 @@ final class ProgressionValidator
 
     /**
      * Garantierte Pakete eines Abschlusses: Erst- oder Wiederholungspakete, feste Pakete aus reward-Schritten und
-     * als eigenes Paket, was die Kletterlevel hergeben. Auswahl und gezogene Werte gelten als Zufall und zählen nie.
+     * als eigenes Paket, was in den Kletterleveln erreichbar ist. Auswahl und gezogene Werte gelten als Zufall und zählen nie.
      *
      * @return list<array>
      */
@@ -600,7 +600,7 @@ final class ProgressionValidator
                 $ids[] = $reward;
             }
             if ($event['type'] === ClimbRules::TYPE) {
-                foreach (ClimbRules::guaranteed($event, $this->objects, $first) as $id => $amount) {
+                foreach (ClimbRules::guaranteed($event, $this->objects, $first, MissionPowers::required($row, $this->objects)) as $id => $amount) {
                     $climbed[] = ['resource_id' => (string) $id, 'amount' => $amount];
                 }
             }
