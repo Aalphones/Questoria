@@ -96,6 +96,8 @@
 
   .dialog-header > qst-round-button {
     grid-column: 2;
+    // Der Fokusring ragt nach oben hinaus und läge sonst unter der Abdeckung.
+    z-index: 1;
     align-self: start;
   }
 
