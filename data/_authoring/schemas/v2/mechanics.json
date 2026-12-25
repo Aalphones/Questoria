@@ -980,6 +980,185 @@
         }
       }
     },
+    "memory": {
+      "since": 2,
+      "placement": "inline|ref",
+      "summary": "Drei bis acht zusammengehörige Kartenpaare aufdecken.",
+      "combines": [
+        "Zahl und Menge, Bild und Wort oder zwei Bilder verbinden.",
+        "Paare als Liste aus einem Datenpool ziehen und über /pairs einsetzen."
+      ],
+      "notes": [
+        "Texte und Bild-IDs dürfen sich nur innerhalb eines Paars wiederholen.",
+        "Nur ein Fehlgriff mit bereits gesehenem Partner der zuerst offenen Karte zählt. Bis zur Hälfte der Paarzahl abgerundet bleibt der Stern.",
+        "answer enthält die ursprünglichen Paarnummern ab 1 in Fundreihenfolge."
+      ],
+      "defaults": {
+        "/speak_cards": false
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "memory",
+                    "config": {
+                      "question": "Welche Karten gehören zusammen?",
+                      "pairs": [
+                        {
+                          "first_image": "anker.png",
+                          "second": "Anker"
+                        },
+                        {
+                          "first": 3,
+                          "second_image": "drei-punkte.png"
+                        },
+                        {
+                          "first_image": "boje.png",
+                          "second_image": "meer.png"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@mengen",
+              "definition": {
+                "name": "Mengen",
+                "entries": [
+                  {
+                    "id": "zwei",
+                    "value": {
+                      "first": 2,
+                      "second_image": {
+                        "$asset": {
+                          "role": "answer",
+                          "id": "zwei-punkte.png"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "drei",
+                    "value": {
+                      "first": 3,
+                      "second_image": {
+                        "$asset": {
+                          "role": "answer",
+                          "id": "drei-punkte.png"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "vier",
+                    "value": {
+                      "first": 4,
+                      "second_image": {
+                        "$asset": {
+                          "role": "answer",
+                          "id": "vier-punkte.png"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@mengen"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "shuffle",
+                      "count": 3,
+                      "sources": [
+                        {
+                          "pool": "@mengen"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "zahlenpaare",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "object",
+                            "fields": {
+                              "first": {
+                                "type": "number"
+                              },
+                              "second_image": {
+                                "type": "asset",
+                                "role": "answer"
+                              }
+                            }
+                          },
+                          "min_items": 3
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "memory",
+                    "config": {
+                      "question": "Welche Menge passt zu welcher Zahl?",
+                      "pairs": {
+                        "$bind": "${round.zahlenpaare}"
+                      },
+                      "speak_cards": true
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "gefunden",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "answer": {
+                              "type": "list",
+                              "items": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "sorting": {
       "since": 1,
       "placement": "inline|ref",

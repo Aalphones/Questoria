@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', ClimbRules::TYPE];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', ClimbRules::TYPE];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -32,6 +32,10 @@ final class DataFlow
             '/items' => 'list', '/items/*/id' => 'text', '/items/*/label' => 'text', '/items/*/category' => 'text', '/items/*/image' => 'answer',
         ],
         'word_match' => self::QUESTION + ['/pairs' => 'list', '/pairs/*/word' => 'text', '/pairs/*/image' => 'answer'],
+        'memory' => self::QUESTION + [
+            '/pairs' => 'list', '/pairs/*/first' => 'text|number', '/pairs/*/second' => 'text|number',
+            '/pairs/*/first_image' => 'answer', '/pairs/*/second_image' => 'answer',
+        ],
         ClimbRules::TYPE => [
             '/gates/*/question' => 'text', '/gates/*/answers/*/label' => 'text', '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
         ],
@@ -220,7 +224,7 @@ final class DataFlow
             };
             if ($isWhole && $expected === 'list' && $event !== 'compose') {
                 $item = $type['items'] ?? [];
-                $matchesType = $matchesType && self::validItem($field, $item);
+                $matchesType = $matchesType && self::validItem($event, $field, $item);
             }
             if ($isWhole ? !$matchesType : (!in_array($expected, ['*', 'text', 'text|number'], true) || !in_array($type['type'], self::PRINTABLE, true))) {
                 throw new DraftError('type_mismatch', $path, hint: $isWhole
@@ -230,13 +234,16 @@ final class DataFlow
         }
     }
 
-    private static function validItem(string $field, array $item): bool
+    private static function validItem(string $event, string $field, array $item): bool
     {
         if ($item['nullable'] ?? false) {
             return false;
         }
         if ($field === '/accepted_answers') {
             return in_array($item['type'], ['text', 'number'], true);
+        }
+        if ($event === 'memory') {
+            return self::validMemoryPairType($item);
         }
         $required = match ($field) {
             '/options' => ['label'],
@@ -253,6 +260,25 @@ final class DataFlow
                 return false;
             }
             if ($key === 'image' ? ($type['role'] ?? '') !== 'answer' : ($type['type'] !== 'text' || !in_array($key, $required, true))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function validMemoryPairType(array $item): bool
+    {
+        $fields = $item['fields'] ?? [];
+        if ($item['type'] !== 'object' || (!isset($fields['first']) && !isset($fields['first_image']))) {
+            return false;
+        }
+        foreach ($fields as $key => $type) {
+            $valid = match ($key) {
+                'first', 'second' => in_array($type['type'], ['text', 'number'], true),
+                'first_image', 'second_image' => $type['type'] === 'asset' && $type['role'] === 'answer',
+                default => false,
+            };
+            if (!$valid || ($type['nullable'] ?? false)) {
                 return false;
             }
         }

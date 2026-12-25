@@ -44,3 +44,4 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [ ] → Phase 17: Stadt auf einem echten Touch-Gerät prüfen: Schieben, Zoomen mit zwei Fingern, Straße ziehen, Wischen über Blasen und die Leistung mit 200 Gebäuden. Dazu der Spielstand-Abgleich gegen das ausgelieferte Backend.
 - [ ] → Phase 15: Der erste Aufbau einer Ruine erscheint als Moment ohne Geräusch, weil es noch keinen Dienst für Spielgeräusche gibt. Dort `upgrade` aus `world.sounds` abspielen (`features/base/base.ts`).
 - [ ] → Phase 17: Von den Wirkungen der Stadt ist im Browser nur `mission_bonus` samt Hinweis belegt. `power_seconds` und `color_radius` im Level spielen und Ideen und Aufträge gegen das ausgelieferte Backend prüfen.
+- [ ] → Phase 17: Memory mit acht Paaren auf einem Touch-Gerät spielen. Beim Neuladen nach zwei Paaren dieselbe Anordnung und die gefundenen Paare gegen die ausgelieferte Spieler-API prüfen.

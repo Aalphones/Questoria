@@ -353,6 +353,7 @@ export const EVENT_TYPES = [
   'text_input',
   'image_search',
   'word_match',
+  'memory',
   'sorting',
   'number_line',
   'pokemon_catch',
@@ -522,6 +523,22 @@ export interface WordMatchConfig {
   question_audio_path?: string;
   /** drei oder vier Paare — jedes Wort und jedes Bild genau einmal */
   pairs: WordPair[];
+}
+
+export interface MemoryPair {
+  first?: string | number;
+  first_image?: string;
+  second?: string | number;
+  second_image?: string;
+}
+
+/** Die aufgelöste Konfiguration eines Memory-Spiels (Abschnitt 5.11). */
+export interface MemoryConfig {
+  question: string;
+  question_simple?: string;
+  question_audio_path?: string;
+  pairs: readonly MemoryPair[];
+  speak_cards?: boolean;
 }
 
 /** Ein Korb einer Sortier-Aufgabe (Abschnitt 5.7). */

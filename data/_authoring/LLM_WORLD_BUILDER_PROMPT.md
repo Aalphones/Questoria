@@ -12,6 +12,8 @@ Die Felder für eine Stadt (`base.city`, `needs_road`, `residents`, `workers`, `
 
 Vorlage, um aus einer kurzen Themenbeschreibung eine vollständige Questoria-Welt zu bauen. Für den Server die Vorlage im Chat mit dem verbundenen Questoria-Client verwenden. [Client-Anleitung](CLIENTS.md)
 
+Für Memory ab Version 2 `get_schema("memory", 2)` lesen. Drei bis acht Paare aus Bild, Text oder Zahl anlegen. Bild-IDs gehören zur Rolle `answer`. Texte und Bilder dürfen nur im selben Paar wiederkehren. Bei Bild und Wort bleibt `speak_cards` für Leseaufgaben ausgeschaltet. Mengen können als Zahlen und Antwortbilder aus einem Datenpool kommen.
+
 Die [versionierten Schemata](schemas/README.md) und die [Schema-Referenz](JSON_SCHEMA_REFERENCE.md) ergänzen die Vorlage. Die Dateinamen unten bezeichnen die Inhaltsdefinitionen. Im Remote-Modus landen diese über MCP im Entwurf. Die Dateiausgabe ist für einen ausdrücklich angeforderten Offline-Entwurf gedacht.
 
 Nur auf Wunsch eine Gebäudevorschau über [Generatoren](README.md#gebäude-erzeugen) erstellen. Das Preset getrennt von Missionen halten. Keine ausführbaren Skripte oder eigenen Generatoren liefern.

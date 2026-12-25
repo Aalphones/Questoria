@@ -26,16 +26,16 @@ final class VariantRules
         if (isset($variant['pool'])) {
             self::unique($variant['pool'], 'id', "$path/pool");
             foreach ($variant['pool'] as $i => $config) {
-                self::config($config, "$path/pool/$i");
+                self::config($kind, $config, "$path/pool/$i");
             }
         } elseif (isset($variant['generated'])) {
             self::generated($kind, $variant['generated'], "$path/generated", $version);
         } else {
-            self::config($variant, $path);
+            self::config($kind, $variant, $path);
         }
     }
 
-    public static function config(array $c, string $path): void
+    public static function config(string $kind, array $c, string $path): void
     {
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
@@ -43,7 +43,10 @@ final class VariantRules
         if (isset($c['find_count']) && $c['find_count'] > count($c['targets'])) {
             throw new DraftError('out_of_bounds', "$path/find_count");
         }
-        if (isset($c['pairs']) && !self::dynamic($c['pairs'])) {
+        if ($kind === 'memory' && !isset($c['pairs']['$bind'])) {
+            self::memoryPairs($c['pairs'], "$path/pairs");
+        }
+        if ($kind === 'word_match' && !self::dynamic($c['pairs'])) {
             foreach (['word', 'image'] as $key) {
                 self::unique($c['pairs'], $key, "$path/pairs", true);
             }
@@ -78,6 +81,33 @@ final class VariantRules
             }
             if ($c['target'] < $c['min'] || $c['target'] > $c['max'] || ($c['target'] - $c['min']) % $step !== 0) {
                 throw new DraftError('off_grid', "$path/target");
+            }
+        }
+    }
+
+    private static function memoryPairs(array $pairs, string $path): void
+    {
+        $owners = [];
+        foreach ($pairs as $index => $pair) {
+            foreach (['first', 'first_image', 'second', 'second_image'] as $field) {
+                $value = $pair[$field] ?? null;
+                if ($value === null || is_array($value)) {
+                    continue;
+                }
+                $pointer = "$path/$index/$field";
+                if (str_ends_with($field, '_image')) {
+                    $key = 'image:' . $value;
+                } else {
+                    $text = preg_replace('/^[\t-\r\p{Z}\x{FEFF}]+|[\t-\r\p{Z}\x{FEFF}]+$/u', '', DataValues::text($value, $pointer));
+                    if ($text === '') {
+                        throw new DraftError('invalid_value', $pointer, hint: 'Einen lesbaren Kartentext eintragen.');
+                    }
+                    $key = 'text:' . mb_strtolower($text);
+                }
+                if (($owners[$key] ?? $index) !== $index) {
+                    throw new DraftError('duplicate', $pointer, hint: 'Andere Paare brauchen unterschiedliche Texte und Bilder.');
+                }
+                $owners[$key] = $index;
             }
         }
     }
@@ -162,7 +192,7 @@ final class VariantRules
                 }
             });
             DefinitionSchema::validate($defs, $kind . '_config', $config, "$path/template");
-            self::config($config, "$path/template");
+            self::config($kind, $config, "$path/template");
             if ($kind !== 'number_line' && $kind !== 'word_match') {
                 // Alle Felder sind unabhängig, daher genügt ein gemeinsamer Maximalzug.
                 if (!$draws) {

@@ -2085,6 +2085,345 @@
       ],
       "additionalProperties": false
     },
+    "memory_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_simple": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "pairs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "first": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "first_image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/file"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "second": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  },
+                  "second_image": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/file"
+                      },
+                      {
+                        "$ref": "#/$defs/text_binding"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "first"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "first_image"
+                    ]
+                  }
+                ]
+              },
+              "minItems": 3,
+              "maxItems": 8
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "speak_cards": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "question",
+        "pairs"
+      ],
+      "additionalProperties": false
+    },
+    "memory_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "question_simple": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "pairs": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "first": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "first_image": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/file"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "second": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          },
+                          "second_image": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/file"
+                              },
+                              {
+                                "$ref": "#/$defs/text_binding"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "anyOf": [
+                          {
+                            "required": [
+                              "first"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "first_image"
+                            ]
+                          }
+                        ]
+                      },
+                      "minItems": 3,
+                      "maxItems": 8
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "speak_cards": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "pairs"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "$ref": "#/$defs/memory_config"
+      }
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "memory"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/memory_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "memory",
+          "type": "memory",
+          "variants": {
+            "standard": {
+              "question": "Welche Karten gehören zusammen?",
+              "pairs": [
+                {
+                  "first_image": "anker.png",
+                  "second": "Anker"
+                },
+                {
+                  "first": 3,
+                  "second_image": "drei-punkte.png"
+                },
+                {
+                  "first_image": "boje.png",
+                  "second_image": "meer.png"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "memory_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "memory"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
     "sorting_config": {
       "type": "object",
       "properties": {
@@ -4014,6 +4353,7 @@
             "image_search",
             "reward",
             "word_match",
+            "memory",
             "sorting",
             "number_line",
             "pokemon_catch",
@@ -4255,6 +4595,41 @@
                   },
                   {
                     "$ref": "#/$defs/word_match_config"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "memory"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/memory_config"
                   }
                 ]
               }

@@ -62,6 +62,16 @@
         "/pairs/*/image": "Eindeutig nach Trimmen und Kleinschreibung. Asset-ID (answer)."
       }
     },
+    "memory": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei einer gebundenen Frage weglassen.",
+        "/pairs": "Drei bis acht Paare. Texte (getrimmt und kleingeschrieben) und Bild-IDs gehören jeweils nur zu einem Paar.",
+        "/pairs/*/first_image": "Asset-ID (answer). first oder first_image ist Pflicht.",
+        "/pairs/*/second_image": "Asset-ID (answer). Ohne second und second_image liegt die erste Karte zweimal."
+      }
+    },
     "sorting": {
       "reference_rules": {
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",

@@ -1,0 +1,48 @@
+<qst-task-card
+  tag="Aufgabe · Memory"
+  [question]="questionText()"
+  [questionAudioUrl]="questionAudioUrl()"
+  [stepDone]="stepDone()"
+  [stepTotal]="stepTotal()"
+  [solved]="solved()"
+  [notice]="notice()"
+  (next)="finish()"
+>
+  <div
+    #board
+    class="memory__board"
+    [style.--memory-columns]="columns()"
+    [style.--memory-rows]="rows()"
+    role="group"
+    aria-label="Karten"
+  >
+    @for (card of cards(); track card.id; let position = $index) {
+      <button
+        #cardButton
+        type="button"
+        class="memory__card"
+        [class.memory__card--open]="isOpen(card)"
+        [class.memory__card--matched]="isMatched(card)"
+        [attr.aria-label]="cardLabel(card, position)"
+        [attr.aria-disabled]="isMatched(card) || null"
+        [tabindex]="activePosition() === position ? 0 : -1"
+        (focus)="activePosition.set(position)"
+        (keydown)="moveFocus($event, position)"
+        (click)="turn(card)"
+      >
+        <span class="memory__back" aria-hidden="true">?</span>
+        <span class="memory__face" aria-hidden="true">
+          @if (card.image; as image) {
+            <qst-image-slot [src]="imageUrl(image)" label="Bild" fit="contain" />
+          }
+          @if (card.text) {
+            <span class="memory__text">{{ card.text }}</span>
+          }
+          @if (isMatched(card)) {
+            <span class="memory__number">{{ card.pairNumber }}</span>
+          }
+        </span>
+      </button>
+    }
+  </div>
+</qst-task-card>
