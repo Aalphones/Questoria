@@ -249,7 +249,7 @@ Datenweg: Content/MCP → immutable Release → ContentService → validierte Ru
         runner-assets.ts / runner-audio.ts / performance.ts
       hud/                                       # nur wenn als Subkomponente nötig
 
-\[OFFEN\] Ordner/Imports nach Sichtung vorhandener produktiver Babylon-Integration wählen. Falls die Plattform bereits gemeinsame Engine-/Asset-Dienste hat, wiederverwenden statt duplizieren. `features/probe/` bleibt unangetastet. Core nur dann in gemeinsames Modul verschieben, wenn ein zweites Feature ihn tatsächlich nutzt. Keine Barrel-Dateien, kein `any`, keine Non-null Assertions, explizite Typen und Rückgaben. Angular-Komponenten mit getrennten Dateien, OnPush, Signals, ohne manuelle `.subscribe()`; Projektkonventionen haben Vorrang. Neue Abhängigkeit erst nach Prüfung tatsächlicher Lockfile-Version und Build-/Bundle-Auswirkung.
+\[OFFEN\] Ordner/Imports nach Sichtung vorhandener produktiver Babylon-Integration wählen. Falls die Plattform bereits gemeinsame Engine-/Asset-Dienste hat, wiederverwenden statt duplizieren. Core nur dann in gemeinsames Modul verschieben, wenn ein zweites Feature ihn tatsächlich nutzt. Keine Barrel-Dateien, kein `any`, keine Non-null Assertions, explizite Typen und Rückgaben. Angular-Komponenten mit getrennten Dateien, OnPush, Signals, ohne manuelle `.subscribe()`; Projektkonventionen haben Vorrang. Neue Abhängigkeit erst nach Prüfung tatsächlicher Lockfile-Version und Build-/Bundle-Auswirkung.
 
 ## 7.2 Laufzustände und Besitz
 
