@@ -42,7 +42,7 @@ verlassen kann, dass ein neuer Screen daran denkt.
 Option 3 wäre auf Dauer die aufgeräumtere Form, verlangt aber, dass Rückweg,
 Welttitel, Lernstufe und Fortschritt aus der Route rekonstruiert werden. Die
 Kopfleiste nimmt diese vier Angaben heute vom Screen entgegen, und
-[hud.ts](../../frontend/src/app/ui/hud/hud.ts) begründet das ausdrücklich: jeder
+die Kopfleiste (inzwischen durch den Spielrahmen ersetzt, ADR-049) begründete das ausdrücklich: jeder
 Screen kennt seinen eigenen Rückweg. Diesen Umbau ausgerechnet in der Änderung
 mitzunehmen, die jeden Screen gleichzeitig betrifft, tauscht ein Risiko gegen
 zwei. Er bleibt möglich, wenn ein Grund dazukommt.

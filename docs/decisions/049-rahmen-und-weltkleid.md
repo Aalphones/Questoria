@@ -24,5 +24,5 @@ Eine Welt darf den Rahmen einkleiden. Das Feld `look` am Weltobjekt (nur Schemav
 ## Konsequenzen
 
 - Schriftfarben und Schwelle stehen zweimal, in `LookRules.php` und in `world-look.rules.ts`. Beide nur gemeinsam ändern.
-- Die alte Kopfleiste `ui/hud/` bleibt, bis der letzte Bildschirm umgezogen ist. Bis dahin färbt das Weltkleid nur die neuen Bausteine.
+- Die alte Kopfleiste blieb, bis der letzte Bildschirm umgezogen war; mit Phase 12 des Spielausbaus ist sie gelöscht.
 - Ein Release mit `look` läuft mit einem älteren Frontend weiter, nur ohne Kleid.
