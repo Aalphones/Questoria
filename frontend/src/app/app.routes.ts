@@ -80,11 +80,6 @@ export const routes: Routes = [
       import('./features/profile/profile-load-error').then((module) => module.ProfileLoadError),
   },
   {
-    path: 'probe',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/probe/probe').then((module) => module.Probe),
-  },
-  {
     path: 'profiles',
     pathMatch: 'full',
     redirectTo: '',
