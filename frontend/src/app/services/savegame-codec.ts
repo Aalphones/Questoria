@@ -95,6 +95,8 @@ function readInteraction(value: unknown) {
       case 'matchedPairs':
       case 'pickedIndexes':
       case 'foundIndexes':
+      case 'matched':
+      case 'seen':
         check(Array.isArray(field));
         return [key, field.map(count)] as const;
       case 'firstAnswer':
@@ -113,7 +115,7 @@ function readInteraction(value: unknown) {
       case 'firstPick':
         return [key, field === null ? null : count(field)] as const;
       default:
-        check(['lineIndex', 'retries', 'mistakeCount', 'missCount'].includes(key));
+        check(['lineIndex', 'retries', 'mistakeCount', 'missCount', 'mistakes'].includes(key));
         return [key, count(field)] as const;
     }
   }));

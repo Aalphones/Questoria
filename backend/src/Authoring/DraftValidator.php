@@ -203,6 +203,7 @@ final readonly class DraftValidator
                 'asset' => 'card',
                 'wall', 'trim', 'roof' => $kind === 'generator_preset' && str_ends_with($path, '/materials') ? 'texture' : null,
                 'icon' => 'achievement',
+                'first_image', 'second_image' => 'answer',
                 'image' => match ($kind) {
                     'world' => 'level',
                     'image_search' => 'background',

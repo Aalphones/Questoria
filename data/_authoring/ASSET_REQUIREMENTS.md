@@ -351,6 +351,8 @@ unter dem Minimum aller eingesetzten Bildmodelle — erzeugt wird in 1024 × 102
 und anschließend verkleinert, siehe
 [image-prompts/ANSWER_IMAGES.md](image-prompts/ANSWER_IMAGES.md).
 
+Memory (`memory`, Schema 5.11) verwendet dieselben quadratischen Antwortbilder in `first_image` und `second_image`. Motive müssen auf einer kleinen Karte erkennbar bleiben. Für Zahl-Mengen-Paare die Menge klar abzählbar setzen. Dieselbe Bild-ID darf nur innerhalb eines Paars wiederkehren.
+
 ## 9. Lernstufen-Bilder
 
 Ein Bild je Lernstufe auf der Stufenauswahl. **Optional** — eine Welt ohne

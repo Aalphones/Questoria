@@ -78,7 +78,7 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
   ```json
   {"operation":"lookup","order":"multiset","inputs":{"$bind":"${round.orte}"},"cases":[{"keys":["Nord","Ost"],"value":"Nordost"}],"default":"andere Richtung"}
   ```
-- `multiple_choice`, `text_input`, `sorting` und `word_match` unterstützen inline oder nach Variantenwahl die Felder `question`, `question_simple` und ihre jeweiligen Listen `options`, `accepted_answers`, `categories`, `items`, `pairs` als Ganzes oder Bindungen an den Einzelfeldern. `correct_index` zählt ab 0 in der Reihenfolge von `options`, das Spiel mischt die Anzeige je Lauf. Zahlen in Antworten werden als Text mit Dezimalkomma formatiert. Dynamische Bilder brauchen einen Medienverweis der Rolle `answer`, `reward.card_id` einen Inhaltsverweis der Art `card`.
+- `multiple_choice`, `text_input`, `sorting`, `word_match` und `memory` unterstützen inline oder nach Variantenwahl die Felder `question`, `question_simple` und ihre jeweiligen Listen `options`, `accepted_answers`, `categories`, `items`, `pairs` als Ganzes oder Bindungen an den Einzelfeldern. `correct_index` zählt ab 0 in der Reihenfolge von `options`, das Spiel mischt die Anzeige je Lauf. Zahlen in Antworten werden als Text mit Dezimalkomma formatiert. Dynamische Bilder brauchen einen Medienverweis der Rolle `answer`, `reward.card_id` einen Inhaltsverweis der Art `card`.
 - Nur benötigte Ergebnisfelder als `object` deklarieren. `dialog` und `reward` bestätigen ausschließlich `completed`. Die vier Aufgaben liefern zusätzlich `correct` (erster Versuch), `score` (1 oder 0), `attempts` (Fehlerzahl plus eins) und `answer` (erster Index, erste Texteingabe, Liste platzierter IDs oder Liste zugeordneter Paarindizes). Ohne Deklaration bleibt keine Antwort im Kontext.
 
 - Ein Pfad beginnt mit `round` oder `mission`, danach folgen Name, Felder und Listenplätze ab 0, etwa `${round.teile.0}`. Rechnen oder Bedingungen sind nicht möglich.
@@ -527,7 +527,7 @@ Reihenfolge im Spiel.
 | Event braucht … | Wo die Konfiguration steht |
 |---|---|
 | **keine** Lernstufen-Varianten (`dialog`, `reward`, `pokemon_catch`) | vollständig **inline** in `config` |
-| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`, `platformer`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
+| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`, `platformer`, `memory`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
 
 So bleibt die Episode als Drehbuch lesbar, und die Aufgaben-Varianten bleiben
 wiederverwendbar — dieselbe Aufgabe kann in mehreren Episoden auftauchen.
@@ -653,6 +653,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `number_line` | `NumberLine` | ausgelagert, Abschnitt 5.8 | ja |
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
+| `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
 | `compose` | `DataStep` | inline, V2, [Kombination](#datenpools-und-dynamische-felder) | nein |
 | `reveal` | `DataStep` | inline, V2, [Aufdecken](#runden-und-aufdecken-v2) | nein |
@@ -1336,6 +1337,30 @@ weder `pool` noch `generated` noch eine Fassungs-`id`.
 
 ---
 
+### 5.11 `memory` (ab V2)
+
+Drei bis acht Paare aufdecken. Inline steht die Aufgabe in `config`. Mit `config.ref` liegt sie in einem Objekt der Art `memory` mit Fassungen je Lernstufe unter `variants`. Eine Fassung kann auch einen `pool` mit einer eindeutigen `id` je Aufgabe enthalten.
+
+```json
+{
+  "type": "memory",
+  "config": {
+    "question": "Finde, was zusammengehört.",
+    "pairs": [
+      { "first_image": "anker.png", "second": "Anker" },
+      { "first": 3, "second_image": "drei-punkte.png" },
+      { "first_image": "boje.png" }
+    ]
+  }
+}
+```
+
+- Die erste Karte braucht `first` (Text oder Zahl) oder `first_image` (Antwortbild). Für die zweite Karte sind `second` und `second_image` verfügbar. Fehlen beide, wird die erste Karte verdoppelt. Eine Karte darf Bild und Text zugleich tragen.
+- Derselbe Text (getrimmt und kleingeschrieben) oder dieselbe Bild-ID darf nur in einem Paar vorkommen. Zahlen werden mit Dezimalkomma dargestellt und als angezeigter Text verglichen.
+- `question_simple` und `question_audio_path` sind freiwillig. `speak_cards: true` liest den Kartentext beim Aufdecken vor, sofern Ton aktiviert ist. Die Vorgabe ist `false`.
+- Bindbar sind die Fragefelder, die ganze Liste `pairs`, `first` und `second` als Text oder Zahl und beide Bildfelder als Medienverweise der Rolle `answer`. `get_schema("memory", 2)` enthält ein Beispiel mit Datenpool.
+- Ein Fehlgriff zählt, wenn der Partner der zuerst aufgedeckten Karte schon einmal offen lag. Bis einschließlich `floor(pairs.length / 2)` Fehlern zählt die Aufgabe für den Stern. Die Ausgabe `answer` enthält die ursprünglichen Paarnummern ab 1 in Fundreihenfolge.
+
 ## 6. Vorlesemodus — zwei Textfassungen
 
 Questoria ist auch für Kinder gedacht, die noch nicht lesen können. Dafür gibt
@@ -1487,8 +1512,8 @@ nicht Dialog → Quiz → Ende.
 - [ ] `rarity` ist einer der drei erlaubten Werte — keine erfundenen Stufen
 - [ ] `set`-Schreibweise innerhalb der Welt konsistent (sonst zerfällt die Trophäenhalle in Extra-Gruppen)
 - [ ] Multiple-Choice-Antworten haben `image`, wenn die Welt den Vorlesemodus unterstützt
-- [ ] Jedes `word_match`-Event hat 3–4 Paare, jedes mit einem echten Bildnamen
-      unter `answers/`; kein Wort und kein Bild doppelt, kein Lesewort in der Frage
+- [ ] Jedes `word_match`-Event hat 3–4 Paare, jedes mit einem echten Bildnamen unter `answers/`; kein Wort und kein Bild doppelt, kein Lesewort in der Frage
+- [ ] Jedes `memory`-Event hat 3–8 Paare mit einer ersten Karte. Texte und Antwortbilder bleiben zwischen den Paaren eindeutig. Bei Leseaufgaben bleibt `speak_cards` ausgeschaltet.
 - [ ] Kein `status`, `stars` oder `earned` im Content — das ist Spielstand (Abschnitt 7)
 - [ ] Alle Koordinaten sind Prozentwerte zwischen 0 und 100, keine Pixel
 - [ ] JSON ist valide (kein Trailing Comma, korrekte Anführungszeichen) — im Zweifel durch `jq .` jagen

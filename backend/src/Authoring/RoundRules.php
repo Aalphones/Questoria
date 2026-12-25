@@ -11,7 +11,7 @@ final class RoundRules
     /** Medienrollen, aus denen ein Bildstapel (`layered_image`) bestehen darf. */
     public const LAYER_ROLES = ['sprite', 'illustration', 'prop', 'answer', 'background'];
     /** Eventtypen, die eine Aufgabe sein können. Ob ein Schritt wirklich bewertet wird, sagt `isScored`. */
-    public const SCORABLE = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'number_line', 'image_search', ClimbRules::TYPE];
+    public const SCORABLE = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'number_line', 'image_search', ClimbRules::TYPE];
 
     /** Ein Kletterlevel ist nur mit Fragentoren eine Aufgabe. */
     public static function isScored(array $event, array $objects): bool

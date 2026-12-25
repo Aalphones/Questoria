@@ -362,6 +362,7 @@ final class MissionFlow
         if (!DataValues::isDynamic($config)) {
             return $config;
         }
+        $authored = $config;
         $config = DataValues::resolve($config, $context, $path);
         foreach (['card_id', 'reward_id'] as $field) {
             if (isset($config[$field]['$content'])) {
@@ -377,6 +378,20 @@ final class MissionFlow
             foreach ($config[$list] ?? [] as $index => $item) {
                 if (isset($item['image']['$asset'])) {
                     $config[$list][$index]['image'] = $item['image']['$asset']['id'];
+                }
+            }
+        }
+        if ($type === 'memory') {
+            foreach ($config['pairs'] as $index => $pair) {
+                foreach (['first_image', 'second_image'] as $field) {
+                    if (!isset($pair[$field]) || is_string($authored['pairs'][$index][$field] ?? null)) {
+                        continue;
+                    }
+                    $asset = $pair[$field]['$asset'] ?? null;
+                    if (($asset['role'] ?? null) !== 'answer' || !is_string($asset['id'] ?? null)) {
+                        throw new DraftError('type_mismatch', "$path/pairs/$index/$field", hint: 'Antwortbild verwenden.');
+                    }
+                    $config['pairs'][$index][$field] = $asset['id'];
                 }
             }
         }
@@ -400,7 +415,7 @@ final class MissionFlow
             }
             DefinitionSchema::validate($defs, $rule, $probe, $path);
         }
-        VariantRules::config($config, $path);
+        VariantRules::config($type, $config, $path);
         if ($type === 'reward') {
             AwardRules::check($config, $path, $this->cards, array_filter($this->objects['reward'] ?? [], static fn (array $row): bool => isset($row['package'])));
         }
@@ -437,6 +452,7 @@ final class MissionFlow
             $rows = match ($type) {
                 'sorting' => array_slice(array_column($config['items'], 'id'), 0, $config['show_count'] ?? null),
                 'word_match' => array_keys($config['pairs']),
+                'memory' => range(1, count($config['pairs'])),
                 'text_input' => [],
             };
             $answer = $type === 'text_input'
@@ -444,7 +460,11 @@ final class MissionFlow
                 : ($isCorrect ? $rows : array_reverse($rows));
         }
 
-        return $result + ['correct' => $isCorrect, 'score' => (int) $isCorrect, 'attempts' => $isCorrect ? 1 : 2, 'answer' => $answer];
+        $attempts = $isCorrect ? 1 : 2;
+        if ($type === 'memory' && !$isCorrect) {
+            $attempts += intdiv(count($config['pairs']), 2);
+        }
+        return $result + ['correct' => $isCorrect, 'score' => (int) $isCorrect, 'attempts' => $attempts, 'answer' => $answer];
     }
 
     /** Kürzt den Pfad eines eingesetzten Werts auf das Feld, das in der Definition steht. */

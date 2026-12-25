@@ -52,6 +52,7 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   text_input: ['question', 'question_simple', 'accepted_answers'],
   sorting: ['question', 'question_simple', 'categories', 'items'],
   word_match: ['question', 'question_simple', 'pairs'],
+  memory: ['question', 'question_simple', 'pairs'],
   reward: ['card_id', 'reward_id'],
   platformer: ['gates', 'lines'],
   compose: ['inputs', 'cases', 'default'],
@@ -61,7 +62,7 @@ function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function playableValue(key: string, value: unknown, original: unknown): unknown {
+function playableValue(type: EventType, key: string, value: unknown, original: unknown): unknown {
   if ((key === 'card_id' || key === 'reward_id') && object(value)) {
     const kind = key === 'card_id' ? 'card' : 'reward';
     const target = value['$content'];
@@ -75,6 +76,7 @@ function playableValue(key: string, value: unknown, original: unknown): unknown 
     );
   }
   if (['categories', 'items', 'pairs', 'options'].includes(key) && Array.isArray(value)) {
+    if (type === 'memory') return memoryImages(value, original);
     return value.map((item: unknown) => {
       if (!object(item) || !Object.hasOwn(item, 'image')) return item;
       if (!object(item['image'])) {
@@ -93,6 +95,25 @@ function playableValue(key: string, value: unknown, original: unknown): unknown 
   return value;
 }
 
+function memoryImages(pairs: readonly unknown[], original: unknown): readonly unknown[] {
+  return pairs.map((pair: unknown, index: number) => {
+    if (!object(pair)) return pair;
+    const raw = Array.isArray(original) ? original[index] : undefined;
+    const resolved = { ...pair };
+    for (const field of ['first_image', 'second_image']) {
+      if (!Object.hasOwn(pair, field)) continue;
+      if (object(raw) && typeof raw[field] === 'string') continue;
+      const image = pair[field];
+      const asset = object(image) ? image['$asset'] : undefined;
+      if (!object(asset) || asset['role'] !== 'answer' || typeof asset['id'] !== 'string') {
+        throw new DataError('type_mismatch', `/config/pairs/${index}/${field}`, 'Antwortbild verwenden.');
+      }
+      resolved[field] = asset['id'];
+    }
+    return resolved;
+  });
+}
+
 /** Nach der Variantenwahl, vor dem Guard. Einsetzen erfolgt genau einmal. */
 export function resolveData(
   event: EpisodeEvent,
@@ -109,6 +130,7 @@ export function resolveData(
   for (const key of fields[event.type] ?? []) {
     if (Object.hasOwn(raw, key))
       config[key] = playableValue(
+        event.type,
         key,
         resolveBindings(raw[key], data.context, '/config/' + key),
         raw[key],

@@ -18,7 +18,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | complete |
 | 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | complete |
 | 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | complete |
-| 13 | [Memory](phase-13-memory.md) | standard | pending |
+| 13 | [Memory](phase-13-memory.md) | standard | complete |
 | 14 | [Lichterfolge](phase-14-lichterfolge.md) | standard | pending |
 | 15 | [Musik und Geräusche](phase-15-klang.md) | standard | pending |
 | 15a | [Sterne, Sammelziele und Figurenjubel](phase-15a-belohnungen.md) | heikel | pending |
@@ -195,7 +195,7 @@ Jede Stelle zählt Typen einzeln auf, eine vergessene fällt erst beim Prüfen o
 - Karten verschiedener Paare müssen sich unterscheiden (Text getrimmt und klein geschrieben, Bild per ID).
 - `speak_cards` liest beim Umdrehen den Text vor. Vorgabe `false`, weil Vorlesen eine Leseaufgabe löst.
 - **Fehler** ist nur ein Fehlgriff, bei dem die passende Karte schon einmal offen lag. `correctFirstTry` gilt bis einschließlich `floor(Paare / 2)` Fehlern.
-- `answer` ist die Liste der Paarnummern in Fundreihenfolge.
+- `answer` enthält die Paarnummern in Fundreihenfolge. Die Nummern entsprechen der Reihenfolge im aufgelösten Feld `pairs` ab 1 und stehen auf den gefundenen Karten.
 - Bindbar: Frage, `/pairs`, `/pairs/*/first` und `/second` als `text|number`, `/pairs/*/first_image` und `/second_image` als `answer`.
 
 ### `light_sequence`

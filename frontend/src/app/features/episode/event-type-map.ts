@@ -4,6 +4,7 @@ import { EpisodeEvent, EventType, PlatformerConfig } from '../../models/content.
 import { ClimbRule } from '../../models/world-actions.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
+import { isMemoryConfig } from '../events/memory/memory.types';
 import { isMultipleChoiceConfig } from '../events/multiple-choice/multiple-choice.types';
 import { isNumberLineConfig } from '../events/number-line/number-line.types';
 import { isPlatformerConfig } from '../events/platformer/platformer.types';
@@ -36,6 +37,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
       import('../events/image-search/image-search').then((module) => module.ImageSearch),
     reward: () => import('../events/reward/reward').then((module) => module.Reward),
     word_match: () => import('../events/word-match/word-match').then((module) => module.WordMatch),
+    memory: () => import('../events/memory/memory').then((module) => module.Memory),
     sorting: () => import('../events/sorting/sorting').then((module) => module.Sorting),
     number_line: () =>
       import('../events/number-line/number-line').then((module) => module.NumberLine),
@@ -50,6 +52,7 @@ const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
   'text_input',
   'image_search',
   'word_match',
+  'memory',
   'sorting',
   'number_line',
 ]);
@@ -94,6 +97,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   image_search: isImageSearchConfig,
   reward: isRewardConfig,
   word_match: isWordMatchConfig,
+  memory: isMemoryConfig,
   sorting: isSortingConfig,
   number_line: isNumberLineConfig,
   pokemon_catch: isPokemonCatchConfig,

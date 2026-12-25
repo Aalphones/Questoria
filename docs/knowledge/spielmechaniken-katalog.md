@@ -47,7 +47,7 @@ Sortiert nach Aufwand, günstigste zuerst.
 
 | Spiel | Was es braucht | Anmerkung |
 |---|---|---|
-| Memory | eine Komponente, keine neuen Bilder | Bild↔Bild aus den vorhandenen Antwortbildern. Beste Ausbeute im ganzen Katalog. Kann auch Lernspiel sein: Bild↔Wort, Zahl↔Menge |
+| Memory | drei bis acht Paare mit Antwortbildern, Text oder Zahlen | **gebaut** als Eventtyp `memory`. Eignet sich auch für Bild und Wort oder Zahl und Menge |
 | Suchbild | Szene plus Fundliste | die vorhandene Bildsuche kann das fast schon |
 | Zielwerfen | Wurfmechanik plus ein Wurfgegenstand | wird als Pokéball-Fangen gebaut, siehe unten |
 | Malen | Zeichenfläche, Stift, Radierer, 3–6 Farben | für Klasse 1 sehr niedrigschwellig, technisch überschaubar |
