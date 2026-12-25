@@ -17,7 +17,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 9 | [Stadtregeln im Browser](phase-9-stadtregeln.md) | heikel | complete |
 | 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | complete |
 | 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | complete |
-| 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | pending |
+| 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | complete |
 | 13 | [Memory](phase-13-memory.md) | standard | pending |
 | 14 | [Lichterfolge](phase-14-lichterfolge.md) | standard | pending |
 | 15 | [Musik und Geräusche](phase-15-klang.md) | standard | pending |
@@ -63,7 +63,7 @@ Verbindlich für Aufbau, Maße und Verhalten: [artifacts/](artifacts/README.md).
 - Das Menü ist überall gleich: Karte, Stadt, Sammlung, Andere Welt, dazu Schalter Ton, Musik, Vorlesen und „Mein Profil“. Alles Seltene (Lernstufe, Fortschritt zurücksetzen, Speicherstand, Verbundene Apps, Spielkonzepte, Designregeln, Nutzer, Abmelden) steht unter „Mein Profil“ oder im Menü der Welt, nie auf der Karte.
 - Berührungsflächen mindestens 44 Pixel, Haupt- und Steuerknöpfe mindestens 64.
 - Je Bildschirm genau eine Hauptsache. Fehlt etwas, sagt der Hinweis in einem Satz, wo es das gibt.
-- `ui/hud/` entfällt am Ende von Phase 12. Bis dahin bestehen beide nebeneinander.
+- `ui/hud/` ist seit Phase 12 entfallen, der Speicherstand liegt in `ui/save-status/`.
 
 ### Weltkleid: `world.look` (freiwillig, nur Schemaversion 2)
 
