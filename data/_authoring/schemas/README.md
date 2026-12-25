@@ -10,7 +10,7 @@ Im zweiten Missionsbeispiel auch `events[].config.sources[].pool` mit `@signale`
 
 In `apply_changes` jede Neuanlage mit `local_id` versehen, etwa `@holz`. Die eigene `id`, `theme_id` oder `episode_id` weglassen und die Verweise auf neue Objekte auf den jeweiligen Alias umstellen. Die Welt erhält `@station`, Basis und Fortschritt haben als feste ID dieselbe Welt-ID. Eingebettete IDs wie `dock`, `start` und `kompass` behalten ihren Namen. Für die Pakete die Aliase `@nachschub` und `@startpaket` verwenden. Nach dem Batch die dauerhaft vergebenen IDs aus `local_ids` übernehmen.
 
-Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale Bildvorlagen, `example_roles` die Rollen der zusätzlichen Platzhalter. Für `lob.mp3` eine eigene Sprachaufnahme wählen oder das optionale Feld weglassen. Im Diff offene Verweise korrigieren, anschließend dieselbe Revision vollständig validieren und lokal exportieren.
+Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale Bildvorlagen, `example_roles` die Rollen der zusätzlichen Platzhalter. Für `lob.mp3` eine eigene Sprachaufnahme und für `stadt.mp3` eigene Musik wählen oder das optionale Feld weglassen. Im Diff offene Verweise korrigieren, anschließend dieselbe Revision vollständig validieren und lokal exportieren.
 
 [Migration](v2/migration.json) hebt die Kompassstation aus Version 1 auf eine Basiswelt: `upgrade_world`, Ressource, Zentrale, Sägewerk, Bauplan, Basis und Fortschritt mit Übergang und Pflichtweg. `erste_runde` durch die vorhandene Missions-ID ersetzen, den Batch mit `begin_draft(world_id, base_release)` und `expected_revision` 0 anwenden. `expected` nennt den Endbestand für neue und bestehende Profile.
 
@@ -18,7 +18,7 @@ Platzhalter durch Medien der eigenen Welt ersetzen. `example_media` nennt lokale
 
 Zwei vollständige Basiswelten mit Beitrag, Negativfall und Folgerelease, Salden und Berichten stehen in [examples/m3](../examples/m3/README.md).
 
-[Mechaniken](v2/mechanics.json) beschreibt die dreizehn Eventtypen, `data_pool` und `mission`: Zweck, Zusammenspiel, Besonderheiten, Standardwerte und je zwei Beispiele als `operations` für `apply_changes` (`reward` und `reveal` haben ein drittes für Vergabeauswahl und Bildstapel). Felder, Grenzen und Ausgaben stehen dort nicht, `get_schema` leitet sie bei jeder Abfrage aus Schema und Prüfcode ab. Ein neuer Eventtyp braucht hier einen Eintrag, dessen Beispiele die Vollprüfung ohne Blocker und ohne `limited_coverage` bestehen. Ob Entwicklung und Auslieferung denselben Vertrag haben, zeigt `schema_hashes` in `get_capabilities`.
+[Mechaniken](v2/mechanics.json) beschreibt die dreizehn Eventtypen, `data_pool`, `mission` und `base`: Zweck, Zusammenspiel, Besonderheiten, Standardwerte und je zwei Beispiele als `operations` für `apply_changes` (`reward` und `reveal` haben ein drittes für Vergabeauswahl und Bildstapel). Felder, Grenzen und Ausgaben stehen dort nicht, `get_schema` leitet sie bei jeder Abfrage aus Schema und Prüfcode ab. Ein neuer Eventtyp braucht hier einen Eintrag, dessen Beispiele die Vollprüfung ohne Blocker und ohne `limited_coverage` bestehen. Ob Entwicklung und Auslieferung denselben Vertrag haben, zeigt `schema_hashes` in `get_capabilities`.
 
 ## Version 1
 

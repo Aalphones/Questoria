@@ -22,11 +22,11 @@ final class EconomyCatalog
             default => match ($key) {
                 'base_id' => 'base',
                 'progression_id' => 'progression',
-                'building_id', 'hq_building_id', 'build' => 'building',
+                'building_id', 'hq_building_id', 'build', 'restore' => 'building',
                 'resource_id' => 'resource',
                 'item_id', 'item_owned', 'repair' => 'item',
                 'reward_id' => 'reward',
-                'blueprint_owned' => 'blueprint',
+                'blueprint_owned', 'idea' => 'blueprint',
                 'mission', 'mission_completed', 'episode_id' => 'mission',
                 'area_id' => 'area',
                 default => null,
@@ -34,7 +34,8 @@ final class EconomyCatalog
         };
     }
 
-    public static function check(array $objects, string $world, array $maps, array $cards): void
+    /** @return list<array{code: string, path: string, hint: string}> Warnungen */
+    public static function check(array $objects, string $world, array $maps, array $cards): array
     {
         $root = $objects['world'][$world];
         $targets = $objects;
@@ -71,13 +72,6 @@ final class EconomyCatalog
                 self::known($targets, $reference['kind'], $reference['id'], $reference['path']);
             }
         }
-        $planned = [];
-        foreach ($objects['blueprint'] ?? [] as $id => $plan) {
-            if (isset($planned[$plan['building_id']])) {
-                throw new DraftError('duplicate', "/blueprint/$id/building_id", hint: 'Je Gebäude nur einen Bauplan anlegen.');
-            }
-            $planned[$plan['building_id']] = true;
-        }
         foreach ($objects['building'] ?? [] as $id => $building) {
             foreach ($building['levels'] as $i => $level) {
                 if ($level['level'] !== $i + 1) {
@@ -100,6 +94,8 @@ final class EconomyCatalog
                 throw new DraftError('invalid_position', "/base/$world/hq_building_id", hint: 'HQ vollständig im Raster platzieren.');
             }
         }
+
+        return CityRules::check($objects, $world);
     }
 
     /** Rohstoffe, die Kletterlevel hergeben. */

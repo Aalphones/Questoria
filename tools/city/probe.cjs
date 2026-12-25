@@ -1,8 +1,10 @@
 // Prüfwerkzeug für die Stadtregeln (ADR-052), kein Test-Setup. Aufruf: node tools/city/probe.cjs
 // Spielt feste Fälle mit den echten Regeln des Browsers in der Prüfstadt aus town.cjs, über dasselbe Journal wie das
-// Spiel, und vergleicht Stand und Absagegrund. Exit 1 bei Abweichung.
+// Spiel, und vergleicht Stand und Absagegrund. Danach folgen die gemeinsamen Fälle, die auch der Server prüft:
+// php tools/city/check-cases.php. Exit 1 bei Abweichung.
 const { isDeepStrictEqual } = require('node:util');
 
+const { playCases } = require('./cases.cjs');
 const { loadRules } = require('./rules.cjs');
 const { townConfig, city, HOUR } = require('./town.cjs');
 
@@ -435,6 +437,9 @@ async function main() {
     reject({ roads: cells(rules.MAX_ROADS + 1) }, 'Ein Straßenfeld zu viel wird abgelehnt');
     reject({ roads: ['1;2'] }, 'Straßenfeld in falscher Form wird abgelehnt');
   }
+
+  console.log('— Gemeinsame Fälle mit dem Server');
+  playCases(rules, same);
 
   console.log(failures === 0 ? 'Alle Fälle wie erwartet.' : `${failures} Abweichungen.`);
   process.exit(failures === 0 ? 0 : 1);

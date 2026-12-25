@@ -3224,6 +3224,873 @@
           ]
         }
       }
+    },
+    "base": {
+      "since": 2,
+      "placement": "object",
+      "summary": "Basis der Welt. Mit city wird sie eine Stadt mit Vierteln, Straßen, Bewohnern, Aufträgen und Ruinen, ohne city bleibt sie ein freies Raster.",
+      "combines": [
+        "building.levels[] liefert residents, workers, joy, recipes und perks. building.needs_road verlangt eine Straße.",
+        "blueprint mit costs ist eine Idee, die der Spieler kauft. Mit level öffnet sie einen Ausbau.",
+        "progression.required_path spielt den Weg vor. order, idea und restore gehören zur Stadt.",
+        "world.base_id und world.progression_id tragen die Welt-ID, bei bestehenden Welten über upgrade_world."
+      ],
+      "notes": [
+        "Reihenfolge: Raster und Viertel festlegen, Wasser füllt die Lücken, dann Straßen, Zentrale und Wahrzeichen, zuletzt der Pflichtweg.",
+        "Spalten und Zeilen zählen ab 0. Viertel, Wasser und Straßen sind Rechtecke aus x, y, columns und rows.",
+        "Viertel und Wasser ergeben eine Fläche ohne Loch und ohne Überlappung. Felder außerhalb sind Umland, dort lässt sich nichts bauen.",
+        "Ein Auftrag bringt units mal (100 + Bonus) durch 100, abgerundet. Bonus = min(50, 100 mal Freude durch Bewohner). Er gilt nicht für production.",
+        "Arbeiten mehr Leute, als Bewohner da sind, lässt sich nicht weiterbauen. Wohnhäuser gehören deshalb vor Werkstätten in den Pflichtweg.",
+        "Ein Bauplan der Stufe 1 gilt für jeden Ausbau mit, ein weiterer nur für seine Stufe.",
+        "Fundstücke aus Erstpaketen und Kletterleveln gibt es nur einmal. Alle Ruinen zusammen dürfen nicht mehr davon kosten.",
+        "perks sind Boni. Kein Level darf sie voraussetzen."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@garn",
+              "definition": {
+                "name": "Garn",
+                "icon_asset_id": "symbol.png",
+                "capacity": 20
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@rathaus",
+              "definition": {
+                "name": "Rathaus",
+                "icon_asset_id": "symbol.png",
+                "width": 1,
+                "height": 1,
+                "max_count": 1,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [],
+                    "sprite_asset_id": "haus.png"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@haus",
+              "definition": {
+                "name": "Wohnhaus",
+                "icon_asset_id": "symbol.png",
+                "category": "home",
+                "needs_road": true,
+                "width": 1,
+                "height": 1,
+                "max_count": 4,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 3
+                      }
+                    ],
+                    "sprite_asset_id": "haus.png",
+                    "residents": 4
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@garnkorb",
+              "definition": {
+                "package": {
+                  "name": "Garnkorb",
+                  "resources": [
+                    {
+                      "resource_id": "@garn",
+                      "amount": 3
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": "Wie viel ist 1 + 1?",
+                      "input_type": "number",
+                      "accepted_answers": [
+                        "2"
+                      ]
+                    }
+                  }
+                ],
+                "first_clear_reward_ids": [
+                  "@garnkorb"
+                ],
+                "repeat_reward_ids": [
+                  "@garnkorb"
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "base",
+              "definition": {
+                "name": "Altstadt",
+                "columns": 6,
+                "rows": 4,
+                "hq_building_id": "@rathaus",
+                "hq_x": 0,
+                "hq_y": 0,
+                "starting_resources": [],
+                "starting_blueprint_ids": [],
+                "city": {
+                  "districts": [
+                    {
+                      "id": "altstadt",
+                      "name": "Altstadt",
+                      "x": 0,
+                      "y": 0,
+                      "columns": 6,
+                      "rows": 4,
+                      "requires": true
+                    }
+                  ],
+                  "roads": [
+                    {
+                      "x": 0,
+                      "y": 2,
+                      "columns": 6,
+                      "rows": 1
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "progression",
+              "definition": {
+                "name": "Das erste Haus",
+                "areas": [
+                  {
+                    "area_id": "dock",
+                    "requires": true
+                  }
+                ],
+                "missions": [
+                  {
+                    "episode_id": "erste_runde",
+                    "requires": true
+                  }
+                ],
+                "required_path": [
+                  {
+                    "mission": "erste_runde",
+                    "count": 1
+                  },
+                  {
+                    "build": "@haus",
+                    "instance": "haus1",
+                    "x": 1,
+                    "y": 1
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upgrade_world",
+              "local_id": "@welt",
+              "definition": {
+                "schema_version": 2,
+                "base_id": "@welt",
+                "progression_id": "@welt"
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@garn",
+              "definition": {
+                "name": "Garn",
+                "icon_asset_id": "symbol.png",
+                "capacity": 30
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@brot",
+              "definition": {
+                "name": "Brot",
+                "icon_asset_id": "symbol.png",
+                "capacity": 12
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@knopf",
+              "definition": {
+                "name": "Knopf",
+                "icon_asset_id": "symbol.png",
+                "capacity": 10
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "resource",
+              "local_id": "@zahnrad",
+              "definition": {
+                "name": "Zahnrad",
+                "icon_asset_id": "symbol.png",
+                "capacity": 10
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@rathaus",
+              "definition": {
+                "name": "Rathaus",
+                "icon_asset_id": "symbol.png",
+                "width": 2,
+                "height": 2,
+                "max_count": 1,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [],
+                    "sprite_asset_id": "haus.png"
+                  },
+                  {
+                    "level": 2,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 6
+                      }
+                    ],
+                    "sprite_asset_id": "haus_gross.png",
+                    "storage_bonus": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 10
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@haus",
+              "definition": {
+                "name": "Wohnhaus",
+                "icon_asset_id": "symbol.png",
+                "category": "home",
+                "description": "Hier wohnen Leute, die in der Stadt arbeiten.",
+                "needs_road": true,
+                "width": 1,
+                "height": 1,
+                "max_count": 6,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 3
+                      }
+                    ],
+                    "sprite_asset_id": "haus.png",
+                    "residents": 3
+                  },
+                  {
+                    "level": 2,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 4
+                      }
+                    ],
+                    "sprite_asset_id": "haus_gross.png",
+                    "residents": 5
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@baeckerei",
+              "definition": {
+                "name": "Bäckerei",
+                "icon_asset_id": "symbol.png",
+                "category": "workshop",
+                "description": "Backt Brot, auch über Nacht.",
+                "needs_road": true,
+                "width": 1,
+                "height": 1,
+                "max_count": 2,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 4
+                      }
+                    ],
+                    "sprite_asset_id": "haus.png",
+                    "workers": 2,
+                    "recipes": [
+                      {
+                        "id": "brot",
+                        "name": "Brot backen",
+                        "resource_id": "@brot",
+                        "units": 2,
+                        "duration_ms": 1800000
+                      }
+                    ]
+                  },
+                  {
+                    "level": 2,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 5
+                      }
+                    ],
+                    "sprite_asset_id": "haus_gross.png",
+                    "workers": 3,
+                    "recipes": [
+                      {
+                        "id": "brot",
+                        "name": "Brot backen",
+                        "resource_id": "@brot",
+                        "units": 4,
+                        "duration_ms": 1800000
+                      }
+                    ],
+                    "perks": [
+                      {
+                        "type": "color_radius",
+                        "amount": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@laterne",
+              "definition": {
+                "name": "Laterne",
+                "icon_asset_id": "symbol.png",
+                "category": "decor",
+                "width": 1,
+                "height": 1,
+                "max_count": 10,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [
+                      {
+                        "resource_id": "@garn",
+                        "amount": 1
+                      }
+                    ],
+                    "sprite_asset_id": "haus.png",
+                    "joy": 1
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@theater",
+              "definition": {
+                "name": "Theater",
+                "icon_asset_id": "symbol.png",
+                "category": "landmark",
+                "width": 2,
+                "height": 2,
+                "max_count": 1,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [],
+                    "sprite_asset_id": "haus.png",
+                    "workers": 2,
+                    "joy": 5
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "building",
+              "local_id": "@brunnen",
+              "definition": {
+                "name": "Brunnen",
+                "icon_asset_id": "symbol.png",
+                "category": "landmark",
+                "width": 1,
+                "height": 1,
+                "max_count": 1,
+                "levels": [
+                  {
+                    "level": 1,
+                    "costs": [],
+                    "sprite_asset_id": "haus.png",
+                    "joy": 2,
+                    "perks": [
+                      {
+                        "type": "mission_bonus",
+                        "resource_id": "@garn",
+                        "amount": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "blueprint",
+              "local_id": "@laternenplan",
+              "definition": {
+                "name": "Laternen",
+                "icon_asset_id": "symbol.png",
+                "building_id": "@laterne",
+                "description": "Licht für die Abende am Hafen.",
+                "costs": [
+                  {
+                    "resource_id": "@knopf",
+                    "amount": 2
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "blueprint",
+              "local_id": "@grosser_ofen",
+              "definition": {
+                "name": "Großer Ofen",
+                "icon_asset_id": "symbol.png",
+                "building_id": "@baeckerei",
+                "level": 2,
+                "description": "Damit backt die Bäckerei doppelt so viel.",
+                "costs": [
+                  {
+                    "resource_id": "@brot",
+                    "amount": 2
+                  }
+                ],
+                "requires": {
+                  "mission_completed": "erste_runde"
+                }
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@garnkorb",
+              "definition": {
+                "package": {
+                  "name": "Garnkorb",
+                  "resources": [
+                    {
+                      "resource_id": "@garn",
+                      "amount": 6
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@fundkiste",
+              "definition": {
+                "package": {
+                  "name": "Fundkiste",
+                  "resources": [
+                    {
+                      "resource_id": "@garn",
+                      "amount": 8
+                    },
+                    {
+                      "resource_id": "@zahnrad",
+                      "amount": 2
+                    },
+                    {
+                      "resource_id": "@knopf",
+                      "amount": 2
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@strandgut",
+              "definition": {
+                "package": {
+                  "name": "Strandgut",
+                  "resources": [
+                    {
+                      "resource_id": "@garn",
+                      "amount": 4
+                    },
+                    {
+                      "resource_id": "@zahnrad",
+                      "amount": 1
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_area",
+              "definition": {
+                "id": "dock",
+                "name": "Dock",
+                "tiles": [
+                  {
+                    "id": "mitte",
+                    "row": 0,
+                    "col": 0,
+                    "background": "karte.png"
+                  }
+                ],
+                "nodes": [
+                  {
+                    "id": "start",
+                    "name": "Start",
+                    "tile_id": "mitte",
+                    "x": 30,
+                    "y": 50,
+                    "illustration": "punkt.png",
+                    "illustration_label": "Start",
+                    "episode_ref": "erste_runde"
+                  },
+                  {
+                    "id": "fenster",
+                    "name": "Fenster",
+                    "tile_id": "mitte",
+                    "x": 70,
+                    "y": 50,
+                    "illustration": "punkt.png",
+                    "illustration_label": "Fenster",
+                    "episode_ref": "@ausflug"
+                  }
+                ],
+                "routes": [
+                  [
+                    "start",
+                    "fenster"
+                  ]
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": "Wie viel ist 1 + 1?",
+                      "input_type": "number",
+                      "accepted_answers": [
+                        "2"
+                      ]
+                    }
+                  }
+                ],
+                "first_clear_reward_ids": [
+                  "@fundkiste"
+                ],
+                "repeat_reward_ids": [
+                  "@garnkorb"
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "local_id": "@ausflug",
+              "definition": {
+                "active_map_id": "dock",
+                "node_id": "fenster",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "text_input",
+                    "config": {
+                      "question": "Wie viel ist 2 + 3?",
+                      "input_type": "number",
+                      "accepted_answers": [
+                        "5"
+                      ]
+                    }
+                  }
+                ],
+                "first_clear_reward_ids": [
+                  "@strandgut"
+                ],
+                "repeat_reward_ids": [
+                  "@garnkorb"
+                ]
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "base",
+              "definition": {
+                "name": "Hafenstadt",
+                "columns": 12,
+                "rows": 8,
+                "hq_building_id": "@rathaus",
+                "hq_x": 0,
+                "hq_y": 0,
+                "starting_resources": [],
+                "starting_blueprint_ids": [],
+                "city": {
+                  "ground_asset_id": "boden.png",
+                  "road_asset_id": "pflaster.png",
+                  "music_asset_id": "stadt.mp3",
+                  "districts": [
+                    {
+                      "id": "altstadt",
+                      "name": "Altstadt",
+                      "x": 0,
+                      "y": 0,
+                      "columns": 5,
+                      "rows": 6,
+                      "requires": true
+                    },
+                    {
+                      "id": "hafen",
+                      "name": "Hafen",
+                      "x": 5,
+                      "y": 0,
+                      "columns": 5,
+                      "rows": 6,
+                      "requires": {
+                        "mission_completed": "erste_runde"
+                      }
+                    },
+                    {
+                      "id": "garten",
+                      "name": "Gartenviertel",
+                      "x": 0,
+                      "y": 6,
+                      "columns": 10,
+                      "rows": 2,
+                      "requires": {
+                        "building_level_at_least": {
+                          "building_id": "@theater",
+                          "level": 1
+                        }
+                      }
+                    }
+                  ],
+                  "water": [
+                    {
+                      "x": 10,
+                      "y": 0,
+                      "columns": 2,
+                      "rows": 8
+                    }
+                  ],
+                  "roads": [
+                    {
+                      "x": 0,
+                      "y": 3,
+                      "columns": 10,
+                      "rows": 1
+                    },
+                    {
+                      "x": 4,
+                      "y": 4,
+                      "columns": 1,
+                      "rows": 4
+                    }
+                  ],
+                  "landmarks": [
+                    {
+                      "building_id": "@theater",
+                      "x": 6,
+                      "y": 1,
+                      "ruin_sprite_asset_id": "ruine.png",
+                      "ruin_text": "Hier hat die Stadt gelacht.",
+                      "costs": [
+                        {
+                          "resource_id": "@zahnrad",
+                          "amount": 2
+                        },
+                        {
+                          "resource_id": "@garn",
+                          "amount": 4
+                        }
+                      ]
+                    },
+                    {
+                      "building_id": "@brunnen",
+                      "x": 2,
+                      "y": 6,
+                      "ruin_sprite_asset_id": "ruine.png",
+                      "ruin_text": "Der Brunnen ist trocken.",
+                      "costs": [
+                        {
+                          "resource_id": "@zahnrad",
+                          "amount": 1
+                        },
+                        {
+                          "resource_id": "@brot",
+                          "amount": 2
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_content",
+              "kind": "progression",
+              "definition": {
+                "name": "Die Stadt erwacht",
+                "areas": [
+                  {
+                    "area_id": "dock",
+                    "requires": true
+                  }
+                ],
+                "missions": [
+                  {
+                    "episode_id": "erste_runde",
+                    "requires": true
+                  },
+                  {
+                    "episode_id": "@ausflug",
+                    "requires": {
+                      "mission_completed": "erste_runde"
+                    }
+                  }
+                ],
+                "required_path": [
+                  {
+                    "mission": "erste_runde",
+                    "count": 3
+                  },
+                  {
+                    "build": "@haus",
+                    "instance": "haus1",
+                    "x": 0,
+                    "y": 2
+                  },
+                  {
+                    "build": "@baeckerei",
+                    "instance": "ofen",
+                    "x": 2,
+                    "y": 2
+                  },
+                  {
+                    "build": "@haus",
+                    "instance": "haus2",
+                    "x": 3,
+                    "y": 2
+                  },
+                  {
+                    "order": "ofen",
+                    "recipe": "brot"
+                  },
+                  {
+                    "mission": "@ausflug",
+                    "count": 1
+                  },
+                  {
+                    "restore": "@theater"
+                  },
+                  {
+                    "wait_ms": 1800000
+                  },
+                  {
+                    "collect": "ofen"
+                  },
+                  {
+                    "idea": "@grosser_ofen"
+                  },
+                  {
+                    "upgrade": "ofen"
+                  },
+                  {
+                    "order": "ofen",
+                    "recipe": "brot"
+                  },
+                  {
+                    "wait_ms": 1800000
+                  },
+                  {
+                    "collect": "ofen"
+                  },
+                  {
+                    "restore": "@brunnen"
+                  },
+                  {
+                    "mission": "@ausflug",
+                    "count": 1
+                  },
+                  {
+                    "upgrade": "hq"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upgrade_world",
+              "local_id": "@welt",
+              "definition": {
+                "schema_version": 2,
+                "base_id": "@welt",
+                "progression_id": "@welt"
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

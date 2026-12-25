@@ -10,13 +10,15 @@ use Throwable;
  * Erreichbarkeit einer Basiswelt (ADR-041). Zuerst markiert ein Fixpunkt vom leeren Stand aus alles, was sich
  * irgendwann erreichen lässt, ohne Mengen zu zählen. Danach spielt `required_path` als zweiter Nachweis mit
  * garantierten Mindestbeträgen, Lager, Restzeiten und Raster durch, wie `economy.rules.ts`, `production.rules.ts`
- * und `reward.rules.ts` im Browser rechnen. Spielercode läuft dabei nie.
+ * und `reward.rules.ts` im Browser rechnen. In einer Stadt gelten zusätzlich Viertel, Straßen der Welt, Bewohner
+ * und Freude wie in `city.rules.ts`. Spielercode läuft dabei nie.
  *
  * Fakten heißen `mission:id`, `area:id`, `blueprint:id`, `level:gebäude:stufe`, `resource:id` und `item:id`.
  */
 final class ProgressionValidator
 {
-    private const MAX = 9007199254740991;
+    public const MAX = 9007199254740991;
+    private const MAX_JOY_BONUS = 50;
 
     private array $progression;
     private array $base;
@@ -32,8 +34,13 @@ final class ProgressionValidator
     private array $areaRules = [];
     /** @var array<string, string> Mission → vorige Mission nach Kartenreihenfolge */
     private array $predecessor = [];
-    /** @var array<string, string> Gebäude → Bauplan */
+    /** @var array<string, array<int, string>> Gebäude → Stufe → Bauplan */
     private array $plans = [];
+    /** @var array<string, array> Käuflicher Bauplan → Definition */
+    private array $ideas = [];
+    private ?array $city;
+    /** @var array<string, array> Gebäude → Wahrzeichen, dazu `district` */
+    private array $landmarks = [];
     /** @var array<string, list<array{resource_id: string, amount: int}>> Ding, das sich flicken lässt → Kosten */
     private array $repairs = [];
     /** @var array<string, int> */
@@ -52,6 +59,8 @@ final class ProgressionValidator
     private array $placed = [];
     /** @var array<string, array{last: int, ready: int, rest: int}> */
     private array $production = [];
+    /** @var array<string, array{resource: string, units: int, ready: int}> Gebäude → Auftrag */
+    private array $orders = [];
 
     private function __construct(private readonly array $objects, private readonly string $world, array $maps, array $overview)
     {
@@ -70,7 +79,19 @@ final class ProgressionValidator
             }
         }
         foreach ($objects['blueprint'] ?? [] as $id => $plan) {
-            $this->plans[$plan['building_id']] = $id;
+            if (isset($plan[StoryCanon::DEPRECATED])) {
+                continue;
+            }
+            $this->plans[$plan['building_id']][$plan['level'] ?? 1] = (string) $id;
+            if (isset($plan['costs'])) {
+                $this->ideas[$id] = $plan;
+            }
+        }
+        $this->city = $this->base['city'] ?? null;
+        foreach ($this->city['landmarks'] ?? [] as $index => $landmark) {
+            $area = CityRules::footprint($objects['building'][$landmark['building_id']], $landmark['x'], $landmark['y']);
+            $district = array_find_key($this->city['districts'], static fn (array $other): bool => CityGrid::contains($other, $area));
+            $this->landmarks[$landmark['building_id']] = ['path' => "/base/$world/city/landmarks/$index", 'area' => $area, 'district' => $district] + $landmark;
         }
         foreach ($objects['item'] ?? [] as $id => $item) {
             if (isset($item['costs']) && !isset($item[StoryCanon::DEPRECATED])) {
@@ -106,6 +127,7 @@ final class ProgressionValidator
             if ($check->progression['transitions'] ?? []) {
                 $check->prove(true);
             }
+            $check->scarcity();
         }
         return ['warnings' => $check->warnings, 'reach' => $reach];
     }
@@ -184,6 +206,14 @@ final class ProgressionValidator
                 }
             }
         }
+        foreach ($this->ideas as $id => $idea) {
+            $this->levels($idea['requires'] ?? [], "/blueprint/$id/requires");
+        }
+        foreach ($this->city['districts'] ?? [] as $index => $district) {
+            if ($district['requires'] !== true) {
+                $this->levels($district['requires'], "/base/$this->world/city/districts/$index/requires");
+            }
+        }
     }
 
     private function levels(array $condition, string $path): void
@@ -237,11 +267,17 @@ final class ProgressionValidator
         foreach ($this->repairs as $id => $costs) {
             $prices["/item/$id/costs"] = $costs;
         }
+        foreach ($this->ideas as $id => $idea) {
+            $prices["/blueprint/$id/costs"] = $idea['costs'];
+        }
+        foreach ($this->landmarks as $landmark) {
+            $prices["{$landmark['path']}/costs"] = $landmark['costs'] ?? [];
+        }
         foreach ($prices as $path => $costs) {
             foreach ($costs as $cost) {
                 $limit = $this->maxCapacity[$cost['resource_id']];
                 if ($cost['amount'] > $limit) {
-                    throw new DraftError('exceeds_capacity', $path, hint: "{$cost['amount']} {$cost['resource_id']} übersteigen das größtmögliche Lager von $limit. Kosten senken oder storage_bonus erhöhen.");
+                    throw new DraftError('exceeds_capacity', $path, hint: "{$cost['amount']} {$this->name($cost['resource_id'], 'resource')} übersteigen das größtmögliche Lager von $limit. Kosten senken oder storage_bonus erhöhen.");
                 }
             }
         }
@@ -296,6 +332,17 @@ final class ProgressionValidator
                     $this->warnings[] = ['code' => 'unreachable_level', 'path' => "/building/$id/levels/$index", 'hint' => $error->hint];
                     break;
                 }
+            }
+        }
+        foreach ($this->ideas as $id => $_) {
+            if (!isset($free["blueprint:$id"])) {
+                $this->warnings[] = ['code' => 'unreachable_idea', 'path' => "/blueprint/$id", 'hint' => $this->explain("blueprint:$id", $free)->hint];
+            }
+        }
+        foreach ($this->city['districts'] ?? [] as $index => $district) {
+            $unmet = $this->unmet($district['requires'], $free);
+            if ($unmet !== null) {
+                $this->warnings[] = ['code' => 'unreachable_district', 'path' => "/base/$this->world/city/districts/$index/requires", 'hint' => "{$district['name']} öffnet sich nie. {$this->explain($unmet, $free)->hint}"];
             }
         }
         $reach = [];
@@ -362,23 +409,25 @@ final class ProgressionValidator
                     }
                 }
             }
+            foreach ($this->ideas as $id => $idea) {
+                if ($this->unmet($idea['requires'] ?? true, $reached) === null && $this->unpaid($idea['costs'], $reached) === null) {
+                    $reached["blueprint:$id"] ??= $round;
+                }
+            }
             foreach ($this->objects['building'] ?? [] as $id => $building) {
                 foreach ($building['levels'] as $index => $level) {
                     $fact = "level:$id:" . ($index + 1);
                     if (isset($reached[$fact])) {
                         continue;
                     }
-                    // Der Browser prüft den Bauplan bei Bau und Ausbau, auch bei der Zentrale.
-                    $entry = ($index === 0 ? $id !== $this->hq : isset($reached["level:$id:$index"]))
-                        && (!isset($this->plans[$id]) || isset($reached["blueprint:{$this->plans[$id]}"]));
-                    if (!$entry || (isset($level['requires']) && !$this->holds($level['requires'], $reached))
-                        || $this->unpaid($level['costs'], $reached) !== null) {
+                    if (($index === 0 ? $id === $this->hq : !isset($reached["level:$id:$index"])) || $this->locked((string) $id, $index + 1, $reached) !== null) {
                         break;
                     }
                     $reached[$fact] = $round;
-                    $made = $level['production']['resource_id'] ?? null;
-                    if ($made !== null && $this->maxCapacity[$made] > 0) {
-                        $reached["resource:$made"] ??= $round;
+                    foreach (self::made($level) as $made) {
+                        if ($this->maxCapacity[$made] > 0) {
+                            $reached["resource:$made"] ??= $round;
+                        }
                     }
                 }
             }
@@ -389,6 +438,41 @@ final class ProgressionValidator
             }
         } while (count($reached) > $before);
         return $reached;
+    }
+
+    /** Erste unerfüllte Voraussetzung einer Stufe, ohne die Stufe davor. Ein Wahrzeichen entsteht mit seinem Viertel. */
+    private function locked(string $building, int $number, array $reached): ?string
+    {
+        if ($number === 1 && isset($this->landmarks[$building])) {
+            $landmark = $this->landmarks[$building];
+
+            return $this->unmet($this->city['districts'][$landmark['district']]['requires'], $reached)
+                ?? $this->unpaid($landmark['costs'] ?? [], $reached);
+        }
+        $level = $this->objects['building'][$building]['levels'][$number - 1];
+        $plan = array_find($this->plansFor($building, $number), static fn (string $id): bool => !isset($reached["blueprint:$id"]));
+        if ($plan !== null) {
+            return "blueprint:$plan";
+        }
+        return $this->unmet($level['requires'] ?? true, $reached) ?? $this->unpaid($level['costs'], $reached);
+    }
+
+    /**
+     * Wie `missingPlan` in `economy.rules.ts`: Der Plan der ersten Stufe gilt für jeden Ausbau mit, auch bei der Zentrale.
+     *
+     * @return list<string>
+     */
+    private function plansFor(string $building, int $number): array
+    {
+        $plans = $this->plans[$building] ?? [];
+
+        return array_values(array_intersect_key($plans, [1 => true, $number => true]));
+    }
+
+    /** @return list<string> Rohstoffe, die eine Stufe herstellt */
+    private static function made(array $level): array
+    {
+        return array_column([...isset($level['production']) ? [$level['production']] : [], ...$level['recipes'] ?? []], 'resource_id');
     }
 
     /** Erster Rohstoff der Kosten, den es noch nicht gibt. */
@@ -442,6 +526,9 @@ final class ProgressionValidator
                 }
                 return $first($this->missionRules[$id][0]) ?? '!Die Bedingung ist erfüllbar.';
             case 'blueprint':
+                if (isset($this->ideas[$id])) {
+                    return $first($this->ideas[$id]['requires'] ?? true) ?? $this->unpaid($this->ideas[$id]['costs'], $reached) ?? '!Die Idee ist erreichbar.';
+                }
                 foreach ($this->missionRules as $mission => $_) {
                     foreach ([...$this->packages($mission, true), ...$this->packages($mission, false)] as $package) {
                         if (in_array($id, $package['blueprint_ids'] ?? [], true)) {
@@ -474,7 +561,7 @@ final class ProgressionValidator
                 }
                 foreach ($this->objects['building'] ?? [] as $building => $row) {
                     foreach ($row['levels'] as $index => $level) {
-                        if (($level['production']['resource_id'] ?? null) === $id) {
+                        if (in_array($id, self::made($level), true)) {
                             return "level:$building:" . ($index + 1);
                         }
                     }
@@ -483,8 +570,7 @@ final class ProgressionValidator
             default:
                 [$building, $number] = explode(':', $id);
                 $number = (int) $number;
-                $level = $this->objects['building'][$building]['levels'][$number - 1] ?? null;
-                if ($level === null) {
+                if (!isset($this->objects['building'][$building]['levels'][$number - 1])) {
                     return '!Diese Stufe gibt es nicht.';
                 }
                 if ($number > 1 && !isset($reached["level:$building:" . ($number - 1)])) {
@@ -493,13 +579,7 @@ final class ProgressionValidator
                 if ($number === 1 && $building === $this->hq) {
                     return '!Die Zentrale steht von Anfang an.';
                 }
-                if (isset($this->plans[$building]) && !isset($reached["blueprint:{$this->plans[$building]}"])) {
-                    return "blueprint:{$this->plans[$building]}";
-                }
-                if (isset($level['requires']) && ($unmet = $first($level['requires'])) !== null) {
-                    return $unmet;
-                }
-                return $this->unpaid($level['costs'], $reached) ?? '!Die Stufe ist erreichbar.';
+                return $this->locked($building, $number, $reached) ?? '!Die Stufe ist erreichbar.';
         }
     }
 
@@ -637,7 +717,7 @@ final class ProgressionValidator
     private function prove(bool $legacy): void
     {
         $this->now = 0;
-        $this->stock = $this->items = $this->owned = $this->done = $this->production = [];
+        $this->stock = $this->items = $this->owned = $this->done = $this->production = $this->orders = [];
         $this->placed = ['hq' => ['building' => $this->hq, 'level' => 1, 'x' => $this->base['hq_x'], 'y' => $this->base['hq_y']]];
         foreach ($this->base['starting_resources'] as $material) {
             $this->stock[$material['resource_id']] = $material['amount'];
@@ -667,6 +747,12 @@ final class ProgressionValidator
                 $this->wait($step['wait_ms'], $path);
             } elseif (isset($step['repair'])) {
                 $this->repair($step['repair'], $path, $scenario);
+            } elseif (isset($step['order'])) {
+                $this->order($step['order'], $step['recipe'], $path, $scenario);
+            } elseif (isset($step['idea'])) {
+                $this->idea($step['idea'], $path, $scenario);
+            } elseif (isset($step['restore'])) {
+                $this->restore($step['restore'], $path, $scenario);
             } else {
                 $this->collect($step['collect'], $path, $scenario);
             }
@@ -699,20 +785,18 @@ final class ProgressionValidator
         if ($building === $this->hq) {
             throw new DraftError('invalid_step', "$path/build", hint: 'Die Zentrale steht von Anfang an. upgrade mit hq verwenden.');
         }
-        if (isset($this->placed[$instance])) {
-            throw new DraftError('duplicate', "$path/instance", hint: 'Jede Bauinstanz bekommt einen eigenen Namen.');
+        if (isset($this->landmarks[$building])) {
+            throw new DraftError('invalid_step', "$path/build", hint: "{$this->name($building)} ist ein Wahrzeichen mit festem Platz. Eine Ruine mit restore aufbauen, ein fertiges steht mit seinem Viertel da.");
         }
-        $plan = $this->plans[$building] ?? null;
+        if (isset($this->placed[$instance]) || isset($this->landmarks[$instance])) {
+            throw new DraftError('duplicate', "$path/instance", hint: 'Jede Bauinstanz bekommt einen eigenen Namen. Wahrzeichen heißen im Nachweis wie ihr Gebäude.');
+        }
         $level = $this->objects['building'][$building]['levels'][0];
         $this->settle();
-        if ($plan !== null && !isset($this->owned[$plan])) {
-            throw new DraftError('locked_step', "$path/build", hint: "Für $building fehlt Bauplan $plan$scenario.");
-        }
-        if (isset($level['requires']) && !$this->meets($level['requires'])) {
-            throw new DraftError('locked_step', "$path/build", hint: "Die Bedingung von $building Stufe 1 ist hier noch nicht erfüllt$scenario.");
-        }
+        $this->unlocked($building, 1, "$path/build", $scenario);
         $this->fits($building, $step['x'], $step['y'], $path);
-        $this->pay($level['costs'], $path, "$building Stufe 1", $scenario);
+        $this->staff($building, null, $level, "$path/build", $scenario);
+        $this->pay($level['costs'], $path, "{$this->name($building)} Stufe 1", $scenario);
         $this->placed[$instance] = ['building' => $building, 'level' => 1, 'x' => $step['x'], 'y' => $step['y']];
         $this->settle();
         $this->storage($path);
@@ -720,19 +804,14 @@ final class ProgressionValidator
 
     private function upgrade(string $instance, string $path, string $scenario): void
     {
+        $this->settle();
         $current = $this->placed[$instance] ?? throw new DraftError('missing_instance', "$path/upgrade", hint: 'Instanz vorher mit build anlegen. Die Zentrale heißt hq.');
         $building = $current['building'];
         $number = $current['level'] + 1;
-        $level = $this->objects['building'][$building]['levels'][$number - 1] ?? throw new DraftError('unreachable_level', "$path/upgrade", hint: "$building hat keine Stufe $number.");
-        $this->settle();
-        $plan = $this->plans[$building] ?? null;
-        if ($plan !== null && !isset($this->owned[$plan])) {
-            throw new DraftError('locked_step', "$path/upgrade", hint: "Für $building fehlt Bauplan $plan$scenario.");
-        }
-        if (isset($level['requires']) && !$this->meets($level['requires'])) {
-            throw new DraftError('locked_step', "$path/upgrade", hint: "Die Bedingung von $building Stufe $number ist hier noch nicht erfüllt$scenario.");
-        }
-        $this->pay($level['costs'], $path, "$building Stufe $number", $scenario);
+        $level = $this->objects['building'][$building]['levels'][$number - 1] ?? throw new DraftError('unreachable_level', "$path/upgrade", hint: "{$this->name($building)} hat keine Stufe $number.");
+        $this->unlocked($building, $number, "$path/upgrade", $scenario);
+        $this->staff($building, $this->levelOf($current), $level, "$path/upgrade", $scenario);
+        $this->pay($level['costs'], $path, "{$this->name($building)} Stufe $number", $scenario);
         $old = $this->recipe($instance);
         $this->placed[$instance]['level'] = $number;
         $new = $this->recipe($instance);
@@ -740,7 +819,7 @@ final class ProgressionValidator
         $same = $old !== null && $new !== null && $old['resource_id'] === $new['resource_id']
             && $old['units'] === $new['units'] && $old['period_ms'] === $new['period_ms'];
         if ($old !== null && !$same) {
-            $this->stock[$old['resource_id']] = $this->sum($this->stock[$old['resource_id']] ?? 0, $this->production[$instance]['ready'], $path);
+            $this->stock[$old['resource_id']] = $this->sum($this->stock[$old['resource_id']] ?? 0, $this->production[$instance]['ready'] ?? 0, $path);
             unset($this->production[$instance]);
         }
         $this->settle();
@@ -750,25 +829,202 @@ final class ProgressionValidator
     /** Wie `repairItem` in `economy.rules.ts`. */
     private function repair(string $item, string $path, string $scenario): void
     {
-        $costs = $this->repairs[$item] ?? throw new DraftError('invalid_step', "$path/repair", hint: "$item hat keine costs und lässt sich nicht flicken.");
+        $costs = $this->repairs[$item] ?? throw new DraftError('invalid_step', "$path/repair", hint: "{$this->name($item, 'item')} hat keine costs und lässt sich nicht flicken.");
         if (($this->items[$item] ?? 0) > 0) {
-            throw new DraftError('invalid_step', "$path/repair", hint: "$item ist an dieser Stelle schon da$scenario. Schritt entfernen.");
+            throw new DraftError('invalid_step', "$path/repair", hint: "{$this->name($item, 'item')} ist an dieser Stelle schon da$scenario. Schritt entfernen.");
         }
         $this->settle();
-        $this->pay($costs, $path, $item, $scenario);
+        $this->pay($costs, $path, $this->name($item, 'item'), $scenario);
         $this->items[$item] = 1;
         $this->settle();
     }
 
+    /** Räumt Produktion und fertigen Auftrag ab. Was nicht ins Lager passt, wartet im Auftrag weiter. */
     private function collect(string $instance, string $path, string $scenario): void
     {
+        $this->settle();
         $recipe = isset($this->placed[$instance]) ? $this->recipe($instance) : null;
-        if ($recipe === null) {
+        $order = $this->orders[$instance] ?? null;
+        if ($recipe === null && $order === null && empty($this->levelOf($this->placed[$instance] ?? null)['recipes'])) {
             throw new DraftError('missing_instance', "$path/collect", hint: "Instanz $instance produziert nichts$scenario.");
         }
+        $ready = $this->production[$instance]['ready'] ?? 0;
+        if ($ready > 0) {
+            $this->stock[$recipe['resource_id']] = $this->sum($this->stock[$recipe['resource_id']] ?? 0, $ready, $path);
+            $this->production[$instance]['ready'] = 0;
+        }
+        if ($order === null) {
+            return;
+        }
+        if ($order['ready'] > $this->now) {
+            $this->warnings[] = ['code' => 'order_not_ready', 'path' => $path, 'hint' => "Der Auftrag in $instance braucht noch " . self::duration($order['ready'] - $this->now) . "$scenario. Davor wait_ms einfügen."];
+            return;
+        }
+        $amount = min($order['units'], $this->free($order['resource']));
+        if ($amount === 0 && $ready === 0) {
+            throw new DraftError('storage_full', "$path/collect", hint: "{$order['units']} {$this->name($order['resource'], 'resource')} liegen in $instance bereit, das Lager fasst {$this->capacity($order['resource'])} und ist voll$scenario. Vorher etwas ausgeben oder das Lager ausbauen.");
+        }
+        $this->stock[$order['resource']] = ($this->stock[$order['resource']] ?? 0) + $amount;
+        $this->orders[$instance]['units'] -= $amount;
+        if ($this->orders[$instance]['units'] === 0) {
+            unset($this->orders[$instance]);
+        }
+    }
+
+    /** Wie `startOrder` in `city-moves.rules.ts`: Menge und Fertigzeit stehen mit dem Start fest. */
+    private function order(string $instance, string $recipe, string $path, string $scenario): void
+    {
         $this->settle();
-        $this->stock[$recipe['resource_id']] = $this->sum($this->stock[$recipe['resource_id']] ?? 0, $this->production[$instance]['ready'], $path);
-        $this->production[$instance]['ready'] = 0;
+        $placed = $this->placed[$instance] ?? throw new DraftError('missing_instance', "$path/order", hint: "$instance steht hier noch nicht$scenario. Vorher bauen, ein Wahrzeichen mit restore aufbauen.");
+        $name = $this->name($placed['building']);
+        $recipes = array_column($this->levelOf($placed)['recipes'] ?? [], null, 'id');
+        if (!isset($recipes[$recipe])) {
+            $known = $recipes ? 'Vorhanden sind ' . implode(', ', array_keys($recipes)) . '.' : 'Diese Stufe hat keine recipes.';
+            throw new DraftError('missing_recipe', "$path/recipe", hint: "$name kennt auf Stufe {$placed['level']} kein Rezept $recipe$scenario. $known");
+        }
+        if (isset($this->orders[$instance])) {
+            throw new DraftError('order_running', "$path/order", hint: "In $instance liegt schon ein Auftrag$scenario. Vorher warten und mit collect abholen.");
+        }
+        if (!$this->isConnected($placed)) {
+            throw new DraftError('needs_road', "$path/order", hint: "$name bei Spalte {$placed['x']}, Zeile {$placed['y']} liegt an keiner Straße der Welt und nimmt keinen Auftrag an. In city.roads eine Straße an das Gebäude legen.");
+        }
+        $joy = $this->total('joy');
+        $bonus = min(self::MAX_JOY_BONUS, intdiv(100 * $joy, max(1, $this->total('residents'))));
+        ['resource_id' => $resource, 'units' => $units, 'duration_ms' => $duration] = $recipes[$recipe];
+        $this->orders[$instance] = [
+            'resource' => $resource,
+            'units' => intdiv($units * (100 + $bonus), 100),
+            'ready' => $this->sum($this->now, $duration, $path),
+        ];
+    }
+
+    private function idea(string $plan, string $path, string $scenario): void
+    {
+        $idea = $this->ideas[$plan] ?? throw new DraftError('invalid_step', "$path/idea", hint: "Bauplan $plan hat keine costs. Er kommt aus einem Paket oder dem Startbestand, kaufen lässt er sich nicht.");
+        $this->settle();
+        if (isset($this->owned[$plan])) {
+            throw new DraftError('invalid_step', "$path/idea", hint: "{$idea['name']} gehört dem Spieler hier schon$scenario. Schritt entfernen.");
+        }
+        if (!$this->meets($idea['requires'] ?? true)) {
+            throw new DraftError('locked_step', "$path/idea", hint: "Die Bedingung der Idee {$idea['name']} ist hier noch nicht erfüllt$scenario. Fehlende Voraussetzung vorher im Nachweis erfüllen.");
+        }
+        $this->pay($idea['costs'], $path, "Idee {$idea['name']}", $scenario, true);
+        $this->owned[$plan] = true;
+        $this->settle();
+    }
+
+    /** Wie `restoreLandmark` in `city-moves.rules.ts`. */
+    private function restore(string $building, string $path, string $scenario): void
+    {
+        $landmark = $this->landmarks[$building] ?? null;
+        $name = $this->name($building);
+        if (!isset($landmark['costs'])) {
+            throw new DraftError('invalid_step', "$path/restore", hint: "$name ist keine Ruine. Ein Wahrzeichen mit costs in city.landmarks nennen.");
+        }
+        $this->settle();
+        if (isset($this->placed[$building])) {
+            throw new DraftError('invalid_step', "$path/restore", hint: "$name steht hier schon$scenario. Schritt entfernen.");
+        }
+        $ground = $this->ground($landmark['area']);
+        if ($ground !== null) {
+            throw new DraftError($ground['reason'], "$path/restore", hint: "$name " . CityRules::reason($ground) . "$scenario. Vorher die Bedingung des Viertels erfüllen.");
+        }
+        $this->staff($building, null, $this->objects['building'][$building]['levels'][0], "$path/restore", $scenario);
+        $this->pay($landmark['costs'], $path, "Ruine $name", $scenario, true);
+        $this->raise($building);
+        $this->settle();
+        $this->storage($path);
+    }
+
+    private function raise(string $building): void
+    {
+        ['x' => $x, 'y' => $y] = $this->landmarks[$building];
+        $this->placed[$building] = ['building' => $building, 'level' => 1, 'x' => $x, 'y' => $y];
+    }
+
+    private function unlocked(string $building, int $number, string $path, string $scenario): void
+    {
+        $plan = array_find($this->plansFor($building, $number), fn (string $id): bool => !isset($this->owned[$id]));
+        if ($plan !== null) {
+            $remedy = isset($this->ideas[$plan]) ? " Vorher einen Schritt mit idea $plan einfügen." : '';
+            throw new DraftError('locked_step', $path, hint: "Für {$this->name($building)} Stufe $number fehlt Bauplan {$this->name($plan, 'blueprint')}$scenario.$remedy");
+        }
+        if (!$this->meets($this->objects['building'][$building]['levels'][$number - 1]['requires'] ?? true)) {
+            throw new DraftError('locked_step', $path, hint: "Die Bedingung von {$this->name($building)} Stufe $number ist hier noch nicht erfüllt$scenario.");
+        }
+    }
+
+    /** Wie `staffReason` in `city.rules.ts`: Was die Lage nicht verschlechtert, geht immer. */
+    private function staff(string $building, ?array $before, array $after, string $path, string $scenario): void
+    {
+        $spare = static fn (?array $level): int => ($level['residents'] ?? 0) - ($level['workers'] ?? 0);
+        $change = $spare($after) - $spare($before);
+        $lack = $this->total('workers') - $this->total('residents') - $change;
+        if ($change >= 0 || $lack <= 0) {
+            return;
+        }
+        $home = array_find($this->objects['building'], static fn (array $row): bool => ($row['levels'][0]['residents'] ?? 0) > 0);
+        $remedy = $home === null ? 'Ein Gebäude mit residents anlegen und vorher bauen.' : "Vorher {$home['name']} in den Pflichtweg aufnehmen.";
+        throw new DraftError('needs_residents', $path, hint: "Für {$this->name($building)} " . ($lack === 1 ? 'fehlt 1' : "fehlen $lack") . " Bewohner$scenario. $remedy");
+    }
+
+    /** Summe über alle stehenden Gebäude. Ein fehlender Anschluss macht niemanden obdachlos. */
+    private function total(string $field): int
+    {
+        return array_sum(array_map(fn (array $placed): int => $this->levelOf($placed)[$field] ?? 0, $this->placed));
+    }
+
+    private function levelOf(?array $placed): ?array
+    {
+        return $placed === null ? null : $this->objects['building'][$placed['building']]['levels'][$placed['level'] - 1];
+    }
+
+    private function name(string $id, string $kind = 'building'): string
+    {
+        return $this->objects[$kind][$id]['name'];
+    }
+
+    /** Straßen des Spielers setzt der Nachweis nie voraus, er kennt nur die der Welt. */
+    private function isConnected(array $placed): bool
+    {
+        $building = $this->objects['building'][$placed['building']];
+        if ($this->city === null || !($building['needs_road'] ?? false)) {
+            return true;
+        }
+        $area = CityRules::footprint($building, $placed['x'], $placed['y']);
+
+        return array_any($this->city['roads'] ?? [], static fn (array $road): bool => CityGrid::touches($area, $road));
+    }
+
+    private function ground(array $area): ?array
+    {
+        $districts = array_map(fn (array $district): array => ['isOpen' => $this->meets($district['requires'])] + $district, $this->city['districts']);
+
+        return CityGrid::ground($area, $this->city['water'] ?? [], $districts);
+    }
+
+    /**
+     * Gibt der Weg Fundstücke aus, die es nur einmal gibt, kann ein Spieler sie vorher anderswo ausgeben und
+     * den Weg für immer verlieren. Das geht nur gut, wenn der Vorrat für alles reicht.
+     */
+    private function scarcity(): void
+    {
+        $supplies = CityRules::supplies($this->objects, $this->world);
+        $wanted = [];
+        foreach ([...array_values($this->ideas), ...array_values($this->landmarks)] as $row) {
+            foreach ($row['costs'] ?? [] as ['resource_id' => $id, 'amount' => $amount]) {
+                $wanted[$id] = ($wanted[$id] ?? 0) + $amount;
+            }
+        }
+        foreach ($this->progression['required_path'] as $index => $step) {
+            $costs = $this->ideas[$step['idea'] ?? '']['costs'] ?? $this->landmarks[$step['restore'] ?? '']['costs'] ?? [];
+            foreach (array_column($costs, 'resource_id') as $id) {
+                if (isset($supplies[$id]) && $wanted[$id] > $supplies[$id]) {
+                    $this->warnings[] = ['code' => 'scarce_currency', 'path' => "$this->root/required_path/$index", 'hint' => "Dieser Schritt kostet {$this->name($id, 'resource')}. Ideen und Ruinen kosten zusammen {$wanted[$id]}, die Welt gibt einmalig nur {$supplies[$id]} her. Wer vorher anderes kauft, kommt nicht weiter. Mehr davon verteilen oder den Schritt mit einem Rohstoff bezahlen lassen, den Missionen bei jeder Wiederholung hergeben."];
+                    unset($supplies[$id]);
+                }
+            }
+        }
     }
 
     /**
@@ -788,7 +1044,7 @@ final class ProgressionValidator
         $this->settle();
         foreach ($fill as $resource => $full) {
             if ($full < $duration && $this->free($resource) === 0) {
-                $this->warnings[] = ['code' => 'idle_wait', 'path' => $path, 'hint' => "Das Lager für $resource ist nach " . self::duration($full) . ' voll, ' . self::duration($duration - $full) . ' der Wartezeit bringen nichts.'];
+                $this->warnings[] = ['code' => 'idle_wait', 'path' => $path, 'hint' => "Das Lager für {$this->name($resource, 'resource')} ist nach " . self::duration($full) . ' voll, ' . self::duration($duration - $full) . ' der Wartezeit bringen nichts.'];
             }
         }
     }
@@ -798,44 +1054,64 @@ final class ProgressionValidator
     {
         foreach ($this->objects['resource'] ?? [] as $id => $_) {
             if ($this->free($id) < 0) {
-                throw new DraftError('invalid_storage', $path, hint: "Nach diesem Schritt liegt mehr $id im Lager, als es fasst.");
+                throw new DraftError('invalid_storage', $path, hint: "Nach diesem Schritt liegt mehr {$this->name($id, 'resource')} im Lager, als es fasst.");
             }
         }
     }
 
+    /** Grenze, Boden, Belegung, Straße und Anzahl in der Reihenfolge des Browsers. */
     private function fits(string $building, int $x, int $y, string $path): void
     {
         $rule = $this->objects['building'][$building];
+        $area = CityRules::footprint($rule, $x, $y);
+        $where = "bei Spalte $x, Zeile $y";
         if ($x + $rule['width'] > $this->base['columns'] || $y + $rule['height'] > $this->base['rows']) {
-            throw new DraftError('invalid_position', "$path/x", hint: "$building ({$rule['width']}×{$rule['height']}) passt an dieser Stelle nicht ins Raster {$this->base['columns']}×{$this->base['rows']}.");
+            throw new DraftError('invalid_position', "$path/x", hint: "{$rule['name']} ({$rule['width']}×{$rule['height']}) passt an dieser Stelle nicht ins Raster {$this->base['columns']}×{$this->base['rows']}.");
+        }
+        $ground = $this->city === null ? null : $this->ground($area);
+        if ($ground !== null) {
+            throw new DraftError($ground['reason'], "$path/x", hint: "{$rule['name']} " . CityRules::reason($ground) . '. Eine Stelle in einem offenen Viertel wählen oder den Schritt nach der Öffnung einordnen.');
         }
         $count = 1;
         foreach ($this->placed as $name => $other) {
-            $size = $this->objects['building'][$other['building']];
-            if ($x < $other['x'] + $size['width'] && $other['x'] < $x + $rule['width'] && $y < $other['y'] + $size['height'] && $other['y'] < $y + $rule['height']) {
+            if (CityGrid::overlaps($area, CityRules::footprint($this->objects['building'][$other['building']], $other['x'], $other['y']))) {
                 throw new DraftError('occupied', "$path/x", hint: "Das Feld ist von $name belegt. Freie Position wählen.");
             }
             $count += $other['building'] === $building ? 1 : 0;
         }
+        $ruin = array_find_key($this->landmarks, fn (array $landmark, string|int $id): bool => !isset($this->placed[$id]) && CityGrid::overlaps($area, $landmark['area']));
+        if ($ruin !== null) {
+            throw new DraftError('occupied', "$path/x", hint: "{$rule['name']} $where liegt auf dem Platz von {$this->name((string) $ruin)}. Freie Position wählen.");
+        }
+        if (array_any($this->city['roads'] ?? [], static fn (array $road): bool => CityGrid::overlaps($area, $road))) {
+            throw new DraftError('occupied', "$path/x", hint: "{$rule['name']} $where liegt auf einer Straße. Daneben bauen.");
+        }
+        if (!$this->isConnected(['building' => $building, 'x' => $x, 'y' => $y])) {
+            throw new DraftError('needs_road', "$path/x", hint: "{$rule['name']} $where grenzt an keine Straße der Welt, eine Ecke genügt nicht. Näher an eine Straße aus city.roads bauen oder dort eine ergänzen. Straßen des Spielers zählen im Nachweis nicht.");
+        }
         if ($count > $rule['max_count']) {
-            throw new DraftError('limit', "$path/build", hint: "Von $building sind höchstens {$rule['max_count']} erlaubt.");
+            throw new DraftError('limit', "$path/build", hint: "Von {$rule['name']} sind höchstens {$rule['max_count']} erlaubt.");
         }
     }
 
-    private function pay(array $costs, string $path, string $label, string $scenario): void
+    /** Ideen und Ruinen kauft ein Spieler einmal, dafür dürfen einmalige Fundstücke der Preis sein. */
+    private function pay(array $costs, string $path, string $label, string $scenario, bool $isOnce = false): void
     {
         foreach ($costs as $cost) {
             $resource = $cost['resource_id'];
+            $name = $this->name($resource, 'resource');
             $capacity = $this->capacity($resource);
             if ($cost['amount'] > $capacity) {
-                throw new DraftError('exceeds_capacity', $path, hint: "$label kostet {$cost['amount']} $resource, das Lager fasst hier nur $capacity$scenario. Vorher Lager ausbauen oder Kosten senken.");
+                throw new DraftError('exceeds_capacity', $path, hint: "$label kostet {$cost['amount']} $name, das Lager fasst hier nur $capacity$scenario. Vorher Lager ausbauen oder Kosten senken.");
             }
-            if (!$this->repeatable($resource)) {
-                throw new DraftError('no_repeatable_source', $path, hint: "Für $resource gibt es vor $label keine zugängliche wiederholbare Quelle$scenario. repeat_reward_ids einer offenen Mission oder ein Rezept vorsehen.");
+            $isRepeatable = $this->repeatable($resource);
+            if (!$isOnce && !$isRepeatable) {
+                throw new DraftError('no_repeatable_source', $path, hint: "Für $name gibt es vor $label keine zugängliche wiederholbare Quelle$scenario. repeat_reward_ids einer offenen Mission oder ein Rezept vorsehen.");
             }
             $have = $this->stock[$resource] ?? 0;
             if ($have < $cost['amount']) {
-                throw new DraftError('insufficient_funds', $path, hint: "$label kostet {$cost['amount']} $resource, vorhanden sind $have$scenario. Davor eine Mission wiederholen oder warten und einsammeln.");
+                $remedy = $isRepeatable ? 'Davor eine Mission wiederholen oder warten und einsammeln.' : 'Davor Missionen spielen, die mehr davon hergeben.';
+                throw new DraftError('insufficient_funds', $path, hint: "$label kostet {$cost['amount']} $name, vorhanden sind $have$scenario. Es fehlen " . ($cost['amount'] - $have) . ". $remedy");
             }
         }
         foreach ($costs as $cost) {
@@ -846,8 +1122,8 @@ final class ProgressionValidator
     /** Eine jetzt spielbare Mission mit garantiertem Wiederholungsertrag oder ein vorhandenes Rezept. */
     private function repeatable(string $resource): bool
     {
-        foreach ($this->producers() as $recipe) {
-            if ($recipe['resource_id'] === $resource) {
+        foreach ($this->placed as $placed) {
+            if ($this->isConnected($placed) && in_array($resource, self::made($this->levelOf($placed)), true)) {
                 return true;
             }
         }
@@ -893,9 +1169,17 @@ final class ProgressionValidator
         $this->settle();
     }
 
-    /** Wie `settle` in `production.rules.ts`, in Reihenfolge der Instanznamen. */
+    /** Wie `settle` in `production.rules.ts`, in Reihenfolge der Instanznamen. Vorher kommen fertige Wahrzeichen dazu. */
     private function settle(): void
     {
+        do {
+            $before = count($this->placed);
+            foreach ($this->landmarks as $building => $landmark) {
+                if (!isset($landmark['costs']) && !isset($this->placed[$building]) && $this->ground($landmark['area']) === null) {
+                    $this->raise((string) $building);
+                }
+            }
+        } while (count($this->placed) > $before);
         $producers = $this->producers();
         ksort($producers, SORT_STRING);
         foreach ($producers as $instance => $recipe) {
@@ -923,9 +1207,9 @@ final class ProgressionValidator
     private function producers(): array
     {
         $found = [];
-        foreach ($this->placed as $instance => $_) {
-            $recipe = $this->recipe($instance);
-            if ($recipe !== null) {
+        foreach ($this->placed as $instance => $placed) {
+            $recipe = $this->recipe((string) $instance);
+            if ($recipe !== null && $this->isConnected($placed)) {
                 $found[$instance] = $recipe;
             }
         }
@@ -934,15 +1218,14 @@ final class ProgressionValidator
 
     private function recipe(string $instance): ?array
     {
-        $row = $this->placed[$instance];
-        return $this->objects['building'][$row['building']]['levels'][$row['level'] - 1]['production'] ?? null;
+        return $this->levelOf($this->placed[$instance])['production'] ?? null;
     }
 
     private function capacity(string $resource): int
     {
         $capacity = $this->objects['resource'][$resource]['capacity'];
         foreach ($this->placed as $row) {
-            foreach ($this->objects['building'][$row['building']]['levels'][$row['level'] - 1]['storage_bonus'] ?? [] as $bonus) {
+            foreach ($this->levelOf($row)['storage_bonus'] ?? [] as $bonus) {
                 $capacity += $bonus['resource_id'] === $resource ? $bonus['amount'] : 0;
             }
         }

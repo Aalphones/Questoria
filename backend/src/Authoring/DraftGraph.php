@@ -91,8 +91,7 @@ final class DraftGraph
         $warnings = [];
         $reach = [];
         if (isset($root['schema_version'])) {
-            EconomyCatalog::check($objects, $world, $maps, $cards);
-            $warnings = self::dynamics($objects);
+            $warnings = [...EconomyCatalog::check($objects, $world, $maps, $cards), ...self::dynamics($objects)];
             $progress = ProgressionValidator::check($objects, $world, $maps, $arc, $full, $legacy);
             array_push($warnings, ...$progress['warnings']);
             $reach = $progress['reach'];
