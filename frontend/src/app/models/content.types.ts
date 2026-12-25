@@ -354,6 +354,7 @@ export const EVENT_TYPES = [
   'image_search',
   'word_match',
   'memory',
+  'light_sequence',
   'sorting',
   'number_line',
   'pokemon_catch',
@@ -539,6 +540,31 @@ export interface MemoryConfig {
   question_audio_path?: string;
   pairs: readonly MemoryPair[];
   speak_cards?: boolean;
+}
+
+export interface LightSignal {
+  /** Eindeutig innerhalb der Aufgabe — die Folge verweist darauf. */
+  id: string;
+  label: string;
+  /** Dateiname unter answers/. Ohne Bild zeichnet die Engine eine Form. */
+  image?: string;
+}
+
+export const LIGHT_SEQUENCE_MODES = ['repeat', 'continue'] as const;
+export type LightSequenceMode = (typeof LIGHT_SEQUENCE_MODES)[number];
+
+/** Die aufgelöste Konfiguration einer Lichterfolge (Abschnitt 5.12). */
+export interface LightSequenceConfig {
+  question: string;
+  question_simple?: string;
+  question_audio_path?: string;
+  mode: LightSequenceMode;
+  signals: readonly LightSignal[];
+  sequence: readonly string[];
+  /** Nur bei `repeat`: Länge der ersten Folge. */
+  start_length?: number;
+  /** Nur und immer bei `continue`: wie viele Plätze am Ende leer sind. */
+  hidden?: number;
 }
 
 /** Ein Korb einer Sortier-Aufgabe (Abschnitt 5.7). */

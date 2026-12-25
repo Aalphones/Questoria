@@ -45,3 +45,5 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [ ] → Phase 15: Der erste Aufbau einer Ruine erscheint als Moment ohne Geräusch, weil es noch keinen Dienst für Spielgeräusche gibt. Dort `upgrade` aus `world.sounds` abspielen (`features/base/base.ts`).
 - [ ] → Phase 17: Von den Wirkungen der Stadt ist im Browser nur `mission_bonus` samt Hinweis belegt. `power_seconds` und `color_radius` im Level spielen und Ideen und Aufträge gegen das ausgelieferte Backend prüfen.
 - [ ] → Phase 17: Memory mit acht Paaren auf einem Touch-Gerät spielen. Beim Neuladen nach zwei Paaren dieselbe Anordnung und die gefundenen Paare gegen die ausgelieferte Spieler-API prüfen.
+- [ ] → Phase 15: Den Dienst für Spielgeräusche gibt es jetzt als `services/game-sound.service.ts` (`tone`, `stop`, stumm bei ausgeschaltetem Ton, AudioContext ab der ersten Berührung). Dateien aus der Welt dort ergänzen.
+- [ ] → Phase 17: Lichterfolge auf einem echten Touch-Gerät spielen, die Töne anhören (auch iOS) und den Spielstand gegen die ausgelieferte Spieler-API prüfen.

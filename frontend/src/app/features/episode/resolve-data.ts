@@ -53,6 +53,8 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   sorting: ['question', 'question_simple', 'categories', 'items'],
   word_match: ['question', 'question_simple', 'pairs'],
   memory: ['question', 'question_simple', 'pairs'],
+  // Die Signale sind fest, gebunden wird nur die Folge. Sie braucht keine Bildumwandlung.
+  light_sequence: ['question', 'question_simple', 'sequence'],
   reward: ['card_id', 'reward_id'],
   platformer: ['gates', 'lines'],
   compose: ['inputs', 'cases', 'default'],
