@@ -234,7 +234,7 @@
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
         "/building_id": "Ein vorhandenes Gebäude wählen, je Gebäude und Stufe höchstens einen Plan.",
         "/level": "Stufe, die der Plan freischaltet. Ohne Angabe 1. Der Plan der ersten Stufe gilt für jeden Ausbau mit.",
-        "/costs/*/resource_id": "Ressource der Welt wählen. Mit costs ist der Plan eine Idee, die der Spieler kauft."
+        "/costs/*/resource_id": "Ressource der Welt wählen. Mit costs ist der Plan eine Idee, die der Spieler kauft. Fundstücke, die es nur einmal gibt, sind als Preis erlaubt."
       }
     },
     "building": {
@@ -242,15 +242,17 @@
         "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
         "/levels/*/level": "Ab 1 lückenlos nummerieren.",
-        "/levels/*/sprite_asset_id": "Gebäudebild mit Rolle sprite wählen.",
+        "/levels/*/sprite_asset_id": "Gebäudebild mit Rolle sprite wählen, je Stufe ein eigenes (Warnung same_level_art).",
         "/levels/*/costs/*/resource_id": "Wie bei Lagerbonus und Produktion eine Ressource der Welt wählen.",
         "/opens": "atelier macht das fertige Gebäude zum Eingang des Ateliers. Dort hängen alle Dinge mit costs.",
         "/category": "Nur für die Sortierung im Baumenü. Den Eingang zum Atelier bestimmt allein opens.",
         "/description_audio_path": "Aufnahme von description mit Rolle voice wählen.",
-        "/needs_road": "Nur in einer Basis mit city verwenden. Das Gebäude steht dann an einer Straße.",
+        "/needs_road": "Nur in einer Basis mit city verwenden, sonst wirkungslos (Warnung road_without_city). Das Gebäude steht dann an einer Straße, eine Ecke genügt nicht.",
         "/levels/*/recipes/*/id": "Je Stufe eindeutig. Dasselbe Rezept behält über Stufen und Releases seine ID.",
         "/levels/*/recipes/*/resource_id": "Ressource der Welt wählen.",
-        "/levels/*/perks/*/resource_id": "Ressource der Welt wählen."
+        "/levels/*/perks/*/resource_id": "Ressource der Welt wählen.",
+        "/levels/*/workers": "So viele Bewohner arbeiten hier. Alle stehenden Gebäude zusammen brauchen höchstens so viele, wie ihre residents ergeben, sonst meldet der Nachweis needs_residents.",
+        "/levels/*/perks/*": "power_seconds verlangt ein Kletterlevel mit Kästchen M, F oder G in der Welt. mission_bonus nennt als einziger eine resource_id."
       }
     },
     "base": {
@@ -261,7 +263,14 @@
         "/atelier_asset_id": "Hintergrundbild des Ateliers, Asset-ID (background). Ohne Bild liegt die Papierfläche der Welt dort.",
         "/city/districts/*/id": "Je Basis eindeutig und über Releases stabil. Viertel überlappen sich nicht. Die Zentrale steht in einem Viertel mit requires true.",
         "/city/landmarks/*/building_id": "Gebäude mit max_count 1 wählen, je Gebäude ein Eintrag. Mit costs steht dort zuerst die Ruine.",
-        "/city/landmarks/*/costs/*/resource_id": "Ressource der Welt wählen."
+        "/city/landmarks/*/costs/*/resource_id": "Ressource der Welt wählen. Fundstücke, die es nur einmal gibt, müssen für alle Ruinen zusammen reichen.",
+        "/city/ground_asset_id": "Boden der Stadt, Asset-ID (texture).",
+        "/city/road_asset_id": "Straßenbelag, Asset-ID (texture).",
+        "/city/music_asset_id": "Musik der Stadt, Asset-ID (music).",
+        "/city/districts": "Viertel und Wasser bilden zusammen eine Fläche ohne Loch, liegen im Raster und überlappen sich nicht. Mindestens ein Viertel hat requires true. Verlangt ein Gebäude needs_road, liegt an jedem offenen Viertel eine Straße.",
+        "/city/roads/*": "Rechtecke in Rasterfeldern, zusammen höchstens 4096 Felder. Straßen dürfen sich kreuzen, aber nicht über Wasser, Zentrale oder Wahrzeichen laufen. Nur auf sie zählt der Nachweis, Straßen des Spielers setzt er nie voraus.",
+        "/city/landmarks/*": "Liegt ganz in einem Viertel. Ohne costs und ruin_sprite_asset_id steht das Wahrzeichen fertig da, sobald sein Viertel offen ist. Mit beiden ist es zuerst eine Ruine.",
+        "/city/landmarks/*/ruin_sprite_asset_id": "Bild der Ruine, Asset-ID (sprite). Nur zusammen mit costs."
       }
     },
     "progression": {
@@ -271,7 +280,7 @@
         "/missions/*/episode_id": "Mission der Welt wählen.",
         "/areas/*/requires": "Jedes Gebiet genau einmal. true für den Start, sonst genau ein Schlüssel. Die Bedingung muss vom leeren Stand aus erfüllbar sein.",
         "/missions/*/requires": "Jede Mission genau einmal. Vorgänger auf der Karte als mission_completed aufnehmen, sonst sperrt die Kartenreihenfolge zusätzlich.",
-        "/required_path": "Schritte in Spielreihenfolge vom leeren Stand bis zu allen Gebieten, Missionen, Stufen der Zentrale und Dingen mit costs. repair flickt ein Ding. Instanzen vor collect oder upgrade bauen, die Zentrale heißt hq. Es zählen nur Erst- und Wiederholungspakete, feste reward_id-Schritte und Funde in Kletterleveln, nie Auswahl oder Ziehung. Vor jedem Kauf braucht die Ressource eine zugängliche wiederholbare Quelle.",
+        "/required_path": "Schritte in Spielreihenfolge vom leeren Stand bis zu allen Gebieten, Missionen, Stufen der Zentrale und Dingen mit costs. repair flickt ein Ding. order gibt in einer Instanz ein Rezept in Auftrag, wait_ms und collect holen es ab. idea kauft einen Bauplan mit costs, restore baut eine Ruine auf. Instanzen vor collect, order oder upgrade bauen, die Zentrale heißt hq, ein Wahrzeichen wie sein Gebäude. In einer Stadt steht jedes Gebäude im offenen Viertel, mit needs_road an einer Straße aus city.roads, und die Bewohner reichen. Es zählen nur Erst- und Wiederholungspakete, feste reward_id-Schritte und Funde in Kletterleveln, nie Auswahl oder Ziehung. Vor jedem Kauf braucht die Ressource eine zugängliche wiederholbare Quelle, außer bei idea und restore.",
         "/transitions/*/episode_id": "Mission, die es schon vor der Basis gab. Profile, die sie gespielt haben, erhalten einmalig diese Pakete statt des Erstbonus.",
         "/transitions/*/reward_ids/*": "Paket mit Ersatzausstattung. Mindestens die Baupläne des Erstbonus vergeben."
       }
@@ -305,12 +314,21 @@
     "cards/punkt.png": "maps/punkt.png",
     "achievements/symbol.png": "maps/punkt.png",
     "sprites/haus.png": "maps/punkt.png",
-    "answers/preis.png": "cover.png"
+    "answers/preis.png": "cover.png",
+    "sprites/haus_gross.png": "maps/punkt.png",
+    "sprites/ruine.png": "maps/punkt.png",
+    "textures/boden.png": "maps/karte.png",
+    "textures/pflaster.png": "maps/karte.png"
   },
   "example_roles": {
     "symbol.png": "achievement",
     "haus.png": "sprite",
     "preis.png": "answer",
-    "lob.mp3": "voice"
+    "lob.mp3": "voice",
+    "haus_gross.png": "sprite",
+    "ruine.png": "sprite",
+    "boden.png": "texture",
+    "pflaster.png": "texture",
+    "stadt.mp3": "music"
   }
 }

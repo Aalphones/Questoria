@@ -1,0 +1,121 @@
+[
+  {
+    "title": "Zwei Viertel überlappen sich",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/districts/0/columns", "value": 6 }],
+    "expected": { "code": "overlap", "path": "/base/station/city/districts/1" }
+  },
+  {
+    "title": "Straße läuft ins Wasser",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/roads/0/columns", "value": 11 }],
+    "expected": { "code": "overlap", "path": "/base/station/city/water/0" }
+  },
+  {
+    "title": "Straße läuft durch das Theater",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/landmarks/0/y", "value": 2 }],
+    "expected": { "code": "overlap", "path": "/base/station/city/landmarks/0" }
+  },
+  {
+    "title": "Viertel ragt aus dem Raster",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/districts/2/rows", "value": 3 }],
+    "expected": { "code": "outside", "path": "/base/station/city/districts/2" }
+  },
+  {
+    "title": "Theater liegt auf der Grenze zweier Viertel",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/landmarks/0/x", "value": 4 }],
+    "expected": { "code": "outside", "path": "/base/station/city/landmarks/0" }
+  },
+  {
+    "title": "Loch zwischen den Vierteln",
+    "example": "complex",
+    "changes": [
+      { "at": "/base/station/city/water/1", "value": { "x": 0, "y": 6, "columns": 2, "rows": 2 } },
+      { "at": "/base/station/city/districts/2", "value": { "id": "garten", "name": "Gartenviertel", "x": 3, "y": 6, "columns": 7, "rows": 2, "requires": true } },
+      { "at": "/base/station/city/water/2", "value": { "x": 2, "y": 7, "columns": 1, "rows": 1 } },
+      { "at": "/base/station/city/landmarks/1/x", "value": 6 }
+    ],
+    "expected": { "code": "city_gap", "path": "/base/station/city/districts" }
+  },
+  {
+    "title": "Gartenviertel hängt nicht an der Stadt",
+    "example": "complex",
+    "changes": [
+      { "at": "/base/station/rows", "value": 12 },
+      { "at": "/base/station/city/districts/2/y", "value": 9 },
+      { "at": "/base/station/city/landmarks/1/y", "value": 9 },
+      { "at": "/base/station/city/roads/1", "value": { "x": 4, "y": 4, "columns": 1, "rows": 2 } }
+    ],
+    "expected": { "code": "city_gap", "path": "/base/station/city/districts" }
+  },
+  {
+    "title": "Kein Viertel ist von Anfang an offen",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/districts/0/requires", "value": { "mission_completed": "erste_runde" } }],
+    "expected": { "code": "no_open_district", "path": "/base/station/city/districts" }
+  },
+  {
+    "title": "Offenes Viertel ohne Straße",
+    "example": "complex",
+    "changes": [
+      { "at": "/base/station/city/districts/2/requires", "value": true },
+      { "at": "/base/station/city/roads/1", "value": { "x": 4, "y": 4, "columns": 1, "rows": 1 } }
+    ],
+    "expected": { "code": "district_without_road", "path": "/base/station/city/districts/2" }
+  },
+  {
+    "title": "Zentrale steht im geschlossenen Viertel",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/hq_x", "value": 8 }],
+    "expected": { "code": "closed_district", "path": "/base/station/hq_x" }
+  },
+  {
+    "title": "Ruine ohne Bild",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/landmarks/0/ruin_sprite_asset_id" }],
+    "expected": { "code": "ruin_incomplete", "path": "/base/station/city/landmarks/0" }
+  },
+  {
+    "title": "Zwei Baupläne für dieselbe Stufe",
+    "example": "complex",
+    "changes": [{ "at": "/blueprint/laternenplan/building_id", "value": "baeckerei" }, { "at": "/blueprint/laternenplan/level", "value": 2 }],
+    "expected": { "code": "duplicate", "path": "/blueprint/grosser_ofen/building_id" }
+  },
+  {
+    "title": "Zusätzliche Sekunden ohne passendes Kästchen",
+    "example": "complex",
+    "changes": [{ "at": "/building/baeckerei/levels/1/perks/0", "value": { "type": "power_seconds", "amount": 2 } }],
+    "expected": { "code": "missing_helper", "path": "/building/baeckerei/levels/1/perks/0" }
+  },
+  {
+    "title": "Rohstoff ohne Verwendung",
+    "example": "minimal",
+    "changes": [{ "at": "/resource/stein", "value": { "id": "stein", "name": "Stein", "icon_asset_id": "symbol.png", "capacity": 5 } }],
+    "expected": null,
+    "warnings": ["unused_resource"]
+  },
+  {
+    "title": "Zwei Stufen mit demselben Bild",
+    "example": "complex",
+    "changes": [{ "at": "/building/haus/levels/1/sprite_asset_id", "value": "haus.png" }],
+    "expected": null,
+    "warnings": ["same_level_art", "path_wait"]
+  },
+  {
+    "title": "Idee kostet mehr Knöpfe, als es je gibt",
+    "example": "complex",
+    "changes": [{ "at": "/blueprint/laternenplan/costs/0/amount", "value": 3 }],
+    "expected": null,
+    "warnings": ["idea_unaffordable", "path_wait"]
+  },
+  {
+    "title": "needs_road in einer Basis ohne Stadt",
+    "example": "minimal",
+    "changes": [{ "at": "/base/station/city" }],
+    "expected": null,
+    "warnings": ["road_without_city"]
+  }
+]

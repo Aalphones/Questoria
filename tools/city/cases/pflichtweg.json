@@ -1,0 +1,197 @@
+[
+  { "title": "Kleinste Stadt", "example": "minimal", "expected": null },
+  { "title": "Vollständige Stadt", "example": "complex", "expected": null, "warnings": ["path_wait"] },
+  {
+    "title": "Zu wenige Bewohner für die Bäckerei",
+    "example": "complex",
+    "changes": [{ "at": "/building/haus/levels/0/residents", "value": 1 }],
+    "expected": { "code": "needs_residents", "path": "/progression/station/required_path/2/build" },
+    "browser": "needs_residents"
+  },
+  {
+    "title": "Zu wenige Bewohner für das Theater, weil das zweite Haus fehlt",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/3" }],
+    "expected": { "code": "needs_residents", "path": "/progression/station/required_path/5/restore" },
+    "browser": "needs_residents"
+  },
+  {
+    "title": "Haus ohne Straße",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/1/y", "value": 5 }],
+    "expected": { "code": "needs_road", "path": "/progression/station/required_path/1/x" },
+    "browser": "needs_road"
+  },
+  {
+    "title": "Haus nur über Eck an der Straße",
+    "example": "complex",
+    "changes": [
+      { "at": "/base/station/city/roads/0", "value": { "x": 1, "y": 3, "columns": 9, "rows": 1 } }
+    ],
+    "expected": { "code": "needs_road", "path": "/progression/station/required_path/1/x" },
+    "browser": "needs_road"
+  },
+  {
+    "title": "Zu wenig Garn, weil die Mission nur einmal gespielt wird",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/0/count", "value": 1 }],
+    "expected": { "code": "insufficient_funds", "path": "/progression/station/required_path/3" },
+    "browser": "not_enough"
+  },
+  {
+    "title": "Haus im geschlossenen Gartenviertel",
+    "example": "complex",
+    "changes": [
+      { "at": "/progression/station/required_path/1/x", "value": 3 },
+      { "at": "/progression/station/required_path/1/y", "value": 7 }
+    ],
+    "expected": { "code": "closed_district", "path": "/progression/station/required_path/1/x" },
+    "browser": "closed_district"
+  },
+  {
+    "title": "Ruine im geschlossenen Gartenviertel",
+    "example": "complex",
+    "changes": [
+      { "at": "/progression/station/required_path/6", "value": { "restore": "brunnen" } }
+    ],
+    "expected": { "code": "closed_district", "path": "/progression/station/required_path/6/restore" },
+    "browser": "closed_district"
+  },
+  {
+    "title": "Haus im Wasser",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/1/x", "value": 10 }],
+    "expected": { "code": "water", "path": "/progression/station/required_path/1/x" },
+    "browser": "water"
+  },
+  {
+    "title": "Haus im Umland",
+    "example": "complex",
+    "changes": [
+      { "at": "/base/station/columns", "value": 14 },
+      { "at": "/progression/station/required_path/1/x", "value": 13 }
+    ],
+    "expected": { "code": "outside", "path": "/progression/station/required_path/1/x" },
+    "browser": "outside"
+  },
+  {
+    "title": "Haus neben dem Raster",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/1/x", "value": 12 }],
+    "expected": { "code": "invalid_position", "path": "/progression/station/required_path/1/x" },
+    "browser": "outside"
+  },
+  {
+    "title": "Haus auf der Straße",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/1/y", "value": 3 }],
+    "expected": { "code": "occupied", "path": "/progression/station/required_path/1/x" },
+    "browser": "occupied"
+  },
+  {
+    "title": "Haus auf der Ruine",
+    "example": "complex",
+    "changes": [
+      { "at": "/progression/station/required_path/1/x", "value": 7 }
+    ],
+    "expected": { "code": "occupied", "path": "/progression/station/required_path/1/x" },
+    "browser": "occupied"
+  },
+  {
+    "title": "Zu wenige Zahnräder in der ganzen Welt",
+    "example": "complex",
+    "changes": [
+      { "at": "/reward/strandgut/package/resources", "value": [{ "resource_id": "garn", "amount": 4 }] }
+    ],
+    "expected": { "code": "ruin_unaffordable", "path": "/base/station/city/landmarks/1/costs" },
+    "browser": "not_enough",
+    "step": 14
+  },
+  {
+    "title": "Zahnräder kommen erst nach der Ruine",
+    "example": "complex",
+    "changes": [
+      { "at": "/base/station/city/landmarks/0/costs/0/amount", "value": 3 },
+      { "at": "/base/station/city/landmarks/1/costs", "value": [{ "resource_id": "brot", "amount": 2 }] },
+      { "at": "/progression/station/required_path/5", "value": { "restore": "theater" } },
+      { "at": "/progression/station/required_path/6", "value": { "mission": "ausflug", "count": 1 } }
+    ],
+    "expected": { "code": "insufficient_funds", "path": "/progression/station/required_path/5" },
+    "browser": "not_enough"
+  },
+  {
+    "title": "Ruine kostet mehr Brot, als ins Lager passt",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 13 }],
+    "expected": { "code": "exceeds_capacity", "path": "/base/station/city/landmarks/1/costs" },
+    "browser": "not_enough",
+    "step": 14
+  },
+  {
+    "title": "Rathaus braucht das größere Lager, das es selbst erst bringt",
+    "example": "complex",
+    "changes": [{ "at": "/building/rathaus/levels/1/costs/0/amount", "value": 35 }],
+    "expected": { "code": "exceeds_capacity", "path": "/progression/station/required_path/16" },
+    "browser": "not_enough"
+  },
+  {
+    "title": "Freude macht aus vier Broten sechs, der Brunnen kostet sechs",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 6 }],
+    "expected": null,
+    "warnings": ["path_wait"]
+  },
+  {
+    "title": "Der Brunnen kostet ein Brot mehr, als der Auftrag mit Freude bringt",
+    "example": "complex",
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 7 }],
+    "expected": { "code": "insufficient_funds", "path": "/progression/station/required_path/14" },
+    "browser": "not_enough"
+  },
+  {
+    "title": "Fertiges Brot findet keinen Platz im vollen Lager",
+    "example": "complex",
+    "changes": [
+      { "at": "/resource/brot/capacity", "value": 2 },
+      { "at": "/progression/station/required_path/9", "value": { "order": "ofen", "recipe": "brot" } },
+      { "at": "/progression/station/required_path/10", "value": { "wait_ms": 1800000 } },
+      { "at": "/progression/station/required_path/11", "value": { "collect": "ofen" } }
+    ],
+    "expected": { "code": "storage_full", "path": "/progression/station/required_path/11/collect" },
+    "browser": "storage_full"
+  },
+  {
+    "title": "Bäckerei ausbauen, ohne die Idee gekauft zu haben",
+    "example": "complex",
+    "changes": [{ "at": "/progression/station/required_path/9" }],
+    "expected": { "code": "locked_step", "path": "/progression/station/required_path/9/upgrade" },
+    "browser": "not_unlocked"
+  },
+  {
+    "title": "Idee vor ihrer Bedingung",
+    "example": "complex",
+    "changes": [
+      { "at": "/blueprint/grosser_ofen/requires", "value": { "building_level_at_least": { "building_id": "brunnen", "level": 1 } } }
+    ],
+    "expected": { "code": "locked_step", "path": "/progression/station/required_path/9/idea" },
+    "browser": "not_unlocked"
+  },
+  {
+    "title": "Zweiter Auftrag, bevor der erste abgeholt ist",
+    "example": "complex",
+    "changes": [
+      { "at": "/progression/station/required_path/5", "value": { "order": "ofen", "recipe": "brot" } }
+    ],
+    "expected": { "code": "order_running", "path": "/progression/station/required_path/5/order" },
+    "browser": "occupied"
+  },
+  {
+    "title": "Mission vor ihrer Bedingung",
+    "example": "complex",
+    "changes": [
+      { "at": "/progression/station/missions/1/requires", "value": { "building_level_at_least": { "building_id": "theater", "level": 1 } } }
+    ],
+    "expected": { "code": "locked_step", "path": "/progression/station/required_path/5/mission" },
+    "browser": "not_unlocked"
+  }
+]

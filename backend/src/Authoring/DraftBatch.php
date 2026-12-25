@@ -179,7 +179,7 @@ final readonly class DraftBatch
                 && ($routes || EconomyCatalog::reference($key, $list) !== null
                     || $key === 'pool'
                     || in_array($list, ['area_ids', 'mission_ids'], true)
-                    || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref', 'revealed_by_mission'], true))) {
+                    || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref', 'revealed_by_mission', 'order', 'upgrade', 'collect'], true))) {
                 $value = $this->aliases[$value] ?? throw new DraftError('unknown_alias', "$path/$key");
             }
         }

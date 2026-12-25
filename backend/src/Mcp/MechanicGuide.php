@@ -19,7 +19,7 @@ final readonly class MechanicGuide
         'maxItems' => 'max_items', 'minLength' => 'min_length', 'pattern' => 'pattern', 'enum' => 'enum', 'const' => 'const',
     ];
     /** Rekursive oder eigenständig beschriebene Definitionen. Das Schema selbst enthält sie vollständig. */
-    private const OPAQUE = ['data_type', 'data_value', 'data_object', 'data_output', 'event'];
+    private const OPAQUE = ['data_type', 'data_value', 'data_object', 'data_output', 'event', 'requirement'];
 
     private function __construct(private stdClass $defs)
     {

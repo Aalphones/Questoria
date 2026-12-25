@@ -7195,19 +7195,22 @@
             ],
             "additionalProperties": false
           },
-          "minItems": 1
+          "minItems": 1,
+          "maxItems": 32
         },
         "water": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/city_area"
-          }
+          },
+          "maxItems": 200
         },
         "roads": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/city_area"
-          }
+          },
+          "maxItems": 400
         },
         "landmarks": {
           "type": "array",
@@ -7248,18 +7251,13 @@
               "y"
             ],
             "dependentRequired": {
-              "costs": [
-                "ruin_sprite_asset_id"
-              ],
-              "ruin_sprite_asset_id": [
-                "costs"
-              ],
               "ruin_text": [
                 "costs"
               ]
             },
             "additionalProperties": false
-          }
+          },
+          "maxItems": 60
         }
       },
       "required": [
@@ -7406,7 +7404,7 @@
                 "name": "Hafenviertel",
                 "x": 4,
                 "y": 0,
-                "columns": 4,
+                "columns": 3,
                 "rows": 6,
                 "requires": {
                   "mission_completed": "erste_runde"
@@ -7619,6 +7617,46 @@
                 },
                 "required": [
                   "collect"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "recipe": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "order",
+                  "recipe"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "idea": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "idea"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "restore": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "restore"
                 ],
                 "additionalProperties": false
               }
