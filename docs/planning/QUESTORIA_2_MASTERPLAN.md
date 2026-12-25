@@ -1,6 +1,6 @@
 # Questoria 2.0 — Masterplan
 
-**Status:** Architektur- und Implementierungsvorschlag · Revision 4 – Collaborative Galaxy, Creator Platform & Cinematic Scene Factory · 15.12.2026  
+**Status:** Architektur- und Implementierungsvorschlag · Revision 5 – Entwicklungssteuerung per MCP, drei Rollen, Lernen als Ausbaulinie · 25.12.2026 (Revision 4 vom 15.12.2026: Collaborative Galaxy, Creator Platform & Cinematic Scene Factory)  
 **Basis:** `Aalphones/Questoria`, Branch `master` · mandantenfähige, datengetriebene Browser-Spieleplattform mit einer gemeinsamen Community-Galaxie und kollaborativ erweiterten Welten  
 **Adressaten:** Plattformbetreiber, Nutzer/Creator, Codex, Claude Code und Content-Agenten  
 **Leitsatz:** Questoria liefert Technik, Mechaniken, Spielregeln und Schnittstellen. Agenten liefern über MCP die vollständigen Inhalte und Assets. Jeder Nutzer kann eigene Welten vollständig über MCP erstellen, veröffentlichen und fortlaufend erweitern. Veröffentlichte Community-Welten stehen allen angemeldeten Spielern offen; andere Creator können Änderungen vorschlagen, die ausschließlich nach Zustimmung des Weltbesitzers übernommen werden. Eine neue Welt oder Mission braucht keinen Engine-Release, solange sie vorhandene Fähigkeiten nutzt.
@@ -19,6 +19,10 @@
 10. Der Scene Compiler bereitet prozedurale Geometrie, Materialien, Kollisionen, LODs, Texturen und, wo sinnvoll, vorab berechnete Beleuchtung außerhalb der Spielruntime auf. Statische Levels und dynamische Basen erhalten unterschiedliche Beleuchtungsprofile. Kein eigener allgemeiner C++-Renderer als Voraussetzung.
 11. Mandantentrennung ab M1, Community-Katalog und kollaborative Beiträge ab M2: Content besitzt einen Owner; Entwürfe sind privat, bewusst veröffentlichte Community-Releases für alle angemeldeten Nutzer spielbar. Beiträge sind isolierte Änderungsvorschläge, keine direkten Fremdänderungen. Nur der Owner genehmigt die Übernahme. Keine globalen Schreibrechte für Agenten.
 12. Fortschritt wird nicht über manipulative Rückkehrzwänge gestaltet: kein Verlust bei Abwesenheit, keine Streak-Strafen, keine Echtgeldmechaniken, keine verpflichtenden Rückkehr- oder Wartezwänge. Basis-Upgrades eröffnen neue Möglichkeiten statt alte Missionen zwangsweise schwerer zu machen.
+
+13. **Entwicklung per MCP:** Vorschläge, Aufträge, Freigaben und Verwaltung laufen über dieselbe MCP-Verbindung wie der Weltenbau. Es gibt eine Auftragswarteschlange für Medien und Entwicklung ([ADR-055](../decisions/055-eine-auftragswarteschlange.md), § 5.9).
+14. **Drei Rollen:** Betreiber, Autor, Spieler. Alles, was im Browser geht, geht auch per MCP ([ADR-054](../decisions/054-drei-rollen-und-alles-per-mcp.md), § 5.9).
+15. **Lernen ist eine eigene Ausbaulinie**, die eine Welt nutzen kann und nicht muss. Die Plattform bleibt eine allgemeine Spiele- und Creator-Plattform ([ADR-056](../decisions/056-lernen-als-eigene-ausbaulinie.md), § 6.5).
 
 ## 1. Produktmodell
 
@@ -67,7 +71,7 @@ Nicht vorab alle Dateien oder Routen umbenennen. Bestehende Welten ohne Basis-/W
 
 ### 1.3 Creator-Produkt: eine gemeinsame Galaxie
 
-Questoria ist eine allgemeine Spiele- und Creator-Plattform, keine pädagogische Anwendung und kein Produkt mit vorgeschriebener Kinderzielgruppe. Jeder angemeldete Nutzer darf grundsätzlich Creator und Spieler sein (Quoten und Sperren ausgenommen). Er verbindet einen kompatiblen MCP-Client (ChatGPT, Claude, Codex oder eigener Agent) und erstellt, gestaltet und erweitert ganze Welten. Ein visueller Level-Editor ist keine Voraussetzung. Die Galaxie ist das gemeinsame Entdeckungsmedium, nicht bloß ein privater Dateibrowser.
+Questoria ist eine allgemeine Spiele- und Creator-Plattform, keine pädagogische Anwendung und kein Produkt mit vorgeschriebener Kinderzielgruppe. Wer bauen darf, entscheidet die Rolle am Konto: Autoren und der Betreiber sind Creator und Spieler, Spieler spielen nur (§ 5.9). Er verbindet einen kompatiblen MCP-Client (ChatGPT, Claude, Codex oder eigener Agent) und erstellt, gestaltet und erweitert ganze Welten. Ein visueller Level-Editor ist keine Voraussetzung. Die Galaxie ist das gemeinsame Entdeckungsmedium, nicht bloß ein privater Dateibrowser.
 
 | Sicht in der Galaxie | Inhalt |
 |---|---|
@@ -207,6 +211,8 @@ docs/planning/                    # dieser Masterplan, je Meilenstein Detailplan
 Ordnernamen sind Vorschläge, keine Aussage über vorhandene Dateien. Vor dem Coding `AGENTS.md`, `docs/conventions/` und `docs/code-map.md` beachten. Gemeinsame Abstraktionen erst extrahieren, wenn ein zweiter konkreter Nutzer existiert. Kein generisches ECS vorab.
 
 ### 3.4 Mandanten-, Besitz- und Beitragsmodell (verbindlich ab M1/M2)
+
+Seit 25.12.2026 erstellt nicht mehr jeder Account Welten: Rollen und wirksame Rechte stehen in § 5.9 und gehen den folgenden Sätzen vor.
 
 Ein Mandant ist ein Account. Bestehende Benutzer-/Profiltrennung beibehalten; Profile sind optionale persönliche Spielidentitäten, keine Kinderkonten als Produktannahme. Jeder reguläre Account kann eigene Welten erstellen. Ein Owner pro Welt; Teamorganisationen, Eigentumsübertragung und gemeinsames Live-Editieren bleiben später. IDs serverseitig erzeugen, global eindeutig bzw. weltbezogen; Slugs dürfen sich wiederholen. Keine Berechtigungsentscheidung aus einem vom Agenten gelieferten `owner_id`, Pfad oder Anzeigenamen.
 
@@ -585,6 +591,20 @@ Owner-Draft: VALIDATED → APPROVED → PUBLISHED → COMMUNITY-GALAXIE
 
 **Tägliche Läufe:** Der Owner kann eigene Welten nach expliziter Policy erweitern lassen. Ein anderer Creator kann automatisiert Beitragsentwürfe erzeugen, sofern die Welt dies zulässt; jeder Beitrag benötigt weiterhin Owner-Zustimmung. Kein Auto-Merge fremder Beiträge, keine automatische Änderung der Sichtbarkeit, kein Umgehen von Quoten oder Review. Das System liest Story-Kanon, offene Handlungsfäden und aktuelle Progression statt isoliert zufällige Level anzuhängen.
 
+### 5.9 Entwicklungssteuerung: Rollen, Aufträge und Verwaltung (ab 25.12.2026)
+
+Grundlage ist das [MCP-First-Konzept](2026-12-25_mcp-first-konzept.md), ausgeplant in der [Entwicklungssteuerung](2026-12-25_entwicklungssteuerung/README.md).
+
+**Rollen.** Betreiber (alles), Autor (eigene Welten, Konzepte, Vorschläge), Spieler (nur spielen, keine MCP-Verbindung). Ein Recht wirkt nur, wenn Rolle, Kontoeinschränkung, erteilte Zustimmung und Schalter der Verbindung es erlauben.
+
+**Ablauf.** Vorschlag (ein Spielkonzept mit Zustand) → Annahme durch den Betreiber → Planauftrag → Plan mit abhängigen Aufträgen → Freigabe → Übernahme durch eine Agentensitzung → Ergebnis mit Belegen → Abnahme. Kein Agent startet von selbst.
+
+**Eine Warteschlange.** Medienaufträge und Entwicklungsaufträge teilen Tabelle und Übernahme-Werkzeug. Der technische Plan bleibt als Datei im Repository, der Auftrag verweist darauf.
+
+**Verwaltung.** Nutzer, Rechte, Verbindungen, Leitfäden und Protokoll sind über MCP bedienbar, der Browser zeigt dazu eine Auftragszentrale. Passwörter und die Betreiberrolle sind über MCP nicht erreichbar.
+
+**Selbstbeschreibung.** Der Server liefert je Rolle eine Anleitung, die nur tatsächlich sichtbare Werkzeuge nennt. Ihr Text ist als Leitfaden änderbar.
+
 ## 6. Spielstand, Wirtschaft, Missionen und Progression
 
 ### 6.1 Zustand getrennt vom Content
@@ -631,6 +651,10 @@ Kommandos `build`, `upgrade`, `move_building`, `collect`, `complete_mission` auf
 Gebiet/Mission hat typisierte Voraussetzungen: `mission_completed`, `base_level_at_least`, `building_level_at_least`, `blueprint_owned`, `all`/`any`. Validator entdeckt unerfüllbare Abhängigkeiten und Zyklen. Aktuelles Gebiet bleibt nach Freischaltung erreichbar; Abbau einer Basis darf nicht ungewollt Fortschritt löschen. Unterschied zwischen dauerhafter Freischaltung und temporärer Ausrüstungsvoraussetzung dokumentieren. Grundlage für tägliche Erweiterung: nur additive IDs/Levels, keine rückwirkend erhöhten Kosten für bereits gebaute Stufen.
 
 Basislevel als nachvollziehbarer HQ-Level, nicht eine unlesbare Formel aus hundert KPIs. Neue Challenge-Tiers bieten höhere Belohnungen und schwerere Varianten. Old content bleibt spielbar; Lernstufe skaliert Lernaufgaben, Action-Profil skaliert Reaktionszeit, Tempo, Zielhilfen, Checkpoints. Schwere Level dürfen durch bessere Ausrüstung erleichtert werden. Es muss einen erreichbaren Spielpfad ohne perfektes Timing geben. Motivation durch eigene Basis, Sammlungen und sichtbare Weltveränderung, nicht durch Abwesenheitsstrafen.
+
+### 6.5 Lernprofile und angepasste Schwierigkeit (eigene Ausbaulinie)
+
+Aus dem [MCP-First-Konzept](2026-12-25_mcp-first-konzept.md) übernommen als Ausbaulinie, nicht als Produktzweck. Stufe 1 sind die [persönlichen Aufgaben](2026-12-22_persoenliche-aufgaben/README.md): Lernziele, Ergebnisse je Profil, eigene Aufgabensätze. Stufe 2, noch nicht ausgeplant: Lernprofil je Spieler, Regeln für die Auswahl und Anpassung der Schwierigkeit, Wiederholung schwacher Lernziele, Übersicht „Spieler → Lernprofile“ und die zugehörigen MCP-Werkzeuge. Auswahl und Anpassung rechnet der Browser, das Backend speichert Regeln und Ergebnisse. Welten ohne Lernaufgaben bleiben davon unberührt.
 
 ## 7. Cinematic 3D, Living Worlds und Scene Factory
 
@@ -855,9 +879,11 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M3 Probestück — [Dächer der Altstadt](../archive/2026-12/2026-12-22_probestueck/README.md) | Gebaut und gespielt, Urteil vom 24.12.2026: [ausbauen](2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026), mit geradem Weg | abgeschlossen |
 | M3a — [Nutzerverwaltung, Spielkonzepte und Leitfäden](../archive/2026-12/2026-12-22_nutzerverwaltung/README.md) | Ein Nutzer ist ein Spieler, Betreiber legt Nutzer an und verwaltet sie, jeder bearbeitet sein eigenes Profil; Spielkonzepte je Nutzer und gemeinsame Designregeln per MCP und im Browser | abgeschlossen 24.12.2026, auf questoria.info |
 | M3b — [Spielausbau](2026-12-24_spielausbau/README.md) | Ganze Oberfläche neu, Klettern mit Kräften und wählbaren Fragentoren, gemalte Stadt mit Vierteln, Ruinen, Aufträgen und Ideen, Memory, Lichterfolge, Musik, alles für jede Welt per MCP | noch nicht geschätzt |
+| M3b+ — [Entwicklungssteuerung](2026-12-25_entwicklungssteuerung/README.md) | Drei Rollen, Vorschläge und Aufträge per MCP, Freigaben vom Telefon, Verwaltung im Chat, Auftragszentrale im Browser (§ 5.9) | 8 Phasen |
 | M3c — [Nachtatelier, Kapitel 1](2026-12-22_nachtatelier-kapitel-1/README.md) | Erste Welt, die den Spielausbau vollständig nutzt: Superheldengeschichte, acht Kletterlevel, Atelier und Stadt | noch nicht geschätzt |
 | Offen aus dem Feedback — [Tor-Läufer, Kartenduell, Malen, Tower Defense](2026-12-22_oberflaeche-neu/FEEDBACK.md) und [Heldensammler](2026-12-24_heldensammler/README.md) | Nicht eingeplant, Reihenfolge nach M3c entscheiden | noch nicht geschätzt |
 | M3d — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |
+| M3e — Lernprofile und Anpassung | Lernprofil je Spieler, Schwierigkeit passt sich an (§ 6.5). Danach Lexoria und Numeria | noch nicht geschätzt |
 | M4 — Living 3D Worlds & Exploration | Animierte Gebiete, erster begehbarer 3D-Abschnitt. Die Basis entsteht als gemalte Stadt schon in M3b | 18–35 Tage |
 | M4a — [Gemeinsame Asset-Bibliothek](2026-12-23_asset-bibliothek.md) | Selbst angepasste 3D-Figuren und Gebäude lassen sich in anderen Welten finden und anpassen. Ausgeplant wird, sobald das erste Modell fertig ist | noch nicht geschätzt |
 | M5 — [Runner-Framework](2026-12-24_runner-framework.md): Lauf- und Flugspiel in 3D | Hochwertiger Dachparcours und eine Flugstrecke aus demselben Eventtyp, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage (der Entwurf schätzt 11–21 für Boden und Flug ohne Ausbau) |

@@ -1,6 +1,6 @@
 # Spielausbau: neue Oberfläche, Klettern mit Kräften, gemalte Stadt
 
-Stand 24.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md), danach folgt das [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) als erste Welt, die alles benutzt. Ersetzt die [neuen Spielmodi](../../archive/2026-12/2026-12-22_neue-spielmodi/README.md): Memory und Lichterfolge ziehen hierher um, das Jump and Run ist neu zugeschnitten.
+Stand 24.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md), danach folgen die [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md) und dann das [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) als erste Welt, die alles benutzt. Ersetzt die [neuen Spielmodi](../../archive/2026-12/2026-12-22_neue-spielmodi/README.md): Memory und Lichterfolge ziehen hierher um, das Jump and Run ist neu zugeschnitten.
 
 Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen Wege, die Stadt wächst sichtbar und macht das Klettern leichter. Jede Welt kann das per MCP nutzen, ohne Änderung am Programm. Die ganze Oberfläche bekommt den neuen Rahmen.
 

@@ -2,6 +2,8 @@
 
 **Angenommen am 24.12.2026.** Ersetzt das gemeinsame Elternkonto und den bisherigen Verwaltungsweg aus [ADR-008](008-zugang-und-sitzung.md). Ergänzt die [Zugriffsprüfung](029-geschuetzte-auslieferung.md).
 
+**Ergänzt am 25.12.2026:** [ADR-054](054-drei-rollen-und-alles-per-mcp.md) führt die Rollen Autor und Spieler ein und ersetzt die mitgelieferte alte Rolle.
+
 ## Entscheidung
 
 Jeder Spieler meldet sich mit Anmeldename oder E-Mail und Passwort an. Eine E-Mail ist freiwillig. Auf einem gemeinsam genutzten Gerät wechseln die Spieler durch Abmelden und erneutes Anmelden. Eine offene Registrierung bleibt ausgeschlossen.
