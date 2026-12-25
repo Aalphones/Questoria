@@ -125,9 +125,27 @@ export interface MapNode {
   hint_text?: string;
 }
 
+/** Ereignisse, denen eine Welt ein eigenes Geräusch geben kann (`world.sounds`). Geschlossene Menge. */
+export const SOUND_EVENTS = [
+  'tap',
+  'collect',
+  'jump',
+  'land',
+  'gate_right',
+  'gate_wrong',
+  'repair',
+  'build',
+  'upgrade',
+  'order_ready',
+  'mission_done',
+] as const;
+export type SoundEvent = (typeof SOUND_EVENTS)[number];
+
 export interface MapEntry {
   id: string;
   name: string;
+  /** Musik dieses Gebiets, Asset-ID (music). */
+  music_asset_id?: string;
   tiles: MapTileDef[];
   nodes: MapNode[];
   routes: RoutePair[];
@@ -325,6 +343,10 @@ export interface WorldLook {
 export interface WorldConfig {
   readonly schema_version?: 2;
   readonly look?: WorldLook;
+  /** Musik der Welt, Asset-ID (music). Gebiet, Mission und Stadt gehen vor. */
+  readonly music_asset_id?: string;
+  /** Eigene Geräusche, Asset-IDs (sfx). */
+  readonly sounds?: Readonly<Partial<Record<SoundEvent, string>>>;
   readonly economy?: Economy;
   readonly cards?: {
     readonly cards?: readonly { readonly id: string; readonly name?: string; readonly asset?: string }[];
@@ -495,6 +517,8 @@ export interface Episode extends Pick<
   node_id: string;
   /** Dateiname unter backgrounds/ */
   background: string;
+  /** Musik dieser Mission, Asset-ID (music). */
+  music_asset_id?: string;
   events: EpisodeEvent[];
   /** Pools dieser Mission, geladen über `ContentService.getDataPool`. */
   data_pool_ids?: readonly string[];

@@ -5367,6 +5367,9 @@
           "type": "string",
           "minLength": 1
         },
+        "music_asset_id": {
+          "$ref": "#/$defs/file"
+        },
         "tiles": {
           "type": "array",
           "items": {
@@ -5652,6 +5655,26 @@
         "art_style": {
           "type": "string",
           "pattern": "\\S"
+        },
+        "music_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "sounds": {
+          "type": "object",
+          "properties": {
+            "tap": { "$ref": "#/$defs/file" },
+            "collect": { "$ref": "#/$defs/file" },
+            "jump": { "$ref": "#/$defs/file" },
+            "land": { "$ref": "#/$defs/file" },
+            "gate_right": { "$ref": "#/$defs/file" },
+            "gate_wrong": { "$ref": "#/$defs/file" },
+            "repair": { "$ref": "#/$defs/file" },
+            "build": { "$ref": "#/$defs/file" },
+            "upgrade": { "$ref": "#/$defs/file" },
+            "order_ready": { "$ref": "#/$defs/file" },
+            "mission_done": { "$ref": "#/$defs/file" }
+          },
+          "additionalProperties": false
         },
         "look": {
           "type": "object",
@@ -5987,6 +6010,9 @@
           "$ref": "#/$defs/id"
         },
         "background": {
+          "$ref": "#/$defs/file"
+        },
+        "music_asset_id": {
           "$ref": "#/$defs/file"
         },
         "events": {

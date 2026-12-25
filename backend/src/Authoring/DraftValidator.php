@@ -187,6 +187,13 @@ final readonly class DraftValidator
                 yield [$pointer . '/id', $value['id'], $value['role']];
                 continue;
             }
+            // Die Schlüssel sind Ereignisse, die Rolle hängt an der Liste.
+            if ($key === 'sounds' && $kind === 'world' && is_array($value)) {
+                foreach ($value as $event => $id) {
+                    yield ["$pointer/$event", $id, 'sfx'];
+                }
+                continue;
+            }
             if (is_array($value)) {
                 yield from self::media($value, $pointer, $kind);
                 continue;

@@ -15,6 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { WorldContext } from '../../models/content.types';
 import { ContentService } from '../../services/content.service';
 import { GameStateService } from '../../services/game-state.service';
+import { MusicService } from '../../services/music.service';
 import { NarrationService } from '../../services/narration.service';
 import { offersLevelChoice } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
@@ -54,6 +55,7 @@ const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = 
 export class GameMenu {
   private readonly content = inject(ContentService);
   private readonly gameState = inject(GameStateService);
+  private readonly music = inject(MusicService);
   private readonly narration = inject(NarrationService);
   private readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
@@ -123,6 +125,7 @@ export class GameMenu {
   });
 
   protected readonly soundOn = this.narration.soundOn;
+  protected readonly musicOn = this.music.musicOn;
   protected readonly isListening = computed<boolean>(() => this.narration.mode() === 'listen');
   protected readonly levelLabel = computed(() => {
     const world = this.world();
@@ -166,6 +169,10 @@ export class GameMenu {
 
   protected toggleSound(): void {
     this.narration.toggleSound();
+  }
+
+  protected toggleMusic(): void {
+    this.music.toggle();
   }
 
   protected toggleListening(): void {

@@ -1,4 +1,4 @@
-import { PlatformerLine } from '../../../models/content.types';
+import { PlatformerLine, SoundEvent } from '../../../models/content.types';
 import type { CityPerks } from '../../../services/perks.rules';
 import { ClimbColors } from './climb-colors';
 import { ClimbLook, ClimbSegment, firstImageUrls } from './climb-look';
@@ -70,6 +70,7 @@ export interface PlatformerHandlers {
   /** Die Figur ist durch die Tür. */
   readonly finished: () => void;
   readonly pauseRequested: () => void;
+  readonly sounded: (event: SoundEvent) => void;
   readonly touchDetected: () => void;
   readonly keyboardDetected: () => void;
 }
@@ -156,7 +157,7 @@ export class PlatformerGame {
       pauseRequested: handlers.pauseRequested,
       touchDetected: handlers.touchDetected,
       keyboardDetected: handlers.keyboardDetected,
-      // Ton gibt es hier noch keinen, die Freigabe des Browsers braucht nur das Vorlesen.
+      // Die Freigabe des Browsers für Ton holt sich `AudioOutputService` selbst.
       gestureMade: () => undefined,
     });
     this.detachControls = this.controls.attach(elements.controls);
@@ -266,9 +267,11 @@ export class PlatformerGame {
       case 'jump':
       case 'bounce':
         effects.leaveGround(state);
+        this.handlers.sounded('jump');
         break;
       case 'land':
         effects.hitGround(state, event.speed);
+        this.handlers.sounded('land');
         break;
       case 'thread':
         this.collectThreads(event.cell, this.stage.threadPosition(event.cell), 1);
@@ -284,6 +287,7 @@ export class PlatformerGame {
       case 'button':
       case 'treasure':
         effects.burst('spark', centerOf(event.cell));
+        this.handlers.sounded('collect');
         this.reportFinds();
         break;
       case 'crate':
@@ -315,6 +319,7 @@ export class PlatformerGame {
 
   private collectThreads(cell: Cell, from: Point, count: number): void {
     this.stage.effects.sendThreads(this.stage.toScreen(from), count);
+    this.handlers.sounded('collect');
     this.reportFinds();
 
     const finished = this.segmentColors?.collect(cell, this.stage.state) ?? [];
@@ -360,6 +365,7 @@ export class PlatformerGame {
       this.stage.shake(block);
     }
 
+    this.handlers.sounded(isCorrect ? 'gate_right' : 'gate_wrong');
     this.save = withAnswer(this.save, gate, answer, isCorrect);
     this.store();
     this.handlers.answered({ gate, answer, isCorrect });

@@ -26,9 +26,36 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
   - Blocker: `needs_residents`, `needs_road`, `closed_district`, `water`, `outside`, `missing_recipe`, `order_running`, `storage_full` und `invalid_step`. Der Hinweis nennt Gebäude, Ort und fehlende Menge.
   - Warnungen am Weg: `order_not_ready` (zu früh abgeholt) und `scarce_currency` (der Schritt kostet Fundstücke, die nicht für alle Ideen und Ruinen reichen, wer vorher anderes kauft, bleibt stecken).
   - Warnungen an der Welt: `unused_resource`, `idea_unaffordable`, `same_level_art` (zwei Stufen mit demselben Bild), `road_without_city` (`needs_road` ohne `city` wirkt nicht), `unreachable_idea` und `unreachable_district`.
-- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id` und `look` setzt ([Beispiel](schemas/v2/migration.json)).
+- `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id`, `look`, `music_asset_id` und `sounds` setzt ([Beispiel](schemas/v2/migration.json)).
 - Community-Releases brauchen Basis, Fortschritt und bestandenen Nachweis (`missing_base_contract`). Private Welten ohne Basis bleiben erlaubt. Releases, die schon für die Community aktiv waren, bleiben spielbar und per Rückruf aktivierbar.
 - Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
+
+## Musik und Geräusche
+
+Nur in Schemaversion 2, alles freiwillig. Formate und Erzeugung: [ASSET_REQUIREMENTS.md, Abschnitt 12](ASSET_REQUIREMENTS.md#12-musik-und-geräusche).
+
+**Musik:** `music_asset_id` (Rolle `music`) an Welt, Gebiet, Mission und `base.city`. Die engste Angabe gilt: in einer Mission Mission, sonst ihr Gebiet, sonst die Welt. In Stadt und Atelier `base.city`, sonst die Welt. Auf einer Karte ihr Gebiet, sonst die Welt. Dieselbe Datei läuft über den Bildschirmwechsel hinweg weiter, ein Wechsel blendet 1,5 Sekunden über. Beim Vorlesen wird die Musik leiser.
+
+**Geräusche:** `world.sounds` ordnet Ereignissen Dateien der Rolle `sfx` zu. Die Menge der Ereignisse ist geschlossen:
+
+| Ereignis | Wann | Ohne Datei |
+|---|---|---|
+| `tap` | Haupt- und Rundknöpfe | still |
+| `collect` | Faden, Knopf oder Fundstück im Klettern, Abholen in der Stadt | kurzer Ton |
+| `jump`, `land` | Sprung und Landung im Klettern | still |
+| `gate_right`, `gate_wrong` | Antwort an einem Tor im Klettern | kurzer Ton |
+| `repair` | ein Ding ist im Atelier geflickt | still |
+| `build` | Gebäude gebaut, Straßen gelegt | still |
+| `upgrade` | Gebäude ausgebaut, Ruine aufgebaut | still |
+| `order_ready` | ein Auftrag wird fertig, während die Stadt offen ist | still |
+| `mission_done` | Mission geschafft | kurzer Ton |
+
+```json
+"music_asset_id": "0123456789abcdef0123456789abcdef.mp3",
+"sounds": { "collect": "1123456789abcdef0123456789abcdef.mp3", "repair": "2123456789abcdef0123456789abcdef.mp3" }
+```
+
+Eine bestehende Welt bekommt beides mit `{"op": "upgrade_world", "definition": {"music_asset_id": …, "sounds": {…}}}`. `sounds` wird dabei als Ganzes ersetzt, also alle gewünschten Ereignisse nennen. Gebiete und Missionen ändern sich wie gewohnt über ihr eigenes Feld.
 
 ## Datenpools und dynamische Felder
 
