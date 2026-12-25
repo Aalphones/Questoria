@@ -2,11 +2,11 @@
 
 **Aktiver Plan:** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 18 Phasen einschließlich [15a](docs/planning/2026-12-24_spielausbau/phase-15a-belohnungen.md), ergänzt am 25.12.2026). Fortschritt, Sternwertung der Gassen, Figurenjubel und Easter Eggs entstehen vor dem Weltenbau und gehören zur [Abnahme des Nachtateliers](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen).
 
-**Phase:** 10/18 abgeschlossen. Der Server prüft Städte nach denselben Regeln, nach denen der Browser spielt, und nennt bei jeder Absage Ort und Grund. Eine Ansicht der Stadt gibt es noch nicht. Bestehende Basen spielen und prüfen unverändert. Gemeinsame Prüffälle, Lint, Build und Beispiellauf sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
+**Phase:** 11/18 abgeschlossen. Die Basis ist eine zusammenhängende gemalte Stadt: schieben, zoomen, bauen, Straßen ziehen, versetzen, abreißen und Ruinen aufbauen gehen mit Finger, Maus und Tastatur. Bestehende Basen laufen in derselben Ansicht. Regelprobe, Lint, Build und Browserproben gegen nachgebildete API-Antworten sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
 
 🟡 **Zwischenstand vermutlich auf dem Server:** Am 24.12.2026 um 21:28 lief `deploy.cmd` in diesem Arbeitsbaum, während Phase 5 noch in Arbeit war. Einzelheiten im [Report-Back](docs/planning/2026-12-24_spielausbau/phase-5-klettern.md#report-back). Der nächste reguläre Deploy ersetzt den Zwischenstand.
 
-**Nächster Schritt:** Phase 11 [Gemalte Stadt zeichnen und bedienen](docs/planning/2026-12-24_spielausbau/phase-11-stadtansicht.md).
+**Nächster Schritt:** Phase 12 [Ideen, Ausbau und Wirkung im Spiel](docs/planning/2026-12-24_spielausbau/phase-12-stadtleben.md).
 
 **Danach (Sascha, 24.12.2026):** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen) als erste Welt, die alles nutzt. Spielausbau und Nachtatelier hängen im Verwalter an derselben Umsetzung wie die abgeschlossene Nutzerverwaltung. Danach folgen die [persönlichen Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (freigegeben) und direkt im Anschluss — soweit möglich parallel — die Schwesterwelten [Lexoria – Die Nacht der verlorenen Namen](docs/planning/2026-12-24_lexoria/README.md) und [Numeria – Die letzte Fahrt der Abendfähre](docs/planning/2026-12-24_numeria/README.md) (beide Konzepte festgehalten am 24.12.2026, Planung separat nach Abschluss der laufenden Umsetzung).
 
