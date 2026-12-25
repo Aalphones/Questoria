@@ -15,7 +15,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 7 | [Kräfte und Atelier](phase-7-atelier.md) | heikel | complete |
 | 8 | [Levelprüfung für Autoren](phase-8-levelpruefung.md) | heikel | complete |
 | 9 | [Stadtregeln im Browser](phase-9-stadtregeln.md) | heikel | complete |
-| 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | pending |
+| 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | complete |
 | 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | pending |
 | 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | pending |
 | 13 | [Memory](phase-13-memory.md) | standard | pending |
@@ -148,7 +148,7 @@ Nach dem Flicken führt der Hauptknopf direkt zur ersten offenen, noch nicht ges
 - **Aufträge** laufen in Echtzeit weiter, Fertiges wartet ohne Verfall. Der Freude-Bonus wird beim Start eingerechnet. Je Gebäude läuft ein Auftrag. Häuser produzieren wie bisher passiv (`production`).
 - **Straßen** kosten nichts. Eine Straße, die als einzige ein Gebäude anschließt, lässt sich nicht entfernen.
 - **Abreißen** gibt alles zurück, was das Gebäude gekostet hat, und ist gesperrt, wenn Bewohner fehlen oder das Lager es nicht fasst oder ein Auftrag läuft. Pflichtgebäude des Wegs bleiben stehen: Der Browser bekommt dafür `progression.required_buildings` (`{ "<building>": Anzahl }`), der Server leitet es aus `required_path` ab.
-- **Ruinen** stehen von Anfang an an ihrem Platz und sind nicht versetzbar. Ist ihr Viertel offen, baut die Aktion `restore_landmark` sie mit `costs` auf. Danach sind sie ein gewöhnliches Gebäude auf Stufe 1 mit Freude, Aufträgen, Wirkung und Ausbau und zählen in `base` wie jedes andere. Ohne `ruin_sprite_asset_id` und `costs` steht das Wahrzeichen fertig da und wird mit seinem Viertel bunt. Schritt `{ "restore": "<building>" }` in `required_path` ist erlaubt.
+- **Ruinen** stehen von Anfang an an ihrem Platz und sind nicht versetzbar. Ist ihr Viertel offen, baut die Aktion `restore_landmark` sie mit `costs` auf. Danach sind sie ein gewöhnliches Gebäude auf Stufe 1 mit Freude, Aufträgen, Wirkung und Ausbau und zählen in `base` wie jedes andere. Ohne `ruin_sprite_asset_id` und `costs` steht das Wahrzeichen fertig da und wird mit seinem Viertel bunt. Schritt `{ "restore": "<building>" }` in `required_path` ist erlaubt, ebenso `{ "order": "<instanz>", "recipe": "<rezept>" }` und `{ "idea": "<blueprint>" }`.
 
 ### Spielstand
 
