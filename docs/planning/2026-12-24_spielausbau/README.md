@@ -13,7 +13,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 5 | [Klettern als Eventtyp mit 0 bis 5 Fragentoren](phase-5-klettern.md) | heikel | complete |
 | 6 | [Klettern sieht aus wie die Welt](phase-6-ausstattung.md) | heikel | complete |
 | 7 | [Kräfte und Atelier](phase-7-atelier.md) | heikel | complete |
-| 8 | [Levelprüfung für Autoren](phase-8-levelpruefung.md) | heikel | pending |
+| 8 | [Levelprüfung für Autoren](phase-8-levelpruefung.md) | heikel | complete |
 | 9 | [Stadtregeln im Browser](phase-9-stadtregeln.md) | heikel | pending |
 | 10 | [Stadtprüfung für Autoren](phase-10-stadtpruefung.md) | heikel | pending |
 | 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | pending |
