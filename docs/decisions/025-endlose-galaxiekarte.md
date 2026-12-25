@@ -91,3 +91,7 @@ Kamera zur Welt springen und zeichnet einen Fokusring.
 ## Nachtrag 18.12.2026: Platz je Welt statt Listenindex
 
 Bisher saß Welt `n` der Katalogliste auf Punkt `n` der Spirale. Mit geteilten und Community-Welten (M2 Phase 6) würde jeder Sichtbarkeitswechsel fremder Welten und jeder Filter die eigenen Planeten verschieben. Deshalb vergibt der Server bei der ersten Aktivierung einer Welt einen festen Platz `worlds.galaxy_slot` (höchster vergebener plus eins) und verwendet ihn nie neu. Der Katalog liefert ihn als `galaxy_slot`, `placeInstalledWorlds(slots)` setzt die Welt auf Spiralpunkt `slot`, und die Platzhalterfarbe hängt ebenfalls am Platz. Ausgeblendete Welten (Filter „Alle / Meine / Geteilt / Community“, Titelsuche) hinterlassen einen leeren Platz: das Canvas bekommt ihre Plätze als `reservedSlots`, damit dort keine erzeugte Welt erscheint. Folge: Platz 0 ist die zuerst aktivierte Welt der ganzen Installation, nicht die erste des Kontos — die Heimat eines neuen Kontos kann leer bleiben.
+
+## Nachtrag 25.12.2026: Keine erzeugten Welten mehr
+
+Sobald die erste richtige Welt verfügbar war, sollte die Galaxie aufgeräumt sein: die verschlossenen Planeten und Fragezeichen sahen wie leere Welten aus. Entfallen sind die erzeugten Welten samt Sternenstraßen, Zwischenspeicher, Meldung „noch verschlossen“ und `reservedSlots`; damit sind die Tabelle „Drei Arten von Welten“ bis auf die Zeile „installiert“ und der Absatz über die Fragezeichen-Welten überholt. Sterne und Nebel entstehen weiter aus `hash`, die Lage installierter Welten ist unverändert.

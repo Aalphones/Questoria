@@ -12,14 +12,7 @@ export interface GalaxyPalette {
   readonly ink: string;
   readonly labelBackground: string;
   readonly labelText: string;
-  readonly hintLabelBackground: string;
-  readonly hintLabelText: string;
   readonly route: string;
-  readonly lane: string;
-  readonly worldRing: string;
-  readonly unknownFill: string;
-  readonly unknownMark: string;
-  readonly hintRing: string;
   readonly liveRing: string;
   readonly focusRing: string;
   readonly fontFamily: string;
@@ -31,14 +24,7 @@ const TOKEN_BY_FIELD: Readonly<Record<Exclude<keyof GalaxyPalette, 'fontFamily'>
   ink: '--color-galaxy-star',
   labelBackground: '--color-galaxy-label-bg',
   labelText: '--color-galaxy-label-text',
-  hintLabelBackground: '--color-galaxy-hint-label-bg',
-  hintLabelText: '--color-galaxy-hint-label-text',
   route: '--color-galaxy-route',
-  lane: '--color-galaxy-lane',
-  worldRing: '--color-galaxy-world-ring',
-  unknownFill: '--color-galaxy-unknown-fill',
-  unknownMark: '--color-galaxy-unknown-mark',
-  hintRing: '--color-galaxy-hint-ring',
   liveRing: '--color-galaxy-live-ring',
   focusRing: '--color-galaxy-focus-ring',
 };
@@ -54,14 +40,7 @@ export function readGalaxyPalette(host: HTMLElement): GalaxyPalette {
     ink: read('ink'),
     labelBackground: read('labelBackground'),
     labelText: read('labelText'),
-    hintLabelBackground: read('hintLabelBackground'),
-    hintLabelText: read('hintLabelText'),
     route: read('route'),
-    lane: read('lane'),
-    worldRing: read('worldRing'),
-    unknownFill: read('unknownFill'),
-    unknownMark: read('unknownMark'),
-    hintRing: read('hintRing'),
     liveRing: read('liveRing'),
     focusRing: read('focusRing'),
     fontFamily: style.fontFamily,

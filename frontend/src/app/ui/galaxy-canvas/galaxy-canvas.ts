@@ -20,22 +20,18 @@ import { GalaxyCursor, GalaxyGestures, ScreenPoint } from './galaxy-gestures';
 import { HOME_POSITION, isHomeOffscreen } from './galaxy-home';
 import { readGalaxyPalette } from './galaxy-palette';
 import { GalaxyRenderer, InstalledWorldView } from './galaxy-renderer';
-import { GalaxyChunkCache, WorldPoint, hash, placeInstalledWorlds } from './galaxy-world';
-
-/** Wie lange die Meldung „noch verschlossen" stehen bleibt. */
-const TOAST_DURATION_MS = 2200;
+import { WorldPoint, hash, placeInstalledWorlds } from './galaxy-world';
 
 /** Höchstauflösung der Zeichenfläche — mehr kostet auf dem Tablet, ohne dass man es sieht. */
 const MAX_PIXEL_RATIO = 2;
 
 /**
  * Die endlose Galaxiekarte der Planetenkarte (ADR-025): eine `<canvas>`-Fläche,
- * auf der jede Gitterzelle ihre Sterne, ihren Nebel und höchstens eine Welt aus
- * Zufallszahlen erzeugt. Es gibt keinen Rand — man zieht, bis man müde wird.
+ * auf der jede Gitterzelle ihre Sterne und ihren Nebel aus Zufallszahlen
+ * erzeugt. Es gibt keinen Rand — man zieht, bis man müde wird.
  *
- * Nur installierte Welten sind Content: sie sitzen auf einer Spirale um die
- * Heimatwelt, leuchten und sind antippbar. Entdeckte (nahe) Welten sind blass
- * und verschlossen, alle weiteren sind Fragezeichen.
+ * Planeten gibt es nur für installierte Welten: sie sitzen auf einer Spirale um
+ * die Heimatwelt, leuchten und sind antippbar.
  *
  * Für Hilfstechnik ist die Zeichenfläche unsichtbar; stattdessen steht eine
  * unsichtbare Liste mit einem Knopf je installierter Welt daneben.
@@ -55,11 +51,6 @@ export class GalaxyCanvas {
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   readonly worlds = input<readonly GalaxyWorld[]>([]);
-  /**
-   * Plätze ausgeblendeter Welten (Filter, Suche): sie bleiben leer, statt dass
-   * dort eine erzeugte Welt auftaucht.
-   */
-  readonly reservedSlots = input<readonly number[]>([]);
   /** Welt, auf die beim Öffnen einmalig zentriert wird — `null` heißt Heimatwelt. */
   readonly focusWorldId = input<string | null>(null);
   readonly startZoom = input<number>(HOME_ZOOM);
@@ -70,20 +61,16 @@ export class GalaxyCanvas {
   readonly homeOffscreenChange = output<boolean>();
 
   protected readonly cursor = signal<GalaxyCursor>('idle');
-  protected readonly toastMessage = signal<string>('');
-  protected readonly isToastVisible = signal<boolean>(false);
   protected readonly focusedWorldId = signal<string | null>(null);
 
   private readonly isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly camera = new GalaxyCamera(this.isMotionReduced);
-  private readonly chunks = new GalaxyChunkCache();
   private readonly covers = new GalaxyCovers(() => this.rebuildInstalledViews());
 
   private readonly isReady = signal<boolean>(false);
   private renderer: GalaxyRenderer | null = null;
   private installedViews: readonly InstalledWorldView[] = [];
   private frameHandle = 0;
-  private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private appliedStartKey: string | null = null;
   private wasHomeOffscreen = false;
   /** Gezeichneter Stand — ohne Änderung wird bei reduzierter Bewegung gar nicht neu gezeichnet. */
@@ -153,7 +140,6 @@ export class GalaxyCanvas {
     this.renderer = new GalaxyRenderer(
       context,
       readGalaxyPalette(this.hostElement.nativeElement),
-      this.chunks,
       this.isMotionReduced,
     );
 
@@ -182,10 +168,6 @@ export class GalaxyCanvas {
       cancelAnimationFrame(this.frameHandle);
       resizeObserver.disconnect();
       detachGestures();
-
-      if (this.toastTimer !== null) {
-        clearTimeout(this.toastTimer);
-      }
     });
   }
 
@@ -207,7 +189,6 @@ export class GalaxyCanvas {
     const positions = placeInstalledWorlds(slots);
 
     this.covers.retain(new Set(worlds.map((world: GalaxyWorld) => world.coverUrl)));
-    this.chunks.setInstalledWorlds(placeInstalledWorlds([...slots, ...this.reservedSlots()]));
     this.installedViews = worlds.map((world: GalaxyWorld, index: number): InstalledWorldView => {
       this.covers.request(world.coverUrl);
 
@@ -248,27 +229,9 @@ export class GalaxyCanvas {
   private handleTap(point: ScreenPoint): void {
     const hit = this.renderer?.findHit(point) ?? null;
 
-    if (hit === null) {
-      return;
-    }
-
-    if (hit.kind === 'installed') {
+    if (hit !== null) {
       this.worldChosen.emit(hit.id);
-      return;
     }
-
-    this.showToast(`${hit.name}: noch verschlossen.`);
-  }
-
-  private showToast(message: string): void {
-    this.toastMessage.set(message);
-    this.isToastVisible.set(true);
-
-    if (this.toastTimer !== null) {
-      clearTimeout(this.toastTimer);
-    }
-
-    this.toastTimer = setTimeout(() => this.isToastVisible.set(false), TOAST_DURATION_MS);
   }
 
   private readonly frame = (time: number): void => {

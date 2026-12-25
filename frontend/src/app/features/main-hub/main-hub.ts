@@ -85,15 +85,6 @@ export class MainHub {
     return this.placedThemes().filter(({ theme }: PlacedTheme) => matchesFilter(theme, filter, search));
   });
 
-  /** Plätze ausgeblendeter Welten bleiben leer, statt sich mit erzeugten Welten zu füllen. */
-  protected readonly reservedSlots = computed<readonly number[]>(() => {
-    const visible = new Set(this.visibleThemes());
-
-    return this.placedThemes()
-      .filter((placed: PlacedTheme) => !visible.has(placed))
-      .map((placed: PlacedTheme) => placed.slot);
-  });
-
   private readonly lastPlayedThemeId = this.saves.latest;
 
   /**

@@ -36,30 +36,4 @@
     pointer-events: none;
     box-shadow: inset 0 0 110px 30px var(--color-galaxy-sky);
   }
-
-  // Meldung „… noch verschlossen.“ über den unteren Ecken.
-  &__toast {
-    position: absolute;
-    inset-block-end: var(--size-frame-toast-block-end);
-    inset-inline-start: 50%;
-    inline-size: max-content;
-    max-inline-size: var(--size-frame-toast-inline);
-    margin: 0;
-    padding: 0.6em 1.1em;
-    border: var(--border-width-frame) solid var(--look-line);
-    border-radius: var(--look-radius);
-    background: var(--look-surface);
-    color: var(--look-on-surface);
-    font-size: var(--font-size-frame-text);
-    text-align: center;
-    pointer-events: none;
-    z-index: 5;
-    translate: -50% 0;
-    opacity: 0;
-    transition: opacity var(--duration-enter) var(--easing-standard);
-
-    &--visible {
-      opacity: 1;
-    }
-  }
 }

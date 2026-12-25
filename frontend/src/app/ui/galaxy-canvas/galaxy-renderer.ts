@@ -3,12 +3,11 @@ import { GalaxyCamera } from './galaxy-camera';
 import { GalaxyPalette } from './galaxy-palette';
 import {
   CHUNK_SIZE,
-  GalaxyChunkCache,
-  GeneratedWorld,
   INSTALLED_RADIUS,
   Nebula,
   WorldPoint,
   hash,
+  nebulaAt,
 } from './galaxy-world';
 import { ScreenPoint } from './galaxy-gestures';
 
@@ -27,29 +26,15 @@ const MID_STARS: StarLayer = { factor: 0.6, cellSize: 150, alpha: 0.4, size: 1.2
 const NEAR_STARS: StarLayer = { factor: 1, cellSize: 130, alpha: 0.5, size: 1.3 };
 const FOREGROUND_DUST: StarLayer = { factor: 1.5, cellSize: 260, alpha: 0.18, size: 2.4 };
 
-/** Ab diesem Zoom tragen entdeckte Welten ihr Namens-Schild. */
-const DISCOVERED_LABEL_MIN_ZOOM = 0.45;
-
 /** Kleinste Antippfläche auf dem Bildschirm, in Pixeln. */
 const MIN_HIT_RADIUS_PX = 24;
 
-/** Die Entfernung, ab der ein unbekannter Planet am blassesten ist, und wie blass das ist. */
-const HAZE_DISTANCE = 11000;
-const HAZE_MIN_ALPHA = 0.3;
-
-/** Schild einer installierten Welt: groß und hell. Entdeckte Welten bleiben leise. */
-const INSTALLED_LABEL: LabelStyle = { fontPx: 17, weight: 700, height: 28 };
-const HINT_LABEL: LabelStyle = { fontPx: 13, weight: 500, height: 22 };
+/** Namensschild einer Welt. */
+const LABEL = { fontPx: 17, weight: 700, height: 28 } as const;
 const LABEL_PADDING_PX = 10;
 const LABEL_RADIUS_PX = 8;
 
-interface LabelStyle {
-  readonly fontPx: number;
-  readonly weight: number;
-  readonly height: number;
-}
-
-/** Eine Welt, die der Weltgenerator nicht kennt: Position und Anzeigedaten der installierten Welt. */
+/** Position und Anzeigedaten einer installierten Welt. */
 export interface InstalledWorldView {
   readonly world: GalaxyWorld;
   readonly position: WorldPoint;
@@ -59,9 +44,12 @@ export interface InstalledWorldView {
 }
 
 /** Wohin ein Tipp treffen kann — in der Reihenfolge des Zeichnens, die oberste zuletzt. */
-export type GalaxyHitTarget =
-  | { readonly kind: 'installed'; readonly id: string; readonly name: string; readonly x: number; readonly y: number; readonly radius: number }
-  | { readonly kind: 'discovered'; readonly name: string; readonly x: number; readonly y: number; readonly radius: number };
+export interface GalaxyHitTarget {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
 
 interface ChunkRange {
   readonly firstX: number;
@@ -74,27 +62,20 @@ interface ChunkRange {
  * Die Zeichnung der Galaxiekarte (E2): eine Funktion von Kamera und Welten auf
  * eine Fläche, ohne eigenen Zustand außer der Trefferliste des letzten Bildes.
  *
- * Reihenfolge von hinten nach vorn: ferne Sterne, Nebel, nahe Sterne,
- * Sternenstraßen, erzeugte Welten, installierte Welten, Vordergrundstaub.
+ * Reihenfolge von hinten nach vorn: ferne Sterne, Nebel, nahe Sterne, Routen,
+ * Welten, Vordergrundstaub.
  */
 export class GalaxyRenderer {
   private readonly context: CanvasRenderingContext2D;
   private readonly palette: GalaxyPalette;
-  private readonly chunks: GalaxyChunkCache;
   private readonly isMotionReduced: boolean;
 
   private pixelRatio = 1;
   private hitTargets: GalaxyHitTarget[] = [];
 
-  constructor(
-    context: CanvasRenderingContext2D,
-    palette: GalaxyPalette,
-    chunks: GalaxyChunkCache,
-    isMotionReduced: boolean,
-  ) {
+  constructor(context: CanvasRenderingContext2D, palette: GalaxyPalette, isMotionReduced: boolean) {
     this.context = context;
     this.palette = palette;
-    this.chunks = chunks;
     this.isMotionReduced = isMotionReduced;
   }
 
@@ -129,15 +110,11 @@ export class GalaxyRenderer {
 
     this.hitTargets = [];
 
-    const range = visibleChunkRange(camera);
-
     this.drawStars(camera, FAR_STARS);
     this.drawStars(camera, MID_STARS);
-    this.drawNebulae(camera, range);
+    this.drawNebulae(camera, visibleChunkRange(camera));
     this.drawStars(camera, NEAR_STARS);
-    this.drawLanes(camera, range);
     this.drawInstalledRoutes(camera, installedWorlds);
-    this.drawGeneratedWorlds(camera, range);
     this.drawInstalledWorlds(camera, installedWorlds, time, focusedWorldId);
     this.drawStars(camera, FOREGROUND_DUST);
   }
@@ -185,7 +162,7 @@ export class GalaxyRenderer {
 
   private drawNebulae(camera: GalaxyCamera, range: ChunkRange): void {
     forEachChunk(range, (cellX: number, cellY: number) => {
-      this.drawNebula(camera, this.chunks.chunkAt(cellX, cellY).nebula);
+      this.drawNebula(camera, nebulaAt(cellX, cellY));
     });
   }
 
@@ -201,46 +178,6 @@ export class GalaxyRenderer {
     gradient.addColorStop(1, `hsla(${nebula.hue}, 45%, 48%, 0)`);
     context.fillStyle = gradient;
     context.fillRect(screenX - radius, screenY - radius, radius * 2, radius * 2);
-  }
-
-  /** Sternenstraßen zwischen Nachbarbereichen — je weiter weg von den installierten Welten, desto blasser. */
-  private drawLanes(camera: GalaxyCamera, range: ChunkRange): void {
-    const context = this.context;
-
-    context.lineCap = 'round';
-    context.lineWidth = 1.5;
-    context.strokeStyle = this.palette.lane;
-    context.setLineDash([2, 8]);
-
-    forEachChunk(range, (cellX: number, cellY: number) => {
-      const world = this.chunks.chunkAt(cellX, cellY).world;
-
-      if (world === null) {
-        return;
-      }
-
-      const neighbours = [
-        this.chunks.chunkAt(cellX + 1, cellY).world,
-        this.chunks.chunkAt(cellX, cellY + 1).world,
-      ];
-
-      for (const neighbour of neighbours) {
-        if (neighbour === null) {
-          continue;
-        }
-
-        const nearest = Math.min(world.distanceToInstalled, neighbour.distanceToInstalled);
-
-        context.globalAlpha = Math.max(0.12, 0.55 - nearest / 9000);
-        context.beginPath();
-        context.moveTo(camera.screenX(world.x), camera.screenY(world.y));
-        context.lineTo(camera.screenX(neighbour.x), camera.screenY(neighbour.y));
-        context.stroke();
-      }
-    });
-
-    context.globalAlpha = 1;
-    context.setLineDash([]);
   }
 
   /** Routen zwischen installierten Welten: reihum, die letzte zurück zur ersten. */
@@ -272,99 +209,6 @@ export class GalaxyRenderer {
     }
 
     context.setLineDash([]);
-  }
-
-  private drawGeneratedWorlds(camera: GalaxyCamera, range: ChunkRange): void {
-    forEachChunk(range, (cellX: number, cellY: number) => {
-      const world = this.chunks.chunkAt(cellX, cellY).world;
-
-      if (world === null) {
-        return;
-      }
-
-      const screenX = camera.screenX(world.x);
-      const screenY = camera.screenY(world.y);
-      const radius = Math.max(world.radius * camera.zoom, 4);
-
-      if (isOffscreen(camera, screenX, screenY, radius * 3)) {
-        return;
-      }
-
-      if (world.isDiscovered) {
-        this.drawDiscoveredWorld(camera, world, screenX, screenY, radius);
-      } else {
-        this.drawUnknownWorld(world, screenX, screenY, radius);
-      }
-    });
-  }
-
-  private drawDiscoveredWorld(
-    camera: GalaxyCamera,
-    world: GeneratedWorld,
-    screenX: number,
-    screenY: number,
-    radius: number,
-  ): void {
-    const context = this.context;
-
-    if (world.hasRing) {
-      this.drawRingHalf(screenX, screenY, radius, world.ringTilt, false);
-    }
-
-    this.drawSphere(screenX, screenY, radius, world.hue, 22, 64);
-
-    if (world.hasRing) {
-      this.drawRingHalf(screenX, screenY, radius, world.ringTilt, true);
-    }
-
-    context.setLineDash([6, 5]);
-    context.strokeStyle = this.palette.hintRing;
-    context.lineWidth = 2;
-    context.beginPath();
-    context.arc(screenX, screenY, radius * 1.4 + 4, 0, FULL_CIRCLE);
-    context.stroke();
-    context.setLineDash([]);
-
-    if (camera.zoom >= DISCOVERED_LABEL_MIN_ZOOM) {
-      this.drawLabel(`${world.name} · verschlossen`, screenX, screenY + radius * 1.4 + 10, HINT_LABEL);
-    }
-
-    this.hitTargets.push({
-      kind: 'discovered',
-      name: world.name,
-      x: screenX,
-      y: screenY,
-      radius: Math.max(radius * 1.4, MIN_HIT_RADIUS_PX),
-    });
-  }
-
-  /** Eine graue Scheibe mit Fragezeichen — ausdrücklich nicht antippbar, also kein Eintrag in der Trefferliste. */
-  private drawUnknownWorld(world: GeneratedWorld, screenX: number, screenY: number, radius: number): void {
-    const context = this.context;
-    const haze = Math.max(HAZE_MIN_ALPHA, 1 - world.distanceToInstalled / HAZE_DISTANCE);
-    const discRadius = Math.max(radius * 0.62, 5);
-
-    context.globalAlpha = haze;
-    context.fillStyle = this.palette.unknownFill;
-    context.beginPath();
-    context.arc(screenX, screenY, discRadius, 0, FULL_CIRCLE);
-    context.fill();
-
-    context.globalAlpha = haze * 0.5;
-    context.strokeStyle = this.palette.unknownMark;
-    context.lineWidth = 1.5;
-    context.stroke();
-
-    if (discRadius > 9) {
-      context.globalAlpha = haze;
-      context.fillStyle = this.palette.unknownMark;
-      context.font = `800 ${Math.round(discRadius * 1.1)}px ${this.palette.fontFamily}`;
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillText('?', screenX, screenY + 1);
-    }
-
-    context.globalAlpha = 1;
   }
 
   private drawInstalledWorlds(
@@ -424,13 +268,11 @@ export class GalaxyRenderer {
     }
 
     if (!installed.world.active) {
-      this.drawLabel(installed.world.name, screenX, screenY + radius * 1.45 + 8, INSTALLED_LABEL);
+      this.drawLabel(installed.world.name, screenX, screenY + radius * 1.45 + 8);
     }
 
     this.hitTargets.push({
-      kind: 'installed',
       id: installed.world.id,
-      name: installed.world.name,
       x: screenX,
       y: screenY,
       radius: Math.max(radius * 1.3, MIN_HIT_RADIUS_PX),
@@ -488,49 +330,27 @@ export class GalaxyRenderer {
     context.globalAlpha = 1;
   }
 
-  /** Eine Hälfte des Planetenrings — die hintere vor, die vordere nach der Kugel gezeichnet. */
-  private drawRingHalf(screenX: number, screenY: number, radius: number, tilt: number, isFront: boolean): void {
-    const context = this.context;
-
-    context.globalAlpha = isFront ? 0.55 : 0.5;
-    context.strokeStyle = this.palette.worldRing;
-    context.lineWidth = Math.max(1.5, radius * 0.1);
-    context.beginPath();
-    context.ellipse(
-      screenX,
-      screenY,
-      radius * 1.75,
-      radius * 0.5,
-      tilt,
-      isFront ? 0 : Math.PI,
-      isFront ? Math.PI : FULL_CIRCLE,
-    );
-    context.stroke();
-    context.globalAlpha = 1;
-  }
-
   /** Namens-Schild; `top` ist die obere Kante. */
-  private drawLabel(text: string, centerX: number, top: number, style: LabelStyle): void {
+  private drawLabel(text: string, centerX: number, top: number): void {
     const context = this.context;
-    const isInstalled = style === INSTALLED_LABEL;
 
-    context.font = `${style.weight} ${style.fontPx}px ${this.palette.fontFamily}`;
+    context.font = `${LABEL.weight} ${LABEL.fontPx}px ${this.palette.fontFamily}`;
     const width = context.measureText(text).width + LABEL_PADDING_PX * 2;
 
-    context.fillStyle = isInstalled ? this.palette.labelBackground : this.palette.hintLabelBackground;
+    context.fillStyle = this.palette.labelBackground;
     context.beginPath();
-    context.roundRect(centerX - width / 2, top, width, style.height, LABEL_RADIUS_PX);
+    context.roundRect(centerX - width / 2, top, width, LABEL.height, LABEL_RADIUS_PX);
     context.fill();
 
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = isInstalled ? this.palette.labelText : this.palette.hintLabelText;
-    context.fillText(text, centerX, top + style.height / 2 + 1);
+    context.fillStyle = this.palette.labelText;
+    context.fillText(text, centerX, top + LABEL.height / 2 + 1);
   }
 }
 
 function visibleChunkRange(camera: GalaxyCamera): ChunkRange {
-  // Ein Bereich Reserve in jede Richtung: Welten und Nebel ragen über ihren Bereich hinaus.
+  // Ein Bereich Reserve in jede Richtung: Nebel ragen über ihren Bereich hinaus.
   const halfWidth = camera.width / 2 / camera.zoom + CHUNK_SIZE;
   const halfHeight = camera.height / 2 / camera.zoom + CHUNK_SIZE;
 
