@@ -16,11 +16,11 @@ import {
   baseSnapshot,
   itemForNextGoal,
   missionOpenedBy,
-  nextWorldStep,
   openMissionFor,
   rejectionText,
   type AtelierItem,
 } from '../../services/base-view.rules';
+import { nextWorldStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
@@ -46,6 +46,7 @@ interface NextMove {
   readonly text: string;
   readonly detail: string | null;
   readonly link: readonly string[] | null;
+  readonly params?: Readonly<Record<string, string>>;
 }
 
 function amounts(entries: readonly { readonly amount: number; readonly name: string }[]): string {
@@ -223,7 +224,7 @@ export class Atelier {
 
     return step.link.at(-1) === 'atelier'
       ? this.toMap()
-      : { text: step.linkLabel, detail: 'Weiter', link: step.link };
+      : { text: step.linkLabel, detail: 'Weiter', link: step.link, params: step.params };
   }
 
   private roomNote(): NoteView {

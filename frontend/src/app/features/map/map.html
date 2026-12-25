@@ -37,7 +37,8 @@
     }
     @if (next(); as step) {
       <qst-main-button class="map__next" [text]="step.linkLabel" [detail]="step.linkLabel === 'Andere Welt' ? null : 'Weiter'"
-        [link]="step.link" icon="next" [attr.title]="step.text" />
+        [link]="step.link"
+        [queryParams]="nextParams()" icon="next" [attr.title]="step.text" />
     }
     <qst-toast #toast />
   } @else {

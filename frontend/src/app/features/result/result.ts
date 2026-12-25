@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 
 import type { Achievement, WorldContext } from '../../models/content.types';
-import type { NextStep } from '../../services/base-view.rules';
+import type { NextStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
 import { NarrationService } from '../../services/narration.service';
 import { STORAGE_FULL_PREFIX } from '../../services/reward.rules';

@@ -1,4 +1,5 @@
 import { PlatformerLine } from '../../../models/content.types';
+import type { CityPerks } from '../../../services/perks.rules';
 import { ClimbColors } from './climb-colors';
 import { ClimbLook, ClimbSegment, firstImageUrls } from './climb-look';
 import {
@@ -47,6 +48,7 @@ export interface PlatformerSetup {
   /** Knöpfe und Fundstücke dieser Mission aus früheren Läufen. */
   readonly foundBefore: readonly string[];
   readonly skills: Skills;
+  readonly perks: CityPerks;
 }
 
 export interface GateAnswer {
@@ -109,13 +111,17 @@ export class PlatformerGame {
     private readonly setup: PlatformerSetup,
     private readonly handlers: PlatformerHandlers,
   ) {
-    const { level, save, foundBefore, skills, colors, labels, look, lines } = setup;
+    const { level, save, foundBefore, skills, perks, colors, labels, look, lines } = setup;
     const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.save = save;
     this.stage = new PlatformerStage(
       level,
-      { ...startOptions(level, save, foundBefore), skills },
+      {
+        ...startOptions(level, save, foundBefore),
+        skills,
+        powerSeconds: perks.powerSeconds?.amount,
+      },
       look.companion !== null,
       isMotionReduced,
     );
@@ -129,7 +135,13 @@ export class PlatformerGame {
     this.segmentColors =
       look.segments.length === 0
         ? null
-        : new SegmentColors(level, look.segments, this.stage.state, isMotionReduced);
+        : new SegmentColors(
+            level,
+            look.segments,
+            this.stage.state,
+            isMotionReduced,
+            perks.colorRadius?.amount ?? 0,
+          );
     this.renderer = new PlatformerRenderer(elements.context, {
       level,
       labels,

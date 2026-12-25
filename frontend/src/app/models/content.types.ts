@@ -1,5 +1,5 @@
 import type { DataOutput } from './dynamic-data.types';
-import type { CityArea, ItemPower, Material, OrderRecipe, Recipe } from './economy.types';
+import type { CityArea, ItemPower, Material, OrderRecipe, Perk, Recipe } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
@@ -203,12 +203,6 @@ export type Condition =
   | { any: Condition[] };
 
 export type BuildingCategory = 'home' | 'workshop' | 'culture' | 'decor' | 'landmark';
-
-/** Was eine Gebäudestufe im Klettern leichter macht. Kein Level setzt es voraus. */
-export type Perk =
-  | { type: 'power_seconds'; amount: number }
-  | { type: 'color_radius'; amount: number }
-  | { type: 'mission_bonus'; resource_id: string; amount: number };
 
 /** Boden, Viertel, Wasser, Straßen und feste Bauwerke einer Stadt. */
 export interface City {

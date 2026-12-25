@@ -2,6 +2,7 @@ import type { WorldConfig } from '../../../models/content.types';
 import type { WorldRules } from '../../../models/world-actions.types';
 import {
   closedDistrictText,
+  costViews,
   entryOf,
   openMissionFor,
   upgradeOf,
@@ -17,6 +18,7 @@ import {
   type DistrictView,
   type RemovalView,
 } from '../../../services/city-view.rules';
+import { ordersOf, type OrdersView } from '../../../services/order.rules';
 
 /** Der Hauptknopf im Zettel: was entsteht und was es kostet. */
 export interface NoteCard {
@@ -26,6 +28,11 @@ export interface NoteCard {
   readonly costs: readonly CostView[];
   readonly showsProgress: boolean;
   readonly isReady: boolean;
+  /** Das Haus, wie es jetzt aussieht. `null` bei einer Ruine. */
+  readonly current: { readonly image: string | undefined } | null;
+  readonly gains: string | null;
+  /** Fehlt für die Stufe eine Idee, führt der Knopf dorthin. */
+  readonly ideaId: string | null;
 }
 
 export interface CityNoteView {
@@ -38,6 +45,7 @@ export interface CityNoteView {
   /** Was nach dem Ausbau gilt oder was dafür noch fehlt. */
   readonly outlook: string | null;
   readonly card: NoteCard | null;
+  readonly orders: OrdersView | null;
   /** Offenes Level, in dem das fehlende Material liegt. */
   readonly mission: { readonly episodeId: string; readonly name: string } | null;
   readonly opensAtelier: boolean;
@@ -50,6 +58,7 @@ const PLAIN_NOTE = {
   facts: null,
   outlook: null,
   card: null,
+  orders: null,
   mission: null,
   opensAtelier: false,
   removal: null,
@@ -82,9 +91,12 @@ export function buildingNote(
   const opensAtelier = entry?.opens === 'atelier';
   const isHq = instance.buildingId === rules.base?.hq.building_id;
   const level = maxLevel > 1 ? `Stufe ${instance.level} von ${maxLevel}` : `Stufe ${instance.level}`;
-  const nextYield = upgrade?.nextYieldText ?? null;
+  const gains = upgrade?.gains ?? null;
+  const nextYield = gains === null ? (upgrade?.nextYieldText ?? null) : null;
   let outlook = nextYield === null ? null : `Danach: ${nextYield}`;
   if (blocker !== null) outlook = blockerText(blocker);
+  const ideaId = blocker?.planId !== undefined && entryOf(rules.ideas, blocker.planId) ? blocker.planId : null;
+  const idea = ideaId === null ? undefined : entryOf(rules.ideas, ideaId);
   if (isCutOff) outlook = 'Hier fehlt eine Straße, deshalb steht alles still. Ziehe eine bis an das Haus.';
 
   return {
@@ -98,13 +110,17 @@ export function buildingNote(
       upgrade === null
         ? null
         : {
-            action: blocker?.label ?? 'Ausbauen',
+            action: idea ? 'Zur Idee' : (blocker?.label ?? 'Ausbauen'),
             name: `Stufe ${instance.level + 1}`,
             image: upgrade.image,
-            costs: upgrade.costs,
-            showsProgress: blocker !== null && blocker.shortfalls.length > 0,
-            isReady: blocker === null,
+            costs: idea ? costViews(rules, snapshot.world, idea.costs) : upgrade.costs,
+            showsProgress: idea !== undefined || (blocker !== null && blocker.shortfalls.length > 0),
+            isReady: blocker === null || idea !== undefined,
+            current: { image: placed.image },
+            gains,
+            ideaId,
           },
+    orders: ordersOf(config, rules, snapshot, placed),
     mission: missionOf(blocker),
     opensAtelier,
     removal: removalOf(rules, snapshot, instance),
@@ -137,6 +153,9 @@ export function landmarkNote(
       costs,
       showsProgress: true,
       isReady: blocker === null,
+      current: null,
+      gains: null,
+      ideaId: null,
     },
     mission: missionOf(blocker),
   };

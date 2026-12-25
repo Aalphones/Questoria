@@ -1,0 +1,19 @@
+@let view = orders();
+
+@if (view.running; as running) {
+  <p class="orders__running">{{ running }}</p>
+} @else {
+  <ul class="orders" aria-label="Aufträge">
+    @for (card of view.cards; track card.recipeId) {
+      <li>
+        <button type="button" class="orders__card" [disabled]="isBusy()" (click)="started.emit(card.recipeId)">
+          <qst-image-slot class="orders__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" aria-hidden="true" />
+          <span class="orders__copy">
+            <strong>{{ card.name }}</strong>
+            <span>{{ card.yieldText }} {{ card.timeText }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}

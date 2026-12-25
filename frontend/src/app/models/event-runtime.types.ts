@@ -1,5 +1,6 @@
 import type { WorldRelease } from './content.types';
 import type { DataOutput, DataValue, MissionData } from './dynamic-data.types';
+import type { CityPerks } from '../services/perks.rules';
 import type { ItemPower } from './economy.types';
 
 /**
@@ -30,4 +31,6 @@ export interface EventContext extends WorldRelease {
   readonly output?: DataOutput;
   /** Kräfte aus geflickten Dingen. Leer in Welten ohne Atelier. */
   readonly powers: readonly ItemPower[];
+  /** Was die Stadt beiträgt. Ohne Stadt ist alles leer. */
+  readonly perks: CityPerks;
 }

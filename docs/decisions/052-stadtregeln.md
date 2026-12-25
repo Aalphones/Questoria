@@ -28,6 +28,6 @@ Eine Basis wird mit dem Feld `base.city` zur Stadt mit Vierteln, Wasser, Straße
 
 - `roads` und `orders` sind auf 4096 Felder und 512 Aufträge begrenzt, gleich im Browser und in `SavegameValidator.php`. Beide Stellen nur gemeinsam ändern. Eine Stadt mit 200 Gebäuden, 200 Aufträgen und allen 4096 Straßenfeldern braucht rund 100 KB von erlaubten 256 KB.
 - Der Server prüft an Straßen und Aufträgen nur Form und Menge, nicht den Sinn. Das entspricht dem übrigen Spielstand.
-- `perks` haben die Form `{type, amount, resource_id?}`. Der Browser liest sie, im Spiel wirken sie noch nicht.
+- `perks` haben die Form `{type, amount, resource_id?}`. Es zählen stehende, angeschlossene Gebäude, je Art der größte Wert (`services/perks.rules.ts`).
 - Die Vollprüfung rechnet dieselben Regeln in PHP nach (`CityRules.php`, `ProgressionValidator.php`). Als Straßen zählen dort nur die der Welt. Browser und Server urteilen über dieselben Fälle in `tools/city/cases/`, eine Regel wird deshalb immer auf beiden Seiten geändert.
 - `node tools/city/probe.cjs` spielt die Regeln durch. Nach jeder Änderung an `city.rules.ts`, `city-moves.rules.ts`, `production.rules.ts` oder `world-actions.ts` laufen lassen, dazu `php tools/city/check-cases.php` für den Server.

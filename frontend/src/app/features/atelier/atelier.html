@@ -47,6 +47,7 @@
           [text]="move().text"
           [detail]="move().detail"
           [link]="move().link"
+          [queryParams]="move().params ?? null"
           [icon]="move().link ? 'next' : null"
           [disabled]="repairingId() !== null"
           (pressed)="repair()"

@@ -6,12 +6,13 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
+  untracked,
 } from '@angular/core';
 
 import type { WorldRelease } from '../../../models/content.types';
-import type { BuildOption } from '../../../services/base-view.rules';
+import { BUILDING_GROUPS, groupOf, type BuildOption, type BuildingGroup } from '../../../services/base-view.rules';
 import type { RoadTool } from '../../../services/city-view.rules';
 import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
@@ -19,7 +20,7 @@ import type { IconName } from '../../../ui/icon/icon-paths';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { Price } from '../price/price';
 
-type ShelfTab = 'home' | 'workshop' | 'culture' | 'decor' | 'other' | 'road';
+type ShelfTab = BuildingGroup | 'road';
 
 interface TabView {
   readonly id: ShelfTab;
@@ -33,14 +34,7 @@ interface RoadToolView {
   readonly icon: IconName;
 }
 
-const TABS: readonly TabView[] = [
-  { id: 'home', label: 'Wohnen' },
-  { id: 'workshop', label: 'Werkstatt' },
-  { id: 'culture', label: 'Kultur' },
-  { id: 'decor', label: 'Schmuck' },
-  { id: 'other', label: 'Gebäude' },
-  { id: 'road', label: 'Weg' },
-];
+const TABS: readonly TabView[] = [...BUILDING_GROUPS, { id: 'road', label: 'Weg' }];
 
 const ROAD_TOOLS: readonly RoadToolView[] = [
   { id: 'lay', name: 'Weg legen', detail: 'kostenlos', icon: 'road' },
@@ -49,10 +43,6 @@ const ROAD_TOOLS: readonly RoadToolView[] = [
 
 /** Ab hier ist es ein Schieben und kein Antippen mehr. */
 const DRAG_THRESHOLD = 6;
-
-function tabOf({ category }: BuildOption): ShelfTab {
-  return category === null || category === 'landmark' ? 'other' : category;
-}
 
 /** Das Regal am unteren Rand: Reiter je Kategorie, darin Häuser zum Setzen und der Straßenpinsel. */
 @Component({
@@ -71,24 +61,35 @@ export class BuildShelf {
   readonly hasRoads = input(false);
   readonly chosenId = input<string | null>(null);
   readonly roadTool = input<RoadTool | null>(null);
+  readonly hasIdeas = input(false);
 
+  readonly ideasOpened = output<void>();
   readonly chosen = output<BuildOption>();
   readonly roadChosen = output<RoadTool>();
   /** Ein Wechsel des Reiters legt weg, was in der Hand war. */
   readonly tabChanged = output<void>();
 
   protected readonly roadTools = ROAD_TOOLS;
-  private readonly pickedTab = signal<ShelfTab | null>(null);
+  /** Kommt etwas von außen in die Hand, zeigt das Regal dessen Reiter. */
+  private readonly pickedTab = linkedSignal<{ chosenId: string | null; roadTool: RoadTool | null }, ShelfTab | null>({
+    source: () => ({ chosenId: this.chosenId(), roadTool: this.roadTool() }),
+    computation: ({ chosenId, roadTool }, previous) => {
+      if (roadTool !== null) return 'road';
+      const chosen = untracked(this.options).find(({ buildingId }: BuildOption) => buildingId === chosenId);
+
+      return chosen ? groupOf(chosen.category) : (previous?.value ?? null);
+    },
+  });
 
   protected readonly tabs = computed<readonly TabView[]>(() => {
-    const filled = new Set<ShelfTab>(this.options().map(tabOf));
+    const filled = new Set<ShelfTab>(this.options().map(({ category }: BuildOption) => groupOf(category)));
     if (this.hasRoads()) filled.add('road');
 
     return TABS.filter(({ id }: TabView) => filled.has(id));
   });
   protected readonly tab = computed<ShelfTab | null>(() => this.pickedTab() ?? this.tabs()[0]?.id ?? null);
   protected readonly shown = computed<readonly BuildOption[]>(() =>
-    this.options().filter((option: BuildOption) => tabOf(option) === this.tab()),
+    this.options().filter((option: BuildOption) => groupOf(option.category) === this.tab()),
   );
 
   private drag: { readonly pointerId: number; readonly startX: number; readonly scrollLeft: number } | null = null;

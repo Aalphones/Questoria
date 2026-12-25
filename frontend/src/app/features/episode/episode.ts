@@ -34,11 +34,12 @@ import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
 import { evaluate } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
-import { nextWorldStep } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
 import { ownedPowers } from '../../services/economy.rules';
 import { GameStateService } from '../../services/game-state.service';
 import { NarrationService } from '../../services/narration.service';
+import { nextWorldStep } from '../../services/next-step.rules';
+import { CityPerks, NO_PERKS, cityPerks } from '../../services/perks.rules';
 import { ProgressService } from '../../services/progress.service';
 import { RunStoreService } from '../../services/run-store.service';
 import { SaveJournal } from '../../services/save-journal';
@@ -280,6 +281,18 @@ export class EpisodeScreen {
     { equal: (before, after) => before.join() === after.join() },
   );
 
+  private readonly perks = computed<CityPerks>(
+    () => {
+      const world = this.world();
+      const rules = world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
+
+      return rules
+        ? cityPerks(this.progressService.worldProgressOf(this.themeId()), rules)
+        : NO_PERKS;
+    },
+    { equal: (before, after) => JSON.stringify(before) === JSON.stringify(after) },
+  );
+
   /** Ohne gewählte Lernstufe kommt der Screen gar nicht erst zustande — dafür sorgt der Guard. */
   private readonly eventContext = computed<EventContext | null>(() => {
     const world = this.world();
@@ -292,6 +305,7 @@ export class EpisodeScreen {
           release_id: world.release_id,
           difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
           powers: this.powers(),
+          perks: this.perks(),
         };
   });
 

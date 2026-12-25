@@ -29,6 +29,7 @@ import {
   cityOf,
   contains,
   joy,
+  joyBonus,
   landmarkOf,
   refundOf,
   residents,
@@ -76,9 +77,17 @@ export interface CityThing {
   readonly ready: number;
 }
 
+/** Ab diesem Aufschlag auf Aufträge lächelt das Gesicht, ab dem zweiten lacht es. */
+const GOOD_MOOD_BONUS = 17;
+const GREAT_MOOD_BONUS = 34;
+
 export interface PeopleView {
   readonly free: number;
   readonly joy: number;
+  /** Danach richtet sich das Gesicht in der Kopfzeile. */
+  readonly mood: 'joyLow' | 'joy' | 'joyHigh';
+  /** Beides in einem Satz, zum Antippen. */
+  readonly sentence: string;
 }
 
 export interface LandmarkView {
@@ -101,6 +110,11 @@ export interface RemovalView {
 export type RoadTool = 'lay' | 'remove';
 
 const LANDMARK_PREFIX = 'landmark:';
+
+/** Die Kennung, unter der ein Wahrzeichen auf sein Aufbauen wartet. */
+export function landmarkThingId(buildingId: string): string {
+  return LANDMARK_PREFIX + buildingId;
+}
 
 /** Das Gebäude hinter der Kennung eines wartenden Wahrzeichens. */
 export function landmarkBuildingId(thingId: string): string {
@@ -179,7 +193,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
       const rule = rules.buildings[building_id];
 
       return {
-        id: LANDMARK_PREFIX + building_id,
+        id: landmarkThingId(building_id),
         isLandmark: true,
         name: buildingName(config, building_id),
         image: (costs === undefined ? undefined : ruin) ?? buildingImage(config, building_id, 1),
@@ -196,12 +210,39 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
 }
 
 /** `null`, solange in dieser Welt niemand wohnt und nichts Freude macht. */
-export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | null {
-  const counts = Object.values(rules.buildings).some(({ levels }) =>
-    levels.some((level) => level.residents || level.workers || level.joy),
-  );
+function freeText(free: number): string {
+  if (free < 0) return `Es fehlen ${-free} Bewohner`;
+  if (free === 0) return 'Alle Bewohner haben zu tun';
 
-  return counts ? { free: residents(world, rules) - workers(world, rules), joy: joy(world, rules) } : null;
+  return free === 1 ? 'Ein Bewohner ist frei' : `${free} Bewohner sind frei`;
+}
+
+export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | null {
+  const levels = Object.values(rules.buildings).flatMap((building) => building.levels);
+  if (!levels.some((level) => level.residents || level.workers || level.joy)) return null;
+
+  const free = residents(world, rules) - workers(world, rules);
+  const bonus = joyBonus(world, rules);
+  let mood: PeopleView['mood'] = 'joyHigh';
+  let moodText = 'bestens';
+  if (bonus < GOOD_MOOD_BONUS) {
+    mood = 'joyLow';
+    moodText = 'ruhig';
+  } else if (bonus < GREAT_MOOD_BONUS) {
+    mood = 'joy';
+    moodText = 'gut';
+  }
+  let effect = '';
+  if (levels.some((level) => level.recipes?.length)) {
+    effect = bonus > 0 ? ` – neue Aufträge bringen ${bonus} % mehr` : ' – mit mehr Freude bringen Aufträge mehr';
+  }
+
+  return {
+    free,
+    joy: joy(world, rules),
+    mood,
+    sentence: `${freeText(free)}, und die Stimmung ist ${moodText}${effect}.`,
+  };
 }
 
 export function landmarkView(

@@ -1,0 +1,43 @@
+@for (row of rows(); track row.id) {
+  <section class="ideas__row" [attr.aria-labelledby]="'ideas-' + row.id">
+    <h3 class="ideas__label" [id]="'ideas-' + row.id">{{ row.label }}</h3>
+    <ul class="ideas__rail">
+      @for (card of row.cards; track card.id) {
+        <li
+          class="ideas__card"
+          [class.ideas__card--open]="card.state === 'open'"
+          [class.ideas__card--locked]="card.state === 'locked'"
+          [attr.data-id]="card.id"
+        >
+          <qst-image-slot class="ideas__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" aria-hidden="true" />
+          <strong class="ideas__name">{{ card.name }}</strong>
+          @if (card.state === 'owned') {
+            <span class="ideas__owned"><qst-icon name="check" />Hast du</span>
+          } @else if (card.costs.length > 0) {
+            <qst-price class="ideas__price" [release]="release()" [costs]="card.costs" [showsProgress]="true" />
+          }
+          @if (card.reason; as reason) {
+            <p class="ideas__reason">{{ reason }}</p>
+          }
+          @if (card.mission; as mission) {
+            <a class="ideas__link" [routerLink]="['/theme', release().world_id, 'episode', mission.episodeId]">
+              Zu „{{ mission.name }}“
+            </a>
+          }
+          @if (card.action; as action) {
+            <button
+              type="button"
+              class="ideas__action"
+              [attr.aria-label]="action.label + ': ' + card.name"
+              [attr.aria-disabled]="isBusy()"
+              [disabled]="!action.isReady"
+              (click)="act(action)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

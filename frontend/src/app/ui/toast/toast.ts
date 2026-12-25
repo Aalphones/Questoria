@@ -33,13 +33,13 @@ export class Toast {
     });
   }
 
-  show(message: string): void {
+  show(message: string, visibleMs = VISIBLE_MILLISECONDS): void {
     clearTimeout(this.timer);
     this.message.set(message);
     this.bubble().nativeElement.showPopover();
     this.timer = setTimeout(() => {
       this.bubble().nativeElement.hidePopover();
       this.message.set('');
-    }, VISIBLE_MILLISECONDS);
+    }, visibleMs);
   }
 }

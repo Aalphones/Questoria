@@ -5,6 +5,9 @@
         {{ entry.label }}
       </button>
     }
+    @if (hasIdeas()) {
+      <button type="button" class="shelf__tab" (click)="ideasOpened.emit()">Ideen</button>
+    }
   </div>
 
   <ul

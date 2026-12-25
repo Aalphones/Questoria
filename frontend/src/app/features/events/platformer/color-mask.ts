@@ -38,6 +38,8 @@ export class ColorMask {
   constructor(
     level: Level,
     private readonly isMotionReduced: boolean,
+    /** So viel weiter reicht die Farbe um einen Faden, in Kacheln. */
+    private readonly extraRadius = 0,
   ) {
     const width = level.columns * PIXELS_PER_TILE;
     const height = (level.rows + ROWS_ABOVE) * PIXELS_PER_TILE;
@@ -56,7 +58,7 @@ export class ColorMask {
         age: 0,
         seconds: THREAD_SECONDS,
         paint: (context: CanvasRenderingContext2D, progress: number) =>
-          paintSpot(context, center, THREAD_RADIUS * progress),
+          paintSpot(context, center, (THREAD_RADIUS + this.extraRadius) * progress),
       },
       isInstant,
     );

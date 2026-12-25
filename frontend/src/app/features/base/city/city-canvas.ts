@@ -124,7 +124,8 @@ export class CityCanvas {
   protected readonly pointer = signal<CityCursor>('idle');
 
   private readonly isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private readonly isReady = signal(false);
+  /** Erst dann kennt die Leinwand ihre Größe. */
+  readonly isReady = signal(false);
   private painter: CityPainter | null = null;
   private view: Size = { width: 0, height: 0 };
   private camera: Camera = { x: 0, y: 0, zoom: 1 };
