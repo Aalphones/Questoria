@@ -36,8 +36,7 @@ werden daraus Routen/Features (siehe [code-map.md](../code-map.md)):
 | `cards` | `features/cards/` | Trophäenhalle: Gruppen, Filter, Kartendetail, Druckauswahl |
 | `print` | `features/cards/print/` | A4-Druckbogen, 3×3-Raster, Schnittmarken |
 
-Die globale Kopfleiste (HUD) ist auf allen Screens außer `login` sichtbar →
-`ui/hud/`.
+Die globale Kopfleiste (HUD) des Prototyps gibt es in der App nicht mehr; jeder Screen setzt seinen Rahmen aus `ui/game-menu/`, `ui/round-button/` und `ui/stock-bar/` zusammen ([ADR-049](../decisions/049-rahmen-und-weltkleid.md)).
 
 ## Bewusste Abweichungen vom Prototyp
 

@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 
-import { WorldContext } from '../../../models/content.types';
-import { JournalEntry, SaveConflict } from '../../../models/save-journal.types';
-import { DraftPreviewService } from '../../../services/draft-preview.service';
-import { GameStateService } from '../../../services/game-state.service';
-import { SaveJournal } from '../../../services/save-journal';
-import { SaveSync } from '../../../services/save-sync.service';
-import { InfoHint } from '../../info-hint/info-hint';
-import { RoundButton } from '../../round-button/round-button';
+import { WorldContext } from '../../models/content.types';
+import { JournalEntry, SaveConflict } from '../../models/save-journal.types';
+import { DraftPreviewService } from '../../services/draft-preview.service';
+import { GameStateService } from '../../services/game-state.service';
+import { SaveJournal } from '../../services/save-journal';
+import { SaveSync } from '../../services/save-sync.service';
+import { InfoHint } from '../info-hint/info-hint';
+import { RoundButton } from '../round-button/round-button';
 import {
   BLOCK_TEXTS,
   FAILURE_TEXTS,

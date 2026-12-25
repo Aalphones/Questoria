@@ -19,7 +19,7 @@ import { NarrationService } from '../../services/narration.service';
 import { offersLevelChoice } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
 import type { ResetOutcome } from '../../services/save-sync.service';
-import { SaveStatus } from '../hud/save-status/save-status';
+import { SaveStatus } from '../save-status/save-status';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icon-paths';
 import { MainButton } from '../main-button/main-button';

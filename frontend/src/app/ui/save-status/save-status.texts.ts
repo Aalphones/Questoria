@@ -1,8 +1,8 @@
-import { Economy } from '../../../models/content.types';
-import { BlockReason, LocalFailure, RejectedMove } from '../../../models/save-journal.types';
-import { SavegameState } from '../../../models/savegame.types';
-import { RejectReason } from '../../../models/world-actions.types';
-import { isSubstantive } from '../../../services/world-actions';
+import { Economy } from '../../models/content.types';
+import { BlockReason, LocalFailure, RejectedMove } from '../../models/save-journal.types';
+import { SavegameState } from '../../models/savegame.types';
+import { RejectReason } from '../../models/world-actions.types';
+import { isSubstantive } from '../../services/world-actions';
 
 export type SaveStatusKind = 'saved' | 'local' | 'conflict' | 'failed';
 /** Ortsname je `episode_id`. */
