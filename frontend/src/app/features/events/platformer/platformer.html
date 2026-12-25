@@ -14,6 +14,21 @@
   <qst-stock-bar #stockBar class="platformer__stock" [items]="stock()" />
 </div>
 
+@if (isLoading()) {
+  <p class="platformer__loading" role="status">Gleich geht es los …</p>
+}
+
+<div #bubble class="platformer__bubble" [hidden]="line() === null">
+  @if (line(); as spoken) {
+    <p class="platformer__line">
+      <strong class="platformer__speaker">{{ spoken.speaker_name }}</strong>
+      {{ spoken.text }}
+    </p>
+    <qst-read-aloud-button [text]="spoken.text" [audioUrl]="lineAudioUrl()" [replay]="true" />
+  }
+</div>
+<qst-toast />
+
 <div
   #runPad
   class="platformer__run-pad"

@@ -17,6 +17,8 @@ Alle Prompt-Vorlagen für Questoria-Grafik an einer Stelle. Platzhalter in
 | [ANSWER_IMAGES.md](ANSWER_IMAGES.md) | Bildantworten für den Vorlesemodus |
 | [AVATARS.md](AVATARS.md) | Profil-Avatare — welt-unabhängige Bildauswahl bei der Profilanlage |
 
+Figur, Fassaden, Ebenen und Kacheln fürs Klettern haben ihre Prompts direkt bei den Maßen: [ASSET_REQUIREMENTS.md, Abschnitt 11](../ASSET_REQUIREMENTS.md#11-klettern-platformer).
+
 Wo die Dateien landen und in welchem Format: [ASSET_REQUIREMENTS.md](../ASSET_REQUIREMENTS.md).
 
 ---

@@ -1,4 +1,9 @@
-import { PlatformerConfig, PlatformerGate, PlatformerLine } from '../../../models/content.types';
+import {
+  PlatformerConfig,
+  PlatformerGate,
+  PlatformerLine,
+  PlatformerLook,
+} from '../../../models/content.types';
 import { GateRule } from './gates';
 import { Level, parseLevel } from './level';
 
@@ -26,7 +31,7 @@ export function isPlatformerConfig(config: unknown): config is PlatformerConfig 
     return false;
   }
 
-  if (!isRecord(loot) || !Object.values(loot).every(isText) || !isRecord(look)) {
+  if (!isRecord(loot) || !Object.values(loot).every(isText) || !isLook(look)) {
     return false;
   }
 
@@ -77,6 +82,52 @@ function isLine(value: unknown): value is PlatformerLine {
     Number.isInteger(value['at']) &&
     isText(value['speaker_name']) &&
     isText(value['text'])
+  );
+}
+
+function isLook(value: unknown): value is PlatformerLook {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const { hero = {}, companion, segments = [], layers = [], tiles = {} } = value;
+
+  if (!isRecord(hero) || !isRecord(tiles)) {
+    return false;
+  }
+
+  const { idle, run = [], jump } = hero;
+  const singleSprites = [idle, jump, companion].filter((sprite: unknown) => sprite !== undefined);
+
+  return (
+    areImages(singleSprites, 'sprite') &&
+    areImages(run, 'sprite') &&
+    areImages(layers, 'background') &&
+    areImages(Object.values(tiles), 'prop') &&
+    Array.isArray(segments) &&
+    segments.every(isSegment)
+  );
+}
+
+function isSegment(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const { from, to, name, facade } = value;
+
+  return (
+    typeof from === 'number' &&
+    typeof to === 'number' &&
+    from <= to &&
+    isText(name) &&
+    (facade === undefined || areImages([facade], 'prop'))
+  );
+}
+
+function areImages(value: unknown, field: 'sprite' | 'background' | 'prop'): boolean {
+  return (
+    Array.isArray(value) && value.every((image: unknown) => isRecord(image) && isText(image[field]))
   );
 }
 

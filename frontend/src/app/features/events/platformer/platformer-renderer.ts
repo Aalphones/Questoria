@@ -1,38 +1,63 @@
 import { AnswerSigns, SignState } from './answer-sign';
+import { Backdrop } from './backdrop';
 import { BODY_HEIGHT } from './body';
-import { Bridge, pointOnBridge } from './bridge';
+import { Bridge } from './bridge';
 import { PlatformerCamera } from './camera';
 import { ClimbColors } from './climb-colors';
-import { CRITTER_SIZE, CritterState } from './critters';
+import { ClimbLook, TileImageName } from './climb-look';
+import { ColorMask } from './color-mask';
+import { CritterState } from './critters';
+import { Darkness, Light } from './darkness';
 import { Particle, ParticleKind, PlatformerEffects, Point } from './effects';
+import { FigureArtist } from './figure-art';
 import { Gate } from './gates';
 import { fillButtonHoles, fillCircle, paintBox, paintCrate, paintPower } from './item-art';
 import { Box, Cell, Glow, Level, TileKind, isUpdraft, tileAt } from './level';
-import { FALL_STEPS, PlatformerState } from './physics';
+import { LookImages } from './look-images';
+import { PlatformerState } from './physics';
 import { PlatformerFrame, Shake } from './platformer-stage';
 import { EMERGE_STEPS, ItemState, PulledThread, isShown } from './powers';
-import { isBlowing } from './skills';
+import { PLATFORM_HEIGHT, Scenery } from './scenery';
+import { CRITTER_LIGHT_RADIUS, LANTERN_RADIUS, isBlowing } from './skills';
+import { Sprite, Sprites, paintSprite } from './sprites';
 
 /**
- * Zeichnet ein Kletterlevel aus einfachen Formen in den Farben der Welt. Hinter der Fläche liegt
- * das Bühnenbild der Mission, deshalb bleibt die Luft durchsichtig. Alle Maße in Kacheln.
+ * Zeichnet ein Kletterlevel mit den Bildern der Welt. Fehlt ein Bild, steht dort eine einfache
+ * Form in den Farben der Welt. Alle Maße in Kacheln.
  */
 
 const FULL_TURN = Math.PI * 2;
 /** Beruhigt das Bühnenbild, damit sich Kacheln und Funde davon abheben. */
 const VEIL = 0.55;
-const EDGE_HEIGHT = 0.12;
-const PLATFORM_HEIGHT = 0.3;
-const AWNING_STRIPES = 4;
+const FAINT_GLOW_HEIGHT = 0.12;
 const THREAD_RADIUS = 0.24;
 const THREAD_RADIUS_PX = 11;
-const BRIDGE_SEGMENTS = 28;
-/** Schrittlänge der Beine je gelaufener Kachel. */
-const STRIDE = 3.4;
+/** Bilder dürfen etwas größer sein als die gezeichneten Formen, sie sind detailreicher. */
+const THREAD_IMAGE_SCALE = 2.7;
+const BUTTON_IMAGE_HEIGHT = 0.8;
+const TREASURE_IMAGE_HEIGHT = 0.95;
+const DOOR_IMAGE_HEIGHT = 2.2;
+const CHECKPOINT_IMAGE_HEIGHT = 1.9;
 const WIND_SPEED = 3;
+/** So weit sieht die Figur ohne Laterne, und so weit leuchtet, was man finden soll. */
+const HERO_LIGHT = 1.8;
+const LANTERN_FRINGE = 1.4;
+const FIND_LIGHT = 0.8;
+const PLACE_LIGHT = 2.2;
 
 /** Beschriftung je Tor und Antwort. */
 export type AnswerLabels = readonly (readonly string[])[];
+
+export interface RendererSetup {
+  readonly level: Level;
+  readonly labels: AnswerLabels;
+  readonly colors: ClimbColors;
+  readonly look: ClimbLook;
+  readonly images: LookImages;
+  /** Entzieht Abschnitten die Farbe. `null`, wenn das Level keine Abschnitte nennt. */
+  readonly mask: ColorMask | null;
+  readonly isMotionReduced: boolean;
+}
 
 interface View {
   readonly left: number;
@@ -42,24 +67,54 @@ interface View {
 }
 
 export class PlatformerRenderer {
+  private readonly level: Level;
+  private readonly colors: ClimbColors;
   private readonly signs: AnswerSigns;
+  private readonly backdrop: Backdrop;
+  private readonly scenery: Scenery;
+  private readonly sprites: Sprites;
+  private readonly figures: FigureArtist;
+  private readonly darkness: Darkness;
+  private readonly updrafts: readonly Cell[];
   private pixelRatio = 1;
   /** Kantenlänge einer Kachel in Gerätepixeln, immer ganzzahlig. */
   private tilePixels = 1;
 
   constructor(
     private readonly context: CanvasRenderingContext2D,
-    private readonly colors: ClimbColors,
-    private readonly level: Level,
-    private readonly labels: AnswerLabels,
-    private readonly isMotionReduced: boolean,
+    private readonly setup: RendererSetup,
   ) {
+    const { level, colors, look, images, isMotionReduced } = setup;
+
+    this.level = level;
+    this.colors = colors;
     this.signs = new AnswerSigns(context, colors);
+    this.backdrop = new Backdrop(look.layers, images, level.rows, isMotionReduced);
+    this.scenery = new Scenery(level, look.segments, colors, images);
+    this.sprites = new Sprites(images);
+    this.figures = new FigureArtist(context, colors, look, images, this.sprites, isMotionReduced);
+    this.darkness = new Darkness(level);
+    this.updrafts = findUpdrafts(level);
   }
 
   resize(camera: PlatformerCamera, pixelRatio: number): void {
     this.pixelRatio = pixelRatio;
     this.tilePixels = Math.round(camera.tileSize * pixelRatio);
+    this.backdrop.resize(this.tilePixels);
+    this.scenery.resize(this.tilePixels);
+    this.sprites.resize(this.tilePixels);
+  }
+
+  /** Ein Bild ist nach dem Start angekommen. */
+  refresh(url: string): void {
+    this.scenery.refresh(url);
+  }
+
+  release(): void {
+    this.backdrop.release();
+    this.scenery.release();
+    this.sprites.release();
+    this.darkness.release();
   }
 
   /** @param stock Ziel der fliegenden Fäden in CSS-Pixeln. */
@@ -70,9 +125,12 @@ export class PlatformerRenderer {
     playedSeconds: number,
     stock: Point,
   ): void {
-    const { context, colors, tilePixels } = this;
+    const { context, tilePixels } = this;
     const { width, height } = context.canvas;
-    const seconds = this.isMotionReduced ? 0 : playedSeconds;
+    const seconds = this.setup.isMotionReduced ? 0 : playedSeconds;
+    // Ganze Gerätepixel verhindern Flimmern und Nähte beim Laufen.
+    const left = Math.round(camera.left * tilePixels);
+    const top = Math.round(camera.top * tilePixels);
     const view: View = {
       left: Math.floor(camera.left) - 1,
       right: Math.ceil(camera.left + camera.viewColumns) + 1,
@@ -82,25 +140,52 @@ export class PlatformerRenderer {
 
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, width, height);
-    context.globalAlpha = VEIL;
-    context.fillStyle = colors.ground;
-    context.fillRect(0, 0, width, height);
-    context.globalAlpha = 1;
-    // Ganze Gerätepixel verhindern Flimmern und Nähte beim Laufen.
-    context.setTransform(
-      tilePixels,
-      0,
-      0,
-      tilePixels,
-      -Math.round(camera.left * tilePixels),
-      -Math.round(camera.top * tilePixels),
-    );
+    this.drawSurroundings(camera, left, top);
+    context.setTransform(tilePixels, 0, 0, tilePixels, -left, -top);
     this.drawWorld(frame, effects, view, seconds);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    this.darkness.draw(context, camera, this.lights(frame), width, height);
     context.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
 
     for (const { x, y } of effects.threadPositions(stock)) {
       this.drawThread(x, y, THREAD_RADIUS_PX);
     }
+  }
+
+  /**
+   * Ebenen und Szenerie, beides verliert seine Farbe. Ohne Ebenen liegt hinter der Fläche das
+   * Bühnenbild der Mission: dann bleibt die Luft durchsichtig und bekommt nur einen Schleier.
+   */
+  private drawSurroundings(camera: PlatformerCamera, left: number, top: number): void {
+    const { context, colors } = this;
+    const { images, look, mask } = this.setup;
+    const { width, height } = context.canvas;
+    const hasLayers = look.layers.some((url: string) => images.image(url) !== null);
+
+    context.fillStyle = colors.ground;
+
+    if (hasLayers) {
+      context.fillRect(0, 0, width, height);
+      this.backdrop.draw(context, camera);
+    }
+
+    this.scenery.draw(context, camera, left, top);
+    mask?.draw(context, camera, width, height);
+
+    if (hasLayers) {
+      return;
+    }
+
+    if (mask !== null) {
+      this.scenery.cutOut(context, camera, left, top);
+    }
+
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = colors.ground;
+    context.globalAlpha = VEIL;
+    context.fillRect(0, 0, width, height);
+    context.globalAlpha = 1;
+    context.globalCompositeOperation = 'source-over';
   }
 
   private drawWorld(
@@ -109,9 +194,11 @@ export class PlatformerRenderer {
     view: View,
     seconds: number,
   ): void {
-    const { state } = frame;
+    const { state, figure, companion } = frame;
 
-    this.drawTiles(state, view, seconds);
+    this.updrafts
+      .filter((cell: Cell) => isInView(cell, view))
+      .forEach((cell: Cell) => this.drawUpdraft(cell, state.steps, seconds));
     this.level.doors.forEach((door: Cell) => this.drawDoor(door));
     this.drawCheckpoints(state.respawn, view);
     this.level.gates.forEach((gate: Gate) => this.drawGate(gate, state, frame.shake, view));
@@ -124,89 +211,52 @@ export class PlatformerRenderer {
       paintPower(this.context, this.colors, item.power, item.x, item.y + hidden * 0.9);
     });
     this.drawBoxes(state, view, effects);
-    state.bridges.forEach((bridge: Bridge) => this.drawBridge(bridge));
-    frame.critters.forEach((critter: CritterState) => this.drawCritter(critter, seconds));
+    state.bridges.forEach((bridge: Bridge) => this.figures.paintBridge(bridge, seconds));
+    frame.critters.forEach((critter: CritterState) => this.figures.paintCritter(critter, seconds));
     this.drawTrail(effects.visibleTrail());
     this.drawParticles(effects.visibleParticles());
-    this.drawFigure(state, frame.figure, effects);
-  }
 
-  // ── Kacheln ────────────────────────────────────────────────────────────────
+    if (companion !== null && state.bridges.length === 0) {
+      this.figures.paintCompanion(companion, state.facing, seconds);
+    }
 
-  private drawTiles(state: PlatformerState, view: View, seconds: number): void {
-    const lastRow = this.level.rows - 1;
+    this.figures.paintHero(state, figure, effects, seconds);
 
-    for (let row = Math.max(view.top, 0); row <= view.bottom; row++) {
-      for (let column = view.left; column <= view.right; column++) {
-        // Unter dem Level geht der Boden weiter, sonst schwebte es auf hohen Bildschirmen.
-        const tile = tileAt(this.level, column, Math.min(row, lastRow));
-
-        this.drawTile(tile, column, row, state.steps, seconds);
-      }
+    if (state.fallSteps === 0 && isShown(state.powers, 'magnet')) {
+      this.drawMagnetField(figure);
     }
   }
 
-  private drawTile(
-    tile: TileKind,
-    column: number,
-    row: number,
-    steps: number,
-    seconds: number,
-  ): void {
-    const { context, colors } = this;
+  private lights({ state, figure, critters }: PlatformerFrame): readonly Light[] {
+    const { level } = this;
+    const lightAt = ({ column, row }: Cell, radius: number): Light => ({
+      x: column + 0.5,
+      y: row + 0.5,
+      radius,
+    });
 
-    if (tile === 'solid') {
-      context.fillStyle = colors.solid;
-      context.fillRect(column, row, 1, 1);
-
-      if (row < this.level.rows && row > 0 && tileAt(this.level, column, row - 1) !== 'solid') {
-        context.fillStyle = colors.edge;
-        context.fillRect(column, row, 1, EDGE_HEIGHT);
-      }
-    } else if (tile === 'platform') {
-      context.fillStyle = colors.line;
-      context.fillRect(column, row, 1, PLATFORM_HEIGHT);
-      context.fillStyle = colors.edge;
-      context.fillRect(column, row, 1, EDGE_HEIGHT);
-    } else if (tile === 'awning') {
-      this.drawAwning(column, row);
-    } else if (tile === 'gutter') {
-      this.drawGutter(column, row);
-    } else if (isUpdraft(tile)) {
-      this.drawUpdraft(column, row, isBlowing(tile, steps), seconds);
-    }
+    return [
+      {
+        x: figure.x,
+        y: figure.y - BODY_HEIGHT / 2,
+        radius: state.skills.hasLantern ? LANTERN_RADIUS + LANTERN_FRINGE : HERO_LIGHT,
+      },
+      ...critters
+        .filter((critter: CritterState) => critter.carriesLight)
+        .map(({ x, y }: CritterState) => ({ x, y: y - 0.4, radius: CRITTER_LIGHT_RADIUS })),
+      ...level.doors.map((door: Cell) => lightAt(door, PLACE_LIGHT)),
+      ...level.checkpoints.map((cell: Cell) => lightAt(cell, PLACE_LIGHT)),
+      ...level.threads
+        .filter((cell: Cell) => !state.takenThreads.has(cell))
+        .map((cell: Cell) => lightAt(cell, FIND_LIGHT)),
+    ];
   }
 
-  private drawAwning(column: number, row: number): void {
+  // ── Kacheln, die sich ändern ───────────────────────────────────────────────
+
+  private drawUpdraft({ column, row }: Cell, steps: number, seconds: number): void {
     const { context, colors } = this;
-    const width = 1 / AWNING_STRIPES;
-
-    for (let stripe = 0; stripe < AWNING_STRIPES; stripe++) {
-      context.fillStyle = stripe % 2 === 0 ? colors.primary : colors.onPrimary;
-      context.beginPath();
-      context.roundRect(column + stripe * width, row, width, 0.5, [0, 0, width / 2, width / 2]);
-      context.fill();
-    }
-  }
-
-  /** Zacken, weil Rot allein nicht jeder erkennt. */
-  private drawGutter(column: number, row: number): void {
-    const { context, colors } = this;
-
-    context.fillStyle = colors.danger;
-    context.beginPath();
-    context.moveTo(column, row + 1);
-
-    for (const x of [0, 0.5]) {
-      context.lineTo(column + x + 0.25, row + 0.45);
-      context.lineTo(column + x + 0.5, row + 1);
-    }
-
-    context.fill();
-  }
-
-  private drawUpdraft(column: number, row: number, isOn: boolean, seconds: number): void {
-    const { context, colors } = this;
+    const isOn = isBlowing(tileAt(this.level, column, row), steps);
     const lift = isOn ? (seconds * WIND_SPEED + column * 0.7) % 1 : 0.5;
 
     context.strokeStyle = colors.edge;
@@ -226,7 +276,7 @@ export class PlatformerRenderer {
 
     context.fillStyle = colors.treasure;
     context.globalAlpha = isFirm ? 1 : 0.25;
-    context.fillRect(glow.column, glow.row, 1, isFirm ? PLATFORM_HEIGHT : EDGE_HEIGHT);
+    context.fillRect(glow.column, glow.row, 1, isFirm ? PLATFORM_HEIGHT : FAINT_GLOW_HEIGHT);
     context.globalAlpha = 1;
   }
 
@@ -234,6 +284,14 @@ export class PlatformerRenderer {
 
   private drawDoor({ column, row }: Cell): void {
     const { context, colors } = this;
+    const sprite = this.tileSprite('door', DOOR_IMAGE_HEIGHT);
+
+    if (sprite !== null) {
+      this.drawHalo(column + 0.5, row - 0.1, 1.5);
+      paintSprite(context, sprite, column + 0.5, row + 1);
+
+      return;
+    }
 
     context.fillStyle = colors.onPrimary;
     context.beginPath();
@@ -247,9 +305,10 @@ export class PlatformerRenderer {
     fillCircle(context, column + 0.76, row + 0.2, 0.09);
   }
 
-  /** Eine Fahne, sie weht dort, wo es nach einem Sturz weitergeht. */
+  /** Eine Fahne, sie weht dort, wo es nach einem Sturz weitergeht. Bilder leuchten stattdessen. */
   private drawCheckpoints(respawn: Cell, view: View): void {
     const { context, colors } = this;
+    const sprite = this.tileSprite('checkpoint', CHECKPOINT_IMAGE_HEIGHT);
 
     for (const cell of this.level.checkpoints) {
       if (!isInView(cell, view)) {
@@ -257,6 +316,18 @@ export class PlatformerRenderer {
       }
 
       const isActive = cell === respawn;
+
+      if (sprite !== null) {
+        if (isActive) {
+          this.drawHalo(cell.column + 0.5, cell.row, 1.3);
+        }
+
+        context.globalAlpha = isActive ? 1 : 0.7;
+        paintSprite(context, sprite, cell.column + 0.5, cell.row + 1);
+        context.globalAlpha = 1;
+
+        continue;
+      }
 
       context.fillStyle = colors.edge;
       context.fillRect(cell.column + 0.2, cell.row - 0.9, 0.1, 1.9);
@@ -267,6 +338,19 @@ export class PlatformerRenderer {
       context.lineTo(cell.column + 0.3, cell.row - 0.3);
       context.fill();
     }
+  }
+
+  private drawHalo(centerX: number, centerY: number, radius: number): void {
+    const { context } = this;
+
+    context.fillStyle = this.colors.lampLit;
+    context.globalAlpha = 0.16;
+
+    for (const share of [1, 0.75, 0.5]) {
+      fillCircle(context, centerX, centerY, radius * share);
+    }
+
+    context.globalAlpha = 1;
   }
 
   private drawGate(gate: Gate, state: PlatformerState, shake: Shake | null, view: View): void {
@@ -292,9 +376,9 @@ export class PlatformerRenderer {
 
       this.signs.paint(
         block,
-        this.labels[gate.index]?.[block.answer] ?? '',
+        this.setup.labels[gate.index]?.[block.answer] ?? '',
         signState,
-        isShaking && !this.isMotionReduced ? shake.share : 0,
+        isShaking && !this.setup.isMotionReduced ? shake.share : 0,
         state.answerBlock === block ? state.answerSteps : 0,
       );
     }
@@ -333,6 +417,10 @@ export class PlatformerRenderer {
 
   // ── Funde ──────────────────────────────────────────────────────────────────
 
+  private tileSprite(name: TileImageName, height: number, maximumWidth?: number): Sprite | null {
+    return this.sprites.trimmed(this.setup.look.tiles.get(name), height, maximumWidth);
+  }
+
   private drawFinds(state: PlatformerState, view: View, seconds: number): void {
     const pulledCells = state.pulledThreads.map((thread: PulledThread) => thread.cell);
     const isWaiting = (cell: Cell, taken: ReadonlySet<Cell>): boolean =>
@@ -358,9 +446,26 @@ export class PlatformerRenderer {
       .forEach((cell: Cell) => this.drawTreasure(cell));
   }
 
-  /** Ein kleines Knäuel. */
+  /**
+   * Ein kleines Knäuel.
+   */
   private drawThread(centerX: number, centerY: number, radius: number): void {
     const { context, colors } = this;
+    const sprite = this.tileSprite('thread', THREAD_RADIUS * THREAD_IMAGE_SCALE);
+
+    if (sprite !== null) {
+      const scale = radius / THREAD_RADIUS;
+
+      context.drawImage(
+        sprite.canvas,
+        centerX - (sprite.width * scale) / 2,
+        centerY - (sprite.height * scale) / 2,
+        sprite.width * scale,
+        sprite.height * scale,
+      );
+
+      return;
+    }
 
     context.fillStyle = colors.thread;
     fillCircle(context, centerX, centerY, radius);
@@ -375,6 +480,13 @@ export class PlatformerRenderer {
 
   private drawButton({ column, row }: Cell): void {
     const { context, colors } = this;
+    const sprite = this.tileSprite('button', BUTTON_IMAGE_HEIGHT, 1);
+
+    if (sprite !== null) {
+      paintSprite(context, sprite, column + 0.5, row + 0.9);
+
+      return;
+    }
 
     context.fillStyle = colors.primary;
     fillCircle(context, column + 0.5, row + 0.5, 0.36);
@@ -389,6 +501,14 @@ export class PlatformerRenderer {
 
   private drawTreasure({ column, row }: Cell): void {
     const { context, colors } = this;
+    const sprite = this.tileSprite('treasure', TREASURE_IMAGE_HEIGHT, 1.2);
+
+    if (sprite !== null) {
+      this.drawHalo(column + 0.5, row + 0.5, 0.8);
+      paintSprite(context, sprite, column + 0.5, row + 0.98);
+
+      return;
+    }
 
     context.fillStyle = colors.treasure;
     context.strokeStyle = colors.ink;
@@ -410,141 +530,29 @@ export class PlatformerRenderer {
 
   private drawBoxes(state: PlatformerState, view: View, effects: PlatformerEffects): void {
     const { context, colors, level } = this;
+    const sprite = this.tileSprite('box', 1, 1);
 
     level.boxes
       .filter((box: Box) => isInView(box, view))
       .forEach((box: Box) => {
         const top = box.row - effects.bumpHeight(box);
+        const isOpen = state.openedBoxes.has(box);
 
-        paintBox(context, colors, box.column, top, state.openedBoxes.has(box));
+        if (sprite === null) {
+          paintBox(context, colors, box.column, top, isOpen);
+        } else {
+          // Leer bleibt es stehen und trägt weiter, nur blass.
+          context.globalAlpha = isOpen ? 0.45 : 1;
+          paintSprite(context, sprite, box.column + 0.5, top + 1);
+          context.globalAlpha = 1;
+        }
       });
     level.crates
       .filter((crate: Cell) => isInView(crate, view) && !state.brokenCrates.has(crate))
       .forEach((crate: Cell) => paintCrate(context, colors, crate.column, crate.row));
   }
 
-  // ── Figuren ────────────────────────────────────────────────────────────────
-
-  private drawBridge(bridge: Bridge): void {
-    const { context, colors } = this;
-
-    context.lineCap = 'round';
-
-    for (const [color, width] of [
-      [colors.ink, 0.28],
-      [colors.thread, 0.16],
-    ] as const) {
-      context.strokeStyle = color;
-      context.lineWidth = width;
-      context.beginPath();
-
-      for (let index = 0; index <= BRIDGE_SEGMENTS; index++) {
-        const { x, y } = pointOnBridge(bridge, index / BRIDGE_SEGMENTS);
-
-        context.lineTo(x, y + 0.1);
-      }
-
-      context.stroke();
-    }
-  }
-
-  /** Nach einem Tritt liegt er flach da. */
-  private drawCritter(critter: CritterState, seconds: number): void {
-    const { context, colors } = this;
-    const half = CRITTER_SIZE / 2;
-
-    context.fillStyle = colors.critter;
-
-    if (critter.foldedSteps > 0) {
-      context.fillRect(critter.x - 0.45, critter.y - 0.12, 0.9, 0.12);
-
-      return;
-    }
-
-    const step = 0.08 * Math.sin(seconds * 14);
-
-    context.strokeStyle = colors.edge;
-    context.lineWidth = 0.08;
-    context.beginPath();
-    context.moveTo(critter.x - 0.14, critter.y - 0.2);
-    context.lineTo(critter.x - 0.14 + step, critter.y);
-    context.moveTo(critter.x + 0.14, critter.y - 0.2);
-    context.lineTo(critter.x + 0.14 - step, critter.y);
-    context.stroke();
-    context.beginPath();
-    context.roundRect(critter.x - half, critter.y - CRITTER_SIZE, CRITTER_SIZE, 0.56, 0.2);
-    context.fill();
-    context.fillStyle = colors.ink;
-    fillCircle(context, critter.x + critter.direction * 0.06 - 0.12, critter.y - 0.44, 0.06);
-    fillCircle(context, critter.x + critter.direction * 0.06 + 0.12, critter.y - 0.44, 0.06);
-  }
-
-  private drawFigure(state: PlatformerState, figure: Point, effects: PlatformerEffects): void {
-    const { context, colors } = this;
-    const size = this.figureSize(state.fallSteps) * effects.size;
-
-    if (size === 0) {
-      return;
-    }
-
-    context.save();
-    context.translate(figure.x, figure.y);
-    // Was in der Höhe dazukommt, geht in der Breite ab: die Figur behält ihr Volumen.
-    context.scale((state.facing * size) / effects.stretch, size * effects.stretch);
-    context.globalAlpha = state.isBig && !isShown(state.powers, 'giant') ? 0.55 : 1;
-    this.drawLegs(state, figure.x);
-    context.strokeStyle = colors.onPrimary;
-    context.lineWidth = 0.08;
-    context.fillStyle = colors.primary;
-    context.beginPath();
-    context.roundRect(-0.32, -BODY_HEIGHT + 0.5, 0.64, BODY_HEIGHT - 0.75, 0.18);
-    context.fill();
-    context.stroke();
-    context.fillStyle = colors.edge;
-    context.beginPath();
-    context.arc(0, -BODY_HEIGHT + 0.32, 0.3, 0, FULL_TURN);
-    context.fill();
-    context.stroke();
-    context.fillStyle = colors.ink;
-    fillCircle(context, 0.13, -BODY_HEIGHT + 0.29, 0.055);
-    context.restore();
-
-    if (state.fallSteps === 0 && isShown(state.powers, 'magnet')) {
-      this.drawMagnetField(figure);
-    }
-  }
-
-  private drawLegs(state: PlatformerState, x: number): void {
-    const { context, colors } = this;
-    let swing = 0.16;
-
-    if (state.isGrounded) {
-      swing = Math.abs(state.velocityX) > 0.5 ? 0.2 * Math.sin(x * STRIDE) : 0;
-    }
-
-    context.strokeStyle = colors.edge;
-    context.lineWidth = 0.16;
-    context.lineCap = 'round';
-    context.beginPath();
-    context.moveTo(-0.13, -0.35);
-    context.lineTo(-0.13 - swing, -0.08);
-    context.moveTo(0.13, -0.35);
-    context.lineTo(0.13 + swing, -0.08);
-    context.stroke();
-  }
-
-  /** Beim Sturz schrumpft die Figur weg, bei reduzierter Bewegung ist sie sofort weg. */
-  private figureSize(fallSteps: number): number {
-    if (fallSteps === 0) {
-      return 1;
-    }
-
-    if (this.isMotionReduced) {
-      return 0;
-    }
-
-    return Math.max(fallSteps / FALL_STEPS - 0.2, 0);
-  }
+  // ── Effekte ────────────────────────────────────────────────────────────────
 
   private drawMagnetField({ x, y }: Point): void {
     const { context, colors } = this;
@@ -557,8 +565,6 @@ export class PlatformerRenderer {
     context.stroke();
     context.setLineDash([]);
   }
-
-  // ── Effekte ────────────────────────────────────────────────────────────────
 
   private drawParticles(particles: readonly Particle[]): void {
     const { context, colors } = this;
@@ -594,6 +600,12 @@ export class PlatformerRenderer {
       context.stroke();
     });
   }
+}
+
+function findUpdrafts(level: Level): readonly Cell[] {
+  return level.tiles.flatMap((tiles: readonly TileKind[], row: number) =>
+    tiles.flatMap((tile: TileKind, column: number) => (isUpdraft(tile) ? [{ column, row }] : [])),
+  );
 }
 
 function isInView({ column, row }: Cell, view: View): boolean {
