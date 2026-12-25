@@ -69,6 +69,8 @@ Das Wichtigste:
 
 🟡 Für Fandom-Figuren zwingend lokal arbeiten — GPT Image lehnt geschützte Charaktere unvorhersehbar ab.
 
+Eigene Rezepte mit Referenzbild: Ruinen aus einem fertigen Gebäudebild in `data/_authoring/image-prompts/CITY.md`, Sprung- und Jubelbilder der Kletterfigur in `data/_authoring/image-prompts/SPRITES.md`.
+
 ## Erzeugen
 
 Zwei Abläufe, beide in der laufenden ComfyUI-Instanz (**nicht** im Repo, immer über die Schnittstelle holen — im Installationsordner liegen veraltete Stände):

@@ -199,8 +199,11 @@ Als Eigentümer entscheidest du über jede eingereichte Revision einzeln. Prüfe
 | `LLM_WORLD_BUILDER_PROMPT.md` | Copy-Paste-Prompt für Claude/ChatGPT/Gemini, der eine komplette Welt erzeugt |
 | `CLIENTS.md` | ChatGPT, claude.ai, Codex CLI und Claude Code verbinden, Rechte wählen und Medien übertragen |
 | `ASSET_REQUIREMENTS.md` | Welche Dateien (Bilder, Audio) in welchem Format wo liegen müssen |
-| `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, Karten, Sammelkarten und Bildantworten |
+| `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, Karten, Sammelkarten, Bildantworten und die Stadt |
+| `image-tools/` | Freistellen, skalieren, Stadtbilder ins Zielformat bringen |
 | `voice-tools/` | Sprach-Werkstatt: Skripte, die aus den Dialogtexten lokal Sprachdateien erzeugen |
+| `concepts/` | Zwei ausgefüllte Spielkonzepte als Vorlage: „Klettern und Stadt“ und „Kleine Rätselwelt“ |
+| `examples/laternenhof/` | Vollständige Beispielwelt mit Klettern, Kraft, Stadt, Sternen, Feiern und Erfolgen |
 | `examples/m3/` | Zwei Basiswelten (Signalhafen, Wolkengarten), ein Beitrag mit Negativfall und ein Folgerelease als MCP-Eingaben samt Salden, Medienherkunft und Berichten |
 
 Für das Erzeugen selbst gibt es drei Skills, die eine frische Sitzung ohne

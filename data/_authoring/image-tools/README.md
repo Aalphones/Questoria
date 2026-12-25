@@ -9,6 +9,7 @@ Lokale Werkzeuge, die aus einem Rohbild der Bildmaschine eine Datei machen, die 
 | `format_assets.py` | Größe und Dateiformat ins Ziel bringen — webp für Szenen, feste Pixelmaße für Karten, Antwortbilder und Icons |
 | `cutout.py` | Hintergrund entfernen, echten Alphakanal setzen — für Charakter-Sprites und Erfolgs-Icons |
 | `swap_expression.py` | Gesichtsausdruck einer Figur ändern, Körper bleibt pixelgleich — braucht die laufende ComfyUI mit FLUX.2 klein |
+| `city_sprite.py` | Gebäude, Ruinen und Bodentexturen der Stadt aus Rohbildern fertig machen, mit Sichtblatt |
 
 ## Einrichten
 
@@ -76,7 +77,27 @@ Standardmodell ist `isnet-anime` — auf gezeichnete Figuren trainiert und deutl
 
 **Das Ergebnis hängt am Prompt, nicht am Werkzeug.** Die Figur muss vor einer flachen, einfarbigen Fläche stehen, und diese Farbe darf **nicht in der Figur vorkommen** — sonst frisst das Freistellen Löcher hinein. `mid grey` ist der sichere Standard, Details in [../image-prompts/SPRITES.md](../image-prompts/SPRITES.md).
 
-Das Werkzeug meldet, wie viel Prozent des Bildes am Ende Figur sind. Unter 5 % oder über 95 % ist etwas schiefgelaufen und es sagt das auch.
+Das Werkzeug meldet, wie viel Prozent des Bildes am Ende Figur sind. Unter 5 % oder über 95 % ist etwas schiefgelaufen und es sagt das auch. Es warnt auch, wenn die Figur größtenteils durchscheinend ist: Runde, glänzende Dinge wie Perlen, Glas, runde Abzeichen oder ein Glühwesen verschwinden mit `isnet-anime` fast ganz, `--model u2net` stellt sie sauber frei.
+
+## Stadtbilder
+
+```bat
+.venv\Scripts\python.exe city_sprite.py roh\ --out fertig\ --settings stadtbilder.json --sheet sichtblatt.png
+```
+
+Die Rohbilder entstehen nach [../image-prompts/CITY.md](../image-prompts/CITY.md). Aus jedem Bild wird ein WebP bis 60 Kilobyte: weißer Grund weg, auch in Durchblicken, Sockel unter dem Grundstück abgeschnitten, Breite nach der Grundfläche (1 Feld 256, 2 Felder 384, 3 Felder 512 Pixel). Gleichnamige Läufe von ComfyUI (`turm_00001_.png`, `turm_00002_.png`) zählen als ein Bild, das neueste gewinnt. `rembg` braucht es dafür nicht.
+
+Die Einstellungsdatei nennt je Bildname nur, was abweicht:
+
+| Schlüssel | Wirkung | Vorgabe |
+|---|---|---|
+| `cells` | Kantenlänge der Grundfläche in Rasterfeldern, 1 bis 3 | `--cells`, sonst 1 |
+| `plinth` | Höhe des Sockels in Pixeln des Rohbilds, 0 schneidet nicht | 14 |
+| `hole` | Ab dieser Pixelzahl gilt eine weiße Fläche im Inneren als Durchblick. Bei Laub und Geländern kleiner, bei weißen Wänden größer | 150 |
+| `holes_below` | Durchblicke nur unterhalb dieses Höhenanteils suchen, etwa 0.4 unter weißer Wäsche oder Schnee | 0 |
+| `texture` | Boden oder Straßenbelag: nicht freistellen, sondern auf 512 Pixel nahtlos machen | `false` |
+
+Das Sichtblatt zeigt alle Bilder auf einer Grundlinie, darunter die Raute der Grundfläche, und Texturen zweimal nebeneinander. Jedes Bild ansehen: Weiße Reste, angefressene Flächen, ein Sockelrand oder ein abweichender Blickwinkel fallen dort auf.
 
 ## Die übliche Reihenfolge
 

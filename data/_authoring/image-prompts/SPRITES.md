@@ -109,6 +109,30 @@ Lokal ist der verlässlichste Weg, nur den Kopf neu zu rechnen: [`swap_expressio
 
 ---
 
+## Figur fürs Klettern
+
+Klettern braucht ein Standbild und ein Sprungbild derselben Figur, seitlich und klein auf dem Bildschirm. Laufbilder kommen aus Blender; einzeln erzeugte Laufbilder sind verworfen (23.12.2026), sie zittern von Bild zu Bild. Ohne Laufbilder wippt das Standbild, das ist ein vollwertiger Weg. Maße: [ASSET_REQUIREMENTS.md, Abschnitt 11](../ASSET_REQUIREMENTS.md#11-klettern-platformer).
+
+**1. Standbild (Krea 2, 2:3).** Die Figur mit festen Merkmalen, die auch in 60 Pixel Höhe lesbar sind: eine kräftige Jackenfarbe, eine Haarform, ein Gegenstand.
+
+```
+{ART_STYLE} Full-body character sprite of {FIGUR}, standing in a relaxed pose, body turned three quarters to the right, both arms visible, friendly open face. The entire figure fits inside the frame with a margin above the head and below the feet. Even soft light from the front. The character stands alone against a completely flat, uniform mid grey backdrop. Crisp clean silhouette.
+```
+
+**2. Sprungbild (FLUX.2 klein, Standbild als Referenz).**
+
+```
+Image 1 is the character reference. Keep face, hair, outfit, colours and proportions identical to Image 1. The same character jumps forward to the right in mid air, knees pulled up, one arm stretched forward, coat tails flying. The entire figure fits inside the frame with a wide margin. Completely flat uniform mid grey backdrop, crisp clean silhouette.
+```
+
+Jubel- und Grimassenbilder für die Feier entstehen genauso, nur der Satz nach „The same character“ wechselt (`throws both arms up cheering`, `waves with one raised hand`, `spins around on one foot`).
+
+**3. Freistellen und Fußlinie.** Alle Bilder mit `cutout.py`, dann auf eine gemeinsame Leinwandgröße mit den Füßen auf derselben Höhe setzen. Die Figur ist in jedem Bild gleich groß, gemessen am Kopf, nicht am Rahmen. Ein Sprungbild mit angezogenen Knien ist niedriger als das Standbild und darf nicht hochskaliert werden.
+
+**4. Prüfblatt.** Alle Bilder nebeneinander auf dunklem Grund mit einer waagerechten Fußlinie ansehen: gleicher Kopf, gleiche Farben, gleiche Größe, keine verlorenen Merkmale.
+
+---
+
 ## Nachbearbeitung — Pflichtschritt
 
 Keins der drei Modelle liefert einen verlässlichen Alphakanal. GPT Image gibt

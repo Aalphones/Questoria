@@ -1,2 +1,4 @@
 pillow>=11
 rembg[cpu]>=2.0.60
+numpy>=2
+scipy>=1.14

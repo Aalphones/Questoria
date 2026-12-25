@@ -1,0 +1,101 @@
+# Stadtbilder: Gebäude, Schmuck, Ruinen, Böden
+
+Ein Gebäude steht im Spiel so breit wie seine Grundfläche, die untere Mitte des Bildes liegt auf der vorderen Ecke des Grundstücks. Alle Bilder einer Welt brauchen deshalb denselben Blickwinkel und dasselbe Licht. Modell: Krea 2 Turbo, 1:1, 1024×1024, 8 Schritte ([Bedienung](GENERATING.md)). Nachbearbeitung: [`city_sprite.py`](../image-tools/README.md#stadtbilder).
+
+## Gebäude
+
+Jeder Auftrag besteht aus sechs Teilen in dieser Reihenfolge. Nur `{MOTIV}` wechselt, alles andere bleibt wörtlich gleich.
+
+```
+{ART_STYLE} Isometric game building sprite: {MOTIV} {BLICKWINKEL} {GRUNDFLÄCHE} {LICHT}
+```
+
+`{ART_STYLE}` ist der Satz aus `art_style` der Welt, wörtlich und am Anfang.
+
+**`{BLICKWINKEL}`**
+```
+It stands on its own square plot that reads as a flat diamond, one corner pointing straight down towards the viewer. The camera looks down from the front corner at a classic two-to-one isometric angle like a building in a city-building strategy game, so the left facade and the right facade are both fully visible and all vertical lines stay parallel.
+```
+
+**`{GRUNDFLÄCHE}`** (Belag passend zur Welt, nie ohne)
+```
+The square plot is paved with small warm sand-coloured cobblestones right up to its four edges.
+```
+
+**`{LICHT}`**
+```
+Rich hand-crafted detail in every corner, crisp edges, sunlight from the upper left with a soft shadow kept inside the plot. The yard lies deserted, every sign is a plain blank board. The whole object floats centred with a wide empty margin on a plain pure white background.
+```
+
+Der weiße Grund ist Pflicht, `city_sprite.py` stellt daran frei. Wasser, Wiese oder Straße gehören nicht aufs Grundstück, sie überlappen sich sonst mit den Nachbarn.
+
+## Familien und Stufen
+
+Jede Gebäudeart hat eine **Familienzeile** mit drei bis vier Merkmalen: Dachfarbe, Wand, Tür, ein wiederkehrendes Ding. Sie steht wörtlich in jeder Stufe, sonst sieht Stufe 3 wie ein anderes Haus aus. Dach und **alle** Wandseiten bekommen eine Farbe: Was offen bleibt, würfelt das Modell je Stufe neu.
+
+```
+a tomato-red clay tile roof, dark brown timber beams over cream plaster, a round blue front door and one small brass lantern on an iron bracket beside the door
+```
+
+```
+cobalt blue plaster walls on every side of the house, a white stepped gable, a dark slate-grey tile roof, tall white-framed windows, a red front door and one small brass lantern on an iron bracket beside the door
+```
+
+Vor der Familienzeile steht, was die Stufe ausmacht. Von Stufe zu Stufe höher und reicher:
+
+| Stufe | `{MOTIV}` |
+|---|---|
+| 1 | `a tiny one-storey cottage with {FAMILIE}.` |
+| 2 | `a two-storey house, taller and wider than a cottage, with two dormer windows, flower boxes, a small side annex and {FAMILIE}.` |
+| 3 | `a tall three-storey townhouse, the richest of its family, with wrought-iron balconies full of plants, a roof garden with string lights, a striped awning and {FAMILIE}.` |
+
+Werkstätten brauchen ein Zeichen, das man ohne Schrift liest (großes Spinnrad, Riesennadel auf dem First), und je Stufe ein neues Teil (Trockenboden, Wasserrad, Turm). Schmuckstücke sind ein einzelnes Ding auf dem Grundstück (`a single tall ornate iron street lamp post …`), mit `a single` am Anfang, sonst entstehen Gruppen.
+
+Grundflächen: 1×1 für Häuser und Schmuck, 2×2 für Zentrale, Werkstätten und Wahrzeichen. Die Fläche steht nur in den Spieldaten und in den Einstellungen von `city_sprite.py`, nicht im Prompt.
+
+## Ruinen
+
+Eine Ruine entsteht **aus dem fertigen Rohbild** mit FLUX.2 klein 9B (Skill `flux2-bilder`, Bild als Referenz), damit Umriss und Merkmale stimmen. Ein neu erzeugtes „ruined tower“ ist ein anderer Turm.
+
+```
+Image 1 is the building. Show exactly this building from the same camera angle after many years of neglect: {SCHADEN}. Keep the silhouette, the size in the frame, the distinctive features, the colours under the dirt and the square cobbled plot of Image 1. Windows are dark and boarded, roof tiles are missing, the walls carry cracks, ivy and weeds grow over the stones, the colours look faded and grey. Plain pure white background.
+```
+
+`{SCHADEN}` nennt das eine Teil, das beim Aufbauen sichtbar zurückkommt: `the big lamp at the top is dark and its glass is broken`, `the copper dome has a hole and no steam rises from the chimney`.
+
+## Böden und Straßen
+
+Kacheln wiederholen sich. Sie brauchen Draufsicht, gleichmäßiges Licht und kein Motiv. `city_sprite.py` macht sie nahtlos (`"texture": true`).
+
+```
+A perfectly flat top-down texture photograph seen exactly from above: {MATERIAL}, evenly spread over the whole picture from edge to edge, even diffuse light, uniform and calm, fine hand-painted animated film look.
+```
+
+`{MATERIAL}` etwa `short lively meadow grass in soft green with tiny lighter and darker patches` (Boden) oder `large irregular rounded cobblestones in pale warm sand colour, each stone a slightly different size and shape, packed randomly without any rows or grid, only about eight stones across the width of the picture, soft narrow darker joints` (Straße). Straße und Boden müssen sich in Helligkeit deutlich unterscheiden. Regelmäßige Reihen und Raster vermeiden: Beim Nahtlosmachen passen die Reihen an der Schnittkante nicht zusammen. Das fällt erst in der wiederholten Fläche auf, deshalb die Kachel zweimal nebeneinander und übereinander ansehen.
+
+## Nachbearbeiten und prüfen
+
+```bash
+.venv/Scripts/python.exe city_sprite.py roh --out fertig --settings stadtbilder.json --sheet sichtblatt.png
+```
+
+Am Sichtblatt jedes Bild ansehen: gleicher Blickwinkel (die Raute unter dem Bild passt), gleiches Licht, Sockel weg, Durchblicke frei, keine weißen Säume, keine Löcher in hellen Wänden, keine Schrift. Danach in der Stadt ansehen: Nachbarn dürfen sich nicht verdecken, und Stufe 2 muss man von Stufe 1 auf einen Blick unterscheiden.
+
+## Probereihe
+
+Laternenhof, 25.12.2026, Krea 2 Turbo und FLUX.2 klein 9B lokal: vier Häuser und zwei Werkstätten mit je drei Stufen, sechs Schmuckstücke, dazu zwei Ruinenpaare. Die Aufträge stehen wörtlich in [medien.json](../examples/laternenhof/medien.json).
+
+| Was | Erzeugt | Verworfen | Grund |
+|---|---|---|---|
+| Häuser, Werkstätten, Schmuck | 24 | 4 (rund ein Sechstel) | Familienzeile ließ Dachfarbe oder Rückwand offen: ein Haus bekam in Stufe 1 ein anderes Dach und ab Stufe 2 eine zweite Wandfarbe, eine Werkstatt zwei Dachfarben |
+| Ruinen | 2 | 0 | |
+| Straßenbelag | 1 | 1 | Raster aus regelmäßigen Reihen ließ sich nicht nahtlos machen |
+
+**Bewährt:**
+
+- Die Sätze für Blickwinkel, Grundfläche und Licht wörtlich: Alle Bilder standen im selben Winkel mit Licht von oben links, keines musste deswegen weg.
+- Jede Fläche mit Farbe nennen (`walls on every side`, `one single … roof covering the whole building`).
+- Schmuck mit `a single …`.
+- Ruine aus dem fertigen Bild: Umriss, Maße und Grundstück blieben beim ersten Versuch. Die Farben verblassen stark. Soll die Wandfarbe erkennbar bleiben, steht sie im Schaden (`the turquoise tiles are cracked`).
+- Heller Rauch oder Dampf bleibt nach dem Freistellen als deckender Fleck stehen und sieht aus wie aufgeklebt. Nicht ins Motiv schreiben; taucht er trotzdem auf, im Rohbild mit der Grundfarbe übermalen.
+

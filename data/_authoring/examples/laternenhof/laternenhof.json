@@ -1,0 +1,2043 @@
+{
+  "$comment": "Vollständige Beispielwelt: README.md daneben erklärt Aufbau und Bilder.",
+  "media": {
+    "lh_karte-welt.webp": "map",
+    "lh_etappe-hof.webp": "illustration",
+    "lh_etappe-turm.webp": "illustration",
+    "lh_karte-hof.webp": "map",
+    "lh_knoten-dach.webp": "illustration",
+    "lh_knoten-treppe.webp": "illustration",
+    "lh_karte-daecher.webp": "map",
+    "lh_knoten-turm.webp": "illustration",
+    "lh_icon_garn.webp": "achievement",
+    "lh_icon_knopf.webp": "achievement",
+    "lh_icon_glas.webp": "achievement",
+    "lh_i-laterne.webp": "achievement",
+    "lh_medaille.webp": "achievement",
+    "lh_card-spatz.webp": "card",
+    "lh_card-turm.webp": "card",
+    "lh_mika.webp": "sprite",
+    "lh_jubel1.webp": "sprite",
+    "lh_jubel2.webp": "sprite",
+    "lh_winken.webp": "sprite",
+    "lh_wirbel.webp": "sprite",
+    "lh_katze1.webp": "sprite",
+    "lh_katze2.webp": "sprite",
+    "lh_katze3.webp": "sprite",
+    "lh_hofhaus-1.webp": "sprite",
+    "lh_hofhaus-2.webp": "sprite",
+    "lh_icon_hofhaus.webp": "achievement",
+    "lh_fachwerk-1.webp": "sprite",
+    "lh_fachwerk-2.webp": "sprite",
+    "lh_fachwerk-3.webp": "sprite",
+    "lh_icon_fachwerk.webp": "achievement",
+    "lh_backstein-1.webp": "sprite",
+    "lh_backstein-2.webp": "sprite",
+    "lh_backstein-3.webp": "sprite",
+    "lh_icon_backstein.webp": "achievement",
+    "lh_kanalhaus-1.webp": "sprite",
+    "lh_kanalhaus-2.webp": "sprite",
+    "lh_kanalhaus-3.webp": "sprite",
+    "lh_icon_kanalhaus.webp": "achievement",
+    "lh_gartenhaus-1.webp": "sprite",
+    "lh_gartenhaus-2.webp": "sprite",
+    "lh_gartenhaus-3.webp": "sprite",
+    "lh_icon_gartenhaus.webp": "achievement",
+    "lh_spinnerei-1.webp": "sprite",
+    "lh_spinnerei-2.webp": "sprite",
+    "lh_spinnerei-3.webp": "sprite",
+    "lh_icon_spinnerei.webp": "achievement",
+    "lh_naeh-atelier-1.webp": "sprite",
+    "lh_naeh-atelier-2.webp": "sprite",
+    "lh_naeh-atelier-3.webp": "sprite",
+    "lh_icon_naeh-atelier.webp": "achievement",
+    "lh_laternenpfahl.webp": "sprite",
+    "lh_icon_laternenpfahl.webp": "achievement",
+    "lh_hofbaum.webp": "sprite",
+    "lh_icon_hofbaum.webp": "achievement",
+    "lh_blumenbeet.webp": "sprite",
+    "lh_icon_blumenbeet.webp": "achievement",
+    "lh_brunnen.webp": "sprite",
+    "lh_icon_brunnen.webp": "achievement",
+    "lh_marktstand.webp": "sprite",
+    "lh_icon_marktstand.webp": "achievement",
+    "lh_gartenbank.webp": "sprite",
+    "lh_icon_gartenbank.webp": "achievement",
+    "lh_laternenturm.webp": "sprite",
+    "lh_icon_laternenturm.webp": "achievement",
+    "lh_badehaus.webp": "sprite",
+    "lh_icon_badehaus.webp": "achievement",
+    "lh_i-plan.webp": "achievement",
+    "lh_glim.webp": "sprite",
+    "lh_t-garn.webp": "prop",
+    "lh_t-knopf.webp": "prop",
+    "lh_t-glas.webp": "prop",
+    "lh_t-tuer.webp": "prop",
+    "lh_t-halt.webp": "prop",
+    "lh_t-kiste.webp": "prop",
+    "lh_mika-sprung.webp": "sprite",
+    "lh_himmel.webp": "background",
+    "lh_bg-hof.webp": "background",
+    "lh_bg-treppe.webp": "background",
+    "lh_mem-garn.webp": "answer",
+    "lh_mem-knopf.webp": "answer",
+    "lh_mem-glas.webp": "answer",
+    "lh_mem-laterne.webp": "answer",
+    "lh_katze-marker.webp": "illustration",
+    "lh_bg-turm.webp": "background",
+    "lh_bg-atelier.webp": "background",
+    "lh_boden.webp": "texture",
+    "lh_weg.webp": "texture",
+    "lh_badehaus-ruine.webp": "sprite",
+    "lh_laternenturm-ruine.webp": "sprite",
+    "lh_erf-hof.webp": "achievement",
+    "lh_erf-faeden.webp": "achievement",
+    "lh_erf-knoepfe.webp": "achievement",
+    "lh_erf-stadt.webp": "achievement",
+    "lh_erf-karten.webp": "achievement"
+  },
+  "operations": [
+    {
+      "op": "create_world",
+      "local_id": "@welt",
+      "definition": {
+        "schema_version": 2,
+        "base_id": "@welt",
+        "progression_id": "@welt",
+        "title": "Laternenhof",
+        "subject": "Abenteuer",
+        "art_style": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials.",
+        "look": {
+          "ground": "#14323a",
+          "surface": "#1f4a52",
+          "primary": "#f2b84b",
+          "paper": "#f7ecd8",
+          "title_font": "caprasimo",
+          "corner": "round",
+          "seam": "stitch"
+        },
+        "difficulty_levels": [
+          {
+            "id": "basis",
+            "label": "Basis"
+          }
+        ],
+        "arc_overview": {
+          "title": "Laternenhof",
+          "tiles": [
+            {
+              "id": "welt",
+              "row": 0,
+              "col": 0,
+              "background": "lh_karte-welt.webp"
+            }
+          ],
+          "stages": [
+            {
+              "map_id": "hof",
+              "name": "Der Hof",
+              "tile_id": "welt",
+              "x": 30,
+              "y": 62,
+              "size": 20,
+              "aspect": 1,
+              "shape": "50%",
+              "illustration": "lh_etappe-hof.webp"
+            },
+            {
+              "map_id": "daecher",
+              "name": "Turm und Dächer",
+              "tile_id": "welt",
+              "x": 70,
+              "y": 36,
+              "size": 20,
+              "aspect": 1,
+              "shape": "50%",
+              "illustration": "lh_etappe-turm.webp"
+            }
+          ],
+          "routes": [
+            [
+              "hof",
+              "daecher"
+            ]
+          ]
+        },
+        "maps": [
+          {
+            "id": "hof",
+            "name": "Der Hof",
+            "tiles": [
+              {
+                "id": "karte",
+                "row": 0,
+                "col": 0,
+                "background": "lh_karte-hof.webp"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "daecher",
+                "name": "Über die Hofdächer",
+                "tile_id": "karte",
+                "x": 27,
+                "y": 20,
+                "illustration": "lh_knoten-dach.webp",
+                "illustration_label": "Hofdächer",
+                "episode_ref": "@m1"
+              },
+              {
+                "id": "treppe",
+                "name": "Die Treppe der Lichter",
+                "tile_id": "karte",
+                "x": 70,
+                "y": 40,
+                "illustration": "lh_knoten-treppe.webp",
+                "illustration_label": "Lichtertreppe",
+                "episode_ref": "@m2"
+              }
+            ],
+            "routes": [
+              [
+                "daecher",
+                "treppe"
+              ]
+            ]
+          },
+          {
+            "id": "daecher",
+            "name": "Turm und Dächer",
+            "tiles": [
+              {
+                "id": "karte",
+                "row": 0,
+                "col": 0,
+                "background": "lh_karte-daecher.webp"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "turm",
+                "name": "Der dunkle Turm",
+                "tile_id": "karte",
+                "x": 42,
+                "y": 42,
+                "illustration": "lh_knoten-turm.webp",
+                "illustration_label": "Laternenturm",
+                "episode_ref": "@m3"
+              }
+            ],
+            "routes": []
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "world_bible",
+      "definition": {
+        "premise": "Im Laternenhof sind über Nacht die Lichter ausgegangen. Mika, das Laternenkind, und das Glühwürmchen Glim sammeln Garn, flicken die alte Laterne und bringen Haus für Haus wieder Licht in den Hof.",
+        "tone": "Warm, gemütlich und neugierig. Niemand ist in Gefahr, wer fällt, steht gleich wieder auf.",
+        "art_direction": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials.",
+        "facts": [
+          {
+            "id": "mika",
+            "text": "Mika trägt einen senfgelben Regenmantel mit zwei Knebelknöpfen, rote Stiefel und eine braune Umhängetasche."
+          },
+          {
+            "id": "glim",
+            "text": "Glim ist ein kleines Glühwürmchen, spricht in kurzen Sätzen und kennt jeden Winkel des Hofs."
+          },
+          {
+            "id": "garn",
+            "text": "Garn liegt überall im Hof. Damit baut und flickt man. Knöpfe und Glas sind selten."
+          }
+        ],
+        "open_threads": [
+          {
+            "id": "katze",
+            "summary": "Wem gehört die Katze, die in einer Laterne schläft?"
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "story_arc",
+      "definition": {
+        "title": "Die Lichter im Hof",
+        "summary": "Mika bringt das Licht in den Hof zurück und steigt bis in den Turm.",
+        "area_ids": [
+          "hof",
+          "daecher"
+        ],
+        "mission_ids": [
+          "@m1",
+          "@m2",
+          "@m3"
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "resource",
+      "local_id": "@garn",
+      "definition": {
+        "name": "Garn",
+        "icon_asset_id": "lh_icon_garn.webp",
+        "capacity": 100
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "resource",
+      "local_id": "@knopf",
+      "definition": {
+        "name": "Knopf",
+        "icon_asset_id": "lh_icon_knopf.webp",
+        "capacity": 20
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "resource",
+      "local_id": "@glas",
+      "definition": {
+        "name": "Glas",
+        "icon_asset_id": "lh_icon_glas.webp",
+        "capacity": 10
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "item",
+      "local_id": "@laterne",
+      "definition": {
+        "name": "Laterne",
+        "icon_asset_id": "lh_i-laterne.webp",
+        "description": "Mit ihr werden die blassen Stufen hell und tragen dich.",
+        "power": "light",
+        "costs": [
+          {
+            "resource_id": "@garn",
+            "amount": 20
+          },
+          {
+            "resource_id": "@knopf",
+            "amount": 2
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "medal",
+      "local_id": "@lichtfest",
+      "definition": {
+        "name": "Lichtfest",
+        "icon_asset_id": "lh_medaille.webp",
+        "rarity": "selten"
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "cards",
+      "definition": {
+        "card_format": {
+          "width_mm": 63,
+          "height_mm": 88,
+          "canvas": [
+            630,
+            880
+          ],
+          "dpi": 300,
+          "sheet": "A4",
+          "grid": [
+            3,
+            3
+          ]
+        },
+        "cards": [
+          {
+            "id": "laternenspatz",
+            "name": "Laternenspatz",
+            "set": "Laternenhof",
+            "rarity": "haeufig",
+            "asset": "lh_card-spatz.webp",
+            "flavor": "Er schläft, wo es warm leuchtet.",
+            "hint": "Lauf über die Hofdächer."
+          },
+          {
+            "id": "turmlaterne",
+            "name": "Die Turmlaterne",
+            "set": "Laternenhof",
+            "rarity": "selten",
+            "asset": "lh_card-turm.webp",
+            "flavor": "Ihr Licht sieht man bis ans Ende der Stadt.",
+            "hint": "Steig mit der Laterne in den dunklen Turm."
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "animation",
+      "local_id": "@jubel",
+      "definition": {
+        "name": "Mika jubelt",
+        "frames": [
+          {
+            "sprite_asset_id": "lh_mika.webp",
+            "duration_ms": 200
+          },
+          {
+            "sprite_asset_id": "lh_jubel1.webp",
+            "duration_ms": 260
+          },
+          {
+            "sprite_asset_id": "lh_jubel2.webp",
+            "duration_ms": 700
+          }
+        ],
+        "still_asset_id": "lh_jubel2.webp",
+        "description": "Mika springt in die Höhe und reißt beide Arme hoch."
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "animation",
+      "local_id": "@winken",
+      "definition": {
+        "name": "Mika winkt",
+        "frames": [
+          {
+            "sprite_asset_id": "lh_mika.webp",
+            "duration_ms": 200
+          },
+          {
+            "sprite_asset_id": "lh_winken.webp",
+            "duration_ms": 400
+          },
+          {
+            "sprite_asset_id": "lh_mika.webp",
+            "duration_ms": 200
+          },
+          {
+            "sprite_asset_id": "lh_winken.webp",
+            "duration_ms": 600
+          }
+        ],
+        "still_asset_id": "lh_winken.webp",
+        "description": "Mika winkt fröhlich."
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "animation",
+      "local_id": "@wirbel",
+      "definition": {
+        "name": "Mika dreht sich",
+        "frames": [
+          {
+            "sprite_asset_id": "lh_mika.webp",
+            "duration_ms": 180
+          },
+          {
+            "sprite_asset_id": "lh_wirbel.webp",
+            "duration_ms": 260
+          },
+          {
+            "sprite_asset_id": "lh_mika.webp",
+            "duration_ms": 180
+          },
+          {
+            "sprite_asset_id": "lh_wirbel.webp",
+            "duration_ms": 260
+          },
+          {
+            "sprite_asset_id": "lh_jubel2.webp",
+            "duration_ms": 500
+          }
+        ],
+        "still_asset_id": "lh_jubel2.webp",
+        "description": "Mika dreht sich im Kreis, dass der Mantel fliegt."
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "animation",
+      "local_id": "@katze",
+      "definition": {
+        "name": "Die Laternenkatze",
+        "frames": [
+          {
+            "sprite_asset_id": "lh_katze1.webp",
+            "duration_ms": 700
+          },
+          {
+            "sprite_asset_id": "lh_katze2.webp",
+            "duration_ms": 600
+          },
+          {
+            "sprite_asset_id": "lh_katze3.webp",
+            "duration_ms": 900
+          },
+          {
+            "sprite_asset_id": "lh_katze1.webp",
+            "duration_ms": 800
+          }
+        ],
+        "still_asset_id": "lh_katze1.webp",
+        "description": "Die Katze wacht in ihrer Laterne auf, gähnt riesig und rollt sich wieder ein."
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m1_erst",
+      "definition": {
+        "package": {
+          "name": "Erster Fund",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 16
+            }
+          ],
+          "card_ids": [
+            "laternenspatz"
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m1_wdh",
+      "definition": {
+        "package": {
+          "name": "Wollrest",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m2_erst",
+      "definition": {
+        "package": {
+          "name": "Lichtfest",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 4
+            },
+            {
+              "resource_id": "@knopf",
+              "amount": 2
+            }
+          ],
+          "medal_ids": [
+            "@lichtfest"
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m2_wdh",
+      "definition": {
+        "package": {
+          "name": "Stufenfund",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m3_erst",
+      "definition": {
+        "package": {
+          "name": "Turmschatz",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 8
+            }
+          ],
+          "card_ids": [
+            "turmlaterne"
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m3_wdh",
+      "definition": {
+        "package": {
+          "name": "Turmstaub",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@hofhaus",
+      "definition": {
+        "name": "Hofhaus",
+        "icon_asset_id": "lh_icon_hofhaus.webp",
+        "category": "home",
+        "description": "Hier laufen alle Fäden zusammen.",
+        "width": 2,
+        "height": 2,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [],
+            "sprite_asset_id": "lh_hofhaus-1.webp"
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 30
+              },
+              {
+                "resource_id": "@knopf",
+                "amount": 1
+              }
+            ],
+            "sprite_asset_id": "lh_hofhaus-2.webp",
+            "storage_bonus": [
+              {
+                "resource_id": "@garn",
+                "amount": 50
+              },
+              {
+                "resource_id": "@knopf",
+                "amount": 10
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@fachwerk",
+      "definition": {
+        "name": "Fachwerkhaus",
+        "icon_asset_id": "lh_icon_fachwerk.webp",
+        "category": "home",
+        "description": "Schiefe Balken, warme Fenster.",
+        "width": 1,
+        "height": 1,
+        "max_count": 3,
+        "needs_road": true,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 10
+              }
+            ],
+            "sprite_asset_id": "lh_fachwerk-1.webp",
+            "residents": 3
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 20
+              }
+            ],
+            "sprite_asset_id": "lh_fachwerk-2.webp",
+            "residents": 5
+          },
+          {
+            "level": 3,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 35
+              }
+            ],
+            "sprite_asset_id": "lh_fachwerk-3.webp",
+            "residents": 8
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@backstein",
+      "definition": {
+        "name": "Backsteinhaus",
+        "icon_asset_id": "lh_icon_backstein.webp",
+        "category": "home",
+        "description": "Rote Ziegel halten die Wärme.",
+        "width": 1,
+        "height": 1,
+        "max_count": 3,
+        "needs_road": true,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 12
+              }
+            ],
+            "sprite_asset_id": "lh_backstein-1.webp",
+            "residents": 3
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 20
+              }
+            ],
+            "sprite_asset_id": "lh_backstein-2.webp",
+            "residents": 5
+          },
+          {
+            "level": 3,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 35
+              }
+            ],
+            "sprite_asset_id": "lh_backstein-3.webp",
+            "residents": 8
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@kanalhaus",
+      "definition": {
+        "name": "Kanalhaus",
+        "icon_asset_id": "lh_icon_kanalhaus.webp",
+        "category": "home",
+        "description": "Schmal und hoch wie am Wasser.",
+        "width": 1,
+        "height": 1,
+        "max_count": 3,
+        "needs_road": true,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 14
+              }
+            ],
+            "sprite_asset_id": "lh_kanalhaus-1.webp",
+            "residents": 3
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 20
+              }
+            ],
+            "sprite_asset_id": "lh_kanalhaus-2.webp",
+            "residents": 5
+          },
+          {
+            "level": 3,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 35
+              }
+            ],
+            "sprite_asset_id": "lh_kanalhaus-3.webp",
+            "residents": 8
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@gartenhaus",
+      "definition": {
+        "name": "Gartenhaus",
+        "icon_asset_id": "lh_icon_gartenhaus.webp",
+        "category": "home",
+        "description": "Vor jedem Fenster blüht etwas.",
+        "width": 1,
+        "height": 1,
+        "max_count": 3,
+        "needs_road": true,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 16
+              }
+            ],
+            "sprite_asset_id": "lh_gartenhaus-1.webp",
+            "residents": 3
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 20
+              }
+            ],
+            "sprite_asset_id": "lh_gartenhaus-2.webp",
+            "residents": 5
+          },
+          {
+            "level": 3,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 35
+              }
+            ],
+            "sprite_asset_id": "lh_gartenhaus-3.webp",
+            "residents": 8
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@spinnerei",
+      "definition": {
+        "name": "Spinnerei",
+        "icon_asset_id": "lh_icon_spinnerei.webp",
+        "category": "workshop",
+        "description": "Aus Wolle wird Garn, auch während du fort bist.",
+        "width": 2,
+        "height": 2,
+        "max_count": 1,
+        "needs_road": true,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 15
+              }
+            ],
+            "sprite_asset_id": "lh_spinnerei-1.webp",
+            "workers": 2,
+            "recipes": [
+              {
+                "id": "garnrolle",
+                "name": "Garnrolle spinnen",
+                "resource_id": "@garn",
+                "units": 10,
+                "duration_ms": 600000
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 30
+              }
+            ],
+            "sprite_asset_id": "lh_spinnerei-2.webp",
+            "workers": 3,
+            "recipes": [
+              {
+                "id": "garnrolle",
+                "name": "Garnrolle spinnen",
+                "resource_id": "@garn",
+                "units": 16,
+                "duration_ms": 600000
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 45
+              }
+            ],
+            "sprite_asset_id": "lh_spinnerei-3.webp",
+            "workers": 4,
+            "recipes": [
+              {
+                "id": "garnrolle",
+                "name": "Garnrolle spinnen",
+                "resource_id": "@garn",
+                "units": 24,
+                "duration_ms": 600000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@naeh-atelier",
+      "definition": {
+        "name": "Näh-Atelier",
+        "icon_asset_id": "lh_icon_naeh-atelier.webp",
+        "category": "workshop",
+        "description": "Hier flickt Mika Dinge, die wieder etwas können sollen.",
+        "width": 2,
+        "height": 2,
+        "max_count": 1,
+        "needs_road": true,
+        "opens": "atelier",
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 20
+              }
+            ],
+            "sprite_asset_id": "lh_naeh-atelier-1.webp",
+            "workers": 2,
+            "recipes": [
+              {
+                "id": "knopf",
+                "name": "Knopf schnitzen",
+                "resource_id": "@knopf",
+                "units": 1,
+                "duration_ms": 1800000
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 35
+              }
+            ],
+            "sprite_asset_id": "lh_naeh-atelier-2.webp",
+            "workers": 3,
+            "recipes": [
+              {
+                "id": "knopf",
+                "name": "Knopf schnitzen",
+                "resource_id": "@knopf",
+                "units": 2,
+                "duration_ms": 1800000
+              }
+            ]
+          },
+          {
+            "level": 3,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 50
+              }
+            ],
+            "sprite_asset_id": "lh_naeh-atelier-3.webp",
+            "workers": 4,
+            "recipes": [
+              {
+                "id": "knopf",
+                "name": "Knopf schnitzen",
+                "resource_id": "@knopf",
+                "units": 3,
+                "duration_ms": 1800000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@laternenpfahl",
+      "definition": {
+        "name": "Laternenpfahl",
+        "icon_asset_id": "lh_icon_laternenpfahl.webp",
+        "category": "decor",
+        "description": "Ein Licht mehr am Weg.",
+        "width": 1,
+        "height": 1,
+        "max_count": 6,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 6
+              }
+            ],
+            "sprite_asset_id": "lh_laternenpfahl.webp",
+            "joy": 2
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@hofbaum",
+      "definition": {
+        "name": "Hofbaum",
+        "icon_asset_id": "lh_icon_hofbaum.webp",
+        "category": "decor",
+        "description": "Schatten für den Mittag.",
+        "width": 1,
+        "height": 1,
+        "max_count": 6,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 8
+              }
+            ],
+            "sprite_asset_id": "lh_hofbaum.webp",
+            "joy": 3
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@blumenbeet",
+      "definition": {
+        "name": "Blumenbeet",
+        "icon_asset_id": "lh_icon_blumenbeet.webp",
+        "category": "decor",
+        "description": "Bunt, auch ohne Sonne.",
+        "width": 1,
+        "height": 1,
+        "max_count": 6,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 5
+              }
+            ],
+            "sprite_asset_id": "lh_blumenbeet.webp",
+            "joy": 2
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@brunnen",
+      "definition": {
+        "name": "Brunnen",
+        "icon_asset_id": "lh_icon_brunnen.webp",
+        "category": "culture",
+        "description": "Hier trifft sich der Hof.",
+        "width": 1,
+        "height": 1,
+        "max_count": 6,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 12
+              }
+            ],
+            "sprite_asset_id": "lh_brunnen.webp",
+            "joy": 4
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@marktstand",
+      "definition": {
+        "name": "Marktstand",
+        "icon_asset_id": "lh_icon_marktstand.webp",
+        "category": "culture",
+        "description": "Es riecht nach Äpfeln.",
+        "width": 1,
+        "height": 1,
+        "max_count": 6,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 10
+              }
+            ],
+            "sprite_asset_id": "lh_marktstand.webp",
+            "joy": 3
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@gartenbank",
+      "definition": {
+        "name": "Gartenbank",
+        "icon_asset_id": "lh_icon_gartenbank.webp",
+        "category": "decor",
+        "description": "Platz für eine Pause.",
+        "width": 1,
+        "height": 1,
+        "max_count": 6,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [
+              {
+                "resource_id": "@garn",
+                "amount": 6
+              }
+            ],
+            "sprite_asset_id": "lh_gartenbank.webp",
+            "joy": 2
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@laternenturm",
+      "definition": {
+        "name": "Laternenturm",
+        "icon_asset_id": "lh_icon_laternenturm.webp",
+        "category": "landmark",
+        "description": "Sein Licht zeigt dir nach jeder Mission noch etwas Garn.",
+        "width": 2,
+        "height": 2,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [],
+            "sprite_asset_id": "lh_laternenturm.webp",
+            "perks": [
+              {
+                "type": "mission_bonus",
+                "resource_id": "@garn",
+                "amount": 3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "building",
+      "local_id": "@badehaus",
+      "definition": {
+        "name": "Badehaus",
+        "icon_asset_id": "lh_icon_badehaus.webp",
+        "category": "landmark",
+        "description": "Frisch gebadet leuchten die Farben weiter.",
+        "width": 2,
+        "height": 2,
+        "max_count": 1,
+        "levels": [
+          {
+            "level": 1,
+            "costs": [],
+            "sprite_asset_id": "lh_badehaus.webp",
+            "perks": [
+              {
+                "type": "color_radius",
+                "amount": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "blueprint",
+      "local_id": "@spinnrad",
+      "definition": {
+        "name": "Das große Spinnrad",
+        "icon_asset_id": "lh_i-plan.webp",
+        "building_id": "@spinnerei",
+        "level": 3,
+        "costs": [
+          {
+            "resource_id": "@knopf",
+            "amount": 1
+          }
+        ],
+        "description": "Mit einem großen Rad spinnt die Spinnerei noch mehr."
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@m1",
+      "definition": {
+        "active_map_id": "hof",
+        "node_id": "daecher",
+        "background": "lh_bg-hof.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "position": "left",
+                  "sprite": "lh_glim.webp",
+                  "name": "Glim",
+                  "text": "Mika, wach auf! Im ganzen Hof sind die Lichter aus."
+                },
+                {
+                  "position": "right",
+                  "sprite": "lh_mika.webp",
+                  "name": "Mika",
+                  "text": "Dann holen wir Garn und bauen alles wieder auf."
+                },
+                {
+                  "position": "left",
+                  "sprite": "lh_glim.webp",
+                  "name": "Glim",
+                  "text": "Oben auf den Dächern liegen zwei Knöpfe. Ob du beide findest?"
+                }
+              ]
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "............................................................................................................",
+                "............................................................................................................",
+                "............................................................................................................",
+                "............................................................................................................",
+                "............................................?.................ooo.........*.................................",
+                "...........................*..................................===........===................................",
+                "..........................===........ooo.........oo...................==....................................",
+                ".............oo...oo..............##############......ooo...C...................................oo..........",
+                "..S...ooo...............x......C..##############===################....oo.............C...ooo..........T....",
+                "##################..############################...################..#######################################",
+                "##################..############################...################..#######################################",
+                "##################^^############################...################^^#######################################"
+              ],
+              "gates": [],
+              "loot": {
+                "thread": "@garn",
+                "button": "@knopf"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "speaker_name": "Glim",
+                  "text": "Sammle das Garn ein!"
+                },
+                {
+                  "at": 25,
+                  "speaker_name": "Glim",
+                  "text": "Da oben glänzt etwas."
+                },
+                {
+                  "at": 100,
+                  "speaker_name": "Glim",
+                  "text": "Da ist die Tür!"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  }
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 33,
+                    "name": "Hinterhof"
+                  },
+                  {
+                    "from": 34,
+                    "to": 66,
+                    "name": "Wäschedächer"
+                  },
+                  {
+                    "from": 67,
+                    "to": 107,
+                    "name": "Taubenschlag"
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_himmel.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "star_mode": "finds",
+        "first_clear_reward_ids": [
+          "@m1_erst"
+        ],
+        "repeat_reward_ids": [
+          "@m1_wdh"
+        ],
+        "collectible": {
+          "card_id": "laternenspatz"
+        },
+        "celebration": {
+          "first": "@jubel",
+          "record": "@winken",
+          "repeat": "@wirbel"
+        }
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@m2",
+      "definition": {
+        "active_map_id": "hof",
+        "node_id": "treppe",
+        "background": "lh_bg-treppe.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "name": "Mika",
+                  "text": "Die Treppe ist zu. Ein Gitter versperrt den Weg."
+                },
+                {
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "name": "Glim",
+                  "text": "Stell dich auf das richtige Schild, dann geht es auf."
+                }
+              ]
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "........................................................|...............................................",
+                "........................................................|...............................................",
+                "........................................................|...............................................",
+                "........................................................|...............................................",
+                "....................................oo..................|.............oo................................",
+                "........................................................|.............==................................",
+                "............................oo.....===......11....22....|...............................................",
+                "................ooo......##########.....!...............|..ooo......C.................?.................",
+                "..S...ooo....######################...#####################################.....ooo..........oo....T....",
+                "###################################...#####################################..###########################",
+                "###################################...#####################################..###########################",
+                "###################################^^^#####################################^^###########################"
+              ],
+              "gates": [
+                {
+                  "question": "Wie viele Knöpfe hat Mikas Mantel?",
+                  "answers": [
+                    {
+                      "label": "Fünf"
+                    },
+                    {
+                      "label": "Zwei"
+                    }
+                  ],
+                  "correct_index": 1
+                }
+              ],
+              "loot": {
+                "thread": "@garn"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "speaker_name": "Glim",
+                  "text": "Hinauf zur Treppe!"
+                },
+                {
+                  "at": 39,
+                  "speaker_name": "Glim",
+                  "text": "Schau dir Mikas Mantel an."
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  }
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 37,
+                    "name": "Untere Treppe"
+                  },
+                  {
+                    "from": 38,
+                    "to": 76,
+                    "name": "Lichtertreppe"
+                  },
+                  {
+                    "from": 77,
+                    "to": 103,
+                    "name": "Dachgarten"
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_himmel.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "light_sequence",
+            "config": {
+              "question": "Die Laternen blinken der Reihe nach. Mach es ihnen nach!",
+              "mode": "repeat",
+              "signals": [
+                {
+                  "id": "blau",
+                  "label": "Blauer Kreis"
+                },
+                {
+                  "id": "orange",
+                  "label": "Oranges Dreieck"
+                },
+                {
+                  "id": "gruen",
+                  "label": "Grünes Quadrat"
+                }
+              ],
+              "sequence": [
+                "blau",
+                "gruen",
+                "orange",
+                "blau",
+                "orange"
+              ],
+              "start_length": 2
+            }
+          }
+        ],
+        "first_clear_reward_ids": [
+          "@m2_erst"
+        ],
+        "repeat_reward_ids": [
+          "@m2_wdh"
+        ],
+        "collectible": {
+          "medal_id": "@lichtfest"
+        },
+        "celebration": {
+          "area": "@jubel",
+          "first": "@jubel",
+          "record": "@winken",
+          "base": "@wirbel"
+        }
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@m3",
+      "definition": {
+        "active_map_id": "daecher",
+        "node_id": "turm",
+        "background": "lh_bg-turm.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "position": "left",
+                  "sprite": "lh_glim.webp",
+                  "name": "Glim",
+                  "text": "Im Turm ist es stockfinster. Die blassen Stufen sieht man kaum."
+                },
+                {
+                  "position": "right",
+                  "sprite": "lh_mika.webp",
+                  "name": "Mika",
+                  "text": "Zum Glück habe ich die Laterne geflickt!"
+                }
+              ]
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "....................................................|..............................................|..........................",
+                "....................................................|..............................................|..........................",
+                "....................................................|..............................................|..........................",
+                "....................................................|..............................................|..........................",
+                "....................................................|..............................................|...............$..........",
+                "....................................................|..............................................|............?..==.........",
+                "........................................111...222...|.........ooo........oo........................|..........................",
+                "................oo..................!...............|.oo.===......C.................11....22...33..|....C...ooo.......$..T....",
+                "..S...ooo..............ooo..$.C..########################...###########llllll...!..................|.#########################",
+                "##############llllll#####################################...###########......#################################################",
+                "##############......#####################################...###########......#################################################",
+                "##############^^^^^^#####################################...###########^^^^^^#################################################"
+              ],
+              "gates": [
+                {
+                  "question": "Womit leuchtest du im Dunkeln?",
+                  "answers": [
+                    {
+                      "label": "Mit der Laterne"
+                    },
+                    {
+                      "label": "Mit dem Kissen"
+                    }
+                  ],
+                  "correct_index": 0
+                },
+                {
+                  "question": "Was leuchtet nachts am Himmel?",
+                  "answers": [
+                    {
+                      "label": "Der Brunnen"
+                    },
+                    {
+                      "label": "Die Bank"
+                    },
+                    {
+                      "label": "Der Mond"
+                    }
+                  ],
+                  "correct_index": 2
+                }
+              ],
+              "loot": {
+                "thread": "@garn",
+                "treasure": "@glas"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "speaker_name": "Glim",
+                  "text": "Die Laterne zeigt dir die Stufen."
+                },
+                {
+                  "at": 60,
+                  "speaker_name": "Glim",
+                  "text": "Such nach Glas, damit kann man Altes heil machen."
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  }
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 58,
+                    "name": "Turmfuß"
+                  },
+                  {
+                    "from": 59,
+                    "to": 99,
+                    "name": "Wendeltreppe"
+                  },
+                  {
+                    "from": 100,
+                    "to": 125,
+                    "name": "Turmstube"
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_himmel.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "memory",
+            "config": {
+              "question": "Finde in der Turmstube die Paare.",
+              "pairs": [
+                {
+                  "first_image": "lh_mem-garn.webp",
+                  "second_image": "lh_mem-garn.webp"
+                },
+                {
+                  "first_image": "lh_mem-knopf.webp",
+                  "second_image": "lh_mem-knopf.webp"
+                },
+                {
+                  "first_image": "lh_mem-glas.webp",
+                  "second_image": "lh_mem-glas.webp"
+                },
+                {
+                  "first_image": "lh_mem-laterne.webp",
+                  "second_image": "lh_mem-laterne.webp"
+                }
+              ]
+            }
+          }
+        ],
+        "first_clear_reward_ids": [
+          "@m3_erst"
+        ],
+        "repeat_reward_ids": [
+          "@m3_wdh"
+        ],
+        "collectible": {
+          "card_id": "turmlaterne"
+        },
+        "celebration": {
+          "first": "@jubel",
+          "record": "@winken",
+          "repeat": "@wirbel"
+        },
+        "discovery": {
+          "tile_id": "karte",
+          "x": 78,
+          "y": 68,
+          "name": "Schlafende Laternenkatze",
+          "illustration": "lh_katze-marker.webp",
+          "animation_id": "@katze"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "base",
+      "definition": {
+        "name": "Laternenhof",
+        "columns": 16,
+        "rows": 10,
+        "hq_building_id": "@hofhaus",
+        "hq_x": 1,
+        "hq_y": 1,
+        "starting_resources": [],
+        "starting_blueprint_ids": [],
+        "atelier_asset_id": "lh_bg-atelier.webp",
+        "city": {
+          "ground_asset_id": "lh_boden.webp",
+          "road_asset_id": "lh_weg.webp",
+          "districts": [
+            {
+              "id": "hof",
+              "name": "Innenhof",
+              "x": 0,
+              "y": 0,
+              "columns": 8,
+              "rows": 8,
+              "requires": true
+            },
+            {
+              "id": "gasse",
+              "name": "Badegasse",
+              "x": 8,
+              "y": 0,
+              "columns": 8,
+              "rows": 5,
+              "requires": {
+                "mission_completed": "@m2"
+              }
+            },
+            {
+              "id": "turmviertel",
+              "name": "Turmviertel",
+              "x": 8,
+              "y": 5,
+              "columns": 8,
+              "rows": 5,
+              "requires": {
+                "mission_completed": "@m3"
+              }
+            }
+          ],
+          "water": [
+            {
+              "x": 0,
+              "y": 8,
+              "columns": 8,
+              "rows": 2
+            }
+          ],
+          "roads": [
+            {
+              "x": 0,
+              "y": 3,
+              "columns": 16,
+              "rows": 1
+            },
+            {
+              "x": 11,
+              "y": 4,
+              "columns": 1,
+              "rows": 6
+            }
+          ],
+          "landmarks": [
+            {
+              "building_id": "@badehaus",
+              "x": 12,
+              "y": 0,
+              "ruin_sprite_asset_id": "lh_badehaus-ruine.webp",
+              "ruin_text": "Das alte Badehaus hat keine Scheiben mehr.",
+              "costs": [
+                {
+                  "resource_id": "@garn",
+                  "amount": 10
+                },
+                {
+                  "resource_id": "@glas",
+                  "amount": 1
+                }
+              ]
+            },
+            {
+              "building_id": "@laternenturm",
+              "x": 13,
+              "y": 6,
+              "ruin_sprite_asset_id": "lh_laternenturm-ruine.webp",
+              "ruin_text": "Der Turm steht dunkel da. Ihm fehlt das Glas.",
+              "costs": [
+                {
+                  "resource_id": "@garn",
+                  "amount": 10
+                },
+                {
+                  "resource_id": "@glas",
+                  "amount": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "progression",
+      "definition": {
+        "name": "Der Weg durch den Laternenhof",
+        "areas": [
+          {
+            "area_id": "hof",
+            "requires": true
+          },
+          {
+            "area_id": "daecher",
+            "requires": {
+              "mission_completed": "@m2"
+            }
+          }
+        ],
+        "missions": [
+          {
+            "episode_id": "@m1",
+            "requires": true
+          },
+          {
+            "episode_id": "@m2",
+            "requires": {
+              "mission_completed": "@m1"
+            }
+          },
+          {
+            "episode_id": "@m3",
+            "requires": {
+              "all": [
+                {
+                  "mission_completed": "@m2"
+                },
+                {
+                  "item_owned": "@laterne"
+                }
+              ]
+            }
+          }
+        ],
+        "required_path": [
+          {
+            "mission": "@m1",
+            "count": 1
+          },
+          {
+            "build": "@fachwerk",
+            "instance": "haus1",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "build": "@spinnerei",
+            "instance": "spinnerei1",
+            "x": 4,
+            "y": 1
+          },
+          {
+            "mission": "@m2",
+            "count": 1
+          },
+          {
+            "build": "@backstein",
+            "instance": "haus2",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "build": "@naeh-atelier",
+            "instance": "atelier1",
+            "x": 1,
+            "y": 4
+          },
+          {
+            "mission": "@m1",
+            "count": 1
+          },
+          {
+            "repair": "@laterne"
+          },
+          {
+            "mission": "@m3",
+            "count": 1
+          },
+          {
+            "restore": "@laternenturm"
+          },
+          {
+            "restore": "@badehaus"
+          },
+          {
+            "upgrade": "hq"
+          }
+        ]
+      }
+    },
+    {
+      "op": "upgrade_world",
+      "definition": {
+        "achievements": [
+          {
+            "key": "turmlicht",
+            "title": "Licht im Turm",
+            "description": "Du hast den dunklen Turm geschafft.",
+            "icon": "lh_erf-hof.webp",
+            "condition": {
+              "type": "mission_completed",
+              "episode_id": "@m3"
+            }
+          },
+          {
+            "key": "wollknaeuel",
+            "title": "Wollknäuel",
+            "description": "Alles Garn auf den Hofdächern in einem Lauf gefunden.",
+            "icon": "lh_erf-faeden.webp",
+            "condition": {
+              "type": "threads_complete",
+              "episode_id": "@m1"
+            }
+          },
+          {
+            "key": "knopfaugen",
+            "title": "Knopfaugen",
+            "description": "Beide Knöpfe auf den Hofdächern gefunden.",
+            "icon": "lh_erf-knoepfe.webp",
+            "condition": {
+              "type": "buttons_complete",
+              "episode_ids": [
+                "@m1"
+              ]
+            }
+          },
+          {
+            "key": "baumeister",
+            "title": "Baumeister",
+            "description": "Acht verschiedene Gebäude stehen im Hof.",
+            "icon": "lh_erf-stadt.webp",
+            "condition": {
+              "type": "buildings_built",
+              "count": 8
+            }
+          },
+          {
+            "key": "kartensammler",
+            "title": "Kartensammler",
+            "description": "Beide Karten des Laternenhofs gesammelt.",
+            "icon": "lh_erf-karten.webp",
+            "condition": {
+              "type": "cards_complete",
+              "card_ids": [
+                "laternenspatz",
+                "turmlaterne"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
