@@ -12,10 +12,15 @@ Zum [vollständigen Weltkonzept](Lexoria.md) und zum [Schwesterkonzept Numeria](
 
 Beide Konzepte teilen denselben Abschnitt „Vertonung und Bedienung ab dem ersten Schultag“ (Auto-Play nach bewusstem Erststart, 48 × 48 CSS-px Lautsprecher je Text/Option — gegenüber 44 px beim geplanten `read-aloud-button` in [Spielausbau Phase 1/4](../2026-12-24_spielausbau/README.md) —, getrennte Auswahlflächen, Prüflauf Text-ID↔Voice-Asset) sowie dieselbe adaptive MCP-Schnittstelle. Diese Grundlage entsteht einmal gemeinsam; die Weltinhalte und die jeweiligen drei neuen Eventtypen (Lexoria: `sound_hunt`, `word_loom`, `scene_instruction`; Numeria: `split_tray`, `ten_frame_dock`, `mirror_tiles`) lassen sich danach unabhängig und parallel bauen.
 
+### 🥚 Easter Eggs (Spoiler für Autoren)
+
+Die [Tänze und versteckten Szenen von Lexoria](Lexoria.md#jubel-und-easter-eggs) und [Numeria](../2026-12-24_numeria/README.md#jubel-und-easter-eggs) gehören schon zum ersten spielbaren Gebiet. Jede Welt hat sechs freiwillige Entdeckungen. Die gemeinsame Wiedergabe entsteht einmal, die Figuren und Pointen je Welt.
+
 ## Abgleich mit Bestand und laufenden Plänen
 
 | Baustein aus Lexoria | Stand heute / laufende Pläne | Noch zu planen |
 |---|---|---|
+| Figurenjubel und Easter Eggs | Die Ergebnisansicht zeigt die Auszeichnungen nacheinander. | Die [gemeinsame Feier](../../../data/_authoring/README.md#erfolgsanimationen-und-easter-eggs) und separat bedienbare Entdeckungen auf der Karte einplanen. Tiko und Luma mit ihren eigenen Bewegungen, Requisiten und ruhigen Schlussbildern ausstatten. |
 | Sterne und Fortschritt | Sternwertung und Bestwert existieren. [Spielausbau Phase 4](../2026-12-24_spielausbau/phase-4-aufgaben.md) sieht Punkte bei mehreren Aufgaben vor. | Durchgehenden Balken, Sternplätze und hörbares Sammelziel für beide Welten einmal im gemeinsamen Spielrahmen einplanen. |
 | Erinnerungskarten und Medaillen | [Sammlung](../2026-12-24_spielausbau/phase-3-weltbildschirme.md) und Vergabe existieren. | Für jede Mission das Kartenbild, für jedes Gebiet das Symbol und für jedes Stück die Sprachclips erzeugen, verknüpfen und die Vergabe prüfen. |
 | Erste Episode „Echos im Nebel“ (`dialog`, `reveal`, `multiple_choice`, `reward`) | Alle vier Eventtypen existieren bereits (`frontend/src/app/models/content.types.ts`) | Inhalt, Bilder und Sprachclips erstellen |

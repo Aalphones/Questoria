@@ -1,5 +1,11 @@
 # Asset Requirements
 
+## Erfolgsanimationen und Easter Eggs
+
+Für jede [Jubel- und Fundszene](README.md#erfolgsanimationen-und-easter-eggs) die Figur aus der Mission, Bewegung, Requisite, sichtbaren Hinweis und ruhiges Schlussbild in der Bedarfsliste führen. Beim Bau die passenden Posen oder Bewegungsclips und alle benötigten Requisiten im Weltstil erzeugen, freigeben und mit der Szene verknüpfen. Wiederkehrende Tanzschritte je Figur gemeinsam nutzen. Für die Pointe eine eigene Reaktion vorsehen. Keine Schrift für das Verständnis voraussetzen.
+
+Geräusche und gesprochene Zeilen getrennt planen, erzeugen und vor Einbau anhören. Das Standbild muss die Szene auch stumm und mit reduzierter Bewegung verständlich erzählen. Formate und Rollen vor Produktion mit `get_capabilities` und `get_schema` abgleichen. Fehlende Wiedergabe oder Auslöser als offenen Ausbau festhalten. Ein einzelnes Kartenbild ersetzt keine Figur in Bewegung.
+
 ## Basis und Belohnungen in v2
 
 Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im Konzept eine Medienzeile mit Mission, Vergabe, Motiv, Rolle und Zielformat anlegen. Beim Bau das eigene Motiv mit dem wörtlichen `art_style` der Welt erzeugen, die fertige Datei prüfen und die zurückgegebene Asset-ID am Sammelstück eintragen. [Sammelkarten](#5-sammelkarten) erhalten ein fertiges Kartenbild (Rolle `card`, 630 × 880 px), Medaillen und [Erfolge](#6-erfolgs-icons) ein eigenes erkennbares Symbol (Rolle `achievement`, 128 × 128 px). Vor Freigabe jedes Motiv klein in der Sammlung und groß nach dem Öffnen prüfen. Platzhalter, ein bloßer Bildauftrag oder ein Paketbild erfüllen diese Vorgabe nicht.

@@ -161,6 +161,8 @@ Regeln für text_simple und question_simple:
 
 Vor dem Levelbau im Konzept je Episode die gewerteten Schritte, den Weg zu jedem Stern, den Fortschrittsbalken mit Zähler, die stets sichtbaren Sternplätze, die Sammelkarte und den nächsten besonderen Gewinn mit Fundort festhalten. Der Abschluss bringt einen Stern, ab der Hälfte auf Anhieb richtiger Aufgaben zwei, bei allen drei. Alle Sammelstücke müssen auch mit Hilfe erreichbar sein. Verknüpfe auch jede seltene Karte mit einer erreichbaren Vergabe, in Version 1 bei Bedarf über ein weiteres reward-Event. Erzeuge für jedes Stück ein eigenes fertiges Bild im Weltstil und verknüpfe es. Prüfe Vergabe, Fundort, Bestwert und Wiederholung in der Vorschau. Melde fehlende Bilder und fehlende Anzeigen als offen. Erfinde keine JSON-Felder für die Anzeige.
 
+Lege pro Mission fest, wie die gerade gespielte Figur nach dem Speichern mit einer eigenen Bewegung feiert. Plane einen besonderen Tanz zum Gebietsabschluss, eine Variante für eine bessere Sternzahl und eine kurze Geste bei Wiederholung. Entwickle für die Welt versteckte, wiederholbare Easter Eggs mit einem sichtbaren Hinweis und einer überraschenden stummen Pointe aus der Szene. Dokumentiere die Auslöser nur für Autoren. Auch mit Hilfe bleibt der Jubel erreichbar. Gags verändern keine Belohnungen. Erzeuge und verknüpfe die Bewegungen, Requisiten, ruhigen Schlussbilder und benötigten Töne. Prüfe sofortiges Weitergehen, reduzierte Bewegung und Wiederholung ohne doppelte Vergabe. Fehlende Funktionen als offen melden.
+
 === AUSGABEFORMAT ===
 Im Remote-Modus schreibe in den Entwurf und melde Welt-ID, Entwurf-ID, bestätigte Revision, Prüfstand und fehlende Medien. Bei einer veröffentlichten Version nenne auch die Release-ID.
 
@@ -243,5 +245,5 @@ Eine Episode ist eine Eventliste. Dialog ist ein Event wie jedes andere.
 
 Erstelle einen neuen Arc "{NEUER_ARC_NAME}" als zusätzlichen Eintrag in
 maps[], plus {ANZAHL} neue Episoden mit Lerninhalt {NEUER_INHALT}. Cast und
-Ton bleiben konsistent zur Stilreferenz. Plane für jedes Level mindestens zwei getrennt gewertete Aufgaben, die durchgehende Anzeige von Fortschritt und Sternen sowie eine erreichbare Sammelkarte ein. Lege für die Etappe ein besonderes Sammelziel mit Fundort fest. Erzeuge und verknüpfe alle zugehörigen Bilder. Prüfe in der Vorschau, ob man alle Sternstufen erreicht und nach erneutem Spielen jedes Stück nur einmal besitzt.
+Ton bleiben konsistent zur Stilreferenz. Plane für jedes Level mindestens zwei getrennt gewertete Aufgaben, die durchgehende Anzeige von Fortschritt und Sternen sowie eine erreichbare Sammelkarte ein. Lege für die Etappe ein besonderes Sammelziel mit Fundort fest. Zeige beim Abschluss die gerade gespielte Figur beim Jubeln. Verstecke eine freiwillige, wiederholbare Pointe aus der neuen Geschichte. Erzeuge und verknüpfe alle zugehörigen Bilder, Bewegungen, ruhigen Schlussbilder und benötigten Töne. Prüfe in der Vorschau, ob man alle Sternstufen erreicht, sofort weitergehen kann und nach erneutem Spielen jedes Stück nur einmal besitzt.
 ```

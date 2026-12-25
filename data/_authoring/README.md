@@ -102,6 +102,20 @@ Für jedes neue Level und jede Erweiterung vor dem Schreiben der ersten Aufgabe 
 
 **Für Kinder** bleiben Geschichte und Sammelstücke mit Hilfe erreichbar. Sterne laden zur freiwilligen Wiederholung ein. Sie messen keinen Lernstand. In [Numeria](../../docs/planning/2026-12-24_numeria/README.md) und [Lexoria](../../docs/planning/2026-12-24_lexoria/Lexoria.md) sind die Ziele zusätzlich bebildert und hörbar.
 
+## Erfolgsanimationen und Easter Eggs
+
+**Jeder Abschluss bekommt eine Reaktion der Figur, mit der gerade gespielt wurde.** Begleitet eine Figur durch die Mission, feiert sie mit. Beim ersten gespeicherten Erfolg greift die Figur die Handlung auf und zeigt den Gewinn. Bei einem neuen persönlichen Sternrekord variiert sie ihren Tanz. Bei einer Wiederholung genügt eine kurze Geste. Ein neuer Gebietsabschluss hat Vorrang vor Rekord und normalem Jubel. Nur eine Szene pro Abschluss, auch wenn mehrere Stücke hinzukommen. Hilfe ändert nichts am Jubel.
+
+**Jede Welt bekommt versteckte, freiwillige Szenen.** Ein Detail aus der Geschichte lädt zum Ausprobieren ein. Die Pointe funktioniert ohne Lesekenntnisse und Ton. Sie geht auf Kosten einer eigensinnigen Requisite oder einer Figur, nie des Kindes. Keine Gags bei Fehlern, Wartezeiten oder Hilferufen. Weder Pflichtziele noch zusätzliche Sterne, Lernwerte oder Inventargewinne daran knüpfen. Nach der Entdeckung ist die Szene am selben Ort erneut abrufbar, auch nach einem übersprungenen Abschluss. Keine zufällige Chance, Zeitfenster oder schnellen Tippfolgen voraussetzen.
+
+**Gemeinsame Umsetzung noch offen.** Die [Ergebnisansicht](../../frontend/src/app/features/result/result.ts) zeigt Karten und Erfolge nacheinander. Dort die Feier neben der ersten Auszeichnung oder direkt beim Ergebnis abspielen. Die Anzeige erhält die beteiligte Figur, den abgeschlossenen Lauf und den Bestwert vor der Vergabe. Sie löst keine Spielaktion aus. Ein Animationsende darf weder speichern noch die nächste Auszeichnung öffnen. Unveränderte Welten und fehlende Medien behalten die bestehende Ergebnisansicht. Auslöser und Animationen erst nach Prüfung der unterstützten Formate in die Autorenwerkzeuge aufnehmen.
+
+**Abnahme ab der ersten Mission.** Überspringen und „Weiter“ funktionieren sofort. Beim Verlassen stoppen Bildfolge und Geräusch. Keine Stimme überlagert die Ansage. Bei reduzierter Bewegung zeigt ein ruhiges Schlussbild dieselbe Pointe. Auslöser sind auch mit Tastatur und Touch erreichbar, mit verständlichem Namen und getrennt von Auswahl, Vorlesen und Navigation. In der Vorschau mit Hilfe, neuem Rekord, mehreren Gewinnen, stummgeschaltetem Ton und fehlendem Medium spielen. Wiederholtes Auslösen verändert weder Vergabe noch Lernstand.
+
+### 🥚 Easter Eggs (Spoiler für Autoren)
+
+Je Szene Fundort, sichtbaren Hinweis, Auslöser, überraschende Reaktion, Rückkehr und [Medienbedarf](ASSET_REQUIREMENTS.md#erfolgsanimationen-und-easter-eggs) dokumentieren. Die vollständigen Auslöser stehen in den Weltkonzepten [Numeria](../../docs/planning/2026-12-24_numeria/README.md#jubel-und-easter-eggs) und [Lexoria](../../docs/planning/2026-12-24_lexoria/Lexoria.md#jubel-und-easter-eggs). Spielern die Entdeckung überlassen.
+
 ## Lokale Entwicklervorschau
 
 In der lokalen Umgebung folgen nach `validate_draft` mit `full` und `get_draft_diff` der Export mit `export_draft` und dem Prüfhash. Der Import und das Rücksetzen der lokalen Vorschau stehen in der [Betriebsanleitung](../../backend/README.md#lokale-entwicklervorschau).
