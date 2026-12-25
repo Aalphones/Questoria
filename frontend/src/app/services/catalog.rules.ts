@@ -17,6 +17,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
+import { isOptionalMission } from './progress.rules';
 import { ownsItem } from './requirement.rules';
 
 function requirement(condition: Condition): Requirement {
@@ -37,7 +38,7 @@ function gate(condition: true | Condition): Gate {
   return condition === true ? true : requirement(condition);
 }
 
-/** Kette über alle Etappen wie `StoryCanon::order`: Jede Mission folgt der vorigen mit Episode. */
+/** Kette über alle Etappen wie `StoryCanon::order`: Jede Mission folgt der vorigen Hauptmission. */
 function progressionOf(
   config: WorldConfig,
   row: Economy['progression'][string],
@@ -52,7 +53,7 @@ function progressionOf(
       if (episodeId === undefined) continue;
       missionAreas[episodeId] = stage.map_id;
       if (previous !== null) predecessors[episodeId] = previous;
-      previous = episodeId;
+      if (!isOptionalMission(config, episodeId)) previous = episodeId;
     }
   }
   return {

@@ -81,8 +81,6 @@ export class TextInput {
 
   protected readonly keys = computed<readonly KeypadKey[]>(() => keypadKeys(this.config()));
 
-  protected readonly stepDone = this.run.scoredCount;
-  protected readonly stepTotal = this.run.scoredTotal;
 
   protected onInput(event: Event): void {
     const field = event.target as HTMLInputElement;

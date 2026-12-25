@@ -1,3 +1,5 @@
+export const MAX_STARS = 3;
+
 /**
  * Reine Rechnerei ohne Zugriff auf Speicher oder Signale (Plan Meilenstein 3,
  * „Entschieden vor dem Bauen" 2): Anteil der beim ersten Versuch richtig
@@ -12,7 +14,7 @@ export function starsForRun(scoredCount: number, correctFirstTryCount: number): 
   const ratio = correctFirstTryCount / scoredCount;
 
   if (ratio >= 1) {
-    return 3;
+    return MAX_STARS;
   }
 
   if (ratio >= 0.5) {
@@ -20,4 +22,9 @@ export function starsForRun(scoredCount: number, correctFirstTryCount: number): 
   }
 
   return 1;
+}
+
+/** Fundmodus: ein Stern für den Abschluss und je einer für jeden Knopf, den ein geschaffter Lauf berührt hat. */
+export function starsForFinds(touchedButtons: number): number {
+  return Math.min(MAX_STARS, 1 + touchedButtons);
 }

@@ -115,6 +115,12 @@ export class Collection {
         for (const medalId of reward?.medals ?? []) medalPlaces.set(medalId, name);
       }
     }
+    // Nennt eine Mission das Stück als ihr Sammelziel, gilt dieser Ort vor allen anderen.
+    for (const { id, name } of places) {
+      const { card_id, medal_id } = rules?.missions?.[id]?.collectible ?? {};
+      if (card_id !== undefined) cardPlaces.set(card_id, name);
+      if (medal_id !== undefined) medalPlaces.set(medal_id, name);
+    }
 
     const collect = (category: string, id: string, name: string, earned: boolean,
       image: string | undefined, hint: string): Collectible => ({

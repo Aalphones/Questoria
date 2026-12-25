@@ -141,8 +141,6 @@ export class MultipleChoice {
   });
 
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
-  protected readonly stepDone = this.run.scoredCount;
-  protected readonly stepTotal = this.run.scoredTotal;
 
   protected pick(index: number): void {
     if (this.solved() || this.pickedIndexes().includes(index)) {

@@ -5625,6 +5625,97 @@
                 "stage_id"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "mission_completed"
+                },
+                "episode_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "type",
+                "episode_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "threads_complete"
+                },
+                "episode_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "type",
+                "episode_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "buttons_complete"
+                },
+                "episode_ids": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "type",
+                "episode_ids"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "buildings_built"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "type",
+                "count"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "cards_complete"
+                },
+                "card_ids": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "type",
+                "card_ids"
+              ],
+              "additionalProperties": false
             }
           ]
         }
@@ -6051,6 +6142,114 @@
           },
           "minItems": 1,
           "maxItems": 10
+        },
+        "star_mode": {
+          "enum": [
+            "tasks",
+            "finds"
+          ]
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "collectible": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "card_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "card_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "medal_id": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "medal_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "achievement_key": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "achievement_key"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "celebration": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "$ref": "#/$defs/id"
+            },
+            "first": {
+              "$ref": "#/$defs/id"
+            },
+            "record": {
+              "$ref": "#/$defs/id"
+            },
+            "repeat": {
+              "$ref": "#/$defs/id"
+            },
+            "area": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        },
+        "discovery": {
+          "type": "object",
+          "properties": {
+            "tile_id": {
+              "$ref": "#/$defs/id"
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "name": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "illustration": {
+              "$ref": "#/$defs/file"
+            },
+            "animation_id": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "tile_id",
+            "x",
+            "y",
+            "name",
+            "illustration",
+            "animation_id"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -7374,6 +7573,85 @@
           "name": "Gold",
           "icon_asset_id": "symbol.png",
           "rarity": "selten"
+        }
+      ]
+    },
+    "animation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sprite_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 80,
+                "maximum": 3000
+              }
+            },
+            "required": [
+              "sprite_asset_id",
+              "duration_ms"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "still_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "sound_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "description_audio_path": {
+          "$ref": "#/$defs/file"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "frames",
+        "still_asset_id",
+        "description"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "id": "jubel",
+          "name": "Jubel der Hauptfigur",
+          "frames": [
+            {
+              "sprite_asset_id": "punkt.png",
+              "duration_ms": 180
+            },
+            {
+              "sprite_asset_id": "haus.png",
+              "duration_ms": 240
+            },
+            {
+              "sprite_asset_id": "punkt.png",
+              "duration_ms": 180
+            }
+          ],
+          "still_asset_id": "haus.png",
+          "sound_asset_id": "tusch.mp3",
+          "description": "Der Lotse wirft seine Mütze in die Luft und fängt sie wieder auf."
         }
       ]
     },

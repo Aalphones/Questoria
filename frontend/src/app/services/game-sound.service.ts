@@ -108,6 +108,34 @@ export class GameSound {
     });
   }
 
+  preload(url: string): void {
+    const context = this.output.running();
+    if (context !== null && this.narration.soundOn() && !this.buffers.has(url)) void this.load(context, url);
+  }
+
+  /** Klang einer Bilderfolge. Die Rückgabe hält ihn an, auch wenn er noch lädt. */
+  playFile(url: string): () => void {
+    const context = this.output.running();
+    if (context === null || !this.narration.soundOn()) return () => undefined;
+    const requestedMs = performance.now();
+    let isStopped = false;
+    let source: AudioScheduledSourceNode | null = null;
+    const start = (buffer: AudioBuffer | null): void => {
+      const isLate = performance.now() - requestedMs > LATE_LIMIT_MS;
+      if (buffer !== null && !isLate && !isStopped && this.narration.soundOn()) {
+        source = this.playBuffer(context, buffer);
+      }
+    };
+    const loaded = this.buffers.get(url);
+    if (loaded === undefined) void this.load(context, url).then(start);
+    else start(loaded);
+
+    return () => {
+      isStopped = true;
+      if (source !== null && this.voices.has(source)) this.end(source);
+    };
+  }
+
   /** @param step Tonhöhe von 0 (tief) bis 4 (hoch) */
   tone(step: number): void {
     const pitch = PITCHES_HZ[step];
@@ -135,10 +163,12 @@ export class GameSound {
     oscillator.stop(end);
   }
 
-  private playBuffer(context: AudioContext, buffer: AudioBuffer): void {
+  private playBuffer(context: AudioContext, buffer: AudioBuffer): AudioScheduledSourceNode {
     const source = context.createBufferSource();
     source.buffer = buffer;
     this.start(context, source, source);
+
+    return source;
   }
 
   private start(context: AudioContext, source: AudioScheduledSourceNode, output: AudioNode): void {

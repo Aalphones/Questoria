@@ -131,6 +131,28 @@ export interface ClimbRule {
   readonly loot: Readonly<Record<string, number>>;
   /** Rohstoff je Fundstelle, die nur einmal zählt, als „spalte,zeile“. */
   readonly finds: Readonly<Record<string, string>>;
+  /** Die Knöpfe des Levels als „spalte,zeile“, auch ohne Rohstoff. Fehlt in älteren Projektionen. */
+  readonly buttons?: readonly string[];
+}
+
+/** Welche Folge ein Abschluss zeigt. `base` gilt, wo keine eigene Variante steht. */
+export type CelebrationKind = 'base' | 'first' | 'record' | 'repeat' | 'area';
+
+/** Das Sammelziel einer Mission, sichtbar schon vor dem Gewinn. */
+export interface CollectibleGoal {
+  readonly card_id?: string;
+  readonly medal_id?: string;
+  readonly achievement_key?: string;
+}
+
+/** Kleine Szene auf der Ortskarte, offen nach dem ersten Abschluss. Position in Prozent der Kachel. */
+export interface Discovery {
+  readonly tile_id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly name: string;
+  readonly illustration: string;
+  readonly animation_id: string;
 }
 
 export interface MissionRule {
@@ -143,6 +165,15 @@ export interface MissionRule {
   readonly awards?: Readonly<Record<string, AwardSource>>;
   /** Kletterlevel nach Schritt. */
   readonly climbs?: Readonly<Record<string, ClimbRule>>;
+  /** `finds`: ein Stern für die Tür, je einer für zwei Knöpfe. Sonst zählen die Aufgaben. */
+  readonly star_mode?: 'tasks' | 'finds';
+  /** Freiwillige Mission. Keine andere wartet auf sie. */
+  readonly optional?: boolean;
+  readonly collectible?: CollectibleGoal;
+  readonly celebration?: Readonly<Partial<Record<CelebrationKind, string>>>;
+  readonly discovery?: Discovery;
+  /** Gibt es hier Sterne? Fehlt in älteren Projektionen. */
+  readonly isRated?: boolean;
 }
 
 /** `true` steht für „von Anfang an offen“. */
@@ -188,9 +219,12 @@ export type WorldEffect =
       readonly type: 'mission_completed';
       readonly episodeId: string;
       readonly stars: number;
+      /** Bestwert vor dieser Buchung. */
+      readonly previousStars: number;
       readonly isFirst: boolean;
       readonly gains: readonly string[];
       readonly newCardIds: readonly string[];
+      readonly newMedalIds: readonly string[];
     }
   | { readonly type: 'mission_failed'; readonly reason: string }
   | { readonly type: 'item_repaired'; readonly itemId: string }

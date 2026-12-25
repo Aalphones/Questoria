@@ -26,14 +26,14 @@ import {
   Episode,
   EpisodeEvent,
   EventType,
-  WorldConfig,
+  PictureSequence,
   WorldContext,
 } from '../../models/content.types';
 import { ItemPower } from '../../models/economy.types';
 import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
-import { evaluate } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
+import { celebrationFor } from '../../services/celebration.rules';
 import { ContentService } from '../../services/content.service';
 import { ownedPowers } from '../../services/economy.rules';
 import { GameSound } from '../../services/game-sound.service';
@@ -58,6 +58,7 @@ import { assertPlayableConfig, loadEventComponent } from './event-type-map';
 import { checkSection, scoredTotal } from './rounds';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
+import { RunProgress } from './run-progress/run-progress';
 import { StagePause } from './stage-pause';
 
 /**
@@ -73,7 +74,16 @@ import { StagePause } from './stage-pause';
  */
 @Component({
   selector: 'qst-episode',
-  imports: [NgComponentOutlet, RouterLink, GameMenu, ContentError, ImageSlot, Result, ResumePrompt],
+  imports: [
+    NgComponentOutlet,
+    RouterLink,
+    GameMenu,
+    ContentError,
+    ImageSlot,
+    Result,
+    ResumePrompt,
+    RunProgress,
+  ],
   templateUrl: './episode.html',
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -320,8 +330,8 @@ export class EpisodeScreen {
   });
 
   /**
-   * Wie viele Aufgaben diese Episode hat — die Aufgaben-Karte zeigt daraus ihre
-   * Fortschrittspunkte. Was bewertet wird, weiß allein die Typ-Tabelle.
+   * Wie viele Aufgaben diese Episode hat, für die Leiste über der Bühne. Was
+   * bewertet wird, weiß allein die Typ-Tabelle.
    */
   private readonly trackScoredTotal = effect(() => {
     const episode = this.loadedEpisode();
@@ -341,6 +351,9 @@ export class EpisodeScreen {
   protected readonly missedGoal = signal<string | null>(null);
   protected readonly gains = signal<readonly string[]>([]);
   protected readonly resultStars = signal(0);
+  protected readonly bestStars = signal(0);
+  protected readonly newMedalIds = signal<readonly string[]>([]);
+  protected readonly celebration = signal<PictureSequence | null>(null);
   protected readonly rewardAudioUrl = signal<string | undefined>(undefined);
   protected readonly newCardIds = signal<readonly string[]>([]);
   protected readonly nextStep = computed(() => {
@@ -364,6 +377,8 @@ export class EpisodeScreen {
       this.completion.set('open');
       this.newAchievements.set([]);
       this.newCardIds.set([]);
+      this.newMedalIds.set([]);
+      this.celebration.set(null);
       this.rewardAudioUrl.set(undefined);
       this.missedGoal.set(null);
       if (!episode) return;
@@ -414,7 +429,25 @@ export class EpisodeScreen {
     );
   });
 
-  protected readonly resultScoredTotal = this.run.scoredCount;
+  /** Zeigt das Ergebnis Sterne? Im Fundmodus auch ohne eine einzige Aufgabe. */
+  protected readonly isRated = computed<boolean>(() => {
+    const world = this.world();
+    const rules = world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
+
+    return (
+      this.run.scoredCount() > 0 || rules?.missions?.[this.episodeId()]?.star_mode === 'finds'
+    );
+  });
+
+  /** Die Leiste gehört zum laufenden Spiel, nicht zu Rückfragen, Meldungen und Ergebnis. */
+  protected readonly isRunning = computed<boolean>(
+    () =>
+      this.run.eventSeed() !== null &&
+      this.pendingResume() === null &&
+      this.missedGoal() === null &&
+      !this.isRunDisplaced() &&
+      !this.isEpisodeFinished(),
+  );
 
   /**
    * Neu erreichte Erfolge dieses Laufs — wandern an die Pille im
@@ -473,11 +506,22 @@ export class EpisodeScreen {
       this.missedGoal.set(effect.reason);
     } else {
       this.resultStars.set(effect.stars);
+      this.bestStars.set(Math.max(effect.stars, effect.previousStars));
       this.gains.set(effect.gains);
       this.newCardIds.set(effect.newCardIds);
-      this.evaluateAchievements(world, themeId);
+      this.newMedalIds.set(effect.newMedalIds);
+      this.newAchievements.set(this.earnedAchievements(world, themeId));
       this.rewardAudioUrl.set(effect.gains.length ? this.rewardRecording(world, effect.isFirst) : undefined);
-      this.sound.play('mission_done');
+      const { isFirst, stars, previousStars } = effect;
+      const outcome = { episodeId: this.episodeId(), isFirst, stars, previousStars };
+      const celebration =
+        world &&
+        celebrationFor(world, outcome, (episodeId: string) =>
+          this.progressService.isEpisodeCompleted(themeId, episodeId),
+        );
+      this.celebration.set(celebration);
+      // Eine Feier mit eigenem Geräusch ersetzt den allgemeinen Abschlussklang.
+      if (celebration?.sound_asset_id === undefined) this.sound.play('mission_done');
     }
     this.reportStatistics(themeId);
     this.completion.set('saved');
@@ -582,29 +626,15 @@ export class EpisodeScreen {
     );
   }
 
-  /**
-   * Wertet die Erfolge der Welt gegen den (bereits geschriebenen) Fortschritt
-   * aus und schaltet neu erfüllte frei. Läuft erst nach der Ablage des
-   * Abschlusses, das Signal trägt dann schon den neuen Stand (Plan Phase 7,
-   * AK 1/7).
-   */
-  private evaluateAchievements(world: WorldConfig | null, themeId: string): void {
-    if (world === null || world.achievements === undefined || world.achievements.length === 0) {
-      return;
-    }
+  /** Läuft erst nach der Ablage des Abschlusses, der Fortschritt trägt dann schon den neuen Stand. */
+  private earnedAchievements(world: WorldContext | null, themeId: string): readonly Achievement[] {
+    if (world === null) return [];
 
-    const themeProgress = this.progressService.store()[themeId] ?? {};
-    const satisfiedKeys = evaluate(world.achievements, world, themeProgress);
-    const newKeys = satisfiedKeys.filter(
-      (key: string) => !this.achievementService.isUnlocked(themeId, key),
-    );
-
-    for (const key of newKeys) {
-      this.achievementService.unlock(themeId, key);
-    }
-
-    this.newAchievements.set(
-      world.achievements.filter((achievement: Achievement) => newKeys.includes(achievement.key)),
+    return this.achievementService.unlockEarned(
+      world,
+      themeId,
+      this.progressService.store()[themeId] ?? {},
+      this.progressService.worldProgressOf(themeId),
     );
   }
 

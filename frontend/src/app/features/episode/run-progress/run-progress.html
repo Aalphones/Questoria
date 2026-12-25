@@ -1,0 +1,24 @@
+@if (isFindMode()) {
+  <ul class="run-progress__finds" aria-hidden="true">
+    @for (step of findSteps(); track $index) {
+      <li class="run-progress__find" [attr.data-state]="step.state">
+        <qst-icon [name]="step.state === 'before' ? 'check' : step.icon" />
+      </li>
+    }
+  </ul>
+} @else if (isRated()) {
+  <span class="run-progress__track" aria-hidden="true">
+    <span class="run-progress__fill" [style.inline-size.%]="(100 * scoredCount()) / scoredTotal()"></span>
+  </span>
+  <span class="run-progress__count" aria-hidden="true">{{ scoredCount() }}/{{ scoredTotal() }}</span>
+}
+@if (isRated()) {
+  <qst-star-row aria-hidden="true" [stars]="bestStars()" />
+}
+@if (goal(); as name) {
+  <span class="run-progress__goal" aria-hidden="true">
+    <qst-icon name="collection" />
+    <span class="run-progress__goal-name">{{ name }}</span>
+  </span>
+}
+<qst-read-aloud-button class="run-progress__explain" [text]="explanation()" />

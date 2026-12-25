@@ -173,7 +173,8 @@
         "/difficulty_levels/*/id": "Eindeutig innerhalb der Welt.",
         "/difficulty_levels/*/image": "Asset-ID (level).",
         "/achievements/*/icon": "Asset-ID (achievement).",
-        "/achievements/*/condition": "episode_id verweist auf eine Mission, stage_id auf eine Etappe (map_id).",
+        "/achievements": "upgrade_world ersetzt die ganze Liste und löst Aliase auf. Schlüssel vergebener Erfolge behalten.",
+        "/achievements/*/condition": "episode_id verweist auf eine Mission, stage_id auf eine Etappe (map_id). mission_completed: diese Mission geschafft. threads_complete: alle Fäden ihres Kletterlevels in einem geschafften Lauf. buttons_complete: jeder Knopf dieser Missionen, auch über mehrere Läufe. buildings_built: so viele verschiedene Gebäudearten errichtet, ohne Zentrale. cards_complete: alle genannten Karten im Album.",
         "/base_id": "Gemeinsam mit progression_id auf die Welt-ID setzen, im Batch @welt verwenden."
       }
     },
@@ -196,6 +197,15 @@
         "/events/*/config/reward_id": "Festes Paket (Objekt-ID einer reward-Definition) oder gebundener Paketverweis. Das Paket wird beim erfolgreichen Abschluss der Mission gebucht, in einer Runde je Runde.",
         "/events/*/config/choice": "Freigegebene Auswahl aus card_ids (Karten) und reward_ids (Pakete), zusammen höchstens 50. Das Spiel wählt vor der Anzeige genau eine Vergabe (pick random oder listed) und merkt sie vor. exclude_owned lässt bereits Erworbenes weg. Ist nichts mehr übrig, vergibt der Schritt nichts.",
         "/data_pool_ids/*": "Pool dieser Welt, jede ID einmal. Mehrere Missionen dürfen denselben Pool nennen.",
+        "/star_mode": "tasks (Vorgabe) wertet Aufgaben im ersten Versuch. finds verlangt genau ein Kletterlevel mit genau zwei Knöpfen „*“ an denselben Stellen in jeder Lernstufe: ein Stern für die Tür, je einer für jeden Knopf, auch über mehrere Läufe.",
+        "/optional": "true für eine freiwillige Mission. Sie öffnet sich nach der Hauptmission vor ihr auf der Karte, und keine Mission wartet auf sie.",
+        "/collectible": "Das Sammelziel, das Leiste und Ortskarte vor dem Gewinn zeigen. Genau eines aus card_id, medal_id und achievement_key. Karte oder Medaille muss diese Mission sicher vergeben, der Erfolg muss sich hier entscheiden.",
+        "/celebration": "IDs von Folgen der Art animation, mindestens eine. base gilt, wo keine eigene Variante steht: first beim ersten Abschluss, record bei neuem Bestwert, repeat bei jeder Wiederholung, area wenn damit alle Hauptmissionen des Gebiets geschafft sind. Mit Aliasen möglich.",
+        "/discovery": "Kleine versteckte Szene auf der Ortskarte, sichtbar nach dem ersten Abschluss dieser Mission. Sie ändert nie den Spielstand.",
+        "/discovery/tile_id": "Kachel der Karte aus active_map_id.",
+        "/discovery/x": "Mitte des Motivs in Prozent der Kachel, abseits der Ortsmarken (Warnung discovery_overlap).",
+        "/discovery/name": "Zugänglicher Name des Motivs, etwa „Müllers Türvorhang“. Verrät die Pointe nicht.",
+        "/discovery/illustration": "Dezentes Motiv auf der Karte, Asset-ID (illustration).",
         "/events/*/outputs": "generate und compose verlangen eine Ausgabe. Dialog und reward liefern optional completed. Bewertete Interaktionen liefern zusätzlich correct, attempts, score und answer. Nur benötigte Felder als object deklarieren.",
         "/events/*/config/sources": "Ein Eintrag für alle oder einer je Position. Nur Pools aus data_pool_ids. Standard ohne Zurücklegen. field liest value oder einen Punktpfad am Eintrag.",
         "/events/*/config/inputs": "Liste oder Bindung einer Liste. field wählt je Element einen Punktpfad. sum und product nur mit Zahlen. lookup mit ordered oder multiset.",
@@ -252,6 +262,19 @@
         "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
         "/rarity": "haeufig, selten oder legendaer wählen."
+      }
+    },
+    "animation": {
+      "reference_rules": {
+        "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen. Mehrere Missionen dürfen dieselbe Folge nennen.",
+        "/name": "Nur für Autoren. Spieler sehen und hören description.",
+        "/frames": "1 bis 24 Bilder in Spielreihenfolge, zusammen höchstens 10 Sekunden. Die Folge läuft einmal und endet auf still_asset_id.",
+        "/frames/*/sprite_asset_id": "Freigestelltes Figurenbild, Asset-ID (sprite). Alle Bilder einer Folge gleich groß, die Figur steht am selben Fleck.",
+        "/frames/*/duration_ms": "Anzeigedauer 80 bis 3000 Millisekunden.",
+        "/still_asset_id": "Ruhiges Schlussbild, Asset-ID (sprite). Bei reduzierter Bewegung erscheint nur dieses Bild, es muss die Szene allein erzählen.",
+        "/sound_asset_id": "Geräusch zum Beginn, Asset-ID (sfx), MP3 bis 2 Sekunden. Die Szene muss auch stumm verständlich sein.",
+        "/description": "Ein Satz, was zu sehen ist. Screenreader und Vorleseknopf nutzen ihn, automatisch gesprochen wird er nie.",
+        "/description_audio_path": "Aufnahme des Satzes, Asset-ID (voice)."
       }
     },
     "blueprint": {
@@ -355,6 +378,7 @@
     "ruine.png": "sprite",
     "boden.png": "texture",
     "pflaster.png": "texture",
-    "stadt.mp3": "music"
+    "stadt.mp3": "music",
+    "tusch.mp3": "sfx"
   }
 }

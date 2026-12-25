@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 
-import type { Achievement, WorldContext } from '../../models/content.types';
+import type { Achievement, PictureSequence, WorldContext } from '../../models/content.types';
 import type { NextStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
 import { NarrationService } from '../../services/narration.service';
 import { STORAGE_FULL_PREFIX } from '../../services/reward.rules';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { MainButton } from '../../ui/main-button/main-button';
+import { PictureSequencePlayer } from '../../ui/picture-sequence/picture-sequence';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
+import { StarRow } from '../../ui/star-row/star-row';
 
 interface AwardReveal {
   readonly id: string;
@@ -18,11 +20,14 @@ interface AwardReveal {
 
 @Component({
   selector: 'qst-result',
-  imports: [ImageSlot, MainButton, ReadAloudButton],
+  imports: [ImageSlot, MainButton, PictureSequencePlayer, ReadAloudButton, StarRow],
   templateUrl: './result.html',
   styleUrl: './result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'episode-stage-fill' },
+  host: {
+    class: 'episode-stage-fill',
+    '[class.result--celebrating]': 'shownCelebration() !== null',
+  },
 })
 export class Result {
   private readonly content = inject(ContentService);
@@ -32,15 +37,21 @@ export class Result {
   readonly gains = input.required<readonly string[]>();
   readonly nextStep = input.required<NextStep | null>();
   readonly stars = input.required<number>();
-  readonly scoredTotal = input.required<number>();
+  readonly bestStars = input.required<number>();
+  readonly isRated = input.required<boolean>();
   readonly location = input.required<string | null>();
   readonly achievements = input.required<readonly Achievement[]>();
   readonly cardIds = input.required<readonly string[]>();
+  readonly medalIds = input.required<readonly string[]>();
+  readonly celebration = input.required<PictureSequence | null>();
   readonly rewardAudioUrl = input<string>();
   readonly mapLink = input.required<readonly string[]>();
 
-  protected readonly starIndexes = [0, 1, 2] as const;
   private readonly revealIndex = signal(0);
+  /** Gefeiert wird einmal, neben dem Ersten, was erscheint. */
+  protected readonly shownCelebration = computed<PictureSequence | null>(() =>
+    this.revealIndex() === 0 ? this.celebration() : null,
+  );
 
   protected readonly received = computed(() =>
     this.gains().filter((line) => !line.startsWith(STORAGE_FULL_PREFIX))
@@ -59,6 +70,13 @@ export class Result {
         return {
           id, category: 'Neue Sammelkarte', name: card?.name ?? id,
           imageUrl: card?.asset ? this.content.assetUrl(world, card.asset) : null,
+        };
+      }),
+      ...this.medalIds().map((id: string) => {
+        const medal = world.economy?.medal[id];
+        return {
+          id, category: 'Neue Medaille', name: medal?.name ?? id,
+          imageUrl: medal ? this.content.assetUrl(world, medal.icon_asset_id) : null,
         };
       }),
       ...this.achievements().map(({ key, title, icon }) => ({

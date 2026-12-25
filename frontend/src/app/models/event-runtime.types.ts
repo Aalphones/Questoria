@@ -22,6 +22,8 @@ export type EventOutcome = (
   readonly collected?: Readonly<Record<string, number>>;
   /** Fundstellen der Knöpfe und Fundstücke in `collected` als „spalte,zeile“. */
   readonly found?: readonly string[];
+  /** Alle Fäden des Levels gefunden? Fehlt ohne Fäden im Level. */
+  readonly allThreads?: boolean;
   readonly rewardIds?: readonly string[];
 };
 

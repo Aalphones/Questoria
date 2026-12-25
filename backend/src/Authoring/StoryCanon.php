@@ -128,6 +128,7 @@ final class StoryCanon
      * Missionsgraph. Die Kanten bilden die Freischaltung der Engine ab (`progress.rules.ts`): Innerhalb einer
      * Karte wartet jede Mission auf die vorherige in Knotenreihenfolge, die erste Mission einer Etappe auf die
      * letzte der vorigen Etappe mit Missionen. Hinweisknoten ohne Mission zählen immer als erledigt.
+     * Freiwillige Missionen (`optional`) warten auf ihren Vorgänger, aber keine Mission wartet auf sie.
      *
      * @param array<string, array{kind: string, id: string, definition: array}> $objects
      * @return array{nodes: list<array>, edges: list<array{from: string, to: string}>}
@@ -139,28 +140,32 @@ final class StoryCanon
             return ['nodes' => [], 'edges' => []];
         }
         $maps = array_column($world['definition']['maps'] ?? [], null, 'id');
+        $missions = [];
         foreach ($objects as $object) {
             if ($object['kind'] === 'area') {
                 $maps[$object['id']] = $object['definition'];
             }
+            if ($object['kind'] === 'mission') {
+                $missions[$object['id']] = $object['definition'];
+            }
         }
         $overview = $objects["arc_overview/{$world['id']}"]['definition'] ?? $world['definition']['arc_overview'] ?? [];
-        return self::order($overview, $maps);
+        return self::order($overview, $maps, $missions);
     }
 
     /**
      * Freischaltreihenfolge der Karten aus Etappenübersicht und Gebieten.
      *
      * @param array<string, array> $maps Gebiete nach ID
+     * @param array<string, array> $missions Missionen nach ID
      * @return array{nodes: list<array>, edges: list<array{from: string, to: string}>}
      */
-    public static function order(array $overview, array $maps): array
+    public static function order(array $overview, array $maps, array $missions): array
     {
         $nodes = $edges = [];
-        $gate = null;
+        $previous = null;
         foreach ($overview['stages'] ?? [] as $stage) {
             $map = $maps[$stage['map_id']] ?? null;
-            $previous = $gate;
             foreach ($map['nodes'] ?? [] as $node) {
                 if (!isset($node['episode_ref'])) {
                     continue;
@@ -170,7 +175,9 @@ final class StoryCanon
                 if ($previous !== null) {
                     $edges[] = ['from' => $previous, 'to' => $mission];
                 }
-                $previous = $gate = $mission;
+                if (!($missions[$mission]['optional'] ?? false)) {
+                    $previous = $mission;
+                }
             }
         }
         return compact('nodes', 'edges');

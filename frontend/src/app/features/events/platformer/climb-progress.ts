@@ -116,6 +116,17 @@ export function heldFinds(
   return [...level.buttons, ...level.treasures].map(cellKey).filter((key: string) => held.has(key));
 }
 
+/** Jeder Faden und jedes Fadenkästchen dieses Laufs gefunden? `null`, wenn das Level keine Fäden hat. */
+export function hasAllThreads(level: Level, save: ClimbSave): boolean | null {
+  const boxes = level.boxes.filter((box: Box) => box.content === 'threads').length;
+
+  if (level.threads.length + boxes === 0) {
+    return null;
+  }
+
+  return save.threads.length === level.threads.length && save.boxes.length === boxes;
+}
+
 /** Rohstoffe zu Fäden und gehaltenen Stellen. Was `loot` nicht nennt, zählt nicht. */
 export function collected(
   level: Level,

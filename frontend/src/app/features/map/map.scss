@@ -10,7 +10,7 @@
 
 .map {
   &__menu,
-  &__stock,
+  &__status,
   &__city,
   &__next {
     position: absolute;
@@ -21,7 +21,10 @@
     inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
   }
 
-  &__stock {
+  &__status {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-1);
     inset: var(--size-frame-block-start) var(--size-frame-inline) auto auto;
     max-inline-size: calc(100% - var(--size-frame-round) - 3 * var(--size-frame-inline));
   }
@@ -32,16 +35,78 @@
 
   &__next {
     inset: auto var(--size-frame-inline) var(--size-frame-block-end) auto;
-    max-inline-size: calc(100% - 8rem);
+    max-inline-size: calc(100% - 10.5rem);
+  }
+
+  &__tally {
+    @include frame.control;
+
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    min-block-size: var(--size-frame-touch);
+    padding: 0 0.8em;
+    border: 0;
+    border-radius: var(--look-radius);
+    background: var(--look-ground);
+    color: var(--look-text);
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  &__tally-star {
+    color: var(--color-star);
+  }
+
+  &__tally-optional {
+    color: var(--look-muted);
+    font-weight: 600;
+  }
+
+  // Die Standfläche erbt den Kartenzoom, Antippziel und Sterne bleiben bildschirmfest.
+  &__place,
+  &__discovery {
+    position: relative;
+    inline-size: var(--size-frame-touch);
+    block-size: var(--size-frame-touch);
+    transform: scale(var(--map-inverse-scale));
+  }
+
+  &__stars {
+    position: absolute;
+    inset: calc(100% + 1px) auto auto 50%;
+    translate: -50% 0;
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-pill);
+    background: var(--look-ground);
+    color: var(--look-text);
+    font-size: 0.7rem;
+    pointer-events: none;
+  }
+
+  // Ein Ding in der Landschaft, kein Ort: ohne Kreis und ohne Zeichen.
+  &__discovery {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: var(--look-radius);
+    background: none;
+    color: var(--look-text);
+    filter: drop-shadow(0 1px 2px var(--look-ground));
+    cursor: pointer;
+
+    &:focus-visible {
+      @include frame.focus;
+    }
   }
 
   &__marker {
     display: grid;
     place-items: center;
-    inline-size: var(--size-frame-touch);
-    block-size: var(--size-frame-touch);
-    // Die Standfläche erbt den Kartenzoom, das Antippziel bleibt bildschirmfest.
-    transform: scale(var(--map-inverse-scale));
+    inline-size: 100%;
+    block-size: 100%;
     border: var(--border-width-frame) solid currentColor;
     border-radius: 50%;
     background: var(--look-surface);
@@ -52,6 +117,10 @@
     &:focus-visible {
       @include frame.focus;
     }
+  }
+
+  &__marker--optional {
+    border-style: dashed;
   }
 
   &__marker[data-state='current'] {

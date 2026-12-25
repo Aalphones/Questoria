@@ -6,7 +6,7 @@ namespace App\Authoring;
 
 final class EconomyCatalog
 {
-    public const KINDS = ['resource', 'item', 'medal', 'blueprint', 'building', 'base', 'progression'];
+    public const KINDS = ['resource', 'item', 'medal', 'blueprint', 'building', 'base', 'progression', 'animation'];
 
     /** Gemeinsame Fremdschlüssel für Batch-Aliase, Diff und Graph. */
     public static function reference(string|int $key, string $list): ?string
@@ -17,6 +17,8 @@ final class EconomyCatalog
             'card_ids' => 'card',
             'medal_ids' => 'medal',
             'data_pool_ids' => DataPools::KIND,
+            'episode_ids' => 'mission',
+            'celebration' => 'animation',
             'loot' => 'resource',
             'names' => null,
             default => match ($key) {
@@ -29,6 +31,9 @@ final class EconomyCatalog
                 'blueprint_owned', 'idea' => 'blueprint',
                 'mission', 'mission_completed', 'episode_id' => 'mission',
                 'area_id' => 'area',
+                'card_id' => 'card',
+                'medal_id' => 'medal',
+                'animation_id' => 'animation',
                 default => null,
             },
         };

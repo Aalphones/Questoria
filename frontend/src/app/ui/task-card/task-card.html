@@ -4,18 +4,6 @@
     [audioUrl]="questionAudioUrl()"
     [notice]="notice()"
   />
-
-  @if (stepTotal() > 1) {
-    <ol class="task-card__steps" [attr.aria-label]="stepsLabel()">
-      @for (step of steps(); track step.position) {
-        <li
-          class="task-card__step"
-          [class.task-card__step--done]="step.state === 'done'"
-          [class.task-card__step--current]="step.state === 'current'"
-        ></li>
-      }
-    </ol>
-  }
 </div>
 
 <div class="task-card__body">

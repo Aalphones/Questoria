@@ -44,7 +44,11 @@ export function recordOutcome(
     correctFirstTryCount: run.correctFirstTryCount + Number(correct),
     results: [
       ...results,
-      { step, round, retries, correct, collected, ...(outcome.found ? { found: outcome.found } : {}) },
+      {
+        step, round, retries, correct, collected,
+        ...(outcome.found ? { found: outcome.found } : {}),
+        ...(outcome.allThreads === undefined ? {} : { allThreads: outcome.allThreads }),
+      },
     ],
     pendingRewards,
   };

@@ -18,6 +18,7 @@ import {
   type Shortfall,
 } from './base-view.rules';
 import { nearestPlace } from './city.rules';
+import { missionsByPriority } from './progress.rules';
 import { firstUnmet, missionBlocker } from './progression.rules';
 import { readyText } from './time-text';
 
@@ -180,11 +181,7 @@ export function nextWorldStep(
   now: number,
   isCompleted: (episodeId: string) => boolean,
 ): NextStep {
-  const missions = config.arc_overview.stages.flatMap(({ map_id }) =>
-    (config.maps.find(({ id }) => id === map_id)?.nodes ?? []).flatMap((node) =>
-      node.episode_ref ? [{ id: node.episode_ref, name: node.name }] : [],
-    ),
-  );
+  const missions = missionsByPriority(config);
   const waiting = ({ id, name }: { readonly id: string; readonly name: string }): NextStep => ({
     text: `Als Nächstes wartet „${name}“.`,
     link: ['/theme', config.world_id, 'episode', id],

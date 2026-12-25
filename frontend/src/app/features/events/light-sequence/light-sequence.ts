@@ -104,8 +104,6 @@ export class LightSequence {
   protected readonly questionAudioUrl = computed(() =>
     questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path),
   );
-  protected readonly stepDone = this.run.scoredCount;
-  protected readonly stepTotal = this.run.scoredTotal;
   protected readonly notice = computed<string | null>(() => {
     if (this.solved()) return this.mistakes() === 0 ? 'Alle Lichter richtig!' : 'Geschafft!';
     if (this.feedback() === 'miss') return 'Schau noch einmal hin';

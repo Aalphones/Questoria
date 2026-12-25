@@ -57,8 +57,8 @@ final readonly class DraftBatch
 
     /**
      * Gezielte Änderung einer bestehenden Welt (ADR-041, ADR-049): nur `schema_version`, `base_id`,
-     * `progression_id`, das Weltkleid `look`, `music_asset_id` und `sounds`, die Version nie zurück. Alle übrigen Felder und die Welt-ID
-     * bleiben, die Revisionssperre gilt wie bei jeder Änderung. `create_world` bleibt einmalig.
+     * `progression_id`, das Weltkleid `look`, `music_asset_id`, `sounds` und `achievements`, die Version nie zurück.
+     * Alle übrigen Felder und die Welt-ID bleiben, die Revisionssperre gilt wie bei jeder Änderung. `create_world` bleibt einmalig.
      */
     private function upgrade(array $root, array $patch, string $path): array
     {
@@ -66,8 +66,8 @@ final readonly class DraftBatch
             throw new DraftError('not_found', $path, hint: 'Erst create_world, dann upgrade_world.');
         }
         foreach ($patch as $key => $value) {
-            if (!in_array($key, ['schema_version', 'base_id', 'progression_id', 'look', 'music_asset_id', 'sounds'], true)) {
-                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id, progression_id, look, music_asset_id und sounds.');
+            if (!in_array($key, ['schema_version', 'base_id', 'progression_id', 'look', 'music_asset_id', 'sounds', 'achievements'], true)) {
+                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id, progression_id, look, music_asset_id, sounds und achievements.');
             }
             if (in_array($key, ['base_id', 'progression_id'], true) && $value !== $this->world && !(is_string($value) && str_starts_with($value, '@'))) {
                 throw new DraftError('invalid_id', "$path/$key", hint: 'Basis und Fortschritt tragen die Welt-ID.');
@@ -94,8 +94,11 @@ final readonly class DraftBatch
                 if (array_key_exists('kind', $operation)) {
                     throw new DraftError('invalid_operation', $path);
                 }
-                DefinitionSchema::check('world', $this->upgraded, "$path/definition", $this->version);
-                yield ['world', $this->world, $this->upgraded, $path, false, null, true];
+                // Erfolge dürfen auf Missionen aus demselben Batch zeigen.
+                $root = $this->upgraded;
+                $this->resolve($root, "$path/definition");
+                DefinitionSchema::check('world', $root, "$path/definition", $this->version);
+                yield ['world', $this->world, $root, $path, false, null, true];
                 continue;
             }
             $kind = match ($operation['op'] ?? null) {
@@ -112,7 +115,7 @@ final readonly class DraftBatch
             $field = match ($kind) {
                 'world' => 'theme_id',
                 'area', 'galaxy_entry', 'story_arc', 'story_fact', 'generator_preset' => 'id',
-                'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building', DataPools::KIND => 'id',
+                'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building', 'animation', DataPools::KIND => 'id',
                 'mission' => 'episode_id',
                 'cards', 'arc_overview', 'world_bible', 'dialog', 'reward', 'pokemon_catch' => null,
                 default => 'event_id',

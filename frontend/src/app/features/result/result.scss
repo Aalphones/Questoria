@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as bp;
+
 :host {
   display: grid;
   position: relative;
@@ -37,8 +39,7 @@
   }
 
   &__stars {
-    font-size: var(--font-size-frame-note-title);
-    letter-spacing: 0.1em;
+    font-size: calc(1.4 * var(--font-size-frame-note-title));
   }
 
   &__gains {
@@ -63,6 +64,12 @@
     block-size: min(60vw, 35dvh);
   }
 
+  // Fest in der untersten Zeile, auch wenn die Feier mangels Bildern wegfällt.
+  &__map,
+  &__next {
+    grid-row: -2;
+  }
+
   &__map {
     grid-column: 1;
     justify-self: start;
@@ -72,5 +79,37 @@
     grid-column: 2;
     justify-self: end;
     max-inline-size: 100%;
+  }
+
+  &__celebration {
+    place-self: stretch;
+  }
+}
+
+// Quer steht die Figur neben Auszeichnung oder Ergebnis, hochkant darüber.
+:host(.result--celebrating) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+
+  .result__content {
+    grid-area: 1 / 2;
+  }
+
+  .result__celebration {
+    grid-area: 1 / 1;
+  }
+}
+
+@media (max-width: #{bp.$frame-narrow}) {
+  :host(.result--celebrating) {
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+
+    .result__content {
+      grid-area: 2 / 1 / auto / -1;
+    }
+
+    .result__celebration {
+      grid-area: 1 / 1 / auto / -1;
+    }
   }
 }

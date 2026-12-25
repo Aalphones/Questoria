@@ -1,0 +1,18 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  gap: 0.1em;
+}
+
+.star-row__star {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+
+  &--earned {
+    fill: var(--color-star);
+  }
+}

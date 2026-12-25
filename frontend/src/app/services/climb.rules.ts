@@ -1,5 +1,6 @@
 import type { StepResult } from '../models/game-state.types';
 import type { ClimbRule, MissionRule } from '../models/world-actions.types';
+import type { WorldProgress } from '../models/world-progress.types';
 
 /** Was die Kletterlevel eines Laufs ins Lager bringen. */
 export interface ClimbYield {
@@ -12,6 +13,47 @@ function climbAt(mission: MissionRule | undefined, step: number): ClimbRule | un
   const climbs = mission?.climbs ?? {};
 
   return Object.hasOwn(climbs, step) ? climbs[step] : undefined;
+}
+
+/** Alle Knöpfe einer Mission laut Leveldaten. Zahnräder und andere Fundstücke gehören nicht dazu. */
+export function buttonsOf(mission: MissionRule | undefined): readonly string[] {
+  const cells = Object.values(mission?.climbs ?? {}).flatMap(
+    ({ buttons }: ClimbRule) => buttons ?? [],
+  );
+
+  return [...new Set(cells)];
+}
+
+/**
+ * Berührte Knöpfe einer Mission aus früheren Läufen und diesen Ergebnissen. Ältere Stände kennen nur
+ * die eingelagerten Funde, sie zählen mit.
+ */
+export function touchedButtons(
+  world: WorldProgress,
+  episodeId: string,
+  mission: MissionRule | undefined,
+  results: readonly StepResult[] = [],
+): readonly string[] {
+  const touched = new Set([
+    ...(world.touchedButtons?.[episodeId] ?? []),
+    ...(world.foundButtons[episodeId] ?? []),
+    ...results.flatMap(({ found }: StepResult) => found ?? []),
+  ]);
+
+  return buttonsOf(mission).filter((cell: string) => touched.has(cell));
+}
+
+/** Hat dieser Lauf jedes Level mit Fäden mindestens einmal leer gesammelt? */
+export function hasAllThreads(results: readonly StepResult[]): boolean {
+  const steps = new Map<number, boolean>();
+
+  for (const { step, allThreads } of results) {
+    if (allThreads !== undefined) {
+      steps.set(step, allThreads || steps.get(step) === true);
+    }
+  }
+
+  return steps.size > 0 && [...steps.values()].every(Boolean);
 }
 
 /** Nur was der Content an diesem Schritt hergibt, höchstens so viel, wie das Level enthält. */

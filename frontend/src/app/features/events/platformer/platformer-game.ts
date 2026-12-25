@@ -3,10 +3,8 @@ import type { CityPerks } from '../../../services/perks.rules';
 import { ClimbColors } from './climb-colors';
 import { ClimbLook, ClimbSegment, firstImageUrls } from './climb-look';
 import {
-  ClimbFinds,
   ClimbSave,
   climbSave,
-  newFinds,
   startOptions,
   withAnswer,
 } from './climb-progress';
@@ -58,7 +56,7 @@ export interface GateAnswer {
 }
 
 export interface PlatformerHandlers {
-  readonly findsChanged: (finds: ClimbFinds) => void;
+  readonly findsChanged: (current: ClimbSave) => void;
   /** Das geschlossene Tor, vor dem die Figur steht. */
   readonly gateChanged: (gate: Gate | null) => void;
   readonly answered: (answer: GateAnswer) => void;
@@ -391,7 +389,7 @@ export class PlatformerGame {
   }
 
   private reportFinds(): void {
-    this.handlers.findsChanged(newFinds(this.currentSave()));
+    this.handlers.findsChanged(this.currentSave());
   }
 
   private store(): void {
