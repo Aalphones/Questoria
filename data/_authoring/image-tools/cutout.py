@@ -213,6 +213,9 @@ def cut_out(
         print("  WARNUNG: fast nichts übrig — Hintergrundfarbe zu nah an der Figur?")
     if coverage > 95:
         print("  WARNUNG: fast nichts entfernt — hatte das Bild überhaupt einen flachen Hintergrund?")
+    # Runde, glänzende Dinge macht das Anime-Modell als Ganzes durchscheinend; die Flächenzahl oben bleibt dabei unauffällig.
+    if sum(alpha_histogram[SOLID_THRESHOLD:]) < opaque_pixels / 2:
+        print(f"  WARNUNG: Figur ist größtenteils durchscheinend — mit --model {FALLBACK_MODEL} wiederholen.")
 
 
 def main() -> int:
