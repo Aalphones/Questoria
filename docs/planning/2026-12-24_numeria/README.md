@@ -14,6 +14,25 @@ Auf der Karte läuft eine goldene Leitung von der Weide bis zum Hafen. Nach jede
 
 **Spielregel:** Jede Zahl benennt etwas, das sich verändert. Wenn drei Tiere aussteigen, sind drei Plätze frei. Das Kind kann seine Vermutung am Ergebnis prüfen. Tiko zeigt einen Lösungsweg erst auf Wunsch. Kein Countdown, keine verlorenen Leben.
 
+## Sterne, Laternenkarten und Medaillen
+
+**Verbindlich ab der ersten Fahrt.** Tiko zeigt vor dem Start die nächste Laternenkarte und erklärt, wie sie zu gewinnen ist. Auf der Landkarte füllt sich die goldene Leitung als Balken für die zwölf Hauptmissionen. Daneben stehen die bisher gewonnenen Sterne von 36. Jeder Ort zeigt die besten Sterne der Mission, das nächste Sammelziel und einen Lautsprecher. Während der ganzen Mission bleiben ein Balken mit erledigten Aufgaben, drei Sternplätze für die bisherige Bestleistung und das Kartenmotiv sichtbar, auch in Dialogen. Tiko erklärt die Symbole auf Wunsch. Die Anzeige lässt Zahlenstrahl, Punktfelder und Antwortflächen frei.
+
+Für jede Mission gelten die [gemeinsamen Stern- und Vergaberegeln](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele). Bei „Die verstreute Herde“ zählen Lämmer finden, Anzahl wählen, die Menge nach dem Umstellen vergleichen und Stall finden. Wer alle vier Aufgaben beendet, bekommt mindestens einen Stern. Zwei oder drei auf Anhieb richtige Aufgaben ergeben zwei Sterne, alle vier ergeben drei Sterne. Die Suche zählt für die Spielsterne, für das Zahlverständnis zählt sie nicht. Mehrmaliges Anhören bleibt kostenlos. Tiko zeigt nach dem Speichern die neue Karte, die Sterne dieses Laufs und den nächsten erreichbaren Gewinn.
+
+**Bildaufträge für das Werkstattbuch.** In jeder Zeile gehört das erste Motiv zur ersten Mission des Gebiets und das zweite zur zweiten. Jede Mission vergibt beim ersten Abschluss ihre Laternenkarte. Die zweite Mission setzt die erste voraus und vergibt zusätzlich die Gebietsmedaille. Hilfe genügt auch dafür. Die Reihenfolge zwischen Mine und Tempel bleibt frei.
+
+| Gebiet | Erste Laternenkarte | Zweite Laternenkarte | Medaille |
+|---|---|---|---|
+| Zählwiesen | Vier Lämmer im Laternenlicht | Die leuchtende Stalltür | Schäferglocke |
+| Kristallminen | Die beiden Kristalllampen | Licht im Stollen | Kristallkrone |
+| Brückental | Die letzte Planke | Die beleuchtete Rückfahrt | Brückenbogen |
+| Formentempel | Das gedrehte Mosaik | Das gespiegelte Segel | Spiegelkompass |
+| Händlermarkt | Zwei volle Kisten | Der goldene Fährschein | Marktwaage |
+| Uhrwerkstadt | Die Hafenuhr | Die Abendfähre unter Lichtern | Anker der Abendfähre |
+
+Beim Bau zwölf Kartenbilder und sechs eigene Medaillensymbole nach den [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#basis-und-belohnungen-in-v2) erzeugen und verknüpfen. Namen, Fundorte und Vergaben einsprechen. Die Sammlung zeigt freie Plätze mit hörbarem Fundort. Bei einer Wiederholung bleibt die goldene Leitung auf dem erreichten Stand. Die Fähre fährt auch ohne volle Sternzahl.
+
 ## Landkarte und zwölf Hauptmissionen
 
 Die erste Mission eines Gebiets führt ein Werkzeug ein. Die zweite setzt es für einen neuen Zweck ein. Nach den Wiesen öffnen sich Mine und Tempel parallel. Das Tal führt zum Markt. Die Uhrwerkstadt verbindet die Wege. Unterstützung zählt für die Reise, selbstständiges Lösen für den Lernstand.
@@ -49,9 +68,9 @@ Die erste Mission eines Gebiets führt ein Werkzeug ein. Die zweite setzt es fü
 1. `dialog` – Tiko bittet um Hilfe. „Hol die Lämmer zum Stall. Die großen Schafe bleiben hier.“
 2. `image_search` – vier Lämmer zwischen zwei erwachsenen Schafen finden. Getroffene Tiere klar markieren. Das misst Suchverhalten, noch kein Zahlverständnis.
 3. `multiple_choice` – „Wie viele Lämmer sind es?“ Zeige 3, 4 und 5 als Ziffern mit Punktfeldern. Bei Unsicherheit ordnet Tiko jedem Lamm einen Platz zu.
-4. `reveal` – dieselben vier Lämmer stehen nun weit auseinander. „Sind es noch genauso viele?“ Eine zweite Auswahl prüft die Mengenkonstanz.
+4. `reveal` und `multiple_choice` – dieselben vier Lämmer stehen nun weit auseinander. „Sind es noch genauso viele?“ Die zweite Auswahl prüft die Mengenkonstanz.
 5. `number_line` – Stall 4 auf dem Weg von 0 bis 10 auswählen. Bei motorischen Schwierigkeiten die Ziffer alternativ antippen lassen.
-6. `reveal` und `reward` – die Stalltür öffnet sich. Tiko schenkt dem Kind die erste Laternenkarte. In der nächsten Episode leuchtet der Stall im Hintergrund.
+6. `reveal` und `reward` – die Stalltür öffnet sich. Tiko schenkt dem Kind „Vier Lämmer im Laternenlicht“. Er zeigt die nächste Laternenkarte und die Schäferglocke für „Die Stallgasse“. In der nächsten Episode leuchtet der Stall im Hintergrund.
 
 Für die erste Fassung genügen feste Bildfolgen und vorbereitete Varianten. `generate` zieht später zusammengehörige Datensätze aus einem geprüften Pool. Bild, Zielmenge, Lösung und Ton bleiben als Einheit erhalten. `compose` kann Werte verbinden. Eine frei veränderbare Landschaft ist dafür nicht erforderlich.
 
@@ -100,5 +119,5 @@ Diese Schwellen sind Startwerte. Bei wenig Evidenz bleibt der Lernstand offen. E
 
 1. Zählwiesen mit festen Ereignissen bauen. Ohne Schriftkenntnisse müssen Auftrag, Wiederholung und Abschluss verständlich sein.
 2. Kristallschalen als erstes neues Event erproben. Bei acht Steinen und zwei befüllten, gleichwertigen Schalen müssen genau vier Lösungen möglich sein.
-3. Stand nach Unterbrechung wiederherstellen. Keine doppelte Laterne vergeben. Testen, dass Hilfe den Weg öffnet und der spätere Transfer trotzdem angeboten wird.
+3. In der Herde alle drei Sternwerte erspielen. Während der Stallgasse unterbrechen und fortsetzen. Nach beiden Missionen stehen zwei von zwölf erledigten Missionen, zwei Karten und eine Schäferglocke im Werkstattbuch. Auch mit Hilfe gelingt die Vergabe. Nach Wiederholung bleiben Bestwert und Sammlung erhalten. Den späteren Transfer weiterhin anbieten.
 4. Erst danach Decks und Segel ergänzen. Der Abschlusstest gelingt, wenn das Kind die Gästezahl in einer neuen Szene vorhersagt und die Fähre auch mit Unterstützung ablegen kann.

@@ -2,6 +2,8 @@
 
 ## Basis und Belohnungen in v2
 
+Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im Konzept eine Medienzeile mit Mission, Vergabe, Motiv, Rolle und Zielformat anlegen. Beim Bau das eigene Motiv mit dem wörtlichen `art_style` der Welt erzeugen, die fertige Datei prüfen und die zurückgegebene Asset-ID am Sammelstück eintragen. [Sammelkarten](#5-sammelkarten) erhalten ein fertiges Kartenbild (Rolle `card`, 630 × 880 px), Medaillen und [Erfolge](#6-erfolgs-icons) ein eigenes erkennbares Symbol (Rolle `achievement`, 128 × 128 px). Vor Freigabe jedes Motiv klein in der Sammlung und groß nach dem Öffnen prüfen. Platzhalter, ein bloßer Bildauftrag oder ein Paketbild erfüllen diese Vorgabe nicht.
+
 | Feld | Upload, Import und Prüfung | Auftrag | Motiv |
 |---|---|---|---|
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |

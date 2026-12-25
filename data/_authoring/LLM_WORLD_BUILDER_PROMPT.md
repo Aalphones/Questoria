@@ -118,17 +118,11 @@ Erstelle folgende Inhaltsdefinitionen vollständig:
    Reihenfolge:
      a) ein dialog-Event, das die Szene aufbaut (mind. 3 Zeilen, abwechselnd
         position left/right, pro Zeile sprite + name + text + text_simple)
-     b) ein Aufgaben-Event, referenziert über config.ref
+     b) mindestens zwei getrennt gewertete Aufgaben-Events mit eigenem config.ref, damit ein, zwei und drei Sterne erreichbar sind
      c) ein dialog-Event, das die Konsequenz erzählt (mind. 1 Zeile) —
         die Figuren reagieren auf das, was gerade passiert ist
      d) ein reward-Event mit einer card_id aus cards.json
-4. Pro Episode genau ein events/<event_id>.json mit EINER Variante pro
-   übergebener Lernstufe — Inhalt muss sich nach Schwierigkeit
-   unterscheiden, nicht nur im Wortlaut. (Eine Lernstufen-Variante kann
-   zusätzlich `pool` oder `generated` tragen, damit sich Wiederholungen
-   nicht identisch anfühlen — Schema Abschnitt „pool und generated". Dieser
-   Durchlauf erzeugt weiterhin nur die einzelne Aufgabe; Pools nachträglich
-   zu befüllen ist eine eigene Content-Runde, kein Pflichtteil hier.)
+4. Pro Aufgaben-Event eine eigene Datei events/<event_id>.json mit einer Variante pro übergebener Lernstufe. Der Inhalt unterscheidet sich nach Schwierigkeit. Eine Lernstufen-Variante kann zusätzlich `pool` oder `generated` tragen (Schema Abschnitt „pool und generated“). Das Befüllen der Pools folgt in einer eigenen Content-Runde.
 
    **Variationsbudget pro Aufgabe:** Nenne unter der Ausgabe jeder
    Event-Datei, mit welchem Budget sie später aufgefüllt werden soll —
@@ -164,6 +158,8 @@ Regeln für text_simple und question_simple:
 - inhaltlich dasselbe wie die Langfassung, nur einfacher — nichts weglassen,
   was zum Verständnis der Aufgabe nötig ist
 - maximal etwa 12 Wörter pro Satz
+
+Vor dem Levelbau im Konzept je Episode die gewerteten Schritte, den Weg zu jedem Stern, den Fortschrittsbalken mit Zähler, die stets sichtbaren Sternplätze, die Sammelkarte und den nächsten besonderen Gewinn mit Fundort festhalten. Der Abschluss bringt einen Stern, ab der Hälfte auf Anhieb richtiger Aufgaben zwei, bei allen drei. Alle Sammelstücke müssen auch mit Hilfe erreichbar sein. Verknüpfe auch jede seltene Karte mit einer erreichbaren Vergabe, in Version 1 bei Bedarf über ein weiteres reward-Event. Erzeuge für jedes Stück ein eigenes fertiges Bild im Weltstil und verknüpfe es. Prüfe Vergabe, Fundort, Bestwert und Wiederholung in der Vorschau. Melde fehlende Bilder und fehlende Anzeigen als offen. Erfinde keine JSON-Felder für die Anzeige.
 
 === AUSGABEFORMAT ===
 Im Remote-Modus schreibe in den Entwurf und melde Welt-ID, Entwurf-ID, bestätigte Revision, Prüfstand und fehlende Medien. Bei einer veröffentlichten Version nenne auch die Release-ID.
@@ -247,5 +243,5 @@ Eine Episode ist eine Eventliste. Dialog ist ein Event wie jedes andere.
 
 Erstelle einen neuen Arc "{NEUER_ARC_NAME}" als zusätzlichen Eintrag in
 maps[], plus {ANZAHL} neue Episoden mit Lerninhalt {NEUER_INHALT}. Cast und
-Ton bleiben konsistent zur Stilreferenz.
+Ton bleiben konsistent zur Stilreferenz. Plane für jedes Level mindestens zwei getrennt gewertete Aufgaben, die durchgehende Anzeige von Fortschritt und Sternen sowie eine erreichbare Sammelkarte ein. Lege für die Etappe ein besonderes Sammelziel mit Fundort fest. Erzeuge und verknüpfe alle zugehörigen Bilder. Prüfe in der Vorschau, ob man alle Sternstufen erreicht und nach erneutem Spielen jedes Stück nur einmal besitzt.
 ```

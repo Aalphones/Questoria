@@ -83,6 +83,25 @@ Vor dem Bauen mit `list_guides` die gemeinsamen Leitfäden auflisten und mit `ge
 5. Den Entwurf [einreichen und nach Zustimmung veröffentlichen](#auf-dem-server-veröffentlichen). Die veröffentlichte Welt bleibt privat, bis der Eigentümer sie [teilt oder für die Community freigibt](#teilen-und-sichtbarkeit).
 6. Wenn andere die Geschichte fortsetzen sollen, [Beiträge erlauben](#weltkanon-story-und-beitragsrichtlinie), [einreichen lassen](#zu-einer-fremden-welt-beitragen) und [prüfen und übernehmen](#beiträge-zur-eigenen-welt-prüfen-und-übernehmen). Übernommene Beiträge werden mit einem neuen Release spielbar.
 
+## Sterne, Fortschritt und Sammelziele
+
+Für jedes neue Level und jede Erweiterung vor dem Schreiben der ersten Aufgabe festlegen, was der Spieler schaffen, verbessern und sammeln kann. Der Plan gehört ins Konzept. Nur die vom Schema unterstützten Inhalte gehören in den Entwurf. Die folgenden Punkte sind Kriterien für die Freigabe durch den Autor. Die technische Vollprüfung deckt sie nur teilweise ab.
+
+| Zeitpunkt | Verbindliches Ergebnis |
+|---|---|
+| Level entwerfen | Pro Mission Ziel, gewertete Schritte, Weg zu jedem Stern, nächstes Sammelstück, Fundort, Vergabegrund und Bild festhalten. Pro Gebiet ein besonderes Sammelziel vorsehen. |
+| Spielen | Auf der Karte abgeschlossene Missionen als Balken mit Anzahl, beste Sterne je Level und nächstes Sammelziel zeigen. Vom Einstieg über Dialoge und Aufgaben bis zur Vergabe bleiben ein kompakter Fortschrittsbalken mit Zähler, drei Sternplätze und das nächste Ziel sichtbar. In offenen Runden nur den aktuellen Abschnitt zählen. |
+| Abschließen | Ergebnis des Laufs und bisherige Bestleistung unterscheidbar zeigen. Neue Stücke nach erfolgreichem Speichern mit Bild und Namen feiern. Aus der Sammlung geht hervor, wo noch fehlende Stücke zu holen sind. |
+| Vorschau abnehmen | Jeden Sternwert erspielen, mit Hilfe abschließen, unterbrechen, fortsetzen und mit schwächerem und besserem Ergebnis wiederholen. Keine doppelte Vergabe, kein Verlust der Bestleistung. Bilder, Fundorte und Lesbarkeit auf schmalem Bildschirm prüfen. |
+
+**Sterne müssen erreichbar sein.** Nach der [Sternregel](../../frontend/src/app/services/star.rules.ts) bringt ein erfolgreicher Abschluss mit gewerteten Aufgaben mindestens einen Stern. Wer mindestens die Hälfte auf Anhieb löst, erhält zwei Sterne. Wer alle auf Anhieb löst, erhält drei. Deshalb mindestens zwei getrennt gewertete Aufgaben je Level vorsehen. Mehrere Paare in einem einzigen Zuordnungsspiel zählen zusammen nur als eine Aufgabe. Reine Erzählszenen bleiben ohne eigene Wertung und gehören zur umgebenden Mission. Bei Mechaniken ohne Sternwertung die Lücke vor dem Bau festhalten. Keine Scheinfragen einbauen.
+
+**Anzeige für die Umsetzung.** Die vorhandenen Punkte einzelner Aufgaben ersetzen die durchgehende Anzeige noch nicht. Im gemeinsamen [Episodenrahmen](../../frontend/src/app/features/episode/episode.html) den Balken aus erledigten und vorgesehenen gewerteten Aufgaben (`scoredCount`, `scoredTotal`) bilden. Dialoge, erneutes Anhören und Fehlversuche erhöhen ihn nicht. Die Sternplätze zeigen den gespeicherten Bestwert aus `progress[episodeId].stars` oder drei leere Umrisse. Antippen erklärt die Bedingungen. Im Ergebnis den aktuellen Lauf separat ausweisen. Keine zweite Zählung in den Event-Komponenten. Weder Fortschritt noch gewonnene Sterne im Content speichern.
+
+**Sammelbilder gehören zum Bau.** Je Stück ein eigenes fertiges Bild im Weltstil erzeugen, hochladen und verknüpfen. [Medienvorgaben](ASSET_REQUIREMENTS.md#basis-und-belohnungen-in-v2) beachten. Karten über `reward.card_id` vormerken. Für eine Gebietsmedaille in v2 das Paket mit `medal_ids` über `first_clear_reward_ids` der abschließenden Mission vergeben. Für die Sammlung zählt das Bild am Sammelstück. Ein Paketbild allein reicht nicht. Ohne fertiges Bild, erreichbare Vergabe und sichtbaren Fundort bleibt der Bau offen.
+
+**Für Kinder** bleiben Geschichte und Sammelstücke mit Hilfe erreichbar. Sterne laden zur freiwilligen Wiederholung ein. Sie messen keinen Lernstand. In [Numeria](../../docs/planning/2026-12-24_numeria/README.md) und [Lexoria](../../docs/planning/2026-12-24_lexoria/Lexoria.md) sind die Ziele zusätzlich bebildert und hörbar.
+
 ## Lokale Entwicklervorschau
 
 In der lokalen Umgebung folgen nach `validate_draft` mit `full` und `get_draft_diff` der Export mit `export_draft` und dem Prüfhash. Der Import und das Rücksetzen der lokalen Vorschau stehen in der [Betriebsanleitung](../../backend/README.md#lokale-entwicklervorschau).
