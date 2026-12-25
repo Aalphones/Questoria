@@ -33,6 +33,25 @@ Für jede Mission gelten die [gemeinsamen Stern- und Vergaberegeln](../../../dat
 
 Beim Bau zwölf Kartenbilder und sechs eigene Medaillensymbole nach den [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#basis-und-belohnungen-in-v2) erzeugen und verknüpfen. Namen, Fundorte und Vergaben einsprechen. Die Sammlung zeigt freie Plätze mit hörbarem Fundort. Bei einer Wiederholung bleibt die goldene Leitung auf dem erreichten Stand. Die Fähre fährt auch ohne volle Sternzahl.
 
+## Jubel und Easter Eggs
+
+Nach „Die verstreute Herde“ macht Tiko einen steifen Robotertanz. Vier Lämmer machen ihn nach. Beim letzten Schritt schwenken alle nach links, nur Tiko nach rechts. Er prüft seine Füße, tauscht die beiden Schuhkappen und tanzt weiter. Beim ersten Abschluss jeder weiteren Mission übernimmt Tiko die Bewegung aus dem Gebiet. Für einen neuen persönlichen Sternrekord kommt eine Drehung hinzu. Bei einer Wiederholung winkt er mit der Laterne. Beim Gebietsabschluss tanzt er mit der neuen Medaille. Die [gemeinsamen Regeln](../../../data/_authoring/README.md#erfolgsanimationen-und-easter-eggs) gelten auch mit Hilfe.
+
+### 🥚 Easter Eggs (Spoiler für Autoren)
+
+Nach der ersten Mission jedes Gebiets ist auf der Ortskarte ein ungewöhnliches Detail zu sehen. Antippen oder per Tastatur aktivieren. Nach der Pointe kehrt das Detail in seine Ausgangslage zurück. Die Szene bleibt auch nach der letzten Fahrt wiederholbar.
+
+| Gebiet | Tanz zum Gebietsabschluss | Auffälliges Detail zum Entdecken | Was passiert |
+|---|---|---|---|
+| Zählwiesen | Die Lämmer tanzen mit Tiko in einer Reihe. | Lamm mit winziger Schlafmütze | Es zählt die anderen Lämmer mit dem Huf, schläft im Stehen ein und kippt weich in die Wolle der Nachbarn. |
+| Kristallminen | Tiko jongliert zwei Lichtkugeln im Takt. | Kristall mit aufgemalten Augen | Tiko schaut hinein. Sein Spiegelbild winkt. Tiko hält beide Hände hinter den Rücken. Es winkt weiter. |
+| Brückental | Tiko steppt über die frisch gelegten Planken. | Eine Planke mit Schnürsenkeln | Die Planke steigt aus der Brücke, bindet sich die Schuhe und springt zurück. Tiko steht höflich an. |
+| Formentempel | Tiko und sein Schatten tanzen spiegelverkehrt. | Runde Ecke am quadratischen Stein | Ein Kreis zwängt sich in die quadratische Öffnung. Auf der anderen Seite kommt er als Würfel heraus und versucht zu rollen. |
+| Händlermarkt | Tiko balanciert zwei Körbe und wippt auf einem Bein. | Winzige Waage mit einer Feder | Tiko legt die Feder auf die Waage. Ein Elefant auf der Gegenseite schwebt hoch und zieht den Bauch ein. |
+| Uhrwerkstadt | Tiko tanzt an Deck. Die Gäste schwenken ihre Laternen. | Zweite, winzige Kapitänsmütze | Unter der Mütze sitzt eine Ente am Steuerrad. Tiko salutiert. Die Ente übergibt das Steuer einem noch kleineren Küken. |
+
+Beim Bau je Zeile Tanz, antippbares Detail, Reaktion, ruhiges Schlussbild und passende Geräusche nach den [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#erfolgsanimationen-und-easter-eggs) erstellen. Auf den Zählwiesen zuerst den Tanz mit Hilfe überspringen, das Schlaflamm auf der Karte stumm entdecken und erneut auslösen. Sterne und Laternenkarte bleiben unverändert.
+
 ## Landkarte und zwölf Hauptmissionen
 
 Die erste Mission eines Gebiets führt ein Werkzeug ein. Die zweite setzt es für einen neuen Zweck ein. Nach den Wiesen öffnen sich Mine und Tempel parallel. Das Tal führt zum Markt. Die Uhrwerkstadt verbindet die Wege. Unterstützung zählt für die Reise, selbstständiges Lösen für den Lernstand.

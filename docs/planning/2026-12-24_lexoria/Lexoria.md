@@ -29,6 +29,25 @@ Für jede Mission gelten die [gemeinsamen Stern- und Vergaberegeln](../../../dat
 
 Beim Bau zwölf Kartenbilder und sechs eigene Medaillensymbole nach den [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#basis-und-belohnungen-in-v2) erzeugen und verknüpfen. Namen, Fundorte und Vergaben einsprechen. Die Sammlung zeigt freie Plätze mit hörbarem Fundort. Ein geöffnetes Fenster spielt seine Geschichte jederzeit erneut ab, ohne dafür Sterne oder Sammelstücke doppelt zu vergeben.
 
+## Jubel und Easter Eggs
+
+Nach „Echos im Nebel“ tanzt Luma zwei Schritte vor und einen zurück. Aus dem Fenster macht die Maus jeden Schritt mit etwas Verspätung nach. Luma hält inne. Die Maus tanzt weiter. Jetzt ahmt Luma die Maus nach. In den weiteren Missionen übernimmt Luma die Bewegung aus dem Gebiet. Bei einem neuen persönlichen Sternrekord tauschen die Tanzpartner die Rollen. Bei einer Wiederholung verbeugt sich Luma. Beim Gebietsabschluss gehört die Bühne beiden und der Medaille. Die [gemeinsamen Regeln](../../../data/_authoring/README.md#erfolgsanimationen-und-easter-eggs) gelten auch bei vollständiger Vorlesehilfe.
+
+### 🥚 Easter Eggs (Spoiler für Autoren)
+
+Nach der ersten Mission jedes Gebiets erscheint am Erzählbaum neben dem geöffneten Fenster ein Detail. Es hat eine eigene Tippfläche und ist per Tastatur erreichbar. Das Fenster selbst spielt weiterhin die Geschichte ab. Nach der Pointe kehrt das Detail an seinen Platz zurück und lässt sich jederzeit erneut aktivieren.
+
+| Gebiet | Tanz zum Gebietsabschluss | Auffälliges Detail zum Entdecken | Was passiert |
+|---|---|---|---|
+| Flüsterwald | Maus und Luma tanzen abwechselnd vor. | Ein Ohr ragt aus dem Nebel. | Die Maus pustet ein winziges Wölkchen weg. Der ganze Nebel rollt sich zusammen. Darunter liegt ein Fuchs im Schaumbad. Er zieht den Nebel wieder zu. |
+| Buchstabendorf | Luma und der Fuchs drehen sich unter dem Türbogen. | Eine Tür mit zwei Füßen | Luma klopft. Die Tür geht zur nächsten Tür und klopft dort ebenfalls. |
+| Silbenschmiede | Luma klatscht, das Lama steppt die Silben dazu. | Zwei flauschige Silbensteine | Aus „La“ und „ma“ tritt ein Lama. Es niest. Die beiden Steine purzeln heraus und tragen jetzt selbst winzige Wollmäntel. |
+| Tierpost | Luma und das Postlama schwingen ihre Taschen. | Brief mit wedelndem Schwanz | Der Brief rennt dem Postlama nach, springt in die Tasche und steckt nur die Zunge aus dem Umschlag. |
+| Rätsellabyrinth | Luma und die Maus hüpfen über einen rollenden Punkt. | Satzpunkt mit zwei Augen | Der Punkt rollt davon. Luma setzt ihn zurück. Er rollt wieder los und kommt mit einer ganzen Schar kleiner Punkte zurück. |
+| Bibliothek | Luma und der Fuchs tanzen zwischen den aufklappenden Seiten. | Ein gestreiftes Lesezeichen winkt. | Das Buch winkt mit dem Lesezeichen ein winziges Taxi heran. Das Taxi ist zu klein. Das Buch klappt auf, das Taxi steigt ein und das Buch fährt los. |
+
+Beim Bau je Zeile Tanz, antippbares Detail, Reaktion, ruhiges Schlussbild und passende Geräusche nach den [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#erfolgsanimationen-und-easter-eggs) erstellen. Im Flüsterwald zuerst mit verdeckter Schrift die Maus feiern lassen. Danach den Nebel stumm entdecken und erneut auslösen. Das Fenster bleibt vorlesbar. Kein Tanz und kein Gag zählt als Leseversuch.
+
 ## Landkarte und zwölf Hauptmissionen
 
 Der Wald ist der gemeinsame Einstieg. Danach wechseln sich Lautspiele, Buchstaben und erste Wörter ab. Die Post öffnet früh eine Hörroute. Die Bibliothek bietet von Beginn an Vorlesegeschichten. Der Zugang zur Handlung hängt nicht vom Lesetempo ab.
