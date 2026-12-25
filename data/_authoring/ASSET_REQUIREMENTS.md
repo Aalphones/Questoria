@@ -16,7 +16,7 @@ Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im K
 | `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude schräg von oben, Ziel 512 × 512. Es füllt die Bildbreite, die untere Mitte ist die vordere Ecke der Grundfläche. Je Stufe ein eigenes Bild, sonst sieht niemand den Ausbau (`same_level_art`) |
 | `city.landmarks[].ruin_sprite_asset_id` | `sprite` | `sprite` | Dasselbe Bauwerk verfallen, gleicher Blickwinkel und gleiche Maße wie Stufe 1 |
 | `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße |
-| `city.music_asset_id` | `music` | kein Auftrag, hochladen | Ruhige Musik, die sich nahtlos wiederholt |
+| `city.music_asset_id` | `music` | kein Auftrag, hochladen | Ruhige Musik, die sich nahtlos wiederholt ([Abschnitt 12](#12-musik-und-geräusche)) |
 | `description_audio_path` an Gebäude und Ding | `voice` | `voice` | Der Satz aus `description`, gesprochen |
 | `base.atelier_asset_id` | `background` | `background` | Werkstatt von innen mit ruhiger Mitte, davor hängen die Dinge der Welt. Maße wie andere Hintergründe (Abschnitt 1) |
 | `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild, im Spiel noch nicht angezeigt |
@@ -459,6 +459,28 @@ on, with a simple bold shape that stays readable at thumbnail size. {ART_STYLE}.
 It stands alone against a completely flat, uniform {BACKDROP_COLOUR} backdrop
 with crisp clean edges.
 ```
+
+---
+
+## 12. Musik und Geräusche
+
+Die Felder stehen in der [Schema-Referenz](JSON_SCHEMA_REFERENCE.md#musik-und-geräusche). Beides ist freiwillig: Ohne Musik bleibt eine Welt still, ohne Geräusche klingen nur vier kurze Ersatztöne.
+
+| Medium | Rolle | Vorgabe |
+|---|---|---|
+| `music_asset_id` an Welt, Gebiet, Mission und Stadt | `music` | MP3, 60 bis 180 Sekunden, nahtlose Schleife, 128 kbit/s, −18 LUFS. Ruhig genug, dass eine gesprochene Zeile darüber verständlich bleibt, ohne Gesang |
+| `world.sounds` | `sfx` | MP3, höchstens 2 Sekunden, ohne Stille am Anfang, −18 LUFS. `tap`, `jump`, `land` und `collect` sehr kurz und unaufdringlich, sie fallen oft |
+
+**Erzeugen** lokal nach dem Skill [`audio-erzeugen`](../../.claude/skills/audio-erzeugen/SKILL.md): Musik mit ACE-Step 1.5 (`[instrumental]`, `no vocals`, 60 bis 180 Sekunden), Geräusche mit Stable Audio 3. Sascha hört jede Probe vor dem Einbau.
+
+**Schleife und Pegel** in einem Schritt. Die ersten drei Sekunden werden in das Ende geblendet, damit Ende und Anfang aneinander passen:
+
+```
+ffmpeg -i roh.flac -filter_complex "[0]asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=qsin:c2=qsin,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k musik.mp3
+ffmpeg -i roh.mp3 -af "silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k geraeusch.mp3
+```
+
+Die Schleife danach am Übergang anhören. Das Stück wird um die drei Sekunden kürzer, also entsprechend länger erzeugen.
 
 ---
 

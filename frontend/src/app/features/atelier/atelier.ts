@@ -22,6 +22,7 @@ import {
 } from '../../services/base-view.rules';
 import { nextWorldStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
+import { GameSound } from '../../services/game-sound.service';
 import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
@@ -65,6 +66,7 @@ export class Atelier {
   private readonly content = inject(ContentService);
   private readonly progress = inject(ProgressService);
   private readonly actions = inject(WorldActions);
+  private readonly sound = inject(GameSound);
   private readonly toast = viewChild(Toast);
   private readonly seam = viewChild<ElementRef<SVGSVGElement>>('seam');
 
@@ -191,7 +193,9 @@ export class Atelier {
     if (!result.ok) {
       this.repairingId.set(null);
       this.toast()?.show(rejectionText(result.error));
+      return;
     }
+    this.sound.play('repair');
   }
 
   private audioUrl(assetId: string | undefined): string | undefined {

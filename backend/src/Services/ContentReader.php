@@ -54,7 +54,7 @@ final readonly class ContentReader
         $result = $objects["world/$world"]['definition'] ?? throw new ApiException(404, 'Nicht gefunden');
         $result = array_intersect_key($result, array_flip([
             'theme_id', 'title', 'subject', 'difficulty_levels', 'arc_overview', 'maps', 'achievements',
-            'schema_version', 'base_id', 'progression_id', 'look',
+            'schema_version', 'base_id', 'progression_id', 'look', 'music_asset_id', 'sounds',
         ]));
         $result['maps'] = array_map(self::forPlayers(...), $result['maps']);
         $result['cards'] = self::forPlayers($objects["cards/$world"]['definition'] ?? []);
@@ -150,7 +150,7 @@ final readonly class ContentReader
 
         return array_intersect_key($mission, array_flip([
             'episode_id', 'active_map_id', 'node_id', 'background', 'events',
-            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'data_pool_ids', 'rounds',
+            'objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'data_pool_ids', 'rounds', 'music_asset_id',
         ]));
     }
 

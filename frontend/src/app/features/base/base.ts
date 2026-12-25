@@ -52,6 +52,7 @@ import {
 import { hasIdeas, ideaRows, type IdeaAction, type IdeaRow } from '../../services/idea.rules';
 import { MAX_CELLS_PER_MOVE, nearestPlace, type Cell } from '../../services/city.rules';
 import { ContentService } from '../../services/content.service';
+import { GameSound } from '../../services/game-sound.service';
 import { NarrationService } from '../../services/narration.service';
 import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
@@ -145,6 +146,7 @@ export class Base {
   private readonly progress = inject(ProgressService);
   private readonly actions = inject(WorldActions);
   private readonly narration = inject(NarrationService);
+  private readonly sound = inject(GameSound);
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
   private readonly window = this.document.defaultView;
@@ -200,6 +202,21 @@ export class Base {
     const visibleMs = kind === 'moment' ? MOMENT_MESSAGE_MS : DONE_MESSAGE_MS;
     const timer = this.window?.setTimeout(() => this.message.set(null), visibleMs);
     onCleanup(() => this.window?.clearTimeout(timer));
+  });
+
+  /** Aufträge, die hier noch in Arbeit zu sehen waren. Was schon fertig ankommt, meldet sich nicht. */
+  private readonly waitingOrders = new Set<string>();
+  private readonly chimeWhenOrderReady = effect(() => {
+    const nowMs = this.now();
+    const { orders } = this.progress.worldProgressOf(this.themeId());
+
+    untracked(() => {
+      for (const [instanceId, { readyAtMs }] of Object.entries(orders)) {
+        const order = `${instanceId}:${readyAtMs}`;
+        if (readyAtMs > nowMs) this.waitingOrders.add(order);
+        else if (this.waitingOrders.delete(order)) this.sound.play('order_ready');
+      }
+    });
   });
 
   protected readonly loaded = computed<Loaded | null>(() => {
@@ -800,9 +817,14 @@ export class Base {
         case 'building_upgraded':
         case 'landmark_restored':
           this.canvas()?.startSite(entry.instanceId);
+          this.sound.play(entry.type === 'building_constructed' ? 'build' : 'upgrade');
           break;
         case 'collected':
           this.canvas()?.showGain(entry.instanceId, `+${entry.amount}`);
+          this.sound.play('collect');
+          break;
+        case 'roads_laid':
+          this.sound.play('build');
           break;
       }
     }

@@ -43,6 +43,16 @@
         type="button"
         class="game-menu__row"
         role="switch"
+        [attr.aria-checked]="musicOn()"
+        (click)="toggleMusic()"
+      >
+        Musik
+        <span class="game-menu__state" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        class="game-menu__row"
+        role="switch"
         [attr.aria-checked]="isListening()"
         (click)="toggleListening()"
       >

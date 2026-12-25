@@ -14,9 +14,15 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { PlatformerConfig, PlatformerGate, PlatformerLine } from '../../../models/content.types';
+import {
+  PlatformerConfig,
+  PlatformerGate,
+  PlatformerLine,
+  SoundEvent,
+} from '../../../models/content.types';
 import { EventContext, EventOutcome } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
+import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { helpText } from '../../../services/perks.rules';
 import { Icon } from '../../../ui/icon/icon';
@@ -67,6 +73,7 @@ const HELP_NOTICE_MS = 5000;
 })
 export class Platformer {
   private readonly content = inject(ContentService);
+  private readonly sound = inject(GameSound);
   private readonly narration = inject(NarrationService);
   private readonly pause = inject(StagePause);
   private readonly run = inject(EpisodeRun);
@@ -292,6 +299,7 @@ export class Platformer {
         progressMade: (save: ClimbSave) => this.climb.set(save),
         finished: () => this.finish(),
         pauseRequested: () => this.pause.isOpen.set(true),
+        sounded: (event: SoundEvent) => this.sound.play(event),
         touchDetected: () => this.hasPads.set(true),
         keyboardDetected: () => this.hasPads.set(false),
       },

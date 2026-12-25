@@ -159,7 +159,8 @@
         "/nodes/*/episode_ref": "ID einer Mission mit Rückverweis auf diese Karte und diesen Knoten.",
         "/routes/*": "Paar aus nodes[].id.",
         "/tiles/*/background": "Asset-ID (map).",
-        "/nodes/*/illustration": "Asset-ID (illustration)."
+        "/nodes/*/illustration": "Asset-ID (illustration).",
+        "/music_asset_id": "Musik des Gebiets, Asset-ID (music). Ohne Angabe gilt die der Welt."
       }
     },
     "world": {
@@ -167,6 +168,8 @@
         "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen.",
         "/look": "Weltkleid des Spielrahmens, freiwillig. Bestehende Welten setzen oder ändern es mit upgrade_world, immer mit allen sieben Feldern.",
         "/look/ground": "Auf ground, surface, primary und paper muss dunkle (#14202c) oder helle Schrift (#fbf4e6) den Kontrast 4,5 erreichen, sonst meldet die Prüfung low_contrast mit Pfad und erreichtem Wert.",
+        "/music_asset_id": "Musik der Welt, Asset-ID (music). Gilt, wo Gebiet, Mission oder Stadt keine eigene nennen. Bestehende Welten setzen sie mit upgrade_world.",
+        "/sounds": "Geräusche der Welt je Ereignis, Werte sind Asset-IDs (sfx), MP3 bis 2 Sekunden. upgrade_world ersetzt das ganze Objekt.",
         "/difficulty_levels/*/id": "Eindeutig innerhalb der Welt.",
         "/difficulty_levels/*/image": "Asset-ID (level).",
         "/achievements/*/icon": "Asset-ID (achievement).",
@@ -178,6 +181,7 @@
       "reference_rules": {
         "/active_map_id": "ID aus world.maps[].id.",
         "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",
+        "/music_asset_id": "Musik der Mission, Asset-ID (music). Ohne Angabe gilt die des Gebiets, dann die der Welt.",
         "/background": "Asset-ID (background).",
         "/events/*/config/ref": "ID einer Event-Datei mit identischem type. Reine Erscheinungsfelder werden im heutigen Spiel nicht verwendet.",
         "/first_clear_reward_ids/*": "Nur Objekt-IDs von Paketen, auch bei repeat_reward_ids.",

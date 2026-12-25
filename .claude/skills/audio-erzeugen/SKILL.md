@@ -38,4 +38,4 @@ Zu ändern: `3.text`, `5.seconds`, `6.seed`, `8.filename_prefix`. Der Text ist e
 3. Stille am Rand abschneiden und alle Stücke eines Spiels auf eine gemeinsame Lautheit bringen.
 4. Als Medium mit `origin=generated:ace-step-1.5` oder `generated:stable-audio-3-medium` und `license=own` ablegen. Nie ins öffentliche Frontend.
 
-Das Content-Format hat kein Feld für Musik oder Geräusche. Keines ins Welt-JSON schreiben, bis die Schema-Referenz eines nennt.
+Ins Welt-JSON über `music_asset_id` und `world.sounds`: [Felder und geschlossene Ereignismenge](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md#musik-und-geräusche), [Formate, Pegel und Schleifen-Befehl](../../../data/_authoring/ASSET_REQUIREMENTS.md#12-musik-und-geräusche).

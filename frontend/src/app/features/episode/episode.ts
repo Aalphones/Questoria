@@ -36,7 +36,9 @@ import { evaluate } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
 import { ContentService } from '../../services/content.service';
 import { ownedPowers } from '../../services/economy.rules';
+import { GameSound } from '../../services/game-sound.service';
 import { GameStateService } from '../../services/game-state.service';
+import { MusicService } from '../../services/music.service';
 import { NarrationService } from '../../services/narration.service';
 import { nextWorldStep } from '../../services/next-step.rules';
 import { CityPerks, NO_PERKS, cityPerks } from '../../services/perks.rules';
@@ -86,6 +88,8 @@ export class EpisodeScreen {
   private readonly runStore = inject(RunStoreService);
   private readonly variantHistory = inject(VariantHistoryService);
   private readonly actions = inject(WorldActions);
+  private readonly music = inject(MusicService);
+  private readonly sound = inject(GameSound);
   private readonly narration = inject(NarrationService);
   private readonly journal = inject(SaveJournal);
   private readonly run = inject(EpisodeRun);
@@ -141,6 +145,12 @@ export class EpisodeScreen {
     const response = this.episodeResponse();
 
     return response?.request === this.episodeRequest() ? response.state : { status: 'loading' };
+  });
+
+  private readonly declareMusic = effect(() => {
+    const episode = this.loadedEpisode();
+    const world = this.world();
+    if (episode && world) untracked(() => this.music.enterMission(world.release_id, episode));
   });
 
   protected readonly backgroundUrl = computed<string | null>(() => {
@@ -467,6 +477,7 @@ export class EpisodeScreen {
       this.newCardIds.set(effect.newCardIds);
       this.evaluateAchievements(world, themeId);
       this.rewardAudioUrl.set(effect.gains.length ? this.rewardRecording(world, effect.isFirst) : undefined);
+      this.sound.play('mission_done');
     }
     this.reportStatistics(themeId);
     this.completion.set('saved');

@@ -1,81 +1,189 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Service, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { DestroyRef, Service, effect, inject, untracked } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
+import { SoundEvent } from '../models/content.types';
+import { AudioOutputService } from './audio-output.service';
+import { ContentService } from './content.service';
+import { DraftPreviewService } from './draft-preview.service';
 import { NarrationService } from './narration.service';
+import { RouteSceneService } from './route-scene.service';
 
 const PITCHES_HZ = [262, 294, 330, 392, 440] as const;
 const TONE_SECONDS = 0.25;
 const FADE_SECONDS = 0.04;
 const PEAK_GAIN = 0.25;
+/** Ersatztöne für die Ereignisse, die auch ohne Datei der Welt zu hören sein müssen. */
+const FALLBACK_HZ: Readonly<Partial<Record<SoundEvent, number>>> = {
+  collect: 880,
+  gate_right: 660,
+  gate_wrong: 196,
+  mission_done: 523,
+};
+const FALLBACK_SECONDS = 0.12;
+const MAX_VOICES = 4;
+const REPEAT_GAP_MS = 60;
+/** Ein Geräusch, das erst nach dieser Zeit geladen ist, passt nicht mehr zum Ereignis. */
+const LATE_LIMIT_MS = 300;
+const SPEAKING_LEVEL = 0.5;
+const BUTTONS = 'qst-main-button, qst-round-button';
 
 /**
- * Kurze, im Browser erzeugte Spieltöne. Der `AudioContext` entsteht erst bei der ersten Berührung,
- * vorher lässt ihn der Browser nicht klingen. Kennt der Browser ihn nicht, bleibt das Spiel stumm.
+ * Spielgeräusche: die Dateien der Welt aus `world.sounds`, sonst kurze, im Browser erzeugte Töne.
+ * Vor der ersten Berührung und bei ausgeschaltetem Ton bleibt es still.
  */
 @Service()
 export class GameSound {
   private readonly document = inject(DOCUMENT);
+  private readonly http = inject(HttpClient);
+  private readonly output = inject(AudioOutputService);
+  private readonly scene = inject(RouteSceneService);
+  private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
-  private readonly playing = new Set<OscillatorNode>();
-  private context: AudioContext | null = null;
+  private readonly preview = inject(DraftPreviewService);
+  /** Klingende Stimmen mit ihrem Ausgang, die älteste zuerst. */
+  private readonly voices = new Map<AudioScheduledSourceNode, AudioNode>();
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private readonly loading = new Map<string, Promise<AudioBuffer | null>>();
+  private readonly lastPlayedMs = new Map<SoundEvent, number>();
+  private master: GainNode | null = null;
 
   constructor() {
-    const wake = (): void => this.wake();
-    this.document.addEventListener('pointerdown', wake, { capture: true });
-    this.document.addEventListener('keydown', wake, { capture: true });
+    const tap = (event: Event): void => {
+      if ((event.target as Element | null)?.closest?.(BUTTONS)) this.play('tap');
+    };
+    this.document.addEventListener('click', tap, { capture: true });
     inject(DestroyRef).onDestroy(() => {
-      this.document.removeEventListener('pointerdown', wake, { capture: true });
-      this.document.removeEventListener('keydown', wake, { capture: true });
+      this.document.removeEventListener('click', tap, { capture: true });
+    });
+
+    effect(() => {
+      if (!this.narration.soundOn()) untracked(() => this.stop());
+    });
+    effect(() => {
+      const level = this.speakingLevel();
+      untracked(() => {
+        this.master?.gain.setTargetAtTime(level, this.master.context.currentTime, FADE_SECONDS);
+      });
+    });
+    // Die Geräusche der Welt vorab laden, damit das erste nicht zu spät kommt.
+    effect(() => {
+      const context = this.output.running();
+      const world = this.scene.world();
+      if (context === null || world === null || !this.narration.soundOn()) return;
+      untracked(() => {
+        for (const assetId of Object.values(world.sounds ?? {})) {
+          const url = this.content.assetUrl(world, assetId);
+          if (!this.buffers.has(url)) void this.load(context, url);
+        }
+      });
+    });
+  }
+
+  play(event: SoundEvent): void {
+    const context = this.output.running();
+    if (context === null || !this.narration.soundOn()) return;
+    const requestedMs = performance.now();
+    if (requestedMs - (this.lastPlayedMs.get(event) ?? -REPEAT_GAP_MS) < REPEAT_GAP_MS) return;
+    this.lastPlayedMs.set(event, requestedMs);
+
+    const world = this.scene.world();
+    const assetId = world?.sounds?.[event];
+    if (world === null || assetId === undefined) {
+      const pitch = FALLBACK_HZ[event];
+      if (pitch !== undefined) this.beep(context, pitch, FALLBACK_SECONDS);
+      return;
+    }
+
+    const url = this.content.assetUrl(world, assetId);
+    const buffer = this.buffers.get(url);
+    if (buffer !== undefined) {
+      this.playBuffer(context, buffer);
+      return;
+    }
+    void this.load(context, url).then((loaded) => {
+      const isLate = performance.now() - requestedMs > LATE_LIMIT_MS;
+      if (loaded !== null && !isLate && this.narration.soundOn()) this.playBuffer(context, loaded);
     });
   }
 
   /** @param step Tonhöhe von 0 (tief) bis 4 (hoch) */
   tone(step: number): void {
     const pitch = PITCHES_HZ[step];
-    if (!this.narration.soundOn() || pitch === undefined) return;
-    this.wake();
-    const context = this.context;
-    if (context === null) return;
-
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const start = context.currentTime;
-    const end = start + TONE_SECONDS;
-    oscillator.frequency.value = pitch;
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(PEAK_GAIN, start + FADE_SECONDS);
-    gain.gain.setValueAtTime(PEAK_GAIN, end - 2 * FADE_SECONDS);
-    gain.gain.linearRampToValueAtTime(0, end);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.addEventListener('ended', () => {
-      gain.disconnect();
-      this.playing.delete(oscillator);
-    });
-    this.playing.add(oscillator);
-    oscillator.start(start);
-    oscillator.stop(end);
+    const context = this.output.running();
+    if (!this.narration.soundOn() || pitch === undefined || context === null) return;
+    this.beep(context, pitch, TONE_SECONDS);
   }
 
   stop(): void {
-    for (const oscillator of this.playing) {
-      oscillator.stop();
-      oscillator.disconnect();
-    }
-    this.playing.clear();
+    for (const source of [...this.voices.keys()]) this.end(source);
   }
 
-  private wake(): void {
-    const contextCtor = this.document.defaultView?.AudioContext;
-    if (!this.narration.soundOn() || contextCtor === undefined) return;
+  private beep(context: AudioContext, pitch: number, seconds: number): void {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const start = context.currentTime;
+    const end = start + seconds;
+    oscillator.frequency.value = pitch;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(PEAK_GAIN, start + FADE_SECONDS);
+    gain.gain.setValueAtTime(PEAK_GAIN, end - FADE_SECONDS);
+    gain.gain.linearRampToValueAtTime(0, end);
+    oscillator.connect(gain);
+    this.start(context, oscillator, gain);
+    oscillator.stop(end);
+  }
 
-    try {
-      this.context ??= new contextCtor();
-    } catch {
-      // Ohne Tonausgabe läuft das Spiel weiter.
-      return;
+  private playBuffer(context: AudioContext, buffer: AudioBuffer): void {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    this.start(context, source, source);
+  }
+
+  private start(context: AudioContext, source: AudioScheduledSourceNode, output: AudioNode): void {
+    const surplus = Math.max(0, this.voices.size - MAX_VOICES + 1);
+    for (const oldest of [...this.voices.keys()].slice(0, surplus)) this.end(oldest);
+    if (this.master === null) {
+      this.master = context.createGain();
+      this.master.gain.value = this.speakingLevel();
+      this.master.connect(context.destination);
     }
-    if (this.context.state === 'suspended') {
-      void this.context.resume().catch(() => undefined);
-    }
+    output.connect(this.master);
+    this.voices.set(source, output);
+    source.addEventListener('ended', () => {
+      output.disconnect();
+      this.voices.delete(source);
+    });
+    source.start();
+  }
+
+  private end(source: AudioScheduledSourceNode): void {
+    source.stop();
+    this.voices.get(source)?.disconnect();
+    this.voices.delete(source);
+  }
+
+  private speakingLevel(): number {
+    return this.narration.spokenLine() === null ? 1 : SPEAKING_LEVEL;
+  }
+
+  private load(context: AudioContext, url: string): Promise<AudioBuffer | null> {
+    const pending =
+      this.loading.get(url) ??
+      firstValueFrom(this.http.get(url, { responseType: 'arraybuffer' }))
+        .then((data) => context.decodeAudioData(data))
+        .then((buffer) => {
+          this.buffers.set(url, buffer);
+          return buffer;
+        })
+        .catch(() => {
+          this.preview.report('media_missing', this.preview.assetOf(url));
+          return null;
+        })
+        .finally(() => this.loading.delete(url));
+    this.loading.set(url, pending);
+
+    return pending;
   }
 }

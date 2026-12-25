@@ -7,7 +7,7 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 3: Der Konfliktdialog des Speicherstands öffnet auch aus dem neuen Menü, trägt aber noch die Farben der alten Oberfläche (`ui/hud/save-status/`). Beim Umzug der Kopfleiste mitnehmen.
 - [x] → Phase 3: Hochkant liegen Hauptknopf und Nebenweg unter dem Zettel. Zettel dort 6rem über den unteren Rand setzen, sonst verdeckt er den Hauptknopf.
 - [x] → Phase 4: `ui/game-menu/` hat den Eingang `isPause` für Aufgaben und Klettern. Er wechselt bisher nur Symbol und Beschriftung des Knopfs auf „Pause“, die Wege „Weiterspielen“ und „Zur Karte“ kommen mit dieser Phase dazu.
-- [ ] → Phase 15: Der Schalter „Musik“ fehlt im Menü, er gehört zwischen „Ton“ und „Vorlesen“.
+- [x] → Phase 15: Der Schalter „Musik“ fehlt im Menü, er gehört zwischen „Ton“ und „Vorlesen“.
 - [ ] → Phase 16: `look` steht in Schema, Katalog und Referenz. Im Baukasten für Autoren fehlt noch eine Hilfe, wie man passende Farben findet.
 - [x] → Phase 3: Galaxie und Kontoseiten haben `ui/hud/` nicht mehr, die Welt-Screens noch. `ui/map-panel/` nutzen nur noch Etappen- und Ortskarte.
 - [x] → Phase 3: Dialoge dunkeln jetzt mit `--color-backdrop` ab. `map`, `timeline`, `base`, `episode/resume-prompt`, `map-canvas` und `save-status` mischen noch selbst, beim Umbau mit umstellen.
@@ -22,14 +22,14 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 7: Schirm, Laterne und dunkle Stellen sind schon gezeichnet (`figure-art.ts`, `darkness.ts`). Es fehlt nur `skills` aus `EventContext` beim Start in `platformer-game.ts`. Dunkel ist es rund um `l` und `L`, ohne Laterne im Level also auch dort, wo man sie noch nicht hat.
 - [x] → Phase 7: Das Atelier des Probestücks (Raum, Nahansicht mit Nadelspur) steht als Vorlage in der Git-Geschichte: `git show dedd418:frontend/src/app/features/probe/atelier/atelier.ts`.
 - [x] → Phase 8: Unter `tools/platformer/levels/` liegen schon `roofs`, `tower` und `yard` als JSON mit `rows`, `houses` und bei `tower` `climbColumns`. Sie haben mehrere Türen und taugen nicht als Content. `rules.cjs` liest genau diese drei, die acht neuen Prüflevel brauchen einen eigenen Eintrag. Für das Nachtatelier „Dächer“ auf eine Tür kürzen.
-- [ ] → Phase 15: Geräusche und Laufmusik des Probestücks sind mit ihm gelöscht (`probe-sounds.ts`, `probe-music.ts` in Commit `dedd418`). Klettern ist bis auf vorgelesene Zeilen stumm.
+- [x] → Phase 15: Geräusche und Laufmusik des Probestücks sind mit ihm gelöscht (`probe-sounds.ts`, `probe-music.ts` in Commit `dedd418`). Klettern ist bis auf vorgelesene Zeilen stumm.
 - [ ] → Phase 16: Maße und Prompts für Figur, Fassade, Ebenen und Kacheln stehen in `ASSET_REQUIREMENTS.md`, Abschnitt 11. Das Figurenrezept in `SPRITES.md` baut darauf auf.
 - [ ] → Phase 17: Leistung mit voller Ausstattung auf Saschas Telefon messen, bisher nur gedrosselt am Rechner.
 - [x] → Phase 8: Der Nachweis zählt alle Fundsachen eines Kletterlevels (`ClimbRules::guaranteed`), auch unerreichbare. Mit der Erreichbarkeit nur noch zählen, was die Figur mit den Kräften der Mission holen kann. Welche das sind, folgt aus `item_owned` in der Bedingung der Mission.
 - [x] → Phase 9: `building.opens` gibt es schon, `building.category` noch nicht. Der Eingang zum Atelier hängt allein an `opens`.
 - [x] → Phase 11: Die alte Basis zeigt „Ins Atelier“ im nächsten Ziel und am Gebäude mit `opens`. Beide Wege in die gemalte Stadt übernehmen (`atelierLink` und `needsAtelier` in `features/base/base.ts`).
 - [x] → Phase 12: Schirm und Laterne halten für immer. `power_seconds` kann deshalb nur Nadelmagnet, Flitzeschuhe und Riesenknopf verlängern, der Beispielhinweis „Schirm hält länger“ passt nicht dazu.
-- [ ] → Phase 15: Flicken ist noch stumm, ein Geräusch zur Naht fehlt.
+- [x] → Phase 15: Flicken ist noch stumm, ein Geräusch zur Naht fehlt.
 - [ ] → Phase 16: Das Vertonungswerkzeug (`voice_lines.py`) sammelt `description_audio_path` der Dinge nicht ein.
 - [ ] → Phase 17: Das Atelier gegen das ausgelieferte Backend und auf einem echten Touch-Gerät prüfen, bisher nur lokal gegen nachgebildete API-Antworten.
 - [x] → Phase 10: `EconomyCatalog.php` (Zeile 77) und `ProgressionValidator.php` (`plans`, Zeile 71) kennen je Gebäude nur einen Bauplan, der Browser einen je Gebäude und Stufe. Regel im Browser: Der Plan der Stufe 1 gilt für jeden Ausbau mit. Ein Plan nur für Stufe 2 sperrt auf dem Server heute noch den Bau.
@@ -42,8 +42,10 @@ Format je Eintrag `- [ ] → Phase N: Erkenntnis, Fundstelle und Konsequenz`.
 - [x] → Phase 12: `ui/hud/` nutzt kein Bildschirm mehr, nur `save-status/` darin wird noch vom Menü gebraucht. Vor dem Löschen umziehen.
 - [ ] → Phase 16: Gebäudebilder brauchen denselben Blickwinkel und stehen mit der unteren Mitte auf der vorderen Ecke. Die Bilder von Signalhafen haben eigene Wasserflächen und überlappen sich deshalb sichtbar. Das gehört in die Vorgaben für neue Welten.
 - [ ] → Phase 17: Stadt auf einem echten Touch-Gerät prüfen: Schieben, Zoomen mit zwei Fingern, Straße ziehen, Wischen über Blasen und die Leistung mit 200 Gebäuden. Dazu der Spielstand-Abgleich gegen das ausgelieferte Backend.
-- [ ] → Phase 15: Der erste Aufbau einer Ruine erscheint als Moment ohne Geräusch, weil es noch keinen Dienst für Spielgeräusche gibt. Dort `upgrade` aus `world.sounds` abspielen (`features/base/base.ts`).
+- [x] → Phase 15: Der erste Aufbau einer Ruine erscheint als Moment ohne Geräusch, weil es noch keinen Dienst für Spielgeräusche gibt. Dort `upgrade` aus `world.sounds` abspielen (`features/base/base.ts`).
 - [ ] → Phase 17: Von den Wirkungen der Stadt ist im Browser nur `mission_bonus` samt Hinweis belegt. `power_seconds` und `color_radius` im Level spielen und Ideen und Aufträge gegen das ausgelieferte Backend prüfen.
 - [ ] → Phase 17: Memory mit acht Paaren auf einem Touch-Gerät spielen. Beim Neuladen nach zwei Paaren dieselbe Anordnung und die gefundenen Paare gegen die ausgelieferte Spieler-API prüfen.
-- [ ] → Phase 15: Den Dienst für Spielgeräusche gibt es jetzt als `services/game-sound.service.ts` (`tone`, `stop`, stumm bei ausgeschaltetem Ton, AudioContext ab der ersten Berührung). Dateien aus der Welt dort ergänzen.
+- [x] → Phase 15: Den Dienst für Spielgeräusche gibt es jetzt als `services/game-sound.service.ts` (`tone`, `stop`, stumm bei ausgeschaltetem Ton, AudioContext ab der ersten Berührung). Dateien aus der Welt dort ergänzen.
 - [ ] → Phase 17: Lichterfolge auf einem echten Touch-Gerät spielen, die Töne anhören (auch iOS) und den Spielstand gegen die ausgelieferte Spieler-API prüfen.
+- [ ] → Phase 17: Musik und Geräusche auf einem echten Touch-Gerät hören (iOS samt Stummschalter), Verständlichkeit beim Vorlesen und die Lücke am Schleifenübergang der MP3 prüfen. Geräusche in Klettern, Stadt, Atelier und beim Missionsabschluss im Spiel auslösen.
+- [ ] → Phase 17: Keine Welt bringt bisher Klangdateien mit. Proben nach Skill `audio-erzeugen` erzeugen, Sascha hört sie, dann per `upgrade_world` einsetzen.
