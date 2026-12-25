@@ -255,7 +255,7 @@ export class Base {
         height: option.height,
         name: option.name,
         image: option.image,
-        problem: placementProblem(rules, snapshot.world.base.buildings, selection, null),
+        problem: placementProblem(rules, snapshot.world, selection, null),
       };
     }
     if (selection.kind === 'move') {
@@ -270,7 +270,7 @@ export class Base {
         image: building.image,
         problem: placementProblem(
           rules,
-          snapshot.world.base.buildings,
+          snapshot.world,
           { buildingId: building.instance.buildingId, x: selection.x, y: selection.y },
           building.instance.id,
         ),

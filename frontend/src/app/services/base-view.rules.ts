@@ -9,7 +9,8 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
-import { layout, openBase } from './economy.rules';
+import { canPlace, cutOffBuildings, landmarkOf } from './city.rules';
+import { layout, missingPlan, openBase } from './economy.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
 import { ownsItem } from './requirement.rules';
@@ -206,6 +207,7 @@ export function baseSnapshot(
     };
   });
 
+  const cutOff = cutOffBuildings(world, rules);
   const placed = world.base.buildings.flatMap((instance: BuildingInstance): PlacedView[] => {
     const rule = rules.buildings[instance.buildingId];
     if (rule === undefined) return [];
@@ -221,7 +223,9 @@ export function baseSnapshot(
         isHq: instance.buildingId === rules.base?.hq.building_id,
         readyResourceId: recipe?.resource_id ?? null,
         ready: world.production[instance.id]?.ready ?? 0,
-        yieldText: yieldTextOf(config, rules, instance.buildingId, instance.level),
+        yieldText: cutOff.has(instance.id)
+          ? 'Keine Straße am Haus. Hier wird gerade nichts hergestellt.'
+          : yieldTextOf(config, rules, instance.buildingId, instance.level),
       },
     ];
   });
@@ -282,7 +286,12 @@ function sourcesOf(
     source.kind === 'mission' ? Number(source.isReachable) * 2 + Number(source.isRepeatable) : 0;
   sources.sort((a: MaterialSource, b: MaterialSource) => rank(b) - rank(a));
   for (const [buildingId, rule] of Object.entries(rules.buildings)) {
-    if (rule.levels.some((level) => level.effects.production?.resource_id === resourceId)) {
+    const makesIt = rule.levels.some(
+      ({ effects, recipes }) =>
+        effects.production?.resource_id === resourceId ||
+        recipes?.some(({ resource_id }) => resource_id === resourceId),
+    );
+    if (makesIt) {
       sources.push({ kind: 'production', buildingId, name: buildingName(config, buildingId) });
     }
   }
@@ -342,9 +351,10 @@ function levelBlocker(
   if (rule === undefined || entry === undefined) {
     return { text: 'Diese Stufe gibt es nicht.', shortfalls: [] };
   }
-  if (rule.blueprint_id && !world.blueprints.includes(rule.blueprint_id)) {
+  const plan = missingPlan(world, rule, level);
+  if (plan !== undefined) {
     return {
-      text: missingText({ type: 'blueprint_owned', blueprint_id: rule.blueprint_id }, config),
+      text: missingText({ type: 'blueprint_owned', blueprint_id: plan }, config),
       shortfalls: [],
     };
   }
@@ -361,7 +371,10 @@ export function buildOptions(
 ): BuildOption[] {
   const { world } = snapshot;
   return Object.entries(rules.buildings)
-    .filter(([buildingId]: [string, unknown]) => buildingId !== rules.base?.hq.building_id)
+    .filter(
+      ([buildingId]: [string, unknown]) =>
+        buildingId !== rules.base?.hq.building_id && !landmarkOf(rules, buildingId),
+    )
     .map(([buildingId, rule]): BuildOption => {
       const count = world.base.buildings.filter((entry) => entry.buildingId === buildingId).length;
       const first = rule.levels[0];
@@ -406,6 +419,10 @@ const PLACEMENT_TEXTS: Readonly<Record<string, string>> = {
   bounds: 'Das passt nicht mehr auf das Raster. Wähle ein Feld weiter innen.',
   occupied: 'Dort steht schon etwas. Wähle ein freies Feld.',
   limit: 'Mehr davon passen nicht in deine Basis.',
+  outside: 'Hier kannst du nicht bauen. Wähle ein Feld in deinem Viertel.',
+  closed_district: 'Dieses Viertel ist noch zu.',
+  water: 'Auf Wasser kannst du nicht bauen.',
+  needs_road: 'Hier fehlt eine Straße. Stelle das Haus direkt an eine Straße.',
 };
 
 /**
@@ -414,10 +431,11 @@ const PLACEMENT_TEXTS: Readonly<Record<string, string>> = {
  */
 export function placementProblem(
   rules: WorldRules,
-  buildings: readonly BuildingInstance[],
+  world: WorldProgress,
   candidate: { readonly buildingId: string; readonly x: number; readonly y: number },
   movingId: string | null,
 ): string | null {
+  const { buildings } = world.base;
   const level = movingId === null ? 1 : (buildings.find((entry) => entry.id === movingId)?.level ?? 1);
   const preview: BuildingInstance = {
     id: movingId ?? '(vorschau)',
@@ -430,7 +448,7 @@ export function placementProblem(
     movingId === null
       ? [...buildings, preview]
       : buildings.map((entry: BuildingInstance) => (entry.id === movingId ? preview : entry));
-  const rejection = layout(next, rules);
+  const rejection = canPlace(world, rules, preview) ?? layout(next, rules);
   if (rejection === null) return null;
   return entryOf(PLACEMENT_TEXTS, rejection.error) ?? 'Dort lässt sich nichts platzieren.';
 }
@@ -774,9 +792,18 @@ const REJECTION_TEXTS: Readonly<Record<DispatchError, string>> = {
   release: 'Diese Weltversion erlaubt den Zug gerade nicht.',
   run: 'Eine angefangene Mission blockiert den Zug.',
   funds: 'Dafür reicht das Material noch nicht.',
-  not_enough: 'Zum Flicken reicht das Material noch nicht.',
-  already_owned: 'Das ist schon geflickt.',
-  occupied: 'Dort steht schon etwas.',
+  not_enough: 'Dafür reicht das Material noch nicht.',
+  already_owned: 'Das hast du schon.',
+  occupied: 'Dort steht oder läuft schon etwas.',
+  outside: 'Hier kannst du nicht bauen.',
+  closed_district: 'Dieses Viertel ist noch zu.',
+  water: 'Auf Wasser kannst du nicht bauen.',
+  needs_road: 'Hier fehlt eine Straße.',
+  needs_residents: 'Dafür wohnen noch zu wenige in deiner Stadt.',
+  storage_full: 'Dein Lager ist zu voll. Verbrauche zuerst etwas.',
+  road_in_use: 'Diese Straße wird noch gebraucht.',
+  not_unlocked: 'Das ist noch nicht freigeschaltet.',
+  already_restored: 'Das ist schon wieder aufgebaut.',
   bounds: 'Das passt nicht mehr auf das Raster.',
   requirement: 'Dafür fehlt noch eine Voraussetzung.',
   limit: 'Mehr davon passen nicht in deine Basis.',

@@ -43,9 +43,18 @@ const REASON_TEXTS: Readonly<Record<RejectReason, string>> = {
   release: 'Der Schritt gehört zu einer anderen Version der Welt.',
   run: 'Eine andere Mission oder ein anderer Schritt wurde inzwischen gespeichert.',
   funds: 'Dafür ist nicht mehr genug Material da.',
-  not_enough: 'Zum Flicken ist nicht mehr genug Material da.',
-  already_owned: 'Das Ding ist schon geflickt.',
-  occupied: 'Auf diesem Feld steht schon ein Gebäude.',
+  not_enough: 'Dafür ist nicht mehr genug Material da.',
+  already_owned: 'Das gehört dir schon.',
+  occupied: 'Dort steht oder läuft inzwischen etwas anderes.',
+  outside: 'Dort lässt sich nicht bauen.',
+  closed_district: 'Das Viertel ist noch geschlossen.',
+  water: 'Auf Wasser lässt sich nicht bauen.',
+  needs_road: 'Dort fehlt die Straße.',
+  needs_residents: 'Dafür wohnen zu wenige in der Stadt.',
+  storage_full: 'Im Lager ist kein Platz mehr.',
+  road_in_use: 'Die Straße wird noch gebraucht.',
+  not_unlocked: 'Das ist noch nicht freigeschaltet.',
+  already_restored: 'Das Bauwerk steht schon wieder.',
   bounds: 'Das Gebäude passt dort nicht auf das Raster.',
   requirement: 'Eine Voraussetzung oder ein Bauplan fehlt.',
   limit: 'Die höchste Stufe oder Gebäudezahl ist erreicht.',
@@ -100,6 +109,18 @@ function labelOf(
       return 'Produktion eingesammelt';
     case 'repair_item':
       return `„${economy?.item[input.itemId]?.name ?? input.itemId}“ geflickt`;
+    case 'lay_roads':
+      return 'Straße gelegt';
+    case 'remove_roads':
+      return 'Straße entfernt';
+    case 'remove_building':
+      return 'Gebäude abgerissen';
+    case 'restore_landmark':
+      return `„${economy?.building[input.buildingId]?.name ?? input.buildingId}“ aufgebaut`;
+    case 'start_order':
+      return 'Auftrag gestartet';
+    case 'buy_idea':
+      return `Idee „${economy?.blueprint[input.blueprintId]?.name ?? input.blueprintId}“ gekauft`;
     case 'legacy_state':
       return 'Älterer Zwischenstand aus diesem Tab';
     default:

@@ -1,5 +1,13 @@
-import type { Condition, Economy, MapEntry, WorldConfig } from '../models/content.types';
-import type { BuildingRule, ItemRule, Material, Requirement } from '../models/economy.types';
+import type { City, Condition, Economy, MapEntry, WorldConfig } from '../models/content.types';
+import type {
+  BuildingLevel,
+  BuildingRule,
+  CityRule,
+  IdeaRule,
+  ItemRule,
+  Material,
+  Requirement,
+} from '../models/economy.types';
 import type {
   Gate,
   Label,
@@ -87,6 +95,44 @@ function labelsOf(config: WorldConfig, data: Economy): Labels {
   };
 }
 
+function levelRule(level: Economy['building'][string]['levels'][number]): BuildingLevel {
+  const { costs, requires, storage_bonus, production, residents, workers, joy, recipes } = level;
+  return {
+    costs,
+    ...(requires ? { requires: requirement(requires) } : {}),
+    ...(residents ? { residents } : {}),
+    ...(workers ? { workers } : {}),
+    ...(joy ? { joy } : {}),
+    ...(recipes ? { recipes } : {}),
+    effects: {
+      version: 1,
+      storage: storage_bonus ?? [],
+      ...(production ? { production } : {}),
+    },
+  };
+}
+
+function cityRule({ districts, water, roads, landmarks }: City): CityRule {
+  return {
+    districts: districts.map(({ id, x, y, columns, rows, requires }) => ({
+      id,
+      x,
+      y,
+      columns,
+      rows,
+      requires: gate(requires),
+    })),
+    water: water ?? [],
+    roads: roads ?? [],
+    landmarks: (landmarks ?? []).map(({ building_id, x, y, costs }) => ({
+      building_id,
+      x,
+      y,
+      ...(costs ? { costs } : {}),
+    })),
+  };
+}
+
 /** Medien und Texte bleiben im Katalog. Für Replay genügen die Regeln des gebundenen Releases. */
 export function catalogRules(config: WorldConfig): WorldRules {
   const data = config.economy;
@@ -105,29 +151,30 @@ export function catalogRules(config: WorldConfig): WorldRules {
       },
     ]),
   );
-  const plans = new Map(Object.values(data.blueprint).map((plan) => [plan.building_id, plan.id]));
+  const plans = new Map<string, Record<number, string>>();
+  for (const { id, building_id, level = 1 } of Object.values(data.blueprint)) {
+    plans.set(building_id, { ...plans.get(building_id), [level]: id });
+  }
   const buildings = Object.fromEntries(
     Object.values(data.building).map((row): [string, BuildingRule] => {
-      const blueprint_id = plans.get(row.id);
+      const buildingPlans = plans.get(row.id);
       return [
         row.id,
         {
           width: row.width,
           height: row.height,
           max_count: row.max_count,
-          ...(blueprint_id ? { blueprint_id } : {}),
-          levels: row.levels.map(({ costs, requires, storage_bonus, production }) => ({
-            costs,
-            ...(requires ? { requires: requirement(requires) } : {}),
-            effects: {
-              version: 1,
-              storage: storage_bonus ?? [],
-              ...(production ? { production } : {}),
-            },
-          })),
+          ...(buildingPlans ? { plans: buildingPlans } : {}),
+          ...(row.needs_road ? { needs_road: true } : {}),
+          levels: row.levels.map(levelRule),
         },
       ];
     }),
+  );
+  const ideas = Object.fromEntries(
+    Object.values(data.blueprint).flatMap(({ id, costs, requires }): [string, IdeaRule][] =>
+      costs ? [[id, { costs, ...(requires ? { requires: requirement(requires) } : {}) }]] : [],
+    ),
   );
   const items = Object.fromEntries(
     Object.values(data.item).flatMap(({ id, costs, power }): [string, ItemRule][] =>
@@ -135,7 +182,7 @@ export function catalogRules(config: WorldConfig): WorldRules {
     ),
   );
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
-  const rules = { buildings, items, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
+  const rules = { buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
   const progression = config.progression_id ? data.progression[config.progression_id] : undefined;
@@ -152,6 +199,10 @@ export function catalogRules(config: WorldConfig): WorldRules {
       ),
       startingResources: amounts(base.starting_resources),
       startingBlueprints: base.starting_blueprint_ids,
+      ...(base.city ? { city: cityRule(base.city) } : {}),
+      ...(progression.required_buildings
+        ? { requiredBuildings: progression.required_buildings }
+        : {}),
     },
   };
 }
@@ -182,13 +233,13 @@ function keepsBuilding(
     next === undefined ||
     next.width !== previous.width ||
     next.height !== previous.height ||
-    next.blueprint_id !== previous.blueprint_id ||
     next.max_count < count ||
     next.levels.length < builtLevel
   ) {
     return false;
   }
   return previous.levels.slice(0, builtLevel).every((level, index: number) => {
+    if (next.plans?.[index + 1] !== previous.plans?.[index + 1]) return false;
     const replacement = next.levels[index];
     const costs = totals(level.costs);
     const newCosts = totals(replacement.costs);
@@ -263,6 +314,10 @@ export function keepsEconomy(
     missionsKept &&
     powersKept &&
     covers(Object.keys(world.resources), after.capacity) &&
+    covers(
+      Object.values(world.orders).map(({ resourceId }) => resourceId),
+      after.capacity,
+    ) &&
     covers(Object.keys(world.items), next.labels?.['items']) &&
     covers(world.medals, next.labels?.['medals']) &&
     covers(world.blueprints, next.labels?.['blueprints'])

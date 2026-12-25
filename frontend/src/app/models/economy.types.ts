@@ -3,6 +3,14 @@ export type BaseCommand =
   | { readonly type: 'upgrade' | 'collect'; readonly id: string }
   | { readonly type: 'move_building'; readonly id: string; readonly x: number; readonly y: number };
 
+/** Züge der Stadt. Felder stehen als „x,y“. */
+export type CityCommand =
+  | { readonly type: 'lay_roads' | 'remove_roads'; readonly cells: readonly string[] }
+  | { readonly type: 'remove_building'; readonly id: string }
+  | { readonly type: 'restore_landmark'; readonly buildingId: string }
+  | { readonly type: 'start_order'; readonly id: string; readonly recipeId: string }
+  | { readonly type: 'buy_idea'; readonly blueprintId: string };
+
 export type Requirement =
   | { readonly type: 'mission_completed'; readonly episode_id: string }
   | { readonly type: 'base_level_at_least'; readonly level: number }
@@ -35,9 +43,28 @@ export interface ItemRule {
   readonly power?: ItemPower;
 }
 
+/** Eine Idee: ein Bauplan, den der Spieler kaufen kann. */
+export interface IdeaRule {
+  readonly costs: readonly Material[];
+  readonly requires?: Requirement;
+}
+
+/** Was ein Gebäude auf Wunsch herstellt. */
+export interface OrderRecipe {
+  readonly id: string;
+  readonly resource_id: string;
+  readonly units: number;
+  readonly duration_ms: number;
+}
+
 export interface BuildingLevel {
   readonly costs: readonly Material[];
   readonly requires?: Requirement;
+  /** Wie viele hier wohnen, wie viele hier arbeiten und wie viel Freude das Gebäude macht. */
+  readonly residents?: number;
+  readonly workers?: number;
+  readonly joy?: number;
+  readonly recipes?: readonly OrderRecipe[];
   readonly effects: {
     readonly version: 1;
     readonly storage?: readonly Material[];
@@ -49,11 +76,46 @@ export interface BuildingRule {
   readonly width: number;
   readonly height: number;
   readonly max_count: number;
-  readonly blueprint_id?: string;
+  /** Verlangter Bauplan je Stufe. */
+  readonly plans?: Readonly<Record<number, string>>;
+  /** Steht nur am Straßenrand und arbeitet nur mit Anschluss. */
+  readonly needs_road?: boolean;
   readonly levels: readonly BuildingLevel[];
 }
 
+/** Ein Rechteck auf dem Raster der Basis. */
+export interface CityArea {
+  readonly x: number;
+  readonly y: number;
+  readonly columns: number;
+  readonly rows: number;
+}
+
+export interface DistrictRule extends CityArea {
+  readonly id: string;
+  readonly requires: true | Requirement;
+}
+
+/** Ein Bauwerk mit festem Platz. Mit `costs` steht dort zuerst eine Ruine. */
+export interface LandmarkRule {
+  readonly building_id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly costs?: readonly Material[];
+}
+
+export interface CityRule {
+  readonly districts: readonly DistrictRule[];
+  readonly water: readonly CityArea[];
+  readonly roads: readonly CityArea[];
+  readonly landmarks: readonly LandmarkRule[];
+}
+
 export interface BaseRule {
+  /** Fehlt bei einer Basis ohne Viertel und Straßen. */
+  readonly city?: CityRule;
+  /** Gebäude je Art, die der Weg durch die Welt voraussetzt. So viele lassen sich nicht abreißen. */
+  readonly requiredBuildings?: Readonly<Record<string, number>>;
   readonly startingResources?: Readonly<Record<string, number>>;
   readonly startingBlueprints?: readonly string[];
   readonly width: number;

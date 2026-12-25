@@ -1,5 +1,5 @@
 import type { DataOutput } from './dynamic-data.types';
-import type { ItemPower, Material, Recipe } from './economy.types';
+import type { CityArea, ItemPower, Material, OrderRecipe, Recipe } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
@@ -202,6 +202,32 @@ export type Condition =
   | { all: Condition[] }
   | { any: Condition[] };
 
+export type BuildingCategory = 'home' | 'workshop' | 'culture' | 'decor' | 'landmark';
+
+/** Was eine Gebäudestufe im Klettern leichter macht. Kein Level setzt es voraus. */
+export type Perk =
+  | { type: 'power_seconds'; amount: number }
+  | { type: 'color_radius'; amount: number }
+  | { type: 'mission_bonus'; resource_id: string; amount: number };
+
+/** Boden, Viertel, Wasser, Straßen und feste Bauwerke einer Stadt. */
+export interface City {
+  readonly ground_asset_id?: string;
+  readonly road_asset_id?: string;
+  readonly music_asset_id?: string;
+  readonly districts: (CityArea & { id: string; name: string; requires: true | Condition })[];
+  readonly water?: CityArea[];
+  readonly roads?: CityArea[];
+  readonly landmarks?: {
+    building_id: string;
+    x: number;
+    y: number;
+    ruin_sprite_asset_id?: string;
+    ruin_text?: string;
+    costs?: Material[];
+  }[];
+}
+
 export interface Economy {
   readonly mission: Catalog<MissionRule>;
   readonly resource: Catalog<Visible & { capacity: number }>;
@@ -214,9 +240,23 @@ export interface Economy {
     }
   >;
   readonly medal: Catalog<Visible & { rarity: 'haeufig' | 'selten' | 'legendaer' }>;
-  readonly blueprint: Catalog<Visible & { building_id: string }>;
+  readonly blueprint: Catalog<
+    Visible & {
+      building_id: string;
+      /** Stufe, die der Plan freischaltet. Ohne Angabe die erste. */
+      level?: number;
+      description?: string;
+      /** Preis der Idee. Ohne Preis gibt es den Plan nur als Belohnung. */
+      costs?: Material[];
+      requires?: Condition;
+    }
+  >;
   readonly building: Catalog<
     Visible & {
+      category?: BuildingCategory;
+      description?: string;
+      description_audio_path?: string;
+      needs_road?: boolean;
       width: number;
       height: number;
       max_count: number;
@@ -228,6 +268,11 @@ export interface Economy {
         requires?: Condition;
         storage_bonus?: Material[];
         production?: Recipe;
+        residents?: number;
+        workers?: number;
+        joy?: number;
+        recipes?: (OrderRecipe & { name: string })[];
+        perks?: Perk[];
         sprite_asset_id: string;
       }[];
     }
@@ -244,6 +289,7 @@ export interface Economy {
       starting_blueprint_ids: string[];
       /** Hintergrundbild des Ateliers. */
       atelier_asset_id?: string;
+      city?: City;
     }
   >;
   readonly progression: Catalog<
@@ -253,6 +299,8 @@ export interface Economy {
       missions: { episode_id: string; requires: true | Condition }[];
       /** Fehlt in Releases, deren Projektion noch keine Übergänge lieferte. */
       transitions?: { episode_id: string; reward_ids: string[] }[];
+      /** Gebäude je Art, die der Nachweis baut. Fehlt in älteren Projektionen. */
+      required_buildings?: Record<string, number>;
     }
   >;
   readonly reward: Catalog<

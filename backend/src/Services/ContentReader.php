@@ -71,9 +71,9 @@ final readonly class ContentReader
             'resource' => ['capacity'],
             'item' => ['description', 'description_audio_path', 'power', 'costs'],
             'medal' => ['rarity'],
-            'blueprint' => ['building_id'],
-            'building' => ['width', 'height', 'max_count', 'levels', 'opens'],
-            'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id'],
+            'blueprint' => ['building_id', 'level', 'description', 'costs', 'requires'],
+            'building' => ['category', 'description', 'description_audio_path', 'needs_road', 'width', 'height', 'max_count', 'levels', 'opens'],
+            'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id', 'city'],
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],
             'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids'],
@@ -98,6 +98,10 @@ final readonly class ContentReader
             }
             $allowed = [...$fields[$kind], 'id', 'name', 'names', 'icon_asset_id'];
             $result[$kind][$id] = array_intersect_key($row, array_flip($allowed));
+            if ($kind === 'progression') {
+                // Wie viele Gebäude je Art der Weg braucht. Der Browser lässt sie nicht abreißen.
+                $result[$kind][$id]['required_buildings'] = (object) array_count_values(array_column($row['required_path'] ?? [], 'build'));
+            }
             if ($kind === 'mission') {
                 $result[$kind][$id]['eventCount'] = count($row['events']);
                 // Vergabestellen nach Schritt. Der Browser prüft jede Vormerkung dagegen.

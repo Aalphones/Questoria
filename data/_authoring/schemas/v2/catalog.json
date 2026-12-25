@@ -232,7 +232,9 @@
       "reference_rules": {
         "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
-        "/building_id": "Ein vorhandenes Gebäude wählen, je Gebäude einen Plan."
+        "/building_id": "Ein vorhandenes Gebäude wählen, je Gebäude und Stufe höchstens einen Plan.",
+        "/level": "Stufe, die der Plan freischaltet. Ohne Angabe 1. Der Plan der ersten Stufe gilt für jeden Ausbau mit.",
+        "/costs/*/resource_id": "Ressource der Welt wählen. Mit costs ist der Plan eine Idee, die der Spieler kauft."
       }
     },
     "building": {
@@ -242,7 +244,13 @@
         "/levels/*/level": "Ab 1 lückenlos nummerieren.",
         "/levels/*/sprite_asset_id": "Gebäudebild mit Rolle sprite wählen.",
         "/levels/*/costs/*/resource_id": "Wie bei Lagerbonus und Produktion eine Ressource der Welt wählen.",
-        "/opens": "atelier macht das fertige Gebäude zum Eingang des Ateliers. Dort hängen alle Dinge mit costs."
+        "/opens": "atelier macht das fertige Gebäude zum Eingang des Ateliers. Dort hängen alle Dinge mit costs.",
+        "/category": "Nur für die Sortierung im Baumenü. Den Eingang zum Atelier bestimmt allein opens.",
+        "/description_audio_path": "Aufnahme von description mit Rolle voice wählen.",
+        "/needs_road": "Nur in einer Basis mit city verwenden. Das Gebäude steht dann an einer Straße.",
+        "/levels/*/recipes/*/id": "Je Stufe eindeutig. Dasselbe Rezept behält über Stufen und Releases seine ID.",
+        "/levels/*/recipes/*/resource_id": "Ressource der Welt wählen.",
+        "/levels/*/perks/*/resource_id": "Ressource der Welt wählen."
       }
     },
     "base": {
@@ -250,7 +258,10 @@
         "/id": "Welt-ID verwenden.",
         "/hq_building_id": "Passende Zentrale innerhalb des Rasters platzieren.",
         "/starting_resources/*/resource_id": "Ressource anlegen und Lager prüfen.",
-        "/atelier_asset_id": "Hintergrundbild des Ateliers, Asset-ID (background). Ohne Bild liegt die Papierfläche der Welt dort."
+        "/atelier_asset_id": "Hintergrundbild des Ateliers, Asset-ID (background). Ohne Bild liegt die Papierfläche der Welt dort.",
+        "/city/districts/*/id": "Je Basis eindeutig und über Releases stabil. Viertel überlappen sich nicht. Die Zentrale steht in einem Viertel mit requires true.",
+        "/city/landmarks/*/building_id": "Gebäude mit max_count 1 wählen, je Gebäude ein Eintrag. Mit costs steht dort zuerst die Ruine.",
+        "/city/landmarks/*/costs/*/resource_id": "Ressource der Welt wählen."
       }
     },
     "progression": {

@@ -15,6 +15,11 @@ final class SavegameValidator
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
+    /** Obergrenzen und Feldform wie in `city.rules.ts`. */
+    private const MAXIMUM_ROADS = 4096;
+    private const MAXIMUM_ORDERS = 512;
+    private const CELL_PATTERN = '/^(0|[1-9]\d{0,5}),(0|[1-9]\d{0,5})$/D';
+
     /**
      * 256 KB. Deckel gegen einen kaputten Client, der die Tabelle sonst mit
      * einem einzigen Aufruf sprengt — ein echter Spielstand liegt bei wenigen
@@ -70,8 +75,35 @@ final class SavegameValidator
             || ($release !== null && (!is_string($release) || $release === ''))) {
             throw new ApiException(422, 'Ungültige Releasebindung des Spielstands');
         }
+        if ($progressVersion >= 3) {
+            $this->city($progress['roads'] ?? [], $progress['orders'] ?? []);
+        }
 
         return $release;
+    }
+
+    /** Nur Form und Menge. Ob Straße und Auftrag zur Welt passen, prüft der Browser. */
+    private function city(mixed $roads, mixed $orders): void
+    {
+        $areRoadsValid = is_array($roads) && array_is_list($roads) && count($roads) <= self::MAXIMUM_ROADS
+            && array_all($roads, static fn (mixed $cell): bool => is_string($cell) && preg_match(self::CELL_PATTERN, $cell) === 1);
+        // Ein leeres Objekt kommt hier als leere Liste an.
+        $areOrdersValid = is_array($orders) && ($orders === [] || !array_is_list($orders))
+            && count($orders) <= self::MAXIMUM_ORDERS
+            && array_all($orders, self::isOrder(...));
+
+        if (!$areRoadsValid || !$areOrdersValid) {
+            throw new ApiException(422, 'Straßen oder Aufträge des Spielstands sind ungültig');
+        }
+    }
+
+    private static function isOrder(mixed $order): bool
+    {
+        return is_array($order)
+            && is_string($order['recipeId'] ?? null) && $order['recipeId'] !== ''
+            && is_string($order['resourceId'] ?? null) && $order['resourceId'] !== ''
+            && is_int($order['units'] ?? null) && $order['units'] >= 0
+            && is_int($order['readyAtMs'] ?? null) && $order['readyAtMs'] >= 0;
     }
 
     /**

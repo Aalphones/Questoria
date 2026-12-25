@@ -26,6 +26,7 @@ import { SaveSizeError, sealState } from './savegame-codec';
 import { followsContent } from './award.rules';
 import { completeMission } from './reward.rules';
 import { keepsEconomy } from './catalog.rules';
+import { applyCityCommand } from './city-moves.rules';
 import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions } from './progression.rules';
@@ -53,8 +54,27 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'upgrade',
   'collect',
   'repair_item',
+  'lay_roads',
+  'remove_roads',
+  'remove_building',
+  'restore_landmark',
+  'start_order',
+  'buy_idea',
   'legacy_state',
 ]);
+
+/** Abweisungen, bei denen nichts verloren geht: Das Gewünschte ist schon geschehen oder läuft. */
+const ALREADY_DONE: Partial<Record<WorldActionType, RejectReason>> = {
+  repair_item: 'already_owned',
+  buy_idea: 'already_owned',
+  restore_landmark: 'already_restored',
+  start_order: 'occupied',
+  remove_building: 'unknown',
+};
+
+function isAlreadyDone({ input }: WorldAction, reason: RejectReason): boolean {
+  return ALREADY_DONE[input.type] === reason;
+}
 
 export function tokenOf(run: SavegameRun | null): RunToken | null {
   return run === null
@@ -296,6 +316,16 @@ function applyAction(
         return reject('release', 'worldProgress.releaseId');
       }
       return repairItem(save, input.itemId, action.atMs, rules, settled);
+    case 'lay_roads':
+    case 'remove_roads':
+    case 'remove_building':
+    case 'restore_landmark':
+    case 'start_order':
+    case 'buy_idea':
+      if (!rules || !settled || action.releaseId !== worldProgress.releaseId) {
+        return reject('release', 'worldProgress.releaseId');
+      }
+      return applyCityCommand(save, input, action.atMs, rules, settled);
     case 'legacy_state':
       if (input.save === null) return reject('unreadable', 'state');
       // Die Paketbelege gehören immer zum Serverstand, nie zum alten Puffer.
@@ -351,6 +381,8 @@ function subjectOf({ input, id }: WorldAction): string | null {
     case 'upgrade':
     case 'move_building':
     case 'collect':
+    case 'remove_building':
+    case 'start_order':
       return `building:${input.id}`;
     default:
       return null;
@@ -402,7 +434,8 @@ export function replay(
 
     if ('error' in outcome) {
       rejected.push({ action, reason: outcome.error, path: outcome.path });
-      if (subject !== null) failed.add(subject);
+      // Ein zweiter Auftrag im selben Gebäude darf das spätere Einsammeln nicht mitreißen.
+      if (subject !== null && !isAlreadyDone(action, outcome.error)) failed.add(subject);
     } else {
       local = outcome.state;
       accepted.push(action);
@@ -413,13 +446,13 @@ export function replay(
 }
 
 /**
- * Fasst abgewiesene Züge zusammen. Reiner Komfort verfällt ohne Hinweis, ebenso ein zweites Flicken
- * desselben Dings: Es liegt schon im Lager und hat nur einmal gekostet.
+ * Fasst abgewiesene Züge zusammen. Reiner Komfort verfällt ohne Hinweis, ebenso ein zweiter gleicher
+ * Zug: Das Ding ist geflickt, die Ruine steht, das Haus ist weg, und es hat nur einmal gekostet.
  */
 export function conflictFrom(moves: readonly RejectedMove[]): readonly SaveConflict[] {
   return moves.some(
     ({ action, reason }: RejectedMove) =>
-      reason !== 'already_owned' && SUBSTANTIVE.has(action.input.type),
+      !isAlreadyDone(action, reason) && SUBSTANTIVE.has(action.input.type),
   )
     ? [{ id: crypto.randomUUID(), atMs: Date.now(), moves }]
     : [];

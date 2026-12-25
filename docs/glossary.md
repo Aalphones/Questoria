@@ -44,6 +44,13 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Kraft (`power`) | Dauerhafte Fähigkeit im Klettern, die an einem geflickten Ding hängt: Schirm (`glide`) oder Laterne (`light`). Abgrenzung: Die Helfer aus Kästchen im Level wirken nur kurz ([ADR-051](decisions/051-kraefte-als-gegenstaende.md)) |
 | Flicken (`repair_item`) | Ein kaputtes Ding einmalig mit Rohstoffen ganz machen |
 | Atelier | Bildschirm der Basis, in dem die kaputten und geflickten Dinge einer Welt hängen |
+| Stadt (`base.city`) | Basis mit Vierteln, Wasser, Straßen und Wahrzeichen. Freiwillig, sonst bleibt die Basis ein einfaches Raster ([ADR-052](decisions/052-stadtregeln.md)) |
+| Viertel (`district`) | Teil der Stadt, der mit einer Bedingung aufgeht und erst dann Bauland ist |
+| Wahrzeichen, Ruine (`landmark`) | Bauwerk mit festem Platz. Mit Kosten steht dort zuerst eine Ruine, die der Spieler einmal aufbaut (`restore_landmark`) |
+| Bewohner, Arbeitende | Bewohner kommen aus Wohnhäusern, Arbeitende brauchen andere Gebäude. Mehr Arbeitende als Bewohner lässt kein Bau zu |
+| Freude (`joy`) | Wert der Gebäude, der neue Aufträge um höchstens die Hälfte ergiebiger macht |
+| Auftrag (`order`) | Einmalige Herstellung nach Rezept in Echtzeit, bis zu acht Stunden, ein Auftrag je Gebäude. Abgrenzung: Die Produktion (`production`) läuft von allein weiter. Nicht zu verwechseln mit den Aufträgen an den Worker |
+| Idee | Bauplan, den der Spieler mit Rohstoffen kauft. Schaltet ein Gebäude oder eine Ausbaustufe frei |
 | Themenwelt / Theme | Technischer Name einer Welt (siehe oben), definiert durch `world_config.json`. Enthält Maps, Episoden, Events und optional Lernstufen. |
 | Lernstufe / Difficulty Level | **Optionale Mechanik** einer Welt: datengetriebene Schwierigkeitsstufe für Lernaufgaben (z.B. "matrose"/"navigator"/"kapitaen"). Story bleibt gleich, nur die Event-Varianten skalieren. Getrennt von einer Action-Herausforderungsstufe. Welten ohne Lernaufgaben brauchen keine. |
 | Arc / Map | Ein Story-Arc einer Welt, dargestellt als eigene begehbare Karte. Eine Welt hat standardmäßig mehrere Arcs/Maps. |
