@@ -1477,7 +1477,9 @@
         "Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter. Verlieren und Zeitdruck gibt es nicht.",
         "Bewertet wird nur ein Level mit Toren. Ohne Tore liefert es allein completed. answer nennt die erste Wahl je Tor.",
         "Knöpfe und Fundstücke zählen je Mission einmal, Fäden bei jedem Lauf. Was in loot fehlt, zählt nicht.",
-        "lines und look nimmt das Level an, zeigt sie aber noch nicht. Bis dahin stehen einfache Formen in den Farben der Welt."
+        "look ist freiwillig und bringt Bilder: hero (idle, run, jump), companion, segments (from, to, name, facade), layers (1 bis 3, hinterste zuerst), tiles. Was fehlt, steht als einfache Form in den Farben der Welt. Ein Standbild der Figur allein reicht.",
+        "Mit segments beginnt das Level grau und wird entlang der gesammelten Fäden bunt. Abschnitte dort trennen, wo die Dachhöhe wechselt: Die oberste sichtbare Bildzeile einer Fassade liegt auf der höchsten Kachel des Abschnitts.",
+        "lines erscheinen als Sprechblase, einmal je Lauf. Mindestens 25 Spalten Abstand lassen und keine kurz vor ein Tor setzen, das Tor beendet sie."
       ],
       "defaults": {
         "/gates": "keine Tore",

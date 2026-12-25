@@ -2,6 +2,9 @@
 @use '../../../../styles/frame';
 
 :host {
+  // Zwischen den Tasten ist unten Platz, weiter oben läge die Meldung auf dem Weg.
+  --size-frame-toast-block-end: var(--size-frame-block-end);
+
   position: relative;
   display: block;
   overflow: clip;
@@ -44,6 +47,56 @@
     grid-column: 3;
     grid-row: 1;
     justify-self: end;
+  }
+
+  &__loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--look-text);
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-main);
+  }
+
+  // `PlatformerGame` schiebt die Blase jedes Bild zum Begleiter, nie höher als diese Kante.
+  &__bubble {
+    --platformer-bubble-top: calc(
+      var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap)
+    );
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    inline-size: max-content;
+    max-inline-size: var(--size-frame-note-inline);
+    padding: 0.4em 0.5em 0.4em 1em;
+    border-radius: var(--look-radius);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    font-size: var(--font-size-frame-text);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__line {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+
+  &__speaker {
+    display: block;
+    font-size: var(--font-size-frame-small);
+    font-weight: 700;
   }
 
   // Die Flächen reichen über die sichtbaren Knöpfe hinaus bis an den Rand: der Daumen trifft sie,
@@ -103,8 +156,14 @@
   }
 }
 
-// Hochkant steht die Frage in der ganzen Breite unter Pause und Vorrat.
+// Hochkant steht die Frage in der ganzen Breite unter Pause und Vorrat, Meldungen über den Tasten.
 @media (max-width: #{bp.$frame-narrow}) {
+  :host {
+    --size-frame-toast-block-end: calc(
+      var(--size-frame-block-end) + var(--size-frame-jump) + var(--size-frame-gap)
+    );
+  }
+
   .platformer {
     &__top {
       grid-template-columns: var(--size-frame-round) minmax(0, 1fr);

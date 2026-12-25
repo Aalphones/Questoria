@@ -366,8 +366,6 @@ dieselbe Kette wie bei den Sprites, siehe
 
 Gegenstände, die ein Franchise-Spiel braucht — der Pokéball ist der erste ([`pokemon_catch`](JSON_SCHEMA_REFERENCE.md), 21.08.2026), später z. B. Netz oder Lasso für andere Franchises.
 
-Kletterlevel (`platformer`) kommen ohne Bilder aus. Ihr Feld `look` nimmt Bilder schon an (Figur und Begleiter mit Rolle `sprite`, Fassaden und Ebenen mit `background`, Kacheln mit `prop`), das Spiel zeigt sie aber noch nicht. Bis dahin keine Bilder dafür erzeugen.
-
 | Eigenschaft | Vorgabe |
 |---|---|
 | Format | `.png` mit Alpha-Kanal (echte Transparenz) |
@@ -384,6 +382,66 @@ damit beide deckungsgleich sind — nur der Zustand unterscheidet sich.
 
 **512 × 512 ist die Ausgabegröße, nicht die Generierungsgröße** — dieselbe
 Kette wie bei Bildantworten: freistellen, dann einpassen, nicht beschneiden.
+
+---
+
+## 11. Klettern (`platformer`)
+
+Jedes Bild ist freiwillig. Was fehlt, zeichnet das Spiel als einfache Form in den Farben der Welt. Am meisten bewirken ein Standbild der Figur, die Fassaden und eine Ebene. Die Felder stehen in der [Schema-Referenz, Abschnitt 5.10](JSON_SCHEMA_REFERENCE.md#510-platformer-ab-v2).
+
+| Bild in `look` | Rolle | Datei | Vorgabe |
+|---|---|---|---|
+| `hero.idle`, `hero.run`, `hero.jump` | `sprite` | 512 × 512 PNG, freigestellt | Von der Seite, Blick nach rechts, Füße am unteren Rand. In allen Bildern gleich groß und auf derselben Fußlinie. `run` hat 2 bis 8 Bilder |
+| `companion` | `sprite` | 512 × 512 PNG, freigestellt | Kleine Figur, Blick nach rechts, muss 40 Pixel hoch noch lesbar sein |
+| `segments[].facade` | `prop` | Bis 1024 breit, PNG oder WebP, freigestellt | Gerade von vorn, Unterkante ist der Boden, oben eine waagerechte Dachkante |
+| `layers` | `background` | 1920 × 1080 WebP | 1 bis 3 Bilder, das hinterste zuerst, seitlich nahtlos. Alle vor dem hintersten oben freigestellt |
+| `tiles` | `prop` | 256 × 256 PNG, freigestellt | Ein einzelner Gegenstand, füllt das Bild |
+
+**So setzt das Spiel die Bilder ein:**
+
+- **Fassade:** Ihre oberste sichtbare Bildzeile liegt auf der höchsten Kachel des Abschnitts, dort läuft die Figur. Giebel, Schornstein oder Fahnenstange darüber ließen sie schweben. Das Bild füllt Breite und Höhe des Abschnitts unverzerrt, Überstand fällt seitlich und unten weg. Seitenverhältnis deshalb grob nach Spalten zu Zeilen wählen, Wichtiges in die obere Mitte.
+- **Figur:** Leerer Rand ums Bild schadet nicht, der Umriss wird erkannt. Maßstab und Fußlinie gibt das Standbild für alle anderen Bilder vor. Ohne `run` wippt das Standbild, ohne `jump` streckt es sich. Das ist ein vollwertiger Weg. Laufbilder einzeln vom Bildmodell zuckten, sie kommen besser aus einem 3D-Modell.
+- **Ebenen:** Sie wandern mit 20, 45 und 70 Prozent der Kamera und wiederholen sich gespiegelt. Deshalb keine Schrift und nichts, was nur in eine Richtung stimmt.
+- **Farbe:** Mit `segments` beginnt die Welt grau und wird entlang der gesammelten Fäden bunt. Alle Bilder in voller Farbe liefern, das Grau rechnet das Spiel.
+
+**Prompts.** `{ART_STYLE}` ist der Stilsatz der Welt, wörtlich. Figuren und Begleiter entstehen nach [SPRITES.md](image-prompts/SPRITES.md), hier mit dieser Haltung:
+
+```
+A full-body character illustration of {CHARACTER_NAME}, {CHARACTER_DESCRIPTION},
+seen in strict side view facing right, standing upright with both feet flat on
+the same ground line and arms relaxed at the sides. {ART_STYLE}. The entire
+figure fits inside the square frame, soles close to the bottom edge. Even, soft
+light without cast shadows. The character stands alone against a completely
+flat, uniform {BACKDROP_COLOUR} backdrop with crisp clean edges around the
+silhouette.
+```
+
+Für das Sprungbild das Standbild als Referenz anhängen und nur die Haltung ändern: `the same character at the same scale in mid-jump, knees drawn up, arms swinging forward`.
+
+```
+The front of {BUILDING_DESCRIPTION}, seen perfectly straight on without any
+perspective, walls vertical and edges parallel to the frame. The roof ends in
+one straight horizontal ridge across the full width, nothing rises above it.
+The building fills the frame from side to side and stands flat on the bottom
+edge. {ART_STYLE}. Even, soft light from the front. It stands alone against a
+completely flat, uniform {BACKDROP_COLOUR} backdrop. All signs are blank,
+unlettered surfaces.
+```
+
+```
+{SCENERY} as a wide, distant backdrop for a side-scrolling game, seen at eye
+level, spread evenly across the full width with no single centrepiece. The left
+and right edges end in similar shapes at the same height. {ART_STYLE}. Muted
+contrast and soft haze so that figures in front stay clearly readable. All sign
+boards are blank, unlettered surfaces.
+```
+
+```
+A single {ITEM_DESCRIPTION}, centred and filling the square frame, seen straight
+on, with a simple bold shape that stays readable at thumbnail size. {ART_STYLE}.
+It stands alone against a completely flat, uniform {BACKDROP_COLOUR} backdrop
+with crisp clean edges.
+```
 
 ---
 

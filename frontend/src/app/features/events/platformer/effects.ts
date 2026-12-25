@@ -237,6 +237,11 @@ export class PlatformerEffects {
   }
 }
 
+/** Mitte einer Kachel. */
+export function centerOf({ column, row }: Cell): Point {
+  return { x: column + 0.5, y: row + 0.5 };
+}
+
 function approach(seconds: number): number {
   return 1 - Math.exp(-seconds / RESHAPE_SECONDS);
 }

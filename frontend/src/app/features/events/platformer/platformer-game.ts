@@ -1,4 +1,6 @@
+import { PlatformerLine } from '../../../models/content.types';
 import { ClimbColors } from './climb-colors';
+import { ClimbLook, ClimbSegment, firstImageUrls } from './climb-look';
 import {
   ClimbFinds,
   ClimbSave,
@@ -8,18 +10,16 @@ import {
   withAnswer,
 } from './climb-progress';
 import { ControlSurfaces, PlatformerControls } from './controls';
-import { Point } from './effects';
+import { Point, centerOf } from './effects';
 import { FixedStepClock } from './fixed-step';
 import { AnswerBlock, Gate, gateAround } from './gates';
 import { Cell, Level } from './level';
-import {
-  BOX_THREADS,
-  PlatformerEvent,
-  helpAcross,
-  returnToCheckpoint,
-} from './physics';
+import { LookImages } from './look-images';
+import { BOX_THREADS, PlatformerEvent, helpAcross, returnToCheckpoint } from './physics';
 import { AnswerLabels, PlatformerRenderer } from './platformer-renderer';
-import { PlatformerStage, centerOf } from './platformer-stage';
+import { PlatformerStage } from './platformer-stage';
+import { RouteLines } from './route-lines';
+import { SegmentColors } from './segment-colors';
 
 /** Mehr Auflösung kostet auf dem Telefon Bilder, ohne dass man sie sieht. */
 const MAX_PIXEL_RATIO = 2;
@@ -31,6 +31,8 @@ export interface PlatformerElements {
   readonly context: CanvasRenderingContext2D;
   /** Vorrat oben rechts, dorthin fliegen die Fäden. */
   readonly stock: HTMLElement;
+  /** Sprechblase, sie folgt dem Begleiter. Ob sie zu sehen ist, entscheidet die Oberfläche. */
+  readonly bubble: HTMLElement;
   readonly controls: ControlSurfaces;
 }
 
@@ -38,6 +40,8 @@ export interface PlatformerSetup {
   readonly level: Level;
   readonly labels: AnswerLabels;
   readonly colors: ClimbColors;
+  readonly look: ClimbLook;
+  readonly lines: readonly PlatformerLine[];
   readonly save: ClimbSave;
   /** Knöpfe und Fundstücke dieser Mission aus früheren Läufen. */
   readonly foundBefore: readonly string[];
@@ -54,6 +58,9 @@ export interface PlatformerHandlers {
   /** Das geschlossene Tor, vor dem die Figur steht. */
   readonly gateChanged: (gate: Gate | null) => void;
   readonly answered: (answer: GateAnswer) => void;
+  readonly lineReached: (line: PlatformerLine) => void;
+  /** Alle Fäden dieser Abschnitte sind gesammelt, ihre Farbe ist zurück. */
+  readonly segmentsFinished: (segments: readonly ClimbSegment[]) => void;
   /** Haltepunkt, Antwort oder Ziel, sonst wird nichts gesichert. */
   readonly progressMade: (save: ClimbSave) => void;
   /** Die Figur ist durch die Tür. */
@@ -71,6 +78,10 @@ export class PlatformerGame {
   private readonly clock = new FixedStepClock();
   private readonly stage: PlatformerStage;
   private readonly renderer: PlatformerRenderer;
+  private readonly images = new LookImages((url: string) => this.renderer.refresh(url));
+  /** `null`, wenn das Level keine Abschnitte nennt: dann ist alles von Anfang an farbig. */
+  private readonly segmentColors: SegmentColors | null;
+  private readonly lines: RouteLines;
   private readonly controls: PlatformerControls;
   private readonly detachControls: () => void;
   private readonly resizeObserver = new ResizeObserver(() => this.resize());
@@ -84,28 +95,48 @@ export class PlatformerGame {
   /** Zeit seit der Tür, `null` vorher und nach der Meldung. */
   private arrivalSeconds: number | null = null;
   private stockPosition: Point = { x: 0, y: 0 };
+  private width = 0;
+  /** Abschnitte, deren Fassade noch niemand angefordert hat. */
+  private waitingSegments: readonly ClimbSegment[];
+  /** Vor den ersten Bildern und nach dem Verlassen zeichnet nichts. */
+  private canDraw = false;
+  private isDestroyed = false;
 
   constructor(
     private readonly elements: PlatformerElements,
     private readonly setup: PlatformerSetup,
     private readonly handlers: PlatformerHandlers,
   ) {
-    const { level, save, foundBefore, colors, labels } = setup;
+    const { level, save, foundBefore, colors, labels, look, lines } = setup;
     const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.save = save;
     this.stage = new PlatformerStage(
       level,
       startOptions(level, save, foundBefore),
+      look.companion !== null,
       isMotionReduced,
     );
-    this.renderer = new PlatformerRenderer(
-      elements.context,
-      colors,
+    this.lines = new RouteLines(
+      lines,
+      save.checkpoint === null ? null : this.stage.state.respawn.column,
+    );
+    this.waitingSegments = look.segments.filter(
+      ({ facadeUrl }: ClimbSegment) => facadeUrl !== null,
+    );
+    this.segmentColors =
+      look.segments.length === 0
+        ? null
+        : new SegmentColors(level, look.segments, this.stage.state, isMotionReduced);
+    this.renderer = new PlatformerRenderer(elements.context, {
       level,
       labels,
+      colors,
+      look,
+      images: this.images,
+      mask: this.segmentColors?.mask ?? null,
       isMotionReduced,
-    );
+    });
     this.controls = new PlatformerControls({
       isPlaying: () => this.frameHandle !== null,
       pauseRequested: handlers.pauseRequested,
@@ -118,6 +149,16 @@ export class PlatformerGame {
     this.resizeObserver.observe(elements.canvas);
     this.resizeObserver.observe(elements.stock);
     this.resize();
+  }
+
+  /** Lädt, was das erste Bild zeigt, und zeichnet es. */
+  async prepare(): Promise<void> {
+    await this.images.loadFirst([...firstImageUrls(this.setup.look), ...this.takeNearFacades()]);
+
+    if (!this.isDestroyed) {
+      this.canDraw = true;
+      this.draw(1);
+    }
   }
 
   play(): void {
@@ -153,8 +194,13 @@ export class PlatformerGame {
 
   destroy(): void {
     this.pause();
+    this.isDestroyed = true;
+    this.canDraw = false;
     this.detachControls();
     this.resizeObserver.disconnect();
+    this.renderer.release();
+    this.segmentColors?.mask.release();
+    this.images.release();
   }
 
   private readonly frame = (time: number): void => {
@@ -169,14 +215,15 @@ export class PlatformerGame {
 
     this.playedSeconds += frameSeconds;
     this.stage.advance(blend, frameSeconds);
+    this.segmentColors?.mask.advance(frameSeconds);
+    this.takeNearFacades().forEach((url: string) => void this.images.load(url));
     this.draw(blend);
+    this.moveBubble();
     this.arrive(frameSeconds);
   };
 
   private readonly runStep = (): void => {
-    this.stage
-      .step(this.controls.read())
-      .forEach((event: PlatformerEvent) => this.react(event));
+    this.stage.step(this.controls.read()).forEach((event: PlatformerEvent) => this.react(event));
     this.watchGate();
   };
 
@@ -188,6 +235,13 @@ export class PlatformerGame {
     if (gate !== this.gate) {
       this.gate = gate;
       this.handlers.gateChanged(gate);
+    }
+
+    // Vor einem Tor spricht nur die Frage, die Zeile kommt danach.
+    const line = gate === null ? this.lines.next(x) : null;
+
+    if (line !== null) {
+      this.handlers.lineReached(line);
     }
   }
 
@@ -203,13 +257,13 @@ export class PlatformerGame {
         effects.hitGround(state, event.speed);
         break;
       case 'thread':
-        this.collectThreads(this.stage.threadPosition(event.cell), 1);
+        this.collectThreads(event.cell, this.stage.threadPosition(event.cell), 1);
         break;
       case 'box':
         effects.bump(event.cell);
 
         if (event.content === 'threads') {
-          this.collectThreads(centerOf(event.cell), BOX_THREADS);
+          this.collectThreads(event.cell, centerOf(event.cell), BOX_THREADS);
         }
 
         break;
@@ -245,9 +299,39 @@ export class PlatformerGame {
     }
   }
 
-  private collectThreads(from: Point, count: number): void {
+  private collectThreads(cell: Cell, from: Point, count: number): void {
     this.stage.effects.sendThreads(this.stage.toScreen(from), count);
     this.reportFinds();
+
+    const finished = this.segmentColors?.collect(cell, this.stage.state) ?? [];
+
+    if (finished.length > 0) {
+      this.handlers.segmentsFinished(finished);
+    }
+  }
+
+  /** Große Bilder erst, wenn ihr Abschnitt höchstens eine Bildbreite entfernt ist. */
+  private takeNearFacades(): readonly string[] {
+    const { left, viewColumns } = this.stage.camera;
+    const isNear = ({ from, to }: ClimbSegment): boolean =>
+      from <= left + 2 * viewColumns && to >= left - viewColumns;
+    const near = this.waitingSegments.filter(isNear);
+
+    if (near.length > 0) {
+      this.waitingSegments = this.waitingSegments.filter(
+        (segment: ClimbSegment) => !isNear(segment),
+      );
+    }
+
+    return near.flatMap(({ facadeUrl }: ClimbSegment) => facadeUrl ?? []);
+  }
+
+  /** Die Blase bleibt ganz im Bild und unter Pausenknopf und Vorrat. */
+  private moveBubble(): void {
+    const { x, y } = this.stage.toScreen(this.stage.speechSpot);
+    const margin = 'var(--size-frame-inline)';
+
+    this.elements.bubble.style.transform = `translate(clamp(${margin}, calc(${x}px - 50%), calc(${this.width}px - 100% - ${margin})), max(var(--platformer-bubble-top), calc(${y}px - 100%)))`;
   }
 
   private answer({ gate, answer, isCorrect }: GateAnswer): void {
@@ -302,6 +386,10 @@ export class PlatformerGame {
   }
 
   private draw(blend: number): void {
+    if (!this.canDraw) {
+      return;
+    }
+
     this.renderer.render(
       this.stage.frame(blend),
       this.stage.camera,
@@ -319,6 +407,7 @@ export class PlatformerGame {
     const width = Math.round(canvasBounds.width * pixelRatio);
     const height = Math.round(canvasBounds.height * pixelRatio);
 
+    this.width = canvasBounds.width;
     this.stockPosition = {
       x: stockBounds.left - canvasBounds.left + stockBounds.height / 2,
       y: stockBounds.top - canvasBounds.top + stockBounds.height / 2,

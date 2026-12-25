@@ -1092,8 +1092,8 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 | `level` | ja | 10 bis 40 gleich lange Zeilen mit 20 bis 160 Zeichen, ein Zeichen je Kachel |
 | `gates` | je Tor im Level | Von links nach rechts: `question`, 2 oder 3 `answers` mit `label` (höchstens 24 Zeichen), `correct_index` ab 0, optional `question_audio_path` |
 | `loot` | nein | Rohstoff-IDs für `thread` (Fäden), `button` (Knöpfe) und `treasure` (Fundstücke). Was fehlt, zählt nicht |
-| `lines` | nein | Höchstens zehn Zeilen unterwegs: `at` (Spalte ab 0), `speaker_name`, `text`, optional `audio_path`. Werden noch nicht angezeigt |
-| `look` | nein | Bilder für Figur, Begleiter, Abschnitte, Ebenen und Kacheln. Werden noch nicht angezeigt, bis dahin stehen einfache Formen in den Farben der Welt |
+| `lines` | nein | Höchstens zehn Zeilen unterwegs: `at` (Spalte ab 0), `speaker_name`, `text`, optional `audio_path`. Erscheinen als Sprechblase am Begleiter, sobald die Figur die Spalte erreicht, einmal je Lauf |
+| `look` | nein | Bilder für Figur, Begleiter, Abschnitte, Ebenen und Kacheln, siehe unten. Was fehlt, steht als einfache Form in den Farben der Welt |
 
 | Zeichen | Bedeutung |
 |---|---|
@@ -1117,6 +1117,22 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 **Ein Tor bauen:** Zuerst `!`, dann je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte `|` vom oberen Rand bis auf `#`. Die Antwortblöcke zwei Kacheln über den Boden setzen. Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter.
 
 **Sprünge:** Drei Kacheln hoch und drei weit sind leicht, fünf weit ist das Äußerste. Verlieren und Zeitdruck gibt es nicht, nach drei Stürzen hilft eine Brücke. Etwa alle 30 Spalten einen Haltepunkt setzen.
+
+**Ausstattung mit `look`:** Jedes Feld ist freiwillig, Maße und Prompts stehen in [ASSET_REQUIREMENTS.md, Abschnitt 11](ASSET_REQUIREMENTS.md#11-klettern-platformer).
+
+| Feld | Bedeutung |
+|---|---|
+| `hero` | `idle` (Standbild), `run` (2 bis 8 Laufbilder), `jump`, je `{ "sprite": … }`. Ein Standbild allein reicht |
+| `companion` | `{ "sprite": … }`. Schwebt neben der Figur und spricht die `lines`. Ohne ihn hängt die Sprechblase an der Figur |
+| `segments` | Abschnitte des Wegs mit `from`, `to` (Spalten ab 0, beide zählen mit), `name` und optional `facade` (`{ "prop": … }`). Sie decken alle Spalten lückenlos ab |
+| `layers` | 1 bis 3 Hintergründe `{ "background": … }`, der hinterste zuerst |
+| `tiles` | `thread`, `button`, `treasure`, `critter`, `box`, `door`, `checkpoint`, je `{ "prop": … }` |
+
+**Farbe zurückbringen:** Mit `segments` beginnt das Level grau. Jeder Faden färbt seine Umgebung, nach dem letzten Faden eines Abschnitts blüht er ganz auf und sein Name erscheint. Ein Abschnitt ohne Fäden ist von Anfang an bunt. Ohne `segments` bleibt alles durchgehend farbig. Abschnitte dort trennen, wo die Dachhöhe wechselt, denn eine Fassade hat nur eine Dachkante.
+
+**Zeilen unterwegs:** Mindestens 25 Spalten Abstand lassen, eine neue Zeile verdrängt die laufende. Ein Tor beendet sie ebenfalls, deshalb nicht kurz vor `!` setzen.
+
+**Dunkle Stellen:** Um Leuchtflächen (`l`, `L`) ist es dunkel, drei Spalten zu jeder Seite und drei Zeilen darüber.
 
 **Lager:** Fäden kommen bei jedem Lauf ins Lager, Knöpfe und Fundstücke je Mission einmal. Deshalb steht in einer Mission höchstens ein Level mit Knöpfen oder Fundstücken. Ein Missionsziel `collected_at_least` zählt, was im Lauf gefunden wurde.
 

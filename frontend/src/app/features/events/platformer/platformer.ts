@@ -14,27 +14,23 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { PlatformerConfig, PlatformerGate } from '../../../models/content.types';
+import { PlatformerConfig, PlatformerGate, PlatformerLine } from '../../../models/content.types';
 import { EventContext, EventOutcome } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { Icon } from '../../../ui/icon/icon';
 import { QuestionStrip } from '../../../ui/question-strip/question-strip';
+import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { StockBar, StockItem } from '../../../ui/stock-bar/stock-bar';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
+import { Toast } from '../../../ui/toast/toast';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { questionAudioUrlOf } from '../question-audio';
 import { describeAnswers } from './answer-places';
 import { readClimbColors } from './climb-colors';
-import {
-  ClimbFinds,
-  ClimbSave,
-  NEW_CLIMB,
-  collected,
-  heldFinds,
-  newFinds,
-} from './climb-progress';
+import { ClimbLook, ClimbSegment, climbLook, firstImageUrls } from './climb-look';
+import { ClimbFinds, ClimbSave, NEW_CLIMB, collected, heldFinds, newFinds } from './climb-progress';
 import { Gate } from './gates';
 import { Box, Level } from './level';
 import { GateAnswer, PlatformerGame } from './platformer-game';
@@ -43,14 +39,18 @@ import { readLevel } from './platformer.types';
 const OPEN_NOTICE = 'Genau! Das Tor ist offen.';
 /** So lange bleibt die Frage nach der richtigen Antwort noch stehen. */
 const OPEN_NOTICE_MS = 2500;
+/** Lesezeit einer Zeile: je Wort, dazu etwas zum Hinschauen, aber nie kürzer als das Minimum. */
+const LINE_MS_PER_WORD = 450;
+const LINE_MS_EXTRA = 2000;
+const LINE_MS_MINIMUM = 4000;
 
 /**
  * Eventtyp `platformer`: ein Kletterlevel mit null bis fünf Fragentoren. Zeichnen und Rechnen
- * liegen in `PlatformerGame`, hier stehen Vorrat, Frage, Tasten und das Ergebnis.
+ * liegen in `PlatformerGame`, hier stehen Vorrat, Frage, Sprechblase, Tasten und das Ergebnis.
  */
 @Component({
   selector: 'qst-platformer',
-  imports: [Icon, QuestionStrip, StockBar],
+  imports: [Icon, QuestionStrip, ReadAloudButton, StockBar, Toast],
   templateUrl: './platformer.html',
   styleUrl: './platformer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +67,7 @@ export class Platformer {
   private readonly pause = inject(StagePause);
   private readonly run = inject(EpisodeRun);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
 
   readonly config = input.required<PlatformerConfig>();
@@ -74,6 +75,8 @@ export class Platformer {
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly stockElement = viewChild.required('stockBar', { read: ElementRef<HTMLElement> });
+  private readonly bubble = viewChild.required<ElementRef<HTMLElement>>('bubble');
+  private readonly toast = viewChild.required(Toast);
   private readonly runPad = viewChild.required<ElementRef<HTMLElement>>('runPad');
   private readonly jumpPad = viewChild.required<ElementRef<HTMLElement>>('jumpPad');
 
@@ -86,10 +89,34 @@ export class Platformer {
   /** Das eben geöffnete Tor, solange seine Frage noch steht. */
   private readonly openedGate = signal<Gate | null>(null);
   private readonly isMissed = signal(false);
+  private readonly spokenLine = signal<PlatformerLine | null>(null);
+  /** Die Lesezeit der Zeile ist um. Eine längere Aufnahme darf trotzdem ausreden. */
+  private readonly isLineRead = signal(false);
+  private readonly look = computed<ClimbLook>(() =>
+    climbLook(this.config().look, (assetId: string) =>
+      this.content.assetUrl(this.context(), assetId),
+    ),
+  );
+  /** `null`, bis die ersten Bilder da sind. */
   private readonly game = signal<PlatformerGame | null>(null);
   private openedTimer: ReturnType<typeof setTimeout> | undefined;
+  private lineTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly hasPads = signal(matchMedia('(pointer: coarse)').matches);
+  /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
+  protected readonly isLoading = computed<boolean>(
+    () => this.game() === null && firstImageUrls(this.look()).length > 0,
+  );
+
+  protected readonly line = computed<PlatformerLine | null>(() => {
+    const line = this.spokenLine();
+    const isHeard = line !== null && this.narration.spokenLine()?.text === line.text;
+
+    return this.isLineRead() && !isHeard ? null : line;
+  });
+  protected readonly lineAudioUrl = computed<string | undefined>(() =>
+    this.audioUrlOf(this.line()),
+  );
 
   protected readonly question = computed<PlatformerGate | null>(() => {
     const gate = this.gate() ?? this.openedGate();
@@ -106,12 +133,16 @@ export class Platformer {
 
     return this.isMissed() ? MISS_NOTICE : null;
   });
-  /** Frage und Antworten für Vorleseprogramme, das Ergebnis meldet die Fragezeile selbst. */
+  /**
+   * Frage und Antworten oder die Zeile des Begleiters für Vorleseprogramme. Das Ergebnis meldet
+   * die Fragezeile selbst.
+   */
   protected readonly announcement = computed<string>(() => {
     const gate = this.gate();
+    const line = this.line();
 
     if (gate === null) {
-      return '';
+      return line === null ? '' : `${line.speaker_name}: ${line.text}`;
     }
 
     const { question = '' } = this.config().gates?.[gate.index] ?? {};
@@ -154,8 +185,10 @@ export class Platformer {
       if (isPaused) {
         game?.pause();
         this.narration.stop();
+        clearTimeout(this.lineTimer);
       } else {
         game?.play();
+        this.startReadingTime();
         // Sonst stünde der Fokus auf dem Pausenknopf, und die Leertaste öffnete sie wieder.
         this.host.nativeElement.focus({ preventScroll: true });
       }
@@ -166,12 +199,16 @@ export class Platformer {
     this.run.trackInteraction({ climb: this.climb });
     this.pause.ways.set([
       { label: 'Hilf mir rüber', icon: 'jump', run: () => this.game()?.help() },
-      { label: 'Zum letzten Haltepunkt', icon: 'back', run: () => this.game()?.returnToCheckpoint() },
+      {
+        label: 'Zum letzten Haltepunkt',
+        icon: 'back',
+        run: () => this.game()?.returnToCheckpoint(),
+      },
     ]);
-    afterNextRender(() => this.game.set(this.createGame()));
-    inject(DestroyRef).onDestroy(() => {
+    afterNextRender(() => void this.start());
+    this.destroyRef.onDestroy(() => {
       clearTimeout(this.openedTimer);
-      this.game()?.destroy();
+      clearTimeout(this.lineTimer);
       this.narration.stop();
       this.pause.ways.set([]);
     });
@@ -180,6 +217,14 @@ export class Platformer {
   /** Auch mit der Maus lässt es sich über die Tasten auf dem Bildschirm spielen. */
   protected showPads(): void {
     this.hasPads.set(true);
+  }
+
+  private async start(): Promise<void> {
+    const game = this.createGame();
+
+    this.destroyRef.onDestroy(() => game.destroy());
+    await game.prepare();
+    this.game.set(game);
   }
 
   private createGame(): PlatformerGame {
@@ -195,12 +240,15 @@ export class Platformer {
         canvas,
         context,
         stock: this.stockElement().nativeElement,
+        bubble: this.bubble().nativeElement,
         controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement },
       },
       {
         level: this.level(),
         labels: this.labels(),
         colors: readClimbColors(this.host.nativeElement),
+        look: this.look(),
+        lines: this.config().lines ?? [],
         save: this.climb(),
         foundBefore: this.run.foundBefore(),
       },
@@ -208,6 +256,8 @@ export class Platformer {
         findsChanged: (finds: ClimbFinds) => this.finds.set(finds),
         gateChanged: (gate: Gate | null) => this.enterGate(gate),
         answered: (answer: GateAnswer) => this.showAnswer(answer),
+        lineReached: (line: PlatformerLine) => this.say(line),
+        segmentsFinished: (segments: readonly ClimbSegment[]) => this.praise(segments),
         progressMade: (save: ClimbSave) => this.climb.set(save),
         finished: () => this.finish(),
         pauseRequested: () => this.pause.isOpen.set(true),
@@ -231,6 +281,8 @@ export class Platformer {
     }
 
     this.clearOpened();
+    this.spokenLine.set(null);
+    this.narration.stop();
 
     const question = this.question();
 
@@ -251,6 +303,48 @@ export class Platformer {
   private clearOpened(): void {
     clearTimeout(this.openedTimer);
     this.openedGate.set(null);
+  }
+
+  private say(line: PlatformerLine): void {
+    // Frage und Sprechblase stritten sich sonst um denselben Platz.
+    this.clearOpened();
+    this.isLineRead.set(false);
+    this.spokenLine.set(line);
+    this.startReadingTime();
+
+    if (this.narration.mode() === 'listen') {
+      this.narration.speak(line.text, this.audioUrlOf(line));
+    } else {
+      this.narration.stop();
+    }
+  }
+
+  /** Beginnt nach jeder Pause neu, sonst verschwände die Zeile unter dem Menü. */
+  private startReadingTime(): void {
+    const line = this.line();
+
+    clearTimeout(this.lineTimer);
+    this.isLineRead.set(false);
+    this.spokenLine.set(line);
+
+    if (line !== null) {
+      const wordCount = line.text.split(/\s+/).length;
+
+      this.lineTimer = setTimeout(
+        () => this.isLineRead.set(true),
+        Math.max(LINE_MS_MINIMUM, wordCount * LINE_MS_PER_WORD + LINE_MS_EXTRA),
+      );
+    }
+  }
+
+  private audioUrlOf(line: PlatformerLine | null): string | undefined {
+    return questionAudioUrlOf(this.content, this.context(), line?.audio_path);
+  }
+
+  private praise(segments: readonly ClimbSegment[]): void {
+    const names = segments.map(({ name }: ClimbSegment) => name).join(', ');
+
+    this.toast().show(`Wieder bunt: ${names}`);
   }
 
   private finish(): void {
