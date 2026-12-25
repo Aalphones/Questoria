@@ -178,7 +178,7 @@ Entscheidung und Vertrauensgrenze stehen in [ADR-038](../../docs/decisions/038-d
 
 ## Allgemeine Medienregeln
 
-Medienfelder verweisen auf eine weltgebundene Asset-ID. Die Dateimuster in Version 1 umfassen auch SVG und GLB. Welche Rollen das jeweilige Format nutzen dürfen, prüft die Medienregistrierung. [Upload, Pflichtfelder und Grenzen](ASSET_REQUIREMENTS.md#m2--medien-für-einen-offenen-eigenen-entwurf).
+Medienfelder verweisen auf eine weltgebundene Asset-ID. Die Dateimuster in Version 1 umfassen auch SVG und GLB. Welche Rollen das jeweilige Format nutzen dürfen, prüft die Medienregistrierung. [Upload, Pflichtfelder und Grenzen](ASSET_REQUIREMENTS.md#medien-für-einen-offenen-entwurf).
 
 Das aktuelle maschinenlesbare Format steht unter [Versionierte Content-Schemata](schemas/README.md). Über MCP liefert `get_schema(type, version)` das passende Schema mit auflösbaren Beispielen und Referenzregeln. Die Abschnitte hier erklären die Felder und die Umsetzung im Spiel. Serverseitig sind Medienreferenzen geprüfte Asset-IDs. [Autorenablauf](README.md#eine-welt-auf-questoriainfo-bauen)
 
@@ -622,7 +622,7 @@ einheitlich — es gibt **keinen** Weg, ihn pro Event zu überschreiben (auch ke
 `music`-Feld für Auftritts-Ton). Beide Felder standen früher als Beispiel hier,
 ohne dass die Engine sie je gelesen hätte — entfernt am 19.08.2026, Fund aus
 dem ersten echten Content-Durchlauf
-([FINDINGS.md](../../docs/planning/2026-08-18_erste-echte-welt/FINDINGS.md)).
+([FINDINGS.md](../../docs/archive/2026-08/2026-08-18_erste-echte-welt/FINDINGS.md)).
 Wer Auftritts-Varianten pro Episode braucht, plant das als eigenes
 Engine-Feature statt es hier erneut zu versprechen.
 

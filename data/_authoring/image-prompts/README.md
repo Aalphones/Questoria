@@ -15,6 +15,7 @@ Alle Prompt-Vorlagen für Questoria-Grafik an einer Stelle. Platzhalter in
 | [MAPS.md](MAPS.md) | Planetenkarte, Etappenkarte, Ortskarte |
 | [CARDS.md](CARDS.md) | Sammelkarten — Rahmen und Kartenmotiv |
 | [ANSWER_IMAGES.md](ANSWER_IMAGES.md) | Bildantworten für den Vorlesemodus |
+| [CITY.md](CITY.md) | Stadt: Gebäude mit Stufen, Schmuck, Ruinen, Boden- und Straßenkacheln |
 | [AVATARS.md](AVATARS.md) | Profil-Avatare — welt-unabhängige Bildauswahl bei der Profilanlage |
 
 Figur, Fassaden, Ebenen und Kacheln fürs Klettern haben ihre Prompts direkt bei den Maßen: [ASSET_REQUIREMENTS.md, Abschnitt 11](../ASSET_REQUIREMENTS.md#11-klettern-platformer).

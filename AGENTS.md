@@ -87,7 +87,7 @@ Nur kostenlose Vorlagen, keine gekauften Pakete oder Abos. Erlaubt sind CC0-1.0 
 
 Hintergründe, Sprites, Karten und Sammelkarten entstehen lokal in ComfyUI — ein Agent steuert das über den MCP-Server `comfy` selbst, ohne dass jemand klicken muss. Voraussetzung: Comfy Desktop läuft (`http://127.0.0.1:8188`). Ein Hintergrund in 1920×1080 dauert rund zwei Minuten.
 
-Zwei Skills tragen das Handwerk: `krea2-bilder` für Hintergründe, Karten, Sammelkarten und Bildantworten, `flux2-bilder` für Charakter-Sprites, Referenzbild-gestützte Motive und Bildbearbeitung. Beide laden bei Bedarf die Vorlagen aus `data/_authoring/image-prompts/`; die Bedienung samt bekannter Fallen steht in `data/_authoring/image-prompts/GENERATING.md`, die Zielformate in `data/_authoring/ASSET_REQUIREMENTS.md`.
+Zwei Skills tragen das Handwerk: `krea2-bilder` für Hintergründe, Karten, Sammelkarten und Bildantworten, `flux2-bilder` für Charakter-Sprites, Referenzbild-gestützte Motive und Bildbearbeitung. Beide laden bei Bedarf die Vorlagen aus `data/_authoring/image-prompts/`; die Bedienung samt bekannter Fallen steht in `data/_authoring/image-prompts/GENERATING.md`, die Zielformate in `data/_authoring/ASSET_REQUIREMENTS.md`. Stadtbilder und Ruinen folgen `data/_authoring/image-prompts/CITY.md`; eine vollständige Welt mit allem liegt unter `data/_authoring/examples/laternenhof/`.
 
 ## Musik und Geräusche kannst du selbst erzeugen
 

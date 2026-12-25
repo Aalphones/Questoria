@@ -33,6 +33,7 @@ Krea 2 hängt nicht an CLIP, sondern an einem Sprachmodell (Qwen3-VL-4B). **Man 
 | Sammelkarte (Rahmen + Motiv) | `data/_authoring/image-prompts/CARDS.md` |
 | Bildantwort für den Vorlesemodus | `data/_authoring/image-prompts/ANSWER_IMAGES.md` |
 | Profil-Avatar | `data/_authoring/image-prompts/AVATARS.md` |
+| Stadt: Gebäude mit Stufen, Schmuck, Boden- und Straßenkacheln | `data/_authoring/image-prompts/CITY.md` |
 
 **Der Stil kommt aus der Welt, nicht aus deinem Kopf.** Jede Welt trägt in `data/themes/<welt>/world_config.json` ein Feld `art_style` — einen englischen Satz. Der wird **wörtlich** in den Prompt übernommen, bei jedem Bild derselben Welt dieselbe Zeichenfolge. Nicht umformulieren, nicht kürzen, nicht „sinngemäß". Fehlt das Feld, ist die Welt nicht fertig angelegt: erst festlegen (Regeln im Schema, Abschnitt 2), dann generieren.
 
