@@ -14,7 +14,7 @@ Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifact
 - [x] Figur für das Klettern in `image-prompts/SPRITES.md`: Rezept für Standbild und Sprungbild mit gleichbleibender Figur, Prüfblatt mit gemeinsamer Fußlinie. Laufbilder kommen aus Blender, einzeln erzeugte hat Sascha am 23.12.2026 verworfen. Ohne Laufbilder wippt das Standbild, das ist ein vollwertiger Weg.
 - [x] Bauprompt neu ordnen: Weltidee, Weltkleid, Bildstil, Kreis aus Klettern, Kraft, Stadt, dann Missionen. Regeln: Jede Mission ist mehr als ein Rätsel, der Weg bleibt gerade, Seltenes ist freiwillig, jede Stadtstufe verändert etwas Sichtbares.
 - [x] Richtwerte für den Anfang: Garn je Lauf, Preise der ersten zehn Bauten, Knöpfe je Level. Sie stehen als Tabelle im Bauprompt, mit dem Hinweis, wie `validate_draft` Engpässe meldet.
-- [ ] Vorlagen als Spielkonzepte ablegen: „Klettern und Stadt“ und „Kleine Rätselwelt“, über den in der Nutzerverwaltung gebauten Weg.
+- [x] Vorlagen als Spielkonzepte ablegen: „Klettern und Stadt“ und „Kleine Rätselwelt“, über den in der Nutzerverwaltung gebauten Weg.
 - [x] Vollständige Beispielwelt „Laternenhof“ in `data/_authoring/examples/`: zwei Gebiete, drei Klettermissionen mit null, einem und zwei Toren, Memory, Lichterfolge, eine Kraft, Stadt mit drei Vierteln und zwei Ruinen. Sie ersetzt keine vorhandene Beispielwelt.
 - [x] Skills `krea2-bilder` und `flux2-bilder` um je eine Zeile mit Verweis auf die neuen Rezepte ergänzen, `AGENTS.md`, `code-map.md` und `glossary.md` nachziehen.
 
@@ -29,7 +29,7 @@ Alle Kontrakte in [README.md](README.md) · Bildrezept des Entwurfs in [artifact
 
 Stand 25.12.2026. Commits 607a908, 825586d, 88a6d58 und 5bca989 auf `master`, kein Deploy.
 
-**Geliefert:** Bildrezept [CITY.md](../../../data/_authoring/image-prompts/CITY.md) mit `city_sprite.py`, Figurenrezept in `SPRITES.md`, neu geordneter Bauprompt mit Richtwerten, zwei Konzeptvorlagen unter `data/_authoring/concepts/`, Beispielwelt [Laternenhof](../../../data/_authoring/examples/laternenhof/README.md). Die 94 Medien der Welt liegen außerhalb von Git unter `data/themes/laternenhof/medien/` und dienen Phase 17 als Ausstattung; Herkunft und Seeds stehen in `medien.json`.
+**Geliefert:** Bildrezept [CITY.md](../../../data/_authoring/image-prompts/CITY.md) mit `city_sprite.py`, Figurenrezept in `SPRITES.md`, neu geordneter Bauprompt mit Richtwerten, zwei Konzeptvorlagen unter `data/_authoring/concepts/`, auf questoria.info als Spielkonzepte „Klettern und Stadt“ und „Kleine Rätselwelt“ angelegt, Beispielwelt [Laternenhof](../../../data/_authoring/examples/laternenhof/README.md). Die 94 Medien der Welt liegen außerhalb von Git unter `data/themes/laternenhof/medien/` und dienen Phase 17 als Ausstattung; Herkunft und Seeds stehen in `medien.json`.
 
 **Nebenbei behoben:** Neue Welt und `upgrade_world` in einem Auftrag scheiterten. `cutout.py` warnt jetzt, wenn eine Figur durchscheinend freigestellt wurde. Die Beschriftungen der Lichterfolge brachen am Telefon mitten im Wort um.
 
