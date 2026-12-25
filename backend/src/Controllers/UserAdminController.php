@@ -44,7 +44,7 @@ final readonly class UserAdminController
     public function index(): array
     {
         $this->requireOperator();
-        return ['users' => $this->users->managedUsers()];
+        return ['users' => $this->users->managedUsers(), 'author_scopes' => Scopes::author()];
     }
 
     public function create(): never
@@ -53,7 +53,10 @@ final readonly class UserAdminController
         $data = $this->validator->validate(RequestBody::json());
         $user = $this->users->transaction(function () use ($data) {
             $id = $this->users->createAccount($data);
-            $this->audit->record($this->operator, 'user.create', (string) $id);
+            $this->audit->record($this->operator, 'user.create', (string) $id, $data['role']);
+            if ($data['disabled_scopes'] !== '') {
+                $this->audit->record($this->operator, 'user.scopes', (string) $id, $data['disabled_scopes']);
+            }
             return $this->users->managedUsers($id)[0];
         });
         JsonResponse::send(201, ['user' => $user]);
@@ -79,6 +82,15 @@ final readonly class UserAdminController
                 }
                 $fields['blocked'] = $body['blocked'];
             }
+            if (array_key_exists('role', $body)) {
+                $fields['role'] = $this->validator->role($body['role']);
+            }
+            if (array_key_exists('disabled_scopes', $body)) {
+                $fields['disabled_scopes'] = $this->validator->disabledScopes($body['disabled_scopes']);
+            }
+            if (Scopes::isOperator($target) && (isset($fields['role']) || isset($fields['disabled_scopes']))) {
+                throw new ApiException(409, 'Rolle und Rechte von Betreibern stehen fest');
+            }
             if (Scopes::isOperator($target) && (($fields['blocked'] ?? false)
                 || ($fields['username'] ?? $account['username']) !== $account['username'])) {
                 throw new ApiException(409, 'Betreiber können nicht gesperrt oder umbenannt werden');
@@ -95,6 +107,11 @@ final readonly class UserAdminController
                     $this->users->endAccess($target);
                 }
                 $this->audit->record($this->operator, $fields['blocked'] ? 'user.block' : 'user.unblock', (string) $target);
+            }
+            foreach (['role' => 'user.role', 'disabled_scopes' => 'user.scopes'] as $field => $action) {
+                if (isset($fields[$field]) && $fields[$field] !== $account[$field]) {
+                    $this->audit->record($this->operator, $action, (string) $target, $fields[$field]);
+                }
             }
             if ($changes || isset($fields['username']) || array_key_exists('email', $fields)) {
                 $this->audit->record($this->operator, 'user.update', (string) $target);

@@ -31,6 +31,15 @@
         <button type="button" [disabled]="busy()" (click)="suggest()">Vorschlagen</button>
       </div>
 
+      <div class="create-user-dialog__role">
+        <label for="create-user-role">Rolle</label>
+        <qst-info-hint topic="Rolle" [text]="roleHint" />
+      </div>
+      <select id="create-user-role" formControlName="role">
+        <option value="spieler">{{ roleLabels.spieler }}</option>
+        <option value="autor">{{ roleLabels.autor }}</option>
+      </select>
+
       <label for="create-user-display">Anzeigename (freiwillig)</label>
       <input id="create-user-display" formControlName="displayName" autocomplete="off" maxlength="50" [readOnly]="busy()" />
       <label for="create-user-email">E-Mail (freiwillig)</label>

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-import type { AuthUser } from '../models/auth.types';
+import type { AssignableRole, AuthUser } from '../models/auth.types';
 import { apiError, errorStatus } from './api-error';
 
 export interface ManagedUser extends AuthUser {
@@ -10,8 +10,16 @@ export interface ManagedUser extends AuthUser {
   readonly display_name: string;
   readonly avatar: string | null;
   readonly blocked: boolean;
+  /** Rechte, die verbundene Apps dieses Kontos nicht nutzen dürfen. */
+  readonly disabled_scopes: readonly string[];
   readonly created_at: string;
   readonly last_login: string | null;
+}
+
+export interface UserList {
+  readonly users: ManagedUser[];
+  /** Alle Rechte der Rolle Autor. Nur sie lassen sich je Konto abschalten. */
+  readonly author_scopes: readonly string[];
 }
 
 interface NewUser {
@@ -19,6 +27,7 @@ interface NewUser {
   password: string;
   display_name?: string;
   email: string | null;
+  role: AssignableRole;
 }
 
 export interface ManagedUserPatch {
@@ -27,6 +36,8 @@ export interface ManagedUserPatch {
   email?: string | null;
   blocked?: boolean;
   avatar?: string;
+  role?: AssignableRole;
+  disabled_scopes?: string[];
 }
 
 const USERS_URL = '/api/admin/users';
@@ -35,8 +46,8 @@ const USERS_URL = '/api/admin/users';
 export class UserAdminService {
   private readonly http = inject(HttpClient);
 
-  list(): Observable<ManagedUser[]> {
-    return this.http.get<{ users: ManagedUser[] }>(USERS_URL).pipe(map(({ users }) => users));
+  list(): Observable<UserList> {
+    return this.http.get<UserList>(USERS_URL);
   }
 
   create(fields: NewUser): Observable<ManagedUser> {

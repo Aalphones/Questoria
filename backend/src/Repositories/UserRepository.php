@@ -12,7 +12,7 @@ use Throwable;
 
 final class UserRepository
 {
-    private const COLUMNS = 'id, username, email, password_hash, role, blocked_at, sessions_from';
+    private const COLUMNS = 'id, username, email, password_hash, role, disabled_scopes, blocked_at, sessions_from';
 
     public function transaction(callable $operation): mixed
     {
@@ -64,7 +64,7 @@ final class UserRepository
     {
         $query = Connection::pdo()->prepare(
             'SELECT u.id, p.id AS profile_id, u.username, u.email, COALESCE(p.display_name, u.username) AS display_name,
-             p.avatar, u.blocked_at IS NOT NULL AS blocked, u.created_at, u.last_login FROM users u
+             p.avatar, u.role, u.disabled_scopes, u.blocked_at IS NOT NULL AS blocked, u.created_at, u.last_login FROM users u
              LEFT JOIN player_profiles p ON p.id = (SELECT MIN(id) FROM player_profiles WHERE user_id = u.id)'
             . ($id === null ? ' ORDER BY u.username' : ' WHERE u.id = ?'),
         );
@@ -75,14 +75,17 @@ final class UserRepository
             $row['profile_id'] = $row['profile_id'] === null ? null : (int) $row['profile_id'];
             $row['blocked'] = (bool) $row['blocked'];
             $row['is_admin'] = Scopes::isOperator($row['id']);
+            $row['role'] = Scopes::role($row['id'], $row['role']);
+            $row['disabled_scopes'] = array_values(array_filter(explode(' ', $row['disabled_scopes'])));
             $users[] = $row;
         }
         return $users;
     }
 
-    public function createAccount(array $data, string $role = 'spieler'): int
+    public function createAccount(array $data): int
     {
-        $id = $this->create($data['email'], $data['username'], password_hash($data['password'], PASSWORD_DEFAULT), $role);
+        $id = $this->create($data['email'], $data['username'], password_hash($data['password'], PASSWORD_DEFAULT), $data['role']);
+        $this->update($id, ['disabled_scopes' => $data['disabled_scopes']]);
         (new ProfileRepository())->create($id, $data['display_name'], null);
         return $id;
     }
@@ -91,7 +94,7 @@ final class UserRepository
     {
         $set = [];
         $values = [];
-        foreach (['username', 'email', 'password_hash'] as $key) {
+        foreach (['username', 'email', 'password_hash', 'role', 'disabled_scopes'] as $key) {
             if (array_key_exists($key, $fields)) {
                 $set[] = "$key = ?";
                 $values[] = $fields[$key];

@@ -9,7 +9,7 @@ Eine App bekam nur dann eine Verlängerung, wenn sie `offline_access` anforderte
 ## Entscheidung
 
 - **Jede Verbindung bekommt ein Refresh-Token** für 60 Tage. Jede Erneuerung ersetzt es und beginnt die Frist neu. `offline_access` wird weiter angenommen und in den Metadaten genannt, hat aber keine Wirkung.
-- **Die Zustimmungsseite bietet immer alle Rechte des Kontos an**, unabhängig von der Anfrage. Eingeschränkt wird danach je Verbindung unter „Verbundene Apps“. Eine Erneuerung kann Rechte nie erweitern.
+- **Die Zustimmungsseite bietet immer alle Rechte des Kontos an**, unabhängig von der Anfrage. Eingeschränkt wird danach je Verbindung unter „Verbundene Apps“. Eine Erneuerung kann Rechte nie über die Zustimmung hinaus erweitern. Die Tokens tragen die volle Zustimmung, wirksam ist bei jedem Aufruf nur, was Rolle und Konto gerade erlauben ([ADR-054](054-drei-rollen-und-alles-per-mcp.md)). Ein wieder eingeschaltetes Kontorecht gilt deshalb ohne neues Verbinden.
 - **Ein eingelöstes Refresh-Token gilt noch 30 Sekunden.** Wird es in dieser Zeit erneut vorgelegt, gibt der Server ein neues Paar aus und widerruft die übrigen Refresh-Tokens der Verbindung. Danach beendet die Wiederverwendung die Verbindung wie bisher.
 - **Die Karenz belebt nichts wieder.** Sie gilt nur, solange die Verbindung noch ein gültiges Refresh-Token hat. Nach Trennen, Widerruf oder Kontosperre hilft sie nicht.
 

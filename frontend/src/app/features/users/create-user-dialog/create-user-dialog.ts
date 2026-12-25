@@ -7,8 +7,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
+import { ROLE_HINT, ROLE_LABELS } from '../../../models/auth.types';
+import type { AssignableRole } from '../../../models/auth.types';
 import { UserAdminService, userAdminError } from '../../../services/user-admin.service';
 import type { ManagedUser } from '../../../services/user-admin.service';
+import { InfoHint } from '../../../ui/info-hint/info-hint';
 import { RoundButton } from '../../../ui/round-button/round-button';
 import { suggestPassword } from './suggest-password';
 
@@ -19,7 +22,7 @@ interface LoginDetails {
 
 @Component({
   selector: 'qst-create-user-dialog',
-  imports: [ReactiveFormsModule, RoundButton],
+  imports: [InfoHint, ReactiveFormsModule, RoundButton],
   templateUrl: './create-user-dialog.html',
   styleUrl: './create-user-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +43,10 @@ export class CreateUserDialog {
     password: ['', [Validators.required, Validators.minLength(8)]],
     displayName: ['', Validators.maxLength(50)],
     email: ['', [Validators.email, Validators.maxLength(255)]],
+    role: this.forms.control<AssignableRole>('spieler'),
   });
+  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly roleHint = ROLE_HINT;
   protected readonly busy = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly error = signal('');
@@ -79,7 +85,7 @@ export class CreateUserDialog {
 
   protected async create(): Promise<void> {
     if (this.busy() || this.details()) return;
-    const { username, password, displayName, email } = this.form.getRawValue();
+    const { username, password, displayName, email, role } = this.form.getRawValue();
     if (this.form.controls.username.invalid) {
       this.error.set('Gib einen Anmeldenamen mit 2 bis 50 Zeichen ein.');
       return;
@@ -96,7 +102,7 @@ export class CreateUserDialog {
     this.error.set('');
     try {
       const user = await firstValueFrom(this.admin.create({
-        username, password, email: email.trim() || null,
+        username, password, role, email: email.trim() || null,
         ...(displayName.trim() ? { display_name: displayName.trim() } : {}),
       }).pipe(takeUntilDestroyed(this.destroyRef)));
       this.form.reset();

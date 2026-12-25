@@ -8,7 +8,7 @@
 
 Jeder Spieler meldet sich mit Anmeldename oder E-Mail und Passwort an. Eine E-Mail ist freiwillig. Auf einem gemeinsam genutzten Gerät wechseln die Spieler durch Abmelden und erneutes Anmelden. Eine offene Registrierung bleibt ausgeschlossen.
 
-Der Betreiber legt das erste Konto mit dem [geschützten Einrichtungsaufruf](../knowledge/erster-account.md) an. Weitere Konten verwaltet er über `/api/admin/users`. Die Betreiberrechte richten sich bei jedem Aufruf nach `OPERATOR_USER_IDS`. Die bisherige Rolle bleibt für ältere Clients in der Antwort. Betreiber können über die Verwaltung weder gesperrt noch gelöscht oder umbenannt werden. Änderungen protokolliert das Backend mit Aktion und Kontonummern.
+Der Betreiber legt das erste Konto mit dem [geschützten Einrichtungsaufruf](../knowledge/erster-account.md) an. Weitere Konten verwaltet er über `/api/admin/users`. Die Betreiberrechte richten sich bei jedem Aufruf nach `OPERATOR_USER_IDS`. Betreiber können über die Verwaltung weder gesperrt noch gelöscht oder umbenannt werden. Änderungen protokolliert das Backend mit Aktion und Kontonummern.
 
 Das Konto behält die interne Profilzeile. So bleiben die Schlüssel für Spielstände, Erfolge und Statistik erhalten. Bei mehreren Zeilen erscheint die älteste nach Nummer. Fehlt sie, legt der erste Profilabruf sie unter einer Sperre der Nutzerzeile an. Die API bietet keine Profilauswahl oder separate Profillöschung mehr an.
 

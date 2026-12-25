@@ -78,7 +78,7 @@ final readonly class Consent
     {
         $offered = Scopes::allowed($user, Scopes::available());
         if (!$offered) {
-            throw new OAuthError('access_denied', 'Dieses Konto hat keine Rechte für Verbindungen.', 403);
+            throw new OAuthError('access_denied', 'Dieses Konto darf nur spielen.', 403);
         }
 
         return $offered;
@@ -112,6 +112,12 @@ final readonly class Consent
                 'guide:propose' => 'Änderungen an den gemeinsamen Leitfäden vorschlagen und eigene Vorschläge ansehen',
                 'world:report' => 'Spielbare Welten dem Betreiber melden',
                 'moderation:decide' => 'Über Meldungen entscheiden',
+                'development:read' => 'Vorhaben zur Weiterentwicklung und ihren Stand lesen',
+                'development:propose' => 'Vorhaben zur Weiterentwicklung vorschlagen und eigene Vorschläge ändern',
+                'development:work' => 'Vorhaben zur Weiterentwicklung abholen und bearbeiten',
+                'development:approve' => 'Vorhaben zur Weiterentwicklung freigeben, ablehnen und abnehmen',
+                'users:manage' => 'Nutzer anlegen, ändern, sperren und löschen',
+                'guide:manage' => 'Leitfäden ändern und über Vorschläge dazu entscheiden',
             };
             $fields .= "<li>$label</li>";
         }

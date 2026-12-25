@@ -1,6 +1,6 @@
 # Meldungen bearbeiten
 
-Vor dem gemeinsamen Deploy mit Migration 036 [sichern](backup.md). In `deploy.env` die numerischen Kontokennungen der Betreiber als kommagetrennte Liste in `OPERATOR_USER_IDS` eintragen. Ohne Eintrag kann niemand entscheiden. Nach dem Deploy die MCP-Verbindung neu autorisieren und als Betreiber ausdrücklich `moderation:decide` auswählen. Der Server prüft die Betreiberliste auch bei jedem Aufruf.
+Vor dem gemeinsamen Deploy mit Migration 036 [sichern](backup.md). In `deploy.env` die numerischen Kontokennungen der Betreiber als kommagetrennte Liste in `OPERATOR_USER_IDS` eintragen. Ohne Eintrag kann niemand entscheiden. Nach dem Deploy die MCP-Verbindung als Betreiber neu autorisieren; die Zustimmung enthält `moderation:decide`. Der Server prüft die Betreiberliste auch bei jedem Aufruf.
 
 ## Meldung prüfen
 

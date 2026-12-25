@@ -29,7 +29,9 @@
     @if (installedThemes().length === 0) {
       <div class="main-hub__center">
         <p>{{ notice() ?? 'Für dieses Konto ist noch keine Welt freigegeben.' }}</p>
-        <qst-main-button kind="side" text="Verbundene Apps" (pressed)="openConnectedApps()" />
+        @if (!isPlayer()) {
+          <qst-main-button kind="side" text="Verbundene Apps" (pressed)="openConnectedApps()" />
+        }
       </div>
     } @else {
       <div class="main-hub__tools">

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector,
-  afterNextRender, computed, inject, output, signal, viewChild,
+  afterNextRender, computed, inject, input, output, signal, viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,6 +9,8 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Observable } from 'rxjs';
 
+import { ROLE_HINT, ROLE_LABELS } from '../../../models/auth.types';
+import type { AssignableRole } from '../../../models/auth.types';
 import { AuthService } from '../../../services/auth.service';
 import { ContentService } from '../../../services/content.service';
 import { UserAdminService, userAdminError } from '../../../services/user-admin.service';
@@ -16,13 +18,15 @@ import type { ManagedUser, ManagedUserPatch } from '../../../services/user-admin
 import { AvatarPicker } from '../../../ui/avatar-picker/avatar-picker';
 import type { AvatarChoice } from '../../../ui/avatar-picker/avatar-picker';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { InfoHint } from '../../../ui/info-hint/info-hint';
 import { RoundButton } from '../../../ui/round-button/round-button';
+import { UserScopes } from '../user-scopes/user-scopes';
 
-type EditAction = 'profile' | 'password' | 'block' | 'delete';
+type EditAction = 'profile' | 'scopes' | 'password' | 'block' | 'delete';
 
 @Component({
   selector: 'qst-edit-user-dialog',
-  imports: [AvatarPicker, ImageSlot, ReactiveFormsModule, RoundButton, RouterLink],
+  imports: [AvatarPicker, ImageSlot, InfoHint, ReactiveFormsModule, RoundButton, RouterLink, UserScopes],
   templateUrl: './edit-user-dialog.html',
   styleUrl: './edit-user-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +41,7 @@ export class EditUserDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
+  readonly authorScopes = input.required<readonly string[]>();
   readonly updated = output<ManagedUser>();
   readonly deleted = output<ManagedUser>();
 
@@ -50,21 +55,31 @@ export class EditUserDialog {
     const file = this.user()?.avatar;
     return file ? this.content.avatarUrl(file) : null;
   });
+  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly roleHint = ROLE_HINT;
   protected readonly ownAccount = computed(() => this.user()?.id === this.auth.currentUser()?.id);
 
   protected readonly form = this.forms.group({
     displayName: ['', [Validators.required, Validators.maxLength(50)]],
     username: [''],
     email: ['', [Validators.email, Validators.maxLength(255)]],
+    role: this.forms.control<AssignableRole>('spieler'),
   });
   protected readonly password = this.forms.control('', [Validators.required, Validators.minLength(8)]);
   protected readonly confirmation = signal('');
 
   open(user: ManagedUser): void {
     this.user.set(user);
-    this.form.reset({ displayName: user.display_name, username: user.username, email: user.email ?? '' });
+    this.resetForm(user);
     this.setAction('profile');
     this.dialog().nativeElement.showModal();
+  }
+
+  private resetForm(user: ManagedUser): void {
+    this.form.reset({
+      displayName: user.display_name, username: user.username, email: user.email ?? '',
+      ...(user.role === 'betreiber' ? {} : { role: user.role }),
+    });
   }
 
   protected setAction(action: EditAction): void {
@@ -108,7 +123,7 @@ export class EditUserDialog {
   }
 
   protected async save(user: ManagedUser): Promise<void> {
-    const { displayName, username, email } = this.form.getRawValue();
+    const { displayName, username, email, role } = this.form.getRawValue();
     if (!user.is_admin && username !== user.username && username.length < 2) {
       this.error.set('Gib einen Anmeldenamen mit 2 bis 50 Zeichen ein.');
       return;
@@ -121,6 +136,7 @@ export class EditUserDialog {
     if (displayName.trim() !== user.display_name) patch.display_name = displayName.trim();
     if (!user.is_admin && username !== user.username) patch.username = username;
     if ((email.trim() || null) !== user.email) patch.email = email.trim() || null;
+    if (!user.is_admin && role !== user.role) patch.role = role;
     if (Object.keys(patch).length === 0) {
       this.error.set('');
       this.notice.set('Keine Änderungen zum Speichern.');
@@ -129,8 +145,17 @@ export class EditUserDialog {
     await this.run(this.admin.update(user.id, patch), (saved) => {
       this.user.set(saved);
       this.updated.emit(saved);
-      this.form.reset({ displayName: saved.display_name, username: saved.username, email: saved.email ?? '' });
+      this.resetForm(saved);
       this.notice.set('Änderungen gespeichert.');
+    });
+  }
+
+  protected async saveScopes(user: ManagedUser, disabled: string[]): Promise<void> {
+    await this.run(this.admin.update(user.id, { disabled_scopes: disabled }), (saved) => {
+      this.user.set(saved);
+      this.updated.emit(saved);
+      this.setAction('profile');
+      this.notice.set('Rechte gespeichert.');
     });
   }
 

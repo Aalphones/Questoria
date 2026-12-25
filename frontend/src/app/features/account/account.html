@@ -18,7 +18,7 @@
             <label>
               <input #permission type="checkbox" [checked]="app.scopes.includes(scope)"
                 (change)="toggle(app, scope, permission)" />
-              {{ labels[scope] ?? scope }}
+              {{ label(scope) }}
             </label>
           }
         </fieldset>
@@ -27,7 +27,7 @@
           <ul aria-label="Nicht erteilte Rechte">
             @for (scope of app.available; track scope) {
               @if (!app.granted.includes(scope)) {
-                <li>{{ labels[scope] ?? scope }}</li>
+                <li>{{ label(scope) }}</li>
               }
             }
           </ul>

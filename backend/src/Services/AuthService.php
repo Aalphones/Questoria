@@ -113,7 +113,7 @@ final class AuthService
             'username' => (string) $row['username'],
             'email' => $row['email'],
             'is_admin' => Scopes::isOperator((int) $row['id']),
-            'role' => (string) $row['role'],
+            'role' => Scopes::role((int) $row['id'], $row['role']),
         ];
     }
 }

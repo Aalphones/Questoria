@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Auth\Scopes;
 use App\Repositories\UserRepository;
 use Dotenv\Dotenv;
 
@@ -44,7 +45,7 @@ try {
         exit(1);
     }
 
-    $userId = $users->create($email, $username, password_hash($password, PASSWORD_DEFAULT), 'elternteil');
+    $userId = $users->create($email, $username, password_hash($password, PASSWORD_DEFAULT), Scopes::AUTHOR);
 } catch (PDOException $failure) {
     // Faengt auch den Fall, dass der Benutzername schon vergeben ist — dafuer
     // gibt es keine eigene Vorabpruefung, die Datenbank weiss es ohnehin besser.

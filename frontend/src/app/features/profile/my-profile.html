@@ -79,21 +79,23 @@
       </form>
     </section>
 
-    <section class="my-profile__card" aria-labelledby="profile-concepts">
-      <h2 id="profile-concepts">Spielkonzepte und Regeln</h2>
-      <p>Deine Spielideen, selbst geschrieben oder mit Claude bzw. ChatGPT erarbeitet.</p>
-      <nav class="my-profile__links" aria-label="Weitere Seiten">
-        <a class="my-profile__link" routerLink="/concepts">Spielkonzepte öffnen</a>
-        <a class="my-profile__link" routerLink="/guides">Designregeln</a>
-        @if (user()?.is_admin) {
-          <a class="my-profile__link" routerLink="/users">Nutzer</a>
-        }
-      </nav>
-    </section>
+    @if (!isPlayer()) {
+      <section class="my-profile__card" aria-labelledby="profile-concepts">
+        <h2 id="profile-concepts">Spielkonzepte und Regeln</h2>
+        <p>Deine Spielideen, selbst geschrieben oder mit Claude bzw. ChatGPT erarbeitet.</p>
+        <nav class="my-profile__links" aria-label="Weitere Seiten">
+          <a class="my-profile__link" routerLink="/concepts">Spielkonzepte öffnen</a>
+          <a class="my-profile__link" routerLink="/guides">Designregeln</a>
+          @if (user()?.is_admin) {
+            <a class="my-profile__link" routerLink="/users">Nutzer</a>
+          }
+        </nav>
+      </section>
 
-    <section #connectedApps class="my-profile__card" aria-labelledby="connected-apps">
-      <qst-connected-apps />
-    </section>
+      <section #connectedApps class="my-profile__card" aria-labelledby="connected-apps">
+        <qst-connected-apps />
+      </section>
+    }
 
     <div class="my-profile__card my-profile__logout">
       <button type="button" [disabled]="logoutBusy()" (click)="logout()">

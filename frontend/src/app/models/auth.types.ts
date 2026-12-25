@@ -3,11 +3,26 @@
  * (`docs/archive/2026-12/2026-12-22_nutzerverwaltung/README.md`).
  */
 
+/** Der Betreiber steht in der Serverkonfiguration, die beiden anderen Rollen vergibt er in der Nutzerverwaltung. */
+export type UserRole = 'betreiber' | 'autor' | 'spieler';
+export type AssignableRole = Exclude<UserRole, 'betreiber'>;
+
+export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
+  betreiber: 'Betreiber',
+  autor: 'Autor',
+  spieler: 'Spieler',
+};
+
+export const ROLE_HINT =
+  'Ein Autor baut eigene Welten und Spielkonzepte und verbindet Apps wie Claude oder ChatGPT. ' +
+  'Ein Spieler spielt und pflegt sein Profil. Wird ein Autor zum Spieler, verlieren seine Apps sofort den Zugriff.';
+
 export interface AuthUser {
   id: number;
   username: string;
   email: string | null;
   is_admin: boolean;
+  role: UserRole;
 }
 
 export interface PlayerProfile {
