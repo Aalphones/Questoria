@@ -6,9 +6,28 @@
 
 Ein kleiner Fuchs sitzt vor einer Tür im Baum. „Ich weiß, wo ich wohne. Aber meine Tür kennt mich nicht mehr.“ Seit der Wortkern zerbrach, lösen sich Namen aus Schildern, Briefe verlieren ihre Empfänger und Geschichten ihr Ende. Das Kind hilft Luma, die verschwundenen Wörter wieder mit den Dingen zu verbinden, die sie bezeichnen.
 
-Auf der Karte wächst ein Erzählbaum. Für jeden geretteten Namen öffnet sich ein Fenster. Tippt das Kind darauf, erzählt der Bewohner seinen Teil der Geschichte noch einmal. Im Finale hören alle gemeinsam das neu zusammengesetzte Abenteuer. Eine Flaschenpost geht an Tiko in [Numeria](Numeria.md). Der Abschluss funktioniert auch ohne Besuch der anderen Welt.
+Auf der Karte wächst ein Erzählbaum. Für jeden geretteten Namen öffnet sich ein Fenster. Tippt das Kind darauf, erzählt der Bewohner seinen Teil der Geschichte noch einmal. Im Finale hören alle gemeinsam das neu zusammengesetzte Abenteuer. Eine Flaschenpost geht an Tiko in [Numeria](../2026-12-24_numeria/README.md). Der Abschluss funktioniert auch ohne Besuch der anderen Welt.
 
 **Spielregel:** Sprache bewirkt etwas. Wer „unter“ und „auf“ unterscheidet, entscheidet, wo Luma sucht. Wer ein Wort zusammensetzt, erschafft seinen Gegenstand. Jede Geschichte bleibt auch dann erreichbar, wenn das Kind sich alles vorlesen lässt.
+
+## Sterne, Erinnerungskarten und Medaillen
+
+**Verbindlich ab dem ersten Fenster.** Luma zeigt und benennt die nächste Erinnerungskarte und erklärt, wie das Kind sie gewinnt. Am Erzählbaum füllt sich ein Zweig als Balken für die zwölf Hauptmissionen. Daneben stehen die gewonnenen Sterne von 36. Jedes Missionsfenster zeigt die besten Sterne, das nächste Sammelziel und einen Lautsprecher. Während der ganzen Mission bleiben ein Balken mit erledigten Aufgaben, drei Sternplätze für die bisherige Bestleistung und das Kartenmotiv sichtbar, auch beim Zuhören. Luma erklärt die Symbole auf Wunsch. Kein Motiv und kein Gewinnhinweis darf die gesuchte Antwort verraten.
+
+Für jede Mission gelten die [gemeinsamen Stern- und Vergaberegeln](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele). Bei „Echos im Nebel“ zählen die beiden Reimaufgaben. Nach dem Abschluss gibt es einen Stern, mit einer auf Anhieb richtigen Antwort zwei, mit beiden drei. Anhören verbraucht keinen Versuch. Ein gehörtes Wort zählt weiterhin nur als gehört. Luma zeigt nach dem Speichern das neue Bild, die Sterne dieses Laufs und das nächste erreichbare Ziel. Alle Geschichten und Sammelstücke bleiben auch mit vollständiger Vorlesehilfe erreichbar.
+
+**Bildaufträge für den Erzählbaum.** In jeder Zeile gehört das erste Motiv zur ersten Mission des Gebiets und das zweite zur zweiten. Jede Mission vergibt beim ersten Abschluss ihre Erinnerungskarte. Die zweite Mission setzt die erste voraus und vergibt zusätzlich die Gebietsmedaille. Die frei zugänglichen Vorlesegeschichten der Bibliothek bleiben unabhängig davon offen.
+
+| Gebiet | Erste Erinnerungskarte | Zweite Erinnerungskarte | Medaille |
+|---|---|---|---|
+| Flüsterwald | Der Schlüssel im Nebel | Die heimgekehrten Waldtiere | Lauschohr |
+| Buchstabendorf | Lumas offene Tür | Das Dorf der Namen | Türklopfer |
+| Silbenschmiede | Der klingende Steg | Das Tier aus der Esse | Silbenhammer |
+| Tierpost | Die bunte Pakettasche | Die erste frankierte Post | Posthorn |
+| Rätsellabyrinth | Die Spur im Labyrinth | Der offene Geheimgang | Rätselknoten |
+| Bibliothek | Das gebundene Abenteuer | Der blühende Erzählbaum | Goldene Buchblüte |
+
+Beim Bau zwölf Kartenbilder und sechs eigene Medaillensymbole nach den [Medienvorgaben](../../../data/_authoring/ASSET_REQUIREMENTS.md#basis-und-belohnungen-in-v2) erzeugen und verknüpfen. Namen, Fundorte und Vergaben einsprechen. Die Sammlung zeigt freie Plätze mit hörbarem Fundort. Ein geöffnetes Fenster spielt seine Geschichte jederzeit erneut ab, ohne dafür Sterne oder Sammelstücke doppelt zu vergeben.
 
 ## Landkarte und zwölf Hauptmissionen
 
@@ -47,7 +66,7 @@ Der Wald ist der gemeinsame Einstieg. Danach wechseln sich Lautspiele, Buchstabe
 2. `reveal` – die Maus erscheint. „Maus. Hör dir die anderen Wörter an.“ Auf dem Bildschirm stehen zunächst ausschließlich Bilder und Lautsprechersymbole.
 3. `multiple_choice` – Haus, Mond, Ball vorsprechen. „Was reimt sich auf Maus?“ Haus öffnet ein Fenster. Mond ist ein bewusst gleicher Anlaut. Luma hilft mit „Hör auf das Ende. Maus. Haus.“ Danach folgt ein frisches Paar.
 4. `multiple_choice` – „Was klingt am Ende wie Hut?“ Auswahl Mut, Hand, See als gesprochene Karten mit neutralen Symbolen. Keine Lesepflicht. Alternativ ein vollständig bebilderbares Paar wie Hose und Rose verwenden.
-5. `reveal` und `reward` – der Nebel hebt sich. Im ersten Fenster erzählt die Maus, wem der verlorene Schlüssel gehört.
+5. `reveal` und `reward` – der Nebel hebt sich. Im ersten Fenster erzählt die Maus, wem der verlorene Schlüssel gehört. Luma überreicht „Der Schlüssel im Nebel“ und zeigt die nächste Karte und das Lauschohr für „Wer ruft mit M?“.
 
 Die vorhandenen Events tragen die Abfolge. Einzelne Audio-Buttons für jede Option und die adaptive Auswertung sind als Erweiterungen einzuplanen. Für Wort-Bild-Paare steht später `word_match` zur Verfügung. `sorting` eignet sich für zwei Lautkörbe, `image_search` für eindeutige räumliche Anweisungen. `generate` zieht nur geprüfte Wortgruppen samt Bildern und Clips.
 
@@ -94,7 +113,7 @@ Die Schwellen sind Startwerte. Erfolg mit einem auswendig bekannten Bild genügt
 
 ## Baufolge und Abnahme
 
-1. Vertonung und Flüsterwald zuerst. Eine komplette Episode blind für Schrift bedienen. Prüfen, dass ein Lautsprechertipp nie eine Karte auswählt.
+1. Vertonung und Flüsterwald zuerst. Mit verdeckter Schrift Fortschritt, Sterne und nächstes Ziel erkennen und anhören. Ein Lautsprechertipp wählt keine Karte aus. Alle drei Sternwerte erspielen. Nach beiden Missionen mit Vorlesehilfe sind zwei von zwölf Missionen erledigt, beide Karten und das Lauschohr sichtbar. Nach Fortsetzen und Wiederholen bleiben Bestwert und Sammlung erhalten.
 2. Lauschlichtung und Silbenschmiede erproben. „Mama“ muss mit zwei gleich klingenden Silben funktionieren. Kein unbekanntes Graphem in einer selbstständigen Leseprobe.
 3. Tierpost und lebendes Bilderbuch ergänzen. Dieselbe Aufgabe einmal gehört und einmal gelesen testen. Die Ergebnisse müssen getrennt bleiben.
 4. Im Finale erzählen Kinder ihre eigene Version. Die letzte Seite wird auch bei vollständiger Vorlesehilfe freigeschaltet. Eine spätere selbstständige Leseprobe bleibt möglich.

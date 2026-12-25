@@ -4,9 +4,11 @@
 
 **Basis:** Entscheidung Sascha vom 24.12.2026: Konzept nur festhalten, **Planung separat nach Abschluss der laufenden Umsetzung**. Die laufende Umsetzung im Verwalter ([Nutzerverwaltung](../../archive/2026-12/2026-12-22_nutzerverwaltung/README.md) M3a, [Spielausbau](../2026-12-24_spielausbau/README.md) M3b, [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md) M3c) bleibt unverändert. Direkt danach sollen [Lexoria](Lexoria.md) und das Schwesterkonzept [Numeria](../2026-12-24_numeria/README.md) soweit möglich **parallel** entstehen — auf gemeinsamer Basis mit [Persönliche Aufgaben per MCP](../2026-12-22_persoenliche-aufgaben/README.md).
 
-Vollständiges Weltkonzept: [Lexoria.md](Lexoria.md). Der dort genannte Querverweis `Numeria.md` zeigt auf das Schwesterkonzept unter [docs/planning/2026-12-24_numeria/README.md](../2026-12-24_numeria/README.md).
+Zum [vollständigen Weltkonzept](Lexoria.md) und zum [Schwesterkonzept Numeria](../2026-12-24_numeria/README.md).
 
 ## Gemeinsame Basis und Parallelisierung mit Numeria
+
+**Langzeitmotivation ist Teil des ersten spielbaren Gebiets.** [Lexorias Erinnerungskarten](Lexoria.md#sterne-erinnerungskarten-und-medaillen) und [Numerias Laternenkarten](../2026-12-24_numeria/README.md#sterne-laternenkarten-und-medaillen) nutzen dieselbe [Fortschrittsanzeige und Vergabe](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele). Beide Welten planen je zwölf Karten, sechs Gebietsmedaillen und bis zu 36 Sterne. Hilfe öffnet den ganzen Weg.
 
 Beide Konzepte teilen denselben Abschnitt „Vertonung und Bedienung ab dem ersten Schultag“ (Auto-Play nach bewusstem Erststart, 48 × 48 CSS-px Lautsprecher je Text/Option — gegenüber 44 px beim geplanten `read-aloud-button` in [Spielausbau Phase 1/4](../2026-12-24_spielausbau/README.md) —, getrennte Auswahlflächen, Prüflauf Text-ID↔Voice-Asset) sowie dieselbe adaptive MCP-Schnittstelle. Diese Grundlage entsteht einmal gemeinsam; die Weltinhalte und die jeweiligen drei neuen Eventtypen (Lexoria: `sound_hunt`, `word_loom`, `scene_instruction`; Numeria: `split_tray`, `ten_frame_dock`, `mirror_tiles`) lassen sich danach unabhängig und parallel bauen.
 
@@ -14,6 +16,8 @@ Beide Konzepte teilen denselben Abschnitt „Vertonung und Bedienung ab dem erst
 
 | Baustein aus Lexoria | Stand heute / laufende Pläne | Noch zu planen |
 |---|---|---|
+| Sterne und Fortschritt | Sternwertung und Bestwert existieren. [Spielausbau Phase 4](../2026-12-24_spielausbau/phase-4-aufgaben.md) sieht Punkte bei mehreren Aufgaben vor. | Durchgehenden Balken, Sternplätze und hörbares Sammelziel für beide Welten einmal im gemeinsamen Spielrahmen einplanen. |
+| Erinnerungskarten und Medaillen | [Sammlung](../2026-12-24_spielausbau/phase-3-weltbildschirme.md) und Vergabe existieren. | Für jede Mission das Kartenbild, für jedes Gebiet das Symbol und für jedes Stück die Sprachclips erzeugen, verknüpfen und die Vergabe prüfen. |
 | Erste Episode „Echos im Nebel“ (`dialog`, `reveal`, `multiple_choice`, `reward`) | Alle vier Eventtypen existieren bereits (`frontend/src/app/models/content.types.ts`) | Inhalt, Bilder und Sprachclips erstellen |
 | Weitere vorhandene Eventtypen (`word_match`, `sorting`, `image_search`, `generate`) | Alle vier existieren bereits | – |
 | Musik und Geräusche | [Spielausbau Phase 15](../2026-12-24_spielausbau/phase-15-klang.md) | Welt-Audio nach `ASSET_REQUIREMENTS.md` erzeugen und anhören |
