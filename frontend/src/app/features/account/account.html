@@ -1,5 +1,5 @@
 <h2 id="connected-apps">Verbundene Apps</h2>
-<p role="status">{{ busy() ? 'Verbindung wird getrennt …' : notice() }}</p>
+<p role="status">{{ busy() ? 'Änderung wird gespeichert …' : notice() }}</p>
 @if (error()) {
   <p role="alert">{{ error() }}</p>
   <button type="button" (click)="load()">Neu laden</button>
@@ -9,11 +9,33 @@
     <article>
       <h3><bdi>{{ app.client_name }}</bdi></h3>
       <p>Rücksprungziel · <bdi>{{ app.client_host }}</bdi></p>
-      <ul aria-label="Erlaubte Zugriffe">
-        @for (scope of app.scopes; track scope) {
-          <li>{{ labels[scope] ?? scope }}</li>
+      <details>
+        <summary>Rechte verwalten · {{ app.scopes.length }} von {{ app.granted.length }} aktiv</summary>
+        <p>Änderungen gelten sofort für diese Verbindung. Ausgeschaltete Rechte kannst du wieder einschalten.</p>
+        <fieldset [disabled]="busy()">
+          <legend>Freigegeben für <bdi>{{ app.client_name }}</bdi></legend>
+          @for (scope of app.granted; track scope) {
+            <label>
+              <input #permission type="checkbox" [checked]="app.scopes.includes(scope)"
+                (change)="toggle(app, scope, permission)" />
+              {{ labels[scope] ?? scope }}
+            </label>
+          }
+        </fieldset>
+        @if (app.granted.includes('offline_access')) {
+          <p>Ohne Verlängerung läuft der aktuelle Zugang ab. Danach kann die App eine neue Anmeldung verlangen.</p>
         }
-      </ul>
+        @if (app.granted.length < app.available.length) {
+          <p>Für weitere Rechte muss die App sie bei einer neuen Anmeldung anfordern.</p>
+          <ul aria-label="Nicht erteilte Rechte">
+            @for (scope of app.available; track scope) {
+              @if (!app.granted.includes(scope)) {
+                <li>{{ labels[scope] ?? scope }}</li>
+              }
+            }
+          </ul>
+        }
+      </details>
       <p>Verbunden am {{ app.connected_at | date: 'dd.MM.yyyy, HH:mm' }} Uhr</p>
       <p>Zuletzt genutzt · {{ app.last_used_at ? (app.last_used_at | date: 'dd.MM.yyyy, HH:mm') : 'noch nie' }}</p>
       <button
@@ -24,7 +46,7 @@
       >Trennen</button>
     </article>
   } @empty {
-    <p>Noch keine App verbunden. Füge <code>https://questoria.info/mcp</code> in deiner Chat-App als MCP-Server hinzu und wähle nach der Anmeldung die Rechte aus.</p>
+    <p>Noch keine App verbunden. Füge <code>https://questoria.info/mcp</code> in deiner Chat-App als MCP-Server hinzu und prüfe die angefragten Rechte vor der Zustimmung.</p>
   }
 } @else if (!error()) {
   <p role="status">Verbindungen werden geladen …</p>

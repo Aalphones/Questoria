@@ -73,7 +73,7 @@ final readonly class GrantService
     private function rotate(array $form): array
     {
         $query = $this->pdo->prepare(
-            "SELECT t.*, c.resource FROM mcp_tokens t JOIN oauth_codes c
+            "SELECT t.*, c.resource, c.disabled_scopes FROM mcp_tokens t JOIN oauth_codes c
              ON c.family = t.family AND c.user_id = t.user_id AND c.client_id = t.client_id AND c.status = 'used'
              WHERE t.token_hash = ? AND t.kind = 'refresh' AND t.expires_at > UTC_TIMESTAMP() FOR UPDATE",
         );
@@ -84,6 +84,9 @@ final readonly class GrantService
         }
         if ($row['revoked']) {
             $this->rejectReuse($row);
+        }
+        if (in_array('offline_access', explode(' ', $row['disabled_scopes']), true)) {
+            throw new OAuthError('invalid_grant', 'Verlängerung im Profil deaktiviert.');
         }
         if (isset($form['scope'])) {
             if (array_diff(explode(' ', $form['scope']), explode(' ', $row['scope']))) {

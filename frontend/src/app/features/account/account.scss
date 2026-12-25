@@ -18,6 +18,39 @@ article {
   border-block-start: var(--border-width-placeholder) solid var(--color-divider);
 }
 
+summary,
+label {
+  padding-block: var(--space-2);
+  cursor: pointer;
+}
+
+summary {
+  color: var(--color-text-accent);
+  font-weight: bold;
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-width-placeholder) solid var(--color-divider);
+  border-radius: var(--radius-lg);
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--size-touch-target);
+}
+
+input {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--color-accent-active);
+}
+
 dialog::backdrop {
   background: var(--color-backdrop);
 }

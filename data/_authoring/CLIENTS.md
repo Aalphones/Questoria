@@ -4,7 +4,9 @@ Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldu
 
 ## Rechte für alle Clients
 
-Auf der Questoria-Zustimmungsseite mit dem eigenen Konto anmelden und die Rechte für die jeweilige Aufgabe wählen. Unter „Verbundene Apps“ in [Mein Profil](https://questoria.info/profile) lassen sich die erteilten Rechte einsehen und die Verbindung widerrufen.
+Nach der Anmeldung zeigt Questoria die angefragten Rechte, die das Konto nutzen darf. Ohne Rechteangabe gelten alle verfügbaren Fachrechte der Rolle. „Zugriff erlauben“ aktiviert alle angezeigten Rechte sofort, einschließlich Veröffentlichung und gegebenenfalls Moderation. Nur Betreiber können über Meldungen entscheiden. Bei unerwünschten Rechten die Anfrage ablehnen.
+
+Jede Zustimmung erzeugt eine eigene Verbindung. Unter „Verbundene Apps“ in [Mein Profil](https://questoria.info/profile) lassen sich erteilte Rechte je Verbindung aus- und wieder einschalten. Änderungen gelten ab dem nächsten Aufruf und bleiben bei der Verlängerung erhalten. Bestehende Verbindungen erhalten keine zusätzlichen Rechte. Fehlende Rechte muss die App bei einer neuen Anmeldung anfordern. „Trennen“ widerruft den gesamten Zugang.
 
 | Aufgabe | Rechte |
 |---|---|
@@ -21,7 +23,7 @@ Auf der Questoria-Zustimmungsseite mit dem eigenen Konto anmelden und die Rechte
 | Eigene Aufträge abholen und abliefern | `jobs:work` auf der Verbindung des Abholers |
 | Welten melden oder Meldungen bearbeiten | `world:report` bzw. `moderation:decide` für Betreiber |
 
-Wenn der Client `offline_access` anfordert, kann „Zugriff ohne erneute Anmeldung verlängern“ gewählt werden. Ohne dieses Recht endet der Zugriff mit dem Ablauf des Tokens, regulär nach einer Stunde.
+Fordert der Client `offline_access` an, umfasst die Zustimmung auch die Verlängerung. Das Abschalten im Profil verhindert weitere Verlängerungen. Der aktuelle Zugang bleibt bis zum Ablauf gültig, höchstens eine Stunde.
 
 ## ChatGPT
 
@@ -43,8 +45,8 @@ Ob ein privates Plus- oder Pro-Konto Schreibwerkzeuge anlegen darf, steht in kei
 3. Einen eigenen MCP-Server anlegen: Plugins (https://chatgpt.com/plugins) → Plus-Knopf → „Add custom MCP server“. Alternativ der ältere Weg über Workspace-Einstellungen → Apps → Create.
 4. Name frei wählen, zum Beispiel „Questoria“. Server-URL `https://questoria.info/mcp`. Authentifizierung `OAuth`, keine statischen Zugangsdaten eintragen. Den Risikohinweis mit „I understand and want to continue“ bestätigen und anlegen.
 5. Den angelegten Connector installieren beziehungsweise verbinden. ChatGPT öffnet die Zustimmungsseite von Questoria. Mit dem eigenen Spielerkonto anmelden.
-6. Die Rechte für den geplanten Ablauf gemäß der Tabelle oben auswählen. Die Zustimmungsseite wählt die vom Client angeforderten Standardrechte für Entwurf, Medien, Vorschau und Einreichung vor. Veröffentlichung, Rückrollen, Teilen, Community-Sichtbarkeit und die Übernahme fremder Beiträge erfordern eine ausdrückliche Auswahl.
-7. Steht auf der Seite „Zugriff ohne erneute Anmeldung verlängern“ (`offline_access`), anhaken. Ohne dieses Recht verliert ChatGPT nach einer Stunde den Zugriff und der Connector muss neu verbunden werden. Die Zeile erscheint nur, wenn ChatGPT das Recht anfordert. Am 17.12.2026 hat ChatGPT es nicht angefordert; die Zeile fehlte.
+6. Die angefragten Rechte anhand der Tabelle prüfen.
+7. Prüfen, ob die App den Zugriff ohne erneute Anmeldung verlängern darf.
 8. „Zugriff erlauben“. Danach im Chat über das Auswahlmenü für Plugins oder Apps den Connector „Questoria“ aktivieren.
 
 ChatGPT meldet sich mit der Rücksprungadresse `https://chatgpt.com/connector_platform_oauth_redirect` an (belegt 17.12.2026); sie steht in `MCP_HTTPS_REDIRECTS` in `deploy.env`. Meldet die Anmeldung trotzdem „Rücksprungadresse nicht zulässig“, steht die verwendete Adresse im Fehlerprotokoll des Servers und gehört dort ergänzt, mit einem Deploy des Backends.
@@ -86,7 +88,7 @@ Vor Schritt 5 die Pflichtmedien bereitstellen und im Entwurf referenzieren. Für
 ## claude.ai
 
 1. In claude.ai „Connectors“ öffnen, „Add“ und dann „Add custom connector“ wählen. Name `Questoria`, URL `https://questoria.info/mcp`. OAuth mit automatischer Registrierung (DCR) verwenden, falls Claude nach der Registrierungsart fragt.
-2. „Connect“ wählen, bei Questoria anmelden, die benötigten Rechte auswählen und „Zugriff erlauben“ bestätigen.
+2. „Connect“ wählen, bei Questoria anmelden, die angefragten Rechte prüfen und „Zugriff erlauben“ bestätigen.
 3. Im Chat über `+` → „Connectors“ Questoria aktivieren. Anbieteranleitung mit den abweichenden Schritten für Team- und Enterprise-Konten. [Claude Help Center](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 Ist die Rücksprungadresse abgelehnt worden, protokolliert das Backend den Host und Pfad. Der Betreiber gleicht die registrierte Adresse mit der Anbieter-Doku ab, ergänzt die genaue HTTPS-Adresse in `MCP_HTTPS_REDIRECTS` in `deploy.env` und führt im Projektordner unter Windows `deploy.cmd backend` aus. Anschließend den Connector erneut verbinden.

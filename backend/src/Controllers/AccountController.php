@@ -70,6 +70,16 @@ final readonly class AccountController
         return ['apps' => $this->connections->list((int) $this->user['id'])];
     }
 
+    public function permission(string $family): array
+    {
+        $body = RequestBody::json();
+        if (!is_string($body['scope'] ?? null) || !is_bool($body['enabled'] ?? null)) {
+            throw new ApiException(422, 'Recht und gewünschter Zustand fehlen');
+        }
+        $this->connections->setPermission((int) $this->user['id'], $family, $body['scope'], $body['enabled']);
+        return $this->apps();
+    }
+
     public function disconnect(string $family): never
     {
         if (!$this->connections->disconnect((int) $this->user['id'], $family)) {

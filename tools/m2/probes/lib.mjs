@@ -14,7 +14,7 @@ const { StreamableHTTPClientTransport } = await sdk('client/streamableHttp.js');
 
 export const BASE = 'https://questoria.info';
 export const RESOURCE = `${BASE}/mcp`;
-// Alle Rechte, die der Server Nicht-Betreibern anbietet (backend/src/Auth/Scopes.php ohne moderation:decide).
+// Rechte der M2-Proben ohne Moderation, Konzepte und Leitfäden.
 export const ALL_SCOPES = [
   'content:read', 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
   'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
@@ -61,7 +61,7 @@ const requestId = (html) => /name="request_id" value="([a-f0-9]{32})"/.exec(html
 
 /**
  * OAuth-Anmeldung mit PKCE. Mit `credentials` füllt das Skript Login und Zustimmung selbst
- * aus (`grant` = angehakte Rechte); ohne wartet es auf die Anmeldung im Browser.
+ * aus (`grant` begrenzt die Anfrage vor der Anmeldung). Sonst wartet es auf den Browser.
  */
 export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl }) {
   const server = createServer();
@@ -77,7 +77,7 @@ export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl
     const url = `${BASE}/oauth/authorize?` + new URLSearchParams({
       response_type: 'code', client_id: registration.client_id, redirect_uri: redirect,
       code_challenge: b64url(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256',
-      state, scope: [...scopes, 'offline_access'].join(' '), resource: RESOURCE,
+      state, scope: (grant ?? [...scopes, 'offline_access']).join(' '), resource: RESOURCE,
     });
     let callback;
     if (credentials) {
@@ -87,8 +87,13 @@ export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl
       }, cookieOf(first));
       const page = await login.text();
       if (login.status !== 200) throw new Error(`Anmeldung abgelehnt (HTTP ${login.status}): ${page.slice(0, 200)}`);
+      const reviewed = /name="reviewed" value="([^"]+)"/.exec(page)?.[1];
+      const requested = grant ?? [...scopes, 'offline_access'];
+      if (!reviewed || reviewed.split(' ').some((scope) => !requested.includes(scope))) {
+        throw new Error('Unerwartete Rechte auf der Zustimmungsseite.');
+      }
       const allow = await form(`${BASE}/oauth/authorize`, {
-        request_id: requestId(page), decision: 'allow', ...Object.fromEntries(grant.map((s) => [`grant:${s}`, '1'])),
+        request_id: requestId(page), decision: 'allow', reviewed,
       }, cookieOf(login));
       callback = new URL(allow.headers.get('location'));
     } else {

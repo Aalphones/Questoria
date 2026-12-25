@@ -140,13 +140,13 @@ const foreignFamily = await sessions.b(`/api/account/apps/${a.family}`, { method
 const madeUp = await sessions.b(`/api/account/apps/${hex()}`, { method: 'DELETE' });
 r.check('Trennen fremder oder erfundener Verbindung 404', foreignFamily.status === 404 && madeUp.status === 404, `HTTP ${foreignFamily.status}/${madeUp.status}`);
 
-// Scope-Abwahl: nur angehakte Rechte landen im Token.
+// Nur angefragte Rechte landen im Token.
 const limited = await oauthLogin({
-  clientName: 'Questoria Schlussprobe (Abwahl)', scopes: ['content:read', 'draft:write', 'preview:read'],
+  clientName: 'Questoria Schlussprobe (ohne Vorschau)', scopes: ['content:read', 'draft:write'],
   credentials: { email: config.PROBE_B_EMAIL, password: config.PROBE_B_PASSWORD }, grant: ['content:read', 'draft:write'],
 });
 const limitedClient = await mcp(limited.access_token);
 const identity = await limitedClient.call('get_identity');
 await limitedClient.close();
-r.check('Abgewähltes Recht fehlt im Token', !identity.scopes?.includes('preview:read') && identity.scopes?.includes('draft:write'), (identity.scopes ?? []).join(' '));
+r.check('Nicht angefragtes Recht fehlt im Token', !identity.scopes?.includes('preview:read') && identity.scopes?.includes('draft:write'), (identity.scopes ?? []).join(' '));
 r.done();
