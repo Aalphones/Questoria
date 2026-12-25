@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { scopeLabel } from '../../models/scopes';
 import { AccountService, ConnectedApp } from '../../services/account.service';
 import { RoundButton } from '../../ui/round-button/round-button';
 
@@ -19,28 +20,7 @@ export class ConnectedApps {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly notice = signal('');
-  protected readonly labels: Record<string, string> = {
-    'content:read': 'Inhalte und Entwürfe lesen',
-    'draft:write': 'Welten anlegen und Entwürfe ändern',
-    'preview:read': 'Vorschauen lesen',
-    'assets:write': 'Medien hochladen und importieren',
-    'jobs:work': 'Aufträge abholen und abschließen',
-    'release:submit': 'Entwürfe zur Prüfung einreichen',
-    'release:publish': 'Versionen veröffentlichen',
-    'release:rollback': 'Zwischen Versionen wechseln',
-    'world:share': 'Welten teilen',
-    'world:share:revoke': 'Freigaben widerrufen',
-    'community:publish': 'Welten für alle sichtbar oder privat stellen',
-    'contribution:create': 'Beiträge zu fremden Welten anlegen',
-    'contribution:submit': 'Beiträge einreichen und zurückziehen',
-    'contribution:review': 'Beiträge zu eigenen Welten prüfen',
-    'contribution:merge': 'Angenommene Beiträge übernehmen',
-    'concept:read': 'Spielkonzepte lesen',
-    'concept:write': 'Spielkonzepte anlegen und ändern',
-    'guide:propose': 'Änderungen an Leitfäden vorschlagen',
-    'world:report': 'Welten melden',
-    'moderation:decide': 'Über Meldungen entscheiden',
-  };
+  protected readonly label = scopeLabel;
 
   constructor() {
     void this.load();
@@ -66,7 +46,7 @@ export class ConnectedApps {
     this.busy.set(true);
     try {
       this.apps.set(await firstValueFrom(this.service.setPermission(app.family, scope, enabled)));
-      this.notice.set(`${app.client_name} · ${this.labels[scope]} ${enabled ? 'aktiviert' : 'deaktiviert'}.`);
+      this.notice.set(`${app.client_name} · ${this.label(scope)} ${enabled ? 'aktiviert' : 'deaktiviert'}.`);
     } catch {
       this.error.set('Änderung nicht bestätigt. Lade die Verbindungen neu.');
     } finally {

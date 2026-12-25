@@ -4,6 +4,8 @@ Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldu
 
 ## Rechte für alle Clients
 
+Verbinden können sich Betreiber und Autoren. Ein Spielerkonto bekommt „Dieses Konto darf nur spielen.“; der Betreiber ändert die Rolle auf der Seite „Nutzer“ und kann dort auch einzelne Rechte eines Autors abschalten. Beides gilt sofort für bestehende Verbindungen.
+
 Nach der Anmeldung zeigt Questoria alle Rechte, die das Konto nutzen darf, auch wenn die App weniger anfragt. „Zugriff erlauben“ aktiviert sie sofort, einschließlich Veröffentlichung und bei Betreibern Moderation. Unerwünschte Rechte danach unter „Verbundene Apps“ in [Mein Profil](https://questoria.info/profile) ausschalten.
 
 Jede Zustimmung erzeugt eine eigene Verbindung. Die Schalter gelten je Verbindung ab dem nächsten Aufruf und bleiben bei der Verlängerung erhalten. Bestehende Verbindungen erhalten keine zusätzlichen Rechte; dafür die App neu verbinden. „Trennen“ widerruft den gesamten Zugang.
@@ -24,6 +26,8 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Beiträge zur eigenen Welt prüfen und übernehmen | `contribution:review` bzw. `contribution:merge` |
 | Eigene Aufträge abholen und abliefern | `jobs:work` auf der Verbindung des Abholers |
 | Welten melden oder Meldungen bearbeiten | `world:report` bzw. `moderation:decide` für Betreiber |
+| Aufträge zur Weiterentwicklung lesen und Vorhaben vorschlagen (Werkzeuge folgen) | `development:read` bzw. `development:propose` |
+| Entwicklungsaufträge bearbeiten und freigeben, Nutzer und Leitfäden verwalten (Werkzeuge folgen) | `development:work`, `development:approve`, `users:manage`, `guide:manage`, nur für Betreiber |
 
 ## ChatGPT
 
@@ -44,7 +48,7 @@ Ob ein privates Plus- oder Pro-Konto Schreibwerkzeuge anlegen darf, steht in kei
 2. Developer Mode einschalten, falls ChatGPT ihn verlangt (Einstellungen → Apps → Erweitert). Der Hilfeartikel sagt, dass man ihn nicht zuerst einschalten muss; der Menüpfad steht in keiner der beiden Quellen und kann abweichen.
 3. Einen eigenen MCP-Server anlegen: Plugins (https://chatgpt.com/plugins) → Plus-Knopf → „Add custom MCP server“. Alternativ der ältere Weg über Workspace-Einstellungen → Apps → Create.
 4. Name frei wählen, zum Beispiel „Questoria“. Server-URL `https://questoria.info/mcp`. Authentifizierung `OAuth`, keine statischen Zugangsdaten eintragen. Den Risikohinweis mit „I understand and want to continue“ bestätigen und anlegen.
-5. Den angelegten Connector installieren beziehungsweise verbinden. ChatGPT öffnet die Zustimmungsseite von Questoria. Mit dem eigenen Spielerkonto anmelden.
+5. Den angelegten Connector installieren beziehungsweise verbinden. ChatGPT öffnet die Zustimmungsseite von Questoria. Mit dem eigenen Konto anmelden, das Autor oder Betreiber sein muss.
 6. Die angezeigten Rechte anhand der Tabelle prüfen.
 7. „Zugriff erlauben“. Danach im Chat über das Auswahlmenü für Plugins oder Apps den Connector „Questoria“ aktivieren.
 

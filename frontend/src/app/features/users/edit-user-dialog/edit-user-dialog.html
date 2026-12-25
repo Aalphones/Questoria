@@ -3,6 +3,7 @@
     <h2 #heading id="edit-user-title" tabindex="-1">
       @switch (action()) {
         @case ('profile') { Nutzer bearbeiten }
+        @case ('scopes') { Rechte von {{ user()?.username }} }
         @case ('password') { Neues Passwort setzen }
         @case ('block') { {{ user()?.blocked ? 'Nutzer entsperren?' : 'Nutzer sperren?' }} }
         @case ('delete') { Nutzer löschen? }
@@ -27,6 +28,16 @@
           }
           <label for="edit-user-email">E-Mail (freiwillig)</label>
           <input id="edit-user-email" type="email" formControlName="email" autocomplete="off" maxlength="255" [readOnly]="busy()" />
+          @if (!account.is_admin) {
+            <div class="edit-user-dialog__role">
+              <label for="edit-user-role">Rolle</label>
+              <qst-info-hint topic="Rolle" [text]="roleHint" />
+            </div>
+            <select id="edit-user-role" formControlName="role">
+              <option value="spieler">{{ roleLabels.spieler }}</option>
+              <option value="autor">{{ roleLabels.autor }}</option>
+            </select>
+          }
           <!-- Persönliche Aufgaben: Hier profile_id mit Info-Hinweis ergänzen, sobald die Nummer gebraucht wird. -->
           <div class="edit-user-dialog__actions">
             <button type="submit" class="edit-user-dialog__primary" [disabled]="busy()">Speichern</button>
@@ -35,6 +46,9 @@
         </form>
 
         <div class="edit-user-dialog__account-actions">
+          @if (account.role === 'autor') {
+            <button type="button" [disabled]="busy()" (click)="setAction('scopes')">Rechte</button>
+          }
           @if (ownAccount()) {
             <a routerLink="/profile" (click)="dialog.close()">Passwort unter „Mein Profil“ ändern</a>
           } @else {
@@ -44,6 +58,14 @@
             <button type="button" [disabled]="busy()" (click)="setAction('block')">{{ account.blocked ? 'Entsperren' : 'Sperren' }}</button>
             <button type="button" class="edit-user-dialog__danger" [disabled]="busy()" (click)="setAction('delete')">Löschen</button>
           }
+        </div>
+      }
+      @case ('scopes') {
+        <p>Ausgeschaltete Rechte verlieren alle verbundenen Apps dieses Kontos sofort. Das Spielen ändert sich dadurch nicht.</p>
+        <qst-user-scopes [scopes]="authorScopes()" [disabledScopes]="account.disabled_scopes" [busy]="busy()"
+          (saved)="saveScopes(account, $event)" />
+        <div class="edit-user-dialog__actions">
+          <button type="button" [disabled]="busy()" (click)="setAction('profile')">Zurück</button>
         </div>
       }
       @case ('password') {

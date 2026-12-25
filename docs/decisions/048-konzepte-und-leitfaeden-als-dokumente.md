@@ -2,7 +2,7 @@
 
 **Angenommen am 24.12.2026.** Ergänzt [ADR-027](027-autorenebene-php-mcp-auf-strato.md) und [ADR-028](028-besitz-rechte-und-beitraege.md).
 
-**Teilweise ersetzt am 25.12.2026:** Mit [ADR-054](054-drei-rollen-und-alles-per-mcp.md) darf ein Agent mit entsprechendem Recht löschen und freigeben.
+**Teilweise ersetzt am 25.12.2026:** Mit [ADR-054](054-drei-rollen-und-alles-per-mcp.md) darf ein Agent mit entsprechendem Recht löschen und freigeben. Spieler lesen weder Konzepte noch Leitfäden.
 
 ## Entscheidung
 

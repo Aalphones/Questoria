@@ -32,11 +32,9 @@
                   <span>noch nie</span>
                 }
               </span>
-              @if (account.is_admin || account.blocked) {
-                <span class="users__badge" [class.users__badge--blocked]="account.blocked">
-                  {{ account.blocked ? 'Gesperrt' : 'Admin' }}
-                </span>
-              }
+              <span class="users__badge" [class.users__badge--blocked]="account.blocked">
+                {{ account.blocked ? 'Gesperrt' : roleLabels[account.role] }}
+              </span>
             </button>
           </li>
         } @empty {
@@ -47,5 +45,5 @@
   </section>
 
   <qst-create-user-dialog #createDialog (created)="update($event)" />
-  <qst-edit-user-dialog #editDialog (updated)="update($event)" (deleted)="remove($event)" />
+  <qst-edit-user-dialog #editDialog [authorScopes]="authorScopes()" (updated)="update($event)" (deleted)="remove($event)" />
 </qst-page-frame>

@@ -37,10 +37,12 @@ final readonly class GrantService
                 throw new OAuthError('invalid_scope', 'Freigabe erloschen.');
             }
             $auth = new McpAuth($this->pdo);
+            // Die Tokens tragen die volle Zustimmung, sonst bliebe ein nur vorübergehend abgeschaltetes Recht nach der
+            // Erneuerung verloren. Was davon gerade gilt, prüft jede Anfrage neu.
             $result = [
-                'access_token' => $auth->issue($grant, 'access', $scope, self::ACCESS_SECONDS),
+                'access_token' => $auth->issue($grant, 'access', $grant['scope'], self::ACCESS_SECONDS),
                 'token_type' => 'Bearer', 'expires_in' => self::ACCESS_SECONDS, 'scope' => $scope,
-                'refresh_token' => $auth->issue($grant, 'refresh', $scope, self::REFRESH_SECONDS),
+                'refresh_token' => $auth->issue($grant, 'refresh', $grant['scope'], self::REFRESH_SECONDS),
             ];
             $this->pdo->commit();
 

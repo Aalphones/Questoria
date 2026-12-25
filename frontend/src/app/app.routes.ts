@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { adminGuard } from './routing/admin.guard';
 import { authGuard } from './routing/auth.guard';
+import { authorGuard } from './routing/author.guard';
 import { profileLoadedGuard } from './routing/profile-loaded.guard';
 import { unsavedChangesGuard } from './routing/unsaved-changes.guard';
 import { worldConfigResolver } from './routing/world-config.resolver';
@@ -35,26 +36,26 @@ export const routes: Routes = [
   },
   {
     path: 'concepts',
-    canActivate: [authGuard, profileLoadedGuard],
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
     data: { profileOnly: true },
     loadComponent: () => import('./features/concepts/concepts').then((module) => module.Concepts),
   },
   {
     path: 'concepts/:id',
-    canActivate: [authGuard, profileLoadedGuard],
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
     canDeactivate: [unsavedChangesGuard],
     data: { profileOnly: true },
     loadComponent: () => import('./features/concepts/concept/concept').then((module) => module.ConceptPage),
   },
   {
     path: 'guides',
-    canActivate: [authGuard, profileLoadedGuard],
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
     data: { profileOnly: true },
     loadComponent: () => import('./features/guides/guides').then((module) => module.Guides),
   },
   {
     path: 'guides/:slug',
-    canActivate: [authGuard, profileLoadedGuard],
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
     canDeactivate: [unsavedChangesGuard],
     data: { profileOnly: true },
     loadComponent: () => import('./features/guides/guide/guide').then((module) => module.GuidePage),

@@ -41,9 +41,10 @@ export class MyProfile {
   private readonly forms = inject(FormBuilder).nonNullable;
   private readonly router = inject(Router);
   private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
-  private readonly connectedApps = viewChild.required<ElementRef<HTMLElement>>('connectedApps');
+  private readonly connectedApps = viewChild<ElementRef<HTMLElement>>('connectedApps');
 
   protected readonly user = this.auth.currentUser;
+  protected readonly isPlayer = computed(() => this.user()?.role === 'spieler');
   protected readonly profile = this.profiles.profile;
   protected readonly avatarUrl = computed(() => {
     const file = this.profile()?.avatar;
@@ -82,7 +83,7 @@ export class MyProfile {
     // Der Anker-Sprung des Routers rollt nur das Fenster, hier rollt aber der Rahmen.
     afterNextRender(() => {
       if (this.fragment === 'connected-apps') {
-        this.connectedApps().nativeElement.scrollIntoView({ block: 'start' });
+        this.connectedApps()?.nativeElement.scrollIntoView({ block: 'start' });
       }
     });
   }

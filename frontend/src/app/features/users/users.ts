@@ -4,6 +4,7 @@ import type { OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
+import { ROLE_LABELS } from '../../models/auth.types';
 import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
 import { ProfileService } from '../../services/profile.service';
@@ -30,6 +31,8 @@ export class Users implements OnInit {
   private readonly createButton = viewChild.required<ElementRef<HTMLButtonElement>>('createButton');
 
   protected readonly accounts = signal<ManagedUser[]>([]);
+  protected readonly authorScopes = signal<readonly string[]>([]);
+  protected readonly roleLabels = ROLE_LABELS;
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly notice = signal('');
@@ -42,8 +45,9 @@ export class Users implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
-      const users = await firstValueFrom(this.admin.list().pipe(takeUntilDestroyed(this.destroyRef)));
+      const { users, author_scopes } = await firstValueFrom(this.admin.list().pipe(takeUntilDestroyed(this.destroyRef)));
       this.accounts.set(users);
+      this.authorScopes.set(author_scopes);
     } catch (error) {
       this.error.set(userAdminError(error, 'Die Nutzer konnten nicht geladen werden. Versuche es noch einmal.'));
     } finally {
@@ -61,8 +65,8 @@ export class Users implements OnInit {
         .sort((left: ManagedUser, right: ManagedUser) => left.username.localeCompare(right.username, 'de')),
     );
     if (user.id === this.auth.currentUser()?.id) {
-      const { id, username, email, is_admin, profile_id, display_name, avatar } = user;
-      this.auth.refreshUser({ id, username, email, is_admin });
+      const { id, username, email, is_admin, role, profile_id, display_name, avatar } = user;
+      this.auth.refreshUser({ id, username, email, is_admin, role });
       if (profile_id !== null) this.profiles.refreshIdentity(profile_id, { display_name, avatar });
     }
   }

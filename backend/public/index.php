@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Auth\Scopes;
 use App\Authoring\Access;
 use App\Controllers\AccountController;
 use App\Controllers\AchievementController;
@@ -270,6 +271,10 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
         $authenticatedUser = Access::session($sessionToken);
     } else {
         $authenticatedUser = (new AuthService())->userFromToken($sessionToken);
+        if ($authenticatedUser['role'] === Scopes::PLAYER
+            && in_array($route[1][0], [ConceptController::class, GuideController::class], true)) {
+            JsonResponse::error(403, 'Dieses Konto darf nur spielen');
+        }
     }
 }
 

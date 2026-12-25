@@ -91,6 +91,12 @@ final readonly class McpAuth
 
     private function claimUpload(string $hash, string $scope): bool
     {
+        $owner = $this->pdo->prepare("SELECT user_id FROM mcp_tokens WHERE token_hash = ? AND kind = 'upload'");
+        $owner->execute([$hash]);
+        // Ein unbekannter Schlüssel ergibt Konto 0 und damit kein Recht.
+        if (!Scopes::allowed((int) $owner->fetchColumn(), [$scope])) {
+            return false;
+        }
         $consume = $this->pdo->prepare(
             "UPDATE mcp_tokens t JOIN oauth_codes c ON c.family = t.family AND c.user_id = t.user_id
              AND c.client_id = t.client_id AND c.status = 'used'

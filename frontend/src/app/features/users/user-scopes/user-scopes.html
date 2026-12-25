@@ -1,0 +1,16 @@
+<form (submit)="$event.preventDefault(); save()">
+  <fieldset class="user-scopes__list" [disabled]="busy()">
+    <legend>Verbundene Apps dürfen</legend>
+    @for (scope of scopes(); track scope) {
+      <div class="user-scopes__row">
+        <label class="user-scopes__label">
+          <input #permission class="user-scopes__switch" type="checkbox" role="switch"
+            [checked]="!selection().includes(scope)" (change)="toggle(scope, permission.checked)" />
+          {{ label(scope) }}
+        </label>
+        <qst-info-hint [topic]="label(scope)" [text]="hint(scope)" />
+      </div>
+    }
+  </fieldset>
+  <button type="submit" class="user-scopes__save" [disabled]="busy()">Rechte speichern</button>
+</form>

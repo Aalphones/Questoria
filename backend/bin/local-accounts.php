@@ -62,7 +62,7 @@ try {
         $row = $find->fetch();
         if (!$row && $action === 'init') {
             $db->prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)')->execute([
-                $name, $email, password_hash($passwords[$letter], PASSWORD_DEFAULT), $letter === 'c' ? 'spieler' : 'elternteil',
+                $name, $email, password_hash($passwords[$letter], PASSWORD_DEFAULT), $letter === 'c' ? 'spieler' : 'autor',
             ]);
             $ids[$letter] = (int) $db->lastInsertId();
             $db->prepare('INSERT INTO player_profiles (user_id, display_name) VALUES (?, ?)')->execute([$ids[$letter], $name]);

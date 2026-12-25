@@ -32,7 +32,7 @@ function user(string $name): int
     if ($found !== null) {
         return (int) $found['id'];
     }
-    return (int) $repo->create($email, $name, password_hash('probe-passwort-' . $name, PASSWORD_DEFAULT), 'elternteil');
+    return (int) $repo->create($email, $name, password_hash('probe-passwort-' . $name, PASSWORD_DEFAULT), 'autor');
 }
 
 /** Ruft ein MCP-Werkzeug über die Registry auf und liefert die strukturierte Antwort. */

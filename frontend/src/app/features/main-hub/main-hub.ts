@@ -73,6 +73,7 @@ export class MainHub {
   protected readonly filter = signal<GalaxyFilterId>('all');
   protected readonly search = signal<string>('');
   protected readonly isAdmin = computed(() => this.auth.currentUser()?.is_admin === true);
+  protected readonly isPlayer = computed(() => this.auth.currentUser()?.role === 'spieler');
   protected readonly isSearching = signal(false);
   protected readonly isHomeOffscreen = signal(false);
 

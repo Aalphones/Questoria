@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Auth\Scopes;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
@@ -44,8 +45,8 @@ final class SetupController
                 throw new ApiException(404, 'Not Found');
             }
             $data = (new CreateUserValidator())->validate(RequestBody::json());
-            $id = $users->createAccount($data, 'elternteil');
-            return ['id' => $id, 'username' => $data['username'], 'role' => 'elternteil'];
+            $id = $users->createAccount(['role' => Scopes::AUTHOR] + $data);
+            return ['id' => $id, 'username' => $data['username'], 'role' => Scopes::AUTHOR];
         });
         JsonResponse::send(201, ['user' => $user]);
     }

@@ -37,7 +37,9 @@ final readonly class Access
         }
         $login = (new AuthService())->login($email, $password);
 
-        return new self(Connection::pdo(), $login['user']['id'], [Scopes::READ, 'draft:write', 'preview:read'], false);
+        $id = $login['user']['id'];
+
+        return new self(Connection::pdo(), $id, Scopes::allowed($id, [Scopes::READ, 'draft:write', 'preview:read']), false);
     }
 
     public static function session(string $token): self

@@ -52,7 +52,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Verbundene Apps | `features/account/`, `services/account.service.ts` | Abschnitt in „Mein Profil“ zum Anzeigen und Trennen der OAuth-Verbindungen |
 | Entwurfsvorschau | `features/draft-preview/`, `services/draft-preview.service.ts`, `ui/draft-preview-banner/`, `routing/draft-preview.interceptor.ts` | Einstieg über den Link des Agenten, Vorschau-Modus ohne Spielstand (Spielstand, Erfolge und Statistik nur im Speicher, `GameStateService.playerKey`), dauerhaftes Banner, Fehlermeldung an den Agenten über Abruffehler, fehlende Medien und unbehandelte Fehler |
 | Anmeldung und eigenes Profil | `features/auth/`, `features/profile/`, `ui/avatar-picker/` | Anmeldung mit Name oder E-Mail, eigene Profilseite mit Bild, Name, E-Mail und Passwort, Dialog zur Bildauswahl und zum Fotozuschnitt |
-| Nutzerverwaltung | `features/users/`, `services/user-admin.service.ts` | Betreiber legen Konten an, bearbeiten sie, setzen Passwörter neu, sperren, entsperren und löschen über `/api/admin/users`. Der Zugang steht in „Mein Profil“. |
+| Nutzerverwaltung | `features/users/`, `services/user-admin.service.ts` | Betreiber legen Konten an, bearbeiten sie, wählen Rolle und Rechte (`user-scopes/`, Beschriftungen in `models/scopes.ts`), setzen Passwörter neu, sperren, entsperren und löschen über `/api/admin/users`. Der Zugang steht in „Mein Profil“. |
 | Spielkonzepte | `features/concepts/`, `services/concept.service.ts` | Liste und Konzeptseite mit Lesen/Bearbeiten, Konflikt bei fremder Änderung (409), `concept-files/` (Bilder, Ton, 3D-Modelle) und `concept-history/` (Verlauf, Wiederherstellen) |
 | Leitfäden („Designregeln“) | `features/guides/`, `services/guide.service.ts` | Lesen mit Verlauf; Betreiber bearbeiten (`guide/guide-editor/`), archivieren und entscheiden Vorschläge. `proposals/proposal/` zeigt alt und neu nebeneinander, `line-diff.ts` vergleicht zeilenweise |
 | Markdown und Rückfrage | `ui/markdown-view/`, `ui/confirm-dialog/`, `routing/unsaved-changes.guard.ts` | `render-markdown.ts` zeigt eingebettetes HTML als Text und Bilder als Links, damit Nutzertext nichts ausführt und nichts nachlädt. Ja/Nein-Dialog und Wächter gegen Weggehen mit ungespeichertem Text |
@@ -81,7 +81,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 |---|---|
 | `login` | Anmeldebildschirm (`features/auth/login.ts`), ohne Wächter |
 | `profile` | Mein Profil (`features/profile/my-profile.ts`), mit Sitzung und eigenem Profil |
-| `users` | Nutzerverwaltung (`features/users/`), `adminGuard` leitet Konten ohne Betreiberrecht in die Galaxie um |
+| `users` | Nutzerverwaltung (`features/users/`), `adminGuard` leitet Konten ohne Betreiberrecht in die Galaxie um. `authorGuard` hält Spieler ebenso von `concepts` und `guides` fern |
 | `concepts`, `concepts/:id` | Spielkonzepte; `concepts/new` ist ein noch nicht gespeichertes Konzept |
 | `guides`, `guides/:slug` | Leitfäden |
 | `guide-proposals`, `guide-proposals/:proposalId` | Offene Vorschläge, `adminGuard` |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Documents;
 
 use App\Auth\McpAuth;
+use App\Auth\Scopes;
 use App\Authoring\AssetUploads;
 use App\Authoring\AssetValidator;
 use App\Authoring\DraftError;
@@ -208,8 +209,8 @@ final readonly class ConceptFiles
             throw new DomainException('not_found');
         }
         $files = new self($claims['account']);
-        $active = $files->documents->query('SELECT 1 FROM users WHERE id = ? AND blocked_at IS NULL', [$claims['account']]);
-        if (!$active->fetchColumn()) {
+        // Die Adresse entsteht nur über MCP und verliert mit dem Leserecht des Kontos sofort ihre Wirkung.
+        if (!Scopes::allowed($claims['account'], ['concept:read'])) {
             throw new DomainException('not_found');
         }
         $file = $files->find($claims['concept'], $claims['file']);
