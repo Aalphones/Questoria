@@ -320,6 +320,18 @@
   --size-city-note-inline: min(31rem * var(--scale-frame), 62vw);
   --size-city-cost-image: calc(1.125rem * var(--scale-frame));
 
+  // ── Lichterfolge ─────────────────────────────────────────────────────────
+  // Fünf feste Signalfarben. Jedes Signal trägt zusätzlich Form und Beschriftung.
+  --color-signal-1: #2f6fd0;
+  --color-signal-2: #f28c28;
+  --color-signal-3: #2f8a57;
+  --color-signal-4: #8a4fbf;
+  --color-signal-5: #f2c230;
+  --color-signal-light: #ffffff;
+  --color-signal-dark: #1d1b19;
+  --size-light-max: calc(8rem * var(--scale-frame));
+  --size-light-place: calc(2.75rem * var(--scale-frame));
+
   // ── Weltkleid ────────────────────────────────────────────────────────────
   // Neutrale Werte. In einer Welt mit `look` überschreibt der WorldLookService
   // sie auf der App-Hülle (ADR-049). Gebraucht vom gemeinsamen Rahmen.

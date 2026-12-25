@@ -1159,6 +1159,176 @@
         }
       }
     },
+    "light_sequence": {
+      "since": 2,
+      "placement": "inline|ref",
+      "summary": "Eine Folge leuchtender Signale nachtippen oder ein Muster fortsetzen.",
+      "combines": [
+        "Muster wie Kreis, Dreieck, Kreis, Dreieck mit mode continue fortsetzen lassen.",
+        "Die Folge als Textliste aus einem Datenpool ziehen und über /sequence einsetzen."
+      ],
+      "notes": [
+        "Zwei bis fünf Signale. Farbe, Form und Ton folgen der Reihenfolge in signals: blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck. label passend dazu oder neutral benennen, nie mit einer anderen Farbe.",
+        "mode repeat beginnt bei start_length und wird je Erfolg eins länger. mode continue lässt die letzten hidden Plätze leer.",
+        "Jeder Fehltipp kostet den Stern, noch einmal zeigen kostet nichts.",
+        "Eingesetzte Folgen müssen IDs aus signals enthalten.",
+        "answer enthält je Platz die zuerst getippte Signal-ID."
+      ],
+      "defaults": {
+        "/start_length": 2
+      },
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "light_sequence",
+                    "config": {
+                      "question": "Wie geht das Muster weiter?",
+                      "mode": "continue",
+                      "signals": [
+                        {
+                          "id": "kreis",
+                          "label": "Kreis"
+                        },
+                        {
+                          "id": "dreieck",
+                          "label": "Dreieck"
+                        }
+                      ],
+                      "sequence": [
+                        "kreis",
+                        "dreieck",
+                        "kreis",
+                        "dreieck",
+                        "kreis",
+                        "dreieck"
+                      ],
+                      "hidden": 2
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "data_pool",
+              "local_id": "@lichter",
+              "definition": {
+                "name": "Lichter",
+                "entries": [
+                  {
+                    "id": "kreis",
+                    "value": "kreis"
+                  },
+                  {
+                    "id": "dreieck",
+                    "value": "dreieck"
+                  },
+                  {
+                    "id": "quadrat",
+                    "value": "quadrat"
+                  }
+                ]
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "data_pool_ids": [
+                  "@lichter"
+                ],
+                "events": [
+                  {
+                    "type": "generate",
+                    "config": {
+                      "mode": "random",
+                      "count": 4,
+                      "replacement": true,
+                      "sources": [
+                        {
+                          "pool": "@lichter"
+                        }
+                      ]
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "folge",
+                        "type": {
+                          "type": "list",
+                          "items": {
+                            "type": "text"
+                          },
+                          "min_items": 4
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "light_sequence",
+                    "config": {
+                      "question": "Merk dir die Lichter und tippe sie nach.",
+                      "mode": "repeat",
+                      "signals": [
+                        {
+                          "id": "kreis",
+                          "label": "Kreis"
+                        },
+                        {
+                          "id": "dreieck",
+                          "label": "Dreieck"
+                        },
+                        {
+                          "id": "quadrat",
+                          "label": "Quadrat"
+                        }
+                      ],
+                      "sequence": {
+                        "$bind": "${round.folge}"
+                      },
+                      "start_length": 2
+                    },
+                    "outputs": [
+                      {
+                        "scope": "round",
+                        "name": "getippt",
+                        "type": {
+                          "type": "object",
+                          "fields": {
+                            "answer": {
+                              "type": "list",
+                              "items": {
+                                "type": "text"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "sorting": {
       "since": 1,
       "placement": "inline|ref",

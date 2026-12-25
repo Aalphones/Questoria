@@ -72,6 +72,18 @@
         "/pairs/*/second_image": "Asset-ID (answer). Ohne second und second_image liegt die erste Karte zweimal."
       }
     },
+    "light_sequence": {
+      "reference_rules": {
+        "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante.",
+        "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei einer gebundenen Frage weglassen.",
+        "/signals": "Zwei bis fünf Signale mit eindeutiger id und lesbarem label.",
+        "/signals/*/image": "Asset-ID (answer). Ohne Bild zeigt das Signal eine Form.",
+        "/sequence": "Drei bis zehn Signal-IDs, fest oder als Textliste gebunden.",
+        "/start_length": "Nur mode repeat, höchstens die Länge der Folge. Vorgabe 2.",
+        "/hidden": "Nur mode continue und dort Pflicht: 1 bis 3 letzte Plätze bleiben leer, davor mindestens drei sichtbar."
+      }
+    },
     "sorting": {
       "reference_rules": {
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",

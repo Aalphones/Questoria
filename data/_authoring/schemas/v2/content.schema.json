@@ -2424,6 +2424,322 @@
       ],
       "additionalProperties": false
     },
+    "light_sequence_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_simple": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "repeat",
+            "continue"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "image": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 5
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
+              },
+              "minItems": 3,
+              "maxItems": 10
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "start_length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "hidden": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "question",
+        "mode",
+        "signals",
+        "sequence"
+      ],
+      "additionalProperties": false
+    },
+    "light_sequence_variant": {
+      "type": "object",
+      "if": {
+        "required": [
+          "pool"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "question": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "question_simple": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "question_audio_path": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "repeat",
+                    "continue"
+                  ]
+                },
+                "signals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "label": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "image": {
+                        "$ref": "#/$defs/file"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 2,
+                  "maxItems": 5
+                },
+                "sequence": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/id"
+                          },
+                          {
+                            "$ref": "#/$defs/text_binding"
+                          }
+                        ]
+                      },
+                      "minItems": 3,
+                      "maxItems": 10
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
+                },
+                "start_length": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "hidden": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                }
+              },
+              "required": [
+                "id",
+                "question",
+                "mode",
+                "signals",
+                "sequence"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "additionalProperties": false
+      },
+      "else": {
+        "$ref": "#/$defs/light_sequence_config"
+      }
+    },
+    "light_sequence": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "light_sequence"
+        },
+        "learning_objectives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "variants": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/light_sequence_variant"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "event_id": "light_sequence",
+          "type": "light_sequence",
+          "variants": {
+            "standard": {
+              "question": "Merk dir die Lichter und tippe sie nach.",
+              "mode": "repeat",
+              "signals": [
+                {
+                  "id": "kreis",
+                  "label": "Kreis"
+                },
+                {
+                  "id": "dreieck",
+                  "label": "Dreieck"
+                },
+                {
+                  "id": "quadrat",
+                  "label": "Quadrat"
+                }
+              ],
+              "sequence": [
+                "kreis",
+                "dreieck",
+                "quadrat",
+                "dreieck"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "light_sequence_reference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "light_sequence"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "config"
+      ],
+      "additionalProperties": false
+    },
     "sorting_config": {
       "type": "object",
       "properties": {
@@ -4354,6 +4670,7 @@
             "reward",
             "word_match",
             "memory",
+            "light_sequence",
             "sorting",
             "number_line",
             "pokemon_catch",
@@ -4630,6 +4947,41 @@
                   },
                   {
                     "$ref": "#/$defs/memory_config"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "light_sequence"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/light_sequence_config"
                   }
                 ]
               }

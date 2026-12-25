@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', ClimbRules::TYPE];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -36,6 +36,7 @@ final class DataFlow
             '/pairs' => 'list', '/pairs/*/first' => 'text|number', '/pairs/*/second' => 'text|number',
             '/pairs/*/first_image' => 'answer', '/pairs/*/second_image' => 'answer',
         ],
+        'light_sequence' => self::QUESTION + ['/sequence' => 'list', '/sequence/*' => 'text'],
         ClimbRules::TYPE => [
             '/gates/*/question' => 'text', '/gates/*/answers/*/label' => 'text', '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
         ],
@@ -160,7 +161,7 @@ final class DataFlow
         }
         foreach ($type['fields'] as $key => $field) {
             if (($fields[$key] ?? null) !== $field['type']
-                || ($field['type'] === 'list' && $field['items']['type'] !== ($kind === 'sorting' ? 'text' : 'number'))) {
+                || ($field['type'] === 'list' && $field['items']['type'] !== (in_array($kind, ['sorting', 'light_sequence'], true) ? 'text' : 'number'))) {
                 throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));
             }
         }
@@ -241,6 +242,9 @@ final class DataFlow
         }
         if ($field === '/accepted_answers') {
             return in_array($item['type'], ['text', 'number'], true);
+        }
+        if ($event === 'light_sequence') {
+            return $item['type'] === 'text';
         }
         if ($event === 'memory') {
             return self::validMemoryPairType($item);

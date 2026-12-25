@@ -527,7 +527,7 @@ Reihenfolge im Spiel.
 | Event braucht … | Wo die Konfiguration steht |
 |---|---|
 | **keine** Lernstufen-Varianten (`dialog`, `reward`, `pokemon_catch`) | vollständig **inline** in `config` |
-| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`, `platformer`, `memory`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
+| **eine Variante pro Lernstufe** (`multiple_choice`, `text_input`, `image_search`, `word_match`, `sorting`, `number_line`, `platformer`, `memory`, `light_sequence`) | in einer eigenen Datei unter `events/`, referenziert über `config.ref` |
 
 So bleibt die Episode als Drehbuch lesbar, und die Aufgaben-Varianten bleiben
 wiederverwendbar — dieselbe Aufgabe kann in mehreren Episoden auftauchen.
@@ -654,6 +654,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
+| `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |
 | `compose` | `DataStep` | inline, V2, [Kombination](#datenpools-und-dynamische-felder) | nein |
 | `reveal` | `DataStep` | inline, V2, [Aufdecken](#runden-und-aufdecken-v2) | nein |
@@ -1361,6 +1362,37 @@ Drei bis acht Paare aufdecken. Inline steht die Aufgabe in `config`. Mit `config
 - Bindbar sind die Fragefelder, die ganze Liste `pairs`, `first` und `second` als Text oder Zahl und beide Bildfelder als Medienverweise der Rolle `answer`. `get_schema("memory", 2)` enthält ein Beispiel mit Datenpool.
 - Ein Fehlgriff zählt, wenn der Partner der zuerst aufgedeckten Karte schon einmal offen lag. Bis einschließlich `floor(pairs.length / 2)` Fehlern zählt die Aufgabe für den Stern. Die Ausgabe `answer` enthält die ursprünglichen Paarnummern ab 1 in Fundreihenfolge.
 
+---
+
+### 5.12 `light_sequence` (ab V2)
+
+Lichter nachtippen oder ein Muster fortsetzen. Inline steht die Aufgabe in `config`. Mit `config.ref` liegt sie in einem Objekt der Art `light_sequence` mit Fassungen je Lernstufe unter `variants`, wahlweise mit einem `pool`.
+
+```json
+{
+  "type": "light_sequence",
+  "config": {
+    "question": "Wie geht das Muster weiter?",
+    "mode": "continue",
+    "signals": [
+      { "id": "kreis", "label": "Kreis" },
+      { "id": "dreieck", "label": "Dreieck" }
+    ],
+    "sequence": ["kreis", "dreieck", "kreis", "dreieck", "kreis", "dreieck"],
+    "hidden": 2
+  }
+}
+```
+
+- `signals` hat 2 bis 5 Einträge mit eindeutiger `id` und `label`, `image` (Antwortbild) ist freiwillig. Farbe, Ton und ohne Bild auch die Form folgen fest der Reihenfolge in `signals`: blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck. `label` passend dazu oder neutral benennen, nie mit einer anderen Farbe.
+- `sequence` hat 3 bis 10 Einträge, jeder die `id` eines Signals.
+- `mode: "repeat"`: Die Folge leuchtet vor und wird nachgetippt. Sie beginnt bei `start_length` (Vorgabe 2) und wird nach jedem Erfolg eins länger, bis sie ganz ist. Nach einem Fehler leuchtet dieselbe Länge erneut. `hidden` ist hier nicht erlaubt.
+- `mode: "continue"`: Die Folge steht als Reihe da, die letzten `hidden` Plätze (1 bis 3, Pflicht) sind leer und werden der Reihe nach gefüllt. Davor bleiben mindestens drei sichtbar. `start_length` ist hier nicht erlaubt.
+- Jeder Fehltipp kostet den Stern. „Noch einmal zeigen“ kostet nichts. Die Ausgabe `answer` nennt je Platz die zuerst getippte Signal-ID.
+- Bindbar sind die Fragefelder, die ganze Liste `sequence` und einzelne Einträge als Text. `get_schema("light_sequence", 2)` enthält ein Beispiel mit Datenpool.
+
+---
+
 ## 6. Vorlesemodus — zwei Textfassungen
 
 Questoria ist auch für Kinder gedacht, die noch nicht lesen können. Dafür gibt
@@ -1514,6 +1546,7 @@ nicht Dialog → Quiz → Ende.
 - [ ] Multiple-Choice-Antworten haben `image`, wenn die Welt den Vorlesemodus unterstützt
 - [ ] Jedes `word_match`-Event hat 3–4 Paare, jedes mit einem echten Bildnamen unter `answers/`; kein Wort und kein Bild doppelt, kein Lesewort in der Frage
 - [ ] Jedes `memory`-Event hat 3–8 Paare mit einer ersten Karte. Texte und Antwortbilder bleiben zwischen den Paaren eindeutig. Bei Leseaufgaben bleibt `speak_cards` ausgeschaltet.
+- [ ] Jedes `light_sequence`-Event hat 2–5 Signale und 3–10 Lichter aus deren IDs. `hidden` steht nur bei `continue`, `start_length` nur bei `repeat`.
 - [ ] Kein `status`, `stars` oder `earned` im Content — das ist Spielstand (Abschnitt 7)
 - [ ] Alle Koordinaten sind Prozentwerte zwischen 0 und 100, keine Pixel
 - [ ] JSON ist valide (kein Trailing Comma, korrekte Anführungszeichen) — im Zweifel durch `jq .` jagen

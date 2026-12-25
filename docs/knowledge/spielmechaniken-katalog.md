@@ -36,10 +36,10 @@ Franchise-Spiel braucht.
 | Platzieren (Drag & Drop) | Gegenstand auf Zielposition ziehen | Grundmechanik für Zahlenstrahl, Karten, Körperteile | Idee |
 | Lücke füllen | fehlenden Buchstaben/Zahl/Wort einsetzen | Schreiben, Rechnen | Idee |
 | `number_line` (Zahlenstrahl) | Zahl auf einer Skala einordnen | Zahlenraum, Vergleiche | ✅ gebaut |
-| Muster | Reihe fortsetzen (ABAB, AABB, ABCABC) | Logik, Vorformen der Algebra | geplant als [`light_sequence`](../planning/2026-12-24_spielausbau/README.md#light_sequence) |
+| `light_sequence` (Lichterfolge) | Reihe fortsetzen (ABAB, AABB, ABCABC) oder Lichter nachtippen | Logik, Vorformen der Algebra, Merkfähigkeit | ✅ gebaut |
 | Erkunden | Szene mit anklickbaren Objekten | Sachunterricht, Wortschatz | Idee |
 
-Von den fünf Mechaniken, die der Lernziel-Katalog für Klasse-1-Mathematik braucht, sind Sortieren und Zahlenstrahl gebaut, Muster ist geplant. Reihenfolge und Lücke füllen haben noch keinen Plan.
+Von den fünf Mechaniken, die der Lernziel-Katalog für Klasse-1-Mathematik braucht, sind Sortieren, Zahlenstrahl und Muster gebaut. Reihenfolge und Lücke füllen haben noch keinen Plan.
 
 ## Auflockerungsspiele
 

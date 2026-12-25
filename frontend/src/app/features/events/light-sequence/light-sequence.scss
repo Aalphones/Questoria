@@ -1,0 +1,182 @@
+@use '../../../../styles/frame';
+
+:host {
+  display: block;
+  min-block-size: 0;
+}
+
+.light-sequence {
+  --light-size: clamp(var(--size-frame-main), min(17cqw, 40cqh), var(--size-light-max));
+
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+
+  // Zehn Plätze passen auch hochkant in eine Zeile, dafür schrumpfen sie.
+  &__places {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, var(--size-light-place));
+    justify-content: center;
+    gap: var(--space-1);
+    inline-size: 100%;
+    margin: 0;
+    padding: var(--space-1);
+    list-style: none;
+  }
+
+  &__place {
+    display: grid;
+    aspect-ratio: 1;
+    padding: var(--space-1);
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-paper);
+
+    &--next {
+      outline: var(--space-1) solid var(--look-primary);
+      outline-offset: 0;
+    }
+  }
+
+  &__signals {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: start;
+    gap: var(--space-3);
+    inline-size: 100%;
+  }
+
+  &__signal {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    inline-size: var(--light-size);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible .light-sequence__light {
+      @include frame.focus;
+    }
+
+    &:active:not([aria-disabled]) .light-sequence__light {
+      scale: 0.94;
+    }
+
+    &[aria-disabled] {
+      cursor: default;
+    }
+
+    .light-sequence__light {
+      inline-size: var(--light-size);
+      border-radius: var(--radius-pill);
+      transition:
+        scale var(--duration-fast) var(--easing-standard),
+        filter var(--duration-fast) var(--easing-standard),
+        box-shadow var(--duration-fast) var(--easing-standard);
+    }
+
+    &--lit .light-sequence__light {
+      scale: 1.08;
+      filter: brightness(1.35);
+      box-shadow: 0 0 var(--space-4) var(--space-2) var(--signal-color);
+    }
+  }
+
+  &__light {
+    display: grid;
+    position: relative;
+    aspect-ratio: 1;
+    min-inline-size: 0;
+    padding: 18%;
+    border-radius: var(--look-radius);
+    background: var(--signal-color);
+    color: var(--signal-on);
+
+    &--circle {
+      --signal-color: var(--color-signal-1);
+      --signal-on: var(--color-signal-light);
+      --signal-clip: circle(50%);
+    }
+
+    &--triangle {
+      --signal-color: var(--color-signal-2);
+      --signal-on: var(--color-signal-dark);
+      --signal-clip: polygon(50% 2%, 100% 90%, 0 90%);
+    }
+
+    &--square {
+      --signal-color: var(--color-signal-3);
+      --signal-on: var(--color-signal-light);
+      --signal-clip: inset(8% round 10%);
+    }
+
+    &--diamond {
+      --signal-color: var(--color-signal-4);
+      --signal-on: var(--color-signal-light);
+      --signal-clip: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+
+    &--hexagon {
+      --signal-color: var(--color-signal-5);
+      --signal-on: var(--color-signal-dark);
+      --signal-clip: polygon(25% 7%, 75% 7%, 100% 50%, 75% 93%, 25% 93%, 0 50%);
+    }
+  }
+
+  &__shape {
+    background: currentcolor;
+    clip-path: var(--signal-clip);
+  }
+
+  // Nur bei reduzierter Bewegung sichtbar, dort ersetzt die Nummer der Stelle das Leuchten.
+  &__number {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto auto;
+    min-inline-size: 1.6em;
+    border-radius: var(--radius-pill);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    font-size: var(--font-size-frame-main);
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  &__label {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    overflow-wrap: anywhere;
+    font-size: var(--font-size-frame-small);
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light-sequence__signal--lit .light-sequence__light {
+    scale: none;
+    filter: none;
+    box-shadow: none;
+    outline: var(--space-2) solid var(--look-focus-inner);
+    outline-offset: var(--space-1);
+  }
+
+  .light-sequence__signal--lit .light-sequence__number {
+    display: block;
+  }
+}

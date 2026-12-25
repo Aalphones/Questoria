@@ -1,0 +1,64 @@
+<qst-task-card
+  tag="Aufgabe · Lichterfolge"
+  [question]="questionText()"
+  [questionAudioUrl]="questionAudioUrl()"
+  [stepDone]="stepDone()"
+  [stepTotal]="stepTotal()"
+  [solved]="solved()"
+  [notice]="notice()"
+  (next)="finish()"
+>
+  <div class="light-sequence">
+    <ol class="light-sequence__places" aria-label="Reihe">
+      @for (place of places(); track place.number) {
+        <li
+          class="light-sequence__place"
+          [class.light-sequence__place--next]="place.isNext && !isRepeat()"
+        >
+          @if (place.signal; as view) {
+            <span [class]="'light-sequence__light light-sequence__light--' + view.shape" aria-hidden="true">
+              @if (view.image; as image) {
+                <qst-image-slot [src]="imageUrl(image)" [label]="view.label" fit="contain" />
+              } @else {
+                <span class="light-sequence__shape"></span>
+              }
+            </span>
+          }
+          <span class="visually-hidden">Platz {{ place.number }}: {{ place.signal?.label ?? 'leer' }}</span>
+        </li>
+      }
+    </ol>
+
+    <div class="light-sequence__signals" role="group" aria-label="Lichter">
+      @for (view of signals(); track view.id) {
+        <button
+          type="button"
+          class="light-sequence__signal"
+          [class.light-sequence__signal--lit]="lit()?.id === view.id"
+          [attr.aria-disabled]="locked() || null"
+          (click)="tap(view)"
+        >
+          <span [class]="'light-sequence__light light-sequence__light--' + view.shape" aria-hidden="true">
+            @if (view.image; as image) {
+              <qst-image-slot [src]="imageUrl(image)" [label]="view.label" fit="contain" />
+            } @else {
+              <span class="light-sequence__shape"></span>
+            }
+            @if (lit(); as current) {
+              @if (current.id === view.id) {
+                <span class="light-sequence__number">{{ current.position + 1 }}</span>
+              }
+            }
+          </span>
+          <span class="light-sequence__label">{{ view.label }}</span>
+        </button>
+      }
+    </div>
+
+    <p class="visually-hidden" aria-live="assertive">{{ announcement() }}</p>
+  </div>
+
+  @if (isRepeat() && !solved()) {
+    <qst-main-button task-card-action [text]="showText()" (pressed)="show()" />
+  }
+</qst-task-card>

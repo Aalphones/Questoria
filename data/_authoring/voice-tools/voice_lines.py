@@ -66,6 +66,7 @@ QUESTION_EVENT_TYPES: frozenset[str] = frozenset(
         "image_search",
         "word_match",
         "memory",
+        "light_sequence",
         "sorting",
         "number_line",
     }

@@ -19,7 +19,7 @@ Ziel: Klettern bringt Garn, das Atelier macht daraus Kräfte, Kräfte öffnen We
 | 11 | [Gemalte Stadt zeichnen und bedienen](phase-11-stadtansicht.md) | heikel | complete |
 | 12 | [Ideen, Ausbau und Wirkung im Spiel](phase-12-stadtleben.md) | standard | complete |
 | 13 | [Memory](phase-13-memory.md) | standard | complete |
-| 14 | [Lichterfolge](phase-14-lichterfolge.md) | standard | pending |
+| 14 | [Lichterfolge](phase-14-lichterfolge.md) | standard | complete |
 | 15 | [Musik und Geräusche](phase-15-klang.md) | standard | pending |
 | 15a | [Sterne, Sammelziele und Figurenjubel](phase-15a-belohnungen.md) | heikel | pending |
 | 16 | [Baukasten für Autoren](phase-16-toolkit.md) | standard | pending |

@@ -46,6 +46,9 @@ final class VariantRules
         if ($kind === 'memory' && !isset($c['pairs']['$bind'])) {
             self::memoryPairs($c['pairs'], "$path/pairs");
         }
+        if ($kind === 'light_sequence') {
+            self::lightSequence($c, $path);
+        }
         if ($kind === 'word_match' && !self::dynamic($c['pairs'])) {
             foreach (['word', 'image'] as $key) {
                 self::unique($c['pairs'], $key, "$path/pairs", true);
@@ -82,6 +85,37 @@ final class VariantRules
             if ($c['target'] < $c['min'] || $c['target'] > $c['max'] || ($c['target'] - $c['min']) % $step !== 0) {
                 throw new DraftError('off_grid', "$path/target");
             }
+        }
+    }
+
+    /** Die gebundene Folge wird erst mit eingesetzten Werten geprüft, die Spielart steht immer fest. */
+    private static function lightSequence(array $c, string $path): void
+    {
+        $ids = self::unique($c['signals'], 'id', "$path/signals");
+        $isRepeat = $c['mode'] === 'repeat';
+        if ($isRepeat && isset($c['hidden'])) {
+            throw new DraftError('invalid_value', "$path/hidden", hint: 'hidden gilt nur für mode "continue". Feld entfernen.');
+        }
+        if (!$isRepeat && isset($c['start_length'])) {
+            throw new DraftError('invalid_value', "$path/start_length", hint: 'start_length gilt nur für mode "repeat". Feld entfernen.');
+        }
+        if (!$isRepeat && !isset($c['hidden'])) {
+            throw new DraftError('missing_value', "$path/hidden", hint: 'mode "continue" braucht hidden mit 1 bis 3.');
+        }
+        if (isset($c['sequence']['$bind'])) {
+            return;
+        }
+        foreach ($c['sequence'] as $index => $id) {
+            if (is_string($id) && !isset($ids[$id])) {
+                throw new DraftError('missing_reference', "$path/sequence/$index", hint: 'Eine id aus signals verwenden.');
+            }
+        }
+        $length = count($c['sequence']);
+        if ($isRepeat && ($c['start_length'] ?? 1) > $length) {
+            throw new DraftError('out_of_bounds', "$path/start_length", hint: "Die Folge hat nur $length Lichter.");
+        }
+        if (!$isRepeat && $length - $c['hidden'] < 3) {
+            throw new DraftError('out_of_bounds', "$path/hidden", hint: 'Vor den leeren Plätzen mindestens drei sichtbare lassen.');
         }
     }
 

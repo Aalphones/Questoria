@@ -447,6 +447,15 @@ final class MissionFlow
                 static fn (array $gate): int => $isCorrect ? $gate['correct_index'] : (int) ($gate['correct_index'] === 0),
                 $config['gates'],
             );
+        } elseif ($type === 'light_sequence') {
+            $isCorrect = $choose(2) === 0;
+            $expected = $config['mode'] === 'continue' ? array_slice($config['sequence'], -$config['hidden']) : $config['sequence'];
+            // Der falsche Verlauf tippt an jeder Stelle zuerst ein anderes Signal.
+            $ids = array_column($config['signals'], 'id');
+            $answer = $isCorrect ? $expected : array_map(
+                static fn (string $id): string => array_values(array_diff($ids, [$id]))[0],
+                $expected,
+            );
         } else {
             $isCorrect = $choose(2) === 0;
             $rows = match ($type) {

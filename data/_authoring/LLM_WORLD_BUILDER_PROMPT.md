@@ -14,6 +14,8 @@ Vorlage, um aus einer kurzen Themenbeschreibung eine vollständige Questoria-Wel
 
 Für Memory ab Version 2 `get_schema("memory", 2)` lesen. Drei bis acht Paare aus Bild, Text oder Zahl anlegen. Bild-IDs gehören zur Rolle `answer`. Texte und Bilder dürfen nur im selben Paar wiederkehren. Bei Bild und Wort bleibt `speak_cards` für Leseaufgaben ausgeschaltet. Mengen können als Zahlen und Antwortbilder aus einem Datenpool kommen.
 
+Für die Lichterfolge ab Version 2 `get_schema("light_sequence", 2)` lesen. Zwei bis fünf Signale mit `label` anlegen und eine Folge aus drei bis zehn ihrer IDs. Farbe und Form sind durch die Reihenfolge fest (blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck), also kein `label` mit einer anderen Farbe vergeben. `mode: "repeat"` lässt nachtippen und wird mit jedem Erfolg länger, `mode: "continue"` lässt ein sichtbares Muster mit ein bis drei leeren Plätzen fortsetzen. Für Muster die Regel so wählen, dass die sichtbaren Lichter sie eindeutig zeigen.
+
 Die [versionierten Schemata](schemas/README.md) und die [Schema-Referenz](JSON_SCHEMA_REFERENCE.md) ergänzen die Vorlage. Die Dateinamen unten bezeichnen die Inhaltsdefinitionen. Im Remote-Modus landen diese über MCP im Entwurf. Die Dateiausgabe ist für einen ausdrücklich angeforderten Offline-Entwurf gedacht.
 
 Nur auf Wunsch eine Gebäudevorschau über [Generatoren](README.md#gebäude-erzeugen) erstellen. Das Preset getrennt von Missionen halten. Keine ausführbaren Skripte oder eigenen Generatoren liefern.
