@@ -184,7 +184,7 @@ Zu einer Welt, die du spielen darfst und deren Eigentümer Beiträge eingeschalt
 
 ## Beiträge zur eigenen Welt prüfen und übernehmen
 
-Als Eigentümer entscheidest du über jede eingereichte Revision einzeln. Prüfen und Übernehmen brauchen eigene Rechte, die auf der Zustimmungsseite nie vorausgewählt sind: `contribution:review` und `contribution:merge`.
+Als Eigentümer entscheidest du über jede eingereichte Revision einzeln. Prüfen und Übernehmen brauchen die Rechte `contribution:review` und `contribution:merge`. Im Profil lassen sie sich getrennt ausschalten.
 
 - **Ansehen:** `get_contribution(contribution_id)` wie oben. Spielbar ansehen mit `preview_draft(contribution_id, revision)` statt `draft_id` (zusätzlich `contribution:review`); `revision` ist die eingereichte Revision. Der Link gehört dir, der Mitwirkende sieht ihn nicht.
 - **Entscheiden:** `review_contribution(contribution_id, expected_revision, diff_hash, decision, reason)` mit `decision` `approve`, `request_changes` oder `reject` und einer Begründung. `expected_revision` und `diff_hash` stammen aus `get_contribution` (`submission.revision`, `submission.diff_hash`); eine ältere Revision oder ein anderer Hash wird abgelehnt. `reject` schließt den Beitrag endgültig. Nach `request_changes` ändert der Mitwirkende und reicht neu ein. Nach `approve` kann er nichts mehr ändern.

@@ -10,6 +10,8 @@ export interface ConnectedApp {
   client_name: string;
   client_host: string;
   scopes: string[];
+  granted: string[];
+  available: string[];
   connected_at: string;
   last_used_at: string | null;
 }
@@ -46,6 +48,15 @@ export class AccountService {
       takeUntil(this.auth.sessionChanged$),
       map(({ apps }) => apps),
     );
+  }
+
+  setPermission(family: string, scope: string, enabled: boolean): Observable<ConnectedApp[]> {
+    return this.http
+      .patch<{ apps: ConnectedApp[] }>(`${APPS}/${encodeURIComponent(family)}`, { scope, enabled })
+      .pipe(
+        takeUntil(this.auth.sessionChanged$),
+        map(({ apps }) => apps),
+      );
   }
 
   disconnect(family: string): Observable<void> {

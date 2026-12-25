@@ -56,6 +56,25 @@ export class ConnectedApps {
     }
   }
 
+  protected async toggle(app: ConnectedApp, scope: string, input: HTMLInputElement): Promise<void> {
+    const enabled = input.checked;
+    input.checked = app.scopes.includes(scope);
+    if (this.busy()) {
+      return;
+    }
+    this.error.set('');
+    this.notice.set('');
+    this.busy.set(true);
+    try {
+      this.apps.set(await firstValueFrom(this.service.setPermission(app.family, scope, enabled)));
+      this.notice.set(`${app.client_name} · ${this.labels[scope]} ${enabled ? 'aktiviert' : 'deaktiviert'}.`);
+    } catch {
+      this.error.set('Änderung nicht bestätigt. Lade die Verbindungen neu.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async disconnect(): Promise<void> {
     const app = this.selected();
     if (!app || this.busy()) {

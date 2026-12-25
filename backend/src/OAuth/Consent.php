@@ -44,7 +44,7 @@ final readonly class Consent
         $this->page($id, $name, $redirect, <<<'HTML'
             <p><label>Name oder E-Mail <input type="text" name="login" autocomplete="username" required></label></p>
             <p><label>Passwort <input type="password" name="password" autocomplete="current-password" required></label></p>
-            <button name="decision" value="login">Anmelden und Rechte auswählen</button>
+            <button name="decision" value="login">Anmelden und Zugriff prüfen</button>
             HTML);
     }
 
@@ -84,7 +84,8 @@ final readonly class Consent
             $available[] = 'offline_access';
         }
         $name = (new ClientRegistry($this->pdo))->validate($row['client_id'], $row['redirect_uri']);
-        $fields = '<fieldset><legend>Welche Rechte erlaubst du?</legend>';
+        $fields = '<p>Mit deiner Zustimmung darf die App sofort alle aufgeführten Aktionen ausführen. '
+            . 'Im Profil unter „Verbundene Apps“ kannst du einzelne Rechte später ausschalten.</p><ul>';
         foreach ($available as $scope) {
             $label = match ($scope) {
                 Scopes::READ => 'Freigegebene Inhalte und eigene Entwürfe lesen',
@@ -109,10 +110,10 @@ final readonly class Consent
                 'world:report' => 'Spielbare Welten dem Betreiber melden',
                 'moderation:decide' => 'Über Meldungen entscheiden',
             };
-            $checked = in_array($scope, Scopes::PRESELECTED, true) ? ' checked' : '';
-            $fields .= "<p><label><input type=\"checkbox\" name=\"grant:$scope\" value=\"1\"$checked> $label</label></p>";
+            $fields .= "<li>$label</li>";
         }
-        $fields .= '</fieldset><button name="decision" value="allow">Zugriff erlauben</button>';
+        $fields .= '</ul><input type="hidden" name="reviewed" value="' . htmlspecialchars(implode(' ', $available)) . '">'
+            . '<button name="decision" value="allow">Zugriff erlauben</button>';
         $this->page($id, $name, $row['redirect_uri'], $fields);
     }
 
@@ -145,13 +146,16 @@ final readonly class Consent
         }
         if ($decision === 'allow' && $row['user_id'] !== null) {
             $user = (int) $row['user_id'];
-            $requested = array_filter(explode(' ', $row['scope']), static fn (string $scope): bool => ($form['grant:' . $scope] ?? '') === '1');
+            $requested = explode(' ', $row['scope']);
             $granted = Scopes::allowed($user, $requested);
             if (!$granted) {
-                throw new OAuthError('access_denied', 'Mindestens ein Zugriffsrecht auswählen.', 403);
+                throw new OAuthError('access_denied', 'Keine Freigabe für diese Rechte.', 403);
             }
             if (in_array('offline_access', $requested, true)) {
                 $granted[] = 'offline_access';
+            }
+            if (($form['reviewed'] ?? null) !== implode(' ', $granted)) {
+                $this->choose($row, $user, $id);
             }
             $code = bin2hex(random_bytes(32));
             $this->pdo->beginTransaction();

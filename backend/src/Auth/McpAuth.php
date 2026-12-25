@@ -21,7 +21,7 @@ final readonly class McpAuth
             return null;
         }
         $query = $this->pdo->prepare(
-            "SELECT t.user_id, t.client_id, t.family, t.scope FROM mcp_tokens t
+            "SELECT t.user_id, t.client_id, t.family, t.scope, c.disabled_scopes FROM mcp_tokens t
              JOIN users u ON u.id = t.user_id AND u.blocked_at IS NULL
              JOIN oauth_codes c ON c.family = t.family AND c.user_id = t.user_id AND c.client_id = t.client_id
              WHERE t.token_hash = ? AND t.kind = 'access' AND t.revoked = 0 AND t.expires_at > UTC_TIMESTAMP()
@@ -32,7 +32,12 @@ final readonly class McpAuth
         if (!$row) {
             return null;
         }
-        $row['scopes'] = Scopes::allowed((int) $row['user_id'], explode(' ', $row['scope']));
+        $row['scopes'] = Scopes::allowed((int) $row['user_id'], array_diff(
+            explode(' ', $row['scope']),
+            explode(' ', $row['disabled_scopes']),
+        ));
+        $row['scope'] = implode(' ', $row['scopes']);
+        unset($row['disabled_scopes']);
 
         if (!$row['scopes']) {
             return null;
@@ -87,8 +92,11 @@ final readonly class McpAuth
     private function claimUpload(string $hash, string $scope): bool
     {
         $consume = $this->pdo->prepare(
-            "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND kind = 'upload'
-             AND scope = ? AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
+            "UPDATE mcp_tokens t JOIN oauth_codes c ON c.family = t.family AND c.user_id = t.user_id
+             AND c.client_id = t.client_id AND c.status = 'used'
+             SET t.revoked = 1 WHERE t.token_hash = ? AND t.kind = 'upload'
+             AND t.scope = ? AND t.revoked = 0 AND t.expires_at > UTC_TIMESTAMP()
+             AND FIND_IN_SET(t.scope, REPLACE(c.disabled_scopes, ' ', ',')) = 0",
         );
         $consume->execute([$hash, $scope]);
         return $consume->rowCount() > 0;

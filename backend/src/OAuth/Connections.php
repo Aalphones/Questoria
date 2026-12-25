@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\OAuth;
 
 use App\Auth\Audit;
+use App\Auth\Scopes;
+use App\Exceptions\ApiException;
 use PDO;
 use Throwable;
 
@@ -19,33 +21,77 @@ final readonly class Connections
         // Auch bei abgelaufenem Access-Token bleibt ein erneuerbarer Zugang trennbar.
         $query = $this->pdo->prepare(<<<'SQL'
             SELECT t.family, c.name AS client_name, c.redirect_uris, t.connected_at, t.last_used_at,
-                   (SELECT a.scope FROM mcp_tokens a
-                    WHERE a.family = t.family AND a.user_id = t.user_id AND a.kind = 'access' AND a.revoked = 0
-                    ORDER BY a.created_at DESC, a.token_hash DESC LIMIT 1) AS scope
+                   t.scope, g.disabled_scopes
             FROM (
-                SELECT user_id, client_id, family, MIN(created_at) AS connected_at, MAX(last_used_at) AS last_used_at
+                SELECT user_id, client_id, family, MIN(created_at) AS connected_at, MAX(last_used_at) AS last_used_at,
+                       GROUP_CONCAT(DISTINCT IF(revoked = 0 AND expires_at > UTC_TIMESTAMP(), scope, NULL) SEPARATOR ' ') AS scope
                 FROM mcp_tokens
                 WHERE user_id = ? AND kind IN ('access', 'refresh')
                 GROUP BY user_id, client_id, family
                 HAVING MAX(revoked = 0 AND expires_at > UTC_TIMESTAMP()) = 1
             ) t JOIN oauth_clients c ON c.client_id = t.client_id
+            JOIN oauth_codes g ON g.family = t.family AND g.user_id = t.user_id AND g.client_id = t.client_id AND g.status = 'used'
             ORDER BY t.connected_at DESC
             SQL);
         $query->execute([$userId]);
         $apps = [];
+        $catalog = [...Scopes::allowed($userId, Scopes::ALL), 'offline_access'];
         foreach ($query as $row) {
+            $granted = array_values(array_intersect($catalog, explode(' ', $row['scope'])));
             $redirects = json_decode($row['redirect_uris'], true, 8, JSON_THROW_ON_ERROR);
             $apps[] = [
                 'family' => $row['family'],
                 'client_name' => $row['client_name'],
                 'client_host' => parse_url($redirects[0], PHP_URL_HOST),
-                'scopes' => explode(' ', $row['scope']),
+                'available' => $catalog,
+                'granted' => $granted,
+                'scopes' => array_values(array_diff($granted, explode(' ', $row['disabled_scopes']))),
                 'connected_at' => self::iso($row['connected_at']),
                 'last_used_at' => self::iso($row['last_used_at']),
             ];
         }
 
         return $apps;
+    }
+
+    public function setPermission(int $userId, string $family, string $scope, bool $enabled): void
+    {
+        if (!preg_match('/^[0-9a-f]{32}$/D', $family)) {
+            throw new ApiException(404, 'Verbindung nicht gefunden');
+        }
+        $this->pdo->beginTransaction();
+        try {
+            $query = $this->pdo->prepare(
+                "SELECT g.id, g.client_id, g.disabled_scopes, t.scope
+                 FROM oauth_codes g JOIN mcp_tokens t
+                 ON t.family = g.family AND t.user_id = g.user_id AND t.client_id = g.client_id
+                 WHERE g.user_id = ? AND g.family = ? AND g.status = 'used'
+                 AND t.kind IN ('access', 'refresh') AND t.revoked = 0 AND t.expires_at > UTC_TIMESTAMP() FOR UPDATE",
+            );
+            $query->execute([$userId, $family]);
+            $rows = $query->fetchAll();
+            if (!$rows) {
+                throw new ApiException(404, 'Verbindung nicht gefunden');
+            }
+            $issued = explode(' ', implode(' ', array_column($rows, 'scope')));
+            if (!in_array($scope, $issued, true) || ($scope !== 'offline_access' && !Scopes::allowed($userId, [$scope]))) {
+                throw new ApiException(422, 'Dieses Recht wurde nicht erteilt.');
+            }
+            $grant = $rows[0];
+            $disabled = array_diff(explode(' ', $grant['disabled_scopes']), ['', $scope]);
+            if (!$enabled) {
+                $disabled[] = $scope;
+            }
+            $this->pdo->prepare('UPDATE oauth_codes SET disabled_scopes = ? WHERE id = ? AND user_id = ?')
+                ->execute([implode(' ', $disabled), $grant['id'], $userId]);
+            (new Audit($this->pdo))->record($userId, $enabled ? 'oauth.enable' : 'oauth.disable', 'family:' . $family, $scope);
+            $this->pdo->commit();
+        } catch (Throwable $failure) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $failure;
+        }
     }
 
     private static function iso(?string $date): ?string

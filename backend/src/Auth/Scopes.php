@@ -7,20 +7,10 @@ namespace App\Auth;
 final class Scopes
 {
     public const READ = 'content:read';
-    private const REMOTE = [
+    public const ALL = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
         'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
         'contribution:review', 'contribution:merge', 'world:report', 'moderation:decide', 'concept:read', 'concept:write', 'guide:propose',
-    ];
-    public const PRESELECTED = [
-        self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
-        'contribution:create', 'contribution:submit', 'world:report', 'concept:read', 'concept:write', 'guide:propose',
-    ];
-    public const ALL = [
-        self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit',
-        'release:publish', 'release:rollback', 'world:share', 'world:share:revoke',
-        'community:publish', 'contribution:create', 'contribution:submit', 'contribution:review',
-        'contribution:merge', 'world:report', 'jobs:work', 'moderation:decide', 'concept:read', 'concept:write', 'guide:propose',
     ];
 
     public static function local(): bool
@@ -42,8 +32,8 @@ final class Scopes
         }
 
         return empty($_ENV['OPERATOR_USER_IDS'])
-            ? array_values(array_diff(self::REMOTE, ['moderation:decide']))
-            : self::REMOTE;
+            ? array_values(array_diff(self::ALL, ['moderation:decide']))
+            : self::ALL;
     }
 
     public static function isOperator(int $userId): bool

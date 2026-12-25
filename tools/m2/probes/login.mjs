@@ -1,6 +1,6 @@
 // Tokens und Abnahme-Konten für die Server-Proben.
-//   node login.mjs --state <ordner> a-full     A im Browser, alle Rechte anhaken
-//   node login.mjs --state <ordner> a-limited  A im Browser, „veröffentlichen“ abwählen
+//   node login.mjs --state <ordner> a-full     A im Browser, alle Rechte der Probe
+//   node login.mjs --state <ordner> a-limited  A im Browser, ohne Veröffentlichung
 //   node login.mjs --state <ordner> b|c        Konto anlegen (falls nötig), Profil, Token
 // B und C entstehen über POST /api/setup/user; ihre Zugänge landen in deploy.env.
 import { appendFileSync } from 'node:fs';
@@ -18,7 +18,9 @@ if (who === 'a-full' || who === 'a-limited') {
   state[who] = await oauthLogin({
     clientName: `Questoria Schlussprobe (${who})`,
     // A ist Betreiber (OPERATOR_USER_IDS), nur dort bietet der Server moderation:decide an.
-    scopes: [...ALL_SCOPES, 'moderation:decide'],
+    scopes: [...ALL_SCOPES, 'moderation:decide'].filter(
+      (scope) => who !== 'a-limited' || scope !== 'release:publish',
+    ),
     onUrl: (url) => console.log(`Im Browser öffnen und als A anmelden:\n${url}`),
   });
   saveState(dir, state);
