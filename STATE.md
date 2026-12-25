@@ -2,11 +2,11 @@
 
 **Aktiver Plan:** [Spielausbau](docs/planning/2026-12-24_spielausbau/README.md) (M3b, 17 Phasen, freigegeben am 24.12.2026): neue Oberfläche, Klettern mit Kräften, gemalte Stadt.
 
-**Phase:** 6/17 abgeschlossen. Klettern zeigt Figur, Fassaden, Hintergründe und Farbfluss aus der Welt, das Probestück ist aus dem Code entfernt. Regelprobe, Lint, Build und Browserproben gegen nachgebildete API-Antworten sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
+**Phase:** 7/17 abgeschlossen. Kaputte Dinge lassen sich im Atelier flicken, Schirm und Laterne öffnen danach neue Wege im Klettern. Regelprobe, Lint, Build, Beispiellauf und Browserproben gegen nachgebildete API-Antworten sind grün. Touch-Gerät, Leistung auf dem Telefon und echtes Backend stehen zur Abnahme in Phase 17 aus.
 
 🟡 **Zwischenstand vermutlich auf dem Server:** Am 24.12.2026 um 21:28 lief `deploy.cmd` in diesem Arbeitsbaum, während Phase 5 noch in Arbeit war. Einzelheiten im [Report-Back](docs/planning/2026-12-24_spielausbau/phase-5-klettern.md#report-back). Der nächste reguläre Deploy ersetzt den Zwischenstand.
 
-**Nächster Schritt:** Phase 7 [Kräfte und Atelier](docs/planning/2026-12-24_spielausbau/phase-7-atelier.md).
+**Nächster Schritt:** Phase 8 [Levelprüfung für Autoren](docs/planning/2026-12-24_spielausbau/phase-8-levelpruefung.md).
 
 **Danach (Sascha, 24.12.2026):** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen) als erste Welt, die alles nutzt. Spielausbau und Nachtatelier hängen im Verwalter an derselben Umsetzung wie die abgeschlossene Nutzerverwaltung. Danach folgen die [persönlichen Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (freigegeben) und direkt im Anschluss — soweit möglich parallel — die Schwesterwelten [Lexoria – Die Nacht der verlorenen Namen](docs/planning/2026-12-24_lexoria/README.md) und [Numeria – Die letzte Fahrt der Abendfähre](docs/planning/2026-12-24_numeria/README.md) (beide Konzepte festgehalten am 24.12.2026, Planung separat nach Abschluss der laufenden Umsetzung).
 
