@@ -7,6 +7,7 @@ import { GameStateService } from '../../../services/game-state.service';
 import { SaveJournal } from '../../../services/save-journal';
 import { SaveSync } from '../../../services/save-sync.service';
 import { InfoHint } from '../../info-hint/info-hint';
+import { RoundButton } from '../../round-button/round-button';
 import {
   BLOCK_TEXTS,
   FAILURE_TEXTS,
@@ -31,7 +32,7 @@ interface ConflictView {
  */
 @Component({
   selector: 'qst-save-status',
-  imports: [InfoHint],
+  imports: [InfoHint, RoundButton],
   templateUrl: './save-status.html',
   styleUrl: './save-status.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

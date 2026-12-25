@@ -12,6 +12,7 @@ import {
 
 import { AVAILABLE_AVATARS } from '../../models/auth.types';
 import { ContentService } from '../../services/content.service';
+import { RoundButton } from '../round-button/round-button';
 
 const SIZE = 512;
 const CENTER = 50;
@@ -21,6 +22,7 @@ export type AvatarChoice = string | Blob;
 
 @Component({
   selector: 'qst-avatar-picker',
+  imports: [RoundButton],
   templateUrl: './avatar-picker.html',
   styleUrl: './avatar-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -31,7 +31,9 @@
   }
 
   <dialog #detail class="collection__detail" [attr.aria-label]="selected()?.name ?? 'Sammelstück'">
-    <qst-round-button class="collection__close" icon="close" label="Schließen" (pressed)="detail.close()" />
+    <header class="dialog-header">
+      <qst-round-button icon="close" label="Schließen" (pressed)="detail.close()" />
+    </header>
     @if (selected(); as item) {
       <p>{{ item.category }}</p>
       <h2>{{ item.name }}</h2>

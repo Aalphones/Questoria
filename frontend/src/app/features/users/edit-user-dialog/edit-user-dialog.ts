@@ -16,12 +16,13 @@ import type { ManagedUser, ManagedUserPatch } from '../../../services/user-admin
 import { AvatarPicker } from '../../../ui/avatar-picker/avatar-picker';
 import type { AvatarChoice } from '../../../ui/avatar-picker/avatar-picker';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { RoundButton } from '../../../ui/round-button/round-button';
 
 type EditAction = 'profile' | 'password' | 'block' | 'delete';
 
 @Component({
   selector: 'qst-edit-user-dialog',
-  imports: [AvatarPicker, ImageSlot, ReactiveFormsModule, RouterLink],
+  imports: [AvatarPicker, ImageSlot, ReactiveFormsModule, RoundButton, RouterLink],
   templateUrl: './edit-user-dialog.html',
   styleUrl: './edit-user-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

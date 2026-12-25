@@ -43,6 +43,7 @@ import { Hud } from '../../ui/hud/hud';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { InfoHint } from '../../ui/info-hint/info-hint';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
+import { RoundButton } from '../../ui/round-button/round-button';
 import { BaseGrid } from './base-grid/base-grid';
 import {
   BASE_INFO_TEXTS,
@@ -75,6 +76,7 @@ const EMPTY_TEXT = 'Deine Basis ist noch leer. Tippe ein freies Feld, um etwas z
     ImageSlot,
     InfoHint,
     ReadAloudButton,
+    RoundButton,
     Shortfalls,
     CollectionList,
     BaseGrid,

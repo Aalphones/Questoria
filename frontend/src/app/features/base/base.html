@@ -312,7 +312,10 @@
     </div>
 
     <dialog #collectionDialog class="base__dialog" aria-labelledby="base-collection-title">
-      <h2 id="base-collection-title" class="base__dialog-title">Deine Sammlung</h2>
+      <header class="dialog-header">
+        <h2 id="base-collection-title" class="base__dialog-title">Deine Sammlung</h2>
+        <qst-round-button icon="close" label="Schließen" (pressed)="closeCollection()" />
+      </header>
       @if (collection(); as owned) {
         <qst-collection-list [release]="loadedWorld" [collection]="owned" />
       }

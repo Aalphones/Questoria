@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { UserAdminService, userAdminError } from '../../../services/user-admin.service';
 import type { ManagedUser } from '../../../services/user-admin.service';
+import { RoundButton } from '../../../ui/round-button/round-button';
 import { suggestPassword } from './suggest-password';
 
 interface LoginDetails {
@@ -18,7 +19,7 @@ interface LoginDetails {
 
 @Component({
   selector: 'qst-create-user-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RoundButton],
   templateUrl: './create-user-dialog.html',
   styleUrl: './create-user-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,7 +2,10 @@
 
 <dialog #dialog class="report-world__dialog" aria-labelledby="report-title"
   (cancel)="sending() && $event.preventDefault()">
-  <h2 id="report-title">Welt melden</h2>
+  <header class="dialog-header">
+    <h2 id="report-title">Welt melden</h2>
+    <qst-round-button icon="close" label="Schließen" [disabled]="sending()" (pressed)="dialog.close()" />
+  </header>
   <p role="status">{{ sent() ? 'Danke, deine Meldung wurde gesendet.' : '' }}</p>
   <form #form [hidden]="sent()" (submit)="$event.preventDefault(); send(category.value, reason.value)">
     <fieldset class="report-world__fields" [disabled]="sending()">

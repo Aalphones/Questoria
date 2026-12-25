@@ -5,7 +5,10 @@
   (cancel)="cancel($event)"
   (close)="clearImage()"
 >
-  <h2>Profilbild ändern</h2>
+  <header class="dialog-header">
+    <h2>Profilbild ändern</h2>
+    <qst-round-button icon="close" label="Schließen" [disabled]="saving() || encoding()" (pressed)="close()" />
+  </header>
   <div class="avatar-picker__content">
     @if (!source()) {
       <fieldset class="avatar-picker__images" [disabled]="saving() || decoding()">

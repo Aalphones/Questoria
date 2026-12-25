@@ -12,6 +12,7 @@
   <button
     type="button"
     class="round-button"
+    [disabled]="disabled()"
     [attr.aria-label]="label()"
     [attr.aria-haspopup]="opensDialog() ? 'dialog' : null"
     [title]="label()"

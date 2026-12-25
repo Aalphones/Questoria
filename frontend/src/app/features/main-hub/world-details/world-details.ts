@@ -6,12 +6,13 @@ import { AchievementService } from '../../../services/achievement.service';
 import { ContentService } from '../../../services/content.service';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { MainButton } from '../../../ui/main-button/main-button';
+import { RoundButton } from '../../../ui/round-button/round-button';
 import { ReportWorld } from '../report-world/report-world';
 
 /** „Mehr“ neben dem Weltnamen: Autor, Beschreibung, Erfolge und „Welt melden“. */
 @Component({
   selector: 'qst-world-details',
-  imports: [ImageSlot, MainButton, ReportWorld],
+  imports: [ImageSlot, MainButton, ReportWorld, RoundButton],
   templateUrl: './world-details.html',
   styleUrl: './world-details.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

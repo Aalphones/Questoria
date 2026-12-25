@@ -3,10 +3,11 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { firstValueFrom } from 'rxjs';
 
 import { AccountService, ConnectedApp } from '../../services/account.service';
+import { RoundButton } from '../../ui/round-button/round-button';
 
 @Component({
   selector: 'qst-connected-apps',
-  imports: [DatePipe],
+  imports: [DatePipe, RoundButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account.html',
   styleUrl: './account.scss',
