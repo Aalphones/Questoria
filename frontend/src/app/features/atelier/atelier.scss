@@ -1,0 +1,169 @@
+@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/frame';
+
+:host {
+  display: block;
+  position: relative;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+}
+
+.atelier {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--size-frame-gap);
+  block-size: 100%;
+  padding: var(--size-frame-block-start) var(--size-frame-inline) var(--size-frame-block-end);
+
+  &__background {
+    position: absolute;
+    inset: 0;
+  }
+
+  &__top,
+  &__bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--size-frame-gap);
+  }
+
+  &__top {
+    align-items: start;
+  }
+
+  &__bottom {
+    align-items: end;
+  }
+
+  &__room {
+    display: flex;
+    align-items: center;
+    justify-content: safe center;
+    gap: var(--size-frame-gap);
+    min-block-size: 0;
+    margin: 0;
+    padding: var(--space-2);
+    overflow-x: auto;
+    list-style: none;
+    container-type: size;
+  }
+
+  // Quadrat, so groß wie der Raum es zulässt. Was nicht nebeneinander passt, lässt sich schieben.
+  &__place {
+    flex: none;
+    inline-size: min(16rem, 95cqh, max(6rem, 29cqw));
+    aspect-ratio: 1;
+  }
+
+  &__item {
+    @include frame.control;
+
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--look-radius);
+    background: none;
+    color: inherit;
+
+    // Gewählt ist, was näher hängt und auf Papier liegt.
+    &[aria-pressed='true'] {
+      background: color-mix(in srgb, var(--look-paper) 70%, transparent);
+      box-shadow: 0 0 0 var(--border-width-frame) var(--look-primary);
+      scale: 1.06;
+    }
+  }
+
+  &__image {
+    position: absolute;
+    inset: var(--space-2);
+  }
+
+  &__item--broken &__image {
+    filter: grayscale(1);
+    opacity: 0.85;
+  }
+
+  &__item--repairing &__image {
+    animation: atelier-color var(--duration-repair) linear both;
+  }
+
+  &__seam {
+    position: absolute;
+    inset: var(--space-2);
+    inline-size: calc(100% - 2 * var(--space-2));
+    block-size: calc(100% - 2 * var(--space-2));
+    fill: none;
+    stroke: var(--look-primary);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    path {
+      stroke-dasharray: 1;
+      animation: atelier-seam var(--duration-repair) linear both;
+    }
+  }
+
+  &__done {
+    position: absolute;
+    inset: var(--space-2) var(--space-2) auto auto;
+    padding: var(--space-1);
+    border-radius: 50%;
+    background: var(--look-primary);
+    color: var(--look-on-primary);
+  }
+
+  &__note {
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+  }
+
+  &__price {
+    margin: 0;
+    font-size: var(--font-size-frame-small);
+    font-weight: 700;
+  }
+
+  &__next {
+    flex: none;
+    max-inline-size: 50%;
+  }
+}
+
+@keyframes atelier-color {
+  from {
+    filter: grayscale(1);
+    opacity: 0.85;
+  }
+}
+
+@keyframes atelier-seam {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Hochkant steht der Zettel in voller Breite über dem Hauptknopf.
+@media (max-width: #{bp.$frame-narrow}) {
+  .atelier {
+    &__bottom {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    &__next {
+      align-self: end;
+      max-inline-size: 100%;
+    }
+  }
+}

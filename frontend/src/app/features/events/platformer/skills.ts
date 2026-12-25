@@ -1,3 +1,4 @@
+import { ItemPower } from '../../../models/economy.types';
 import { AirFlow, BODY_HEIGHT, Body, bodyColumns, shapeFor } from './body';
 import { CRITTER_SIZE, CritterState } from './critters';
 import { Glow, Level, TileKind, tileAt } from './level';
@@ -10,6 +11,10 @@ export interface Skills {
 }
 
 export const NO_SKILLS: Skills = { hasUmbrella: false, hasLantern: false };
+
+export function skillsFrom(powers: readonly ItemPower[]): Skills {
+  return { hasUmbrella: powers.includes('glide'), hasLantern: powers.includes('light') };
+}
 
 export const LANTERN_RADIUS = 6;
 export const CRITTER_LIGHT_RADIUS = 5;

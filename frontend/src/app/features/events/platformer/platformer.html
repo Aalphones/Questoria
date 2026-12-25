@@ -44,5 +44,10 @@
   [class.platformer__jump-pad--visible]="hasPads()"
   aria-hidden="true"
 >
-  <span class="platformer__key platformer__key--jump"><qst-icon name="jump" /></span>
+  <span class="platformer__key platformer__key--jump">
+    <qst-icon name="jump" />
+    @if (skills().hasUmbrella) {
+      <qst-icon class="platformer__glide" name="glide" />
+    }
+  </span>
 </div>

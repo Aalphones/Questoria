@@ -214,7 +214,11 @@
     "item": {
       "reference_rules": {
         "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
-        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen."
+        "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
+        "/description": "Ein Satz, was man damit kann. Er steht im Atelier und wird vorgelesen.",
+        "/description_audio_path": "Aufnahme des Satzes, Asset-ID (voice).",
+        "/power": "glide lässt die Figur im Klettern gleiten, light trägt sie über Leuchtflächen und erhellt dunkle Stellen. Verlangt costs und eine Basis.",
+        "/costs/*/resource_id": "Mit costs lässt sich das Ding im Atelier genau einmal flicken. Der Rohstoff muss sich ohne dieses Ding verdienen lassen."
       }
     },
     "medal": {
@@ -237,14 +241,16 @@
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
         "/levels/*/level": "Ab 1 lückenlos nummerieren.",
         "/levels/*/sprite_asset_id": "Gebäudebild mit Rolle sprite wählen.",
-        "/levels/*/costs/*/resource_id": "Wie bei Lagerbonus und Produktion eine Ressource der Welt wählen."
+        "/levels/*/costs/*/resource_id": "Wie bei Lagerbonus und Produktion eine Ressource der Welt wählen.",
+        "/opens": "atelier macht das fertige Gebäude zum Eingang des Ateliers. Dort hängen alle Dinge mit costs."
       }
     },
     "base": {
       "reference_rules": {
         "/id": "Welt-ID verwenden.",
         "/hq_building_id": "Passende Zentrale innerhalb des Rasters platzieren.",
-        "/starting_resources/*/resource_id": "Ressource anlegen und Lager prüfen."
+        "/starting_resources/*/resource_id": "Ressource anlegen und Lager prüfen.",
+        "/atelier_asset_id": "Hintergrundbild des Ateliers, Asset-ID (background). Ohne Bild liegt die Papierfläche der Welt dort."
       }
     },
     "progression": {
@@ -254,7 +260,7 @@
         "/missions/*/episode_id": "Mission der Welt wählen.",
         "/areas/*/requires": "Jedes Gebiet genau einmal. true für den Start, sonst genau ein Schlüssel. Die Bedingung muss vom leeren Stand aus erfüllbar sein.",
         "/missions/*/requires": "Jede Mission genau einmal. Vorgänger auf der Karte als mission_completed aufnehmen, sonst sperrt die Kartenreihenfolge zusätzlich.",
-        "/required_path": "Schritte in Spielreihenfolge vom leeren Stand bis zu allen Gebieten, Missionen und Stufen der Zentrale. Instanzen vor collect oder upgrade bauen, die Zentrale heißt hq. Es zählen nur Erst- und Wiederholungspakete und feste reward_id-Schritte, nie Auswahl oder Ziehung. Vor jedem Kauf braucht die Ressource eine zugängliche wiederholbare Quelle.",
+        "/required_path": "Schritte in Spielreihenfolge vom leeren Stand bis zu allen Gebieten, Missionen, Stufen der Zentrale und Dingen mit costs. repair flickt ein Ding. Instanzen vor collect oder upgrade bauen, die Zentrale heißt hq. Es zählen nur Erst- und Wiederholungspakete, feste reward_id-Schritte und Funde in Kletterleveln, nie Auswahl oder Ziehung. Vor jedem Kauf braucht die Ressource eine zugängliche wiederholbare Quelle.",
         "/transitions/*/episode_id": "Mission, die es schon vor der Basis gab. Profile, die sie gespielt haben, erhalten einmalig diese Pakete statt des Erstbonus.",
         "/transitions/*/reward_ids/*": "Paket mit Ersatzausstattung. Mindestens die Baupläne des Erstbonus vergeben."
       }

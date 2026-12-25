@@ -24,7 +24,7 @@ final class EconomyCatalog
                 'progression_id' => 'progression',
                 'building_id', 'hq_building_id', 'build' => 'building',
                 'resource_id' => 'resource',
-                'item_id' => 'item',
+                'item_id', 'item_owned', 'repair' => 'item',
                 'reward_id' => 'reward',
                 'blueprint_owned' => 'blueprint',
                 'mission', 'mission_completed', 'episode_id' => 'mission',
@@ -86,6 +86,14 @@ final class EconomyCatalog
             }
         }
         $base = $objects['base'][$world] ?? null;
+        foreach ($objects['item'] ?? [] as $id => $item) {
+            if (isset($item['power']) && !isset($item['costs'])) {
+                throw new DraftError('power_without_costs', "/item/$id/power", hint: 'Eine Kraft entsteht durch Flicken. costs mit mindestens einem Rohstoff angeben.');
+            }
+            if (isset($item['costs']) && $base === null) {
+                throw new DraftError('power_without_base', "/item/$id/" . (isset($item['power']) ? 'power' : 'costs'), hint: 'Geflickt wird im Atelier der Basis. Der Welt base und progression geben.');
+            }
+        }
         if ($base !== null) {
             $hq = $objects['building'][$base['hq_building_id']];
             if ($base['hq_x'] + $hq['width'] > $base['columns'] || $base['hq_y'] + $hq['height'] > $base['rows']) {

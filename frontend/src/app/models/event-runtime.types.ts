@@ -1,5 +1,6 @@
 import type { WorldRelease } from './content.types';
 import type { DataOutput, DataValue, MissionData } from './dynamic-data.types';
+import type { ItemPower } from './economy.types';
 
 /**
  * Die Außenfläche zwischen Ablauf-Gerüst und Event-Komponente — verbindlich
@@ -27,4 +28,6 @@ export type EventOutcome = (
 export interface EventContext extends WorldRelease {
   readonly difficultyLevelId: string;
   readonly output?: DataOutput;
+  /** Kräfte aus geflickten Dingen. Leer in Welten ohne Atelier. */
+  readonly powers: readonly ItemPower[];
 }

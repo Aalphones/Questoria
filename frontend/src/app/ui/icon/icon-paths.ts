@@ -11,6 +11,7 @@ export const ICON_PATHS = {
   next: 'M9 5l8 7-8 7z',
   previous: 'M15 5l-8 7 8 7z',
   jump: 'M12 19V6M6 12l6-6 6 6',
+  glide: 'M3 12a9 9 0 0118 0zM12 3V2M12 12v7a2 2 0 004 0',
   back: 'M19 12H5M11 6l-6 6 6 6',
   city: 'M4 20V10l5-4 5 4v10M14 20v-7h6v7M8 20v-4h2v4',
   map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',

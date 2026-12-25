@@ -383,6 +383,8 @@
   // Dauerbewegungen der Karten (siehe _motion.scss).
   --duration-ambient: 5s;
   --duration-pulse: 2s;
+  // Flicken im Atelier: Naht und Farbe laufen zusammen, danach geht es weiter.
+  --duration-repair: 1500ms;
   // Pokéball-Wurf: Flugzeit des Balls und die Fangsequenz danach. Wie lange
   // das Ziel auf einem Platz stehen bleibt, steht nicht hier, sondern in
   // `pokemon-catch.types.ts` — der Wert trägt einen Zufallsanteil und wird
@@ -421,5 +423,6 @@
     --duration-map-view: 0ms;
     --duration-ambient: 0s;
     --duration-pulse: 0s;
+    --duration-repair: 0ms;
   }
 }

@@ -20,6 +20,7 @@ import { AnswerLabels, PlatformerRenderer } from './platformer-renderer';
 import { PlatformerStage } from './platformer-stage';
 import { RouteLines } from './route-lines';
 import { SegmentColors } from './segment-colors';
+import { Skills } from './skills';
 
 /** Mehr Auflösung kostet auf dem Telefon Bilder, ohne dass man sie sieht. */
 const MAX_PIXEL_RATIO = 2;
@@ -45,6 +46,7 @@ export interface PlatformerSetup {
   readonly save: ClimbSave;
   /** Knöpfe und Fundstücke dieser Mission aus früheren Läufen. */
   readonly foundBefore: readonly string[];
+  readonly skills: Skills;
 }
 
 export interface GateAnswer {
@@ -107,13 +109,13 @@ export class PlatformerGame {
     private readonly setup: PlatformerSetup,
     private readonly handlers: PlatformerHandlers,
   ) {
-    const { level, save, foundBefore, colors, labels, look, lines } = setup;
+    const { level, save, foundBefore, skills, colors, labels, look, lines } = setup;
     const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.save = save;
     this.stage = new PlatformerStage(
       level,
-      startOptions(level, save, foundBefore),
+      { ...startOptions(level, save, foundBefore), skills },
       look.companion !== null,
       isMotionReduced,
     );

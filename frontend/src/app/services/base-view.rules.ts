@@ -1,8 +1,15 @@
 import type { MapEntry, MapNode, WorldConfig } from '../models/content.types';
-import type { Material } from '../models/economy.types';
-import type { Label, WorldEffect, WorldRules, DispatchError } from '../models/world-actions.types';
+import type { ItemPower, Material } from '../models/economy.types';
+import type {
+  ClimbRule,
+  DispatchError,
+  Gate,
+  Label,
+  WorldEffect,
+  WorldRules,
+} from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
-import { layout, openBase } from './economy.rules';
+import { layout, openBase, ownsItem } from './economy.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
 
@@ -234,7 +241,10 @@ function costViews(
   }));
 }
 
-/** Woher ein Material kommt: wiederholbare Missionen zuerst, dann Produktionsgebäude. */
+/**
+ * Woher ein Material kommt: aus Paketen und Kletterleveln. Offene Missionen stehen vor
+ * verschlossenen, darin wiederholbare vor einmaligen, Produktionsgebäude am Schluss.
+ */
 function sourcesOf(
   config: WorldConfig,
   rules: WorldRules,
@@ -247,10 +257,18 @@ function sourcesOf(
     );
   const sources: MaterialSource[] = [];
   for (const [episodeId, mission] of Object.entries(rules.missions ?? {})) {
-    const isRepeatable = gives(mission.repeat_reward_ids);
-    const isOpenFirstClear =
-      gives(mission.first_clear_reward_ids) && !world.completedMissions.includes(episodeId);
-    if (!isRepeatable && !isOpenFirstClear) continue;
+    const climbs = Object.values(mission.climbs ?? {});
+    const findsOf = (climb: ClimbRule): string[] =>
+      Object.keys(climb.finds).filter((cell: string) => climb.finds[cell] === resourceId);
+    const isRepeatable =
+      gives(mission.repeat_reward_ids) ||
+      climbs.some((climb) => (entryOf(climb.loot, resourceId) ?? 0) > findsOf(climb).length);
+    const isOpenOnce =
+      (gives(mission.first_clear_reward_ids) && !world.completedMissions.includes(episodeId)) ||
+      climbs.some((climb) =>
+        findsOf(climb).some((cell) => !entryOf(world.foundButtons, episodeId)?.includes(cell)),
+      );
+    if (!isRepeatable && !isOpenOnce) continue;
     sources.push({
       kind: 'mission',
       episodeId,
@@ -259,10 +277,9 @@ function sourcesOf(
       isReachable: missionBlocker(world, rules, episodeId) === null,
     });
   }
-  sources.sort(
-    (a: MaterialSource, b: MaterialSource) =>
-      Number(b.kind === 'mission' && b.isRepeatable) - Number(a.kind === 'mission' && a.isRepeatable),
-  );
+  const rank = (source: MaterialSource): number =>
+    source.kind === 'mission' ? Number(source.isReachable) * 2 + Number(source.isRepeatable) : 0;
+  sources.sort((a: MaterialSource, b: MaterialSource) => rank(b) - rank(a));
   for (const [buildingId, rule] of Object.entries(rules.buildings)) {
     if (rule.levels.some((level) => level.effects.production?.resource_id === resourceId)) {
       sources.push({ kind: 'production', buildingId, name: buildingName(config, buildingId) });
@@ -431,7 +448,7 @@ export function placedAt(
   );
 }
 
-/** Der Schritt in der Basis, der die fehlende Bedingung erfüllen würde, samt fehlendem Material. */
+/** Der Schritt in Basis oder Atelier, der die fehlende Bedingung erfüllen würde, samt fehlendem Material. */
 function stepFor(
   config: WorldConfig,
   rules: WorldRules,
@@ -439,6 +456,16 @@ function stepFor(
   missing: Missing,
 ): Blocker | null {
   const { world } = snapshot;
+  if (missing.type === 'item_owned') {
+    const rule = entryOf(rules.items, missing.item_id);
+    const shortfalls = rule ? shortfallsOf(config, rules, world, rule.costs) : [];
+    if (shortfalls.length === 0) return null;
+    const name = labelOf(rules, 'items', missing.item_id).name;
+    return {
+      text: `Nächster Schritt: „${name}“ im Atelier flicken. ${shortfallText(shortfalls)}`,
+      shortfalls,
+    };
+  }
   let buildingId: string | null = null;
   let level = 1;
   if (missing.type === 'base_level_at_least') {
@@ -532,11 +559,18 @@ export function nextWorldStep(
       return play(required.id, required.name, text);
     }
   }
-  const material = goal.blocker.shortfalls.flatMap(({ sources }) => sources).find(
-    (source) => source.kind === 'mission' && source.isReachable &&
-      (source.isRepeatable || !isCompleted(source.episodeId)),
-  );
-  if (material?.kind === 'mission') return play(material.episodeId, material.name, text);
+  const material = openMissionFor(goal.blocker.shortfalls);
+  if (material) return play(material.episodeId, material.name, text);
+
+  if (missing?.type === 'item_owned' && goal.blocker.shortfalls.length === 0 &&
+    entryOf(rules.items, missing.item_id)) {
+    const { name } = labelOf(rules, 'items', missing.item_id);
+    return {
+      text: `Du kannst jetzt „${name}“ flicken.`,
+      link: [...root, 'atelier'],
+      linkLabel: `${name} flicken`,
+    };
+  }
 
   const building = missing?.type === 'base_level_at_least' ? rules.base?.hq.building_id
     : missing?.type === 'building_level_at_least' ? missing.building_id : undefined;
@@ -556,6 +590,97 @@ export function nextWorldStep(
     link: [...root, 'base'],
     linkLabel: 'Zur Stadt',
   };
+}
+
+type MissionSource = Extract<MaterialSource, { readonly kind: 'mission' }>;
+
+/** Die Mission, die fehlendes Material bringt und jetzt spielbar ist. */
+export function openMissionFor(shortfalls: readonly Shortfall[]): MissionSource | undefined {
+  return shortfalls
+    .flatMap(({ sources }: Shortfall) => sources)
+    .find((source): source is MissionSource => source.kind === 'mission' && source.isReachable);
+}
+
+/** Ein Ding im Atelier, mit Preis und dem, was noch fehlt. */
+export interface AtelierItem {
+  readonly id: string;
+  readonly name: string;
+  readonly image: string | undefined;
+  readonly description: string | undefined;
+  readonly audio: string | undefined;
+  readonly power: ItemPower | undefined;
+  readonly isOwned: boolean;
+  readonly costs: readonly CostView[];
+  readonly shortfalls: readonly Shortfall[];
+}
+
+export function atelierItems(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+): AtelierItem[] {
+  return Object.entries(rules.items ?? {}).map(([id, { costs, power }]): AtelierItem => {
+    const entry = entryOf(config.economy?.item, id);
+    const isOwned = ownsItem(world, id);
+    return {
+      id,
+      name: labelOf(rules, 'items', id).name,
+      image: entry?.icon_asset_id,
+      description: entry?.description,
+      audio: entry?.description_audio_path,
+      power,
+      isOwned,
+      costs: costViews(rules, world, costs),
+      shortfalls: isOwned ? [] : shortfallsOf(config, rules, world, costs),
+    };
+  });
+}
+
+/** Das Ding, das dem nächsten Ziel fehlt. `null`, wenn dort etwas anderes oder nichts fehlt. */
+export function itemForNextGoal(
+  config: WorldConfig,
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+): string | null {
+  const goal = nextGoal(config, rules, snapshot);
+  if (goal.kind !== 'blocked') return null;
+  const missing = missionBlocker(snapshot.world, rules, goal.episodeId);
+  return missing?.type === 'item_owned' && entryOf(rules.items, missing.item_id)
+    ? missing.item_id
+    : null;
+}
+
+function mentionsItem(gate: Gate | undefined, itemId: string): boolean {
+  if (gate === undefined || gate === true) return false;
+  if ('conditions' in gate) return gate.conditions.some((child) => mentionsItem(child, itemId));
+  return gate.type === 'item_owned' && gate.item_id === itemId;
+}
+
+/**
+ * Wohin ein geflicktes Ding führt: die erste offene, noch nicht gespielte Mission, deren eigene
+ * Bedingung oder die ihres Gebiets dieses Ding nennt.
+ */
+export function missionOpenedBy(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  itemId: string,
+): { readonly episodeId: string; readonly name: string } | null {
+  const { missions, areas } = rules.progression ?? {};
+  for (const { map_id } of config.arc_overview.stages) {
+    const map = config.maps.find((entry: MapEntry) => entry.id === map_id);
+    for (const { episode_ref, name } of map?.nodes ?? []) {
+      if (
+        episode_ref !== undefined &&
+        !world.completedMissions.includes(episode_ref) &&
+        (mentionsItem(entryOf(missions, episode_ref), itemId) || mentionsItem(entryOf(areas, map_id), itemId)) &&
+        missionBlocker(world, rules, episode_ref) === null
+      ) {
+        return { episodeId: episode_ref, name };
+      }
+    }
+  }
+  return null;
 }
 
 function entriesOf(
@@ -648,6 +773,8 @@ const REJECTION_TEXTS: Readonly<Record<DispatchError, string>> = {
   release: 'Diese Weltversion erlaubt den Zug gerade nicht.',
   run: 'Eine angefangene Mission blockiert den Zug.',
   funds: 'Dafür reicht das Material noch nicht.',
+  not_enough: 'Zum Flicken reicht das Material noch nicht.',
+  already_owned: 'Das ist schon geflickt.',
   occupied: 'Dort steht schon etwas.',
   bounds: 'Das passt nicht mehr auf das Raster.',
   requirement: 'Dafür fehlt noch eine Voraussetzung.',

@@ -1,5 +1,5 @@
 import type { DataOutput } from './dynamic-data.types';
-import type { Material, Recipe } from './economy.types';
+import type { ItemPower, Material, Recipe } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
@@ -198,13 +198,21 @@ export type Condition =
   | { base_level_at_least: number }
   | { building_level_at_least: { building_id: string; level: number } }
   | { blueprint_owned: string }
+  | { item_owned: string }
   | { all: Condition[] }
   | { any: Condition[] };
 
 export interface Economy {
   readonly mission: Catalog<MissionRule>;
   readonly resource: Catalog<Visible & { capacity: number }>;
-  readonly item: Catalog<Visible>;
+  readonly item: Catalog<
+    Visible & {
+      description?: string;
+      description_audio_path?: string;
+      power?: ItemPower;
+      costs?: Material[];
+    }
+  >;
   readonly medal: Catalog<Visible & { rarity: 'haeufig' | 'selten' | 'legendaer' }>;
   readonly blueprint: Catalog<Visible & { building_id: string }>;
   readonly building: Catalog<
@@ -212,6 +220,8 @@ export interface Economy {
       width: number;
       height: number;
       max_count: number;
+      /** Öffnet nach dem Bau einen eigenen Bildschirm. */
+      opens?: 'atelier';
       levels: {
         level: number;
         costs: Material[];
@@ -232,6 +242,8 @@ export interface Economy {
       hq_y: number;
       starting_resources: Material[];
       starting_blueprint_ids: string[];
+      /** Hintergrundbild des Ateliers. */
+      atelier_asset_id?: string;
     }
   >;
   readonly progression: Catalog<

@@ -124,6 +124,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/base/base').then((module) => module.Base),
   },
   {
+    path: 'theme/:themeId/atelier',
+    data: { checkRelease: true, isBase: true },
+    canActivate: [authGuard, profileLoadedGuard],
+    resolve: { world: worldConfigResolver },
+    loadComponent: () => import('./features/atelier/atelier').then((module) => module.Atelier),
+  },
+  {
     path: 'theme/:themeId/episode/:episodeId',
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },

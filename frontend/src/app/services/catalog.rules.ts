@@ -1,5 +1,5 @@
 import type { Condition, Economy, MapEntry, WorldConfig } from '../models/content.types';
-import type { BuildingRule, Material, Requirement } from '../models/economy.types';
+import type { BuildingRule, ItemRule, Material, Requirement } from '../models/economy.types';
 import type {
   Gate,
   Label,
@@ -9,6 +9,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
+import { ownsItem } from './economy.rules';
 
 function requirement(condition: Condition): Requirement {
   if ('mission_completed' in condition)
@@ -19,6 +20,7 @@ function requirement(condition: Condition): Requirement {
     return { type: 'building_level_at_least', ...condition.building_level_at_least };
   if ('blueprint_owned' in condition)
     return { type: 'blueprint_owned', blueprint_id: condition.blueprint_owned };
+  if ('item_owned' in condition) return { type: 'item_owned', item_id: condition.item_owned };
   if ('all' in condition) return { type: 'all', conditions: condition.all.map(requirement) };
   return { type: 'any', conditions: condition.any.map(requirement) };
 }
@@ -127,8 +129,13 @@ export function catalogRules(config: WorldConfig): WorldRules {
       ];
     }),
   );
+  const items = Object.fromEntries(
+    Object.values(data.item).flatMap(({ id, costs, power }): [string, ItemRule][] =>
+      costs ? [[id, { costs, ...(power ? { power } : {}) }]] : [],
+    ),
+  );
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
-  const rules = { buildings, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
+  const rules = { buildings, items, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
   const progression = config.progression_id ? data.progression[config.progression_id] : undefined;
@@ -246,9 +253,15 @@ export function keepsEconomy(
         JSON.stringify(replacement.objectives ?? []) === JSON.stringify(mission.objectives ?? []))
     );
   });
+  // Eine geflickte Kraft bleibt dieselbe Kraft. Ihr Preis darf sich ändern, er ist schon bezahlt.
+  const powersKept = Object.entries(previous.items ?? {}).every(
+    ([id, { power }]) =>
+      power === undefined || !ownsItem(world, id) || next.items?.[id]?.power === power,
+  );
   return (
     buildingsKept &&
     missionsKept &&
+    powersKept &&
     covers(Object.keys(world.resources), after.capacity) &&
     covers(Object.keys(world.items), next.labels?.['items']) &&
     covers(world.medals, next.labels?.['medals']) &&

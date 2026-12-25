@@ -1,4 +1,4 @@
-import type { BaseCommand, BaseRule, BuildingRule, Requirement } from './economy.types';
+import type { BaseCommand, BaseRule, BuildingRule, ItemRule, Requirement } from './economy.types';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { WorldProgress } from './world-progress.types';
 
@@ -41,6 +41,7 @@ export type WorldActionInput =
   | { readonly type: 'run_cleared'; readonly expected: RunToken }
   | { readonly type: 'mission_completed'; readonly episodeId: string; readonly run: RunToken }
   | BaseCommand
+  | { readonly type: 'repair_item'; readonly itemId: string }
   /** Alte offene Züge dürfen keine vom Aufrufer gewählte Instanz mehr anlegen. */
   | {
       readonly type: 'building_constructed';
@@ -164,6 +165,8 @@ export interface WorldRules {
   readonly base?: BaseRule;
   readonly progression?: ProgressionRule;
   readonly buildings: Readonly<Record<string, BuildingRule>>;
+  /** Dinge, die sich flicken lassen. */
+  readonly items?: Readonly<Record<string, ItemRule>>;
 }
 
 /** Liefert `null`, wenn das Release nicht mehr verfügbar ist. */
@@ -179,6 +182,7 @@ export type WorldEffect =
       readonly newCardIds: readonly string[];
     }
   | { readonly type: 'mission_failed'; readonly reason: string }
+  | { readonly type: 'item_repaired'; readonly itemId: string }
   | {
       readonly type: 'transition_granted';
       readonly episodeIds: readonly string[];
@@ -201,6 +205,8 @@ export type RejectReason =
   | 'release'
   | 'run'
   | 'funds'
+  | 'not_enough'
+  | 'already_owned'
   | 'occupied'
   | 'bounds'
   | 'requirement'

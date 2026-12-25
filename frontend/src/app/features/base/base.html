@@ -59,6 +59,9 @@
             @case ('blocked') {
               <p class="base__goal-text">
                 Als Nächstes wartet die Mission „{{ nextTarget.name }}“. {{ nextTarget.blocker.text }}
+                @if (needsAtelier()) {
+                  <a class="base__goal-link" [routerLink]="atelierLink()">Ins Atelier</a>
+                }
               </p>
               <qst-shortfalls [themeId]="themeId()" [shortfalls]="nextTarget.blocker.shortfalls" />
             }
@@ -219,6 +222,10 @@
                   </section>
                 } @else {
                   <p class="base__facts">Höchste Stufe erreicht.</p>
+                }
+
+                @if (loadedWorld.economy?.building?.[building.instance.buildingId]?.opens === 'atelier') {
+                  <a class="base__goal-link" [routerLink]="atelierLink()">Ins Atelier</a>
                 }
 
                 <div class="base__action-row">
