@@ -150,7 +150,8 @@ async function main() {
     player.wait(HOUR);
     const view = player.view();
     same(view.world.production[mill].ready, 5, 'Neues Release ohne Straße: Mühle bleibt stehen, mahlt nichts, behält 5 Mehl');
-    report(view.placed.some(({ instance, yieldText }) => instance.id === mill && /Keine Straße/.test(yieldText)), 'Die Ansicht nennt die fehlende Straße');
+    const cutOff = view.placed.find(({ instance }) => instance.id === mill);
+    report(/fehlt eine Straße/.test(rules.buildingNote(config, releases.umbau, view, cutOff).outlook), 'Der Zettel nennt die fehlende Straße');
     player.do(collect(mill)).do(lay('4,5')).wait(3 * 60000);
     same([player.stock('mehl'), player.view().world.production[mill].ready], [5, 3], 'Straße davor: ab jetzt wieder 1 Mehl je Minute, die stille Stunde zählt nicht');
   }

@@ -1,0 +1,77 @@
+@use '../../../../styles/frame';
+
+:host {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-body); // Die Zeichenfläche liest ihre Schrift von hier.
+}
+
+.city-canvas {
+  &__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    // Sonst scrollt der Browser, statt die Stadt zu schieben.
+    touch-action: none;
+    cursor: grab;
+
+    // Den Fokus zeigt der Feldzeiger. Der Rahmen steht innen, außen schnitte ihn der Bildschirm ab.
+    &:focus-visible {
+      outline: 3px solid var(--look-focus-inner);
+      outline-offset: -3px;
+    }
+
+    &--hot {
+      cursor: pointer;
+    }
+
+    &--road {
+      cursor: crosshair;
+    }
+
+    &--drag {
+      cursor: grabbing;
+    }
+  }
+
+  &__confirm {
+    position: absolute;
+    inset-block-start: var(--confirm-y, 50%);
+    inset-inline-start: var(--confirm-x, 50%);
+    display: flex;
+    gap: var(--size-frame-gap);
+    translate: -50% -50%;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__sign {
+    @include frame.control;
+
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-city-confirm);
+    block-size: var(--size-city-confirm);
+    padding: 0;
+    border: var(--border-width-tile) solid var(--color-city-bubble);
+    border-radius: 50%;
+    background: var(--color-city-confirm);
+    color: var(--color-city-confirm-sign);
+
+    &--cancel {
+      background: var(--color-city-cancel);
+    }
+
+    &:disabled {
+      background: var(--color-city-confirm-blocked);
+      cursor: not-allowed;
+      scale: none;
+    }
+  }
+}

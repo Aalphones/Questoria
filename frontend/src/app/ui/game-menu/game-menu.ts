@@ -65,7 +65,7 @@ export class GameMenu {
   readonly isPause = input(false);
   /** Ziel von „Zur Karte“ in der Pause. */
   readonly mapLink = input<readonly string[] | null>(null);
-  /** Wege des laufenden Events, in der Pause zwischen „Weiterspielen“ und „Zur Karte“. */
+  /** Eigene Wege des Bildschirms, in der Pause zwischen „Weiterspielen“ und „Zur Karte“. */
   readonly extraWays = input<readonly PauseWay[]>([]);
   /** Auch das laufende Event darf die Pause öffnen, etwa beim Wechsel des Tabs. */
   readonly isOpen = model(false);
@@ -116,6 +116,7 @@ export class GameMenu {
     if (world.cards?.cards?.length || Object.keys(world.economy?.medal ?? {}).length || world.achievements?.length) {
       ways.push({ label: 'Sammlung', icon: 'collection', link: [...root, 'collection'] });
     }
+    ways.push(...this.extraWays().map((way: PauseWay): Way => ({ ...way, link: null })));
     ways.push({ label: 'Andere Welt', icon: 'leave', link: ['/'] });
 
     return ways;

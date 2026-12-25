@@ -1,0 +1,345 @@
+import type { WorldConfig } from '../models/content.types';
+import type { CityArea, LandmarkRule } from '../models/economy.types';
+import type { WorldRules } from '../models/world-actions.types';
+import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
+import {
+  buildingImage,
+  buildingName,
+  closedDistrictText,
+  costViews,
+  entryOf,
+  labelOf,
+  rejectionText,
+  shortfallText,
+  shortfallsOf,
+  yieldTextOf,
+  type BaseSnapshot,
+  type Blocker,
+  type CostView,
+  type PlacedView,
+  type Shortfall,
+} from './base-view.rules';
+import {
+  canLayRoad,
+  canRemove,
+  canRemoveRoad,
+  canRestore,
+  cellKey,
+  cityLayout,
+  cityOf,
+  contains,
+  joy,
+  landmarkOf,
+  refundOf,
+  residents,
+  workers,
+  type Cell,
+  type CityLayout,
+  type District,
+} from './city.rules';
+
+/** Was die gemalte Stadt zeigt und sagt, rein und ohne Speicher. Was erlaubt ist, entscheidet `city.rules`. */
+
+export interface DistrictView extends CityArea {
+  readonly id: string;
+  readonly name: string;
+  readonly isOpen: boolean;
+}
+
+/** Alles, was unter den Gebäuden liegt. Ändert sich selten und wird deshalb getrennt gezeichnet. */
+export interface CityGround {
+  readonly columns: number;
+  readonly rows: number;
+  readonly groundImage: string | undefined;
+  readonly roadImage: string | undefined;
+  readonly districts: readonly DistrictView[];
+  readonly water: readonly CityArea[];
+  readonly roads: readonly string[];
+  /** Straßen der Welt. Am Rand laufen sie ins Umland weiter. */
+  readonly fixedRoads: readonly string[];
+}
+
+/** Ein Bauwerk auf dem Boden. */
+export interface CityThing {
+  /** Instanz im Spielstand oder `landmark:<gebäude>` für ein Wahrzeichen, das noch nicht dazugehört. */
+  readonly id: string;
+  readonly isLandmark: boolean;
+  readonly name: string;
+  readonly image: string | undefined;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** Steht in einem geschlossenen Viertel. */
+  readonly isGrey: boolean;
+  readonly readyImage: string | undefined;
+  readonly ready: number;
+}
+
+export interface PeopleView {
+  readonly free: number;
+  readonly joy: number;
+}
+
+export interface LandmarkView {
+  readonly buildingId: string;
+  readonly name: string;
+  readonly text: string;
+  readonly finishedImage: string | undefined;
+  readonly yieldText: string | null;
+  readonly costs: readonly CostView[];
+  /** Der Satz, was das Viertel öffnet. `null` im offenen Viertel. */
+  readonly closedText: string | null;
+  readonly blocker: Blocker | null;
+}
+
+export interface RemovalView {
+  readonly refundText: string;
+  readonly problem: string | null;
+}
+
+export type RoadTool = 'lay' | 'remove';
+
+const LANDMARK_PREFIX = 'landmark:';
+
+/** Das Gebäude hinter der Kennung eines wartenden Wahrzeichens. */
+export function landmarkBuildingId(thingId: string): string {
+  return thingId.slice(LANDMARK_PREFIX.length);
+}
+
+function layoutOf(rules: WorldRules, world: WorldProgress): CityLayout | null {
+  return rules.base === undefined ? null : cityLayout(cityOf(rules.base), world, rules);
+}
+
+function configOf(config: WorldConfig) {
+  return config.base_id === undefined ? undefined : entryOf(config.economy?.base, config.base_id)?.city;
+}
+
+function districtAt(layout: CityLayout, cell: Cell): District | undefined {
+  return layout.districts.find((district: District) => contains(district, cell));
+}
+
+export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldProgress): CityGround | null {
+  const layout = layoutOf(rules, world);
+  if (layout === null || rules.base === undefined) return null;
+  const city = configOf(config);
+
+  return {
+    columns: rules.base.width,
+    rows: rules.base.height,
+    groundImage: city?.ground_asset_id,
+    roadImage: city?.road_asset_id,
+    districts: layout.districts.map(({ id, x, y, columns, rows, isOpen }: District) => ({
+      id,
+      name: city?.districts.find((entry) => entry.id === id)?.name ?? '',
+      x,
+      y,
+      columns,
+      rows,
+      isOpen,
+    })),
+    water: layout.water,
+    roads: [...layout.roads],
+    fixedRoads: [...layout.fixedRoads],
+  };
+}
+
+/** Wahrzeichen, die noch nicht im Spielstand stehen: Ruinen und fertige Bauwerke geschlossener Viertel. */
+function waitingLandmarks(rules: WorldRules, world: WorldProgress): readonly LandmarkRule[] {
+  return (rules.base?.city?.landmarks ?? []).filter(
+    ({ building_id }: LandmarkRule) =>
+      !world.base.buildings.some(({ buildingId }: BuildingInstance) => buildingId === building_id),
+  );
+}
+
+export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: BaseSnapshot): CityThing[] {
+  const layout = layoutOf(rules, snapshot.world);
+  if (layout === null) return [];
+  const landmarks = configOf(config)?.landmarks;
+
+  return [
+    ...snapshot.placed.map(
+      ({ instance, name, image, width, height, ready, readyResourceId }: PlacedView): CityThing => ({
+        id: instance.id,
+        isLandmark: false,
+        name,
+        image,
+        x: instance.x,
+        y: instance.y,
+        width,
+        height,
+        isGrey: false,
+        readyImage:
+          readyResourceId === null ? undefined : labelOf(rules, 'resources', readyResourceId).image,
+        ready,
+      }),
+    ),
+    ...waitingLandmarks(rules, snapshot.world).map(({ building_id, x, y, costs }: LandmarkRule): CityThing => {
+      const ruin = landmarks?.find((entry) => entry.building_id === building_id)?.ruin_sprite_asset_id;
+      const rule = rules.buildings[building_id];
+
+      return {
+        id: LANDMARK_PREFIX + building_id,
+        isLandmark: true,
+        name: buildingName(config, building_id),
+        image: (costs === undefined ? undefined : ruin) ?? buildingImage(config, building_id, 1),
+        x,
+        y,
+        width: rule?.width ?? 1,
+        height: rule?.height ?? 1,
+        isGrey: districtAt(layout, { x, y })?.isOpen !== true,
+        readyImage: undefined,
+        ready: 0,
+      };
+    }),
+  ];
+}
+
+/** `null`, solange in dieser Welt niemand wohnt und nichts Freude macht. */
+export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | null {
+  const counts = Object.values(rules.buildings).some(({ levels }) =>
+    levels.some((level) => level.residents || level.workers || level.joy),
+  );
+
+  return counts ? { free: residents(world, rules) - workers(world, rules), joy: joy(world, rules) } : null;
+}
+
+export function landmarkView(
+  config: WorldConfig,
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+  thingId: string,
+): LandmarkView | null {
+  const buildingId = landmarkBuildingId(thingId);
+  const landmark = landmarkOf(rules, buildingId);
+  if (!thingId.startsWith(LANDMARK_PREFIX) || landmark === undefined) return null;
+  const { world } = snapshot;
+  const entry = entryOf(config.economy?.building, buildingId);
+  const costs = landmark.costs ?? [];
+  const denial = canRestore(world, rules, landmark);
+  const shortfalls = shortfallsOf(config, rules, world, costs);
+  const lack = shortfalls.length > 0 ? { text: shortfallText(shortfalls), shortfalls } : null;
+  const ruinText = configOf(config)?.landmarks?.find((item) => item.building_id === buildingId)?.ruin_text;
+
+  return {
+    buildingId,
+    name: buildingName(config, buildingId),
+    text: ruinText ?? entry?.description ?? 'Das lässt sich wieder aufbauen.',
+    finishedImage: buildingImage(config, buildingId, 1),
+    yieldText: yieldTextOf(rules, buildingId, 1),
+    costs: costViews(rules, world, costs),
+    closedText: closedDistrictText(config, rules, world, [landmark]),
+    blocker: denial === null ? lack : { text: rejectionText(denial.error), label: 'Geht noch nicht', shortfalls: [] },
+  };
+}
+
+export function removalOf(
+  rules: WorldRules,
+  snapshot: BaseSnapshot,
+  instance: BuildingInstance,
+): RemovalView {
+  const { world, settlement, nowMs } = snapshot;
+  const amounts = new Map<string, number>();
+  for (const { resource_id, amount } of refundOf(rules, instance)) {
+    amounts.set(resource_id, (amounts.get(resource_id) ?? 0) + amount);
+  }
+  const refund = [...amounts]
+    .map(([id, amount]: [string, number]) => `${amount} ${labelOf(rules, 'resources', id).name}`)
+    .join(', ');
+  const denial = canRemove(world, rules, instance, settlement.free, nowMs);
+
+  return {
+    refundText: refund === '' ? 'Dafür bekommst du nichts zurück.' : `Du bekommst zurück: ${refund}.`,
+    problem: denial === null ? null : removalText(denial.error),
+  };
+}
+
+function removalText(error: Parameters<typeof rejectionText>[0]): string {
+  switch (error) {
+    case 'occupied':
+      return 'Hier läuft noch ein Auftrag. Warte, bis er fertig ist.';
+    case 'needs_residents':
+      return 'Deine Werkstätten brauchen diese Bewohner. Baue zuerst ein anderes Wohnhaus.';
+    case 'storage_full':
+      return 'Dein Lager fasst nicht, was du zurückbekommst. Gib zuerst etwas davon aus.';
+    default:
+      return rejectionText(error);
+  }
+}
+
+/** Warum das nächste Feld nicht mehr zu diesem Strich gehört. `null`: Es zählt mit. */
+export function roadProblem(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  tool: RoadTool,
+  stroke: readonly Cell[],
+  next: Cell,
+): string | null {
+  if (tool === 'lay') {
+    const denial = canLayRoad(world, rules, [next]);
+    if (denial === null) return null;
+    return closedDistrictText(config, rules, world, [next]) ?? rejectionText(denial.error);
+  }
+  const denial = canRemoveRoad(world, rules, [...stroke, next]);
+  if (denial === null) return null;
+  const instance = world.base.buildings.find(({ id }) => denial.path === `base.buildings.${id}`);
+
+  return instance === undefined
+    ? 'Diese Straße gehört zur Stadt und bleibt liegen. Radiere eine, die du selbst gelegt hast.'
+    : `„${buildingName(config, instance.buildingId)}“ braucht diese Straße. Ziehe zuerst eine andere dorthin.`;
+}
+
+export function hasRoad(ground: CityGround, { x, y }: Cell): boolean {
+  return ground.roads.includes(cellKey(x, y));
+}
+
+/** Das Bauwerk, dessen Grundfläche das Feld enthält. */
+export function thingAt(things: readonly CityThing[], cell: Cell): CityThing | null {
+  return (
+    things.find(({ x, y, width, height }: CityThing) =>
+      contains({ x, y, columns: width, rows: height }, cell),
+    ) ?? null
+  );
+}
+
+export function closedDistrictAt(ground: CityGround, cell: Cell): DistrictView | null {
+  return ground.districts.find((district: DistrictView) => !district.isOpen && contains(district, cell)) ?? null;
+}
+
+/** Was unter dem Feldzeiger liegt, zum Vorlesen. */
+export function cellText(
+  ground: CityGround,
+  things: readonly CityThing[],
+  placed: readonly PlacedView[],
+  cell: Cell,
+): string {
+  const place = `Feld ${cell.x + 1}, ${cell.y + 1}: `;
+  const thing = thingAt(things, cell);
+  if (thing !== null) {
+    if (thing.isLandmark) return `${place}${thing.name}, ${thing.isGrey ? 'noch im grauen Viertel' : 'noch eine Ruine'}`;
+    const level = placed.find(({ instance }: PlacedView) => instance.id === thing.id)?.instance.level ?? 1;
+    return `${place}${thing.name}, Stufe ${level}${thing.ready > 0 ? ', etwas liegt bereit' : ''}`;
+  }
+  if (hasRoad(ground, cell)) return `${place}Straße`;
+  if (ground.water.some((area: CityArea) => contains(area, cell))) return `${place}Wasser`;
+  const district = ground.districts.find((area: DistrictView) => contains(area, cell));
+  if (district === undefined) return `${place}Umland`;
+  return district.isOpen ? `${place}frei` : `${place}${district.name}, noch zu`;
+}
+
+/** Wo es weitergeht, wenn Material fehlt: ein offenes Level, sonst eine Werkstatt, sonst ein Ort, der noch zu ist. */
+export function sourceText(shortfalls: readonly Shortfall[]): string | null {
+  const sources = shortfalls.flatMap((entry: Shortfall) => entry.sources);
+  const open = sources.find((source) => source.kind === 'mission' && source.isReachable);
+  if (open !== undefined) return `Das findest du in „${open.name}“.`;
+  const made = sources.find((source) => source.kind === 'production');
+  if (made !== undefined) return `Das stellt „${made.name}“ her.`;
+  const closed = sources[0];
+  return closed === undefined ? null : `Das findest du später in „${closed.name}“.`;
+}
+
+/** Felder eines Strichs als Eingabe des Zuges. */
+export function cellKeys(cells: readonly Cell[]): string[] {
+  return cells.map(({ x, y }: Cell) => cellKey(x, y));
+}

@@ -1,0 +1,18 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6em;
+}
+
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &__image {
+    inline-size: auto;
+    block-size: var(--size-city-cost-image);
+  }
+}

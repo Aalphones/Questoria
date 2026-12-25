@@ -44,7 +44,7 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Kraft (`power`) | Dauerhafte Fähigkeit im Klettern, die an einem geflickten Ding hängt: Schirm (`glide`) oder Laterne (`light`). Abgrenzung: Die Helfer aus Kästchen im Level wirken nur kurz ([ADR-051](decisions/051-kraefte-als-gegenstaende.md)) |
 | Flicken (`repair_item`) | Ein kaputtes Ding einmalig mit Rohstoffen ganz machen |
 | Atelier | Bildschirm der Basis, in dem die kaputten und geflickten Dinge einer Welt hängen |
-| Stadt (`base.city`) | Basis mit Vierteln, Wasser, Straßen und Wahrzeichen. Freiwillig, sonst bleibt die Basis ein einfaches Raster ([ADR-052](decisions/052-stadtregeln.md)) |
+| Stadt (`base.city`) | Basis mit Vierteln, Wasser, Straßen und Wahrzeichen. Freiwillig, sonst ist die Basis ein einziges Viertel ohne Straßen ([ADR-052](decisions/052-stadtregeln.md), gezeichnet nach [ADR-053](decisions/053-gemalte-stadt-auf-2d-canvas.md)) |
 | Viertel (`district`) | Teil der Stadt, der mit einer Bedingung aufgeht und erst dann Bauland ist |
 | Wahrzeichen, Ruine (`landmark`) | Bauwerk mit festem Platz. Mit Kosten steht dort zuerst eine Ruine, die der Spieler einmal aufbaut (`restore_landmark`) |
 | Bewohner, Arbeitende | Bewohner kommen aus Wohnhäusern, Arbeitende brauchen andere Gebäude. Mehr Arbeitende als Bewohner lässt kein Bau zu |

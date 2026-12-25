@@ -1,4 +1,5 @@
 import type {
+  BaseRule,
   BuildingLevel,
   CityArea,
   CityRule,
@@ -60,11 +61,11 @@ export function parseCell(cell: string): Cell | null {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
-function contains(area: CityArea, { x, y }: Cell): boolean {
+export function contains(area: CityArea, { x, y }: Cell): boolean {
   return x >= area.x && x < area.x + area.columns && y >= area.y && y < area.y + area.rows;
 }
 
-function cellsOf(area: CityArea): Cell[] {
+export function cellsOf(area: CityArea): Cell[] {
   const cells: Cell[] = [];
   for (let y = area.y; y < area.y + area.rows; y++) {
     for (let x = area.x; x < area.x + area.columns; x++) cells.push({ x, y });
@@ -79,6 +80,18 @@ function footprint(rules: WorldRules, buildingId: string, { x, y }: Cell): CityA
 
 function levelOf(rules: WorldRules, { buildingId, level }: BuildingInstance): BuildingLevel | undefined {
   return rules.buildings[buildingId]?.levels[level - 1];
+}
+
+/** Eine Basis ohne `city` ist ein einziges offenes Viertel ohne Straßen. */
+export function cityOf({ city, width, height }: BaseRule): CityRule {
+  return (
+    city ?? {
+      districts: [{ id: 'base', x: 0, y: 0, columns: width, rows: height, requires: true }],
+      water: [],
+      roads: [],
+      landmarks: [],
+    }
+  );
 }
 
 function isStanding(world: WorldProgress, landmark: LandmarkRule): boolean {
@@ -171,6 +184,47 @@ function groundReason(layout: CityLayout, rules: WorldRules, cell: Cell): CityRe
   return district.isOpen ? null : 'closed_district';
 }
 
+/** Warum das Gebäude hier nicht stehen darf. `layout` kennt es selbst noch nicht. */
+function placeReason(
+  layout: CityLayout,
+  rules: WorldRules,
+  building: BuildingInstance,
+): CityReason | null {
+  const cells = cellsOf(footprint(rules, building.buildingId, building));
+  for (const cell of cells) {
+    const error = groundReason(layout, rules, cell);
+    if (error) return error;
+  }
+  const isTaken = cells.some(({ x, y }) => {
+    const key = cellKey(x, y);
+    return layout.buildings.has(key) || layout.ruins.has(key) || layout.roads.has(key);
+  });
+  if (isTaken) return 'occupied';
+  return rules.base?.city === undefined || hasAccess(layout, rules, building) ? null : 'needs_road';
+}
+
+/** Der gültige Platz, der `near` am nächsten liegt. `null`, wenn das Gebäude nirgends mehr passt. */
+export function nearestPlace(
+  world: WorldProgress,
+  rules: WorldRules,
+  building: BuildingInstance,
+  near: Cell,
+): Cell | null {
+  const { base } = rules;
+  if (!base) return null;
+  const buildings = world.base.buildings.filter(({ id }) => id !== building.id);
+  const layout = cityLayout(cityOf(base), { ...world, base: { buildings } }, rules);
+  let best: Cell | null = null;
+  let bestDistance = Infinity;
+  for (const cell of cellsOf({ x: 0, y: 0, columns: base.width, rows: base.height })) {
+    const distance = Math.hypot(cell.x - near.x, cell.y - near.y);
+    if (distance >= bestDistance || placeReason(layout, rules, { ...building, ...cell }) !== null) continue;
+    best = cell;
+    bestDistance = distance;
+  }
+  return best;
+}
+
 /** Prüft den Platz eines neuen oder versetzten Gebäudes. Der übrige Bestand wird nicht beurteilt. */
 export function canPlace(
   world: WorldProgress,
@@ -179,20 +233,10 @@ export function canPlace(
 ): CityRejection | null {
   const city = rules.base?.city;
   if (!city) return null;
-  const path = 'base.buildings.' + building.id;
   const buildings = world.base.buildings.filter(({ id }) => id !== building.id);
   const layout = cityLayout(city, { ...world, base: { buildings } }, rules);
-  const cells = cellsOf(footprint(rules, building.buildingId, building));
-  for (const cell of cells) {
-    const error = groundReason(layout, rules, cell);
-    if (error) return { error, path };
-  }
-  const isTaken = cells.some(({ x, y }) => {
-    const key = cellKey(x, y);
-    return layout.buildings.has(key) || layout.ruins.has(key) || layout.roads.has(key);
-  });
-  if (isTaken) return { error: 'occupied', path };
-  return hasAccess(layout, rules, building) ? null : { error: 'needs_road', path };
+  const error = placeReason(layout, rules, building);
+  return error === null ? null : { error, path: 'base.buildings.' + building.id };
 }
 
 /** Fertige Wahrzeichen, deren Viertel offen ist und die noch nicht im Spielstand stehen. */
@@ -296,10 +340,13 @@ export function workers(world: WorldProgress, rules: WorldRules): number {
   return sumLevels(world, rules, 'workers');
 }
 
+export function joy(world: WorldProgress, rules: WorldRules): number {
+  return sumLevels(world, rules, 'joy');
+}
+
 /** Aufschlag auf Aufträge in Prozent, 0 bis 50. */
 export function joyBonus(world: WorldProgress, rules: WorldRules): number {
-  const joy = sumLevels(world, rules, 'joy');
-  return Math.min(MAX_JOY_BONUS, Math.floor((100 * joy) / Math.max(1, residents(world, rules))));
+  return Math.min(MAX_JOY_BONUS, Math.floor((100 * joy(world, rules)) / Math.max(1, residents(world, rules))));
 }
 
 /** Menge eines Auftrags mit Aufschlag, abgerundet. */

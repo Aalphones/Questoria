@@ -72,6 +72,22 @@
   color-scheme: dark;
 }
 
+// Dialog auf dem Papier der Welt. Der Browser setzt ihn in die Mitte und fängt den Fokus.
+@mixin dialog-sheet {
+  inline-size: min(90vw, 34rem);
+  max-block-size: 90dvh;
+  padding: var(--space-4);
+  border: var(--border-width-frame) solid var(--look-line);
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+  font-size: var(--font-size-frame-text);
+
+  &::backdrop {
+    background: var(--color-backdrop);
+  }
+}
+
 // Leise Fläche mit Kante: runde Knöpfe und Nebenwege.
 @mixin surface {
   border: var(--border-width-frame) solid var(--look-line);
