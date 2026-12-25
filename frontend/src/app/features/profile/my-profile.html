@@ -39,7 +39,7 @@
       <!-- Persönliche Aufgaben: Hier die Nummer des Spielprofils mit Info-Hinweis ergänzen. -->
     </section>
 
-    <section class="my-profile__card" aria-labelledby="profile-credentials">
+    <section class="my-profile__card my-profile__credentials" aria-labelledby="profile-credentials">
       <h2 id="profile-credentials">Anmeldung</h2>
       <form class="my-profile__form" [formGroup]="emailForm" ngNativeValidate (ngSubmit)="saveEmail()">
         <h3>E-Mail ändern</h3>
@@ -95,7 +95,7 @@
       <qst-connected-apps />
     </section>
 
-    <div class="my-profile__card">
+    <div class="my-profile__card my-profile__logout">
       <button type="button" [disabled]="logoutBusy()" (click)="logout()">
         {{ logoutBusy() ? 'Wird abgemeldet …' : 'Abmelden' }}
       </button>
