@@ -1,7 +1,10 @@
 <qst-main-button kind="side" text="Mehr" (pressed)="dialog.showModal()" />
 
 <dialog #dialog class="world-details" aria-labelledby="world-details-title">
-  <h2 id="world-details-title"><bdi>{{ theme().title }}</bdi></h2>
+  <header class="dialog-header">
+    <h2 id="world-details-title"><bdi>{{ theme().title }}</bdi></h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="dialog.close()" />
+  </header>
   <p class="world-details__author">Von <bdi>{{ theme().owner_name }}</bdi></p>
 
   @if (world(); as config) {

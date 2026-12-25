@@ -1,5 +1,8 @@
 <dialog #dialog class="create-user-dialog" aria-labelledby="create-user-title" (cancel)="cancel($event)">
-  <h2 #heading id="create-user-title" tabindex="-1">{{ details() ? 'Nutzer angelegt' : 'Neuer Nutzer' }}</h2>
+  <header class="dialog-header">
+    <h2 #heading id="create-user-title" tabindex="-1">{{ details() ? 'Nutzer angelegt' : 'Neuer Nutzer' }}</h2>
+    <qst-round-button icon="close" label="Schließen" [disabled]="busy()" (pressed)="close()" />
+  </header>
   @if (details(); as login) {
     <dl class="create-user-dialog__credentials">
       <dt>Adresse</dt><dd>{{ loginUrl }}</dd>

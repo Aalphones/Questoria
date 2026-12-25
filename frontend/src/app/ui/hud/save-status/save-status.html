@@ -22,7 +22,10 @@
 }
 
 <dialog #dialog class="save-status__dialog" aria-labelledby="save-status-title">
-  <h2 id="save-status-title" class="save-status__title">Dein Spielstand</h2>
+  <header class="dialog-header">
+    <h2 id="save-status-title" class="save-status__title">Dein Spielstand</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="dialog.close()" />
+  </header>
 
   @if (problem(); as message) {
     <p class="save-status__text" role="alert">{{ message }}</p>

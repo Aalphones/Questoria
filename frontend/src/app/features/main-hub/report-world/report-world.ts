@@ -4,9 +4,11 @@ import { firstValueFrom } from 'rxjs';
 
 import type { InstalledTheme } from '../../../models/content.types';
 import { ReportService } from '../../../services/report.service';
+import { RoundButton } from '../../../ui/round-button/round-button';
 
 @Component({
   selector: 'qst-report-world',
+  imports: [RoundButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-world.html',
   styleUrl: './report-world.scss',

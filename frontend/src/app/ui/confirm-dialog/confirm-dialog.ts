@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
 
+import { RoundButton } from '../round-button/round-button';
+
 let dialogCount = 0;
 
 /** Rückfrage vor allem, was etwas verwirft oder entfernt. */
 @Component({
   selector: 'qst-confirm-dialog',
+  imports: [RoundButton],
   templateUrl: './confirm-dialog.html',
   styleUrl: './confirm-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

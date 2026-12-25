@@ -1,12 +1,15 @@
 <dialog #dialog class="edit-user-dialog" aria-labelledby="edit-user-title" (cancel)="cancel($event)" (close)="clear()">
-  <h2 #heading id="edit-user-title" tabindex="-1">
-    @switch (action()) {
-      @case ('profile') { Nutzer bearbeiten }
-      @case ('password') { Neues Passwort setzen }
-      @case ('block') { {{ user()?.blocked ? 'Nutzer entsperren?' : 'Nutzer sperren?' }} }
-      @case ('delete') { Nutzer löschen? }
-    }
-  </h2>
+  <header class="dialog-header">
+    <h2 #heading id="edit-user-title" tabindex="-1">
+      @switch (action()) {
+        @case ('profile') { Nutzer bearbeiten }
+        @case ('password') { Neues Passwort setzen }
+        @case ('block') { {{ user()?.blocked ? 'Nutzer entsperren?' : 'Nutzer sperren?' }} }
+        @case ('delete') { Nutzer löschen? }
+      }
+    </h2>
+    <qst-round-button icon="close" label="Schließen" [disabled]="busy()" (pressed)="dialog.close()" />
+  </header>
   @if (user(); as account) {
     @switch (action()) {
       @case ('profile') {

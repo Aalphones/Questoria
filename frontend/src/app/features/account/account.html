@@ -30,10 +30,13 @@
   <p role="status">Verbindungen werden geladen …</p>
 }
 <dialog #confirmDialog aria-labelledby="disconnect-title" aria-describedby="disconnect-hint">
-  <h3 id="disconnect-title"><bdi>{{ selected()?.client_name }}</bdi> trennen?</h3>
+  <header class="dialog-header">
+    <h3 id="disconnect-title"><bdi>{{ selected()?.client_name }}</bdi> trennen?</h3>
+    <qst-round-button icon="close" label="Schließen" (pressed)="confirmDialog.close()" />
+  </header>
   <p id="disconnect-hint">Die App verliert sofort den Zugriff. Neu verbinden geht jederzeit.</p>
   <footer>
-    <button type="button" (click)="confirmDialog.close()">Abbrechen</button>
+    <button type="button" autofocus (click)="confirmDialog.close()">Abbrechen</button>
     <button type="button" (click)="confirmDialog.close(); disconnect()">Trennen</button>
   </footer>
 </dialog>

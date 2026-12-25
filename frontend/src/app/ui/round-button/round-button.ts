@@ -20,6 +20,7 @@ export class RoundButton {
   readonly link = input<readonly string[] | null>(null);
   /** Der Knopf öffnet eine Überlagerung. */
   readonly opensDialog = input(false);
+  readonly disabled = input(false);
 
   readonly pressed = output<void>();
 }
