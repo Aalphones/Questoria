@@ -1,13 +1,16 @@
 // Messwerkzeug für Laufen, Springen, Items, Schirm und Laterne (ADR-047), kein Test-Setup.
-// Aufruf: node tools/platformer/probe.cjs [Teil]. Ohne Angabe laufen alle Teile nebeneinander, Dauer rund eine Minute.
-// Rechnet die erreichbaren Abstände aus `step`, misst Steuerung und Kräfte und sucht jedes Prüflevel aus levels/
-// ab: was ist mit welcher Kraft erreichbar, was ohne sie nicht. Exit 1 bei Abweichung.
+// Aufruf: node tools/platformer/probe.cjs [Teil | datei.json ...]. Ohne Angabe laufen alle Teile nebeneinander, Dauer rund
+// zwei Minuten. Rechnet die erreichbaren Abstände aus `step`, misst Steuerung und Kräfte und sucht die Level aus levels/
+// ab: was ist mit welcher Kraft erreichbar, was ohne sie nicht. Über ganze Level fällt sie dasselbe Urteil wie der Server
+// (`check-levels.php`), auch über eigene Dateien in diesem Format. Liegen dort Leuchtflächen `L`, dauert ein Level bis zu fünf Minuten, weil die Suche
+// auf den Schnittling warten muss. Exit 1 bei Abweichung.
 const { spawn } = require('node:child_process');
 const os = require('node:os');
 
 const rules = require('./rules.cjs');
 const { explore, inputsTo } = require('./explore.cjs');
-const { parseLevel, startState, step, countThreads, sectionOf, FixedStepClock, NO_POWERS, NO_SKILLS, POWER_STEPS } = rules;
+const { judge } = require('./verdict.cjs');
+const { parseLevel, startState, step, countThreads, sectionOf, readCourse, fileOf, COURSE_IDS, FixedStepClock, NO_POWERS, NO_SKILLS, POWER_STEPS } = rules;
 
 const UMBRELLA = { hasUmbrella: true, hasLantern: false };
 const LANTERN = { hasUmbrella: false, hasLantern: true };
@@ -548,6 +551,15 @@ function exploreWithout(id, label, skills, powers) {
   report(passable.length === 0, `${id} ${label}: keine Strecke zwischen zwei Haltepunkten geht${passable.length ? `, außer ab ${passable.map(nameOf).join(', ')}` : ''}`);
 }
 
+/** Spielt ein ganzes Level und vergleicht das Urteil mit `expected`. */
+function judgeCourse(file) {
+  const course = readCourse(file);
+  const expected = course.expected ?? null;
+  const found = judge(rules, course);
+  const text = (verdict) => (verdict === null ? 'schaffbar' : `${verdict.code} in Zeile ${verdict.row}, Spalte ${verdict.column}`);
+  report(text(found) === text(expected), `${course.title}: ${text(found)}, erwartet ${text(expected)}`);
+}
+
 /** Die längsten zuerst, dann sind alle früher fertig. */
 const PARTS = {
   turm: exploreTower,
@@ -555,6 +567,7 @@ const PARTS = {
   'turm-laterne': () => exploreWithout('tower', 'nur mit der Laterne', LANTERN),
   'hof-ohne': () => exploreWithout('yard', 'ohne Kraft, mit Schuhen und Riesenknopf', NO_SKILLS, ALL_ITEMS),
   'hof-schirm': () => exploreWithout('yard', 'nur mit dem Schirm', UMBRELLA),
+  ...Object.fromEntries(COURSE_IDS.map((id) => [`level-${id}`, () => judgeCourse(fileOf(id))])),
   regeln: () => [checkLevelErrors, measureHeights, measureReach, measureForgiveness, measureFall, measureBoxes, measureMagnet, measureGiant, measureUmbrella, measureLantern, measureGates, measureHelp].forEach((measure) => measure()),
   aufbau: () => [checkSections, measureBridge].forEach((check) => check()),
   daecher: exploreRoofsFree,
@@ -594,6 +607,9 @@ async function runAll() {
 const [, , part] = process.argv;
 if (part === undefined) {
   runAll();
+} else if (part.endsWith('.json')) {
+  process.argv.slice(2).forEach(judgeCourse);
+  process.exitCode = failures === 0 ? 0 : 1;
 } else if (PARTS[part] === undefined) {
   console.error(`Unbekannter Teil „${part}“. Möglich: ${Object.keys(PARTS).join(', ')}`);
   process.exitCode = 1;

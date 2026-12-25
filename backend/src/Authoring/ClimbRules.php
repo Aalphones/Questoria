@@ -48,8 +48,12 @@ final class ClimbRules
         }
     }
 
-    /** Regeln über alle Level einer Mission. */
-    public static function mission(array $mission, array $objects, string $path): void
+    /**
+     * Regeln über alle Level einer Mission.
+     *
+     * @return list<array{code: string, path: string, hint: string}> Warnungen
+     */
+    public static function mission(array $mission, array $objects, string $path): array
     {
         $holder = null;
         foreach ($mission['events'] as $step => $event) {
@@ -78,6 +82,10 @@ final class ClimbRules
             }
             $holder = $step;
         }
+        $warnings = self::routes($mission, $objects, $path);
+        self::goals($mission, $objects, $path);
+
+        return $warnings;
     }
 
     public static function hasGates(array $event, array $objects): bool
@@ -110,16 +118,18 @@ final class ClimbRules
     }
 
     /**
-     * Was jede Fassung eines Levels hergibt. Ob alles davon erreichbar ist, weiß diese Zählung nicht.
+     * Was in jeder Fassung eines Levels mit diesen Kräften zu holen ist.
      *
+     * @param list<string> $powers
      * @return array<string, int> Menge je Rohstoff, Knöpfe und Fundstücke nur im ersten Lauf
      */
-    public static function guaranteed(array $event, array $objects, bool $isFirst): array
+    public static function guaranteed(array $event, array $objects, bool $isFirst, array $powers): array
     {
         $least = null;
         foreach (DataFlow::configs($event, $objects, '') as $config) {
-            $amounts = self::threads($config);
-            foreach ($isFirst ? self::finds($config) : [] as $resource) {
+            $touched = LevelRoutes::touched($config['level'], $powers);
+            $amounts = self::threads($config, $touched);
+            foreach ($isFirst ? array_intersect_key(self::finds($config), $touched) : [] as $resource) {
                 $amounts[$resource] = ($amounts[$resource] ?? 0) + 1;
             }
             $least ??= $amounts;
@@ -131,17 +141,78 @@ final class ClimbRules
         return array_filter($least ?? []);
     }
 
-    /** @return array<string, int> Fäden, die jeder Lauf bringt, je Rohstoff */
-    private static function threads(array $config): array
+    /**
+     * Ist jede Fassung zu schaffen, mit den verlangten Kräften und mit allen, die ein Spieler außerdem haben kann?
+     *
+     * @return list<array{code: string, path: string, hint: string}> Warnungen
+     */
+    private static function routes(array $mission, array $objects, string $path): array
+    {
+        $powers = MissionPowers::required($mission, $objects);
+        $possible = MissionPowers::possible($objects);
+        $warnings = [];
+        foreach ($mission['events'] as $step => $event) {
+            if ($event['type'] !== self::TYPE) {
+                continue;
+            }
+            foreach (DataFlow::configs($event, $objects, "$path/events/$step") as $base => $config) {
+                self::config($config, $base);
+                array_push($warnings, ...LevelRoutes::check($config, $powers, $possible, $base));
+            }
+        }
+
+        return $warnings;
+    }
+
+    /** Ein Sammelziel darf nicht mehr verlangen, als sich in einem Lauf holen lässt. */
+    private static function goals(array $mission, array $objects, string $path): void
+    {
+        foreach ($mission['objectives'] ?? [] as $index => $goal) {
+            $most = $goal['type'] === 'collected_at_least' ? self::yield($mission, $objects, $goal['id']) : null;
+            if ($most !== null && $goal['amount'] > $most) {
+                throw new DraftError('unreachable_goal', "$path/objectives/$index/amount", hint: "Ein Lauf bringt höchstens $most {$goal['id']}, gezählt in der ärmsten Fassung und ohne Unerreichbares. Menge senken oder mehr im Level verteilen.");
+            }
+        }
+    }
+
+    /** Höchstertrag des ersten Laufs, `null` bei beliebig vielen Runden. */
+    private static function yield(array $mission, array $objects, string $resource): ?int
+    {
+        $powers = MissionPowers::required($mission, $objects);
+        $rounds = $mission['rounds'] ?? ['start' => 0, 'end' => -1, 'count' => 1];
+        $most = 0;
+        foreach ($mission['events'] as $step => $event) {
+            if ($event['type'] !== self::TYPE) {
+                continue;
+            }
+            $count = $step >= $rounds['start'] && $step <= $rounds['end'] ? $rounds['count'] : 1;
+            if ($count === 'free') {
+                return null;
+            }
+            $most += self::guaranteed($event, $objects, true, $powers)[$resource] ?? 0;
+            $most += ($count - 1) * (self::guaranteed($event, $objects, false, $powers)[$resource] ?? 0);
+        }
+
+        return $most;
+    }
+
+    /**
+     * @param array<string, true>|null $touched nur diese Stellen zählen, ohne Angabe alle
+     * @return array<string, int> Fäden, die jeder Lauf bringt, je Rohstoff
+     */
+    private static function threads(array $config, ?array $touched = null): array
     {
         $resource = $config['loot']['thread'] ?? null;
         if ($resource === null) {
             return [];
         }
-        $signs = count_chars(implode('', $config['level']), 1);
         $total = 0;
-        foreach (self::THREADS as $sign => $amount) {
-            $total += $amount * ($signs[ord($sign)] ?? 0);
+        foreach ($config['level'] as $row => $line) {
+            foreach (str_split($line) as $column => $sign) {
+                if ($touched === null || isset($touched["$column,$row"])) {
+                    $total += self::THREADS[$sign] ?? 0;
+                }
+            }
         }
 
         return [$resource => $total];

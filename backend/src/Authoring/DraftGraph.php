@@ -92,8 +92,10 @@ final class DraftGraph
         $reach = [];
         if (isset($root['schema_version'])) {
             EconomyCatalog::check($objects, $world, $maps, $cards);
-            self::dynamics($objects);
-            ['warnings' => $warnings, 'reach' => $reach] = ProgressionValidator::check($objects, $world, $maps, $arc, $full, $legacy);
+            $warnings = self::dynamics($objects);
+            $progress = ProgressionValidator::check($objects, $world, $maps, $arc, $full, $legacy);
+            array_push($warnings, ...$progress['warnings']);
+            $reach = $progress['reach'];
         }
         array_push($warnings, ...StoryCanon::check($objects, $world, $maps, $missions, $reach));
         VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
@@ -134,8 +136,10 @@ final class DraftGraph
         return $warnings;
     }
 
-    private static function dynamics(array $objects): void
+    /** @return list<array> Warnungen */
+    private static function dynamics(array $objects): array
     {
+        $warnings = [];
         foreach ($objects['mission'] ?? [] as $id => $mission) {
             DataPools::unique($mission['data_pool_ids'] ?? [], "/mission/$id/data_pool_ids", 'Jeden Pool nur einmal nennen.');
             $steps = [];
@@ -146,13 +150,16 @@ final class DraftGraph
                 $steps["/mission/$id/events/$index"] = $event;
             }
             RoundRules::check($mission, "/mission/$id", $objects);
-            ClimbRules::mission($mission, $objects, "/mission/$id");
+            array_push($warnings, ...ClimbRules::mission($mission, $objects, "/mission/$id"));
             DataFlow::check($steps, $objects, $mission['data_pool_ids'] ?? [], $mission['rounds'] ?? null);
         }
         // Eigenständige Dialoge haben keinen Missionskontext, aus dem sie lesen könnten.
         foreach ($objects['dialog'] ?? [] as $id => $dialog) {
             DataFlow::check(["/dialog/$id" => $dialog]);
         }
+
+        // Dasselbe Level kann in mehreren Missionen stehen.
+        return array_values(array_unique($warnings, SORT_REGULAR));
     }
 
     private static function map(array $map, string $path, bool $overview, bool $full): array

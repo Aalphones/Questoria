@@ -39,6 +39,7 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Weltkleid (`look`) | Vier Farben, Titelschrift, Kantenform und Naht, mit denen eine Welt den gemeinsamen Spielrahmen einfärbt. Freiwillig, sonst gilt der neutrale Rahmen ([ADR-049](decisions/049-rahmen-und-weltkleid.md)). Abgrenzung: `art_style` beschreibt den Stil der Bilder, nicht die Oberfläche. |
 | Kletterlevel (`platformer`) | Event mit Laufen und Springen auf einem Level aus Textzeilen, bis zur Tür am Ziel |
 | Fragentor | Stelle im Kletterlevel mit Frage, Antwortblöcken und Schranke. Zugleich Haltepunkt. Geantwortet wird durch Stehenbleiben auf einem Block |
+| Sackgasse | Platz im Kletterlevel, von dem kein Weg mehr zu Tür, Haltepunkt oder Antwort führt. Ein Sturz gilt nicht als Sackgasse, er führt zum Haltepunkt zurück |
 | Fäden, Knöpfe, Fundstücke | Fundsachen im Kletterlevel. Fäden zählen bei jedem Lauf, Knöpfe und Fundstücke je Mission einmal. Welcher Rohstoff daraus wird, legt die Welt in `loot` fest |
 | Kraft (`power`) | Dauerhafte Fähigkeit im Klettern, die an einem geflickten Ding hängt: Schirm (`glide`) oder Laterne (`light`). Abgrenzung: Die Helfer aus Kästchen im Level wirken nur kurz ([ADR-051](decisions/051-kraefte-als-gegenstaende.md)) |
 | Flicken (`repair_item`) | Ein kaputtes Ding einmalig mit Rohstoffen ganz machen |

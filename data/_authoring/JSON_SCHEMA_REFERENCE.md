@@ -1092,7 +1092,7 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 |---|---|---|
 | `level` | ja | 10 bis 40 gleich lange Zeilen mit 20 bis 160 Zeichen, ein Zeichen je Kachel |
 | `gates` | je Tor im Level | Von links nach rechts: `question`, 2 oder 3 `answers` mit `label` (höchstens 24 Zeichen), `correct_index` ab 0, optional `question_audio_path` |
-| `loot` | nein | Rohstoff-IDs für `thread` (Fäden), `button` (Knöpfe) und `treasure` (Fundstücke). Was fehlt, zählt nicht |
+| `loot` | nein | Rohstoff-IDs für `thread` (Fäden), `button` (Knöpfe) und `treasure` (Fundstücke). Jede Art im Level braucht einen Eintrag und umgekehrt |
 | `lines` | nein | Höchstens zehn Zeilen unterwegs: `at` (Spalte ab 0), `speaker_name`, `text`, optional `audio_path`. Erscheinen als Sprechblase am Begleiter, sobald die Figur die Spalte erreicht, einmal je Lauf |
 | `look` | nein | Bilder für Figur, Begleiter, Abschnitte, Ebenen und Kacheln, siehe unten. Was fehlt, steht als einfache Form in den Farben der Welt |
 
@@ -1114,13 +1114,31 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 | `M` `F` `G` | Kästchen mit Nadelmagnet, Flitzeschuhen, Riesenknopf |
 | `w` `W` | Schnittling, Schnittling mit Licht |
 | `u` `a` `b` | Aufwind, trägt nur mit Schirm (`glide`). `u` weht immer, `a` und `b` wechseln sich alle zwei Sekunden ab |
-| `l` `L` | Leuchtfläche. `l` trägt im Schein der Laterne (`light`), `L` nur im Licht eines Schnittlings `W` und auch nur mit Laterne. Ringsum ist es dunkel |
+| `l` `L` | Leuchtfläche. `l` trägt im Schein der Laterne (`light`), `L` nur im Licht eines Schnittlings `W` und auch nur mit Laterne: höchstens 4 Kacheln neben dem Boden, auf dem er hin und her läuft. Seinen Laufweg kurz halten, sonst wartet man lange. Ringsum ist es dunkel |
 
-**Schirm und Laterne:** Auf dem einzigen Weg zur Tür nur einsetzen, wenn `progression.missions` für diese Mission das Ding mit `item_owned` verlangt. Sonst nur an Abzweigen mit Fundsachen. Mit Schirm fällt die Figur langsam und kommt viel weiter, einen eigenen Knopf gibt es nicht. Ob ein Level die nötige Kraft voraussetzen darf, prüft der Server noch nicht.
+**Schirm und Laterne:** Der Server prüft das Level mit den Kräften, die `progression` für diese Mission oder ihr Gebiet mit `item_owned` verlangt, und zusätzlich mit jeder Kraft, die ein Spieler der Welt schon haben kann. Verlangt sie keine, muss der Weg zur Tür ohne Schirm und Laterne gehen. Abzweige mit Fundsachen dürfen eine Kraft brauchen, die niemand verlangt. Mit Schirm fällt die Figur langsam und kommt viel weiter, einen eigenen Knopf gibt es nicht.
 
-**Ein Tor bauen:** Zuerst `!`, dann je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte `|` vom oberen Rand bis auf `#`. Die Antwortblöcke zwei Kacheln über den Boden setzen. Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter.
+**Ein Tor bauen:** Zuerst `!`, dann je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte `|` vom oberen Rand bis auf `#`. Unter der Schranke bleibt die Spalte bis zum unteren Rand fest. Die Antwortblöcke zwei Kacheln über den Boden setzen. Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter.
 
-**Sprünge:** Drei Kacheln hoch und drei weit sind leicht, fünf weit ist das Äußerste. Verlieren und Zeitdruck gibt es nicht, nach drei Stürzen hilft eine Brücke. Etwa alle 30 Spalten einen Haltepunkt setzen.
+**Sprünge:** So viele freie Kacheln darf eine Lücke haben, je nachdem, wie viel höher das Ziel liegt. Die Figur braucht zum Stehen zwei freie Zeilen, für einen vollen Sprung fünf Zeilen über dem Boden, bis hinüber.
+
+| Absprung | gleich hoch | 1 höher | 2 höher | 3 höher | tiefer |
+|---|---|---|---|---|---|
+| Auf dem Weg zu Tür, Haltepunkt und Antwort | 3 | 3 | 3 | 2 | 3 |
+| Zu Fundsachen und zurück auf den Weg | 4 | 4 | 3 | 2 | 5 |
+| Mit Schirm | 8 | 6 | 4 | 2 | 2 mehr je Zeile |
+
+Höher als drei Kacheln geht es nur von einer Markise (`~`), bis zu sechs Kacheln hoch und drei weit. Eine Markise auf gleicher Höhe mit dem Boden daneben einbauen, nicht versenkt. Unter einer Decke wird der Sprung kürzer: bei vier freien Zeilen 3, 2 und 2 Kacheln für 0, 1 und 2 höher, bei drei freien Zeilen 2 und 1, bei zwei freien Zeilen 1. Ein `^` auf Laufhöhe, also eine Zeile über dem Boden, kostet beim Überspringen zwei Kacheln, weiter unten nichts.
+
+**Vorgehen:**
+
+1. Boden: Wege aus `#` mit Höhenwechseln von höchstens drei Kacheln, in jede Lücke unten `^` oder nichts.
+2. Tore: Zwischen `!` und `|` 12 bis 18 Spalten ebener Boden, die Antwortblöcke mit mindestens zwei Kacheln Abstand.
+3. Haltepunkte `C` etwa alle 30 Spalten, höchstens 40. Start und Tore zählen mit.
+4. Fäden `o` entlang des Wegs und über Sprüngen, höchstens vier Zeilen über dem Boden. Knöpfe und Fundstücke auf kleinen Umwegen.
+5. Hindernisse zuletzt: Kisten, Schnittlinge, Markisen, Bretter. Danach `validate_draft` aufrufen und die gemeldete Stelle ändern.
+
+Richtwert sind 60 bis 90 Sekunden Spielzeit, das sind etwa 100 bis 150 Spalten mit zwei oder drei Toren. Verlieren und Zeitdruck gibt es nicht, nach drei Stürzen hilft eine Brücke.
 
 **Ausstattung mit `look`:** Jedes Feld ist freiwillig, Maße und Prompts stehen in [ASSET_REQUIREMENTS.md, Abschnitt 11](ASSET_REQUIREMENTS.md#11-klettern-platformer).
 
@@ -1138,9 +1156,22 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 
 **Dunkle Stellen:** Um Leuchtflächen (`l`, `L`) ist es dunkel, drei Spalten zu jeder Seite und drei Zeilen darüber.
 
-**Lager:** Fäden kommen bei jedem Lauf ins Lager, Knöpfe und Fundstücke je Mission einmal. Deshalb steht in einer Mission höchstens ein Level mit Knöpfen oder Fundstücken. Ein Missionsziel `collected_at_least` zählt, was im Lauf gefunden wurde.
+**Lager:** Fäden kommen bei jedem Lauf ins Lager, Knöpfe und Fundstücke je Mission einmal. Deshalb steht in einer Mission höchstens ein Level mit Knöpfen oder Fundstücken. Ein Missionsziel `collected_at_least` zählt, was im Lauf gefunden wurde. Mehr als den Höchstertrag eines Laufs lehnt die Prüfung ab. Er zählt nur Erreichbares, bei mehreren Fassungen die ärmste. Der Fortschrittsnachweis rechnet mit derselben Menge.
 
-Bei Fehlern in der Form nennt `validate_draft` Zeile und Spalte ab 1 (`invalid_tiles`). Ob jede Stelle erreichbar ist, prüft es nicht: Das Level in der Entwurfsvorschau einmal bis zur Tür spielen.
+**Prüfung:** `validate_draft` läuft jedes Level einer Mission ab, jede Fassung einzeln. Der Pfad nennt die Zeile ab 0 (`/level/7`), der Hinweis Zeile und Spalte ab 1 und was zu tun ist. Gemeldet wird die erste verletzte Regel, deshalb nach jeder Änderung neu prüfen. Die Prüfung ist etwas strenger als das Spiel.
+
+| Code | Bedeutung und Abhilfe |
+|---|---|
+| `invalid_tiles` | Form: Zeilenlänge, unbekanntes Zeichen, Bau eines Tors |
+| `unreachable_answer` | Bei geschlossener Schranke kommt die Figur nicht auf einen Antwortblock. Block tiefer setzen oder eine Stufe davor bauen |
+| `unreachable_goal_tile` | Haltepunkt, Tor oder Tür sind vom Start aus nicht zu erreichen. Lücke verkleinern oder Plattform einsetzen |
+| `level_dead_end` | Von hier führt kein Weg mehr weiter. Stufe hinaus bauen oder die Grube unten öffnen, ein Sturz führt zum Haltepunkt zurück |
+| `gate_bypass` | Unter der Schranke führt ein Gang hindurch. Spalte bis zum unteren Rand mit `#` füllen |
+| `loot_mismatch` | Fundsachen im Level ohne Eintrag in `loot` oder umgekehrt |
+| `unreachable_goal` | `collected_at_least` verlangt mehr, als ein Lauf hergibt |
+| `unreachable_item` (Hinweis) | An diese Fundsache kommt niemand heran, auch nicht mit allen Kräften der Welt |
+| `long_section` (Hinweis) | Mehr als 40 Spalten ohne Haltepunkt |
+| `unused_line` (Hinweis) | Eine Zeile aus `lines` steht hinter der Tür |
 
 ### Varianten-Regel (gilt für jede ausgelagerte Datei)
 

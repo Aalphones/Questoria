@@ -26,5 +26,5 @@ Laufen und Springen wird der Eventtyp `platformer`. Jede Welt der Schemaversion 
 
 - Spielstand Version 4 enthält Version 3 vollständig. Ein alter Tab kann einen neueren Stand nicht überschreiben, er fordert zum Neuladen auf.
 - Zeichen und Torform stehen zweimal, in `level.ts` und `gates.ts` sowie in `LevelRules.php`. Beide Seiten nur gemeinsam ändern. Dasselbe gilt für `climb.rules.ts` und `ClimbRules.php`.
-- Der Server prüft Form und Verweise, noch nicht, ob jede Stelle erreichbar ist.
+- Der Server lehnt unschaffbare Level ab und nennt Zeile und Spalte. Seine Sprungweiten liegen unter dem, was die Figur im Browser schafft. Er lehnt deshalb auch einzelne Grenzsprünge ab, die mit genauem Timing gingen. Wer Tempo, Sprung oder Schirm ändert, misst neu und zieht `LevelReach.php` nach.
 - Bis die Ausstattung kommt, zeichnet die Komponente einfache Formen in den Farben der Welt. `look` und `lines` nimmt der Vertrag schon an.
