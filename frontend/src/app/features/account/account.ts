@@ -39,7 +39,6 @@ export class ConnectedApps {
     'concept:write': 'Spielkonzepte anlegen und ändern',
     'guide:propose': 'Änderungen an Leitfäden vorschlagen',
     'world:report': 'Welten melden',
-    'offline_access': 'Ohne erneute Anmeldung verbunden bleiben',
     'moderation:decide': 'Über Meldungen entscheiden',
   };
 

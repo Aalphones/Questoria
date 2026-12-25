@@ -61,7 +61,8 @@ const requestId = (html) => /name="request_id" value="([a-f0-9]{32})"/.exec(html
 
 /**
  * OAuth-Anmeldung mit PKCE. Mit `credentials` füllt das Skript Login und Zustimmung selbst
- * aus (`grant` begrenzt die Anfrage vor der Anmeldung). Sonst wartet es auf den Browser.
+ * aus. Die Zustimmung erteilt immer alle Rechte des Kontos; was nicht in `grant` steht, schaltet
+ * das Skript danach im Profil ab. Ohne `credentials` wartet es auf den Browser.
  */
 export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl }) {
   const server = createServer();
@@ -77,7 +78,7 @@ export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl
     const url = `${BASE}/oauth/authorize?` + new URLSearchParams({
       response_type: 'code', client_id: registration.client_id, redirect_uri: redirect,
       code_challenge: b64url(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256',
-      state, scope: (grant ?? [...scopes, 'offline_access']).join(' '), resource: RESOURCE,
+      state, scope: (grant ?? scopes).join(' '), resource: RESOURCE,
     });
     let callback;
     if (credentials) {
@@ -88,9 +89,9 @@ export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl
       const page = await login.text();
       if (login.status !== 200) throw new Error(`Anmeldung abgelehnt (HTTP ${login.status}): ${page.slice(0, 200)}`);
       const reviewed = /name="reviewed" value="([^"]+)"/.exec(page)?.[1];
-      const requested = grant ?? [...scopes, 'offline_access'];
-      if (!reviewed || reviewed.split(' ').some((scope) => !requested.includes(scope))) {
-        throw new Error('Unerwartete Rechte auf der Zustimmungsseite.');
+      const offered = reviewed?.split(' ') ?? [];
+      if ((grant ?? scopes).some((scope) => !offered.includes(scope))) {
+        throw new Error('Angefragte Rechte fehlen auf der Zustimmungsseite.');
       }
       const allow = await form(`${BASE}/oauth/authorize`, {
         request_id: requestId(page), decision: 'allow', reviewed,
@@ -116,9 +117,25 @@ export async function oauthLogin({ clientName, scopes, credentials, grant, onUrl
       }),
     }).then((r) => r.json());
     if (!token.access_token) throw new Error(`Token-Tausch fehlgeschlagen: ${JSON.stringify(token)}`);
+    if (credentials && grant) {
+      await disableOthers(credentials, clientName, token.scope.split(' ').filter((scope) => !grant.includes(scope)));
+    }
     return { client_id: registration.client_id, ...token, expires_at: Date.now() + token.expires_in * 1000 };
   } finally {
     server.close();
+  }
+}
+
+/** Schaltet Rechte der jüngsten Verbindung mit diesem Namen unter „Verbundene Apps“ ab. */
+async function disableOthers({ email, password }, clientName, scopes) {
+  const session = await player(email, password);
+  const { apps } = await session('/api/account/apps').then((r) => r.json());
+  const family = apps.find((app) => app.client_name === clientName)?.family;
+  for (const scope of scopes) {
+    const response = await session(`/api/account/apps/${family}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scope, enabled: false }),
+    });
+    if (response.status !== 200) throw new Error(`Recht ${scope} nicht abgeschaltet (HTTP ${response.status}).`);
   }
 }
 

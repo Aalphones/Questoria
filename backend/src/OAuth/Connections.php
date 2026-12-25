@@ -35,7 +35,7 @@ final readonly class Connections
             SQL);
         $query->execute([$userId]);
         $apps = [];
-        $catalog = [...Scopes::allowed($userId, Scopes::ALL), 'offline_access'];
+        $catalog = Scopes::allowed($userId, Scopes::ALL);
         foreach ($query as $row) {
             $granted = array_values(array_intersect($catalog, explode(' ', $row['scope'])));
             $redirects = json_decode($row['redirect_uris'], true, 8, JSON_THROW_ON_ERROR);
@@ -74,7 +74,7 @@ final readonly class Connections
                 throw new ApiException(404, 'Verbindung nicht gefunden');
             }
             $issued = explode(' ', implode(' ', array_column($rows, 'scope')));
-            if (!in_array($scope, $issued, true) || ($scope !== 'offline_access' && !Scopes::allowed($userId, [$scope]))) {
+            if (!in_array($scope, $issued, true) || !Scopes::allowed($userId, [$scope])) {
                 throw new ApiException(422, 'Dieses Recht wurde nicht erteilt.');
             }
             $grant = $rows[0];

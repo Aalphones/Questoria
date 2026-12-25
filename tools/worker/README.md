@@ -15,7 +15,7 @@ npm.cmd ci
 node worker.mjs
 ```
 
-Den ausgegebenen Link im Browser öffnen und am selben Konto anmelden, das die Aufträge erstellt. Alle vier Rechte erlauben, insbesondere `jobs:work` und `offline_access` zusätzlich zu `content:read` und `assets:write`. Der Rücksprung an `http://127.0.0.1:8765/callback` wartet zehn Minuten. Nur eine Instanz je Arbeitsverzeichnis starten. Die Anmeldung erneuert sich über die lokale Datei `.tokens.json`. Nur dem eigenen Windows-Konto Zugriff gewähren, niemals teilen. Vor einem Kontowechsel oder bei abgelaufener Verbindung den Worker stoppen, die Verbindung unter „Verbundene Apps“ trennen und die lokale Tokendatei entfernen.
+Den ausgegebenen Link im Browser öffnen und am selben Konto anmelden, das die Aufträge erstellt. Der Worker braucht `content:read`, `assets:write` und `jobs:work`. Die Zustimmung erteilt alle Rechte des Kontos; die übrigen danach in „Mein Profil“ unter „Verbundene Apps“ ausschalten. Der Rücksprung an `http://127.0.0.1:8765/callback` wartet zehn Minuten. Nur eine Instanz je Arbeitsverzeichnis starten. Die Anmeldung erneuert sich über die lokale Datei `.tokens.json`. Nur dem eigenen Windows-Konto Zugriff gewähren, niemals teilen. Vor einem Kontowechsel oder bei abgelaufener Verbindung den Worker stoppen, die Verbindung unter „Verbundene Apps“ trennen und die lokale Tokendatei entfernen.
 
 ## Gebäudemodelle
 

@@ -22,11 +22,8 @@
             </label>
           }
         </fieldset>
-        @if (app.granted.includes('offline_access')) {
-          <p>Ohne Verlängerung läuft der aktuelle Zugang ab. Danach kann die App eine neue Anmeldung verlangen.</p>
-        }
         @if (app.granted.length < app.available.length) {
-          <p>Für weitere Rechte muss die App sie bei einer neuen Anmeldung anfordern.</p>
+          <p>Für weitere Rechte die App neu verbinden.</p>
           <ul aria-label="Nicht erteilte Rechte">
             @for (scope of app.available; track scope) {
               @if (!app.granted.includes(scope)) {
@@ -46,7 +43,7 @@
       >Trennen</button>
     </article>
   } @empty {
-    <p>Noch keine App verbunden. Füge <code>https://questoria.info/mcp</code> in deiner Chat-App als MCP-Server hinzu und prüfe die angefragten Rechte vor der Zustimmung.</p>
+    <p>Noch keine App verbunden. Füge <code>https://questoria.info/mcp</code> in deiner Chat-App als MCP-Server hinzu und prüfe die angezeigten Rechte vor der Zustimmung.</p>
   }
 } @else if (!error()) {
   <p role="status">Verbindungen werden geladen …</p>

@@ -20,5 +20,5 @@ Questoria soll aus jedem Chat heraus weiterentwickelt und verwaltet werden. Heut
 ## Konsequenzen
 
 - Ein Agent, der fremde Texte liest, kann durch eine darin versteckte Anweisung eine Freigabe oder Löschung auslösen, wenn seine Verbindung das Recht dazu hat. Begrenzt wird das durch abschaltbare Rechte je Konto und Verbindung, Bestätigungsfelder beim Löschen, das Protokoll und darin, dass Betreiberrolle und Passwörter nicht erreichbar sind. Ausgeschlossen ist es nicht.
-- Wer für unbeaufsichtigte Läufe sicher sein will, verbindet ohne `development:approve`, `users:manage` und `guide:manage`.
+- Wer für unbeaufsichtigte Läufe sicher sein will, schaltet `development:approve`, `users:manage` und `guide:manage` gleich nach dem Verbinden unter „Verbundene Apps“ aus. Die Zustimmung selbst erteilt immer alle Rechte des Kontos ([ADR-042](042-verbindungen-bleiben-bestehen.md)).
 - Bestehende Konten werden Autor, neue Konten Spieler.
