@@ -49,6 +49,12 @@ export interface IdeaRule {
   readonly requires?: Requirement;
 }
 
+/** Was eine Gebäudestufe im Klettern leichter macht. Kein Level setzt es voraus. */
+export type Perk =
+  | { readonly type: 'power_seconds'; readonly amount: number }
+  | { readonly type: 'color_radius'; readonly amount: number }
+  | { readonly type: 'mission_bonus'; readonly resource_id: string; readonly amount: number };
+
 /** Was ein Gebäude auf Wunsch herstellt. */
 export interface OrderRecipe {
   readonly id: string;
@@ -65,6 +71,7 @@ export interface BuildingLevel {
   readonly workers?: number;
   readonly joy?: number;
   readonly recipes?: readonly OrderRecipe[];
+  readonly perks?: readonly Perk[];
   readonly effects: {
     readonly version: 1;
     readonly storage?: readonly Material[];

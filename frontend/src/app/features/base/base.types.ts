@@ -9,6 +9,7 @@ export type BaseSelection =
   | { readonly kind: 'road'; readonly tool: RoadTool };
 
 export interface BaseMessage {
-  readonly kind: 'done' | 'error';
+  /** `moment` feiert etwas Seltenes, etwa ein wieder aufgebautes Wahrzeichen. */
+  readonly kind: 'done' | 'error' | 'moment';
   readonly text: string;
 }

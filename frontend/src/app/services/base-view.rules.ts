@@ -1,5 +1,5 @@
 import type { BuildingCategory, MapEntry, MapNode, WorldConfig } from '../models/content.types';
-import type { ItemPower, Material } from '../models/economy.types';
+import type { ItemPower, Material, Perk } from '../models/economy.types';
 import type {
   ClimbRule,
   DispatchError,
@@ -19,9 +19,11 @@ import {
   staffReason,
 } from './city.rules';
 import { layout, missingPlan, openBase } from './economy.rules';
+import { perkText } from './perks.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
 import { ownsItem } from './requirement.rules';
+import { orderTimeText } from './time-text';
 
 /**
  * Was die Basisansicht anzeigt und prüft, rein und ohne Speicher. Beträge, Grenzen und Zeitrechnung
@@ -30,6 +32,21 @@ import { ownsItem } from './requirement.rules';
  */
 
 const MAX_SOURCES = 3;
+
+/** Unter diesen Überschriften stehen Gebäude im Regal und ihre Ideen. */
+export type BuildingGroup = 'home' | 'workshop' | 'culture' | 'decor' | 'other';
+
+export const BUILDING_GROUPS: readonly { readonly id: BuildingGroup; readonly label: string }[] = [
+  { id: 'home', label: 'Wohnen' },
+  { id: 'workshop', label: 'Werkstatt' },
+  { id: 'culture', label: 'Kultur' },
+  { id: 'decor', label: 'Schmuck' },
+  { id: 'other', label: 'Gebäude' },
+];
+
+export function groupOf(category: BuildingCategory | null): BuildingGroup {
+  return category === null || category === 'landmark' ? 'other' : category;
+}
 
 export interface ResourceView {
   readonly id: string;
@@ -72,6 +89,8 @@ export interface Blocker {
   /** Der Grund in zwei Wörtern, wenn nicht nur Material fehlt. */
   readonly label?: string;
   readonly shortfalls: readonly Shortfall[];
+  /** Die Idee, die hier fehlt. */
+  readonly planId?: string;
 }
 
 export interface BuildOption {
@@ -103,6 +122,7 @@ export interface UpgradeView {
   readonly image: string | undefined;
   readonly costs: readonly CostView[];
   readonly nextYieldText: string | null;
+  readonly gains: string | null;
   readonly blocker: Blocker | null;
 }
 
@@ -174,6 +194,43 @@ export function yieldTextOf(
   if (entry.joy) parts.push(`+${entry.joy} Freude`);
   for (const { resource_id, amount } of effects.storage ?? []) {
     if (amount > 0) parts.push(`+${amount} Lager ${labelOf(rules, 'resources', resource_id).name}`);
+  }
+  parts.push(...(entry.perks ?? []).map((perk: Perk) => perkText(rules, perk)));
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
+/** Was die nächste Stufe gegenüber `level` dazubringt. `null`: nur das Aussehen ändert sich. */
+export function gainTextOf(rules: WorldRules, buildingId: string, level: number): string | null {
+  const levels = rules.buildings[buildingId]?.levels;
+  const current = levels?.[level - 1];
+  const next = levels?.[level];
+  if (current === undefined || next === undefined) return null;
+  const parts: string[] = [];
+  const residents = (next.residents ?? 0) - (current.residents ?? 0);
+  if (residents > 0) parts.push(`+${residents} Bewohner`);
+  const workers = (next.workers ?? 0) - (current.workers ?? 0);
+  if (workers > 0) parts.push(`braucht ${workers} Bewohner mehr`);
+  const joy = (next.joy ?? 0) - (current.joy ?? 0);
+  if (joy > 0) parts.push(`+${joy} Freude`);
+  const production = next.effects.production;
+  if (production && JSON.stringify(production) !== JSON.stringify(current.effects.production)) {
+    const { resource_id, units, period_ms } = production;
+    parts.push(`+${units} ${labelOf(rules, 'resources', resource_id).name} alle ${periodText(period_ms)}`);
+  }
+  for (const { resource_id, amount } of next.effects.storage ?? []) {
+    const before = current.effects.storage?.find((entry: Material) => entry.resource_id === resource_id)?.amount ?? 0;
+    if (amount > before) {
+      parts.push(`+${amount - before} Lager ${labelOf(rules, 'resources', resource_id).name}`);
+    }
+  }
+  const known = new Set((current.perks ?? []).map((perk: Perk) => JSON.stringify(perk)));
+  parts.push(
+    ...(next.perks ?? [])
+      .filter((perk: Perk) => !known.has(JSON.stringify(perk)))
+      .map((perk: Perk) => perkText(rules, perk)),
+  );
+  if (next.recipes && JSON.stringify(next.recipes) !== JSON.stringify(current.recipes)) {
+    parts.push('neue Aufträge');
   }
   return parts.length > 0 ? parts.join(', ') : null;
 }
@@ -333,7 +390,7 @@ export function shortfallText(shortfalls: readonly Shortfall[]): string {
   return `Dir fehlt: ${shortfalls.map((entry: Shortfall) => `${entry.missing} ${entry.name}`).join(', ')}.`;
 }
 
-function missionName(config: WorldConfig, episodeId: string): string {
+export function missionName(config: WorldConfig, episodeId: string): string {
   for (const map of config.maps) {
     const node = map.nodes.find((entry: MapNode) => entry.episode_ref === episodeId);
     if (node !== undefined) return node.name;
@@ -363,6 +420,7 @@ export function levelBlocker(
       text: missingText({ type: 'blueprint_owned', blueprint_id: plan }, config),
       label: 'Idee fehlt',
       shortfalls: [],
+      planId: plan,
     };
   }
   const unmet: Missing | null = entry.requires ? firstUnmet(world, rules, entry.requires) : null;
@@ -422,6 +480,7 @@ export function upgradeOf(
     image: buildingImage(config, instance.buildingId, instance.level + 1),
     costs: costViews(rules, snapshot.world, next.costs),
     nextYieldText: yieldTextOf(rules, instance.buildingId, instance.level + 1),
+    gains: gainTextOf(rules, instance.buildingId, instance.level),
     blocker: levelBlocker(config, rules, snapshot.world, instance.buildingId, instance.level + 1),
   };
 }
@@ -542,84 +601,6 @@ export function nextGoal(
     }
   }
   return { kind: 'done' };
-}
-
-/** Das nächste Ziel als Satz mit Weg dorthin, für Ergebnisansicht und Basis. */
-export interface NextStep {
-  readonly text: string;
-  readonly link: readonly string[];
-  readonly linkLabel: string;
-}
-
-export function nextWorldStep(
-  config: WorldConfig & { readonly world_id: string },
-  rules: WorldRules | undefined,
-  progress: WorldProgress,
-  now: number,
-  isCompleted: (episodeId: string) => boolean,
-): NextStep {
-  const root = ['/theme', config.world_id];
-  const missions = config.arc_overview.stages.flatMap(({ map_id }) =>
-    (config.maps.find(({ id }) => id === map_id)?.nodes ?? []).flatMap((node) =>
-      node.episode_ref ? [{ id: node.episode_ref, name: node.name }] : [],
-    ),
-  );
-  const play = (id: string, name: string, text = `Als Nächstes wartet „${name}“.`): NextStep =>
-    ({ text, link: [...root, 'episode', id], linkLabel: name });
-  const done: NextStep = {
-    text: 'Du hast alle Missionen dieser Welt geschafft.',
-    link: ['/'],
-    linkLabel: 'Andere Welt',
-  };
-  const snapshot = rules?.base ? baseSnapshot(config, rules, progress, now) : null;
-  if (!rules?.progression || snapshot === null) {
-    const first = missions.find(({ id }) => !isCompleted(id));
-    return first ? play(first.id, first.name) : done;
-  }
-
-  const goal = nextGoal(config, rules, snapshot);
-  if (goal.kind === 'done') return done;
-  if (goal.kind === 'mission') return play(goal.episodeId, goal.name);
-
-  const missing = missionBlocker(snapshot.world, rules, goal.episodeId);
-  const text = `„${goal.name}“ ist noch verschlossen. ${goal.blocker.text}`;
-  if (missing?.type === 'mission_completed') {
-    const required = missions.find(({ id }) => id === missing.episode_id);
-    if (required && missionBlocker(snapshot.world, rules, required.id) === null) {
-      return play(required.id, required.name, text);
-    }
-  }
-  const material = openMissionFor(goal.blocker.shortfalls);
-  if (material) return play(material.episodeId, material.name, text);
-
-  if (missing?.type === 'item_owned' && goal.blocker.shortfalls.length === 0 &&
-    entryOf(rules.items, missing.item_id)) {
-    const { name } = labelOf(rules, 'items', missing.item_id);
-    return {
-      text: `Du kannst jetzt „${name}“ flicken.`,
-      link: [...root, 'atelier'],
-      linkLabel: `${name} flicken`,
-    };
-  }
-
-  const building = missing?.type === 'base_level_at_least' ? rules.base?.hq.building_id
-    : missing?.type === 'building_level_at_least' ? missing.building_id : undefined;
-  if (building && (missing?.type === 'base_level_at_least' || missing?.type === 'building_level_at_least')) {
-    const level = snapshot.world.base.buildings.find(({ buildingId }) => buildingId === building)?.level ?? 0;
-    const available = levelBlocker(config, rules, snapshot.world, building, Math.min(missing.level, level + 1)) === null;
-    const action = level > 0 ? 'ausbauen' : 'bauen';
-    const name = buildingName(config, building);
-    return {
-      text: available ? `Du kannst jetzt „${name}“ ${action}.` : text,
-      link: [...root, 'base'],
-      linkLabel: available ? `${name} ${action}` : 'Zur Stadt',
-    };
-  }
-  return {
-    text,
-    link: [...root, 'base'],
-    linkLabel: 'Zur Stadt',
-  };
 }
 
 type MissionSource = Extract<MaterialSource, { readonly kind: 'mission' }>;
@@ -748,7 +729,8 @@ export function feedbackText(
       if (effect.type === 'building_constructed') return `${name} ist gebaut.`;
       if (effect.type === 'building_upgraded') return `${name} ist jetzt Stufe ${instance.level}.`;
       if (effect.type === 'building_moved') return `${name} steht jetzt hier.`;
-      return `${name} ist wieder aufgebaut.`;
+      const brings = yieldTextOf(rules, instance.buildingId, instance.level);
+      return brings === null ? `${name} steht wieder!` : `${name} steht wieder! Das bringt: ${brings}.`;
     }
     case 'building_removed': {
       const instance = instanceIn(before, effect.instanceId);
@@ -762,8 +744,8 @@ export function feedbackText(
     case 'roads_removed':
       return `${fieldCount(effect.cells.length)} entfernt.`;
     case 'order_started': {
-      const wait = periodText(Math.max(0, effect.readyAtMs - nowMs));
-      return `${effect.units} ${labelOf(rules, 'resources', effect.resourceId).name} sind in ${wait} fertig.`;
+      const wait = orderTimeText(nowMs, Math.max(0, effect.readyAtMs - nowMs));
+      return `${effect.units} ${labelOf(rules, 'resources', effect.resourceId).name} sind ${wait} fertig.`;
     }
     case 'idea_bought':
       return `Du hast jetzt die Idee „${labelOf(rules, 'blueprints', effect.blueprintId).name}“.`;

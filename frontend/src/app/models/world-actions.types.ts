@@ -121,7 +121,7 @@ export interface Label {
   readonly image?: string;
 }
 
-/** Anzeigedaten nach Art: `resources`, `items`, `blueprints`, `medals`, `cards`, `rewards`. */
+/** Anzeigedaten nach Art: `resources`, `items`, `blueprints`, `medals`, `cards`, `rewards`, `buildings`. */
 export type Labels = Readonly<Record<string, Readonly<Record<string, Label>>>>;
 
 /** Was ein Kletterlevel höchstens hergibt, über alle Fassungen des Schritts. */

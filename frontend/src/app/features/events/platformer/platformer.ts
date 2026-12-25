@@ -18,6 +18,7 @@ import { PlatformerConfig, PlatformerGate, PlatformerLine } from '../../../model
 import { EventContext, EventOutcome } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { helpText } from '../../../services/perks.rules';
 import { Icon } from '../../../ui/icon/icon';
 import { QuestionStrip } from '../../../ui/question-strip/question-strip';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
@@ -44,6 +45,8 @@ const OPEN_NOTICE_MS = 2500;
 const LINE_MS_PER_WORD = 450;
 const LINE_MS_EXTRA = 2000;
 const LINE_MS_MINIMUM = 4000;
+/** So lange steht zu Beginn, welche Gebäude helfen. */
+const HELP_NOTICE_MS = 5000;
 
 /**
  * Eventtyp `platformer`: ein Kletterlevel mit null bis fünf Fragentoren. Zeichnen und Rechnen
@@ -234,6 +237,23 @@ export class Platformer {
     this.destroyRef.onDestroy(() => game.destroy());
     await game.prepare();
     this.game.set(game);
+    this.announceHelp();
+  }
+
+  /** Nennt zu Beginn die Gebäude, die in diesem Level wirklich etwas ändern. */
+  private announceHelp(): void {
+    const { world_id, release_id, perks } = this.context();
+    const rules = this.content.rulesFor(world_id, release_id);
+    const text = rules
+      ? helpText(rules, perks, {
+          hasPowers: this.level().boxes.some((box: Box) => box.content !== 'threads'),
+          hasColor: this.look().segments.length > 0,
+        })
+      : null;
+
+    if (text !== null) {
+      this.toast().show(text, HELP_NOTICE_MS);
+    }
   }
 
   private createGame(): PlatformerGame {
@@ -261,6 +281,7 @@ export class Platformer {
         save: this.climb(),
         foundBefore: this.run.foundBefore(),
         skills: this.skills(),
+        perks: this.context().perks,
       },
       {
         findsChanged: (finds: ClimbFinds) => this.finds.set(finds),

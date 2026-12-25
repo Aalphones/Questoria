@@ -38,6 +38,7 @@ import {
   closedDistrictAt,
   hasRoad,
   landmarkBuildingId,
+  landmarkThingId,
   peopleOf,
   roadProblem,
   sourceText,
@@ -48,6 +49,7 @@ import {
   type PeopleView,
   type RoadTool,
 } from '../../services/city-view.rules';
+import { hasIdeas, ideaRows, type IdeaAction, type IdeaRow } from '../../services/idea.rules';
 import { MAX_CELLS_PER_MOVE, nearestPlace, type Cell } from '../../services/city.rules';
 import { ContentService } from '../../services/content.service';
 import { NarrationService } from '../../services/narration.service';
@@ -69,11 +71,14 @@ import { CityCanvas } from './city/city-canvas';
 import type { CellMark, CityGhost, CityHit, CityTool } from './city/city-canvas.types';
 import { clamp } from './city/city-projection';
 import { newlyOpened } from './city/district-memory';
+import { IdeaBoard } from './idea-board/idea-board';
 import { StockDialog } from './stock-dialog/stock-dialog';
 
 /** Wie oft die Anzeige die Produktion nachrechnet. Gespeichert wird dabei nichts. */
 const CLOCK_INTERVAL_MS = 5000;
 const DONE_MESSAGE_MS = 4000;
+/** Ein großer Augenblick bleibt länger stehen. */
+const MOMENT_MESSAGE_MS = 8000;
 
 const NOTHING: BaseSelection = { kind: 'none' };
 const OFFLINE_TEXT =
@@ -121,6 +126,7 @@ function mergeCollected(effects: readonly WorldEffect[]): WorldEffect[] {
     ContentError,
     GameMenu,
     Icon,
+    IdeaBoard,
     MainButton,
     RoundButton,
     StockBar,
@@ -151,10 +157,18 @@ export class Base {
   readonly world = input<WorldContext | null>(null);
   /** Query-Parameter `from`: das Gebiet, von dem aus die Basis geöffnet wurde. */
   readonly from = input<string | undefined>(undefined);
+  /** Query-Parameter `build`: ein Gebäude oder `road`, das gleich in die Hand kommt. */
+  readonly build = input<string | undefined>(undefined);
+  /** Query-Parameter `focus`: Gebäude oder Instanz, deren Zettel offen sein soll. */
+  readonly focus = input<string | undefined>(undefined);
+  /** Query-Parameter `idea`: die Ideen-Ansicht mit dieser Karte. */
+  readonly idea = input<string | undefined>(undefined);
 
   protected readonly selection = signal<BaseSelection>(NOTHING);
   /** Das Regal ist offen. */
   protected readonly isBuilding = signal(false);
+  protected readonly isBrowsingIdeas = signal(false);
+  protected readonly ideaFocus = signal<string | null>(null);
   protected readonly isSaving = signal(false);
   protected readonly cursor = signal<Cell | null>(null);
   protected readonly stroke = signal<readonly CellMark[]>([]);
@@ -167,6 +181,7 @@ export class Base {
   );
   private readonly strokeProblem = signal<string | null>(null);
   private readonly now = signal(this.actions.nowMs());
+  private hasFollowedLink = false;
 
   protected readonly extraWays: readonly PauseWay[] = [
     // Erst schließt das Menü und gibt den Fokus zurück, dann öffnet sich die Liste.
@@ -180,8 +195,10 @@ export class Base {
 
   /** Was gelungen ist, verschwindet von selbst. Eine Absage bleibt bis zum nächsten Handgriff. */
   private readonly messageExpiry = effect((onCleanup: (cleanup: () => void) => void) => {
-    if (this.message()?.kind !== 'done') return;
-    const timer = this.window?.setTimeout(() => this.message.set(null), DONE_MESSAGE_MS);
+    const kind = this.message()?.kind;
+    if (kind !== 'done' && kind !== 'moment') return;
+    const visibleMs = kind === 'moment' ? MOMENT_MESSAGE_MS : DONE_MESSAGE_MS;
+    const timer = this.window?.setTimeout(() => this.message.set(null), visibleMs);
     onCleanup(() => this.window?.clearTimeout(timer));
   });
 
@@ -263,6 +280,22 @@ export class Base {
     return loaded === null ? [] : buildOptions(loaded.world, loaded.rules, loaded.snapshot);
   });
   protected readonly hasRoads = computed<boolean>(() => this.loaded()?.rules.base?.city !== undefined);
+  protected readonly offersIdeas = computed<boolean>(() => {
+    const loaded = this.loaded();
+
+    return loaded !== null && hasIdeas(loaded.rules);
+  });
+  protected readonly ideas = computed<readonly IdeaRow[]>(() => {
+    const loaded = this.loaded();
+
+    return loaded === null || !this.isBrowsingIdeas() ? [] : ideaRows(loaded.world, loaded.rules, loaded.snapshot);
+  });
+  /** Ein Verweis von außen wird einmal befolgt, sobald Stadt und Leinwand stehen. */
+  private readonly followLink = effect(() => {
+    if (this.hasFollowedLink || this.loaded() === null || this.canvas()?.isReady() !== true) return;
+    this.hasFollowedLink = true;
+    untracked(() => this.openWanted());
+  });
 
   protected readonly note = computed<CityNoteView | null>(() => {
     const selection = this.selection();
@@ -403,6 +436,10 @@ export class Base {
 
   protected chooseOption({ buildingId, blocker }: BuildOption): void {
     this.message.set(null);
+    if (blocker?.planId !== undefined && this.offersIdeas()) {
+      this.openIdeas(blocker.planId);
+      return;
+    }
     if (blocker !== null) {
       this.selection.set(NOTHING);
       const source = sourceText(blocker.shortfalls);
@@ -411,6 +448,47 @@ export class Base {
     }
     this.takeInHand(buildingId, this.canvas()?.middleCell() ?? { x: 0, y: 0 });
     this.canvas()?.focus();
+  }
+
+  protected openIdeas(focusId: string | null = null): void {
+    this.message.set(null);
+    this.selection.set(NOTHING);
+    this.ideaFocus.set(focusId);
+    this.isBrowsingIdeas.set(true);
+  }
+
+  protected closeIdeas(): void {
+    this.message.set(null);
+    this.isBrowsingIdeas.set(false);
+    // Das Regal holt sich den Fokus selbst.
+    if (!this.isBuilding()) afterNextRender(() => this.canvas()?.focus(), { injector: this.injector });
+  }
+
+  protected async actOnIdea(action: IdeaAction): Promise<void> {
+    switch (action.kind) {
+      case 'buy':
+        await this.run({ type: 'buy_idea', blueprintId: action.blueprintId });
+        break;
+      case 'shelf':
+        this.isBrowsingIdeas.set(false);
+        this.offerBuilding(action.buildingId);
+        break;
+      case 'building':
+        this.isBrowsingIdeas.set(false);
+        this.pickThing(action.instanceId);
+        break;
+    }
+  }
+
+  protected async startOrder(recipeId: string): Promise<void> {
+    const selection = this.selection();
+    if (this.isSaving() || selection.kind !== 'building') return;
+    await this.run({ type: 'start_order', id: selection.id, recipeId });
+    this.canvas()?.focus();
+  }
+
+  protected tellPeople({ sentence }: PeopleView): void {
+    this.report(sentence, false);
   }
 
   protected chooseRoad(tool: RoadTool): void {
@@ -452,6 +530,10 @@ export class Base {
   /** Legt weg, was in der Hand ist, sonst den Zettel und zuletzt das Regal. */
   protected cancel(): void {
     const selection = this.selection();
+    if (this.isBrowsingIdeas()) {
+      this.closeIdeas();
+      return;
+    }
     this.message.set(null);
     if (selection.kind === 'none') {
       if (this.isBuilding()) this.stopBuilding();
@@ -605,6 +687,7 @@ export class Base {
           ? 'Zieh den Weg mit dem Finger.'
           : 'Wisch über die Wege, die weg sollen.';
       case 'none':
+        if (this.isBrowsingIdeas()) return null;
         if (this.isBuilding()) return 'Wähle unten etwas aus.';
         return (this.loaded()?.snapshot.placed.length ?? 0) <= 1
           ? 'Hier ist noch viel Platz. Tippe auf „Bauen“.'
@@ -612,6 +695,33 @@ export class Base {
       default:
         return null;
     }
+  }
+
+  private openWanted(): void {
+    const idea = this.idea();
+    const build = this.build();
+    const focus = this.focus();
+    if (idea !== undefined && this.offersIdeas()) this.openIdeas(idea);
+    else if (build === 'road' && this.hasRoads()) {
+      this.startBuilding();
+      this.chooseRoad('lay');
+    } else if (build !== undefined) this.offerBuilding(build);
+    else if (focus !== undefined) {
+      const placed = this.loaded()?.snapshot.placed.find(({ instance }: PlacedView) => instance.buildingId === focus);
+      this.pickThing(placed?.instance.id ?? focus);
+    }
+  }
+
+  /** Öffnet das Regal und nimmt das Haus in die Hand, oder sagt, was noch fehlt. */
+  private offerBuilding(buildingId: string): void {
+    const option = this.options().find((entry: BuildOption) => entry.buildingId === buildingId);
+    if (option === undefined) {
+      // Ein Wahrzeichen steht nicht im Regal, sondern als Ruine an seinem Platz.
+      this.pickThing(landmarkThingId(buildingId));
+      return;
+    }
+    this.startBuilding();
+    this.chooseOption(option);
   }
 
   /** Erst wenn der Zettel steht, ist bekannt, wie viel Stadt er verdeckt. */
@@ -675,7 +785,10 @@ export class Base {
       .filter((line) => line !== null)
       .join(' ');
     this.showEffects(effects);
-    if (text !== '') this.report(text, effects.every(({ type }) => type === 'collected'));
+    const isMoment = effects.some(({ type }) => type === 'landmark_restored');
+    if (text !== '') {
+      this.report(text, effects.every(({ type }) => type === 'collected'), isMoment ? 'moment' : 'done');
+    }
 
     return effects;
   }
@@ -696,9 +809,9 @@ export class Base {
   }
 
   /** Beim Einsammeln steigt schon die Zahl vom Dach auf, der Satz ist dann nur zu hören. */
-  private report(text: string, isOnlyCollected: boolean): void {
+  private report(text: string, isOnlyCollected: boolean, kind: BaseMessage['kind'] = 'done'): void {
     if (isOnlyCollected) this.announcement.set(text);
-    else this.message.set({ kind: 'done', text });
+    else this.message.set({ kind, text });
     if (this.narration.mode() === 'listen') this.narration.speak(text);
   }
 }

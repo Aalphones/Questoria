@@ -37,7 +37,7 @@ import {
 } from './powers';
 import { NO_SKILLS, Skills, airAround, firmGlows } from './skills';
 import { Terrain } from './terrain';
-import { STEP_SECONDS } from './units';
+import { STEPS_PER_SECOND, STEP_SECONDS } from './units';
 
 /**
  * Laufen und Springen als reine Rechnung: `step` rechnet genau 1/60 Sekunde und kennt
@@ -141,6 +141,8 @@ export interface PlatformerState {
   readonly openedBoxes: ReadonlySet<Box>;
   readonly brokenCrates: ReadonlySet<Cell>;
   readonly powers: PowerSteps;
+  /** So viele Schritte wirkt eine Kraft. */
+  readonly powerDuration: number;
   /** Gewachsen ist sie erst, wenn der Platz reicht — nicht schon mit dem Riesenknopf. */
   readonly isBig: boolean;
   readonly items: readonly ItemState[];
@@ -186,6 +188,8 @@ const NO_ANSWER: Pick<PlatformerState, 'answerBlock' | 'answerSteps'> = {
 export interface StartOptions {
   readonly respawn?: Cell;
   readonly skills?: Skills;
+  /** Sekunden, die eine Kraft länger wirkt. */
+  readonly powerSeconds?: number;
   readonly takenThreads?: ReadonlySet<Cell>;
   readonly takenButtons?: ReadonlySet<Cell>;
   readonly takenTreasures?: ReadonlySet<Cell>;
@@ -216,6 +220,7 @@ export function startState(level: Level, options: StartOptions = {}): Platformer
     openedBoxes: options.openedBoxes ?? new Set<Box>(),
     brokenCrates: options.brokenCrates ?? new Set<Cell>(),
     powers: NO_POWERS,
+    powerDuration: POWER_STEPS + (options.powerSeconds ?? 0) * STEPS_PER_SECOND,
     items: [],
     critters: level.critters.map(startCritter),
   };
@@ -864,7 +869,7 @@ function takeItems(state: PlatformerState, events: PlatformerEvent[]): Platforme
   const powers = { ...state.powers };
 
   for (const { power } of touched) {
-    powers[power] = POWER_STEPS;
+    powers[power] = state.powerDuration;
     events.push({ kind: 'power', power });
   }
 

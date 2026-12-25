@@ -15,6 +15,7 @@
       [isBuilding]="isBuilding() || isMoving()"
       [isBusy]="isSaving()"
       [openings]="openings()"
+      [attr.inert]="isBrowsingIdeas() ? '' : null"
       [confirmLabel]="isMoving() ? 'Hierhin versetzen' : 'Hier bauen'"
       (pressed)="press($event)"
       (ghostMoved)="moveGhost($event)"
@@ -29,19 +30,22 @@
       (cursorPressed)="pressCursor()"
     />
 
-    <div class="base">
+    <div class="base" [class.base--ideas]="isBrowsingIdeas()">
       <header class="base__top">
         <div class="base__corner">
-          @if (isBuilding()) {
+          @if (isBrowsingIdeas()) {
+            <qst-round-button icon="back" label="Zurück" (pressed)="closeIdeas()" />
+            <h2 class="base__title">Ideen</h2>
+          } @else if (isBuilding()) {
             <qst-round-button icon="back" label="Fertig" (pressed)="stopBuilding()" />
           } @else {
             <qst-game-menu [world]="view.world" [extraWays]="extraWays" />
           }
-          @if (people(); as count) {
-            <p class="base__people">
-              <span class="base__count"><qst-icon name="people" />{{ count.free }}<span class="visually-hidden"> freie Bewohner</span></span>
-              <span class="base__count"><qst-icon name="joy" />{{ count.joy }}<span class="visually-hidden"> Freude</span></span>
-            </p>
+          @if (!isBrowsingIdeas() && people(); as count) {
+            <button type="button" class="base__people" [attr.aria-label]="count.sentence" (click)="tellPeople(count)">
+              <span class="base__count"><qst-icon name="people" />{{ count.free }}</span>
+              <qst-icon [name]="count.mood" />
+            </button>
           }
         </div>
         <button type="button" class="base__stock" aria-haspopup="dialog" aria-label="Dein Lager" (click)="stockDialog.open()">
@@ -53,13 +57,23 @@
         class="base__hint"
         role="status"
         [class.base__hint--problem]="hint()?.kind === 'error'"
+        [class.base__hint--moment]="hint()?.kind === 'moment'"
         [class.base__hint--low]="isBuilding() || isMoving()"
         [hidden]="hint() === null"
       >
         {{ hint()?.text }}
       </p>
 
-      @if (isBuilding()) {
+      @if (isBrowsingIdeas()) {
+        <qst-idea-board
+          class="base__ideas"
+          [release]="view.world"
+          [rows]="ideas()"
+          [focusId]="ideaFocus()"
+          [isBusy]="isSaving()"
+          (acted)="actOnIdea($event)"
+        />
+      } @else if (isBuilding()) {
         <qst-build-shelf
           class="base__shelf"
           [release]="view.world"
@@ -67,6 +81,8 @@
           [hasRoads]="hasRoads()"
           [chosenId]="chosenId()"
           [roadTool]="roadTool()"
+          [hasIdeas]="offersIdeas()"
+          (ideasOpened)="openIdeas()"
           (chosen)="chooseOption($event)"
           (roadChosen)="chooseRoad($event)"
           (tabChanged)="putAway()"
@@ -82,6 +98,8 @@
               (improved)="improve()"
               (moved)="startMove()"
               (removed)="remove()"
+              (ideaOpened)="openIdeas($event)"
+              (ordered)="startOrder($event)"
             />
           }
           <div class="base__buttons">

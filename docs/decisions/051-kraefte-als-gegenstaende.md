@@ -26,4 +26,4 @@ Eine Kraft ist ein gewöhnlicher Gegenstand der Welt mit dem Feld `power`. Er en
 
 - `repairItem` in `economy.rules.ts` und `repair` in `ProgressionValidator.php` rechnen dasselbe. Beide Seiten nur gemeinsam ändern.
 - Braucht ein Level eine Kraft, die weder seine Mission noch deren Gebiet mit `item_owned` verlangt, lehnt die Prüfung es ab und nennt die Kraft. Geprüft wird zusätzlich mit jeder Kraft, die ein Spieler schon haben kann, damit auch der Schirm niemanden festsetzt oder am Tor vorbeiführt.
-- `level.perks` gibt es noch nicht. Es kommt mit den Stadtregeln und wirkt erst danach im Spiel.
+- `level.perks` kam mit den Stadtregeln und wirkt im Spiel (`services/perks.rules.ts`). Die Zeit verlängert nur die befristeten Helfer, Schirm und Laterne halten ohnehin dauerhaft.

@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import type { WorldContext } from '../../models/content.types';
 import type { ProgressState } from '../../models/game-state.types';
-import { nextWorldStep } from '../../services/base-view.rules';
+import { nextWorldStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
 import { derivedUnlockedTileIds, nodeStates, stageStates } from '../../services/progress.rules';
 import { areaBlocker, areaStates, missingText, missionBlocker, missionStates } from '../../services/progression.rules';
@@ -125,6 +125,14 @@ export class MapScreen {
   protected readonly next = computed(() => {
     const world = this.world();
     return world ? nextWorldStep(world, this.rules(), this.worldProgress(), this.actions.nowMs(), this.isCompleted) : null;
+  });
+  /** Führt der Weiter-Knopf in die Stadt, merkt sie sich wie der Stadt-Knopf das Gebiet. */
+  protected readonly nextParams = computed<Readonly<Record<string, string>> | null>(() => {
+    const step = this.next();
+    const mapId = this.mapId();
+    if (step === null || step.link.at(-1) !== 'base') return null;
+
+    return mapId === undefined ? (step.params ?? null) : { ...step.params, from: mapId };
   });
   protected readonly icons = MARKER_ICONS;
   protected readonly notice = effect(() => {

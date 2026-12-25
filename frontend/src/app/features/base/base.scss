@@ -34,6 +34,7 @@
 
   &__bottom {
     align-items: end;
+    min-block-size: 0;
     margin-block-start: auto;
     padding-block-end: var(--size-frame-block-end);
   }
@@ -53,20 +54,42 @@
   &__corner > *,
   &__buttons > *,
   &__stock,
+  &__ideas,
   &__note,
   &__shelf {
     pointer-events: auto;
   }
 
+  &--ideas {
+    background: var(--look-ground);
+    pointer-events: auto;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__ideas {
+    flex: 1;
+    min-block-size: 0;
+  }
+
   &__people {
+    @include frame.control;
+
     display: flex;
     align-items: center;
     gap: 0.8em;
     min-block-size: var(--size-frame-touch);
     margin: 0;
     padding: 0.3em 0.8em;
+    border: 0;
     border-radius: var(--look-radius);
     background: var(--look-ground);
+    color: inherit;
+    font-family: var(--font-body);
     font-size: var(--font-size-frame-main);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -106,6 +129,11 @@
       color: var(--look-on-paper);
     }
 
+    &--moment {
+      border: var(--border-width-frame) solid var(--look-primary);
+      font-size: var(--font-size-frame-main);
+    }
+
     // Beim Setzen stehen Haken und Kreuz oben, der Satz rückt über das Regal.
     &--low {
       margin-block-start: auto;
@@ -120,8 +148,13 @@
     }
   }
 
+  // Wird der Zettel höher als der Platz, rollt er, statt Aufträge und Wege abzuschneiden.
   &__note {
     min-inline-size: 0;
+    max-block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--look-radius);
   }
 
   &__shelf {

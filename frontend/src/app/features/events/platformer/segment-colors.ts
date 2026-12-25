@@ -17,8 +17,9 @@ export class SegmentColors {
     private readonly segments: readonly ClimbSegment[],
     finds: Finds,
     isMotionReduced: boolean,
+    extraRadius: number,
   ) {
-    this.mask = new ColorMask(level, isMotionReduced);
+    this.mask = new ColorMask(level, isMotionReduced, extraRadius);
     this.finished = new Set(
       segments.filter((segment: ClimbSegment) => this.isComplete(segment, finds)),
     );

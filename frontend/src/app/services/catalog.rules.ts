@@ -92,11 +92,13 @@ function labelsOf(config: WorldConfig, data: Economy): Labels {
     medals: named(Object.values(data.medal)),
     cards: named(config.cards?.cards ?? []),
     rewards: named(Object.entries(data.reward).map(([id, row]) => ({ ...row, id }))),
+    buildings: named(Object.values(data.building)),
   };
 }
 
 function levelRule(level: Economy['building'][string]['levels'][number]): BuildingLevel {
-  const { costs, requires, storage_bonus, production, residents, workers, joy, recipes } = level;
+  const { costs, requires, storage_bonus, production, residents, workers, joy, recipes, perks } =
+    level;
   return {
     costs,
     ...(requires ? { requires: requirement(requires) } : {}),
@@ -104,6 +106,7 @@ function levelRule(level: Economy['building'][string]['levels'][number]): Buildi
     ...(workers ? { workers } : {}),
     ...(joy ? { joy } : {}),
     ...(recipes ? { recipes } : {}),
+    ...(perks ? { perks } : {}),
     effects: {
       version: 1,
       storage: storage_bonus ?? [],

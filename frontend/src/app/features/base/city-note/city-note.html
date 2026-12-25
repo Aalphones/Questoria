@@ -18,6 +18,9 @@
     @if (view.outlook; as outlook) {
       <p class="city-note__outlook">{{ outlook }}</p>
     }
+    @if (view.orders; as orders) {
+      <qst-order-list [release]="release()" [orders]="orders" [isBusy]="isBusy()" (started)="ordered.emit($event)" />
+    }
     @if (removal !== null || view.mission !== null || view.opensAtelier) {
       <div class="city-note__actions">
         @if (view.opensAtelier) {
@@ -39,12 +42,21 @@
         class="city-note__card"
         [class.city-note__card--locked]="!card.isReady"
         [disabled]="!card.isReady || isBusy()"
-        (click)="improved.emit()"
+        (click)="card.ideaId === null ? improved.emit() : ideaOpened.emit(card.ideaId)"
       >
-        <qst-image-slot class="city-note__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" aria-hidden="true" />
+        <span class="city-note__images" aria-hidden="true">
+          @if (card.current; as current) {
+            <qst-image-slot class="city-note__image" [src]="imageUrl(current.image)" [label]="view.heading" fit="contain" />
+            <qst-icon name="next" />
+          }
+          <qst-image-slot class="city-note__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" />
+        </span>
         <span class="city-note__copy">
           <span>{{ card.action }}</span>
           <strong class="city-note__name">{{ card.name }}</strong>
+          @if (card.gains; as gains) {
+            <span class="city-note__gains">{{ gains }}</span>
+          }
           <qst-price class="city-note__price" [release]="release()" [costs]="card.costs" [showsProgress]="card.showsProgress" />
         </span>
       </button>

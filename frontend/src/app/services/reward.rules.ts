@@ -12,6 +12,7 @@ import { bookedFinds, climbYield, withinLevel } from './climb.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForRun } from './star.rules';
 import { natural } from './material.rules';
+import { cityPerks } from './perks.rules';
 import { settle } from './production.rules';
 
 const LABELS = {
@@ -94,6 +95,35 @@ export function credit(
     next[kind] = [...owned];
   }
   return { world: next, gains, lost };
+}
+
+/**
+ * Die Zugabe der Stadt zum Missionsertrag. Es zählt die Stadt vor dem Abschluss, und das
+ * Lager gilt für sie genauso wie für den Ertrag selbst.
+ */
+function cityBonus(
+  before: WorldProgress,
+  paid: WorldProgress,
+  rules: WorldRules,
+  free: ReadonlyMap<string, number>,
+): { world: WorldProgress; gains: string[] } | null {
+  let world = paid;
+  const gains: string[] = [];
+
+  for (const { resourceId, amount, buildingId } of cityPerks(before, rules).bonuses) {
+    const used = (paid.resources[resourceId] ?? 0) - (before.resources[resourceId] ?? 0);
+    const room = new Map([[resourceId, Math.max(0, (free.get(resourceId) ?? 0) - used)]]);
+    const booked = credit(world, [{ resources: { [resourceId]: amount } }], room, rules.labels);
+    if (!booked) return null;
+
+    world = booked.world;
+    const building = nameOf(rules.labels, 'buildings', buildingId);
+    gains.push(...booked.gains.map((line: string) => line.startsWith(STORAGE_FULL_PREFIX)
+      ? line
+      : `„${building}“ hilft: ${line.replace(`${LABELS.resources} `, '')}`));
+  }
+
+  return { world, gains };
 }
 
 /** Ein Abschluss verbraucht genau eine gespeicherte Endposition (ADR-035). */
@@ -180,6 +210,10 @@ export function completeMission(
   if (!payout) return { error: 'unknown', path: 'rewards' };
   const found = bookedFinds(alreadyFound, climbed.newFinds, payout.lost);
   if (rules.base) {
+    const bonus = free ? cityBonus(world, payout.world, rules, free) : null;
+    if (!bonus) return { error: 'unknown', path: 'perks' };
+    payout.world = bonus.world;
+    payout.gains.push(...bonus.gains);
     const after = settle(payout.world, rules, action.atMs);
     if ('error' in after) return after;
     payout.world = after.world;
