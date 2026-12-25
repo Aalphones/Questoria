@@ -11,7 +11,8 @@ import { isKnownAward } from './award.rules';
 import { bookedFinds, climbYield, withinLevel } from './climb.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForRun } from './star.rules';
-import { natural, settle } from './production.rules';
+import { natural } from './material.rules';
+import { settle } from './production.rules';
 
 const LABELS = {
   resources: 'Ressource',

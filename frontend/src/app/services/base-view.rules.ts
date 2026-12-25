@@ -9,9 +9,10 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
-import { layout, openBase, ownsItem } from './economy.rules';
+import { layout, openBase } from './economy.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
+import { ownsItem } from './requirement.rules';
 
 /**
  * Was die Basisansicht anzeigt und prüft, rein und ohne Speicher. Beträge, Grenzen und Zeitrechnung

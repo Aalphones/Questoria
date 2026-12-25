@@ -9,7 +9,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
-import { ownsItem } from './economy.rules';
+import { ownsItem } from './requirement.rules';
 
 function requirement(condition: Condition): Requirement {
   if ('mission_completed' in condition)

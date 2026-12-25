@@ -9,8 +9,8 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
-import { meets } from './economy.rules';
 import { settle, type Settlement } from './production.rules';
+import { meets } from './requirement.rules';
 import { credit } from './reward.rules';
 
 /**
