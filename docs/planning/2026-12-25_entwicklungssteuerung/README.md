@@ -109,7 +109,7 @@ Belegt werden alle in Phase 8 auf questoria.info.
 
 ## Offen
 
-- Das im Konzept genannte Dokument `Questoria_RC_Rennspiel_Konzept.md` liegt nicht vor. Es wird nach Phase 8 der erste echte Vorschlag, sobald Sascha die Datei nachreicht.
+- Das [RC-Rennspiel-Konzept](../2026-12-25_rc-rennspiel-konzept.md) wird nach Phase 8 als erster echter Vorschlag eingereicht. Der Bauzeitpunkt fällt bei der Freigabe des Plans; bis dahin steht es als M7 in der Roadmap.
 
 ## Summary
 

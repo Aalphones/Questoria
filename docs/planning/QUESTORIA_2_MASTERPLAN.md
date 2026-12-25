@@ -807,7 +807,7 @@ Gemeinsam: Canvas/Engine-Lifecycle, AssetLoader, Kamera, Input-Actions, Track-/S
 - **Runner/Traversal:** automatisch vorwärts, horizontale Spurwahl oder begrenzt freie Seitenbewegung, Sprung, Ausweichen, Höhenwechsel, Checkpoints, Sammelobjekte. Module definieren Anschlüsse und erreichbare Übergänge. Kein Zwang, sämtliche Level als drei Spuren darzustellen.
 - **Swing:** sichtbarer Anker und Seil, kontrollierte Flugkurve oder begrenztes physikalisches Pendelmodell, Impulserhalt beim Loslassen, Zielhilfe, Landung und schnelles Recovery. Mehrere alternative Anker/Routen und zeitliche Entscheidungen statt vollständig automatisierter Zwischensequenz. Erst kinematisch; ein Rope/Constraint-Spike nur bei unzureichendem Spielgefühl.
 - **Flight:** kontinuierliche horizontale/vertikale Kontrolle im 3D-Korridor, Ringe, Ausweichen, Boost, Ziele, weiche Grenzen und Kamera. Optionaler Schwebemodus später; keine 6DoF-Flugsimulation nötig. Die erste Fassung fliegt mit Spuren und festen Höhen (M5), die freie Steuerung folgt in M6. Runner und Flug sind ein Eventtyp `runner` ([Entwurf](2026-12-24_runner-framework.md)); die Beispiele mit `traversal_3d` in § 3 und § 4 sind älter.
-- **Racing:** echte Lenkung entlang Kurve/Rundstrecke, Geschwindigkeit, Bremsen, Grip-/Drift-Parameter, Checkpoints/Runden, Zeitmessung und Pfad-Gegner oder Ghost. Nicht bloß drei Runner-Spuren. Zunächst Arcade-Kinematik, komplexe Reifen-/Fahrwerksphysik kein Ziel.
+- **Racing:** seit 25.12.2026 als Miniatur-Rennen in 2,5D mit RC-Autos geplant, nicht als 3D-Szene: gemalte Bildschichten, feste schräge Sicht, Kamera folgt dem Auto, Fahrbahn und Physik als 2D-Daten ([Konzept](2026-12-25_rc-rennspiel-konzept.md)).
 
 Touch und Desktop nutzen dieselben Input-Actions; gerätespezifische Eingabe und UI, nicht separate Spielregeln. Kamera-Kollision und Lesbarkeit bei kleinen Displays, optional Auto-Kamera und Assist. Gamepad optional. Plattform definiert Parameterbereiche und Objectives, Agenten liefern Tracks, Geometrie, Figuren, Hindernisse, Collectibles, visuelle Inszenierung und Rewards. Kein Level darf auf ein bestimmtes Qualitätsprofil angewiesen sein.
 
@@ -889,7 +889,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M5 — [Runner-Framework](2026-12-24_runner-framework.md): Lauf- und Flugspiel in 3D | Hochwertiger Dachparcours und eine Flugstrecke aus demselben Eventtyp, Touch/Desktop, Asset-/JSON-Authoring | 12–25 Tage (der Entwurf schätzt 11–21 für Boden und Flug ohne Ausbau) |
 | M5a — Arena-Kampf | Kampf zweier 3D-Figuren in kleiner Arena gegen den Computer, freie Bewegung auch in die Tiefe | noch nicht geschätzt |
 | M6 — Schwingen & freier Flug | Superhelden-Schwingmission und Flugmission mit freier Steuerung | 15–30 Tage |
-| M7 — Racing & zweite Referenzwelt | Echtes Arcade-Rennen und eigenständig generierte zweite Welt | 12–25 Tage |
+| M7 — [Miniatur-Rennen](2026-12-25_rc-rennspiel-konzept.md) & zweite Referenzwelt | RC-Rennen in 2,5D mit Gegnern, Touch, Tastatur und Controller, dazu eigenständig generierte zweite Welt | neu zu schätzen (12–25 Tage galten für den alten Umfang) |
 | M8 — Content Factory & strategische Tiefe | Tägliche Draft-Produktion, Forschung, Produktionsketten, Expansion | 12–25 Tage |
 
 **Summe grob:** 127–251 Netto-Entwicklungstage für den skizzierten Umfang einschließlich Community-Katalog für angemeldete Nutzer und Owner-genehmigter Beiträge; hochwertige individuelle Asset-Produktion, Feinschliff und ein Betrieb in großer öffentlicher Reichweite können erheblich darüber liegen. Das erste wertvolle Produkt entsteht M2–M3, nicht erst M8. Der frühe M0-Spike verhindert, dass die Plattform monatelang ohne überzeugendes Spielgefühl gebaut wird. Nicht alle Spielarten gleichzeitig bauen. Wenn M0/M4 die Tablet-/Asset-Gates nicht erfüllt, Szene/Details/Renderer anpassen, bevor weitere Inhalte produziert werden.
@@ -1069,15 +1069,16 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 
 **Abnahme:** Charakterwechsel per kompatiblem GLB/Preset ohne Controlleränderung. Bei Fehlversuch schneller Checkpoint/Retry, Hilfen funktionieren, Pflichtziel ohne perfektes Timing erreichbar. Replays, FPS, Screenshots und Asset-/Schema-Validierung je Profil. Begrenzte frei steuerbare Teilbereiche aus M4 möglich; noch keine freie 3D-Großstadt.
 
-### M7 — Arcade-Rennen und Wiederverwendbarkeitstest
+### M7 — Miniatur-Rennen und Wiederverwendbarkeitstest
 
-**Ziel:** Cars-artiges echtes Rennen und eine zweite eigenständige Themenwelt. Beweis, dass Questoria Plattform statt einer fest verdrahteten Referenzwelt ist.
+**Ziel:** Ein RC-Rennen auf einem scrollenden Diorama und eine zweite eigenständige Themenwelt. Beweis, dass Questoria Plattform statt einer fest verdrahteten Referenzwelt ist. Gestaltung, Zahlenwerte und Abnahme stehen im [Rennspiel-Konzept](2026-12-25_rc-rennspiel-konzept.md); ersetzt den früheren 3D-Zuschnitt.
 
 **Arbeitspakete**
 
-- [ ] Racing-Controller: Lenken, Beschleunigen, Bremsen, Kurven/Grip, Boost, Streckengrenzen, Checkpoints, Zeit und Runden. Gemeinsame Track-Teile wiederverwenden, aber Fahrzeugbewegung nicht aus Runner-Logik erzwingen.
-- [ ] Ein einfacher Gegner auf Pfad bzw. Zeitghost, faire Kollision/Reset-Regeln, Touch-Lenkung und Keyboard. Keine realistische Fahrphysik oder komplexe Racing-KI.
-- [ ] MCP-Contracts für Rundstrecke, Fahrzeug-Assets (GLB, Rad-/Attachment-Slots), Fahrprofile, Checkpoint-/Zielregeln. Validator für geschlossene Strecke und Checkpoint-Reihenfolge.
+- [ ] Erst Fahrgefühl: Greybox mit einer Strecke, 2D-Physik mit festem Takt, ein Eingabemodell für Touch, Tastatur und Controller.
+- [ ] Diorama: Bildschichten, folgende Kamera, Höhe mit Sprung und Brücke, ein Hindernis, vier Fahrzeugtypen.
+- [ ] Rennen: drei Gegner mit regelbasierter Fahr-KI, gerichtete Checkpoints und Runden, Zeitfahren und Schnellrennen, Boost.
+- [ ] Rennen als Eventtyp mit Missionsziel und Belohnung; MCP-Schemas für Strecke, Fahrzeug und Regeln samt Streckenprüfung. Cup, weitere Strecken, Werkstatt und Items danach.
 - [ ] Zweite Welt ausschließlich über Authoring-MCP einrichten: eigenes Cover, Gebiet, Basis, Ressourcen, Gebäude, Belohnungen, Charaktere/Fahrzeuge, Tracks und Missionen. Alle allgemeinen Systeme bleiben unverändert.
 
 **Spielbarer Slice:** Eine zweite Welt (z. B. Radiator-Springs-inspiriert oder neutrale Rennstadt) mit Basis/Garage, zwei Gebieten und mindestens drei Rennmissionen. Ein kompletter Fortschrittszyklus verbessert Garage und schaltet schwierigeren Rundkurs frei.
