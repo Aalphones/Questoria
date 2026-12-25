@@ -147,6 +147,12 @@
     }
   }
 
+  // Klein unter dem Pfeil: derselbe Knopf, gehalten, öffnet den Schirm.
+  &__glide {
+    inline-size: calc(0.75 * var(--size-frame-icon));
+    block-size: calc(0.75 * var(--size-frame-icon));
+  }
+
   // Welcher Knopf gedrückt ist, meldet `PlatformerControls`.
   &__run-pad[data-held='left'] &__key--left,
   &__run-pad[data-held='right'] &__key--right,

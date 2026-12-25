@@ -20,6 +20,7 @@ import {
   buildOptions,
   collectionOf,
   feedbackText,
+  itemForNextGoal,
   nextGoal,
   placedAt,
   placementProblem,
@@ -161,6 +162,16 @@ export class Base {
     return world === null || rules === null || snapshot === null
       ? null
       : nextGoal(world, rules, snapshot);
+  });
+
+  protected readonly atelierLink = computed<readonly string[]>(() => ['/theme', this.themeId(), 'atelier']);
+  /** Dem nächsten Ziel fehlt ein Ding, das im Atelier geflickt wird. */
+  protected readonly needsAtelier = computed<boolean>(() => {
+    const world = this.world();
+    const rules = this.rules();
+    const snapshot = this.snapshot();
+
+    return world !== null && rules !== null && snapshot !== null && itemForNextGoal(world, rules, snapshot) !== null;
   });
 
   protected readonly options = computed<readonly BuildOption[]>(() => {

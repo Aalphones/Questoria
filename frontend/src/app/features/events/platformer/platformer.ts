@@ -35,6 +35,7 @@ import { Gate } from './gates';
 import { Box, Level } from './level';
 import { GateAnswer, PlatformerGame } from './platformer-game';
 import { readLevel } from './platformer.types';
+import { Skills, skillsFrom } from './skills';
 
 const OPEN_NOTICE = 'Genau! Das Tor ist offen.';
 /** So lange bleibt die Frage nach der richtigen Antwort noch stehen. */
@@ -57,7 +58,7 @@ const LINE_MS_MINIMUM = 4000;
   host: {
     class: 'episode-stage-fill',
     role: 'group',
-    'aria-label': 'Klettern. Laufen mit den Pfeiltasten, springen mit der Leertaste.',
+    '[attr.aria-label]': 'keyHelp()',
     tabindex: '-1',
   },
 })
@@ -101,6 +102,14 @@ export class Platformer {
   private readonly game = signal<PlatformerGame | null>(null);
   private openedTimer: ReturnType<typeof setTimeout> | undefined;
   private lineTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Schirm und Laterne, wie sie im Atelier geflickt wurden. */
+  protected readonly skills = computed<Skills>(() => skillsFrom(this.context().powers));
+  protected readonly keyHelp = computed<string>(() => {
+    const help = 'Klettern. Laufen mit den Pfeiltasten, springen mit der Leertaste.';
+
+    return this.skills().hasUmbrella ? `${help} In der Luft gehalten gleitest du.` : help;
+  });
 
   protected readonly hasPads = signal(matchMedia('(pointer: coarse)').matches);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
@@ -251,6 +260,7 @@ export class Platformer {
         lines: this.config().lines ?? [],
         save: this.climb(),
         foundBefore: this.run.foundBefore(),
+        skills: this.skills(),
       },
       {
         findsChanged: (finds: ClimbFinds) => this.finds.set(finds),

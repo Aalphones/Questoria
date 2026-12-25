@@ -227,6 +227,11 @@ export function missingText(missing: Missing, config: WorldConfig): string {
       const plan = entryOf(config.economy?.blueprint, missing.blueprint_id)?.name ?? missing.blueprint_id;
       return `Dafür brauchst du den Bauplan „${plan}“.`;
     }
+    case 'item_owned': {
+      const item = entryOf(config.economy?.item, missing.item_id);
+      const name = item?.name ?? missing.item_id;
+      return item?.costs ? `Flicke zuerst „${name}“ im Atelier.` : `Dafür brauchst du „${name}“.`;
+    }
     case 'unlisted':
       return 'Dieser Ort ist in dieser Weltversion noch nicht freigegeben.';
   }

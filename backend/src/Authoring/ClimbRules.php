@@ -96,12 +96,7 @@ final class ClimbRules
     {
         $loot = $finds = [];
         foreach (DataFlow::configs($event, $objects, '') as $config) {
-            $amounts = [];
-            $thread = $config['loot']['thread'] ?? null;
-            $signs = count_chars(implode('', $config['level']), 1);
-            foreach ($thread === null ? [] : self::THREADS as $sign => $amount) {
-                $amounts[$thread] = ($amounts[$thread] ?? 0) + $amount * ($signs[ord($sign)] ?? 0);
-            }
+            $amounts = self::threads($config);
             foreach (self::finds($config) as $cell => $resource) {
                 $amounts[$resource] = ($amounts[$resource] ?? 0) + 1;
                 $finds[$cell] ??= $resource;
@@ -112,6 +107,44 @@ final class ClimbRules
         }
 
         return ['hasGates' => self::hasGates($event, $objects), 'loot' => $loot, 'finds' => $finds];
+    }
+
+    /**
+     * Was jede Fassung eines Levels hergibt. Ob alles davon erreichbar ist, weiß diese Zählung nicht.
+     *
+     * @return array<string, int> Menge je Rohstoff, Knöpfe und Fundstücke nur im ersten Lauf
+     */
+    public static function guaranteed(array $event, array $objects, bool $isFirst): array
+    {
+        $least = null;
+        foreach (DataFlow::configs($event, $objects, '') as $config) {
+            $amounts = self::threads($config);
+            foreach ($isFirst ? self::finds($config) : [] as $resource) {
+                $amounts[$resource] = ($amounts[$resource] ?? 0) + 1;
+            }
+            $least ??= $amounts;
+            foreach ($least as $resource => $amount) {
+                $least[$resource] = min($amount, $amounts[$resource] ?? 0);
+            }
+        }
+
+        return array_filter($least ?? []);
+    }
+
+    /** @return array<string, int> Fäden, die jeder Lauf bringt, je Rohstoff */
+    private static function threads(array $config): array
+    {
+        $resource = $config['loot']['thread'] ?? null;
+        if ($resource === null) {
+            return [];
+        }
+        $signs = count_chars(implode('', $config['level']), 1);
+        $total = 0;
+        foreach (self::THREADS as $sign => $amount) {
+            $total += $amount * ($signs[ord($sign)] ?? 0);
+        }
+
+        return [$resource => $total];
     }
 
     /** @return array<string, string> Rohstoff je Stelle „spalte,zeile“ */

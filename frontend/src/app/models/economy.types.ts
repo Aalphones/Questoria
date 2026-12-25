@@ -12,6 +12,7 @@ export type Requirement =
       readonly level: number;
     }
   | { readonly type: 'blueprint_owned'; readonly blueprint_id: string }
+  | { readonly type: 'item_owned'; readonly item_id: string }
   | { readonly type: 'all' | 'any'; readonly conditions: readonly Requirement[] };
 
 export interface Recipe {
@@ -23,6 +24,15 @@ export interface Recipe {
 export interface Material {
   readonly resource_id: string;
   readonly amount: number;
+}
+
+/** Was ein geflicktes Ding der Figur beim Klettern gibt: gleiten oder Licht. */
+export type ItemPower = 'glide' | 'light';
+
+/** Ein Ding, das sich im Atelier flicken lässt. */
+export interface ItemRule {
+  readonly costs: readonly Material[];
+  readonly power?: ItemPower;
 }
 
 export interface BuildingLevel {

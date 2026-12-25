@@ -6319,6 +6319,18 @@
         {
           "type": "object",
           "properties": {
+            "item_owned": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "item_owned"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
             "all": {
               "type": "array",
               "items": {
@@ -6502,6 +6514,26 @@
         },
         "icon_asset_id": {
           "$ref": "#/$defs/file"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "description_audio_path": {
+          "$ref": "#/$defs/file"
+        },
+        "power": {
+          "enum": [
+            "glide",
+            "light"
+          ]
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/material"
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -6523,6 +6555,19 @@
           "names": {
             "en": "Key"
           }
+        },
+        {
+          "id": "schirm",
+          "name": "Schirm",
+          "icon_asset_id": "symbol.png",
+          "description": "Halte die Sprungtaste, dann gleitest du.",
+          "power": "glide",
+          "costs": [
+            {
+              "resource_id": "holz",
+              "amount": 40
+            }
+          ]
         }
       ]
     },
@@ -6665,6 +6710,9 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
+        },
+        "opens": {
+          "const": "atelier"
         },
         "levels": {
           "type": "array",
@@ -6849,6 +6897,9 @@
             "$ref": "#/$defs/id"
           },
           "minItems": 0
+        },
+        "atelier_asset_id": {
+          "$ref": "#/$defs/file"
         }
       },
       "required": [
@@ -7042,6 +7093,18 @@
                 },
                 "required": [
                   "wait_ms"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "repair": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "required": [
+                  "repair"
                 ],
                 "additionalProperties": false
               },

@@ -26,7 +26,7 @@ import { SaveSizeError, sealState } from './savegame-codec';
 import { followsContent } from './award.rules';
 import { completeMission } from './reward.rules';
 import { keepsEconomy } from './catalog.rules';
-import { applyBaseCommand, openBase } from './economy.rules';
+import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions } from './progression.rules';
 import { deriveRunSeed } from './variation';
@@ -52,6 +52,7 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'move_building',
   'upgrade',
   'collect',
+  'repair_item',
   'legacy_state',
 ]);
 
@@ -290,6 +291,11 @@ function applyAction(
         return reject('level', 'base.buildings.' + input.id);
       }
       return applyBaseCommand(save, input, action.id, action.atMs, rules, settled);
+    case 'repair_item':
+      if (!rules || !settled || action.releaseId !== worldProgress.releaseId) {
+        return reject('release', 'worldProgress.releaseId');
+      }
+      return repairItem(save, input.itemId, action.atMs, rules, settled);
     case 'legacy_state':
       if (input.save === null) return reject('unreadable', 'state');
       // Die Paketbelege gehören immer zum Serverstand, nie zum alten Puffer.
@@ -406,9 +412,15 @@ export function replay(
   return { local, accepted, rejected };
 }
 
-/** Fasst abgewiesene Züge zusammen. Reiner Komfort verfällt ohne Hinweis. */
+/**
+ * Fasst abgewiesene Züge zusammen. Reiner Komfort verfällt ohne Hinweis, ebenso ein zweites Flicken
+ * desselben Dings: Es liegt schon im Lager und hat nur einmal gekostet.
+ */
 export function conflictFrom(moves: readonly RejectedMove[]): readonly SaveConflict[] {
-  return moves.some(({ action }: RejectedMove) => SUBSTANTIVE.has(action.input.type))
+  return moves.some(
+    ({ action, reason }: RejectedMove) =>
+      reason !== 'already_owned' && SUBSTANTIVE.has(action.input.type),
+  )
     ? [{ id: crypto.randomUUID(), atMs: Date.now(), moves }]
     : [];
 }

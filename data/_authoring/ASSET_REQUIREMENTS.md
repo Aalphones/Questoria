@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |
 | `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude, Ziel 512 × 512 |
+| `base.atelier_asset_id` | `background` | `background` | Werkstatt von innen mit ruhiger Mitte, davor hängen die Dinge der Welt. Maße wie andere Hintergründe (Abschnitt 1) |
 | `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild, im Spiel noch nicht angezeigt |
 | `package.feedback_asset_id` | `voice` | `voice` | Kurze gesprochene Rückmeldung |
 | `entries[].image_asset_id` im Datenpool | `answer` | `answer_image` | Quadratisches Bild des Elements |

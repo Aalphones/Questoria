@@ -69,11 +69,11 @@ final readonly class ContentReader
     {
         $fields = [
             'resource' => ['capacity'],
-            'item' => [],
+            'item' => ['description', 'description_audio_path', 'power', 'costs'],
             'medal' => ['rarity'],
             'blueprint' => ['building_id'],
-            'building' => ['width', 'height', 'max_count', 'levels'],
-            'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids'],
+            'building' => ['width', 'height', 'max_count', 'levels', 'opens'],
+            'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id'],
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],
             'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids'],

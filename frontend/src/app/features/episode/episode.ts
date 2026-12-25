@@ -29,12 +29,14 @@ import {
   WorldConfig,
   WorldContext,
 } from '../../models/content.types';
+import { ItemPower } from '../../models/economy.types';
 import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
 import { evaluate } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
 import { nextWorldStep } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
+import { ownedPowers } from '../../services/economy.rules';
 import { GameStateService } from '../../services/game-state.service';
 import { NarrationService } from '../../services/narration.service';
 import { ProgressService } from '../../services/progress.service';
@@ -267,6 +269,17 @@ export class EpisodeScreen {
     };
   });
 
+  /** Nur andere Kräfte geben dem laufenden Event einen neuen Kontext, nicht jeder Speicherzug. */
+  private readonly powers = computed<readonly ItemPower[]>(
+    () => {
+      const world = this.world();
+      const rules = world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
+
+      return rules ? ownedPowers(this.progressService.worldProgressOf(this.themeId()), rules) : [];
+    },
+    { equal: (before, after) => before.join() === after.join() },
+  );
+
   /** Ohne gewählte Lernstufe kommt der Screen gar nicht erst zustande — dafür sorgt der Guard. */
   private readonly eventContext = computed<EventContext | null>(() => {
     const world = this.world();
@@ -278,6 +291,7 @@ export class EpisodeScreen {
           world_id: world.world_id,
           release_id: world.release_id,
           difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
+          powers: this.powers(),
         };
   });
 

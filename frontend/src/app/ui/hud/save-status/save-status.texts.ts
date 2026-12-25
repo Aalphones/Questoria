@@ -43,6 +43,8 @@ const REASON_TEXTS: Readonly<Record<RejectReason, string>> = {
   release: 'Der Schritt gehört zu einer anderen Version der Welt.',
   run: 'Eine andere Mission oder ein anderer Schritt wurde inzwischen gespeichert.',
   funds: 'Dafür ist nicht mehr genug Material da.',
+  not_enough: 'Zum Flicken ist nicht mehr genug Material da.',
+  already_owned: 'Das Ding ist schon geflickt.',
   occupied: 'Auf diesem Feld steht schon ein Gebäude.',
   bounds: 'Das Gebäude passt dort nicht auf das Raster.',
   requirement: 'Eine Voraussetzung oder ein Bauplan fehlt.',
@@ -96,6 +98,8 @@ function labelOf(
       return 'Gebäude verschoben';
     case 'collect':
       return 'Produktion eingesammelt';
+    case 'repair_item':
+      return `„${economy?.item[input.itemId]?.name ?? input.itemId}“ geflickt`;
     case 'legacy_state':
       return 'Älterer Zwischenstand aus diesem Tab';
     default:

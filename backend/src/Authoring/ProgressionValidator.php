@@ -12,7 +12,7 @@ use Throwable;
  * garantierten Mindestbeträgen, Lager, Restzeiten und Raster durch, wie `economy.rules.ts`, `production.rules.ts`
  * und `reward.rules.ts` im Browser rechnen. Spielercode läuft dabei nie.
  *
- * Fakten heißen `mission:id`, `area:id`, `blueprint:id`, `level:gebäude:stufe` und `resource:id`.
+ * Fakten heißen `mission:id`, `area:id`, `blueprint:id`, `level:gebäude:stufe`, `resource:id` und `item:id`.
  */
 final class ProgressionValidator
 {
@@ -34,6 +34,8 @@ final class ProgressionValidator
     private array $predecessor = [];
     /** @var array<string, string> Gebäude → Bauplan */
     private array $plans = [];
+    /** @var array<string, list<array{resource_id: string, amount: int}>> Ding, das sich flicken lässt → Kosten */
+    private array $repairs = [];
     /** @var array<string, int> */
     private array $maxCapacity = [];
     private array $warnings = [];
@@ -67,6 +69,11 @@ final class ProgressionValidator
         }
         foreach ($objects['blueprint'] ?? [] as $id => $plan) {
             $this->plans[$plan['building_id']] = $id;
+        }
+        foreach ($objects['item'] ?? [] as $id => $item) {
+            if (isset($item['costs']) && !isset($item[StoryCanon::DEPRECATED])) {
+                $this->repairs[$id] = $item['costs'];
+            }
         }
         foreach (StoryCanon::order($overview, $maps)['edges'] as $edge) {
             $this->predecessor[$edge['to']] = $edge['from'];
@@ -219,13 +226,20 @@ final class ProgressionValidator
                 $this->maxCapacity[$resource] = $this->sum($this->maxCapacity[$resource], $amount * $building['max_count'], "/building/$id/levels");
             }
         }
+        $prices = [];
         foreach ($this->objects['building'] ?? [] as $id => $building) {
             foreach ($building['levels'] as $index => $level) {
-                foreach ($level['costs'] as $cost) {
-                    $limit = $this->maxCapacity[$cost['resource_id']];
-                    if ($cost['amount'] > $limit) {
-                        throw new DraftError('exceeds_capacity', "/building/$id/levels/$index/costs", hint: "{$cost['amount']} {$cost['resource_id']} übersteigen das größtmögliche Lager von $limit. Kosten senken oder storage_bonus erhöhen.");
-                    }
+                $prices["/building/$id/levels/$index/costs"] = $level['costs'];
+            }
+        }
+        foreach ($this->repairs as $id => $costs) {
+            $prices["/item/$id/costs"] = $costs;
+        }
+        foreach ($prices as $path => $costs) {
+            foreach ($costs as $cost) {
+                $limit = $this->maxCapacity[$cost['resource_id']];
+                if ($cost['amount'] > $limit) {
+                    throw new DraftError('exceeds_capacity', $path, hint: "{$cost['amount']} {$cost['resource_id']} übersteigen das größtmögliche Lager von $limit. Kosten senken oder storage_bonus erhöhen.");
                 }
             }
         }
@@ -265,6 +279,11 @@ final class ProgressionValidator
             $fact = "level:$this->hq:" . ($index + 1);
             if (!isset($free[$fact])) {
                 throw $this->explain($fact, $free);
+            }
+        }
+        foreach ($this->repairs as $id => $_) {
+            if (!isset($free["item:$id"])) {
+                throw $this->explain("item:$id", $free);
             }
         }
         foreach ($this->objects['building'] ?? [] as $id => $building) {
@@ -331,6 +350,9 @@ final class ProgressionValidator
                     foreach ($package['blueprint_ids'] ?? [] as $plan) {
                         $reached["blueprint:$plan"] ??= $round;
                     }
+                    foreach ($package['items'] ?? [] as $item) {
+                        $reached["item:{$item['item_id']}"] ??= $round;
+                    }
                     foreach ($package['resources'] ?? [] as $material) {
                         if ($this->maxCapacity[$material['resource_id']] > 0) {
                             $reached["resource:{$material['resource_id']}"] ??= $round;
@@ -347,13 +369,9 @@ final class ProgressionValidator
                     // Der Browser prüft den Bauplan bei Bau und Ausbau, auch bei der Zentrale.
                     $entry = ($index === 0 ? $id !== $this->hq : isset($reached["level:$id:$index"]))
                         && (!isset($this->plans[$id]) || isset($reached["blueprint:{$this->plans[$id]}"]));
-                    if (!$entry || (isset($level['requires']) && !$this->holds($level['requires'], $reached))) {
+                    if (!$entry || (isset($level['requires']) && !$this->holds($level['requires'], $reached))
+                        || $this->unpaid($level['costs'], $reached) !== null) {
                         break;
-                    }
-                    foreach ($level['costs'] as $cost) {
-                        if (!isset($reached["resource:{$cost['resource_id']}"])) {
-                            break 2;
-                        }
                     }
                     $reached[$fact] = $round;
                     $made = $level['production']['resource_id'] ?? null;
@@ -362,8 +380,24 @@ final class ProgressionValidator
                     }
                 }
             }
+            foreach ($this->repairs as $id => $costs) {
+                if ($this->unpaid($costs, $reached) === null) {
+                    $reached["item:$id"] ??= $round;
+                }
+            }
         } while (count($reached) > $before);
         return $reached;
+    }
+
+    /** Erster Rohstoff der Kosten, den es noch nicht gibt. */
+    private function unpaid(array $costs, array $reached): ?string
+    {
+        foreach ($costs as $cost) {
+            if (!isset($reached["resource:{$cost['resource_id']}"])) {
+                return "resource:{$cost['resource_id']}";
+            }
+        }
+        return null;
     }
 
     private function holds(true|array $condition, array $reached): bool
@@ -383,6 +417,7 @@ final class ProgressionValidator
         return match (true) {
             isset($condition['mission_completed']) => "mission:{$condition['mission_completed']}",
             isset($condition['blueprint_owned']) => "blueprint:{$condition['blueprint_owned']}",
+            isset($condition['item_owned']) => "item:{$condition['item_owned']}",
             isset($condition['base_level_at_least']) => "level:$this->hq:{$condition['base_level_at_least']}",
             default => "level:{$condition['building_level_at_least']['building_id']}:{$condition['building_level_at_least']['level']}",
         };
@@ -413,6 +448,18 @@ final class ProgressionValidator
                     }
                 }
                 return '!Kein garantiertes Paket vergibt den Plan. In base.starting_blueprint_ids oder first_clear_reward_ids einer erreichbaren Mission aufnehmen.';
+            case 'item':
+                if (isset($this->repairs[$id])) {
+                    return $this->unpaid($this->repairs[$id], $reached) ?? '!Das Ding lässt sich flicken.';
+                }
+                foreach ($this->missionRules as $mission => $_) {
+                    foreach ([...$this->packages($mission, true), ...$this->packages($mission, false)] as $package) {
+                        if (in_array($id, array_column($package['items'] ?? [], 'item_id'), true)) {
+                            return "mission:$mission";
+                        }
+                    }
+                }
+                return '!Kein garantiertes Paket vergibt das Ding, und flicken lässt es sich nicht. costs angeben oder es in ein Paket einer erreichbaren Mission aufnehmen.';
             case 'resource':
                 foreach ($this->missionRules as $mission => $_) {
                     foreach ([...$this->packages($mission, true), ...$this->packages($mission, false)] as $package) {
@@ -430,7 +477,7 @@ final class ProgressionValidator
                         }
                     }
                 }
-                return '!Keine Mission und kein Gebäude liefert die Ressource. Startbestand, ein Paket oder ein Rezept vorsehen.';
+                return '!Keine Mission und kein Gebäude liefert die Ressource. Startbestand, ein Paket, ein Kletterlevel oder ein Rezept vorsehen.';
             default:
                 [$building, $number] = explode(':', $id);
                 $number = (int) $number;
@@ -450,12 +497,7 @@ final class ProgressionValidator
                 if (isset($level['requires']) && ($unmet = $first($level['requires'])) !== null) {
                     return $unmet;
                 }
-                foreach ($level['costs'] as $cost) {
-                    if (!isset($reached["resource:{$cost['resource_id']}"])) {
-                        return "resource:{$cost['resource_id']}";
-                    }
-                }
-                return '!Die Stufe ist erreichbar.';
+                return $this->unpaid($level['costs'], $reached) ?? '!Die Stufe ist erreichbar.';
         }
     }
 
@@ -487,7 +529,7 @@ final class ProgressionValidator
             if ($loop !== false) {
                 $cycle = [...array_slice($chain, $loop), $next];
                 // Der Pfad zeigt auf die Bedingung im Kreis, dort liegt die Abhilfe, nicht beim gesperrten Folgeeintrag.
-                $at = current(array_filter($cycle, static fn (string $item): bool => !str_starts_with($item, 'blueprint:') && !str_starts_with($item, 'resource:'))) ?: $fact;
+                $at = array_find($cycle, static fn (string $item): bool => !in_array(explode(':', $item)[0], ['blueprint', 'resource', 'item'], true)) ?? $fact;
                 return new DraftError('prerequisite_cycle', $this->pathOf($at), hint: implode(' → ', array_map($this->label(...), $cycle)) . '. ' . $this->remedy($cycle));
             }
             $chain[] = $current = $next;
@@ -504,6 +546,9 @@ final class ProgressionValidator
             if ($kind === 'resource') {
                 return "Für $id Startbestand oder eine frühere Quelle vorsehen.";
             }
+            if ($kind === 'item') {
+                return "Ding $id früher vergeben, etwa in einer Mission ohne diese Voraussetzung.";
+            }
         }
         return 'Den Kreis lösen, etwa die erste Mission mit requires true starten lassen.';
     }
@@ -519,6 +564,7 @@ final class ProgressionValidator
             'mission' => "Mission $id",
             'area' => "Gebiet $id",
             'blueprint' => "Bauplan $id",
+            'item' => "Ding $id",
             default => "Ressource $id",
         };
     }
@@ -538,8 +584,8 @@ final class ProgressionValidator
     }
 
     /**
-     * Garantierte Pakete eines Abschlusses: Erst- oder Wiederholungspakete und feste Pakete aus reward-Schritten.
-     * Auswahl und gezogene Werte gelten als Zufall und zählen nie.
+     * Garantierte Pakete eines Abschlusses: Erst- oder Wiederholungspakete, feste Pakete aus reward-Schritten und
+     * als eigenes Paket, was die Kletterlevel hergeben. Auswahl und gezogene Werte gelten als Zufall und zählen nie.
      *
      * @return list<array>
      */
@@ -547,13 +593,21 @@ final class ProgressionValidator
     {
         $row = $this->missions[$mission];
         $ids = $row[$first ? 'first_clear_reward_ids' : 'repeat_reward_ids'] ?? [];
+        $climbed = [];
         foreach ($row['events'] as $event) {
             $reward = $event['type'] === 'reward' ? ($event['config']['reward_id'] ?? null) : null;
             if (is_string($reward)) {
                 $ids[] = $reward;
             }
+            if ($event['type'] === ClimbRules::TYPE) {
+                foreach (ClimbRules::guaranteed($event, $this->objects, $first) as $id => $amount) {
+                    $climbed[] = ['resource_id' => (string) $id, 'amount' => $amount];
+                }
+            }
         }
-        return array_map(fn (string $id): array => $this->objects['reward'][$id]['package'], $ids);
+        $packages = array_map(fn (string $id): array => $this->objects['reward'][$id]['package'], $ids);
+
+        return $climbed ? [...$packages, ['resources' => $climbed]] : $packages;
     }
 
     /**
@@ -630,6 +684,8 @@ final class ProgressionValidator
             } elseif (isset($step['wait_ms'])) {
                 $waited = $this->sum($waited, $step['wait_ms'], $path);
                 $this->wait($step['wait_ms'], $path);
+            } elseif (isset($step['repair'])) {
+                $this->repair($step['repair'], $path, $scenario);
             } else {
                 $this->collect($step['collect'], $path, $scenario);
             }
@@ -708,6 +764,19 @@ final class ProgressionValidator
         }
         $this->settle();
         $this->storage($path);
+    }
+
+    /** Wie `repairItem` in `economy.rules.ts`. */
+    private function repair(string $item, string $path, string $scenario): void
+    {
+        $costs = $this->repairs[$item] ?? throw new DraftError('invalid_step', "$path/repair", hint: "$item hat keine costs und lässt sich nicht flicken.");
+        if (($this->items[$item] ?? 0) > 0) {
+            throw new DraftError('invalid_step', "$path/repair", hint: "$item ist an dieser Stelle schon da$scenario. Schritt entfernen.");
+        }
+        $this->settle();
+        $this->pay($costs, $path, $item, $scenario);
+        $this->items[$item] = 1;
+        $this->settle();
     }
 
     private function collect(string $instance, string $path, string $scenario): void
@@ -927,6 +996,9 @@ final class ProgressionValidator
         if (isset($condition['blueprint_owned'])) {
             return isset($this->owned[$condition['blueprint_owned']]);
         }
+        if (isset($condition['item_owned'])) {
+            return ($this->items[$condition['item_owned']] ?? 0) > 0;
+        }
         $building = $condition['building_level_at_least']['building_id'] ?? $this->hq;
         $level = $condition['building_level_at_least']['level'] ?? $condition['base_level_at_least'];
         foreach ($this->placed as $row) {
@@ -937,7 +1009,7 @@ final class ProgressionValidator
         return false;
     }
 
-    /** Nachweis erreicht alle Gebiete, Missionen und Stufen der Zentrale. */
+    /** Nachweis erreicht alle Gebiete, Missionen, Stufen der Zentrale und Dinge aus dem Atelier. */
     private function complete(string $scenario): void
     {
         foreach ($this->areaRules as $id => [$condition]) {
@@ -953,6 +1025,11 @@ final class ProgressionValidator
         $levels = count($this->objects['building'][$this->hq]['levels']);
         if ($this->placed['hq']['level'] < $levels) {
             throw new DraftError('incomplete_path', "$this->root/required_path", hint: "Der Nachweis baut die Zentrale nur bis Stufe {$this->placed['hq']['level']} von $levels aus$scenario.");
+        }
+        foreach ($this->repairs as $id => $_) {
+            if (($this->items[$id] ?? 0) === 0) {
+                throw new DraftError('incomplete_path', "$this->root/required_path", hint: "Der Nachweis flickt $id nicht$scenario. Einen Schritt mit repair $id ergänzen.");
+            }
         }
     }
 

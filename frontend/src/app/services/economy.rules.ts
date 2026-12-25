@@ -1,11 +1,29 @@
-import type { BaseCommand, Requirement } from '../models/economy.types';
+import type { BaseCommand, ItemPower, Material, Requirement } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
-import type { Reduction, Rejection, WorldEffect, WorldRules } from '../models/world-actions.types';
+import type {
+  Reduction,
+  Rejection,
+  RejectReason,
+  WorldEffect,
+  WorldRules,
+} from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import { aggregate, changeRecipes, natural, settle, type Settlement } from './production.rules';
 
 export function baseLevel(world: WorldProgress, rules: WorldRules): number {
   return world.base.buildings.find((b) => b.buildingId === rules.base?.hq.building_id)?.level ?? 0;
+}
+
+export function ownsItem(world: WorldProgress, itemId: string): boolean {
+  return Object.hasOwn(world.items, itemId) && world.items[itemId] > 0;
+}
+
+/** Kräfte der geflickten Dinge, jede einmal und in fester Reihenfolge. */
+export function ownedPowers(world: WorldProgress, rules: WorldRules): readonly ItemPower[] {
+  const powers = Object.entries(rules.items ?? {}).flatMap(([id, { power }]) =>
+    power !== undefined && ownsItem(world, id) ? [power] : [],
+  );
+  return [...new Set(powers)].sort();
 }
 
 export function meets(world: WorldProgress, rules: WorldRules, condition: Requirement): boolean {
@@ -16,6 +34,8 @@ export function meets(world: WorldProgress, rules: WorldRules, condition: Requir
       return condition.conditions.some((child) => meets(world, rules, child));
     case 'blueprint_owned':
       return world.blueprints.includes(condition.blueprint_id);
+    case 'item_owned':
+      return ownsItem(world, condition.item_id);
     case 'mission_completed':
       return world.completedMissions.includes(condition.episode_id);
     case 'base_level_at_least':
@@ -103,6 +123,25 @@ function success(save: WorldSave, worldProgress: WorldProgress, effect: WorldEff
   return { state: { ...save, state: { ...save.state, worldProgress } }, effects: [effect] };
 }
 
+/** Zieht Kosten ab. `lack` ist die Ablehnung, wenn das Lager nicht reicht. */
+function pay(
+  { world, free }: Settlement,
+  rows: readonly Material[],
+  lack: RejectReason,
+  path: string,
+): { readonly resources: WorldProgress['resources'] } | Rejection {
+  const costs = aggregate(rows);
+  if (!costs) return { error: 'invalid', path: path + '.costs' };
+  const resources = { ...world.resources };
+  for (const [id, amount] of costs) {
+    if (!free.has(id)) return { error: 'unknown', path: 'resources.' + id };
+    const have = resources[id] ?? 0;
+    if (have < amount) return { error: lack, path: 'resources.' + id };
+    resources[id] = have - amount;
+  }
+  return { resources };
+}
+
 export function applyBaseCommand(
   save: WorldSave,
   input: BaseCommand,
@@ -169,17 +208,11 @@ export function applyBaseCommand(
   const updated = old ? buildings.map((b) => (b === old ? target : b)) : [...buildings, target];
   const error = layout(updated, rules);
   if (error) return error;
-  const costs = aggregate(level.costs);
-  if (!costs) return { error: 'invalid', path: path + '.costs' };
-  for (const [id, amount] of costs) {
-    if (!settled.free.has(id)) return { error: 'unknown', path: 'resources.' + id };
-    if ((world.resources[id] ?? 0) < amount) return { error: 'funds', path: 'resources.' + id };
-  }
-  const resources = { ...world.resources };
-  for (const [id, amount] of costs) resources[id] = (resources[id] ?? 0) - amount;
+  const paid = pay(settled, level.costs, 'funds', path);
+  if ('error' in paid) return paid;
   const next = changeRecipes(
     settled,
-    { ...world, resources, base: { buildings: updated } },
+    { ...world, resources: paid.resources, base: { buildings: updated } },
     rules,
     nowMs,
   );
@@ -188,4 +221,30 @@ export function applyBaseCommand(
     type: old ? 'building_upgraded' : 'building_constructed',
     instanceId,
   });
+}
+
+/** Ein geflicktes Ding gibt es einmal. Ein zweiter Zug, etwa aus einem anderen Tab, kostet nichts. */
+export function repairItem(
+  save: WorldSave,
+  itemId: string,
+  nowMs: number,
+  rules: WorldRules,
+  settled: Settlement,
+): Reduction {
+  const { world } = settled;
+  const path = 'items.' + itemId;
+  const rule = rules.items && Object.hasOwn(rules.items, itemId) ? rules.items[itemId] : undefined;
+  if (!rule) return { error: 'unknown', path };
+  if (ownsItem(world, itemId)) return { error: 'already_owned', path };
+  const paid = pay(settled, rule.costs, 'not_enough', path);
+  if ('error' in paid) return paid;
+  const items = { ...world.items, [itemId]: 1 };
+  const next = changeRecipes(
+    settled,
+    { ...world, resources: paid.resources, items },
+    rules,
+    nowMs,
+  );
+  if ('error' in next) return next;
+  return success(save, next.world, { type: 'item_repaired', itemId });
 }

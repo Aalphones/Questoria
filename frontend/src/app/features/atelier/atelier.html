@@ -1,0 +1,62 @@
+@if (world(); as loadedWorld) {
+  @if (snapshot()) {
+    <h1 class="visually-hidden">Atelier</h1>
+    @if (backgroundUrl(); as url) {
+      <qst-image-slot class="atelier__background" [src]="url" label="" />
+    }
+
+    <div class="atelier">
+      <header class="atelier__top">
+        <qst-game-menu [world]="loadedWorld" />
+        <qst-stock-bar [items]="stock()" />
+      </header>
+
+      <ul class="atelier__room" aria-label="Dinge im Atelier">
+        @for (item of items(); track item.id) {
+          <li class="atelier__place">
+            <button
+              type="button"
+              class="atelier__item"
+              [class.atelier__item--broken]="!item.isOwned"
+              [class.atelier__item--repairing]="item.isOwned && repairingId() === item.id"
+              [attr.aria-pressed]="selected()?.id === item.id"
+              [attr.aria-label]="item.name + (item.isOwned ? ', geflickt' : ', kaputt')"
+              (click)="choose(item)"
+            >
+              <qst-image-slot class="atelier__image" [src]="imageUrl(item.image)" [label]="item.name" fit="contain" />
+              @if (item.isOwned && repairingId() === item.id) {
+                <svg #seam class="atelier__seam" viewBox="0 0 100 100" aria-hidden="true">
+                  <path pathLength="1" d="M18 62l9-13 7 15 9-17 7 17 9-17 7 16 9-15 8 12" />
+                </svg>
+              } @else if (item.isOwned) {
+                <qst-icon class="atelier__done" name="check" />
+              }
+            </button>
+          </li>
+        }
+      </ul>
+
+      <footer class="atelier__bottom">
+        <qst-note class="atelier__note" [heading]="note().heading" [text]="note().text" [audioUrl]="note().audioUrl">
+          @if (note().price; as price) {
+            <p class="atelier__price">{{ price }}</p>
+          }
+        </qst-note>
+        <qst-main-button
+          class="atelier__next"
+          [text]="move().text"
+          [detail]="move().detail"
+          [link]="move().link"
+          [icon]="move().link ? 'next' : null"
+          [disabled]="repairingId() !== null"
+          (pressed)="repair()"
+        />
+      </footer>
+    </div>
+    <qst-toast />
+  } @else {
+    <qst-content-error message="Das Atelier konnte nicht geöffnet werden." />
+  }
+} @else {
+  <qst-content-error message="Diese Welt konnte nicht geladen werden." />
+}
