@@ -763,16 +763,29 @@
       "temperature": 0.6,
       "postprocess": "Randstille entfernt, MP3 mono."
     },
-    "lh_planet.webp": {
+    "lh_insel.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "cover",
-      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "origin": "generated:FLUX.2 klein 9B (lokal, ComfyUI)",
       "license": "own",
-      "model": "Krea 2 Turbo",
-      "seed": 149157038273201,
-      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. An inhabited tiny spherical planet floating in a midnight blue sky. A single miniature globe of teal earth and moss carries a cozy cluster of red tiled cottages around a cobbled courtyard with a glowing lantern, a copper clock tower with a pointed turquoise spire rises from the houses. A little arched stone bridge spans a stream flowing down the globe. Amber light shines softly through the windows at blue hour. A delicate golden rim around the round silhouette. Centered circular composition with generous empty indigo sky around every edge including above the tower, seen from slightly above, bold readable shapes.",
-      "postprocess": "1024 × 1024, WebP Qualität 90."
+      "model": "FLUX.2 klein 9B",
+      "seed": 762052343881,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Image 1 is the layout guide for the camera angle: a round base disc seen slightly from above with a circular path around its edge. Repaint it as an extremely detailed miniature diorama standing on that same round cobblestone disc with the same circular paved path ring. On the disc stand a tall slender lantern tower with a glazed lantern room and a verdigris copper pointed roof, three crooked half-timbered houses with red tiled roofs and warm glowing windows, several wrought iron street lanterns, a laundry line with small colourful clothes stretched between two houses, a ginger cat sitting on a roof, a little stone well, barrels and flower pots. Different heights and a lively irregular silhouette. The whole diorama is centred and fully visible with generous empty margin on every side, isolated on a perfectly plain flat light grey background.",
+      "reference": "lh6_insel_vorlage.png",
+      "postprocess": "Freigestellt, eingeschlossene Hintergrundreste entfernt, 1024 × 1024, WebP."
+    },
+    "lh_logo.webp": {
+      "world": "laternenhof",
+      "used_in": "laternenhof",
+      "role": "cover",
+      "origin": "generated:FLUX.2 klein 9B (lokal, ComfyUI)",
+      "license": "own",
+      "model": "FLUX.2 klein 9B",
+      "seed": 55600460757032,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Image 1 shows the word \"Laternenhof\". Turn it into a richly painted video game logo that spells exactly \"Laternenhof\", one single line, the same letters in the same order: chunky warm amber letters with a thick dark brick-red outline and soft highlights, a small glowing hanging lantern ornament above the middle of the word and a thin curl of wool thread underlining it. Isolated on a perfectly plain flat mid grey background with empty margin on all sides.",
+      "reference": "lh6_logo_vorlage.png",
+      "postprocess": "Freigestellt, oberer Aufhänger abgeschnitten, 1000 × 372, WebP."
     },
     "lh_panorama-hof.webp": {
       "world": "laternenhof",
@@ -796,27 +809,27 @@
       "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. A very wide continuous panorama of a river valley at blue hour seen from high in the hills. In the lower left quarter a cobbled lantern courtyard enclosed by tiny warm red tiled houses nestles among trees. A winding turquoise river curves through the whole center of the valley crossed by two arched stone bridges. A golden winding footpath connects the hamlet to a distant tall solitary lantern tower with a copper spire on a hilltop in the upper right quarter. Layers of rolling wooded hills recede into soft violet mist. Golden window light and tiny lanterns trace the way into the distance. A narrow band of apricot evening sky above the hills. Atmospheric perspective, horizontal landscape painting filling the entire frame.",
       "postprocess": "Panorama 2048 × 1024, rechte Hälfte 1024 × 1024, WebP Qualität 88."
     },
-    "lh_etappe-hof.webp": {
+    "lh_kapitel-hof.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "illustration",
-      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "origin": "generated:Krea 2 Turbo (lokal, ComfyUI)",
       "license": "own",
       "model": "Krea 2 Turbo",
-      "seed": 4181343404083,
-      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Isometric game building sprite: a grand three-storey town hall with a round archway passage, a terracotta roof, a tall bell tower with a green copper spire, a blank golden clock face, red banners, a balcony and many big brass lanterns. It stands on its own square plot that reads as a flat diamond, one corner pointing straight down towards the viewer. The camera looks down from the front corner at a classic two-to-one isometric angle like a building in a city-building strategy game, so the left facade and the right facade are both fully visible and all vertical lines stay parallel. The square plot is paved with small warm sand-coloured cobblestones right up to its four edges. Rich hand-crafted detail in every corner, crisp edges, sunlight from the upper left with a soft shadow kept inside the plot. The yard lies deserted, every sign is a plain blank board. The whole object floats centred with a wide empty margin on a plain pure white background.",
-      "postprocess": "Aus dem Stadtbild, auf 512 × 512."
+      "seed": 41151581813721,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Vertical poster illustration of a cosy old brick courtyard at dusk: half-timbered houses with warm glowing windows frame a cobblestone yard, one wrought iron lantern shines in the middle, laundry lines cross above, a ginger cat rests on a windowsill. The main subject fills the upper three quarters calmly and clearly, the bottom quarter is quiet cobblestone. Full bleed scene, deep teal evening sky.",
+      "postprocess": "1024 × 1536, WebP."
     },
-    "lh_etappe-turm.webp": {
+    "lh_kapitel-turm.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "illustration",
-      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "origin": "generated:Krea 2 Turbo (lokal, ComfyUI)",
       "license": "own",
       "model": "Krea 2 Turbo",
-      "seed": 13583151717587,
-      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Isometric game building sprite: a tall slender round stone lantern tower with a glass lantern room on top holding a huge glowing golden lamp, a pointed teal roof, a spiral outer stair and a small arched door. It stands on its own square plot that reads as a flat diamond, one corner pointing straight down towards the viewer. The camera looks down from the front corner at a classic two-to-one isometric angle like a building in a city-building strategy game, so the left facade and the right facade are both fully visible and all vertical lines stay parallel. The square plot is paved with small warm sand-coloured cobblestones right up to its four edges. Rich hand-crafted detail in every corner, crisp edges, sunlight from the upper left with a soft shadow kept inside the plot. The yard lies deserted, every sign is a plain blank board. The whole object floats centred with a wide empty margin on a plain pure white background.",
-      "postprocess": "Aus dem Stadtbild, auf 512 × 512."
+      "seed": 72055852549715,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Vertical poster illustration of steep red tiled rooftops at night leading up to one tall lantern tower with a dark glass lantern room and a verdigris copper roof, brick chimneys, a narrow wooden walkway between the roofs, a large pale moon and deep teal sky with a few stars. The tower stands clearly in the upper three quarters, the bottom quarter is quiet dark roof tiles. Full bleed scene.",
+      "postprocess": "1024 × 1536, WebP."
     },
     "lh_karte-hof.webp": {
       "world": "laternenhof",
@@ -829,27 +842,27 @@
       "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. A game map seen from straight above: a cobbled courtyard with a gate at the bottom left and a stone stairway leading up to the top right, small houses around the edges, flower beds and lantern posts. All signs are blank.",
       "postprocess": "Auf 1024 × 1024."
     },
-    "lh_knoten-dach.webp": {
+    "lh_level-dach.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "illustration",
-      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "origin": "generated:Krea 2 Turbo (lokal, ComfyUI)",
       "license": "own",
       "model": "Krea 2 Turbo",
-      "seed": 4871389590119,
-      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Isometric game building sprite: a two-storey house, taller and wider than a cottage, with two dormer windows, flower boxes, a small side annex and a tomato-red clay tile roof, dark brown timber beams over cream plaster, a round blue front door and one small brass lantern on an iron bracket beside the door. It stands on its own square plot that reads as a flat diamond, one corner pointing straight down towards the viewer. The camera looks down from the front corner at a classic two-to-one isometric angle like a building in a city-building strategy game, so the left facade and the right facade are both fully visible and all vertical lines stay parallel. The square plot is paved with small warm sand-coloured cobblestones right up to its four edges. Rich hand-crafted detail in every corner, crisp edges, sunlight from the upper left with a soft shadow kept inside the plot. The yard lies deserted, every sign is a plain blank board. The whole object floats centred with a wide empty margin on a plain pure white background.",
-      "postprocess": "Aus dem Stadtbild, auf 512 × 512."
+      "seed": 18625460492113,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Close-up square scene with one bold simple motif filling the frame: a red tiled rooftop with a brick chimney and a ginger cat sitting on the ridge in front of a bright amber evening sky. Large clear shapes, strong contrast, readable as a tiny icon, full bleed.",
+      "postprocess": "1024 × 1024, WebP."
     },
-    "lh_knoten-treppe.webp": {
+    "lh_level-treppe.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "illustration",
-      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "origin": "generated:Krea 2 Turbo (lokal, ComfyUI)",
       "license": "own",
       "model": "Krea 2 Turbo",
-      "seed": 50123390325264,
-      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Isometric game building sprite: a single tall ornate iron street lamp post with three hanging brass lanterns glowing warm, two small flower pots at its foot. It stands on its own square plot that reads as a flat diamond, one corner pointing straight down towards the viewer. The camera looks down from the front corner at a classic two-to-one isometric angle like a building in a city-building strategy game, so the left facade and the right facade are both fully visible and all vertical lines stay parallel. The square plot is paved with small warm sand-coloured cobblestones right up to its four edges. Rich hand-crafted detail in every corner, crisp edges, sunlight from the upper left with a soft shadow kept inside the plot. The yard lies deserted, every sign is a plain blank board. The whole object floats centred with a wide empty margin on a plain pure white background.",
-      "postprocess": "Aus dem Stadtbild, auf 512 × 512."
+      "seed": 52353778062902,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Close-up square scene with one bold simple motif filling the frame: a short stone staircase going up with three large glowing lanterns on its steps, blue, orange and green light, against a deep teal night. Large clear shapes, strong contrast, readable as a tiny icon, full bleed.",
+      "postprocess": "1024 × 1024, WebP."
     },
     "lh_karte-daecher.webp": {
       "world": "laternenhof",
@@ -862,17 +875,16 @@
       "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. A game map seen from straight above: colourful tile rooftops with chimneys, narrow plank walkways between them and one round lantern tower in the middle. All signs are blank.",
       "postprocess": "Auf 1024 × 1024."
     },
-    "lh_knoten-turm.webp": {
+    "lh_level-turm.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "illustration",
-      "origin": "generated:flux2-klein-9b (lokal, ComfyUI)",
+      "origin": "generated:Krea 2 Turbo (lokal, ComfyUI)",
       "license": "own",
-      "model": "FLUX.2 klein 9B",
-      "seed": 45680677122782,
-      "prompt": "Image 1 is the building. Show exactly this building from the same camera angle after many years of neglect: the big lamp at the top is dark and its glass is broken. Keep the silhouette, the size in the frame, the distinctive features, the colours under the dirt and the square cobbled plot of Image 1. Windows are dark and boarded, roof tiles are missing, the walls carry cracks, ivy and weeds grow over the stones, the colours look faded and grey. Plain pure white background.",
-      "postprocess": "Aus dem Stadtbild, auf 512 × 512.",
-      "reference": "lh_laternenturm.webp"
+      "model": "Krea 2 Turbo",
+      "seed": 75141164128452,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. Close-up square scene with one bold simple motif filling the frame: the top of a tall dark lantern tower with its unlit glass lantern room and pointed verdigris copper roof in front of a huge pale full moon in a dramatic violet night sky. Large clear shapes, strong contrast, readable as a tiny icon, full bleed.",
+      "postprocess": "1024 × 1024, WebP."
     },
     "lh_icon_garn.webp": {
       "world": "laternenhof",
@@ -2102,6 +2114,18 @@
       "seed": 1323,
       "prompt": "A short joyful success jingle, bright glockenspiel arpeggio rising into a soft sparkle, warm and cozy storybook style, dry, close. Length: 2 seconds",
       "postprocess": "Auf 1,48 s gekürzt mit 0,15 s Ausblende, Lautheit −18 LUFS, MP3 128 kbit/s."
+    },
+    "lh_beschreibung.mp3": {
+      "world": "laternenhof",
+      "used_in": "laternenhof",
+      "role": "voice",
+      "license": "own",
+      "origin": "generated:Kartoffel Orpheus Deutsch",
+      "model": "SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1",
+      "voice": "Sophie",
+      "text": "Klettere mit Mika und Glim über die Dächer und bring das Licht in den Hof zurück.",
+      "temperature": 0.6,
+      "postprocess": "Randstille entfernt, MP3 mono."
     }
   }
 }

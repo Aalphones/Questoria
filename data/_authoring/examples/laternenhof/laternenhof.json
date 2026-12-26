@@ -1,16 +1,17 @@
 {
   "$comment": "Vollständige Beispielwelt mit relativen Mediennamen. Die README erklärt Aufbau, Bilder und Stimmen.",
   "media": {
-    "lh_planet.webp": "cover",
+    "lh_insel.webp": "cover",
+    "lh_logo.webp": "cover",
     "lh_panorama-hof.webp": "map",
     "lh_panorama-turm.webp": "map",
-    "lh_etappe-hof.webp": "illustration",
-    "lh_etappe-turm.webp": "illustration",
+    "lh_kapitel-hof.webp": "illustration",
+    "lh_kapitel-turm.webp": "illustration",
     "lh_karte-hof.webp": "map",
-    "lh_knoten-dach.webp": "illustration",
-    "lh_knoten-treppe.webp": "illustration",
+    "lh_level-dach.webp": "illustration",
+    "lh_level-treppe.webp": "illustration",
     "lh_karte-daecher.webp": "map",
-    "lh_knoten-turm.webp": "illustration",
+    "lh_level-turm.webp": "illustration",
     "lh_icon_garn.webp": "achievement",
     "lh_icon_knopf.webp": "achievement",
     "lh_icon_glas.webp": "achievement",
@@ -184,7 +185,8 @@
     "lh_gebaeude-gartenbank.mp3": "voice",
     "lh_gebaeude-laternenturm.mp3": "voice",
     "lh_gebaeude-badehaus.mp3": "voice",
-    "lh_jubelton.mp3": "sfx"
+    "lh_jubelton.mp3": "sfx",
+    "lh_beschreibung.mp3": "voice"
   },
   "operations": [
     {
@@ -238,7 +240,7 @@
               "size": 20,
               "aspect": 1,
               "shape": "50%",
-              "illustration": "lh_etappe-hof.webp"
+              "illustration": "lh_kapitel-hof.webp"
             },
             {
               "map_id": "daecher",
@@ -249,7 +251,7 @@
               "size": 20,
               "aspect": 1,
               "shape": "50%",
-              "illustration": "lh_etappe-turm.webp"
+              "illustration": "lh_kapitel-turm.webp"
             }
           ],
           "routes": [
@@ -278,7 +280,7 @@
                 "tile_id": "karte",
                 "x": 27,
                 "y": 20,
-                "illustration": "lh_knoten-dach.webp",
+                "illustration": "lh_level-dach.webp",
                 "illustration_label": "Hofdächer",
                 "episode_ref": "@m1"
               },
@@ -288,7 +290,7 @@
                 "tile_id": "karte",
                 "x": 70,
                 "y": 40,
-                "illustration": "lh_knoten-treppe.webp",
+                "illustration": "lh_level-treppe.webp",
                 "illustration_label": "Lichtertreppe",
                 "episode_ref": "@m2"
               }
@@ -318,9 +320,10 @@
                 "tile_id": "karte",
                 "x": 42,
                 "y": 42,
-                "illustration": "lh_knoten-turm.webp",
+                "illustration": "lh_level-turm.webp",
                 "illustration_label": "Laternenturm",
-                "episode_ref": "@m3"
+                "episode_ref": "@m3",
+                "kind": "boss"
               }
             ],
             "routes": []
@@ -334,7 +337,10 @@
       "definition": {
         "id": "@welt",
         "title": "Laternenhof",
-        "cover": "lh_planet.webp"
+        "cover": "lh_insel.webp",
+        "logo": "lh_logo.webp",
+        "description": "Klettere mit Mika und Glim über die Dächer und bring das Licht in den Hof zurück.",
+        "description_audio_path": "lh_beschreibung.mp3"
       }
     },
     {
