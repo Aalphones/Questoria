@@ -403,6 +403,16 @@ final readonly class Board
         ];
     }
 
+    /** @return array<string, int> Zahl der sichtbaren Entwicklungsaufträge je Zustand */
+    public function statusCounts(): array
+    {
+        $this->refresh();
+        [$sql, $params] = $this->visible();
+        $counts = $this->query("SELECT status, COUNT(*) FROM ($sql) AS listed GROUP BY status", $params)
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+        return array_map(intval(...), $counts);
+    }
+
     /** Abgelaufene Übernahmen zurücklegen, damit gelesene Zustände stimmen. */
     public function refresh(): void
     {

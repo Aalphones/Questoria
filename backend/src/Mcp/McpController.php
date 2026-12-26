@@ -54,11 +54,11 @@ final class McpController
             $result = match ($method) {
                 'initialize' => [
                     'protocolVersion' => $era['version'], 'capabilities' => $capabilities, 'serverInfo' => self::INFO,
-                    'instructions' => DocumentTools::GUIDE_HINT,
+                    'instructions' => $registry->instructions(),
                 ],
                 'server/discover' => [
                     'supportedVersions' => Protocol::supported(), 'capabilities' => $capabilities,
-                    'instructions' => DocumentTools::GUIDE_HINT,
+                    'instructions' => $registry->instructions(),
                 ],
                 'ping' => (object) [],
                 'tools/list' => ['tools' => $registry->visible()],

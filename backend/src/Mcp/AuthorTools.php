@@ -26,12 +26,20 @@ use App\Authoring\ReleaseWorkflow;
 use App\Authoring\Sharing;
 use App\Database\Connection;
 use App\Development\Board;
+use App\Development\Proposals;
 use App\Scene\Generators;
 use DomainException;
 
 final readonly class AuthorTools
 {
     private const LIMITS = ['request_bytes' => 524288, 'page_size' => 50, 'key_bytes' => 255, 'purpose_bytes' => 65535];
+    /** Werkzeuge, die `tools` nur in manchen Umgebungen anlegt. Leitfäden dürfen sie auch dort nicht nennen, wo sie fehlen. */
+    public const ENVIRONMENT_TOOLS = [
+        'import_asset', 'export_draft', 'report_world', 'list_reports', 'decide_report', 'list_releases', 'get_preview_report',
+        'preview_draft', 'submit_for_review', 'publish_release', 'rollback_release', 'list_contributions', 'get_contribution',
+        'begin_contribution', 'submit_contribution', 'withdraw_contribution', 'rebase_contribution', 'review_contribution',
+        'merge_contribution',
+    ];
 
     public function __construct(private array $grant)
     {
@@ -46,7 +54,9 @@ final readonly class AuthorTools
                 . 'generator_version input_hash output_hash status output_asset_id manifest created_at stale cache_hit',
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules mechanic',
-            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types',
+            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types '
+                . 'in_development',
+            'get_agent_guide' => 'role scopes topics workflows development topic text',
             'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares' => 'items next_cursor',
             'get_world_access' => 'world_id role visibility policy_revision share_count blocked block_reason',
             'report_world' => 'report_id status',
@@ -148,6 +158,7 @@ final readonly class AuthorTools
                 'depends_on', 'actions', 'events', 'jobs' => 'array',
                 'asset_ids', 'client_errors' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
+                'in_development', 'topics', 'workflows',
                 'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects', 'assets', 'conflicts',
                 'decisions' => 'array',
                 default => 'string',
@@ -389,6 +400,9 @@ final readonly class AuthorTools
             }));
         }
         $isDynamic = in_array(2, ContentSchemaCatalog::versions(), true);
+        if (in_array('development:read', $this->grant['scopes'], true)) {
+            $info['in_development'] = (new Proposals((int) $this->grant['user_id']))->inDevelopment();
+        }
         return [
             'ok' => true, 'engine_version' => $isDynamic ? '2.0.0-m3' : '2.0.0-m1',
             'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits() + ($isDynamic ? DataPools::LIMITS : []),

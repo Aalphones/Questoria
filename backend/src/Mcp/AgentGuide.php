@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp;
+
+use App\Auth\Scopes;
+use App\Development\Proposals;
+use App\Documents\Documents;
+use DomainException;
+
+/**
+ * Was ein verbundener Agent ohne Kenntnis des Repositorys wissen muss: die Anweisung beim Verbinden und die Antwort
+ * von `get_agent_guide`. Die Texte sind Leitfäden und damit änderbar. Keiner nennt ein Werkzeug, das `tools/list` dem
+ * Aufrufer nicht zeigt: Solche Zeilen fallen weg, steht der Name in einer Überschrift, der ganze Abschnitt.
+ */
+final readonly class AgentGuide
+{
+    /** Thema von `get_agent_guide` und der Leitfaden dahinter. */
+    public const TOPICS = ['bauen' => 'ablauf', 'entwicklung' => 'entwicklung', 'verwaltung' => 'verwaltung'];
+
+    private const START = 'mcp-start';
+    private const INSTRUCTION_LENGTH = 2000;
+    private const NO_TEXT = 'Dazu gibt es für dein Konto gerade keine Anleitung.';
+    /** Titel, das Werkzeug, ohne das es den Ablauf nicht gibt, und alle Schritte in ihrer Reihenfolge. */
+    private const WORKFLOWS = [
+        ['Spielkonzept schreiben', 'save_concept', ['list_concepts', 'get_concept', 'save_concept', 'add_concept_file']],
+        ['Vorschlag einreichen', 'submit_proposal', ['save_concept', 'submit_proposal', 'list_proposals', 'get_concept']],
+        ['Welt bauen', 'begin_draft', ['get_capabilities', 'begin_draft', 'get_schema', 'apply_changes', 'validate_draft', 'preview_draft']],
+        ['Bilder und Stimmen beschaffen', 'request_asset_generation', ['search_assets', 'request_asset_generation', 'get_job_status']],
+        ['Welt einreichen und veröffentlichen', 'submit_for_review',['validate_draft', 'submit_for_review', 'publish_release', 'rollback_release']],
+        ['Welt teilen', 'share_world', ['get_world_access', 'share_world', 'list_world_shares', 'revoke_world_share', 'set_world_visibility']],
+        ['Zu einer fremden Welt beitragen', 'begin_contribution', ['begin_contribution', 'apply_changes', 'validate_draft', 'submit_contribution']],
+        ['Beiträge zur eigenen Welt prüfen', 'review_contribution', ['list_contributions', 'get_contribution', 'review_contribution', 'merge_contribution']],
+        ['Medienaufträge abarbeiten', 'claim_job', ['claim_job', 'prepare_asset_upload', 'finalize_asset_upload', 'complete_job', 'fail_job']],
+        ['Vorschläge und Pläne freigeben', 'review_proposal', ['list_proposals', 'get_concept', 'review_proposal']],
+        ['Entwicklungsauftrag bearbeiten', 'heartbeat_job', ['claim_job', 'get_job_status', 'heartbeat_job', 'submit_plan', 'complete_job', 'fail_job']],
+        ['Ergebnisse abnehmen', 'review_job', ['list_jobs', 'get_job_status', 'review_job', 'submit_job']],
+        ['Verbundene Apps verwalten', 'list_connections', ['list_connections', 'set_connection_permission', 'disconnect_connection']],
+        ['Konten verwalten', 'list_users', ['list_users', 'get_user', 'create_user', 'update_user', 'delete_user', 'list_audit_events']],
+        ['Leitfäden pflegen', 'save_guide', ['list_guides', 'get_guide', 'save_guide', 'list_guide_proposals', 'decide_guide_proposal', 'archive_guide']],
+        ['Leitfaden-Änderung vorschlagen', 'propose_guide_change', ['get_guide', 'propose_guide_change', 'list_guide_proposals']],
+        ['Meldungen bearbeiten', 'list_reports', ['list_reports', 'decide_report']],
+    ];
+
+    /**
+     * @param list<string> $visible Werkzeuge, die der Aufrufer sieht
+     * @param list<string> $known alle Werkzeugnamen, um Nennungen in Texten zu erkennen
+     */
+    public function __construct(private array $grant, private array $visible, private array $known)
+    {
+    }
+
+    public function instructions(): string
+    {
+        $line = 'Deine Rolle: ' . ucfirst($this->role()) . '.';
+        if (in_array('get_agent_guide', $this->visible, true)) {
+            $line .= ' get_agent_guide nennt deine Rechte, die möglichen Abläufe und die Anleitung je Thema.';
+        }
+        $text = self::shorten($this->startText(), self::INSTRUCTION_LENGTH - mb_strlen("\n\n$line"));
+        return trim("$text\n\n$line");
+    }
+
+    public function read(?string $topic): array
+    {
+        $result = [
+            'ok' => true,
+            'role' => $this->role(),
+            'scopes' => $this->grant['scopes'],
+            'topics' => array_keys(self::TOPICS),
+            'workflows' => $this->workflows(),
+        ];
+        if (in_array('development:read', $this->grant['scopes'], true)) {
+            $result['development'] = (new Proposals((int) $this->grant['user_id']))->waiting();
+        }
+        if ($topic === null) {
+            $text = $this->startText();
+        } else {
+            $result['topic'] = $topic;
+            $text = $this->guideText(self::TOPICS[$topic]);
+        }
+        $result['text'] = $text ?: self::NO_TEXT;
+        return $result;
+    }
+
+    private function role(): string
+    {
+        return Scopes::roleOf((int) $this->grant['user_id']);
+    }
+
+    private function startText(): string
+    {
+        return $this->guideText(self::START) ?: $this->visibleText(DocumentTools::GUIDE_HINT);
+    }
+
+    /** Leer, wenn der Leitfaden fehlt, archiviert ist oder nichts davon für den Aufrufer gilt. */
+    private function guideText(string $slug): string
+    {
+        try {
+            $guide = (new Documents((int) $this->grant['user_id']))->guide($slug);
+        } catch (DomainException) {
+            return '';
+        }
+        return $this->visibleText($guide['body']);
+    }
+
+    private function workflows(): array
+    {
+        $result = [];
+        foreach (self::WORKFLOWS as [$title, $required, $tools]) {
+            if (in_array($required, $this->visible, true)) {
+                $result[] = ['title' => $title, 'tools' => array_values(array_intersect($tools, $this->visible))];
+            }
+        }
+        return $result;
+    }
+
+    private function visibleText(string $body): string
+    {
+        $hidden = array_diff($this->known, $this->visible);
+        $pattern = '/\b(?:' . implode('|', array_map(preg_quote(...), $hidden)) . ')\b/';
+        $kept = [];
+        $skippedLevel = null;
+        foreach (preg_split('/\R/', $body) as $line) {
+            $level = self::headingLevel($line);
+            if ($skippedLevel !== null) {
+                if ($level === null || $level > $skippedLevel) {
+                    continue;
+                }
+                $skippedLevel = null;
+            }
+            if ($hidden !== [] && preg_match($pattern, $line)) {
+                $skippedLevel = $level;
+                continue;
+            }
+            $kept[] = $line;
+        }
+        return trim(preg_replace('/\n{3,}/', "\n\n", implode("\n", self::withoutEmptySections($kept))));
+    }
+
+    /** Überschriften, unter denen nichts mehr steht, fallen weg. */
+    private static function withoutEmptySections(array $lines): array
+    {
+        $result = [];
+        // Ebene der nächsten Zeile mit Inhalt darunter: 0 am Ende, null bei Fließtext.
+        $below = 0;
+        foreach (array_reverse($lines) as $line) {
+            $level = self::headingLevel($line);
+            if ($level !== null && $below !== null && $below <= $level) {
+                continue;
+            }
+            if (trim($line) !== '') {
+                $below = $level;
+            }
+            $result[] = $line;
+        }
+        return array_reverse($result);
+    }
+
+    private static function headingLevel(string $line): ?int
+    {
+        return preg_match('/^(#{1,6}) /', $line, $match) ? strlen($match[1]) : null;
+    }
+
+    /** Kürzt an einer Zeilengrenze, damit kein halber Satz stehen bleibt. */
+    private static function shorten(string $text, int $length): string
+    {
+        if (mb_strlen($text) <= $length) {
+            return $text;
+        }
+        $break = mb_strrpos(mb_substr($text, 0, $length + 1), "\n");
+        return rtrim(mb_substr($text, 0, $break ?: $length));
+    }
+}

@@ -107,7 +107,7 @@ Struktur übernommen aus promptigofant (gleiches Muster, eigenes Repo):
 |---|---|
 | `Controllers/` | HTTP-Endpunkte (Content-API, User-API, Savegame-API) |
 | `OAuth/`, `Auth/` | Autorenrouten, Clientregistrierung, Rechteauswahl, Zugriff, Rate-Limit und Audit. `Controllers/AccountController.php` nutzt `OAuth/Connections.php` für Liste und Widerruf per Spielersitzung. |
-| `Mcp/` | Streamable HTTP, Autorenwerkzeuge und Engine-Auskunft einschließlich Mediengrenzen |
+| `Mcp/` | Streamable HTTP, Autorenwerkzeuge und Engine-Auskunft einschließlich Mediengrenzen. `AgentGuide.php` baut die Anweisung beim Verbinden und `get_agent_guide` aus Leitfäden (Startfassung in Migration 047) und blendet Zeilen mit unsichtbaren Werkzeugen aus |
 | `Authoring/Drafts.php`, `DraftBatch.php`, `DraftReader.php`, `DefinitionSchema.php` | Entwürfe auf leerer oder veröffentlichter Basis, revisionsgebundene Inhaltsänderungen, Leseansicht und Validierung gegen die versionierten Schemata |
 | `Authoring/AssetUploads.php`, `AssetImport.php`, `AssetValidator.php`, `SvgGeometry.php`, `GlbStats.php` | Einmal-Upload, HTTPS-Import, Kontoquote und Medienprüfung zwischen `storage/quarantine/` und `storage/drafts/` |
 | `Authoring/Jobs.php`, `Scene/Generators.php` | Auftrags-Queue für Bild, Sprache und Gebäude einschließlich Leihfrist, Konto- und Gesamtquote. Generatoren mit Eingabeprüfung und Cache für GLB-Builds |

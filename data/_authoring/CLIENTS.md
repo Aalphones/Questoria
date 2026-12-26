@@ -4,7 +4,15 @@ Questoria bietet Autorenwerkzeuge unter `https://questoria.info/mcp` an. Anmeldu
 
 ## Rechte für alle Clients
 
+| Rolle | Wer | Per MCP |
+|---|---|---|
+| Betreiber | steht in `OPERATOR_USER_IDS` | alle Rechte, dazu Entwicklung bearbeiten und freigeben, Konten und Leitfäden verwalten, Meldungen entscheiden |
+| Autor | so am Konto eingetragen | alle übrigen Rechte, darunter Vorschläge zur Weiterentwicklung lesen und einreichen |
+| Spieler | so am Konto eingetragen | keine, spielt nur im Browser |
+
 Verbinden können sich Betreiber und Autoren. Ein Spielerkonto bekommt „Dieses Konto darf nur spielen.“; der Betreiber ändert die Rolle auf der Seite „Nutzer“ und kann dort auch einzelne Rechte eines Autors abschalten. Beides gilt sofort für bestehende Verbindungen.
+
+Ein verbundener Agent braucht das Repository nicht: Beim Verbinden bekommt er eine Anleitung zu seiner Rolle, `get_agent_guide` nennt ihm Rechte, mögliche Abläufe, offene Aufträge und die Anleitung je Thema (`bauen`, `entwicklung`, `verwaltung`). Die Texte sind die Leitfäden `mcp-start`, `ablauf`, `entwicklung` und `verwaltung`; der Betreiber ändert sie im Browser unter „Designregeln“ oder mit `save_guide`. Jede Zeile, die ein für den Aufrufer unsichtbares Werkzeug nennt, entfällt, in einer Überschrift der ganze Abschnitt.
 
 Nach der Anmeldung zeigt Questoria alle Rechte, die das Konto nutzen darf, auch wenn die App weniger anfragt. „Zugriff erlauben“ aktiviert sie sofort, einschließlich Veröffentlichung und bei Betreibern Moderation. Unerwünschte Rechte danach unter „Verbundene Apps“ in [Mein Profil](https://questoria.info/profile) ausschalten.
 
@@ -29,7 +37,22 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Vorschläge und Aufträge zur Weiterentwicklung lesen (`list_proposals`, `list_jobs` mit `area` `development`, `get_job_status`, `development` in `get_concept`) | `development:read` |
 | Eigenes Spielkonzept als Vorschlag einreichen (`submit_proposal`) | `development:propose` |
 | Entwicklungsaufträge übernehmen, planen und abliefern (`claim_job`, `heartbeat_job`, `submit_plan`, `complete_job`, `fail_job`) sowie Vorschläge entscheiden (`review_proposal`), Aufträge anlegen (`submit_job`), freigeben und abnehmen (`review_job`) | `development:work` bzw. `development:approve`, nur für Betreiber |
-| Nutzer und Leitfäden verwalten (Werkzeuge folgen) | `users:manage` bzw. `guide:manage`, nur für Betreiber |
+| Konten anlegen, ändern, löschen und das Protokoll lesen (`list_users`, `get_user`, `create_user`, `update_user`, `delete_user`, `list_audit_events`) | `users:manage`, nur für Betreiber |
+| Leitfäden ändern, ausblenden und Vorschläge entscheiden (`save_guide`, `archive_guide`, `decide_guide_proposal`) | `guide:manage`, nur für Betreiber |
+| Eigenes Profil und eigene Verbindungen verwalten (`update_profile`, `list_connections`, `set_connection_permission`, `disconnect_connection`) | `content:read`, fremde Konten nur mit `users:manage` |
+
+## Vom Telefon freigeben, am Rechner bauen
+
+Beide Seiten arbeiten mit demselben Server und demselben Betreiberkonto ([ADR-055](../../docs/decisions/055-eine-auftragswarteschlange.md)).
+
+1. **Vorschlagen, egal wo:** Ein Autor oder der Betreiber legt mit `save_concept` ein Konzept an und reicht es mit `submit_proposal` ein.
+2. **Annehmen, am Telefon:** `list_proposals`, `get_concept`, dann `review_proposal` mit `accept` oder `reject`. Annehmen legt einen Planauftrag an.
+3. **Planen, am Rechner:** Ein Agent mit dem Repository übernimmt ihn mit `claim_job`, schreibt den Plan und reicht die Aufträge mit `submit_plan` ein.
+4. **Freigeben, am Telefon:** `review_proposal` mit `release_plan`.
+5. **Bauen, am Rechner:** `claim_job`, bei langer Arbeit `heartbeat_job`, am Ende `complete_job` mit `result.summary`.
+6. **Abnehmen, am Telefon:** `list_jobs` mit `area` `development`, dann `review_job` mit `approve` oder `return`.
+
+Der Server startet keinen Agenten. Am Rechner beginnt die Arbeit erst, wenn dort jemand dem Agenten den Auftrag gibt, offene Aufträge abzuholen.
 
 ## ChatGPT
 
