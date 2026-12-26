@@ -183,7 +183,8 @@
     "lh_gebaeude-marktstand.mp3": "voice",
     "lh_gebaeude-gartenbank.mp3": "voice",
     "lh_gebaeude-laternenturm.mp3": "voice",
-    "lh_gebaeude-badehaus.mp3": "voice"
+    "lh_gebaeude-badehaus.mp3": "voice",
+    "lh_jubelton.mp3": "sfx"
   },
   "operations": [
     {
@@ -504,6 +505,7 @@
           }
         ],
         "still_asset_id": "lh_jubel2.webp",
+        "sound_asset_id": "lh_jubelton.mp3",
         "description": "Mika springt in die Höhe und reißt beide Arme hoch."
       }
     },
@@ -532,6 +534,7 @@
           }
         ],
         "still_asset_id": "lh_winken.webp",
+        "sound_asset_id": "lh_jubelton.mp3",
         "description": "Mika winkt fröhlich."
       }
     },
@@ -564,6 +567,7 @@
           }
         ],
         "still_asset_id": "lh_jubel2.webp",
+        "sound_asset_id": "lh_jubelton.mp3",
         "description": "Mika dreht sich im Kreis, dass der Mantel fliegt."
       }
     },
