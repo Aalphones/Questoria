@@ -1,0 +1,71 @@
+<div #scroller class="world-field__scroller" qstDragScroll>
+  <ul class="world-field__canvas" [style.--columns]="layout().columns" aria-label="Welten">
+    @for (place of layout().places; track place.slot) {
+      <li
+        class="world-field__place"
+        [class.world-field__place--top]="place.row === 'top'"
+        [class.world-field__place--bottom]="place.row === 'bottom'"
+        [class.world-field__place--selected]="place.world !== null && place.world.id === selectedId()"
+        [style.--column]="place.column"
+        [attr.aria-hidden]="place.world === null ? true : null"
+      >
+        @if (place.world; as world) {
+          @if (world.id === selectedId()) {
+            <span class="world-field__glow" aria-hidden="true"></span>
+            <svg class="world-field__marker" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+              <g class="world-field__arcs">
+                <path class="world-field__arc" d="M-84-36a91 91 0 0 0 0 72M84-36a91 91 0 0 1 0 72" />
+                <path class="world-field__arc world-field__arc--inner" d="M-66-44a79 79 0 0 0-13 44M-72 32a79 79 0 0 0 15 23M66-44a79 79 0 0 1 13 44M72 32a79 79 0 0 1-15 23" />
+              </g>
+              <path class="world-field__arrows" d="m-60-70 16 5-11 11zM60-70l-16 5 11 11zM-60 70l16-5-11-11zM60 70l-16-5 11-11z" />
+            </svg>
+          }
+          <button
+            type="button"
+            class="world-field__island"
+            [attr.data-world]="world.id"
+            [attr.aria-label]="world.label"
+            [attr.aria-current]="world.id === selectedId() ? 'true' : null"
+            [tabindex]="world.id === selectedId() ? 0 : -1"
+            (click)="worldChosen.emit(world.id)"
+            (keydown)="step($event, world.id)"
+          >
+            @if (world.imageUrl !== null && !broken().has(world.imageUrl)) {
+              <img class="world-field__picture" [src]="world.imageUrl" alt="" draggable="false" (error)="markBroken(world.imageUrl)" />
+            } @else {
+              <svg class="world-field__picture" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <ellipse class="world-field__disc-side" cx="50" cy="76" rx="44" ry="17" />
+                <ellipse class="world-field__disc" cx="50" cy="70" rx="44" ry="17" />
+                <ellipse class="world-field__road" cx="50" cy="70" rx="33" ry="11" />
+                <path class="world-field__rock" d="M30 70 43 34l9 17 8-23 14 42z" />
+                <path class="world-field__tree" d="m24 70 7-20 7 20zM66 72l8-24 8 24z" />
+              </svg>
+            }
+            @switch (world.badge.kind) {
+              @case ('new') {
+                <span class="world-field__badge world-field__badge--new">Neu</span>
+              }
+              @case ('progress') {
+                <span class="world-field__badge world-field__badge--progress">
+                  <qst-trophy-icon />
+                  {{ world.badge.percent }} %
+                </span>
+              }
+              @case ('locked') {
+                <span class="world-field__badge world-field__badge--locked">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V8a5 5 0 0 1 10 0v2h2v11H5V10zm2.5 0h5V8a2.5 2.5 0 0 0-5 0z" /></svg>
+                </span>
+              }
+            }
+          </button>
+        } @else {
+          <svg class="world-field__cloud" [class.world-field__cloud--mirrored]="place.slot % 2 !== 0" viewBox="0 0 100 90" focusable="false">
+            <path class="world-field__cloud-tower" d="M38 52V22l8-9 8 9v10l8 4v20zM58 30h14v6H58z" />
+            <path class="world-field__cloud-back" d="M20 62a14 14 0 0 1 6-27 16 16 0 0 1 24-2 17 17 0 0 1 28 10 13 13 0 0 1 1 25z" />
+            <path class="world-field__cloud-front" d="M14 78a12 12 0 0 1 2-23 15 15 0 0 1 24-3 14 14 0 0 1 24 3 14 14 0 0 1 24 6 9 9 0 0 1-4 17z" />
+          </svg>
+        }
+      </li>
+    }
+  </ul>
+</div>

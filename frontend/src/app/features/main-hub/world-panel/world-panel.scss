@@ -1,0 +1,138 @@
+@use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/night';
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+qst-world-details {
+  @include night.plain;
+}
+
+.world-panel {
+  display: grid;
+  grid-template-columns: 19% minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2cqi;
+  min-block-size: max(5.5rem, 19dvh);
+  padding: 0.4rem 3.5cqi 0.4rem 2.5cqi;
+  background: rgb(20 16 56 / 68%);
+  font-size: clamp(0.875rem, min(3.4dvh, 1.9vw), 1.9rem);
+
+  &__name,
+  &__logo {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  &__name {
+    @include night.caps;
+
+    margin: 0;
+    font-size: 1.6em;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__logo {
+    max-inline-size: 100%;
+    max-block-size: max(3.5rem, 12dvh);
+    object-fit: contain;
+  }
+
+  &__text {
+    display: grid;
+    gap: 0.1em;
+    min-inline-size: 0;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__genre {
+    @include night.caps;
+
+    color: var(--night-yellow);
+    font-size: 1.15em;
+  }
+
+  &__note {
+    margin-inline-start: 0.6em;
+    color: var(--night-muted);
+    font-size: 0.7em;
+  }
+
+  &__trophies {
+    @include night.caps;
+
+    font-size: 1.4em;
+  }
+
+  &__earned {
+    color: var(--night-yellow);
+  }
+
+  // Der Satz läuft klein in Versalien und wird nach zwei Zeilen gekürzt; Vorlesen nennt ihn ganz.
+  &__description {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: max(0.75rem, 0.68em);
+    line-height: 1.15;
+    text-transform: uppercase;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+  }
+
+  &__more {
+    @include night.caps;
+    @include night.pressable;
+
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.6em;
+    border: 1px solid rgb(255 255 255 / 45%);
+    border-radius: 2px;
+    background: none;
+    color: var(--night-white);
+    font-size: 0.85em;
+  }
+
+  &__play {
+    min-inline-size: 11em;
+  }
+}
+
+@container (inline-size < #{bp.$frame-narrow}) {
+  .world-panel {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-block: 0.75rem;
+    text-align: center;
+
+    &__name,
+    &__logo,
+    &__text,
+    &__actions {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    &__actions {
+      justify-self: stretch;
+    }
+
+    &__play {
+      flex: 1;
+      min-inline-size: 0;
+    }
+  }
+}

@@ -1,4 +1,6 @@
-<qst-main-button kind="side" text="Mehr" (pressed)="dialog.showModal()" />
+@if (hasTrigger()) {
+  <qst-main-button kind="side" text="Mehr" (pressed)="show()" />
+}
 
 <dialog #dialog class="world-details" aria-labelledby="world-details-title">
   <header class="dialog-header">

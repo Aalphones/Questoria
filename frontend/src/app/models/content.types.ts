@@ -38,6 +38,11 @@ export type WorldRelation = 'own' | 'shared' | 'community' | 'operator';
 export interface InstalledTheme extends WorldRelease {
   title: string;
   cover?: string;
+  /** Weltlogo für Galaxie und Kapitelauswahl; ohne Logo steht dort der Name. */
+  logo?: string;
+  /** Ein Satz zur Welt im Fußfeld der Galaxie. */
+  description?: string;
+  description_audio_path?: string;
   /** Fester Platz in der Galaxie; `null` nur bei einer Welt, die nie aktiviert wurde. */
   galaxy_slot: number | null;
   visibility: WorldVisibility;

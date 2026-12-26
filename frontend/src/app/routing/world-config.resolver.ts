@@ -75,20 +75,6 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
           return of(redirect(blocked.commands, blocked.notice));
         }
 
-        const [onlyMap] = world.maps;
-        // Der direkte Rückweg soll auch bei nur einem Gebiet auf der Weltkarte bleiben.
-        if (route.data['isOverview'] === true && route.queryParamMap.get('overview') !== 'show'
-          && world.maps.length === 1 && onlyMap) {
-          const rules = content.rulesFor(themeId, world.release_id);
-          const progress = savegame.projectedProgress(themeId, world.release_id);
-          if (!rules?.progression || areaBlocker(progress, rules, onlyMap.id) === null) {
-            return of(new RedirectCommand(
-              router.createUrlTree(['/theme', themeId, 'map', onlyMap.id]),
-              { replaceUrl: true, state: { [ACCESS_NOTICE]: notice } },
-            ));
-          }
-        }
-
         const shown = withNotice(world, notice);
         if (!atMap && !route.paramMap.has('episodeId')) {
           return of(shown);
@@ -171,7 +157,7 @@ function blockedTarget(
 ): Blocked | null {
   const rules = content.rulesFor(world.world_id, world.release_id);
   if (route.data['isBase'] === true) {
-    // Ohne Basisvertrag, auch per Direktlink, gibt es nichts zu zeigen: zurück zur Etappenkarte.
+    // Ohne Basisvertrag, auch per Direktlink, gibt es nichts zu zeigen: zurück zur Kapitelauswahl.
     return rules?.base === undefined
       ? { commands: ['/theme', world.world_id, 'timeline'], notice: NO_BASE_NOTICE }
       : null;

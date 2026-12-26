@@ -1,9 +1,11 @@
-<qst-round-button
-  [icon]="triggerIcon()"
-  [label]="triggerLabel()"
-  [opensDialog]="true"
-  (pressed)="isOpen.set(true)"
-/>
+@if (hasTrigger()) {
+  <qst-round-button
+    [icon]="triggerIcon()"
+    [label]="triggerLabel()"
+    [opensDialog]="true"
+    (pressed)="isOpen.set(true)"
+  />
+}
 
 <dialog
   #dialog

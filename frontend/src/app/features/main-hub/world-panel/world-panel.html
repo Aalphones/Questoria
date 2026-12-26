@@ -1,0 +1,37 @@
+<section class="world-panel" aria-labelledby="world-panel-name">
+  <h2 id="world-panel-name" class="world-panel__name" [class.visually-hidden]="logoUrl()">
+    <bdi>{{ theme().title }}</bdi>
+  </h2>
+  @if (logoUrl(); as url) {
+    <img class="world-panel__logo" [src]="url" alt="" />
+  }
+
+  <div class="world-panel__text" aria-live="polite">
+    <p class="world-panel__genre">
+      {{ world()?.subject }}
+      @if (note()) {
+        <span class="world-panel__note">{{ note() }}</span>
+      }
+    </p>
+    @if (trophies(); as tally) {
+      @if (tally.total > 0) {
+        <p class="world-panel__trophies">
+          Gesamt erhaltene Trophäen: <span class="world-panel__earned">{{ tally.earned }}</span> / {{ tally.total }}
+        </p>
+      }
+    }
+    @if (theme().description; as description) {
+      <p class="world-panel__description">{{ description }}</p>
+    }
+  </div>
+
+  <div class="world-panel__actions">
+    @if (theme().description; as description) {
+      <qst-read-aloud-button [text]="description" [audioUrl]="audioUrl()" />
+    }
+    <button type="button" class="world-panel__more" aria-haspopup="dialog" (click)="showDetails()">Mehr</button>
+    <qst-night-button class="world-panel__play" text="Los geht's!" (pressed)="started.emit()" />
+  </div>
+
+  <qst-world-details [theme]="theme()" [world]="world()" [hasTrigger]="false" />
+</section>

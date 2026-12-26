@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, viewChild } from '@angular/core';
 
 import { InstalledTheme, WorldConfig } from '../../../models/content.types';
 import { conditionHint } from '../../../services/achievement.rules';
@@ -24,6 +24,14 @@ export class WorldDetails {
   readonly theme = input.required<InstalledTheme>();
   /** `null`, solange die Weltdaten fehlen. Dann entfallen Beschreibung und Erfolge. */
   readonly world = input<WorldConfig | null>(null);
+  /** Ohne eigenen Knopf öffnet der Bildschirm den Dialog über `show()`. */
+  readonly hasTrigger = input(true);
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  show(): void {
+    this.dialog().nativeElement.showModal();
+  }
 
   protected readonly entries = computed<readonly AchievementEntry[]>(() => {
     const theme = this.theme();

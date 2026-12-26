@@ -1,0 +1,212 @@
+@use '../../../styles/night';
+
+:host {
+  display: block;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.world-field {
+  &__scroller {
+    block-size: 100%;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    cursor: grab;
+  }
+
+  &__canvas {
+    position: relative;
+    inline-size: calc(var(--columns) * var(--pitch) + 4rem);
+    block-size: 100%;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    user-select: none;
+  }
+
+  &__place {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc((var(--column) + 0.5) * var(--pitch) + 2rem);
+    inline-size: var(--island);
+    block-size: var(--island);
+    translate: -50% -50%;
+
+    &--top {
+      inset-block-start: 21%;
+    }
+
+    &--bottom {
+      inset-block-start: 79%;
+    }
+
+    // Die gewählte Insel samt Markierung liegt über den Nachbarn.
+    &--selected {
+      z-index: 1;
+      scale: 1.08;
+    }
+  }
+
+  &__island {
+    @include night.pressable;
+
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 30%;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  &__picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 0.4rem 0.5rem rgb(0 0 0 / 45%));
+  }
+
+  &__disc {
+    fill: #6f78b8;
+  }
+
+  &__disc-side {
+    fill: #343a70;
+  }
+
+  &__road {
+    fill: none;
+    stroke: #c9cdf0;
+    stroke-width: 4;
+  }
+
+  &__rock {
+    fill: #9aa3dd;
+  }
+
+  &__tree {
+    fill: #4f9a93;
+  }
+
+  &__badge {
+    @include night.caps;
+
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    font-size: max(0.75rem, calc(var(--island) * 0.11));
+    white-space: nowrap;
+    translate: -50% 35%;
+
+    &--new {
+      background: var(--night-yellow);
+      color: var(--night-ink);
+    }
+
+    &--progress {
+      background: var(--night-ink);
+      color: var(--night-white);
+    }
+
+    &--locked {
+      padding: 0.35em;
+      border: 2px solid var(--night-ink);
+      background: #3a3f55;
+      color: var(--night-white);
+      font-size: max(1rem, calc(var(--island) * 0.16));
+
+      svg {
+        inline-size: 1.2em;
+        block-size: 1.2em;
+        fill: currentcolor;
+      }
+    }
+  }
+
+  &__glow,
+  &__marker {
+    position: absolute;
+    inset: -30%;
+    inline-size: 160%;
+    block-size: 160%;
+    pointer-events: none;
+  }
+
+  &__glow {
+    background: radial-gradient(closest-side, rgb(70 160 255 / 75%), rgb(50 120 255 / 30%) 55%, transparent);
+  }
+
+  &__arc {
+    fill: none;
+    stroke: var(--night-yellow);
+    stroke-linecap: round;
+    stroke-width: 5;
+
+    &--inner {
+      stroke: var(--night-white);
+      stroke-width: 1.8;
+    }
+  }
+
+  &__arcs {
+    animation: world-field-turn 36s linear infinite;
+  }
+
+  &__arrows {
+    fill: var(--night-white);
+    animation: world-field-pulse 2s ease-in-out infinite;
+  }
+
+  &__cloud {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 0.6rem rgb(110 70 220 / 55%));
+
+    &--mirrored {
+      scale: -0.9 0.9;
+    }
+  }
+
+  &__cloud-tower {
+    fill: #15103a;
+  }
+
+  &__cloud-back {
+    fill: #211856;
+  }
+
+  &__cloud-front {
+    fill: #2c2070;
+  }
+}
+
+@keyframes world-field-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes world-field-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-field__arcs,
+  .world-field__arrows {
+    animation: none;
+  }
+}

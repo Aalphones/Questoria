@@ -1,8 +1,18 @@
 @let hub = hubState();
 
-<div class="main-hub">
-  <h1 class="visually-hidden">Deine Welten</h1>
+<svg class="main-hub__sparks" aria-hidden="true" focusable="false">
+  @for (spark of sparks; track $index) {
+    <rect [attr.x]="spark.x + '%'" [attr.y]="spark.y + '%'" [attr.width]="spark.size" [attr.height]="spark.size" [attr.opacity]="spark.opacity" />
+  }
+</svg>
 
+<h1 class="visually-hidden">Deine Welten</h1>
+
+<qst-night-bar title="Galaxie" homeLabel="Zurück zur Heimatwelt" (menuPressed)="isMenuOpen.set(true)" (homePressed)="showHome()" />
+<qst-game-menu [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
+
+<div class="main-hub__stage">
+  <div class="main-hub__floor" aria-hidden="true"></div>
   @switch (hub.status) {
     @case ('loading') {
       <p class="main-hub__center" role="status">Welten werden geladen …</p>
@@ -13,69 +23,75 @@
       </p>
     }
     @case ('loaded') {
-      <qst-galaxy-canvas
-        [worlds]="galaxyWorlds()"
-        [focusWorldId]="startWorldId()"
-        (worldChosen)="chooseWorld($event)"
-        (homeOffscreenChange)="isHomeOffscreen.set($event)"
-        (pointerdown)="closeSearch()"
-      />
-    }
-  }
-
-  <qst-game-menu class="main-hub__menu" />
-
-  @if (hub.status === 'loaded') {
-    @if (installedThemes().length === 0) {
-      <div class="main-hub__center">
-        <p>{{ notice() ?? 'Für dieses Konto ist noch keine Welt freigegeben.' }}</p>
-        @if (!isPlayer()) {
-          <qst-main-button kind="side" text="Verbundene Apps" (pressed)="openConnectedApps()" />
-        }
-      </div>
-    } @else {
-      <div class="main-hub__tools">
-        @if (isHomeOffscreen()) {
-          <qst-round-button icon="home" label="Zurück zur Heimatwelt" (pressed)="flyHome()" />
-        }
-        <qst-round-button icon="search" label="Welt suchen" (pressed)="toggleSearch()" />
-      </div>
-
-      @if (notice(); as text) {
-        <p class="main-hub__notice" role="status">{{ text }}</p>
-      }
-
-      @if (emptyHint(); as text) {
-        <p class="main-hub__center" role="status">{{ text }}</p>
-      }
-
-      @if (isSearching()) {
-        <div class="main-hub__sheet">
-          <qst-galaxy-filter
-            [filter]="filter()"
-            [search]="search()"
-            [isAdmin]="isAdmin()"
-            (filterChange)="changeFilter($event)"
-            (searchChange)="changeSearch($event)"
-          />
+      @if (installedThemes().length === 0) {
+        <div class="main-hub__center">
+          <p>{{ notice() ?? 'Für dieses Konto ist noch keine Welt freigegeben.' }}</p>
+          @if (!isPlayer()) {
+            <button type="button" class="main-hub__apps" (click)="openConnectedApps()">Verbundene Apps</button>
+          }
         </div>
-      }
-
-      @if (selected(); as current) {
-        <div class="main-hub__world">
-          <div aria-live="polite">
-            <h2 class="main-hub__title"><bdi>{{ current.theme.title }}</bdi></h2>
-            <p class="main-hub__status">{{ selectedLabel() }}</p>
-          </div>
-          <qst-world-details [theme]="current.theme" [world]="selectedConfig()" />
-        </div>
-
-        <qst-main-button
-          class="main-hub__play"
-          [text]="playText()"
-          (pressed)="openWorld(current.theme.world_id)"
+      } @else {
+        <qst-world-field
+          class="main-hub__field"
+          [worlds]="fieldWorlds()"
+          [selectedId]="selected()?.theme?.world_id ?? null"
+          (worldChosen)="chooseWorld($event)"
+          (worldFocused)="selectWorld($event)"
+          (pointerdown)="closeSearch()"
         />
+
+        <div class="main-hub__filter">
+          <button type="button" class="main-hub__step" aria-label="Vorherige Auswahl" (click)="stepFilter(-1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 4 7 12l8 8" /></svg>
+          </button>
+          <span class="main-hub__filter-name" aria-live="polite">{{ filterLabel() }}</span>
+          <button type="button" class="main-hub__step" aria-label="Nächste Auswahl" (click)="stepFilter(1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 4 8 8-8 8" /></svg>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="main-hub__search"
+          aria-label="Welt suchen"
+          title="Welt suchen"
+          [attr.aria-expanded]="isSearching()"
+          (click)="toggleSearch()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zm5 11.5L21 21" /></svg>
+        </button>
+
+        @if (notice(); as text) {
+          <p class="main-hub__notice" role="status">{{ text }}</p>
+        }
+
+        @if (emptyHint(); as text) {
+          <p class="main-hub__center main-hub__center--over" role="status">{{ text }}</p>
+        }
+
+        @if (isSearching()) {
+          <div class="main-hub__sheet">
+            <qst-galaxy-filter
+              [filter]="filter()"
+              [search]="search()"
+              [isAdmin]="isAdmin()"
+              (filterChange)="changeFilter($event)"
+              (searchChange)="changeSearch($event)"
+            />
+          </div>
+        }
       }
     }
   }
 </div>
+
+@if (selected(); as current) {
+  <qst-world-panel
+    class="main-hub__panel"
+    [theme]="current.theme"
+    [world]="selectedConfig()"
+    [trophies]="selectedTrophies()"
+    [note]="selectedNote()"
+    (started)="openWorld(current.theme.world_id)"
+  />
+}

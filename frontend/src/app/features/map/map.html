@@ -1,6 +1,6 @@
 @if (world(); as loadedWorld) {
-  @if (mapId() === undefined || map()) {
-    <h1 class="visually-hidden">{{ map()?.name ?? loadedWorld.title }}</h1>
+  @if (map(); as area) {
+    <h1 class="visually-hidden">{{ area.name }}</h1>
     <qst-map-canvas
       #canvas
       [tiles]="tiles()"
@@ -60,10 +60,7 @@
 
     <div class="map__menu">
       <qst-game-menu [world]="loadedWorld" />
-      @if (map()) {
-        <qst-main-button kind="side" text="Weltkarte" icon="back" [link]="['/theme', themeId(), 'timeline']"
-          [queryParams]="loadedWorld.maps.length === 1 ? { overview: 'show' } : null" />
-      }
+      <qst-main-button kind="side" text="Kapitel" icon="back" [link]="['/theme', themeId(), 'timeline']" />
     </div>
     <div class="map__zoom">
       <button type="button" aria-label="Karte vergrößern" (click)="canvas.zoom(true)">+</button>
@@ -84,7 +81,7 @@
     </div>
     @if (hasBase()) {
       <qst-main-button class="map__city" kind="side" text="Stadt" icon="city"
-        [link]="['/theme', themeId(), 'base']" [queryParams]="mapId() ? { from: mapId() } : null" />
+        [link]="['/theme', themeId(), 'base']" [queryParams]="{ from: mapId() }" />
     }
     @if (next(); as step) {
       <qst-main-button class="map__next" [text]="step.linkLabel" [detail]="step.linkLabel === 'Andere Welt' ? null : 'Weiter'"

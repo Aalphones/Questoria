@@ -125,10 +125,10 @@ export const routes: Routes = [
   },
   {
     path: 'theme/:themeId/timeline',
-    data: { checkRelease: true, isOverview: true },
+    data: { checkRelease: true },
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },
-    loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),
+    loadComponent: () => import('./features/chapters/chapters').then((module) => module.Chapters),
   },
   {
     path: 'theme/:themeId/map/:mapId',

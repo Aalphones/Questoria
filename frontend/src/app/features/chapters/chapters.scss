@@ -1,0 +1,315 @@
+@use '../../../styles/night';
+
+:host {
+  @include night.theme;
+
+  --card-block: 42dvh;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  block-size: 100%;
+  overflow: hidden;
+  background: linear-gradient(var(--night-top), var(--night-bottom));
+}
+
+qst-game-menu,
+qst-toast {
+  @include night.plain;
+}
+
+// Nur der Dialog, ohne eigene Rasterzeile.
+qst-game-menu {
+  position: absolute;
+}
+
+.chapters {
+  &__background,
+  &__shade {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  &__shade {
+    background: linear-gradient(transparent 45%, rgb(8 10 34 / 45%) 70%, rgb(8 10 34 / 85%));
+  }
+
+  &__bar {
+    position: relative;
+    z-index: 1;
+  }
+
+  &__logo {
+    @include night.caps;
+
+    position: absolute;
+    inset-block-start: calc(var(--night-bar) + 3dvh);
+    inset-inline-end: 7vw;
+    display: flex;
+    justify-content: flex-end;
+    max-inline-size: 40vw;
+    color: var(--night-yellow);
+    font-size: clamp(1.75rem, 11dvh, 6rem);
+    text-align: center;
+    text-shadow: 0 0.08em 0.3em rgb(0 0 0 / 70%);
+    pointer-events: none;
+
+    img {
+      max-block-size: 30dvh;
+      object-fit: contain;
+      filter: drop-shadow(0 0.3rem 0.8rem rgb(0 0 0 / 55%));
+    }
+  }
+
+  // Block und Karten stehen unten bündig.
+  &__body {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 1vw;
+    min-block-size: 0;
+    padding-block-end: 12dvh;
+  }
+
+  &__intro {
+    flex: 0 0 30%;
+    min-inline-size: 0;
+    padding-inline-start: 6vw;
+    text-shadow: 0 0.1em 0.5em rgb(0 0 0 / 80%);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__world {
+    @include night.caps;
+
+    margin: 0;
+    color: var(--night-yellow);
+    font-size: min(9dvh, 4.4vw);
+    overflow-wrap: anywhere;
+  }
+
+  &__intro &__heading {
+    @include night.caps;
+
+    font-size: min(5.2dvh, 3.4vw);
+  }
+
+  &__intro &__done {
+    @include night.caps;
+
+    display: inline-block;
+    margin-block: 0.5em;
+    padding: 0.2em 0.7em;
+    border-radius: 999px;
+    background: var(--night-yellow);
+    color: var(--night-ink);
+    font-size: max(0.875rem, 2.6dvh);
+    text-shadow: none;
+  }
+
+  &__intro &__guide {
+    @include night.caps;
+
+    max-inline-size: 18em;
+    font-size: max(0.875rem, 3.4dvh);
+    line-height: 1.1;
+  }
+
+  &__highlight {
+    color: var(--night-yellow);
+  }
+
+  // Der obere Innenabstand gibt dem Fähnchen Platz, das über die Karte ragt.
+  &__rail {
+    display: flex;
+    flex: 1;
+    gap: 1vw;
+    min-inline-size: 0;
+    margin: 0 0 -0.5rem;
+    padding: 1.2rem 0.5rem 0.5rem;
+    overflow: auto hidden;
+    list-style: none;
+    user-select: none;
+    scroll-padding-inline: 0.5rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  &__item {
+    position: relative;
+    flex: none;
+    inline-size: calc(var(--card-block) * 2 / 3);
+    block-size: var(--card-block);
+    scroll-snap-align: start;
+  }
+
+  &__card {
+    @include night.pressable;
+
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: var(--night-card);
+    color: var(--night-white);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    box-shadow: 0 0.5rem 1.2rem rgb(0 0 0 / 45%);
+  }
+
+  &__picture {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  &__card--locked &__picture {
+    filter: brightness(0.35) saturate(0.35);
+  }
+
+  &__label {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    display: grid;
+    padding: 0.3em 0.6em;
+    background: var(--night-ink);
+    font-size: calc(var(--card-block) * 0.064);
+  }
+
+  &__number {
+    @include night.caps;
+  }
+
+  &__name {
+    overflow: hidden;
+    font-size: max(0.6875rem, 0.75em);
+    line-height: 1.1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__card--locked &__label {
+    color: var(--night-muted);
+  }
+
+  &__trophies {
+    @include night.caps;
+
+    position: absolute;
+    inset-block-start: 0.5em;
+    inset-inline-end: 0.5em;
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.2em 0.6em;
+    border-radius: 999px;
+    background: var(--night-ink);
+    font-size: max(0.8125rem, calc(var(--card-block) * 0.06));
+  }
+
+  &__flag {
+    @include night.caps;
+
+    position: absolute;
+    inset-block-start: calc(var(--card-block) * -0.035);
+    inset-inline-start: calc(var(--card-block) * 0.03);
+    padding: 0.2em 0.7em;
+    background: var(--night-yellow);
+    color: var(--night-ink);
+    font-size: max(0.8125rem, calc(var(--card-block) * 0.06));
+    pointer-events: none;
+    clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%);
+  }
+
+  &__corner {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: flex;
+    justify-content: flex-end;
+    inline-size: calc(var(--card-block) * 0.19);
+    aspect-ratio: 1;
+    padding: 0.35em;
+    background: var(--night-red);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+
+    svg {
+      inline-size: 50%;
+      block-size: 50%;
+      fill: var(--night-white);
+    }
+  }
+
+  &__condition {
+    @include night.caps;
+
+    position: absolute;
+    inset-block-start: 0.8em;
+    inset-inline: 0.5em calc(var(--card-block) * 0.15);
+    color: var(--night-red);
+    font-size: max(0.75rem, calc(var(--card-block) * 0.048));
+    line-height: 1.1;
+    text-shadow: 0 0 0.4em var(--night-ink);
+  }
+}
+
+// Hochkant: erst das Logo, dann der Block, darunter die Karten über die ganze Breite.
+@media (orientation: portrait) {
+  :host {
+    --card-block: min(40dvh, 100vw);
+  }
+
+  .chapters {
+    &__logo {
+      inset-block-start: calc(var(--night-bar) * 1.7 + 4dvh);
+      inset-inline: 5vw;
+      justify-content: center;
+      max-inline-size: none;
+      font-size: clamp(1.75rem, 6dvh, 4rem);
+
+      img {
+        max-block-size: 16dvh;
+      }
+    }
+
+    &__body {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-end;
+      padding-block-end: 4dvh;
+    }
+
+    &__intro {
+      flex: none;
+      padding-inline: 5vw;
+    }
+
+    &__world {
+      font-size: min(6dvh, 11vw);
+    }
+
+    &__intro &__heading {
+      font-size: min(3.6dvh, 7vw);
+    }
+
+    &__rail {
+      flex: none;
+      gap: 0.75rem;
+      padding-inline: 5vw;
+      scroll-padding-inline: 5vw;
+    }
+  }
+}

@@ -71,6 +71,8 @@ export class GameMenu {
   readonly world = input<WorldContext | null>(null);
   /** Während einer Mission heißt derselbe Knopf „Pause“. */
   readonly isPause = input(false);
+  /** Ohne eigenen Knopf öffnet der Bildschirm das Menü über `isOpen`, etwa aus der Kopfleiste. */
+  readonly hasTrigger = input(true);
   /** Ziel von „Zur Karte“ in der Pause. */
   readonly mapLink = input<readonly string[] | null>(null);
   /** Eigene Wege des Bildschirms, in der Pause zwischen „Weiterspielen“ und „Zur Karte“. */

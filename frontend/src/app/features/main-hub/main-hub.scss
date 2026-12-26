@@ -1,118 +1,180 @@
-@use '../../../styles/breakpoints' as bp;
 @use '../../../styles/frame';
+@use '../../../styles/night';
 
+// Suche, Menü und Dialoge darüber lesen noch `--look-*`, deshalb das neutrale Kleid darunter.
 :host {
   @include frame.neutral-theme;
+  @include night.theme;
 
+  position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
-  background: var(--color-galaxy-sky);
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(var(--night-top), var(--night-bottom));
 }
 
-// Die Karte füllt die Fläche, alles andere liegt in ihren Ecken.
+// Nur der Dialog, ohne eigene Rasterzeile.
+qst-game-menu {
+  @include night.plain;
+
+  position: absolute;
+}
+
 .main-hub {
-  position: relative;
-  min-block-size: 0;
-  container-type: inline-size;
-
-  &__menu,
-  &__tools,
-  &__world,
-  &__play {
+  &__floor,
+  &__sparks {
     position: absolute;
-    z-index: 1;
+    z-index: -1;
+    pointer-events: none;
   }
 
-  &__menu {
-    inset-block-start: var(--size-frame-block-start);
-    inset-inline-start: var(--size-frame-inline);
+  // Punktgitter am Boden: nach hinten gekippt, deshalb werden die Punkte kleiner.
+  &__floor {
+    inset-block-end: 0;
+    inset-inline: -50%;
+    block-size: 62%;
+    background: radial-gradient(circle, rgb(186 148 255 / 85%) 0 4px, rgb(150 110 255 / 35%) 7px, transparent 13px) 50% 100% / 48px 48px;
+    transform: perspective(400px) rotateX(45deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(transparent, #000 60%);
   }
 
-  &__tools {
-    inset-block-start: var(--size-frame-block-start);
-    inset-inline-end: var(--size-frame-inline);
+  &__sparks {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 55%;
+    fill: #b9a8ff;
+  }
+
+  &__stage {
+    position: relative;
+    display: grid;
+    min-block-size: 0;
+  }
+
+  &__field {
+    grid-area: 1 / 1;
+    padding-block: 0.5rem;
+  }
+
+  &__filter,
+  &__search {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 1.5dvh;
+  }
+
+  &__filter {
+    @include night.caps;
+
     display: flex;
-    gap: var(--size-frame-gap);
+    align-items: center;
+    inset-inline-start: 1.5rem;
+    border-radius: 999px;
+    background: var(--night-yellow);
+    color: var(--night-ink);
+    font-size: max(1rem, min(3.4dvh, 6vw));
+  }
+
+  &__filter-name {
+    min-inline-size: 4.5em;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  &__step,
+  &__search {
+    @include night.pressable;
+
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+
+    svg {
+      inline-size: 1.4rem;
+      block-size: 1.4rem;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 3.5;
+    }
+  }
+
+  &__search {
+    inset-inline-end: 1.5rem;
+    background: var(--night-bar-surface);
+    color: var(--night-white);
   }
 
   &__sheet {
     position: absolute;
     z-index: 3;
-    inset-block-start: calc(var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap));
-    inset-inline-end: var(--size-frame-inline);
-    inline-size: min(var(--size-frame-form-inline), 100% - 2 * var(--size-frame-inline));
-    max-block-size: calc(100% - var(--size-frame-round) - 3 * var(--size-frame-block-end));
+    inset-block-start: calc(1.5dvh + 3.25rem);
+    inset-inline-end: 1.5rem;
+    inline-size: min(var(--size-frame-form-inline), 100% - 3rem);
+    max-block-size: calc(100% - 5rem);
     padding: var(--space-4);
     overflow: auto;
     border: var(--border-width-frame) solid var(--look-line);
     border-radius: var(--look-radius);
     background: var(--look-surface);
-  }
-
-  &__world {
-    inset-block-end: var(--size-frame-block-end);
-    inset-inline-start: var(--size-frame-inline);
-    max-inline-size: 46%;
-    overflow-wrap: anywhere;
-    text-shadow: 0 1px 4px var(--look-ground);
-  }
-
-  &__title {
-    margin: 0;
-    font-size: var(--font-size-frame-note-title);
-  }
-
-  &__status {
-    margin: var(--space-1) 0 var(--space-2);
-    color: var(--look-muted);
-    font-size: var(--font-size-frame-text);
-  }
-
-  &__play {
-    inset-block-end: var(--size-frame-block-end);
-    inset-inline-end: var(--size-frame-inline);
+    color: var(--look-text, inherit);
+    @include night.plain;
   }
 
   &__notice {
     position: absolute;
-    inset-block-start: calc(var(--size-frame-block-start) + var(--size-frame-round) + var(--size-frame-gap));
-    inset-inline: var(--size-frame-inline);
+    z-index: 2;
+    inset-block-end: 0.25rem;
+    inset-inline: 1rem;
     margin: 0;
-    color: var(--look-muted);
-    font-size: var(--font-size-frame-text);
+    font-size: 1rem;
     text-align: center;
     pointer-events: none;
+    text-shadow: 0 0 0.5em var(--night-top);
   }
 
   &__center {
-    position: absolute;
-    inset: 0;
+    grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--space-4);
     margin: 0;
-    padding: var(--size-frame-inline);
-    font-size: var(--font-size-frame-text);
+    padding: 1.5rem;
+    font-size: 1.25rem;
     text-align: center;
-    pointer-events: none;
 
-    qst-main-button {
-      pointer-events: auto;
+    &--over {
+      z-index: 1;
+      pointer-events: none;
+      text-shadow: 0 0 0.6em var(--night-top);
     }
 
     &--error {
-      color: var(--color-status-error);
+      color: var(--night-yellow);
     }
   }
-}
 
-// Hochkant steht der Weltname über dem Hauptknopf.
-@container (inline-size < #{bp.$frame-narrow}) {
-  .main-hub__world {
-    inset-block-end: calc(var(--size-frame-block-end) + var(--size-frame-main) + var(--size-frame-gap));
-    max-inline-size: 88%;
+  &__apps {
+    @include night.caps;
+    @include night.pressable;
+
+    min-block-size: 2.75rem;
+    padding-inline: 1.2em;
+    border: 0;
+    border-radius: 2px;
+    background: var(--night-stripes), var(--night-yellow);
+    color: var(--night-ink);
+    font-size: 1.25rem;
   }
 }

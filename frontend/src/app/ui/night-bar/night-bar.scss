@@ -1,0 +1,142 @@
+@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/night';
+
+:host {
+  display: block;
+}
+
+.night-bar {
+  display: flex;
+  align-items: stretch;
+  block-size: var(--night-bar);
+  background: var(--night-bar-surface);
+  font-size: calc(var(--night-bar) * 0.45);
+
+  svg {
+    inline-size: 1.3em;
+    block-size: 1.3em;
+  }
+
+  &__edge,
+  &__city,
+  &__menu {
+    @include night.pressable;
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    color: var(--night-white);
+    font: inherit;
+    text-decoration: none;
+  }
+
+  &__edge {
+    inline-size: clamp(2.75rem, 9.4vw, 8rem);
+    background: linear-gradient(var(--night-blue), var(--night-blue-light));
+  }
+
+  &__line {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 3.5;
+  }
+
+  &__house {
+    fill: currentcolor;
+  }
+
+  // Dunkler Titelbalken, rechts schräg abgeschnitten.
+  &__title {
+    @include night.caps;
+
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-inline-size: 0;
+    margin: 0;
+    padding-inline: 0.8em 2em;
+    background: var(--night-ink);
+    color: var(--night-yellow);
+    white-space: nowrap;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 1.1em) 100%, 0 100%);
+
+    bdi {
+      overflow: hidden;
+      padding-inline-end: 0.15em;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__tail {
+    display: flex;
+    flex: 1 0 auto;
+    justify-content: flex-end;
+  }
+
+  &__stock {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+    margin: 0;
+    padding: 0 0.9em;
+    background: var(--night-ink);
+    list-style: none;
+  }
+
+  &__amount {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    font-variant-numeric: tabular-nums;
+
+    img {
+      inline-size: auto;
+      block-size: calc(var(--night-bar) * 0.55);
+    }
+  }
+
+  &__name {
+    color: var(--night-muted);
+    font-size: 0.7em;
+  }
+
+  &__city {
+    @include night.caps;
+
+    min-inline-size: clamp(3rem, 9vw, 10rem);
+    padding-inline: 0.8em;
+    background: var(--night-stripes), var(--night-yellow);
+    color: var(--night-ink);
+  }
+
+  &__menu {
+    inline-size: var(--night-bar);
+    background: var(--night-ink);
+  }
+}
+
+// Hochkant passt nicht alles nebeneinander: Die Vorräte rücken in eine zweite Zeile.
+@media (max-width: #{bp.$frame-narrow}) {
+  .night-bar {
+    position: relative;
+
+    &--stocked {
+      margin-block-end: calc(var(--night-bar) * 0.7);
+    }
+
+    &__title {
+      padding-inline-end: 1.5em;
+    }
+
+    &__stock {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-end: 0;
+      block-size: calc(var(--night-bar) * 0.7);
+      border-end-start-radius: 0.5em;
+      font-size: 0.85em;
+    }
+  }
+}

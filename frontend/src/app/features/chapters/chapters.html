@@ -1,0 +1,97 @@
+@if (world(); as loadedWorld) {
+  @if (backgroundUrl(); as url) {
+    <img class="chapters__background" [src]="url" alt="" />
+  }
+  <div class="chapters__shade" aria-hidden="true"></div>
+
+  <qst-night-bar
+    class="chapters__bar"
+    title="Abenteuer"
+    backLabel="Zurück zur Galaxie"
+    [backLink]="['/']"
+    [homeLink]="['/']"
+    [stock]="stock()"
+    [cityLink]="cityLink()"
+    (menuPressed)="isMenuOpen.set(true)"
+  />
+  <qst-game-menu [world]="loadedWorld" [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
+
+  <div class="chapters__logo">
+    @if (logoUrl(); as url) {
+      <img [src]="url" [alt]="loadedWorld.title" />
+    } @else {
+      <span aria-hidden="true">{{ loadedWorld.title }}</span>
+    }
+  </div>
+
+  <div class="chapters__body">
+    <header class="chapters__intro">
+      <h1 class="chapters__world"><bdi>{{ loadedWorld.title }}</bdi></h1>
+      <p class="chapters__heading">Kapitelauswahl</p>
+      <p class="chapters__done">{{ doneCount() }}/{{ chapters().length }} abgeschlossen</p>
+      <p class="chapters__guide">
+        Spiele die Kapitel zu Ende, um <span class="chapters__highlight">Belohnungen zu erhalten</span>.
+      </p>
+    </header>
+
+    <ul #rail class="chapters__rail" qstDragScroll aria-label="Kapitel">
+      @for (chapter of chapters(); track chapter.mapId) {
+        <li class="chapters__item">
+          @if (chapter.state === 'locked') {
+            <button
+              type="button"
+              class="chapters__card chapters__card--locked"
+              [attr.data-chapter]="chapter.mapId"
+              [attr.aria-label]="'Kapitel ' + chapter.number + ', ' + chapter.stage.name + ', gesperrt: ' + chapter.condition"
+              (click)="explain(chapter)"
+              (keydown)="step($event)"
+            >
+              @if (pictures().get(chapter.mapId); as picture) {
+                <img class="chapters__picture" [src]="picture" alt="" draggable="false" />
+              }
+              <span class="chapters__corner" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M7 10V8a5 5 0 0 1 10 0v2h2v11H5V10zm2.5 0h5V8a2.5 2.5 0 0 0-5 0z" /></svg>
+              </span>
+              <span class="chapters__condition">{{ chapter.condition }}</span>
+              <span class="chapters__label">
+                <span class="chapters__number">{{ chapter.number }}. Kapitel</span>
+                <span class="chapters__name">{{ chapter.stage.name }}</span>
+              </span>
+            </button>
+          } @else {
+            <a
+              class="chapters__card"
+              draggable="false"
+              (keydown)="step($event)"
+              [routerLink]="['/theme', themeId(), 'map', chapter.mapId]"
+              [attr.data-chapter]="chapter.mapId"
+              [attr.aria-current]="chapter.mapId === currentMapId() ? 'step' : null"
+              [attr.aria-label]="'Kapitel ' + chapter.number + ', ' + chapter.stage.name + ', ' + chapter.trophies.earned + ' von ' + chapter.trophies.total + ' Trophäen' + (chapter.isNew ? ', neu' : '')"
+            >
+              @if (pictures().get(chapter.mapId); as picture) {
+                <img class="chapters__picture" [src]="picture" alt="" draggable="false" />
+              }
+              @if (chapter.trophies.total > 0) {
+                <span class="chapters__trophies">
+                  <qst-trophy-icon />
+                  {{ chapter.trophies.earned }}/{{ chapter.trophies.total }}
+                </span>
+              }
+              <span class="chapters__label">
+                <span class="chapters__number">{{ chapter.number }}. Kapitel</span>
+                <span class="chapters__name">{{ chapter.stage.name }}</span>
+              </span>
+            </a>
+            @if (chapter.isNew) {
+              <span class="chapters__flag" aria-hidden="true">Neu</span>
+            }
+          }
+        </li>
+      }
+    </ul>
+  </div>
+
+  <qst-toast />
+} @else {
+  <qst-content-error message="Diese Welt konnte nicht geladen werden." />
+}

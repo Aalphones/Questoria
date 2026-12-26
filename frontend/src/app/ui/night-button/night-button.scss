@@ -1,0 +1,43 @@
+@use '../../../styles/night';
+
+:host {
+  display: inline-block;
+}
+
+.night-button {
+  @include night.caps;
+  @include night.pressable;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5em;
+  inline-size: 100%;
+  min-block-size: 2.9em;
+  padding: 0.5em 0.8em 0.5em 1em;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 2px;
+  background: var(--night-stripes), var(--night-yellow);
+  color: var(--night-ink);
+  font-size: inherit;
+  white-space: nowrap;
+  box-shadow: 0 0.3em 1em rgb(0 0 0 / 35%);
+
+  &__arrow {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    border-radius: 50%;
+    background: var(--night-ink);
+    color: var(--night-white);
+
+    svg {
+      inline-size: 70%;
+      block-size: 70%;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 3.5;
+    }
+  }
+}
