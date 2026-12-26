@@ -30,6 +30,10 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
 - Community-Releases brauchen Basis, Fortschritt und bestandenen Nachweis (`missing_base_contract`). Private Welten ohne Basis bleiben erlaubt. Releases, die schon für die Community aktiv waren, bleiben spielbar und per Rückruf aktivierbar.
 - Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Das Ergebnis zeigt die wirklich eingelagerten Beträge mit Bild und Zahl sowie getrennt, was wegen vollen Lagers verfiel. Die Aufnahme (`feedback_asset_id`) wird bei jedem Sieg abgespielt, auch wenn nichts gebucht wurde; sie passt zum Ausgang (erster Abschluss oder Wiederholung) und nennt deshalb keine Beträge. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
 
+## Galaxie und Kapitelauswahl
+
+`galaxy_entry` trägt `id` (die Welt-ID), `title` und `cover`. `cover` ist die freigestellte Weltinsel (Rolle `cover`). Freiwillig: `logo`, ein freigestellter Schriftzug im Querformat (Rolle `cover`), der im Fußfeld der Galaxie und in der Kapitelauswahl den Namen ersetzt, sowie `description`, ein Satz bis 160 Zeichen für das Fußfeld, mit `description_audio_path` als Aufnahme (Rolle `voice`). Die Kapitelauswahl zeigt je Gebiet der Welt eine Hochformatkarte.
+
 ## Musik und Geräusche
 
 Nur in Schemaversion 2, alles freiwillig. Formate und Erzeugung: [ASSET_REQUIREMENTS.md, Abschnitt 12](ASSET_REQUIREMENTS.md#12-musik-und-geräusche).

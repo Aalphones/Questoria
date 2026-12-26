@@ -141,7 +141,10 @@
     "galaxy_entry": {
       "reference_rules": {
         "/id": "Entspricht world.theme_id.",
-        "/cover": "Asset-ID (cover). tile_id, x, y und size sind Alt-Felder, die die heutige Galaxie ignoriert."
+        "/cover": "Asset-ID (cover). Freigestellte Weltinsel mit durchsichtigem Hintergrund. tile_id, x, y und size sind Alt-Felder, die die heutige Galaxie ignoriert.",
+        "/logo": "Asset-ID (cover), freiwillig. Freigestellter Schriftzug der Welt für Galaxie und Kapitelauswahl; ohne Logo steht dort der Name.",
+        "/description": "Freiwillig, ein Satz bis 160 Zeichen für das Fußfeld der Galaxie.",
+        "/description_audio_path": "Asset-ID (voice), der Satz aus description gesprochen."
       }
     },
     "arc_overview": {

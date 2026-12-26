@@ -1,0 +1,38 @@
+:host {
+  --trophy-medal: #8a8fa3;
+  --trophy-shine: #c4c8d6;
+  --trophy-ribbon: #6c7186;
+
+  display: inline-block;
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+}
+
+:host(.trophy-icon--reached) {
+  --trophy-medal: #f2b01e;
+  --trophy-shine: #fff0a8;
+  --trophy-ribbon: #d9822b;
+}
+
+.trophy-icon {
+  &__svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  &__ribbon {
+    fill: var(--trophy-ribbon);
+  }
+
+  &__medal {
+    fill: var(--trophy-medal);
+    stroke: var(--trophy-shine);
+    stroke-width: 1.5;
+  }
+
+  &__star {
+    fill: var(--trophy-shine);
+  }
+}

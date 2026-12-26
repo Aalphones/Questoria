@@ -5250,6 +5250,17 @@
         "cover": {
           "$ref": "#/$defs/file"
         },
+        "logo": {
+          "$ref": "#/$defs/file"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description_audio_path": {
+          "$ref": "#/$defs/file"
+        },
         "tile_id": {
           "$ref": "#/$defs/id"
         },

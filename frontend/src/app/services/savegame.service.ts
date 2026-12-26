@@ -254,14 +254,6 @@ export class SavegameService {
   }
 }
 
-export function resumePath(world: string, position: SavegamePosition | null): string {
-  const root = '/theme/' + encodeURIComponent(world);
-  if (position?.episodeId) return root + '/episode/' + encodeURIComponent(position.episodeId);
-  return position?.nodeId
-    ? root + '/map/' + encodeURIComponent(position.nodeId)
-    : root + '/timeline';
-}
-
 function playedAt(entry: JournalEntry): string {
   return entry.actions.length > 0 ? entry.touchedAt : entry.base.updatedAt;
 }

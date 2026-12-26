@@ -1,0 +1,48 @@
+<div class="night-bar" [class.night-bar--stocked]="stock().length > 0">
+  @if (backLink(); as target) {
+    <a class="night-bar__edge" [routerLink]="target" [attr.aria-label]="backLabel()" [title]="backLabel()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="night-bar__line" d="M15 4 7 12l8 8" /></svg>
+    </a>
+  } @else {
+    <button type="button" class="night-bar__edge" aria-label="Menü" title="Menü" aria-haspopup="dialog" (click)="menuPressed.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="night-bar__line" d="M4 6h16M4 12h16M4 18h16" /></svg>
+    </button>
+  }
+
+  <p class="night-bar__title"><bdi>{{ title() }}</bdi></p>
+
+  <div class="night-bar__tail">
+    @if (stock().length > 0) {
+      <ul class="night-bar__stock" aria-label="Vorrat">
+        @for (item of stock(); track item.id) {
+          <li class="night-bar__amount">
+            @if (item.imageUrl; as url) {
+              <img [src]="url" [alt]="item.name" />
+            } @else {
+              <span class="night-bar__name">{{ item.name }}</span>
+            }
+            {{ item.amount }}
+          </li>
+        }
+      </ul>
+    }
+    @if (cityLink(); as target) {
+      <a class="night-bar__city" [routerLink]="target">Stadt</a>
+    }
+    @if (backLink()) {
+      <button type="button" class="night-bar__menu" aria-label="Menü" title="Menü" aria-haspopup="dialog" (click)="menuPressed.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="night-bar__line" d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+    }
+  </div>
+
+  @if (homeLink(); as target) {
+    <a class="night-bar__edge" [routerLink]="target" [attr.aria-label]="homeLabel()" [title]="homeLabel()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="night-bar__house" d="m12 3 10 9h-3v9h-5v-6h-4v6H5v-9H2z" /></svg>
+    </a>
+  } @else {
+    <button type="button" class="night-bar__edge" [attr.aria-label]="homeLabel()" [title]="homeLabel()" (click)="homePressed.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="night-bar__house" d="m12 3 10 9h-3v9h-5v-6h-4v6H5v-9H2z" /></svg>
+    </button>
+  }
+</div>

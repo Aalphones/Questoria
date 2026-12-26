@@ -26,6 +26,9 @@ Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im K
 | `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße. Der Boden ist abwechslungsreich (Gras, Moos, kleine Pflasterinseln, Blüten), der Weg passt in Farbe und Stil dazu. Raster und gesperrte Flächen bleiben erkennbar |
 | `city.music_asset_id` | `music` | kein Auftrag, hochladen | Ruhige Musik, die sich nahtlos wiederholt ([Abschnitt 12](#12-musik-und-geräusche)) |
 | `description_audio_path` an Gebäude und Ding | `voice` | `voice` | Der Satz aus `description`, gesprochen |
+| `galaxy_entry.cover` | `cover` | `cover` | Weltinsel, freigestellt, schräg von oben, klein erkennbar |
+| `galaxy_entry.logo` | `cover` | kein Auftrag, hochladen | Freigestellter Schriftzug der Welt, quer, Ziel 640 × 260, freiwillig |
+| `galaxy_entry.description_audio_path` | `voice` | `voice` | Der Satz aus `galaxy_entry.description`, gesprochen |
 | `base.atelier_asset_id` | `background` | `background` | Werkstatt von innen mit ruhiger Mitte, davor hängen die Dinge der Welt. Maße wie andere Hintergründe (Abschnitt 1) |
 | `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild, im Spiel noch nicht angezeigt |
 | `package.feedback_asset_id` | `voice` | `voice` | Kurzer gesprochener Satz zum Ausgang (erster Abschluss oder Wiederholung) ohne feste Beträge, je Mission eine Aufnahme |

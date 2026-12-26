@@ -1,0 +1,56 @@
+// Nachtrahmen der drei Ebenen (Galaxie, Kapitelauswahl, Kapitelpfad, ADR-057): feste Farben und Schrift.
+// Die Welt färbt hier nur durch ihre Bilder, `--look-*` wirkt auf diesen Bildschirmen nicht.
+
+// Auf den Host des Bildschirms; die Bausteine darin lesen nur `--night-*`.
+@mixin theme {
+  --night-top: #0e1a3a;
+  --night-bottom: #4b3a8f;
+  --night-card: #1c2460;
+  --night-bar-surface: rgb(5 8 22 / 92%);
+  --night-ink: #101018;
+  --night-white: #fff;
+  --night-muted: #9aa0b8;
+  --night-yellow: #ffd93b;
+  --night-blue: #3b6fd4;
+  --night-blue-light: #5b93e8;
+  --night-red: #e5484d;
+  --night-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --night-bar: clamp(2.75rem, min(8dvh, 13vw), 6rem);
+  --night-stripes: repeating-linear-gradient(112deg, transparent 0 0.9em, rgb(255 255 255 / 16%) 0.9em 1.5em);
+
+  color: var(--night-white);
+  color-scheme: dark;
+  font-family: var(--night-font);
+  font-style: italic;
+  font-weight: 700;
+}
+
+// Dialoge und Meldungen im Nachtrahmen behalten die Schrift der Oberfläche.
+@mixin plain {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-weight: 400;
+}
+
+@mixin caps {
+  font-family: var(--night-font);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+@mixin pressable {
+  touch-action: manipulation;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--night-white);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--night-ink);
+  }
+
+  &:active {
+    scale: 0.97;
+  }
+}

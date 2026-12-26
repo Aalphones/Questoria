@@ -13,9 +13,10 @@ import {
   nodeStates,
   stageStates,
 } from '../../services/progress.rules';
-import { areaBlocker, areaStates, missingText, missionBlocker, missionStates } from '../../services/progression.rules';
+import { areaStates, missingText, missionBlocker, missionStates } from '../../services/progression.rules';
 import { ProgressService } from '../../services/progress.service';
 import { MAX_STARS } from '../../services/star.rules';
+import { stockItems } from '../../services/stock.rules';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
@@ -92,7 +93,7 @@ export class MapScreen {
   private readonly toast = viewChild(Toast);
 
   readonly themeId = input.required<string>();
-  readonly mapId = input<string>();
+  readonly mapId = input.required<string>();
   readonly world = input<WorldContext | null>(null);
 
   private readonly isCompleted = (episodeId: string): boolean =>
@@ -106,21 +107,15 @@ export class MapScreen {
   protected readonly hasBase = computed(() => this.rules()?.base !== undefined);
   protected readonly stock = computed(() => {
     const world = this.world();
-    const resources = this.worldProgress().resources;
-    if (!world) return [];
-    return Object.entries(world.economy?.resource ?? {}).map(([id, resource]) => ({
-      id,
-      name: resource.name,
-      amount: resources[id] ?? 0,
-      imageUrl: resource.icon_asset_id ? this.content.assetUrl(world, resource.icon_asset_id) : null,
-    }));
+    return world
+      ? stockItems(world, this.worldProgress().resources, (assetId: string) => this.content.assetUrl(world, assetId))
+      : [];
   });
 
   protected readonly map = computed(() => this.world()?.maps.find(({ id }) => id === this.mapId()));
-  private readonly overview = computed(() => this.world()?.arc_overview);
   protected readonly tiles = computed(() => {
     const world = this.world();
-    const tiles = this.map()?.tiles ?? this.overview()?.tiles ?? [];
+    const tiles = this.map()?.tiles ?? [];
     return world ? tiles.map(({ id, row, col, background }) => ({
       id, row, col, url: this.content.assetUrl(world, background),
     })) : [];
@@ -143,12 +138,11 @@ export class MapScreen {
       : nodeStates(world, map, this.isCompleted, this.areaStates().get(map.id) ?? 'locked');
   });
 
-  /** Auf einer Gebietskarte zählt das Gebiet, in der Übersicht die ganze Welt. */
   protected readonly tallies = computed<{ main: MissionTally; optional: MissionTally } | null>(() => {
     const world = this.world();
-    if (!world) return null;
     const map = this.map();
-    const missions = (map ? [map] : world.maps).flatMap(missionsOf);
+    if (!world || !map) return null;
+    const missions = missionsOf(map);
     const tally = (ids: readonly string[]): MissionTally => {
       const rated = ids.filter((id: string) => this.isRated(id));
 
@@ -204,15 +198,12 @@ export class MapScreen {
   protected readonly markers = computed<readonly Marker[]>(() => {
     const map = this.map();
     const world = this.world();
-    const nodes = map
-      ? map.nodes.map(({ id, tile_id, x, y, name, illustration, episode_ref, hint_text }) =>
-        ({ id, tile_id, x, y, name, illustration, target: episode_ref ?? null, hint: hint_text ?? '' }))
-      : (this.overview()?.stages ?? []).map(({ map_id, tile_id, x, y, name, illustration }) =>
-        ({ id: map_id, tile_id, x, y, name, illustration, target: map_id, hint: '' }));
+    const nodes = map?.nodes.map(({ id, tile_id, x, y, name, illustration, episode_ref, hint_text }) =>
+      ({ id, tile_id, x, y, name, illustration, target: episode_ref ?? null, hint: hint_text ?? '' })) ?? [];
 
     return nodes.map(({ id, tile_id, x, y, name, illustration, target, hint }) => {
       const state = this.states().get(id) ?? 'locked';
-      const episodeId = map ? target : null;
+      const episodeId = target;
       const hasStars = episodeId !== null && state !== 'locked' && this.isRated(episodeId);
 
       return {
@@ -228,7 +219,7 @@ export class MapScreen {
     const world = this.world();
     const markers = this.markers();
     const tiles = this.tiles();
-    if (!world || !tiles.length || (this.mapId() !== undefined && !this.map())) return;
+    if (!world || !tiles.length || !this.map()) return;
     const byTile = new Map<string, ProgressState[]>();
     // Ein ausgelassener freiwilliger Ort hält die nächste Kachel nicht auf.
     for (const marker of markers.filter(({ isOptional }: Marker) => !isOptional)) {
@@ -237,7 +228,7 @@ export class MapScreen {
       byTile.set(marker.tileId, states);
     }
     const derived = derivedUnlockedTileIds(tiles.map(({ id }) => id), byTile);
-    untracked(() => this.progress.syncRevealedTiles(this.themeId(), this.mapId() ?? 'arc_overview', derived));
+    untracked(() => this.progress.syncRevealedTiles(this.themeId(), this.mapId(), derived));
   });
 
   private readonly currentMain = computed<Marker | undefined>(() =>
@@ -254,7 +245,7 @@ export class MapScreen {
     const mapId = this.mapId();
     if (step === null || step.link.at(-1) !== 'base') return null;
 
-    return mapId === undefined ? (step.params ?? null) : { ...step.params, from: mapId };
+    return { ...step.params, from: mapId };
   });
   protected readonly icons = MARKER_ICONS;
   protected readonly tallyMilliseconds = TALLY_MILLISECONDS;
@@ -284,7 +275,7 @@ export class MapScreen {
 
   protected markerLink(marker: Marker): string[] | null {
     if (marker.state === 'locked' || marker.target === null) return null;
-    return ['/theme', this.themeId(), this.map() ? 'episode' : 'map', marker.target];
+    return ['/theme', this.themeId(), 'episode', marker.target];
   }
 
   protected explain(marker: Marker, toast: Toast): void {
@@ -297,9 +288,7 @@ export class MapScreen {
     }
     if (rules?.progression && marker.target !== null) {
       const progress = this.worldProgress();
-      const missing = this.map()
-        ? missionBlocker(progress, rules, marker.target)
-        : areaBlocker(progress, rules, marker.target);
+      const missing = missionBlocker(progress, rules, marker.target);
       if (missing) {
         toast.show(`${marker.name}. ${missingText(missing, world)}`);
         return;
