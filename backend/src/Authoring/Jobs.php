@@ -113,26 +113,7 @@ final readonly class Jobs
 
     private function dispatch(string $tool, array $args): array
     {
-        if (isset($args['idempotency_key'])) {
-            $id = $args['idempotency_key'];
-            if (trim($id) === '' || strlen($id) > 255) {
-                throw new DraftError('invalid_key', '/idempotency_key');
-            }
-            $key = [$this->user, $this->family, $id];
-            ksort($args);
-            $hash = hash('sha256', json_encode([$tool, $args], JSON_THROW_ON_ERROR), true);
-            $previous = $this->query(
-                'SELECT request_hash, response FROM job_requests WHERE user_id = ? AND family = ? AND idempotency_key = ?',
-                $key,
-            )->fetch();
-            if ($previous) {
-                if ($previous['request_hash'] !== $hash) {
-                    throw new DraftError('key_reused', '/idempotency_key');
-                }
-                return json_decode($previous['response'], true, flags: JSON_THROW_ON_ERROR);
-            }
-        }
-        $result = match ($tool) {
+        return (new JobRequests($this->db, $this->user, $this->family))->once($tool, $args, fn (): array => match ($tool) {
             'request_asset_generation' => $this->request($args),
             'compile_scene' => $this->compile($args),
             'get_scene_build' => $this->build($args['build_id']),
@@ -140,23 +121,7 @@ final readonly class Jobs
             'list_jobs' => $this->page($args),
             'claim_job' => $this->claim($args),
             'complete_job', 'fail_job' => $this->finish($args),
-        };
-        if (isset($key)) {
-            $this->query(
-                'INSERT INTO job_requests (user_id, family, idempotency_key, request_hash, response, created_at)
-                 VALUES (?,?,?,?,?,UTC_TIMESTAMP())',
-                [...$key, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
-            );
-            // Auch leere Abfragen sind wiederholbar, aber nur kurz aufzubewahren.
-            if ($tool === 'claim_job' && $result['job_id'] === null) {
-                $this->query(
-                    'DELETE FROM job_requests WHERE user_id = ? AND created_at < UTC_TIMESTAMP() - INTERVAL 1 DAY
-                     AND response = ? LIMIT 50',
-                    [$this->user, json_encode($result, JSON_THROW_ON_ERROR)],
-                );
-            }
-        }
-        return $result;
+        });
     }
 
     private function compile(array $args): array
@@ -328,13 +293,9 @@ final readonly class Jobs
                 $params[] = $args[$filter];
             }
         }
-        $binding = json_encode(['jobs', $this->user, $args['world_id'] ?? null, $args['status'] ?? null], JSON_THROW_ON_ERROR);
-        $cursor = static fn (string $id) => $id . hash('sha256', $binding . $id);
+        $binding = ['jobs', $this->user, $args['world_id'] ?? null, $args['status'] ?? null];
         if (isset($args['cursor'])) {
-            $id = substr($args['cursor'], 0, 32);
-            if (!hash_equals($cursor($id), $args['cursor'])) {
-                throw new DraftError('invalid_cursor', '/cursor');
-            }
+            $id = Cursor::decode($binding, $args['cursor']);
             $last = $this->get($id);
             $sql .= ' AND (created_at, job_id) < (?, ?)';
             array_push($params, $last['created_at'], $id);
@@ -342,7 +303,7 @@ final readonly class Jobs
         $rows = $this->query($sql . ' ORDER BY created_at DESC, job_id DESC LIMIT 51', $params)->fetchAll();
         return [
             'items' => array_map(self::describe(...), array_slice($rows, 0, 50)),
-            'next_cursor' => count($rows) > 50 ? $cursor($rows[49]['job_id']) : null,
+            'next_cursor' => count($rows) > 50 ? Cursor::encode($binding, $rows[49]['job_id']) : null,
         ];
     }
 
