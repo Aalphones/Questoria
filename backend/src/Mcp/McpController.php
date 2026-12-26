@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Auth\Audit;
 use App\Auth\McpAuth;
 use App\Http\JsonResponse;
 use App\OAuth\Discovery;
@@ -26,6 +27,7 @@ final class McpController
                 'retry_after' => $grant['retry_after'],
             ]);
         }
+        Audit::fromMcp();
         $registry = new Registry($grant);
         $id = null;
         try {

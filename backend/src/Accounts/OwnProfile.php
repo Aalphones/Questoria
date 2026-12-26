@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Accounts;
 
+use App\Auth\Audit;
+use App\Database\Connection;
 use App\Exceptions\ApiException;
 use App\Repositories\ProfileRepository;
 use App\Repositories\UserRepository;
@@ -38,6 +40,11 @@ final class OwnProfile
                         $fields = (new ProfileValidator())->validateUpdate($changes, $row['avatar']);
                     }
                     $profiles->update((int) $row['id'], $userId, $fields);
+                    // Gewählte Welt und Stufe sind Spielstand und kommen nicht ins Protokoll.
+                    $visible = array_intersect_key($fields, ['display_name' => true, 'avatar' => true]);
+                    if (array_diff_assoc($visible, $row)) {
+                        (new Audit(Connection::pdo()))->record($userId, 'profile.update', (string) $userId);
+                    }
                     return [$fields + $row, $row['avatar']];
                 },
             );

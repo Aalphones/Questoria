@@ -12,7 +12,7 @@ use App\Http\JsonResponse;
 use App\Http\RequestBody;
 use DomainException;
 
-/** Leitfäden im Browser. Freigeben geht nur hier, weil Agenten fremde Vorschlagstexte lesen (ADR-048). */
+/** Leitfäden im Browser. Dieselben Schritte gehen per MCP über `DocumentTools` (ADR-054). */
 final readonly class GuideController
 {
     private int $accountId;

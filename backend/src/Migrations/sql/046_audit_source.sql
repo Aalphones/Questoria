@@ -1,0 +1,1 @@
+ALTER TABLE audit_log ADD source VARCHAR(10) NULL;

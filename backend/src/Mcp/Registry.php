@@ -19,6 +19,7 @@ final readonly class Registry
             ...$authors->tools(),
             ...(new DocumentTools($grant))->tools(),
             ...(new DevelopmentTools($grant))->tools(),
+            ...(new AccountTools($grant))->tools(),
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',
