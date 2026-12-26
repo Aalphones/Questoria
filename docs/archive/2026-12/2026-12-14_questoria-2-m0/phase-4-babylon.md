@@ -4,7 +4,7 @@
 
 - [README](README.md): „Kontrakt zwischen den Phasen“ (Ordnerbaum, `meta.json`, Adapter-Schnittstelle, Messdatei), „Gemeinsame Messregeln“.
 - Ergebnis von [Phase 3](phase-3-szene.md) und [Phase 3a](phase-3a-aufwertung.md): `tools/m0/scene/public/fixture/*`, `public/assets/*`, `fixture/scene.json`, beide Report-Backs. Die README-Feldbedeutungen zu `lightmap`, `environment`, `atmosphere`, `sun.color` und `sky.hdr` sind verbindlich.
-- [Masterplan](../QUESTORIA_2_MASTERPLAN.md) § 7.2 (Game Feel), § 7.5 (Licht), § 7.7 (Exploration), § 7.9 (Budgets, Lebenszyklus, Stabilität).
+- [Masterplan](../../../planning/QUESTORIA_2_MASTERPLAN.md) § 7.2 (Game Feel), § 7.5 (Licht), § 7.7 (Exploration), § 7.9 (Budgets, Lebenszyklus, Stabilität).
 - Babylon-Doku: glTF-Loader, `PBRMaterial.lightmapTexture`, `Light.lightmapMode`, `HDRCubeTexture`, `DefaultRenderingPipeline`, `MeshoptCompression`, `ShadowGenerator`, `SceneInstrumentation`, orthografische Kamera.
 - Babylon-Quelle (belegt 15.12.2026, `node_modules/@babylonjs/core/Shaders/`): PBR addiert `lightmapTexture` ohne Albedo auf die Endfarbe (`pbrBlockFinalColorComposition`); hat ein Licht `lightmapMode = LIGHTMAP_SPECULAR`, setzt Babylon `LIGHTMAPEXCLUDED`, und der Zweig im `lightFragment` rechnet `diffuseBase += lightmapColor.rgb * shadow` — danach multipliziert `pbrBlockFinalUnlitComponents` mit der Albedo. Der Nebel (`#include<fogFragment>`) mischt vor `pbrBlockImageProcessing`, also linear vor dem Tone Mapping.
 - Vault-Fehlerklassen: `~/.claude/knowledge/sprachen/typescript.md` (`fetch` wirft nicht bei HTTP-Fehler → `response.ok` prüfen), `~/.claude/knowledge/werkzeuge/vite.md` (alter Stand im Browser-Zwischenspeicher → Build-Kennung sichtbar machen), `~/.claude/knowledge/werkzeuge/edge-headless.md` (weißes Bild vom Entwicklungsserver → gebaut und per `preview` fotografieren). 🔴 Headless-Edge nur mit einem Profil aus `%LOCALAPPDATA%\claude-headless-edge\slot1…3`, nie mit neuem Profilordner.
@@ -40,7 +40,7 @@
 
 ## Report-Back
 
-**Erledigt am 16.12.2026.** Spielkern, Adapter, Standardlauf, Ergebnisablage und [Messanleitung](../../../tools/m0/scene/MESSEN.md) liegen in `tools/m0/scene/`. Die folgenden Browserbefunde sind Funktionsproben in Headless Edge mit bestehendem Slot-Profil und Mobil-Emulation. Die Leistungsabnahme auf echten Geräten folgt in Phase 7.
+**Erledigt am 16.12.2026.** Spielkern, Adapter, Standardlauf, Ergebnisablage und [Messanleitung](../../../../tools/m0/scene/MESSEN.md) liegen in `tools/m0/scene/`. Die folgenden Browserbefunde sind Funktionsproben in Headless Edge mit bestehendem Slot-Profil und Mobil-Emulation. Die Leistungsabnahme auf echten Geräten folgt in Phase 7.
 
 - `npx tsc --noEmit`, `npm run check:fixture` und `npm run build` erfolgreich. Vite warnt vor dem großen Babylon-Bundle (rund 1,72 MB gzip). Das isolierte Paket hat keinen Lint-Befehl. Formatierung mit Projekt-Prettier. Importprüfung per `Select-String` in den zwölf TypeScript-Dateien von `src/core/` ergab null Treffer für `@babylonjs|three` und zehn für `import.*renderer.ts`. Die gebaute Vorschau antwortete auf localhost und über die LAN-Adresse des Rechners mit HTTP 200.
 - Der Autopilot schreibt mit `node scripts/record.mjs` die Schrittänderungen. Zwei Wiedergaben ergaben jeweils `completed=true`, acht Kugeln, 30 617 ms und null Rücksetzungen, einschließlich Treppe und Liftfahrt. Rückwärts vom Start in den Kanal ergab eine Rücksetzung nach [0, 0, 2]. Die Fixture-Prüfung verwendet jetzt ebenfalls 0,55 m Stufenhöhe.

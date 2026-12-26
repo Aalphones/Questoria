@@ -7,7 +7,7 @@ Eingeschoben am 15.12.2026 nach einer Sichtprüfung des Phase-3-Fixtures: graue 
 - [README](README.md): „Von mir gesetzt“, „Kontrakt zwischen den Phasen“ (Baum, `meta.json`, Feldbedeutungen), „Gemeinsame Messregeln“ (20 MiB).
 - [Phase 3](phase-3-szene.md), Abschnitt „Report-Back“: Stand und Prüfweg des Bestands.
 - Bestand: `tools/m0/scene/fixture/build_fixture.py` (Funktionen `MeshBuilder`, `build_static` 274, `build_dynamic` 302, `pack_lightmap_uvs` 334, `setup_lighting` 348, `write_png_rgb8` 390, `bake_lightmap` 407, `export_glb` 455, `build_meta` 514, `main` 560), `fixture/scene.json`, `scripts/check-fixture.mjs`, `package.json`, `assets/LICENSES.md`, `tools/m0/scene/README.md`, `concept/ziel.webp`.
-- [Masterplan](../QUESTORIA_2_MASTERPLAN.md) § 7.5 (Lightmap, Farbräume), § 7.9 (Budgets).
+- [Masterplan](../../../planning/QUESTORIA_2_MASTERPLAN.md) § 7.5 (Lightmap, Farbräume), § 7.9 (Budgets).
 - Bausatz: `C:\Users\sasch\Downloads\Medieval Village MegaKit[Standard].zip` (Ausweichquelle https://quaternius.itch.io/medieval-village-megakit). Im Zip liegen unter `Medieval Village MegaKit[Standard]/glTF/` je Teil `<Name>.gltf` + `<Name>.bin` und die Texturen `T_*.png` (bis 4 MB je Datei), dazu `License_Standard.txt`.
 - Vault-Fehlerklassen: `~/.claude/knowledge/werkzeuge/npm.md` (Abklingzeit-Regel beim Installieren neuer Pakete, „node_modules ist da“), `~/.claude/knowledge/sprachen/python.md` („`python -I` bricht eigene Hilfsskripte“ — Blender-Skripte ohne `-I`), `~/.claude/knowledge/topics/windows.md` (Python nie per Heredoc, Pfade mit `[` in PowerShell nur mit `-LiteralPath`).
 

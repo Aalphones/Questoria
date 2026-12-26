@@ -1,6 +1,6 @@
 # Questoria 2.0 – M1 · Private Welten per MCP erstellen und lokal spielen
 
-[Masterplan § 9 M1](../../../planning/QUESTORIA_2_MASTERPLAN.md) · [M0-Bericht](../../../planning/2026-12-14_questoria-2-m0/REPORT.md) · [Entscheidungen 026–032](../../../decisions/). Abgeschlossen 17.12.2026. Reihenfolge verbindlich, jede Phase übernimmt die Ergebnisse der vorherigen.
+[Masterplan § 9 M1](../../../planning/QUESTORIA_2_MASTERPLAN.md) · [M0-Bericht](../2026-12-14_questoria-2-m0/REPORT.md) · [Entscheidungen 026–032](../../../decisions/). Abgeschlossen 17.12.2026. Reihenfolge verbindlich, jede Phase übernimmt die Ergebnisse der vorherigen.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|

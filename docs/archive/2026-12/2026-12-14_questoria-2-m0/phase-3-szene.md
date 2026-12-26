@@ -3,7 +3,7 @@
 ## Kontext
 
 - [README](README.md): Abschnitte „Von mir gesetzt“, „Kontrakt zwischen den Phasen“ (Ordnerbaum und `meta.json`), „Gemeinsame Messregeln“.
-- [Masterplan](../QUESTORIA_2_MASTERPLAN.md) § 7.2 (Qualitätsziel), § 7.3 (Koordinaten Y oben, Meter), § 7.5 (Lightmap, Farbräume), § 7.6 (Assetrollen), § 7.9 (Budgets).
+- [Masterplan](../../../planning/QUESTORIA_2_MASTERPLAN.md) § 7.2 (Qualitätsziel), § 7.3 (Koordinaten Y oben, Meter), § 7.5 (Lightmap, Farbräume), § 7.6 (Assetrollen), § 7.9 (Budgets).
 - Skill `krea2-bilder` und `data/_authoring/image-prompts/GENERATING.md` für das Konzeptbild.
 - Vault-Fehlerklassen: `~/.claude/knowledge/werkzeuge/npm.md` (Abschnitt „Fehlerklassen“: Abklingzeit-Regel, „node_modules ist da“), `~/.claude/knowledge/topics/windows.md` (Python nie per Heredoc mit Backslash-Pfaden, Skripte als Datei schreiben).
 
