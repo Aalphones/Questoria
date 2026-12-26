@@ -12,7 +12,7 @@ Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verw
 | 4 | [Vorschläge, Pläne und Freigaben per MCP](phase-4-vorschlaege.md) | heikel | complete |
 | 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | complete |
 | 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | complete |
-| 7 | [Auftragszentrale im Browser](phase-7-auftragszentrale.md) | standard | pending |
+| 7 | [Auftragszentrale im Browser](phase-7-auftragszentrale.md) | standard | complete |
 | 8 | [Auslieferung und erster echter Durchlauf](phase-8-betrieb.md) | standard | pending |
 
 Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`, B für `backend/src/`, T für `data/_authoring/`. Die Phasen laufen nacheinander. Bis Phase 8 wird nichts ausgeliefert.
