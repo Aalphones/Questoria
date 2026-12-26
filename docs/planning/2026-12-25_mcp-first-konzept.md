@@ -1,4 +1,4 @@
-> Von Sascha am 25.12.2026 eingereicht, Wortlaut unverändert. Gültig ist, was in [Masterplan](QUESTORIA_2_MASTERPLAN.md), [Entwicklungssteuerung](2026-12-25_entwicklungssteuerung/README.md) und [ADR-054](../decisions/054-drei-rollen-und-alles-per-mcp.md) bis [ADR-056](../decisions/056-lernen-als-eigene-ausbaulinie.md) daraus übernommen ist.
+> Von Sascha am 25.12.2026 eingereicht, Wortlaut unverändert. Gültig ist, was in [Masterplan](QUESTORIA_2_MASTERPLAN.md), [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md) und [ADR-054](../decisions/054-drei-rollen-und-alles-per-mcp.md) bis [ADR-056](../decisions/056-lernen-als-eigene-ausbaulinie.md) daraus übernommen ist.
 
 # Questoria – MCP-first-Lernspielplattform und einheitlicher Umsetzungsbacklog
 

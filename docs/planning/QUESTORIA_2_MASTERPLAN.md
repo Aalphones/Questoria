@@ -593,7 +593,7 @@ Owner-Draft: VALIDATED → APPROVED → PUBLISHED → COMMUNITY-GALAXIE
 
 ### 5.9 Entwicklungssteuerung: Rollen, Aufträge und Verwaltung (ab 25.12.2026)
 
-Grundlage ist das [MCP-First-Konzept](2026-12-25_mcp-first-konzept.md), ausgeplant in der [Entwicklungssteuerung](2026-12-25_entwicklungssteuerung/README.md).
+Grundlage ist das [MCP-First-Konzept](2026-12-25_mcp-first-konzept.md), ausgeplant in der [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md).
 
 **Rollen.** Betreiber (alles), Autor (eigene Welten, Konzepte, Vorschläge), Spieler (nur spielen, keine MCP-Verbindung). Ein Recht wirkt nur, wenn Rolle, Kontoeinschränkung, erteilte Zustimmung und Schalter der Verbindung es erlauben.
 
@@ -879,7 +879,7 @@ Nettoaufwände sind breite, nicht gemessene Planungswerte für einen erfahrenen 
 | M3 Probestück — [Dächer der Altstadt](../archive/2026-12/2026-12-22_probestueck/README.md) | Gebaut und gespielt, Urteil vom 24.12.2026: [ausbauen](2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026), mit geradem Weg | abgeschlossen |
 | M3a — [Nutzerverwaltung, Spielkonzepte und Leitfäden](../archive/2026-12/2026-12-22_nutzerverwaltung/README.md) | Ein Nutzer ist ein Spieler, Betreiber legt Nutzer an und verwaltet sie, jeder bearbeitet sein eigenes Profil; Spielkonzepte je Nutzer und gemeinsame Designregeln per MCP und im Browser | abgeschlossen 24.12.2026, auf questoria.info |
 | M3b — [Spielausbau](../archive/2026-12/2026-12-24_spielausbau/README.md) | Ganze Oberfläche neu, Klettern mit Kräften und wählbaren Fragentoren, gemalte Stadt mit Vierteln, Ruinen, Aufträgen und Ideen, Memory, Lichterfolge, Musik, alles für jede Welt per MCP | abgeschlossen 25.12.2026, auf questoria.info; Abnahme auf echten Geräten offen |
-| M3b+ — [Entwicklungssteuerung](2026-12-25_entwicklungssteuerung/README.md) | Drei Rollen, Vorschläge und Aufträge per MCP, Freigaben vom Telefon, Verwaltung im Chat, Auftragszentrale im Browser (§ 5.9) | 8 Phasen |
+| M3b+ — [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md) | Drei Rollen, Vorschläge und Aufträge per MCP, Freigaben vom Telefon, Verwaltung im Chat, Auftragszentrale im Browser (§ 5.9) | abgeschlossen 26.12.2026, auf questoria.info; Durchlauf bis zur Abnahme, Folgetag und Auftragszentrale am Telefon offen |
 | M3c — [Nachtatelier, Kapitel 1](2026-12-22_nachtatelier-kapitel-1/README.md) | Erste Welt, die den Spielausbau vollständig nutzt: Superheldengeschichte, acht Kletterlevel, Atelier und Stadt | noch nicht geschätzt |
 | Offen aus dem Feedback — [Tor-Läufer, Kartenduell, Malen, Tower Defense](2026-12-22_oberflaeche-neu/FEEDBACK.md) und [Heldensammler](2026-12-24_heldensammler/README.md) | Nicht eingeplant, Reihenfolge nach M3c entscheiden | noch nicht geschätzt |
 | M3d — [Persönliche Aufgaben per MCP](2026-12-22_persoenliche-aufgaben/README.md) | Agent wertet Ergebnisse je Profil aus und hinterlegt eigene Aufgaben samt Medien, Standardaufgaben bleiben für alle | noch nicht geschätzt |

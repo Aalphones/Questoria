@@ -1,6 +1,6 @@
 # ADR-042 · Verbindungen bleiben bestehen
 
-**Angenommen am 25.12.2026.** Teil der [Entwicklungssteuerung](../planning/2026-12-25_entwicklungssteuerung/README.md). Ergänzt [ADR-027](027-autorenebene-php-mcp-auf-strato.md).
+**Angenommen am 25.12.2026.** Teil der [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md). Ergänzt [ADR-027](027-autorenebene-php-mcp-auf-strato.md).
 
 ## Kontext
 

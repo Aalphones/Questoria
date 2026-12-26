@@ -1,6 +1,6 @@
 # Phase 1 · Verbindungen bleiben bestehen
 
-Vorgezogen aus den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/phase-1-verbindung.md); diese Datei ist die gültige Fassung.
+Vorgezogen aus den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/phase-1-verbindung.md); diese Datei ist die gültige Fassung.
 
 ## Kontext
 
