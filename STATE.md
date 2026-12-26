@@ -4,7 +4,7 @@
 
 **Nächster Schritt:** Phase 1 des Nachtateliers.
 
-**Offene Abnahme Entwicklungssteuerung (seit 26.12.2026 auf questoria.info):** Durchlauf ab dem Planauftrag, Verbindungen am Folgetag, Auftragszentrale am Telefon; dazu Worker neu anmelden. Liste unter [Follow-ups](docs/archive/2026-12/2026-12-25_entwicklungssteuerung/README.md#follow-ups).
+**Offene Abnahme Entwicklungssteuerung (seit 26.12.2026 auf questoria.info):** Durchlauf ab dem Planauftrag, Verbindungen am Folgetag, Auftragszentrale am Telefon. Liste unter [Follow-ups](docs/archive/2026-12/2026-12-25_entwicklungssteuerung/README.md#follow-ups).
 
 **Offene Abnahme Spielausbau (seit 25.12.2026 auf questoria.info):** echte Geräte, Bildraten und hörbare Töne, Liste unter [Follow-ups](docs/archive/2026-12/2026-12-24_spielausbau/README.md#follow-ups). Fortschritt, Sternwertung der Gassen, Figurenjubel und Easter Eggs gehören auch zur [Abnahme des Nachtateliers](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen).
 
