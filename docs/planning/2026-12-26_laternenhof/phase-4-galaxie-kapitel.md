@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Gestaltung](artifacts/gestaltung.md) samt den Vorlagen `vorlage-galaxie.jpg` und `vorlage-kapitelauswahl.jpg`, [ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), [Angular](../../conventions/angular.md), [CSS](../../conventions/css.md), [Schema](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md). Frontendpfade ab `frontend/src/app/`.
+[Vertrag und Abnahme](README.md), [Gestaltung](artifacts/gestaltung.md) samt den Bildvorlagen für Galaxie und Kapitelauswahl aus dem Stationsauftrag, [ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), [Angular](../../conventions/angular.md), [CSS](../../conventions/css.md), [Schema](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md). Frontendpfade ab `frontend/src/app/`.
 
 Bestand: `features/main-hub/main-hub.ts` lädt Katalog (`InstalledTheme` mit `galaxy_slot`, `cover`) und alle Weltkonfigurationen, filtert, sucht, wählt und springt über `resumePath` in die letzte Position. `ui/galaxy-canvas/` zeichnet Planeten auf einer endlosen Spirale. `features/map/map.ts` bedient heute Weltkarte (`/theme/:themeId/timeline`) und Gebietskarte zugleich; `routing/world-config.resolver.ts` leitet Welten mit einem Gebiet an der Weltkarte vorbei. Der Katalog reicht alle Felder von `galaxy_entry` durch (`backend/src/Services/ContentService.php::themes`).
 

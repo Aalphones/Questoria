@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Gestaltung](artifacts/gestaltung.md) samt `vorlage-kapitelpfad.jpg`, [ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), [Angular](../../conventions/angular.md), [CSS](../../conventions/css.md), [PHP](../../conventions/php.md). Frontendpfade ab `frontend/src/app/`.
+[Vertrag und Abnahme](README.md), [Gestaltung](artifacts/gestaltung.md) samt der Bildvorlage für den Kapitelpfad aus dem Stationsauftrag, [ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), [Angular](../../conventions/angular.md), [CSS](../../conventions/css.md), [PHP](../../conventions/php.md). Frontendpfade ab `frontend/src/app/`.
 
 Bestand: `features/map/map.ts` baut Marker aus `map.nodes` (Lage aus `tile_id`, `x`, `y`), Zustände aus `progress.rules.ts` (`nodeStates`, freiwillige Orte blockieren nicht) bzw. `progression.rules.ts`, versteckte Szenen aus `missions[id].discovery`, dazu Vorrat, Stadt-Knopf, Weiter-Knopf (`next-step.rules.ts`). `syncRevealedTiles` merkt sich aufgedeckte Kacheln für die Farbrückkehr; das entfällt mit den Kacheln, die Journalaktion `tiles_revealed` und ihr Spielstandfeld bleiben lesbar. `backend/src/Services/ContentReader.php::economy` liefert je Mission unter anderem `eventCount`, `isRated`, `discovery`. Sterne: `services/star.rules.ts`, Anzeige `ui/star-row/` in Karte, Ergebnis und Laufleiste.
 

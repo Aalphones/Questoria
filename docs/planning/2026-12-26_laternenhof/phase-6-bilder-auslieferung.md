@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Gestaltung](artifacts/gestaltung.md) und die drei Vorlagen, [Beispielwelt](../../../data/_authoring/examples/laternenhof/README.md), [Bildwege](../../../data/_authoring/image-prompts/GENERATING.md), Skills `flux2-bilder`, `krea2-bilder`, `vertonung`, [Sicherung](../../operations/backup.md), Report-Backs der Phasen 2 bis 5. Bildstil wörtlich aus `art_style`. Welt per Questoria-MCP als Entwurf bearbeiten, Medien außerhalb von Git, Herkunft in `medien.json`.
+[Vertrag und Abnahme](README.md), [Gestaltung](artifacts/gestaltung.md) und die drei Bildvorlagen aus dem Stationsauftrag, [Beispielwelt](../../../data/_authoring/examples/laternenhof/README.md), [Bildwege](../../../data/_authoring/image-prompts/GENERATING.md), Skills `flux2-bilder`, `krea2-bilder`, `vertonung`, [Sicherung](../../operations/backup.md), Report-Backs der Phasen 2 bis 5. Bildstil wörtlich aus `art_style`. Welt per Questoria-MCP als Entwurf bearbeiten, Medien außerhalb von Git, Herkunft in `medien.json`.
 
 ## Arbeit und Abnahme
 
