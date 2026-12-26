@@ -2091,6 +2091,17 @@
       "seed": 1246,
       "temperature": 0.5,
       "postprocess": "Randstille entfernt, MP3 mono."
+    },
+    "lh_jubelton.mp3": {
+      "world": "laternenhof",
+      "used_in": "laternenhof",
+      "role": "sfx",
+      "license": "own",
+      "origin": "generated:stable-audio-3-medium (lokal, ComfyUI)",
+      "model": "Stable Audio 3 Medium",
+      "seed": 1323,
+      "prompt": "A short joyful success jingle, bright glockenspiel arpeggio rising into a soft sparkle, warm and cozy storybook style, dry, close. Length: 2 seconds",
+      "postprocess": "Auf 1,48 s gekürzt mit 0,15 s Ausblende, Lautheit −18 LUFS, MP3 128 kbit/s."
     }
   }
 }
