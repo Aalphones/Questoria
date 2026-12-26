@@ -8,7 +8,7 @@ Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verw
 |---|---|---|---|
 | 1 | [Verbindungen bleiben bestehen](phase-1-verbindung.md) | heikel | complete |
 | 2 | [Drei Rollen und wirksame Rechte](phase-2-rollen.md) | heikel | complete |
-| 3 | [Warteschlange für Entwicklungsaufträge](phase-3-warteschlange.md) | heikel | pending |
+| 3 | [Warteschlange für Entwicklungsaufträge](phase-3-warteschlange.md) | heikel | complete |
 | 4 | [Vorschläge, Pläne und Freigaben per MCP](phase-4-vorschlaege.md) | heikel | pending |
 | 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | pending |
 | 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | pending |
