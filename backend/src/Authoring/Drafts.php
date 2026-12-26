@@ -128,10 +128,14 @@ final readonly class Drafts
                 "SELECT definition FROM draft_objects WHERE world_id = ? AND draft_id = ? AND kind = 'world' AND object_id = ?",
                 [$world, $draft, $world],
             )->fetchColumn();
-            $batch = new DraftBatch($world, $operations, $root === false ? [] : json_decode($root, true, flags: JSON_THROW_ON_ERROR));
+            $root = $root === false ? [] : json_decode($root, true, flags: JSON_THROW_ON_ERROR);
+            $batch = new DraftBatch($world, $operations, $root);
+            // Karten aus create_world liegen im Weltobjekt; ein Gebietsobjekt gleicher ID ersetzt sie.
+            $embedded = array_column($root['maps'] ?? [], 'id');
             $allowed = $this->contributionKinds($draft);
             $ids = [];
             foreach ($batch->entries() as [$kind, $id, $definition, $path, $create, $slug, $upgrade]) {
+                $create = $create || ($kind === 'area' && in_array($id, $embedded, true));
                 self::requireKind($allowed, $kind, $path);
                 $params = [$world, $draft, $kind, $id];
                 $stored = $this->query(
