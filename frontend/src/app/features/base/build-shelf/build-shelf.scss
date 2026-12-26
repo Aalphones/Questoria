@@ -104,4 +104,15 @@
   &__detail {
     font-size: var(--font-size-frame-text);
   }
+
+  &__costs {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--look-muted);
+  }
+
+  &__card[aria-pressed='true'] &__costs {
+    color: inherit;
+  }
 }

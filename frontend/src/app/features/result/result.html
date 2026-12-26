@@ -16,14 +16,41 @@
       }
     }
     @if (received().length) {
-      <ul class="result__gains" aria-label="Beute">
-        @for (gain of received(); track $index) {
-          <li>{{ gain }}</li>
+      <ul class="result__loot" aria-label="Beute">
+        @for (gain of received(); track gain.id) {
+          <li class="result__tile">
+            @if (gain.imageUrl; as url) {
+              <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
+            }
+            <strong class="result__amount">+{{ gain.amount }}</strong>
+            <span>{{ gain.name }}</span>
+          </li>
         }
       </ul>
     }
-    @for (loss of lost(); track $index) {
-      <p>{{ loss }}</p>
+    @for (help of helpers(); track $index) {
+      <p>{{ help }}</p>
+    }
+    @if (lost().length) {
+      <p>Lager voll. Nicht eingelagert:</p>
+      <ul class="result__loot" aria-label="Nicht eingelagert">
+        @for (loss of lost(); track loss.id) {
+          <li class="result__tile result__tile--lost">
+            @if (loss.imageUrl; as url) {
+              <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
+            }
+            <strong class="result__amount">{{ loss.amount }}</strong>
+            <span>{{ loss.name }}</span>
+          </li>
+        }
+      </ul>
+    }
+    @if (extras().length) {
+      <ul class="result__extras" aria-label="Außerdem">
+        @for (extra of extras(); track $index) {
+          <li>{{ extra }}</li>
+        }
+      </ul>
     }
     @if (rewardAudioUrl(); as url) {
       <qst-read-aloud-button [text]="rewardText()" [audioUrl]="url" [replay]="true" />
@@ -33,8 +60,11 @@
     }
   </section>
 }
+@if (isFirstView()) {
+  <qst-confetti />
+}
 @if (shownCelebration(); as sequence) {
-  <qst-picture-sequence class="result__celebration" [sequence]="sequence" [release]="release()" />
+  <qst-picture-sequence class="result__celebration" [sequence]="sequence" [release]="release()" [isNarrated]="false" />
 }
 @if (reveal()) {
   <qst-main-button class="result__next" text="Weiter" icon="next" (pressed)="revealNext()" />

@@ -1,7 +1,9 @@
 import type { WorldSave } from '../models/savegame.types';
 import type {
   Labels,
+  Loot,
   Reduction,
+  ResourceAmount,
   RewardPackage,
   WorldAction,
   WorldRules,
@@ -45,12 +47,18 @@ export function credit(
 ): {
   world: WorldProgress;
   gains: string[];
+  /** Ins Lager gebuchte Rohstoffe. */
+  booked: ReadonlyMap<string, number>;
   /** Rohstoffe, die nicht ins Lager passten. */
   lost: ReadonlyMap<string, number>;
+  /** Die Zeilen aus `gains`, die keinen Rohstoff nennen. */
+  extras: string[];
 } | null {
   const next = { ...world };
   const gains: string[] = [];
+  const booked = new Map<string, number>();
   const lost = new Map<string, number>();
+  const extras: string[] = [];
   for (const kind of ['resources', 'items'] as const) {
     const balances = { ...world[kind] };
     const totals = new Map<string, number>();
@@ -69,7 +77,12 @@ export function credit(
       if (!natural(balance)) return null;
       balances[id] = balance;
       const name = nameOf(labels, kind, id);
-      if (added) gains.push(`${LABELS[kind]} ${name} +${added}`);
+      if (added) {
+        const line = `${LABELS[kind]} ${name} +${added}`;
+        gains.push(line);
+        if (kind === 'resources') booked.set(id, added);
+        else extras.push(line);
+      }
       if (total > added) {
         lost.set(id, total - added);
         gains.push(`${STORAGE_FULL_PREFIX} · ${name}: ${total - added} nicht eingelagert`);
@@ -89,12 +102,14 @@ export function credit(
       for (const id of grant[kind] ?? []) {
         if (owned.has(id)) continue;
         owned.add(id);
-        gains.push(`${LABELS[kind]} · ${nameOf(labels, kind, id)}`);
+        const line = `${LABELS[kind]} · ${nameOf(labels, kind, id)}`;
+        gains.push(line);
+        extras.push(line);
       }
     }
     next[kind] = [...owned];
   }
-  return { world: next, gains, lost };
+  return { world: next, gains, booked, lost, extras };
 }
 
 /**
@@ -106,24 +121,43 @@ function cityBonus(
   paid: WorldProgress,
   rules: WorldRules,
   free: ReadonlyMap<string, number>,
-): { world: WorldProgress; gains: string[] } | null {
+): {
+  world: WorldProgress;
+  gains: string[];
+  helpers: Loot['helpers'][number][];
+  lost: ReadonlyMap<string, number>;
+} | null {
   let world = paid;
   const gains: string[] = [];
+  const helpers: Loot['helpers'][number][] = [];
+  const lost = new Map<string, number>();
 
   for (const { resourceId, amount, buildingId } of cityPerks(before, rules).bonuses) {
     const used = (paid.resources[resourceId] ?? 0) - (before.resources[resourceId] ?? 0);
     const room = new Map([[resourceId, Math.max(0, (free.get(resourceId) ?? 0) - used)]]);
-    const booked = credit(world, [{ resources: { [resourceId]: amount } }], room, rules.labels);
-    if (!booked) return null;
+    const help = credit(world, [{ resources: { [resourceId]: amount } }], room, rules.labels);
+    if (!help) return null;
 
-    world = booked.world;
+    world = help.world;
     const building = nameOf(rules.labels, 'buildings', buildingId);
-    gains.push(...booked.gains.map((line: string) => line.startsWith(STORAGE_FULL_PREFIX)
+    gains.push(...help.gains.map((line: string) => line.startsWith(STORAGE_FULL_PREFIX)
       ? line
       : `„${building}“ hilft: ${line.replace(`${LABELS.resources} `, '')}`));
+    const added = help.booked.get(resourceId);
+    if (added) helpers.push({ buildingId, id: resourceId, amount: added });
+    const missed = help.lost.get(resourceId);
+    if (missed) lost.set(resourceId, missed);
   }
 
-  return { world, gains };
+  return { world, gains, helpers, lost };
+}
+
+function addTo(totals: Map<string, number>, id: string, amount: number): void {
+  totals.set(id, (totals.get(id) ?? 0) + amount);
+}
+
+function amountsOf(totals: ReadonlyMap<string, number>): ResourceAmount[] {
+  return [...totals].map(([id, amount]: [string, number]) => ({ id, amount }));
 }
 
 /** Ein Abschluss verbraucht genau eine gespeicherte Endposition (ADR-035). */
@@ -209,11 +243,17 @@ export function completeMission(
   const payout = credit(world, grants, free, rules.labels);
   if (!payout) return { error: 'unknown', path: 'rewards' };
   const found = bookedFinds(alreadyFound, climbed.newFinds, payout.lost);
+  const booked = new Map(payout.booked);
+  const overflow = new Map(payout.lost);
+  const helpers: Loot['helpers'][number][] = [];
   if (rules.base) {
     const bonus = free ? cityBonus(world, payout.world, rules, free) : null;
     if (!bonus) return { error: 'unknown', path: 'perks' };
     payout.world = bonus.world;
     payout.gains.push(...bonus.gains);
+    for (const help of bonus.helpers) addTo(booked, help.id, help.amount);
+    for (const [id, amount] of bonus.lost) addTo(overflow, id, amount);
+    helpers.push(...bonus.helpers);
     const after = settle(payout.world, rules, action.atMs);
     if ('error' in after) return after;
     payout.world = after.world;
@@ -264,6 +304,7 @@ export function completeMission(
       previousStars,
       isFirst,
       gains: payout.gains,
+      loot: { resources: amountsOf(booked), overflow: amountsOf(overflow), helpers, extras: payout.extras },
       newCardIds,
       newMedalIds,
     }],

@@ -1,0 +1,13 @@
+@for (entry of entries(); track entry.key) {
+  <span class="benefit">
+    @if (entry.imageUrl; as url) {
+      <img class="benefit__image" [src]="url" alt="" />
+    } @else if (entry.sign; as sign) {
+      <qst-icon class="benefit__sign" [name]="sign" />
+    }
+    @if (entry.value; as value) {
+      <strong class="benefit__value">{{ value }}</strong>
+    }
+    <span class="benefit__label">{{ entry.label }}</span>
+  </span>
+}

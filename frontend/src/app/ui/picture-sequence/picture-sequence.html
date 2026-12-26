@@ -12,5 +12,7 @@
       />
     }
   </div>
-  <qst-read-aloud-button [text]="sequence().description" [audioUrl]="descriptionUrl()" />
+  @if (isNarrated()) {
+    <qst-read-aloud-button [text]="sequence().description" [audioUrl]="descriptionUrl()" />
+  }
 }

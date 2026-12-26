@@ -1,4 +1,3 @@
-import type { Perk } from '../models/economy.types';
 import type { WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import { cutOffBuildings } from './city.rules';
@@ -65,18 +64,6 @@ export function cityPerks(world: WorldProgress, rules: WorldRules): CityPerks {
   }
 
   return { powerSeconds, colorRadius, bonuses: [...bonuses.values()] };
-}
-
-/** Eine Wirkung in wenigen Worten, für Zettel und Ausbau. */
-export function perkText(rules: WorldRules, perk: Perk): string {
-  switch (perk.type) {
-    case 'power_seconds':
-      return `Kräfte halten ${perk.amount} s länger`;
-    case 'color_radius':
-      return 'Farbe reicht beim Klettern weiter';
-    case 'mission_bonus':
-      return `+${perk.amount} ${nameOf(rules, 'resources', perk.resource_id)} je Mission`;
-  }
 }
 
 /** Der Hinweis zu Beginn eines Laufs, ein Satz je helfendem Gebäude. `null`: nichts wirkt hier. */

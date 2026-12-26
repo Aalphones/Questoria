@@ -18,7 +18,13 @@
   &__entry {
     @include frame.menu-row;
 
+    flex-wrap: wrap;
     color: inherit;
+  }
+
+  &__benefits {
+    flex-basis: 100%;
+    font-size: var(--font-size-frame-small);
   }
 
   &__state {

@@ -16,10 +16,10 @@ import {
   contains,
   cutOffBuildings,
   landmarkOf,
+  orderUnits,
   staffReason,
 } from './city.rules';
 import { layout, missingPlan, openBase } from './economy.rules';
-import { perkText } from './perks.rules';
 import { missionsByPriority } from './progress.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
@@ -102,6 +102,7 @@ export interface BuildOption {
   readonly width: number;
   readonly height: number;
   readonly costs: readonly CostView[];
+  readonly benefits: readonly Benefit[];
   readonly blocker: Blocker | null;
 }
 
@@ -115,15 +116,15 @@ export interface PlacedView {
   /** Was auf dem Dach wartet: laufende Herstellung oder ein fertiger Auftrag. */
   readonly readyResourceId: string | null;
   readonly ready: number;
-  readonly yieldText: string | null;
+  readonly benefits: readonly Benefit[];
   readonly isCutOff: boolean;
 }
 
 export interface UpgradeView {
   readonly image: string | undefined;
   readonly costs: readonly CostView[];
-  readonly nextYieldText: string | null;
-  readonly gains: string | null;
+  /** Was die nächste Stufe dazubringt. */
+  readonly gains: readonly Benefit[];
   readonly blocker: Blocker | null;
 }
 
@@ -176,64 +177,111 @@ export function periodText(periodMs: number): string {
   return `${Math.round(periodMs / 3_600_000)} h`;
 }
 
-/** Was eine Stufe bringt und braucht, in einer Zeile. */
-export function yieldTextOf(
-  rules: WorldRules,
-  buildingId: string,
-  level: number,
-): string | null {
-  const effects = rules.buildings[buildingId]?.levels[level - 1]?.effects;
-  const entry = rules.buildings[buildingId]?.levels[level - 1];
-  if (effects === undefined || entry === undefined) return null;
-  const parts: string[] = [];
-  if (entry.residents) parts.push(`${entry.residents} Bewohner`);
-  if (entry.workers) parts.push(`braucht ${entry.workers} Bewohner`);
-  if (effects.production) {
-    const { resource_id, units, period_ms } = effects.production;
-    parts.push(`+${units} ${labelOf(rules, 'resources', resource_id).name} alle ${periodText(period_ms)}`);
-  }
-  if (entry.joy) parts.push(`+${entry.joy} Freude`);
-  for (const { resource_id, amount } of effects.storage ?? []) {
-    if (amount > 0) parts.push(`+${amount} Lager ${labelOf(rules, 'resources', resource_id).name}`);
-  }
-  parts.push(...(entry.perks ?? []).map((perk: Perk) => perkText(rules, perk)));
+/** Eine Wirkung einer Stufe mit Bild oder Zeichen und Zahl, getrennt von dem, was sie kostet. */
+export interface Benefit {
+  /** Woran sich zwei Stufen vergleichen lassen. */
+  readonly key: string;
+  /** Das Bild des Rohstoffs, sonst steht `sign`. */
+  readonly image: string | undefined;
+  readonly sign: 'people' | 'joy' | 'jump' | 'home' | 'build' | null;
+  /** 0: Die Wirkung hat keine Zahl. */
+  readonly amount: number;
+  readonly unit: string;
+  readonly label: string;
+  /** `total` wächst je Stufe um die Differenz, `rate` gilt neu, `need` ist eine Bedingung. */
+  readonly kind: 'total' | 'rate' | 'need';
+}
+
+/** Die Zahl neben dem Bild, leer bei Wirkungen ohne Zahl. */
+export function benefitValue({ amount, unit, kind }: Benefit): string {
+  if (amount === 0) return '';
+  return kind === 'need' ? `${amount}` : `+${amount}${unit}`;
+}
+
+function benefitsSentence(benefits: readonly Benefit[]): string | null {
+  const parts = benefits.map((benefit: Benefit) => `${benefitValue(benefit)} ${benefit.label}`.trim());
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
-/** Was die nächste Stufe gegenüber `level` dazubringt. `null`: nur das Aussehen ändert sich. */
-export function gainTextOf(rules: WorldRules, buildingId: string, level: number): string | null {
-  const levels = rules.buildings[buildingId]?.levels;
-  const current = levels?.[level - 1];
-  const next = levels?.[level];
-  if (current === undefined || next === undefined) return null;
-  const parts: string[] = [];
-  const residents = (next.residents ?? 0) - (current.residents ?? 0);
-  if (residents > 0) parts.push(`+${residents} Bewohner`);
-  const workers = (next.workers ?? 0) - (current.workers ?? 0);
-  if (workers > 0) parts.push(`braucht ${workers} Bewohner mehr`);
-  const joy = (next.joy ?? 0) - (current.joy ?? 0);
-  if (joy > 0) parts.push(`+${joy} Freude`);
-  const production = next.effects.production;
-  if (production && JSON.stringify(production) !== JSON.stringify(current.effects.production)) {
-    const { resource_id, units, period_ms } = production;
-    parts.push(`+${units} ${labelOf(rules, 'resources', resource_id).name} alle ${periodText(period_ms)}`);
-  }
-  for (const { resource_id, amount } of next.effects.storage ?? []) {
-    const before = current.effects.storage?.find((entry: Material) => entry.resource_id === resource_id)?.amount ?? 0;
-    if (amount > before) {
-      parts.push(`+${amount - before} Lager ${labelOf(rules, 'resources', resource_id).name}`);
+function perkBenefit(rules: WorldRules, perk: Perk): Benefit {
+  switch (perk.type) {
+    case 'power_seconds':
+      return { key: perk.type, image: undefined, sign: 'jump', amount: perk.amount, unit: ' s', label: 'Kräfte halten länger', kind: 'total' };
+    case 'color_radius':
+      return { key: perk.type, image: undefined, sign: 'jump', amount: perk.amount, unit: '', label: 'Farbe beim Klettern weiter', kind: 'total' };
+    case 'mission_bonus': {
+      const { name, image } = labelOf(rules, 'resources', perk.resource_id);
+      return { key: `${perk.type}:${perk.resource_id}`, image, sign: null, amount: perk.amount, unit: '', label: `${name} je Mission`, kind: 'total' };
     }
   }
-  const known = new Set((current.perks ?? []).map((perk: Perk) => JSON.stringify(perk)));
-  parts.push(
-    ...(next.perks ?? [])
-      .filter((perk: Perk) => !known.has(JSON.stringify(perk)))
-      .map((perk: Perk) => perkText(rules, perk)),
-  );
-  if (next.recipes && JSON.stringify(next.recipes) !== JSON.stringify(current.recipes)) {
-    parts.push('neue Aufträge');
+}
+
+/**
+ * Alles, was ein Gebäude auf dieser Stufe bringt und an Bewohnern braucht. Auftragsmengen tragen den
+ * Freude-Aufschlag des Stands, damit sie dem Auftragsknopf nicht widersprechen.
+ */
+export function benefitsOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  buildingId: string,
+  level: number,
+): Benefit[] {
+  const entry = rules.buildings[buildingId]?.levels[level - 1];
+  if (entry === undefined) return [];
+  const plain = { image: undefined, unit: '', kind: 'total' } as const;
+  const benefits: Benefit[] = [];
+  if (buildingId === rules.base?.hq.building_id) {
+    benefits.push({ ...plain, key: 'hq', sign: 'home', amount: 0, label: 'Dein Lager' });
   }
-  return parts.length > 0 ? parts.join(', ') : null;
+  if (buildingEntry(config, buildingId)?.opens === 'atelier') {
+    benefits.push({ ...plain, key: 'atelier', sign: 'build', amount: 0, label: 'Öffnet das Atelier' });
+  }
+  if (entry.residents) {
+    benefits.push({ ...plain, key: 'residents', sign: 'people', amount: entry.residents, label: 'Bewohner' });
+  }
+  if (entry.joy) benefits.push({ ...plain, key: 'joy', sign: 'joy', amount: entry.joy, label: 'Freude' });
+  const { production, storage } = entry.effects;
+  if (production) {
+    const { resource_id, units, period_ms } = production;
+    const { name, image } = labelOf(rules, 'resources', resource_id);
+    benefits.push({ key: `production:${resource_id}`, image, sign: null, amount: units, unit: '', label: `${name} alle ${periodText(period_ms)}`, kind: 'rate' });
+  }
+  for (const { id, resource_id, units, duration_ms } of entry.recipes ?? []) {
+    const { name, image } = labelOf(rules, 'resources', resource_id);
+    benefits.push({ key: `recipe:${id}`, image, sign: null, amount: orderUnits(world, rules, units), unit: '', label: `${name} in ${periodText(duration_ms)}`, kind: 'rate' });
+  }
+  for (const { resource_id, amount } of storage ?? []) {
+    if (amount <= 0) continue;
+    const { name, image } = labelOf(rules, 'resources', resource_id);
+    benefits.push({ key: `storage:${resource_id}`, image, sign: null, amount, unit: '', label: `Platz für ${name}`, kind: 'total' });
+  }
+  benefits.push(...(entry.perks ?? []).map((perk: Perk) => perkBenefit(rules, perk)));
+  if (entry.workers) {
+    benefits.push({ key: 'workers', image: undefined, sign: 'people', amount: entry.workers, unit: '', label: 'Bewohner nötig', kind: 'need' });
+  }
+  return benefits;
+}
+
+/** Was die nächste Stufe gegenüber `level` dazubringt. Leer: nur das Aussehen ändert sich. */
+export function addedBenefitsOf(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  buildingId: string,
+  level: number,
+): Benefit[] {
+  const before = new Map(
+    benefitsOf(config, rules, world, buildingId, level).map((benefit: Benefit) => [benefit.key, benefit]),
+  );
+  return benefitsOf(config, rules, world, buildingId, level + 1).flatMap((next: Benefit): Benefit[] => {
+    const known = before.get(next.key);
+    if (known === undefined) return [next];
+    if (next.kind === 'rate') return next.amount === known.amount && next.label === known.label ? [] : [next];
+    if (next.amount <= known.amount) return [];
+    const label = next.kind === 'need' ? 'Bewohner mehr nötig' : next.label;
+    return [{ ...next, amount: next.amount - known.amount, label }];
+  });
 }
 
 /**
@@ -287,7 +335,7 @@ export function baseSnapshot(
         maxLevel: rule.levels.length,
         readyResourceId: (made > 0 ? recipe?.resource_id : undefined) ?? delivered?.resourceId ?? null,
         ready: made + (delivered?.units ?? 0),
-        yieldText: yieldTextOf(rules, instance.buildingId, instance.level),
+        benefits: benefitsOf(config, rules, world, instance.buildingId, instance.level),
         isCutOff: cutOff.has(instance.id),
       },
     ];
@@ -462,6 +510,7 @@ export function buildOptions(
         width: rule.width,
         height: rule.height,
         costs: costViews(rules, world, first?.costs ?? []),
+        benefits: benefitsOf(config, rules, world, buildingId, 1),
         blocker,
       };
     });
@@ -480,8 +529,7 @@ export function upgradeOf(
   return {
     image: buildingImage(config, instance.buildingId, instance.level + 1),
     costs: costViews(rules, snapshot.world, next.costs),
-    nextYieldText: yieldTextOf(rules, instance.buildingId, instance.level + 1),
-    gains: gainTextOf(rules, instance.buildingId, instance.level),
+    gains: addedBenefitsOf(config, rules, snapshot.world, instance.buildingId, instance.level),
     blocker: levelBlocker(config, rules, snapshot.world, instance.buildingId, instance.level + 1),
   };
 }
@@ -725,7 +773,7 @@ export function feedbackText(
       if (effect.type === 'building_constructed') return `${name} ist gebaut.`;
       if (effect.type === 'building_upgraded') return `${name} ist jetzt Stufe ${instance.level}.`;
       if (effect.type === 'building_moved') return `${name} steht jetzt hier.`;
-      const brings = yieldTextOf(rules, instance.buildingId, instance.level);
+      const brings = benefitsSentence(benefitsOf(config, rules, after, instance.buildingId, instance.level));
       return brings === null ? `${name} steht wieder!` : `${name} steht wieder! Das bringt: ${brings}.`;
     }
     case 'building_removed': {

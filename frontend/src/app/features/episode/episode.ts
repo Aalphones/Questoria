@@ -32,6 +32,7 @@ import {
 import { ItemPower } from '../../models/economy.types';
 import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
+import type { Loot } from '../../models/world-actions.types';
 import { AchievementService } from '../../services/achievement.service';
 import { celebrationFor } from '../../services/celebration.rules';
 import { ContentService } from '../../services/content.service';
@@ -350,6 +351,7 @@ export class EpisodeScreen {
   );
   protected readonly missedGoal = signal<string | null>(null);
   protected readonly gains = signal<readonly string[]>([]);
+  protected readonly loot = signal<Loot | null>(null);
   protected readonly resultStars = signal(0);
   protected readonly bestStars = signal(0);
   protected readonly newMedalIds = signal<readonly string[]>([]);
@@ -508,10 +510,11 @@ export class EpisodeScreen {
       this.resultStars.set(effect.stars);
       this.bestStars.set(Math.max(effect.stars, effect.previousStars));
       this.gains.set(effect.gains);
+      this.loot.set(effect.loot);
       this.newCardIds.set(effect.newCardIds);
       this.newMedalIds.set(effect.newMedalIds);
       this.newAchievements.set(this.earnedAchievements(world, themeId));
-      this.rewardAudioUrl.set(effect.gains.length ? this.rewardRecording(world, effect.isFirst) : undefined);
+      this.rewardAudioUrl.set(this.rewardRecording(world, effect.isFirst));
       const { isFirst, stars, previousStars } = effect;
       const outcome = { episodeId: this.episodeId(), isFirst, stars, previousStars };
       const celebration =

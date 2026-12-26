@@ -7,6 +7,7 @@ import {
   openMissionFor,
   upgradeOf,
   type BaseSnapshot,
+  type Benefit,
   type Blocker,
   type CostView,
   type PlacedView,
@@ -30,7 +31,8 @@ export interface NoteCard {
   readonly isReady: boolean;
   /** Das Haus, wie es jetzt aussieht. `null` bei einer Ruine. */
   readonly current: { readonly image: string | undefined } | null;
-  readonly gains: string | null;
+  /** Was die Stufe dazubringt, getrennt von den Kosten. */
+  readonly gains: readonly Benefit[];
   /** Fehlt für die Stufe eine Idee, führt der Knopf dorthin. */
   readonly ideaId: string | null;
 }
@@ -42,7 +44,9 @@ export interface CityNoteView {
   readonly text: string;
   readonly audioAssetId: string | undefined;
   readonly facts: string | null;
-  /** Was nach dem Ausbau gilt oder was dafür noch fehlt. */
+  /** Was das Bauwerk jetzt bringt, bei einer Ruine nach dem Aufbau. */
+  readonly benefits: readonly Benefit[];
+  /** Was für den Ausbau noch fehlt. */
   readonly outlook: string | null;
   readonly card: NoteCard | null;
   readonly orders: OrdersView | null;
@@ -56,6 +60,7 @@ export interface CityNoteView {
 const PLAIN_NOTE = {
   audioAssetId: undefined,
   facts: null,
+  benefits: [],
   outlook: null,
   card: null,
   orders: null,
@@ -72,10 +77,10 @@ function missionOf(blocker: Blocker | null): CityNoteView['mission'] {
   return blocker === null ? null : (openMissionFor(blocker.shortfalls) ?? null);
 }
 
-function fallbackText({ yieldText }: PlacedView, opensAtelier: boolean, isHq: boolean): string {
+function fallbackText({ benefits }: PlacedView, opensAtelier: boolean, isHq: boolean): string {
   if (opensAtelier) return 'Hier flickst du, was kaputt ist.';
   if (isHq) return 'Von hier aus wächst deine Stadt.';
-  return yieldText === null ? 'Das macht deine Stadt schöner.' : 'Das hilft deiner Stadt.';
+  return benefits.length === 0 ? 'Das macht deine Stadt schöner.' : 'Das hilft deiner Stadt.';
 }
 
 export function buildingNote(
@@ -84,19 +89,15 @@ export function buildingNote(
   snapshot: BaseSnapshot,
   placed: PlacedView,
 ): CityNoteView {
-  const { instance, name, maxLevel, yieldText, isCutOff } = placed;
+  const { instance, name, maxLevel, benefits, isCutOff } = placed;
   const entry = entryOf(config.economy?.building, instance.buildingId);
   const upgrade = upgradeOf(config, rules, snapshot, instance);
   const blocker = upgrade?.blocker ?? null;
   const opensAtelier = entry?.opens === 'atelier';
   const isHq = instance.buildingId === rules.base?.hq.building_id;
-  const level = maxLevel > 1 ? `Stufe ${instance.level} von ${maxLevel}` : `Stufe ${instance.level}`;
-  const gains = upgrade?.gains ?? null;
-  const nextYield = gains === null ? (upgrade?.nextYieldText ?? null) : null;
-  let outlook = nextYield === null ? null : `Danach: ${nextYield}`;
-  if (blocker !== null) outlook = blockerText(blocker);
   const ideaId = blocker?.planId !== undefined && entryOf(rules.ideas, blocker.planId) ? blocker.planId : null;
   const idea = ideaId === null ? undefined : entryOf(rules.ideas, ideaId);
+  let outlook = blocker === null ? null : blockerText(blocker);
   if (isCutOff) outlook = 'Hier fehlt eine Straße, deshalb steht alles still. Ziehe eine bis an das Haus.';
 
   return {
@@ -104,7 +105,8 @@ export function buildingNote(
     heading: name,
     text: entry?.description ?? fallbackText(placed, opensAtelier, isHq),
     audioAssetId: entry?.description === undefined ? undefined : entry.description_audio_path,
-    facts: yieldText === null ? level : `${level} · ${yieldText}`,
+    facts: maxLevel > 1 ? `Stufe ${instance.level} von ${maxLevel}` : `Stufe ${instance.level}`,
+    benefits,
     outlook,
     card:
       upgrade === null
@@ -117,7 +119,7 @@ export function buildingNote(
             showsProgress: idea !== undefined || (blocker !== null && blocker.shortfalls.length > 0),
             isReady: blocker === null || idea !== undefined,
             current: { image: placed.image },
-            gains,
+            gains: upgrade.gains,
             ideaId,
           },
     orders: ordersOf(config, rules, snapshot, placed),
@@ -136,7 +138,7 @@ export function landmarkNote(
 ): CityNoteView | null {
   const view = landmarkView(config, rules, snapshot, thingId);
   if (view === null) return null;
-  const { name, text, yieldText, costs, closedText, blocker, finishedImage } = view;
+  const { name, text, audioAssetId, ruinText, benefits, costs, closedText, blocker, finishedImage } = view;
   if (closedText !== null) return { ...PLAIN_NOTE, id: thingId, heading: name, text: closedText };
 
   return {
@@ -144,7 +146,9 @@ export function landmarkNote(
     id: thingId,
     heading: name,
     text,
-    facts: yieldText,
+    audioAssetId,
+    facts: ruinText,
+    benefits,
     outlook: blocker === null ? null : blockerText(blocker),
     card: {
       action: blocker?.label ?? 'Aufbauen',
@@ -154,7 +158,7 @@ export function landmarkNote(
       showsProgress: true,
       isReady: blocker === null,
       current: null,
-      gains: null,
+      gains: [],
       ideaId: null,
     },
     mission: missionOf(blocker),
