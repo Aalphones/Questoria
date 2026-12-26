@@ -11,7 +11,7 @@ Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verw
 | 3 | [Warteschlange für Entwicklungsaufträge](phase-3-warteschlange.md) | heikel | complete |
 | 4 | [Vorschläge, Pläne und Freigaben per MCP](phase-4-vorschlaege.md) | heikel | complete |
 | 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | complete |
-| 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | pending |
+| 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | complete |
 | 7 | [Auftragszentrale im Browser](phase-7-auftragszentrale.md) | standard | pending |
 | 8 | [Auslieferung und erster echter Durchlauf](phase-8-betrieb.md) | standard | pending |
 
