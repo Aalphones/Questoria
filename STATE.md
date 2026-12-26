@@ -2,9 +2,9 @@
 
 **Aktiver Plan:** [Laternenhof – Licht für den Heimweg](docs/planning/2026-12-26_laternenhof/README.md) (zehn Phasen: 1 bis 3 freigegeben, 4 bis 10 am 26.12.2026 ergänzt für [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Anschließend folgt [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen).
 
-**Stand Laternenhof** [Phase 2](docs/planning/2026-12-26_laternenhof/phase-2-abenteuer.md#report-back) abgeschlossen. Privater Entwurf vollständig validiert, sechs Kachelbilder erst nach Auslieferung des Schemas verknüpfbar. Kein Deploy und keine Aktivierung. Angemeldete Vorschau, echtes Touchgerät, Tabwechsel und neun Bestandsbilder bleiben offen.
+**Stand Laternenhof** [Phase 3](docs/planning/2026-12-26_laternenhof/phase-3-feier-stadt.md#report-back) abgeschlossen: Feier mit Jubelton, genaue Gewinne, Stadterklärungen, Baugrund, Bildkarten und Autorenregeln. Privater Entwurf in Revision 5 vollständig validiert. Kein Deploy und keine Aktivierung. Angemeldete Vorschau, echtes Touchgerät, Tabwechsel, neue Sprachaufnahmen und neun Bestandsbilder bleiben offen.
 
-**Nächster Schritt** [Phase 3 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-3-feier-stadt.md) im selben Entwurf fortführen. Feier, Stadt, Kartenbilder und Autorenregeln bearbeiten. Die private Zuordnung der sechs Kachelbilder bis zur Auslieferung weitergeben.
+**Nächster Schritt** [Phase 4 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-4-galaxie-kapitel.md): Galaxie mit Weltinseln und Kapitelauswahl. Die private Zuordnung der sechs Kachelbilder bis zur Auslieferung weitergeben.
 
 **Offene Abnahme Entwicklungssteuerung (seit 26.12.2026 auf questoria.info):** Durchlauf ab dem Planauftrag, Verbindungen am Folgetag, Auftragszentrale am Telefon. Liste unter [Follow-ups](docs/archive/2026-12/2026-12-25_entwicklungssteuerung/README.md#follow-ups).
 

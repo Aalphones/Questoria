@@ -6,7 +6,7 @@ Freigegeben am 26.12.2026, am selben Tag um die Phasen 4 bis 10 erweitert. Alle 
 |---|---|---|---|
 | [1](phase-1-karten.md) | Planet, weite Weltkarte und Rückweg | heikel | complete |
 | [2](phase-2-abenteuer.md) | Geschichte, Laufanimation, ausgestattete Level und Lichterfolge | heikel | complete |
-| [3](phase-3-feier-stadt.md) | Feier, Stadt, Kartenbilder und Autorenregeln | standard | pending |
+| [3](phase-3-feier-stadt.md) | Feier, Stadt, Kartenbilder und Autorenregeln | standard | complete |
 | [4](phase-4-galaxie-kapitel.md) | Galaxie mit Weltinseln und Kapitelauswahl | heikel | pending |
 | [5](phase-5-pfad-banner.md) | Kapitelpfad mit Knotenarten und Level-Banner | heikel | pending |
 | [6](phase-6-bilder-auslieferung.md) | Laternenhof-Bilder, erste Auslieferung, Saschas Blick | standard | pending |
