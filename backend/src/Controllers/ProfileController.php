@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Exceptions\ApiException;
+use App\Accounts\OwnProfile;
 use App\Http\RequestBody;
 use App\Repositories\ProfileRepository;
 use App\Repositories\UserRepository;
-use App\Services\AvatarStorage;
-use App\Validators\ProfileValidator;
-use Throwable;
 
 final readonly class ProfileController
 {
@@ -33,40 +30,12 @@ final readonly class ProfileController
 
     public function update(string $profileId): array
     {
-        return $this->change($profileId, RequestBody::json());
+        return ['profile' => $this->mapProfile(OwnProfile::change($this->id, $profileId, RequestBody::json()))];
     }
 
     public function avatar(string $profileId): array
     {
-        return $this->change($profileId, null);
-    }
-
-    private function change(string $profileId, ?array $body): array
-    {
-        $upload = null;
-        try {
-            [$profile, $previous] = $this->users->transaction(function () use ($profileId, $body, &$upload) {
-                $row = $this->profiles->primary($this->users->lock($this->id));
-                if ((string) $row['id'] !== $profileId) {
-                    throw new ApiException(404, 'Profil nicht gefunden');
-                }
-                if ($body === null) {
-                    $upload = AvatarStorage::upload();
-                    $fields = ['avatar' => $upload];
-                } else {
-                    $fields = (new ProfileValidator())->validateUpdate($body, $row['avatar']);
-                }
-                $this->profiles->update((int) $row['id'], $this->id, $fields);
-                return [$fields + $row, $row['avatar']];
-            });
-        } catch (Throwable $failure) {
-            AvatarStorage::remove($upload);
-            throw $failure;
-        }
-        if ($profile['avatar'] !== $previous) {
-            AvatarStorage::remove($previous);
-        }
-        return ['profile' => $this->mapProfile($profile)];
+        return ['profile' => $this->mapProfile(OwnProfile::change($this->id, $profileId, null))];
     }
 
     /**
