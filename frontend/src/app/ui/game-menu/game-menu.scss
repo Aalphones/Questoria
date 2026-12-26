@@ -98,6 +98,11 @@
     }
   }
 
+  &__count {
+    color: var(--look-mark);
+    font-weight: 700;
+  }
+
   &__arrow {
     inline-size: 1.25rem;
     block-size: 1.25rem;

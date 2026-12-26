@@ -1,0 +1,99 @@
+/** Vorschläge und Entwicklungsaufträge, wie die Routen unter `/api/development` sie liefern (ADR-055). */
+export const DEVELOPMENT_TYPES = ['plan', 'implement', 'content', 'asset'] as const;
+export type DevelopmentType = (typeof DEVELOPMENT_TYPES)[number];
+export type JobType = DevelopmentType | 'image' | 'speech' | 'scene_compile';
+
+export type JobStatus = 'draft' | 'pending' | 'claimed' | 'review' | 'ready' | 'blocked' | 'failed' | 'cancelled';
+export type JobAction = 'approve' | 'return' | 'release' | 'block' | 'unblock' | 'reopen' | 'cancel';
+export type ProposalStatus = 'submitted' | 'accepted' | 'rejected';
+export type ProposalAction = 'accept' | 'reject' | 'release_plan';
+
+export interface JobRef {
+  readonly job_id: string;
+  readonly type: JobType;
+  readonly status: JobStatus;
+  readonly title: string;
+}
+
+export interface Job extends JobRef {
+  readonly priority: number;
+  readonly proposal_id: string | null;
+  readonly attempts: number;
+  readonly error: string | null;
+  readonly depends_on: readonly JobRef[];
+  /** Die jetzt möglichen Entscheidungen, für Autoren leer. */
+  readonly actions: readonly JobAction[];
+}
+
+export interface JobEvent {
+  readonly kind: string;
+  readonly account_id: string | null;
+  readonly note: string | null;
+  readonly created_at: string;
+}
+
+export interface JobDetail extends Job {
+  readonly input: {
+    readonly description: string;
+    readonly acceptance: string;
+    readonly plan_ref?: string;
+  };
+  readonly result: {
+    readonly summary: string;
+    readonly commit?: string;
+    readonly evidence?: readonly string[];
+    readonly refs?: readonly string[];
+  } | null;
+  readonly events: readonly JobEvent[];
+  readonly successors: readonly JobRef[];
+}
+
+export interface JobInput {
+  readonly type: DevelopmentType;
+  readonly title: string;
+  readonly description: string;
+  readonly acceptance: string;
+  readonly priority: number;
+  readonly proposal_id?: string;
+}
+
+export interface Proposal {
+  readonly proposal_id: string;
+  readonly title: string;
+  readonly account_id: string;
+  readonly status: ProposalStatus;
+  /** Angenommen und alle Aufträge fertig. */
+  readonly done: boolean;
+  readonly priority: number;
+  readonly note: string | null;
+  readonly submitted_at: string;
+}
+
+export interface ProposalSummary extends Proposal {
+  readonly job_counts: Readonly<Partial<Record<JobStatus, number>>>;
+}
+
+export interface ProposalJob extends JobRef {
+  readonly priority: number;
+}
+
+export interface ProposalDetail extends Proposal {
+  readonly jobs: readonly ProposalJob[];
+  readonly actions: readonly ProposalAction[];
+}
+
+export interface ProposalPage {
+  readonly proposal: ProposalDetail;
+  readonly concept: { readonly title: string; readonly body: string; readonly owner_name: string };
+}
+
+export interface Waiting {
+  readonly proposals_to_decide: number;
+  readonly drafts_to_release: number;
+  readonly results_to_review: number;
+}
+
+export interface Page<T> {
+  readonly items: readonly T[];
+  readonly next_cursor: string | null;
+}

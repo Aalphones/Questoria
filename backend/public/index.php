@@ -10,6 +10,7 @@ use App\Controllers\AuthController;
 use App\Controllers\BackupController;
 use App\Controllers\ConceptController;
 use App\Controllers\ContentController;
+use App\Controllers\DevelopmentController;
 use App\Controllers\DraftPreviewController;
 use App\Controllers\GuideController;
 use App\Controllers\HealthController;
@@ -136,6 +137,14 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('DELETE', '/api/admin/guides/{slug}', [GuideController::class, 'archive']);
     $routes->addRoute('GET', '/api/admin/guide-proposals', [GuideController::class, 'proposals']);
     $routes->addRoute('POST', '/api/admin/guide-proposals/{id}/decision', [GuideController::class, 'decide']);
+    $routes->addRoute('GET', '/api/development/waiting', [DevelopmentController::class, 'waiting']);
+    $routes->addRoute('GET', '/api/development/proposals', [DevelopmentController::class, 'proposals']);
+    $routes->addRoute('GET', '/api/development/proposals/{id}', [DevelopmentController::class, 'proposal']);
+    $routes->addRoute('POST', '/api/development/proposals/{id}/decision', [DevelopmentController::class, 'decideProposal']);
+    $routes->addRoute('GET', '/api/development/jobs', [DevelopmentController::class, 'jobs']);
+    $routes->addRoute('POST', '/api/development/jobs', [DevelopmentController::class, 'createJob']);
+    $routes->addRoute('GET', '/api/development/jobs/{id}', [DevelopmentController::class, 'job']);
+    $routes->addRoute('POST', '/api/development/jobs/{id}/decision', [DevelopmentController::class, 'decideJob']);
     $routes->addRoute('GET', '/api/profiles', [ProfileController::class, 'index']);
     $routes->addRoute('PATCH', '/api/profiles/{profileId}', [ProfileController::class, 'update']);
     $routes->addRoute('PUT', '/api/profiles/{profileId}/avatar', [ProfileController::class, 'avatar']);
@@ -272,7 +281,7 @@ if (!in_array($requestMethod . ' ' . $requestPath, OPEN_ROUTES, true)) {
     } else {
         $authenticatedUser = (new AuthService())->userFromToken($sessionToken);
         if ($authenticatedUser['role'] === Scopes::PLAYER
-            && in_array($route[1][0], [ConceptController::class, GuideController::class], true)) {
+            && in_array($route[1][0], [ConceptController::class, DevelopmentController::class, GuideController::class], true)) {
             JsonResponse::error(403, 'Dieses Konto darf nur spielen');
         }
     }

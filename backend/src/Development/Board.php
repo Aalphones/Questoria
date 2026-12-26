@@ -19,6 +19,7 @@ use Throwable;
 final readonly class Board
 {
     public const TYPES = ['plan', 'implement', 'content', 'asset'];
+    public const STATUSES = ['draft', 'pending', 'claimed', 'review', 'ready', 'blocked', 'failed', 'cancelled'];
 
     /** Entscheidungen des Betreibers: erlaubte Ausgangszustände und Ziel. */
     public const DECISIONS = [
@@ -375,6 +376,24 @@ final readonly class Board
                 'created_at' => $event['created_at'],
             ], $events),
         ];
+    }
+
+    /**
+     * Entwicklungsaufträge, die auf diesen warten, in der Reihenfolge ihres Entstehens. Ob das Konto den Auftrag selbst
+     * sehen darf, prüft der Aufrufer mit `get`.
+     *
+     * @return list<array{job_id: string, type: string, status: string, title: string}>
+     */
+    public function successors(string $id): array
+    {
+        [$sql, $params] = $this->visible();
+        $rows = $this->query(
+            "$sql AND j.job_id IN (SELECT job_id FROM job_dependencies WHERE depends_on = ?) ORDER BY j.created_at, j.job_id",
+            [...$params, $id],
+        )->fetchAll();
+        return array_map(static fn (array $row): array => [
+            'job_id' => $row['job_id'], 'type' => $row['type'], 'status' => $row['status'], 'title' => self::title($row),
+        ], $rows);
     }
 
     /** Neueste zuerst. */

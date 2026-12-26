@@ -1,0 +1,16 @@
+<p class="job-card__meta">
+  {{ typeLabels[job().type] }} · Priorität {{ job().priority }}
+  @if (job().status === 'failed') {
+    · <strong class="job-card__failed">{{ statusLabels.failed }}</strong>
+  }
+</p>
+<a class="job-card__title" [routerLink]="['/development/jobs', job().job_id]" draggable="false">
+  <bdi>{{ job().title }}</bdi>
+</a>
+@if (waitsFor()) {
+  <p class="job-card__meta">Wartet auf <bdi>{{ waitsFor() }}</bdi></p>
+}
+@if (job().status === 'failed' && job().error) {
+  <p class="job-card__meta job-card__failed"><bdi>{{ job().error }}</bdi></p>
+}
+<qst-job-actions [job]="job()" (decide)="decide.emit($event)" />

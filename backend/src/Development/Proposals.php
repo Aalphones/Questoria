@@ -21,6 +21,12 @@ final readonly class Proposals
 {
     public const STATUSES = ['submitted', 'accepted', 'rejected'];
     public const ACTIONS = ['accept', 'reject', 'release_plan'];
+    /** Zustände, in denen eine Entscheidung gilt. */
+    private const DECIDABLE = [
+        'accept' => ['submitted'],
+        'reject' => ['submitted', 'accepted'],
+        'release_plan' => ['accepted'],
+    ];
     public const PLAN_TYPES = ['implement', 'content', 'asset'];
     public const PRIORITY_MAX = 5;
     public const TITLE_LENGTH = 160;
@@ -191,12 +197,7 @@ final readonly class Proposals
         }
         return $this->board->locked(function () use ($id, $action, $priority, $note): array {
             $proposal = $this->findOrFail($id, '/concept_id');
-            $isAllowed = match ($action) {
-                'accept' => $proposal['status'] === 'submitted',
-                'reject' => $proposal['status'] !== 'rejected',
-                'release_plan' => $proposal['status'] === 'accepted',
-            };
-            if (!$isAllowed) {
+            if (!in_array($proposal['status'], self::DECIDABLE[$action], true)) {
                 throw new DraftError(
                     'invalid_transition',
                     '/action',
@@ -212,6 +213,25 @@ final readonly class Proposals
             (new Audit($this->db))->record($this->accountId, "proposal.$action", $id, $note === '' ? null : $note);
             return $this->development($id);
         });
+    }
+
+    /**
+     * Entscheidungen, die das Konto jetzt treffen kann, für Autoren keine.
+     *
+     * @param array{status: string, jobs: list<array{status: string}>} $development Antwort von `development`
+     * @return list<string>
+     */
+    public function actions(array $development): array
+    {
+        if (!Scopes::isOperator($this->accountId)) {
+            return [];
+        }
+        $hasDrafts = in_array('draft', array_column($development['jobs'], 'status'), true);
+        return array_values(array_filter(
+            self::ACTIONS,
+            static fn (string $action): bool => in_array($development['status'], self::DECIDABLE[$action], true)
+                && ($action !== 'release_plan' || $hasDrafts),
+        ));
     }
 
     private function accept(array $proposal, int $priority, string $note): void

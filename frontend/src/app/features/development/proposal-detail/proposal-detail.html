@@ -1,0 +1,62 @@
+<qst-page-frame [backLink]="['/development']">
+  <main class="proposal">
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" (click)="load()">Erneut laden</button>
+    }
+    @if (loading()) {
+      <p role="status">Vorschlag wird geladen …</p>
+    } @else if (page(); as current) {
+      <header>
+        <h1><bdi>{{ current.proposal.title }}</bdi></h1>
+        <p class="proposal__meta">
+          {{ state() }} · Priorität {{ current.proposal.priority }} · Von <bdi>{{ current.concept.owner_name }}</bdi>
+          am {{ current.proposal.submitted_at | date: 'dd.MM.yyyy' }}
+        </p>
+        @if (progress()) { <p class="proposal__meta">{{ progress() }}</p> }
+      </header>
+
+      @if (current.proposal.note) {
+        <p><strong>Begründung:</strong> <bdi>{{ current.proposal.note }}</bdi></p>
+      }
+
+      @if (current.proposal.actions.length > 0) {
+        <div class="proposal__actions">
+          @for (action of current.proposal.actions; track action) {
+            <button type="button" [class.proposal__primary]="action !== 'reject'"
+              (click)="ask(current.proposal, action)">{{ actionLabels[action] }}</button>
+          }
+          <qst-info-hint topic="Entscheidungen"
+            text="Annehmen legt einen Planauftrag an. Ablehnen bricht offene Aufträge ab. Plan freigeben öffnet alle Aufträge im Entwurf." />
+        </div>
+      }
+
+      <section aria-labelledby="proposal-jobs">
+        <h2 id="proposal-jobs">Aufträge</h2>
+        <ul>
+          @for (job of jobs(); track job.id) {
+            <li>
+              @if (job.isLinked) {
+                <a [routerLink]="['/development/jobs', job.id]">
+                  <bdi>{{ job.title }}</bdi>
+                  <small>{{ job.details }}</small>
+                </a>
+              } @else {
+                <p class="proposal__job"><bdi>{{ job.title }}</bdi> <small>{{ job.details }}</small></p>
+              }
+            </li>
+          } @empty {
+            <li>Noch keine. Sie entstehen, wenn der Vorschlag angenommen wird.</li>
+          }
+        </ul>
+      </section>
+
+      <section aria-labelledby="proposal-concept">
+        <h2 id="proposal-concept">Konzept: <bdi>{{ current.concept.title }}</bdi></h2>
+        <qst-markdown-view [source]="current.concept.body" />
+      </section>
+    }
+  </main>
+</qst-page-frame>
+
+<qst-decision-dialog (stale)="load()" />

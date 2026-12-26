@@ -1,0 +1,42 @@
+@use '../../../styles/page';
+
+@include page.screen;
+
+.development {
+  @include page.column;
+
+  // Die Tafel braucht am Rechner die ganze Breite für sechs Spalten.
+  &--board {
+    inline-size: 100%;
+  }
+
+  @include page.controls;
+
+  // Eine Zeile, solange sie passt: Am quer gehaltenen Telefon zählt jede für die Tafel.
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-3);
+
+    h1 {
+      margin: 0;
+    }
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    a {
+      @include page.button;
+    }
+
+    a[aria-current='page'] {
+      background: var(--color-accent-active);
+      color: var(--color-text-on-accent);
+    }
+  }
+}

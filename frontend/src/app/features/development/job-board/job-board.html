@@ -1,0 +1,42 @@
+@if (loading()) {
+  <p role="status">Aufträge werden geladen …</p>
+} @else {
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button type="button" (click)="load()">Erneut laden</button>
+  }
+
+  @if (jobs().length === 0 && !error()) {
+    <p>Aufträge entstehen, wenn ein Vorschlag angenommen wird: zuerst einer zur Planung, dann die aus dem Plan.</p>
+  } @else {
+    <div class="job-board__tabs" role="group" aria-label="Spalte">
+      @for (column of columns(); track column.key) {
+        <button type="button" [attr.aria-pressed]="selected() === column.key" (click)="select(column.key)">
+          {{ column.label }} ({{ column.jobs.length }})
+        </button>
+      }
+    </div>
+
+    <div class="job-board__columns">
+      @for (column of columns(); track column.key) {
+        <section class="job-board__column" [class.job-board__column--selected]="selected() === column.key"
+          [class.job-board__column--target]="isTarget(column)" [attr.aria-labelledby]="'column-' + column.key"
+          (dragover)="allowDrop($event, column)" (drop)="drop($event, column)">
+          <h2 class="job-board__heading" [id]="'column-' + column.key">{{ column.label }} ({{ column.jobs.length }})</h2>
+          <ul class="job-board__list">
+            @for (job of column.jobs; track job.job_id) {
+              <li [draggable]="canDrag(job)" (dragstart)="startDrag($event, job)" (dragend)="dragged.set(null)">
+                <qst-job-card [job]="job" (decide)="ask(job, $event)" />
+              </li>
+            } @empty {
+              <li class="job-board__empty">Nichts in dieser Spalte.</li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+}
+
+<qst-decision-dialog (stale)="load()" />
+<qst-job-create-dialog (created)="load()" />

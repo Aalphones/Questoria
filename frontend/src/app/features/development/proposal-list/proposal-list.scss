@@ -1,0 +1,18 @@
+@use '../../../../styles/page';
+
+:host {
+  display: block;
+}
+
+@include page.controls;
+
+ul {
+  @include page.list;
+}
+
+.proposal-list__concepts {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-touch-target);
+  color: var(--color-text-accent);
+}

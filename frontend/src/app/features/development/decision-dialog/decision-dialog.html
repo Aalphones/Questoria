@@ -1,0 +1,31 @@
+<dialog #dialog class="decision" aria-labelledby="decision-title">
+  @if (decision(); as current) {
+    <header class="dialog-header">
+      <h2 id="decision-title">{{ current.confirmLabel }}</h2>
+      <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
+    </header>
+    <p><bdi>{{ current.title }}</bdi></p>
+    <p class="decision__explanation">{{ current.explanation }}</p>
+
+    <form class="decision__form" [formGroup]="form" (ngSubmit)="confirm()">
+      @if (current.priority !== undefined) {
+        <label for="decision-priority">Priorität (1 kommt zuerst)</label>
+        <select id="decision-priority" formControlName="priority">
+          @for (priority of priorities; track priority) {
+            <option [ngValue]="priority">{{ priority }}</option>
+          }
+        </select>
+      }
+      <label for="decision-note">Notiz{{ current.isNoteRequired ? '' : ' (freiwillig)' }}</label>
+      <textarea id="decision-note" formControlName="note" rows="3" [attr.maxlength]="current.noteLength"
+        [required]="current.isNoteRequired" [readOnly]="busy()"></textarea>
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      <div class="decision__actions">
+        <button class="decision__confirm" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Wird gesendet …' : current.confirmLabel }}
+        </button>
+        <button type="button" (click)="close()">Zurück</button>
+      </div>
+    </form>
+  }
+</dialog>

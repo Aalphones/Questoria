@@ -217,6 +217,8 @@
   // Konzepte und Designregeln: Lesespalte, breiter Vergleich, Schreibfeld, Vorschaubild.
   --size-document-inline: 50rem;
   --size-compare-inline: 75rem;
+  // Mindestbreite einer Karte der Auftragstafel; so passen zwei auf ein quer gehaltenes Telefon.
+  --size-board-card: 16rem;
   --size-editor-block: 24rem;
   --size-file-preview: 8rem;
   --size-profile-avatar: 6rem;

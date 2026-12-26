@@ -355,7 +355,7 @@ final readonly class AuthorTools
             'area' => $string + ['enum' => ['assets', 'development']],
             'type' => $string + ['enum' => ['image', 'speech']],
             'status' => $string + ['enum' => $name === 'list_contributions'
-                ? Contributions::STATUSES : ['pending', 'claimed', 'ready', 'failed', 'cancelled', 'draft', 'review', 'blocked']],
+                ? Contributions::STATUSES : Board::STATUSES],
             'asset_rights' => ['type' => 'array', 'items' => [
                 'type' => 'object', 'required' => ['asset_id', 'license', 'grants_world_use'], 'additionalProperties' => false,
                 'properties' => ['asset_id' => $string, 'license' => $string, 'grants_world_use' => ['type' => 'boolean']],

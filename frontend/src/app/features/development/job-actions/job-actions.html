@@ -1,0 +1,8 @@
+@for (button of buttons(); track button.action) {
+  <button type="button" [class.job-actions__primary]="button.isPrimary" (click)="decide.emit(button.action)">
+    {{ button.label }}
+  </button>
+}
+@if (buttons().length > 0) {
+  <qst-info-hint topic="Entscheidungen" [text]="explanation()" />
+}

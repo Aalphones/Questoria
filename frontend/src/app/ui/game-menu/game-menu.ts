@@ -4,16 +4,20 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   input,
   model,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { WorldContext } from '../../models/content.types';
+import { AuthService } from '../../services/auth.service';
 import { ContentService } from '../../services/content.service';
+import { DevelopmentService } from '../../services/development.service';
 import { GameStateService } from '../../services/game-state.service';
 import { MusicService } from '../../services/music.service';
 import { NarrationService } from '../../services/narration.service';
@@ -53,7 +57,9 @@ const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GameMenu {
+  private readonly auth = inject(AuthService);
   private readonly content = inject(ContentService);
+  private readonly development = inject(DevelopmentService);
   private readonly gameState = inject(GameStateService);
   private readonly music = inject(MusicService);
   private readonly narration = inject(NarrationService);
@@ -71,6 +77,21 @@ export class GameMenu {
   readonly extraWays = input<readonly PauseWay[]>([]);
   /** Auch das laufende Event darf die Pause öffnen, etwa beim Wechsel des Tabs. */
   readonly isOpen = model(false);
+
+  /** Die Auftragszentrale hängt an keiner Welt und steht nur Autoren und dem Betreiber offen. */
+  protected readonly hasDevelopment = computed<boolean>(() => {
+    const role = this.auth.currentUser()?.role;
+
+    return this.world() === null && !this.isPause() && role !== undefined && role !== 'spieler';
+  });
+  protected readonly waitingCount = this.development.waitingCount;
+
+  /** Die Zahl wartender Freigaben sieht nur, wer entscheidet. */
+  private readonly loadWaiting = effect(() => {
+    if (this.hasDevelopment() && this.auth.currentUser()?.is_admin) {
+      untracked(() => void this.development.loadWaiting());
+    }
+  });
 
   private readonly showWhenOpen = afterRenderEffect(() => {
     const dialog = this.dialog().nativeElement;

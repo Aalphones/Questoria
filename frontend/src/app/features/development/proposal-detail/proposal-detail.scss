@@ -1,0 +1,28 @@
+@use '../../../../styles/page';
+@use '../detail';
+
+@include page.screen;
+
+.proposal {
+  @include detail.content;
+
+  &__meta {
+    color: var(--color-text-secondary);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__primary {
+    @include page.primary;
+  }
+
+  &__job small {
+    display: block;
+    color: var(--color-text-secondary);
+  }
+}

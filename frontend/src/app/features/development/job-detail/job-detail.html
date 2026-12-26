@@ -1,0 +1,106 @@
+<qst-page-frame [backLink]="['/development/jobs']">
+  <main class="job">
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" (click)="load()">Erneut laden</button>
+    }
+    @if (loading()) {
+      <p role="status">Auftrag wird geladen …</p>
+    } @else if (job(); as current) {
+      <header>
+        <h1><bdi>{{ current.title }}</bdi></h1>
+        <p class="job__meta">{{ meta() }}</p>
+      </header>
+
+      @if (current.error) { <p class="job__error"><bdi>{{ current.error }}</bdi></p> }
+
+      <qst-job-actions [job]="current" (decide)="ask(current, $event)" />
+
+      @if (current.proposal_id) {
+        <a class="job__link" [routerLink]="['/development/proposals', current.proposal_id]">Zum Vorschlag</a>
+      }
+
+      <section aria-labelledby="job-description">
+        <h2 id="job-description">Was zu tun ist</h2>
+        <p class="job__text"><bdi>{{ current.input.description }}</bdi></p>
+        @if (current.input.plan_ref) { <p class="job__meta">Plan: {{ current.input.plan_ref }}</p> }
+      </section>
+
+      <section aria-labelledby="job-acceptance">
+        <h2 id="job-acceptance">Abnahmekriterien</h2>
+        <p class="job__text"><bdi>{{ current.input.acceptance }}</bdi></p>
+      </section>
+
+      @if (current.result; as result) {
+        <section aria-labelledby="job-result">
+          <h2 id="job-result">Ergebnis</h2>
+          <p class="job__text"><bdi>{{ result.summary }}</bdi></p>
+          @if (result.commit) { <p class="job__meta">Commit: {{ result.commit }}</p> }
+          @if (result.evidence?.length) {
+            <h3>Belege</h3>
+            @for (entry of result.evidence; track $index) {
+              <p class="job__text"><bdi>{{ entry }}</bdi></p>
+            }
+          }
+          @if (result.refs?.length) {
+            <h3>Verweise</h3>
+            @for (entry of result.refs; track $index) {
+              <p class="job__text"><bdi>{{ entry }}</bdi></p>
+            }
+          }
+        </section>
+      }
+
+      <section aria-labelledby="job-before">
+        <h2 id="job-before">Wartet auf</h2>
+        <ul>
+          @for (neighbour of predecessors(); track neighbour.id) {
+            <li>
+              @if (neighbour.isLinked) {
+                <a [routerLink]="['/development/jobs', neighbour.id]">
+                  <bdi>{{ neighbour.title }}</bdi>
+                  <small>{{ neighbour.details }}</small>
+                </a>
+              } @else {
+                <p><bdi>{{ neighbour.title }}</bdi> <small>{{ neighbour.details }}</small></p>
+              }
+            </li>
+          } @empty {
+            <li>Keinen anderen Auftrag.</li>
+          }
+        </ul>
+      </section>
+
+      @if (successors().length > 0) {
+        <section aria-labelledby="job-after">
+          <h2 id="job-after">Darauf warten</h2>
+          <ul>
+            @for (neighbour of successors(); track neighbour.id) {
+              <li>
+                <a [routerLink]="['/development/jobs', neighbour.id]">
+                  <bdi>{{ neighbour.title }}</bdi>
+                  <small>{{ neighbour.details }}</small>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section aria-labelledby="job-history">
+        <h2 id="job-history">Verlauf</h2>
+        <ol class="job__history">
+          @for (entry of history(); track $index) {
+            <li>
+              <strong>{{ entry.label }}</strong>
+              <span class="job__meta">{{ entry.time | date: 'dd.MM.yyyy HH:mm' }} · {{ entry.actor }}</span>
+              @if (entry.note) { <p class="job__text"><bdi>{{ entry.note }}</bdi></p> }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </main>
+</qst-page-frame>
+
+<qst-decision-dialog (stale)="load()" />
