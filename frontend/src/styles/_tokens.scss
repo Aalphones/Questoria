@@ -94,35 +94,6 @@
   --color-diff-removed: var(--palette-accent-200);
   --color-diff-added: var(--palette-moss-200);
 
-  // ── Karten ───────────────────────────────────────────────────────────────
-  --color-map-route: var(--palette-accent-500);
-  --color-map-route-locked: var(--palette-neutral-400);
-  --color-map-ring: color-mix(in srgb, var(--palette-accent-200) 70%, transparent);
-  // Ring des aktuellen Knotens (Design: Akzentfarbe statt neutralem Umriss).
-  --color-map-ring-current: color-mix(in srgb, var(--palette-accent-400) 75%, transparent);
-  --color-map-chart-bg: var(--palette-moss-300);
-  --color-map-chart-line: color-mix(in srgb, var(--palette-neutral-100) 42%, transparent);
-  --color-map-label-bg: var(--palette-neutral-100);
-  // Nebel über gesperrter Fläche (Phase 2, ADR-023) — zwei Lagen, Kern kräftig,
-  // Hof schwach, damit es nach Dunst aussieht statt nach Weichzeichner.
-  --color-map-fog: var(--palette-neutral-300);
-  --color-map-fog-deep: color-mix(in srgb, var(--palette-neutral-500) 45%, var(--palette-parchment-deep));
-  // Fläche außerhalb der Karte, sichtbar erst seit ADR-022 (Herauszoomen bis zum Anschlag).
-  --color-map-void: color-mix(in srgb, var(--palette-ink) 10%, var(--palette-parchment-deep));
-
-  // ── Galaxiekarte (Phase 8, ADR-025) ──────────────────────────────────────
-  // Die Zeichenfläche liest diese Werte einmal beim Start und malt sie auf
-  // das Canvas. Der Himmel ist in jeder Welt derselbe und bleibt dunkel.
-  --color-galaxy-sky: #0c1116;
-  --color-galaxy-star: #e6f0ff;
-  --color-galaxy-label-bg: #eef3f6;
-  --color-galaxy-label-text: #0c1116;
-  // Routen zwischen installierten Welten:
-  --color-galaxy-route: #f2b63288;
-  // Pulsierender Ring um die gewählte Welt:
-  --color-galaxy-live-ring: #f2b632;
-  --color-galaxy-focus-ring: #ffffff;
-
   // ── Lernstufen ───────────────────────────────────────────────────────────
   // Drei Farbstufen von ruhig nach kräftig (Design Abschnitt 3). Die Farbe
   // sagt die Reihenfolge nicht allein — dafür stehen die Punkte auf der Karte.
@@ -180,25 +151,6 @@
   --radius-card: calc(var(--radius-lg) * 1.15);
   --radius-pill: 999px;
 
-  // ── Kartenmaße ───────────────────────────────────────────────────────────
-  // Bleiben bewusst in px: sie hängen am Kartenbild und an Haarlinien, nicht
-  // am Lesetext — die rem-Umstellung betrifft nur Abstände, Schrift, Radien
-  // und das Touch-Ziel. Die Knotengrößen selbst kommen aus dem Content in
-  // Prozent der Kartenbreite (siehe qst-map-point).
-  --size-map-stage-max: 4.5rem;
-  --size-map-point: 32px;
-  --size-map-point-current: 46px;
-  --size-map-compass: 100px;
-  --size-map-compass-needle-inline: 10px;
-  --size-map-compass-needle-block: 54px;
-  // Plakette „geschafft" auf dem Sprite und gestrichelter Ring des entdeckten
-  // Zustands (Phase 3, ADR-024) — je einmal auf Ortskarte und Etappenkarte.
-  --size-map-badge: 22px;
-  --ring-map-hinted: 3px;
-  --ring-map-node: 10px;
-  --ring-map-point: 6px;
-  --stroke-map-route: 7px;
-  --dash-map-route: 16 22;
   --border-width-placeholder: 2px;
 
   // ── Bühnenmaße ───────────────────────────────────────────────────────────
@@ -405,8 +357,6 @@
   // Nachführen der Kartenansicht beim Zoomen und Zurücksetzen.
   --duration-map-view: 300ms;
   // Dauerbewegungen der Karten (siehe _motion.scss).
-  --duration-ambient: 5s;
-  --duration-pulse: 2s;
   // Flicken im Atelier: Naht und Farbe laufen zusammen, danach geht es weiter.
   --duration-repair: 1500ms;
   --duration-confetti: 1600ms;
@@ -446,8 +396,6 @@
     --duration-fast: 0ms;
     --duration-enter: 0ms;
     --duration-map-view: 0ms;
-    --duration-ambient: 0s;
-    --duration-pulse: 0s;
     --duration-repair: 0ms;
     --duration-confetti: 0ms;
   }

@@ -1,86 +1,69 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
-
-import type { WorldContext } from '../../models/content.types';
-import type { ProgressState } from '../../models/game-state.types';
-import { nextWorldStep } from '../../services/next-step.rules';
-import { ContentService } from '../../services/content.service';
 import {
-  derivedUnlockedTileIds,
-  isOptionalMission,
-  missionsOf,
-  nodeStates,
-  stageStates,
-} from '../../services/progress.rules';
-import { areaStates, missingText, missionBlocker, missionStates } from '../../services/progression.rules';
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+
+import type { ArcStage, InstalledTheme, MainHub, WorldContext } from '../../models/content.types';
+import type { ProgressState } from '../../models/game-state.types';
+import { ContentService } from '../../services/content.service';
+import { nextWorldStep, type NextStep } from '../../services/next-step.rules';
+import { missionsOf, nodeStates, stageStates } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
-import { MAX_STARS } from '../../services/star.rules';
+import { missingText, missionBlocker, missionStates } from '../../services/progression.rules';
 import { stockItems } from '../../services/stock.rules';
+import { TrophyTally, trophyTally } from '../../services/trophy.rules';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
+import { DragScroll } from '../../ui/drag-scroll/drag-scroll';
 import { GameMenu } from '../../ui/game-menu/game-menu';
-import { Icon } from '../../ui/icon/icon';
-import { ImageSlot } from '../../ui/image-slot/image-slot';
-import { MainButton } from '../../ui/main-button/main-button';
-import { MapCanvas } from '../../ui/map-canvas/map-canvas';
-import type { MapCanvasPoint } from '../../ui/map-canvas/map-canvas.types';
-import { MapPoint } from '../../ui/map-canvas/map-point/map-point';
-import { StarRow } from '../../ui/star-row/star-row';
-import { StockBar } from '../../ui/stock-bar/stock-bar';
+import { NightBar } from '../../ui/night-bar/night-bar';
+import { NightButton } from '../../ui/night-button/night-button';
 import { Toast } from '../../ui/toast/toast';
-import { DiscoveryDialog, type DiscoveryScene } from './discovery-dialog/discovery-dialog';
+import { TrophyIcon } from '../../ui/trophy-icon/trophy-icon';
+import { DiscoveryDialog } from './discovery-dialog/discovery-dialog';
+import { LevelBanner } from './level-banner/level-banner';
+import {
+  BannerView,
+  PATH_HEIGHT,
+  PathInput,
+  PathNodeView,
+  PathView,
+  bannerView,
+  defaultNodeId,
+  pathView,
+} from './map.rules';
+import { PathNode } from './path-node/path-node';
 
-interface Marker extends MapCanvasPoint {
-  readonly name: string;
-  readonly imageUrl: string | null;
-  readonly target: string | null;
-  readonly hint?: string;
-  /** Freiwilliger Ort, ohne Folgen für den Weg durch die Geschichte. */
-  readonly isOptional: boolean;
-  /** `null` ohne Wertung oder solange der Ort verschlossen ist. */
-  readonly stars: number | null;
-}
+const ARROW_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
-interface DiscoveryMark extends MapCanvasPoint {
-  readonly scene: DiscoveryScene;
-  readonly imageUrl: string;
-}
-
-/** Zwischenstand einer Gruppe von Missionen, Hauptweg und freiwillige getrennt. */
-interface MissionTally {
-  readonly done: number;
-  readonly total: number;
-  readonly stars: number;
-  readonly maxStars: number;
-}
-
-function tallyText(label: string, { done, total, stars, maxStars }: MissionTally): string {
-  const missions = `${label}: ${done} von ${total} geschafft`;
-
-  return maxStars === 0 ? `${missions}.` : `${missions}, ${stars} von ${maxStars} Sternen.`;
-}
-
-const MARKER_ICONS = { done: 'check', current: 'next', locked: 'lock' } as const;
-/** Zwei Sätze mit Zahlen brauchen länger als ein Ortsname. */
-const TALLY_MILLISECONDS = 6000;
-
+/** Ein Kapitel als Pfad verbundener Knoten mit dem Banner zum gewählten Level (ADR-057). */
 @Component({
   selector: 'qst-map',
   imports: [
-    RouterLink,
     ContentError,
     DiscoveryDialog,
+    DragScroll,
     GameMenu,
-    Icon,
-    ImageSlot,
-    MainButton,
-    MapCanvas,
-    MapPoint,
-    NgTemplateOutlet,
-    StarRow,
-    StockBar,
+    LevelBanner,
+    NightBar,
+    NightButton,
+    PathNode,
+    RouterLink,
     Toast,
+    TrophyIcon,
   ],
   templateUrl: './map.html',
   styleUrl: './map.scss',
@@ -90,213 +73,195 @@ export class MapScreen {
   private readonly content = inject(ContentService);
   private readonly progress = inject(ProgressService);
   private readonly actions = inject(WorldActions);
+  private readonly router = inject(Router);
   private readonly toast = viewChild(Toast);
+  private readonly track = viewChild<ElementRef<HTMLElement>>('track');
 
   readonly themeId = input.required<string>();
   readonly mapId = input.required<string>();
   readonly world = input<WorldContext | null>(null);
 
+  protected readonly isMenuOpen = signal(false);
+  protected readonly pathHeight = PATH_HEIGHT;
+
   private readonly isCompleted = (episodeId: string): boolean =>
     this.progress.isEpisodeCompleted(this.themeId(), episodeId);
+  private readonly starsOf = (episodeId: string): number => this.progress.starsFor(this.themeId(), episodeId) ?? 0;
+  protected readonly assetUrl = (assetId: string): string => {
+    const world = this.world();
+
+    return world ? this.content.assetUrl(world, assetId) : '';
+  };
 
   private readonly rules = computed(() => {
     const world = this.world();
+
     return world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
   });
   private readonly worldProgress = computed(() => this.progress.worldProgressOf(this.themeId()));
-  protected readonly hasBase = computed(() => this.rules()?.base !== undefined);
-  protected readonly stock = computed(() => {
-    const world = this.world();
-    return world
-      ? stockItems(world, this.worldProgress().resources, (assetId: string) => this.content.assetUrl(world, assetId))
-      : [];
-  });
 
   protected readonly map = computed(() => this.world()?.maps.find(({ id }) => id === this.mapId()));
-  protected readonly tiles = computed(() => {
-    const world = this.world();
-    const tiles = this.map()?.tiles ?? [];
-    return world ? tiles.map(({ id, row, col, background }) => ({
-      id, row, col, url: this.content.assetUrl(world, background),
-    })) : [];
-  });
-  private readonly areaStates = computed(() => {
-    const world = this.world();
-    const rules = this.rules();
-    if (!world) return new Map<string, ProgressState>();
-    return rules?.progression
-      ? areaStates(world, this.worldProgress(), rules, this.isCompleted)
-      : stageStates(world, this.isCompleted);
-  });
-  private readonly states = computed(() => {
+  private readonly stage = computed<ArcStage | undefined>(() =>
+    this.world()?.arc_overview.stages.find(({ map_id }: ArcStage) => map_id === this.mapId()),
+  );
+  protected readonly title = computed<string>(() => this.stage()?.name ?? this.map()?.name ?? '');
+
+  private readonly pathInput = computed<PathInput | null>(() => {
     const world = this.world();
     const map = this.map();
     const rules = this.rules();
-    if (!world || !map) return this.areaStates();
-    return rules?.progression
-      ? missionStates(map, this.worldProgress(), rules, this.isCompleted)
-      : nodeStates(world, map, this.isCompleted, this.areaStates().get(map.id) ?? 'locked');
+    if (!world || !map) return null;
+
+    return {
+      world,
+      map,
+      rules,
+      states: this.nodeStates(),
+      isCompleted: this.isCompleted,
+      starsOf: this.starsOf,
+      assetUrl: this.assetUrl,
+    };
+  });
+  private readonly nodeStates = computed<ReadonlyMap<string, ProgressState>>(() => {
+    const world = this.world();
+    const map = this.map();
+    const rules = this.rules();
+    if (!world || !map) return new Map();
+    if (rules?.progression) {
+      return missionStates(map, this.worldProgress(), rules, this.isCompleted);
+    }
+
+    return nodeStates(world, map, this.isCompleted, stageStates(world, this.isCompleted).get(map.id) ?? 'locked');
+  });
+  protected readonly path = computed<PathView | null>(() => {
+    const source = this.pathInput();
+
+    return source ? pathView(source) : null;
   });
 
-  protected readonly tallies = computed<{ main: MissionTally; optional: MissionTally } | null>(() => {
+  /** Ein anderes Kapitel beginnt wieder beim nächsten Knoten. */
+  private readonly chosenId = linkedSignal<string, string | null>({ source: this.mapId, computation: () => null });
+  private readonly selected = computed<PathNodeView | undefined>(() => {
+    const nodes = this.path()?.nodes ?? [];
+    const id = this.chosenId() ?? defaultNodeId(nodes);
+
+    return nodes.find((node: PathNodeView) => node.id === id);
+  });
+  protected readonly selectedId = computed<string | null>(() => this.selected()?.id ?? null);
+  protected readonly banner = computed<BannerView | null>(() => {
+    const source = this.pathInput();
+    const node = this.selected();
+
+    return source && node ? bannerView(source, node, this.lockReason(node)) : null;
+  });
+
+  /** Stimmungsbild: das Bild des Kapitels, nur als dunkler Umriss. */
+  protected readonly backgroundUrl = computed<string | null>(() => {
+    const picture = this.stage()?.illustration ?? this.map()?.tiles[0]?.background;
+
+    return this.world() && picture ? this.assetUrl(picture) : null;
+  });
+
+  private readonly catalog = toSignal(
+    this.content.getInstalledThemes().pipe(
+      map((hub: MainHub): readonly InstalledTheme[] => hub.installed_themes),
+      catchError(() => of([])),
+    ),
+    { initialValue: [] },
+  );
+  protected readonly logoUrl = computed<string | null>(() => {
+    const theme = this.catalog().find(({ world_id }: InstalledTheme) => world_id === this.themeId());
+
+    return theme?.logo === undefined ? null : this.content.assetUrl(theme, theme.logo);
+  });
+  protected readonly trophies = computed<TrophyTally>(() =>
+    trophyTally(this.world()?.maps ?? [], this.rules(), this.starsOf),
+  );
+
+  protected readonly stock = computed(() => {
+    const world = this.world();
+
+    return world ? stockItems(world, this.worldProgress().resources, this.assetUrl) : [];
+  });
+  protected readonly cityLink = computed<readonly string[] | null>(() =>
+    this.rules()?.base === undefined ? null : ['/theme', this.themeId(), 'base'],
+  );
+  protected readonly cityParams = computed<Readonly<Record<string, string>>>(() => ({ from: this.mapId() }));
+
+  /** Der Weiter-Knopf steht nur, wenn der nächste Zug nicht auf diesem Pfad liegt. */
+  protected readonly elsewhere = computed<NextStep | null>(() => {
     const world = this.world();
     const map = this.map();
     if (!world || !map) return null;
-    const missions = missionsOf(map);
-    const tally = (ids: readonly string[]): MissionTally => {
-      const rated = ids.filter((id: string) => this.isRated(id));
+    const step = nextWorldStep(world, this.rules(), this.worldProgress(), this.actions.nowMs(), this.isCompleted);
+    const [, , section, target] = step.link;
+    const isHere = section === 'episode' && target !== undefined && missionsOf(map).includes(target);
 
-      return {
-        done: ids.filter(this.isCompleted).length,
-        total: ids.length,
-        stars: rated.reduce((sum: number, id: string) => sum + this.starsOf(id), 0),
-        maxStars: rated.length * MAX_STARS,
-      };
-    };
-    const main = tally(missions.filter((id: string) => !isOptionalMission(world, id)));
-    const optional = tally(missions.filter((id: string) => isOptionalMission(world, id)));
-
-    return main.maxStars + optional.maxStars === 0 ? null : { main, optional };
-  });
-  protected readonly tallyText = computed<string>(() => {
-    const tallies = this.tallies();
-    if (tallies === null) return '';
-
-    return [
-      tallyText('Hauptmissionen', tallies.main),
-      ...(tallies.optional.total === 0 ? [] : [tallyText('Freiwillig', tallies.optional)]),
-    ].join(' ');
+    return isHere ? null : step;
   });
 
-  /** Offene Szenen dieser Karte. Eine Szene ohne ihre Folge bleibt weg. */
-  protected readonly discoveries = computed<readonly DiscoveryMark[]>(() => {
-    const world = this.world();
-    const map = this.map();
-    if (!world || !map) return [];
-
-    return missionsOf(map).flatMap((episodeId: string): DiscoveryMark[] => {
-      const discovery = this.rules()?.missions?.[episodeId]?.discovery;
-      const sequence = discovery && world.economy?.animation?.[discovery.animation_id];
-      if (discovery === undefined || !sequence || !this.isCompleted(episodeId)) return [];
-      const { tile_id, x, y, name, illustration } = discovery;
-
-      return [{
-        id: `discovery:${episodeId}`, tileId: tile_id, x, y,
-        // Nur geschaffte Orte geben der Karte ihre Farbe zurück.
-        state: 'current',
-        scene: { name, sequence },
-        imageUrl: this.content.assetUrl(world, illustration),
-      }];
-    });
-  });
-  /** Die Orte stehen vorn, damit im Gedränge das Motiv ausweicht und nicht die Marke. */
-  protected readonly points = computed<readonly MapCanvasPoint[]>(() => [
-    ...this.markers(),
-    ...this.discoveries(),
-  ]);
-
-  protected readonly markers = computed<readonly Marker[]>(() => {
-    const map = this.map();
-    const world = this.world();
-    const nodes = map?.nodes.map(({ id, tile_id, x, y, name, illustration, episode_ref, hint_text }) =>
-      ({ id, tile_id, x, y, name, illustration, target: episode_ref ?? null, hint: hint_text ?? '' })) ?? [];
-
-    return nodes.map(({ id, tile_id, x, y, name, illustration, target, hint }) => {
-      const state = this.states().get(id) ?? 'locked';
-      const episodeId = target;
-      const hasStars = episodeId !== null && state !== 'locked' && this.isRated(episodeId);
-
-      return {
-        id, tileId: tile_id, x, y, name, target, state, hint,
-        imageUrl: world && illustration ? this.content.assetUrl(world, illustration) : null,
-        isOptional: world !== null && episodeId !== null && isOptionalMission(world, episodeId),
-        stars: hasStars ? this.starsOf(episodeId) : null,
-      };
-    });
-  });
-
-  private readonly syncRevealedTiles = effect(() => {
-    const world = this.world();
-    const markers = this.markers();
-    const tiles = this.tiles();
-    if (!world || !tiles.length || !this.map()) return;
-    const byTile = new Map<string, ProgressState[]>();
-    // Ein ausgelassener freiwilliger Ort hält die nächste Kachel nicht auf.
-    for (const marker of markers.filter(({ isOptional }: Marker) => !isOptional)) {
-      const states = byTile.get(marker.tileId) ?? [];
-      states.push(marker.state);
-      byTile.set(marker.tileId, states);
-    }
-    const derived = derivedUnlockedTileIds(tiles.map(({ id }) => id), byTile);
-    untracked(() => this.progress.syncRevealedTiles(this.themeId(), this.mapId(), derived));
-  });
-
-  private readonly currentMain = computed<Marker | undefined>(() =>
-    this.markers().find(({ state, isOptional }: Marker) => state === 'current' && !isOptional),
-  );
-  protected readonly focusId = computed<string | null>(() => this.currentMain()?.id ?? null);
-  protected readonly next = computed(() => {
-    const world = this.world();
-    return world ? nextWorldStep(world, this.rules(), this.worldProgress(), this.actions.nowMs(), this.isCompleted) : null;
-  });
-  /** Führt der Weiter-Knopf in die Stadt, merkt sie sich wie der Stadt-Knopf das Gebiet. */
-  protected readonly nextParams = computed<Readonly<Record<string, string>> | null>(() => {
-    const step = this.next();
-    const mapId = this.mapId();
-    if (step === null || step.link.at(-1) !== 'base') return null;
-
-    return { ...step.params, from: mapId };
-  });
-  protected readonly icons = MARKER_ICONS;
-  protected readonly tallyMilliseconds = TALLY_MILLISECONDS;
   protected readonly notice = effect(() => {
     const message = this.world()?.releaseNotice;
     const toast = this.toast();
     if (message && toast) untracked(() => toast.show(message));
   });
 
-  private isRated(episodeId: string): boolean {
-    return this.rules()?.missions?.[episodeId]?.isRated === true;
+  private shownMapId: string | null = null;
+  /** Beim Öffnen steht der gewählte Knoten sichtbar. */
+  private readonly showSelected = afterRenderEffect(() => {
+    const track = this.track()?.nativeElement;
+    const id = this.selectedId();
+    if (!track || id === null || this.shownMapId === this.mapId()) return;
+    this.shownMapId = this.mapId();
+    this.nodeButton(id)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  });
+
+  protected choose(node: PathNodeView, discoveries: DiscoveryDialog): void {
+    if (node.scene !== null) {
+      discoveries.show(node.scene);
+    } else if (node.episodeId === null) {
+      this.toast()?.show(node.hint ? `${node.name}. ${node.hint}` : node.name);
+    } else {
+      this.chosenId.set(node.id);
+    }
   }
 
-  private starsOf(episodeId: string): number {
-    return this.progress.starsFor(this.themeId(), episodeId) ?? 0;
+  protected play(banner: BannerView): void {
+    void this.router.navigate(['/theme', this.themeId(), 'episode', banner.episodeId]);
   }
 
-  protected markerLabel({ name, state, isOptional, stars }: Marker): string {
-    return [
-      name,
-      ...(isOptional ? ['freiwillig'] : []),
-      ...(state === 'locked' ? ['verschlossen'] : []),
-      ...(state === 'done' ? ['geschafft'] : []),
-      ...(stars === null ? [] : [`${stars} von ${MAX_STARS} Sternen`]),
-    ].join(', ');
+  protected follow(step: NextStep): void {
+    const toCity = step.link.at(-1) === 'base';
+    void this.router.navigate([...step.link], {
+      // Führt der Weg in die Stadt, merkt sie sich wie der Stadt-Knopf das Gebiet.
+      queryParams: toCity ? { ...step.params, ...this.cityParams() } : null,
+    });
   }
 
-  protected markerLink(marker: Marker): string[] | null {
-    if (marker.state === 'locked' || marker.target === null) return null;
-    return ['/theme', this.themeId(), 'episode', marker.target];
+  protected move(event: KeyboardEvent): void {
+    const step = ARROW_STEPS[event.key];
+    const nodes = [...(this.track()?.nativeElement.querySelectorAll<HTMLElement>('[data-node]') ?? [])];
+    if (step === undefined || nodes.length === 0) return;
+    event.preventDefault();
+    nodes[nodes.indexOf(event.target as HTMLElement) + step]?.focus();
   }
 
-  protected explain(marker: Marker, toast: Toast): void {
+  private nodeButton(id: string): HTMLElement | null {
+    return this.track()?.nativeElement.querySelector<HTMLElement>(`[data-node="${CSS.escape(id)}"]`) ?? null;
+  }
+
+  private lockReason(node: PathNodeView): string {
     const world = this.world();
     const rules = this.rules();
-    if (!world) return;
-    if (marker.state !== 'locked') {
-      toast.show(marker.hint ? `${marker.name}. ${marker.hint}` : marker.name);
-      return;
+    if (!world || node.state !== 'locked' || node.episodeId === null) return '';
+    if (rules?.progression) {
+      const missing = missionBlocker(this.worldProgress(), rules, node.episodeId);
+      if (missing) return missingText(missing, world);
+    } else if (stageStates(world, this.isCompleted).get(this.mapId()) === 'locked') {
+      return 'Schaffe zuerst die Kapitel davor.';
     }
-    if (rules?.progression && marker.target !== null) {
-      const progress = this.worldProgress();
-      const missing = missionBlocker(progress, rules, marker.target);
-      if (missing) {
-        toast.show(`${marker.name}. ${missingText(missing, world)}`);
-        return;
-      }
-    }
-    const previous = this.currentMain();
-    toast.show(previous
-      ? `${marker.name} ist noch verschlossen. Spiele zuerst „${previous.name}“.`
-      : `${marker.name} ist noch verschlossen.`);
+    const previous = this.path()?.nodes.find(({ state, isMain }: PathNodeView) => isMain && state === 'current');
+
+    return previous ? `Spiele zuerst „${previous.name}“.` : 'Noch verschlossen.';
   }
 }

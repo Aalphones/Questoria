@@ -7,6 +7,7 @@ import type {
   ItemRule,
   Requirement,
 } from './economy.types';
+import type { EventType } from './content.types';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { WorldProgress } from './world-progress.types';
 
@@ -157,6 +158,8 @@ export interface Discovery {
 
 export interface MissionRule {
   readonly eventCount: number;
+  /** Typen der Schritte in Reihenfolge. Ältere Projektionen nennen sie nicht. */
+  readonly eventTypes?: readonly EventType[];
   readonly objectives?: readonly Objective[];
   readonly first_clear_reward_ids?: readonly string[];
   readonly repeat_reward_ids?: readonly string[];

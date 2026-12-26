@@ -23,6 +23,17 @@
   white-space: nowrap;
   box-shadow: 0 0.3em 1em rgb(0 0 0 / 35%);
 
+  &:disabled {
+    background: #6c7186;
+    color: var(--night-white);
+    cursor: default;
+    scale: 1;
+  }
+
+  &:disabled &__arrow {
+    visibility: hidden;
+  }
+
   &__arrow {
     display: grid;
     place-items: center;

@@ -1,0 +1,240 @@
+@use '../../../../styles/night';
+
+// Der Host ist so groß wie ein Medaillon (`--unit`), der Bildschirm setzt ihn mittig auf den Knoten.
+// Zahl und Trophäen ragen darüber hinaus.
+:host {
+  display: block;
+  inline-size: var(--unit);
+  block-size: var(--unit);
+}
+
+.path-node {
+  @include night.pressable;
+
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--night-white);
+  font: inherit;
+
+  --metal: #fff;
+  --core: #23306e;
+  --leaf: #8d93ab;
+
+  &[data-state='done'],
+  &[data-state='current'] {
+    --leaf: #52d67a;
+  }
+
+  &__shape,
+  &__laurel,
+  &__ring,
+  &__picture,
+  &__emblem {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  &__shape,
+  &__laurel,
+  &__ring {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  // Die Schilde sind höher als das Medaillon.
+  &[data-kind='special'] &__shape,
+  &[data-kind='boss'] &__shape {
+    inset-block-start: -10%;
+    inset-inline-start: -10%;
+    inline-size: 120%;
+    block-size: 120%;
+  }
+
+  &__gear {
+    fill: var(--metal);
+  }
+
+  &__teeth {
+    fill: none;
+    stroke: var(--metal);
+    stroke-width: 11;
+    stroke-dasharray: 5.5 4.5;
+  }
+
+  &__disc {
+    fill: var(--core);
+  }
+
+  &__picture {
+    inset: 17%;
+    inline-size: 66%;
+    block-size: 66%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  &__laurel {
+    fill: var(--leaf);
+  }
+
+  &__shield {
+    fill: #7f9bd1;
+    stroke: #c7d6f5;
+    stroke-width: 2;
+
+    &--boss {
+      fill: #d8a53a;
+      stroke: var(--night-red);
+      stroke-width: 4;
+    }
+  }
+
+  &__shield-core {
+    fill: #324b86;
+  }
+
+  &__crown {
+    fill: #ffe9a3;
+  }
+
+  &__emblem {
+    inset: 22% 22% 26%;
+    inline-size: 56%;
+    block-size: 52%;
+    fill: #dce6ff;
+    fill-rule: evenodd;
+  }
+
+  &__frame {
+    fill: #141a45;
+    stroke: #d9a441;
+    stroke-width: 2;
+  }
+
+  &__chest,
+  &__lid {
+    fill: #e0a93a;
+    stroke: #7a5410;
+    stroke-width: 2;
+  }
+
+  &__inside {
+    fill: #3b2806;
+  }
+
+  &__band {
+    fill: #8a5f16;
+  }
+
+  &__lock {
+    fill: #ffe9a3;
+  }
+
+  &[data-kind='reward'][data-state='current'] &__shape {
+    filter: drop-shadow(0 0 0.7rem rgb(255 190 60 / 85%));
+  }
+
+  &__diamond {
+    fill: var(--night-card);
+    stroke: #aab4dd;
+    stroke-width: 5;
+  }
+
+  &__sign {
+    fill: var(--night-white);
+    font-size: 38px;
+    font-weight: 800;
+    text-anchor: middle;
+  }
+
+  &__badge {
+    position: absolute;
+    inset-block-start: -4%;
+    inset-inline-end: -6%;
+    display: grid;
+    place-items: center;
+    inline-size: 36%;
+    block-size: 36%;
+    border: 2px solid var(--night-white);
+    border-radius: 50%;
+    background: var(--night-ink);
+
+    svg {
+      inline-size: 68%;
+      block-size: 68%;
+      fill: var(--night-white);
+      fill-rule: evenodd;
+    }
+  }
+
+  &__number {
+    @include night.caps;
+
+    position: absolute;
+    inset-block-end: -6%;
+    inset-inline-start: 74%;
+    font-size: calc(var(--unit) * 0.5);
+    text-shadow: 0 0.06em 0.15em rgb(0 0 0 / 80%);
+  }
+
+  &__trophies {
+    position: absolute;
+    inset-block-start: 112%;
+    inset-inline-start: 50%;
+    display: flex;
+    gap: 0.1em;
+    padding: 0.1em 0.45em;
+    border-radius: 999px;
+    background: var(--night-ink);
+    font-size: calc(var(--unit) * 0.2);
+    translate: -50% 0;
+  }
+
+  // Unterbrochener blauer Ring, anders als der Zielkreis der Galaxie.
+  &__ring {
+    inset: -38%;
+    inline-size: 176%;
+    block-size: 176%;
+    fill: none;
+    stroke: #3f9bff;
+    stroke-width: 2.5;
+    filter: drop-shadow(0 0 0.35rem #3f9bff);
+    animation: path-node-turn 24s linear infinite;
+  }
+
+  // Noch nicht erreichte Knoten liegen blaugrau im Dunkeln.
+  &[data-state='locked'] {
+    --metal: #9ea8cc;
+    --leaf: #6b7294;
+  }
+
+  &[data-state='locked'] &__picture,
+  &[data-state='locked'][data-kind='reward'] &__shape,
+  &[data-state='locked'][data-kind='boss'] &__shape {
+    filter: grayscale(1) brightness(0.7) sepia(0.3) hue-rotate(190deg);
+  }
+
+  &[data-state='locked'] &__number {
+    color: #c3c9e2;
+  }
+}
+
+@keyframes path-node-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-node__ring {
+    animation: none;
+  }
+}

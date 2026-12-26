@@ -13,7 +13,7 @@
   <span class="run-progress__count" aria-hidden="true">{{ scoredCount() }}/{{ scoredTotal() }}</span>
 }
 @if (isRated()) {
-  <qst-star-row aria-hidden="true" [stars]="bestStars()" />
+  <qst-trophy-row aria-hidden="true" [trophies]="bestStars()" />
 }
 @if (goal(); as name) {
   <span class="run-progress__goal" aria-hidden="true">

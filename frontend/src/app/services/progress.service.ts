@@ -63,21 +63,4 @@ export class ProgressService {
     return this.sync.reset(themeId);
   }
 
-  /** Die schon aufgedeckten Kacheln eines Karten-Geltungsbereichs (ADR-020). */
-  revealedTileIds(themeId: string, scope: string): readonly string[] {
-    return this.savegame.stateFor(themeId).revealedTiles[scope] ?? [];
-  }
-
-  /**
-   * Vereinigt `tileIds` mit dem bisherigen Stand — die Hochwassermarke wird nie
-   * ersetzt und nie kleiner (ADR-020). Bringt der Aufruf nichts Neues, wird
-   * auch nicht geschrieben: sonst schickte jeder Kartenaufruf einen Spielstand
-   * an den Server.
-   */
-  syncRevealedTiles(themeId: string, scope: string, tileIds: readonly string[]): void {
-    const existing = new Set(this.revealedTileIds(themeId, scope));
-    if (tileIds.every((tileId: string) => existing.has(tileId))) return;
-
-    void this.actions.dispatch(themeId, { type: 'tiles_revealed', scope, tileIds });
-  }
 }

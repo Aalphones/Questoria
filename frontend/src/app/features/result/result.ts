@@ -10,7 +10,7 @@ import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { MainButton } from '../../ui/main-button/main-button';
 import { PictureSequencePlayer } from '../../ui/picture-sequence/picture-sequence';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
-import { StarRow } from '../../ui/star-row/star-row';
+import { TrophyRow } from '../../ui/trophy-row/trophy-row';
 
 /** So lange gehört die Bühne dem Jubel, erst danach spricht die Erfolgsstimme. */
 const CHEER_MS = 1500;
@@ -31,7 +31,7 @@ interface LootTile {
 
 @Component({
   selector: 'qst-result',
-  imports: [Confetti, ImageSlot, MainButton, PictureSequencePlayer, ReadAloudButton, StarRow],
+  imports: [Confetti, ImageSlot, MainButton, PictureSequencePlayer, ReadAloudButton, TrophyRow],
   templateUrl: './result.html',
   styleUrl: './result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -66,6 +66,11 @@ final class DraftGraph
                 $visited[$ref] = true;
             }
         }
+        if ($full) {
+            foreach ($maps as $id => $map) {
+                self::nodeKinds($map['nodes'], $missions, $paths[$id]);
+            }
+        }
         foreach ($missions as $id => $mission) {
             if (!isset($visited[$id]) && !isset($mission[StoryCanon::DEPRECATED])) {
                 $field = isset($maps[$mission['active_map_id']]) ? 'node_id' : 'active_map_id';
@@ -160,6 +165,36 @@ final class DraftGraph
 
         // Dasselbe Level kann in mehreren Missionen stehen.
         return array_values(array_unique($warnings, SORT_REGULAR));
+    }
+
+    /** Belohnungsknoten sind freiwillige Geschenke, der Boss schließt den Hauptweg eines Gebiets ab. */
+    private static function nodeKinds(array $nodes, array $missions, string $path): void
+    {
+        $boss = null;
+        $lastMain = null;
+        foreach ($nodes as $i => $node) {
+            $mission = $missions[$node['episode_ref'] ?? ''] ?? null;
+            $kind = $node['kind'] ?? 'level';
+            $pointer = "$path/nodes/$i/kind";
+            if ($mission !== null && !($mission['optional'] ?? false)) {
+                $lastMain = $i;
+            }
+            if ($kind === 'reward') {
+                $types = array_unique(array_column($mission['events'] ?? [], 'type'));
+                if ($types !== ['reward'] || !($mission['optional'] ?? false)) {
+                    throw new DraftError('invalid_reward_node', $pointer, hint: 'Ein Belohnungsknoten braucht eine Mission nur aus reward-Schritten mit optional: true.');
+                }
+            }
+            if ($kind === 'boss') {
+                if ($boss !== null) {
+                    throw new DraftError('second_boss', $pointer, hint: 'Je Gebiet gibt es höchstens einen Boss.');
+                }
+                $boss = $i;
+            }
+        }
+        if ($boss !== null && $boss !== $lastMain) {
+            throw new DraftError('boss_not_last', "$path/nodes/$boss/kind", hint: 'Der Boss ist die letzte Hauptmission des Gebiets: nicht optional und hinter allen anderen Hauptmissionen.');
+        }
     }
 
     private static function map(array $map, string $path, bool $overview, bool $full): array

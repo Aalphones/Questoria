@@ -106,6 +106,8 @@ final readonly class ContentReader
             }
             if ($kind === 'mission') {
                 $result[$kind][$id]['eventCount'] = count($row['events']);
+                // Nur die Typen: daraus wählt die Karte das Symbol des Knotens.
+                $result[$kind][$id]['eventTypes'] = array_column($row['events'], 'type');
                 // Vergabestellen nach Schritt. Der Browser prüft jede Vormerkung dagegen.
                 $result[$kind][$id]['awards'] = (object) array_filter(array_map(
                     static fn (array $event): mixed => $event['type'] === 'reward' ? self::award($event['config']) : null,

@@ -27,7 +27,7 @@
       </ul>
     }
     @if (cityLink(); as target) {
-      <a class="night-bar__city" [routerLink]="target">Stadt</a>
+      <a class="night-bar__city" [routerLink]="target" [queryParams]="cityParams()">Stadt</a>
     }
     @if (backLink()) {
       <button type="button" class="night-bar__menu" aria-label="Menü" title="Menü" aria-haspopup="dialog" (click)="menuPressed.emit()">

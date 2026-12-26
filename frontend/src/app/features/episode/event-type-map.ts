@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 
-import { EpisodeEvent, EventType, PlatformerConfig } from '../../models/content.types';
+import { EpisodeEvent, EventType, PlatformerConfig, SCORED_EVENT_TYPES } from '../../models/content.types';
 import { ClimbRule } from '../../models/world-actions.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -48,18 +48,6 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
       import('../events/pokemon-catch/pokemon-catch').then((module) => module.PokemonCatch),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
-
-/** Eventtypen, die immer bewertet werden. */
-const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
-  'multiple_choice',
-  'text_input',
-  'image_search',
-  'word_match',
-  'memory',
-  'light_sequence',
-  'sorting',
-  'number_line',
-]);
 
 /**
  * Nur bewertete Events gehen in die Sternenformel ein und bekommen einen Fortschrittspunkt. Steht

@@ -9,6 +9,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 })
 export class NightButton {
   readonly text = input.required<string>();
+  /** Grau und ohne Wirkung, etwa an einem verschlossenen Level. */
+  readonly isDisabled = input(false);
 
   readonly pressed = output<void>();
 }

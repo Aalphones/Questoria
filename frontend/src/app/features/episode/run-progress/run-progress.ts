@@ -10,7 +10,7 @@ import { ProgressService } from '../../../services/progress.service';
 import { Icon } from '../../../ui/icon/icon';
 import { IconName } from '../../../ui/icon/icon-paths';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
-import { StarRow } from '../../../ui/star-row/star-row';
+import { TrophyRow } from '../../../ui/trophy-row/trophy-row';
 import { EpisodeRun } from '../episode-run';
 
 /** `before`: aus einem früheren Lauf, `now`: in diesem Lauf gefunden. */
@@ -27,7 +27,7 @@ interface FindStep {
  */
 @Component({
   selector: 'qst-run-progress',
-  imports: [Icon, ReadAloudButton, StarRow],
+  imports: [Icon, ReadAloudButton, TrophyRow],
   templateUrl: './run-progress.html',
   styleUrl: './run-progress.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -144,7 +144,7 @@ export class RunProgress {
     };
 
     return [
-      'Die Tür am Ende bringt einen Stern, jeder der zwei Knöpfe noch einen.',
+      'Die Tür am Ende bringt eine Trophäe, jeder der zwei Knöpfe noch eine.',
       ...line(
         count('before'),
         'Einen Knopf kennst du schon von früher.',
@@ -163,7 +163,7 @@ export class RunProgress {
     const stars = this.bestStars();
 
     return stars === 0
-      ? 'Du kannst hier drei Sterne sammeln.'
-      : `Dein Bestwert ist ${stars} von 3 Sternen.`;
+      ? 'Du kannst hier drei Trophäen sammeln.'
+      : `Dein Bestwert ist ${stars} von 3 Trophäen.`;
   }
 }

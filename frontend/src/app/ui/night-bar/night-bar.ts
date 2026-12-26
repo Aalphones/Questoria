@@ -21,6 +21,7 @@ export class NightBar {
   readonly backLabel = input('Zurück');
   readonly stock = input<readonly StockItem[]>([]);
   readonly cityLink = input<readonly string[] | null>(null);
+  readonly cityParams = input<Readonly<Record<string, string>> | null>(null);
   /** Ohne Ziel meldet der Heimat-Knopf den Druck. */
   readonly homeLink = input<readonly string[] | null>(null);
   readonly homeLabel = input('Zur Galaxie');
