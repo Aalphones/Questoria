@@ -65,6 +65,13 @@ final class Scopes
         return self::isOperator($userId) ? self::OPERATOR : $stored;
     }
 
+    public static function roleOf(int $userId): string
+    {
+        $query = Connection::pdo()->prepare('SELECT role FROM users WHERE id = ?');
+        $query->execute([$userId]);
+        return self::role($userId, (string) $query->fetchColumn());
+    }
+
     public static function allowed(int $userId, array $requested): array
     {
         $query = Connection::pdo()->prepare('SELECT role, disabled_scopes FROM users WHERE id = ? AND blocked_at IS NULL');
