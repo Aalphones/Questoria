@@ -10,8 +10,9 @@ import {
   signal,
 } from '@angular/core';
 
+import { CameraGestures, ZOOM_STEP, type ScreenPoint } from '../galaxy-canvas/galaxy-gestures';
 import { ImageSlot } from '../image-slot/image-slot';
-import { MapCanvasPoint, MapCanvasTile } from './map-canvas.types';
+import type { MapCanvasPoint, MapCanvasTile } from './map-canvas.types';
 
 /** Weltkoordinaten == Bildpixel einer Kachel, 1:1. */
 const TILE_SIZE = 1024;
@@ -21,19 +22,8 @@ const NATIVE_SCALE = 1;
 /** So weit vergrößert der Startzustand über die ganze Karte hinaus, um Rand zu sparen. */
 const START_ZOOM_LIMIT = 1.25;
 
-/** Erst ab dieser Bewegung gilt eine Berührung als Ziehen statt als Tipp. */
-const DRAG_THRESHOLD_PX = 6;
-
-/** Toleranz beim Vergleich von `scale` mit `fitScale` für die Zoom-Ansage (Rundungsfehler). */
 const ZOOM_ANNOUNCE_EPSILON = 0.001;
-
-/**
- * Zoomschritte sind multiplikativ, nicht additiv: ein fester Summand fühlt
- * sich am herausgezoomten Ende träge und am hineingezoomten ruckartig an,
- * weil derselbe Betrag dort ein Vielfaches und hier ein Bruchteil ist.
- */
-const WHEEL_FACTOR = 1.15;
-const MARKER_SPACING = 62;
+const MARKER_SPACING = 76;
 
 /** Gemeinsame Kartenfläche mit Kacheln, Farbrückkehr und Zieh- und Zoomgesten. */
 @Component({
@@ -43,18 +33,14 @@ const MARKER_SPACING = 62;
   styleUrl: './map-canvas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(pointerdown)': 'onPointerDown($event)',
-    '(pointermove)': 'onPointerMove($event)',
-    '(pointerup)': 'onPointerEnd($event)',
-    '(pointercancel)': 'onPointerEnd($event)',
-    '(dblclick)': 'resetView()',
+    '(keydown)': 'onKey($event)',
   },
 })
 export class MapCanvas {
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly tiles = input<readonly MapCanvasTile[]>([]);
-  /** Nur für die Routengeometrie — das Aussehen der Knoten liefert der Screen. */
+  /** Position und Fortschritt der Knoten, ihre Darstellung liefert die Kartenansicht. */
   readonly points = input<readonly MapCanvasPoint[]>([]);
   readonly focusPointId = input<string | null>(null);
 
@@ -117,14 +103,16 @@ export class MapCanvas {
       blockSize: entry.contentRect.height,
     };
 
+    if (inlineSize <= 0 || blockSize <= 0) return;
     this.viewportWidth.set(inlineSize);
     this.viewportHeight.set(blockSize);
+    if (this.hasMeasured() && this.requestedScale() === null) this.resetView();
     this.hasMeasured.set(true);
   });
 
   /**
    * Der vom Nutzer gewünschte Maßstab — `null` heißt „noch keiner gewählt",
-   * dann gilt der randlos füllende Startzustand. Bewusst der Maßstab selbst
+   * dann gilt der Startzustand. Bewusst der Maßstab selbst
    * und kein Faktor darauf: ein Faktor müsste sich bei jeder Änderung der
    * freigeschalteten Fläche mit umrechnen lassen, sonst springt die Ansicht.
    */
@@ -133,30 +121,19 @@ export class MapCanvas {
   private readonly panX = signal<number>(0);
   private readonly panY = signal<number>(0);
 
-  /** Läuft gerade eine Geste? Dann darf die Karte nicht zusätzlich nachanimieren. */
-  protected readonly isInteracting = signal<boolean>(false);
-
-  private readonly activePointers = new Map<number, PointerPosition>();
-  private dragOrigin: PointerPosition | null = null;
-  private isDragging = false;
-  private suppressNextClick = false;
-  private pinchDistance: number | null = null;
-  private pinchCenter: PointerPosition | null = null;
+  private readonly gestures = new CameraGestures(
+    this,
+    { reset: () => this.resetView() },
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   constructor() {
     const host = this.hostElement.nativeElement;
-
     this.measureViewport.observe(host);
-    // Beide Listener von Hand: `wheel` braucht `passive: false` (sonst kein
-    // preventDefault), `click` die Capture-Phase, um den Kartenpunkt zu erreichen,
-    // bevor dessen eigener Handler feuert.
-    host.addEventListener('wheel', this.onWheel, { passive: false });
-    host.addEventListener('click', this.onClickCapture, { capture: true });
-
+    const detach = this.gestures.attach(host);
     inject(DestroyRef).onDestroy(() => {
       this.measureViewport.disconnect();
-      host.removeEventListener('wheel', this.onWheel);
-      host.removeEventListener('click', this.onClickCapture, { capture: true });
+      detach();
     });
   }
 
@@ -170,10 +147,12 @@ export class MapCanvas {
     Math.min(this.viewportWidth() / this.worldWidth(), this.viewportHeight() / this.worldHeight()),
   );
 
-  /** Zeigt beim Öffnen fast die ganze Karte, auch wenn sie nicht zum Fenster passt. */
-  private readonly startScale = computed<number>(() =>
-    Math.min(this.coverScale(), this.fitScale() * START_ZOOM_LIMIT),
-  );
+  /** Hochkant passt eine Kachel in die Breite, damit auch seitliche Schilder lesbar bleiben. */
+  private readonly startScale = computed<number>(() => {
+    if (!this.focusPoint()) return this.fitScale();
+    if (this.viewportWidth() < this.viewportHeight()) return this.viewportWidth() / TILE_SIZE;
+    return Math.min(this.coverScale(), this.fitScale() * START_ZOOM_LIMIT);
+  });
 
   /**
    * Hinein bis zur nativen Kachelgröße. `coverScale` ist die Untergrenze
@@ -199,14 +178,14 @@ export class MapCanvas {
   // Farbflecken bleiben an den vom Content vorgegebenen Bildkoordinaten.
   readonly markerPositions = computed(() => {
     const spacing = MARKER_SPACING / this.scale();
-    const positions = new Map<string, PointerPosition>();
+    const positions = new Map<string, ScreenPoint>();
     const points = this.points();
     const focus = this.focusPoint();
     const ordered = focus ? [focus, ...points.filter((point) => point !== focus)] : points;
     for (const point of ordered) {
       const origin = pointWorldPosition(point, this.tilesById());
       if (origin === null) continue;
-      const isFree = (candidate: PointerPosition): boolean =>
+      const isFree = (candidate: ScreenPoint): boolean =>
         [...positions.values()].every(({ x, y }) => Math.hypot(candidate.x - x, candidate.y - y) >= spacing - 0.01);
       let candidate = origin;
       for (let ring = 1; !isFree(candidate); ring += 1) {
@@ -234,7 +213,6 @@ export class MapCanvas {
     () => (this.viewportHeight() - this.worldHeight() * this.scale()) / 2 + this.panY(),
   );
 
-  /** `protected` statt `private` (E3) — die Minikarte im Template rechnet den sichtbaren Ausschnitt daraus. */
   protected readonly translateX = computed<number>(
     () =>
       clampWorldEdge(this.rawWorldLeft(), this.viewportWidth(), this.worldWidth() * this.scale()) -
@@ -261,65 +239,52 @@ export class MapCanvas {
     this.scale() <= this.fitScale() + ZOOM_ANNOUNCE_EPSILON ? 'Ganze Karte sichtbar' : 'Ausschnitt vergrößert',
   );
 
-  protected onPointerDown(event: PointerEvent): void {
-    this.suppressNextClick = false;
-    this.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-
-    if (this.activePointers.size === 1) {
-      this.dragOrigin = { x: event.clientX, y: event.clientY };
-      this.isDragging = false;
-      return;
+  protected onKey(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const step = MARKER_SPACING;
+    switch (event.key) {
+      case '+': this.zoom(true); break;
+      case '-': this.zoom(false); break;
+      case 'Home': this.resetView(); break;
+      case 'ArrowLeft': this.panByKey(step, 0); break;
+      case 'ArrowRight': this.panByKey(-step, 0); break;
+      case 'ArrowUp': this.panByKey(0, step); break;
+      case 'ArrowDown': this.panByKey(0, -step); break;
+      default: return;
     }
-
-    this.beginPinch();
+    event.preventDefault();
   }
 
-  protected onPointerMove(event: PointerEvent): void {
-    const tracked = this.activePointers.get(event.pointerId);
-
-    if (tracked === undefined) {
-      return;
-    }
-
-    const previous: PointerPosition = tracked;
-    this.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-
-    if (this.activePointers.size >= 2) {
-      this.updatePinch(event);
-      return;
-    }
-
-    this.updateDrag(event, previous);
+  private panByKey(x: number, y: number): void {
+    this.gestures.stop();
+    this.panByScreen(x, y);
   }
 
-  protected onPointerEnd(event: PointerEvent): void {
-    const host = this.hostElement.nativeElement;
-    this.activePointers.delete(event.pointerId);
-
-    if (host.hasPointerCapture(event.pointerId)) {
-      host.releasePointerCapture(event.pointerId);
-    }
-
-    if (this.isDragging) {
-      // Der Klick, der auf ein Ziehen folgt, darf keinen Kartenpunkt öffnen.
-      this.suppressNextClick = true;
-    }
-
-    if (this.activePointers.size < 2) {
-      this.pinchDistance = null;
-      this.pinchCenter = null;
-    }
-
-    if (this.activePointers.size === 0) {
-      this.isDragging = false;
-      this.dragOrigin = null;
-      this.isInteracting.set(false);
-      this.settlePan();
-    }
+  zoom(inward: boolean): void {
+    this.gestures.stop();
+    const step = ZOOM_STEP ** 2;
+    this.zoomAt(inward ? step : 1 / step, this.viewportWidth() / 2, this.viewportHeight() / 2);
   }
 
-  /** Zurück auf den randlos füllenden Startzustand, mittig. */
-  protected resetView(): void {
+  revealFocus(event: FocusEvent, id: string): void {
+    if (!(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
+    const position = this.markerPositions().get(id);
+    if (!position) return;
+    this.gestures.stop();
+    this.panByScreen(
+      this.viewportWidth() / 2 - this.translateX() - position.x * this.scale(),
+      this.viewportHeight() / 2 - this.translateY() - position.y * this.scale(),
+    );
+  }
+
+  private resetView(): void {
+    this.gestures.stop();
+    const point = this.focusPoint();
+    const position = point && pointWorldPosition(point, this.tilesById());
+    if (position) {
+      this.applyFocus(position);
+      return;
+    }
     this.requestedScale.set(null);
     this.panX.set(0);
     this.panY.set(0);
@@ -356,7 +321,8 @@ export class MapCanvas {
   });
 
   private applyFocus(worldPosition: { x: number; y: number }): void {
-    this.requestedScale.set(this.startScale());
+    this.gestures.stop();
+    this.requestedScale.set(null);
 
     const scale = this.scale();
     const origin = this.worldOriginOffset();
@@ -368,77 +334,18 @@ export class MapCanvas {
     this.settlePan();
   }
 
-  private updateDrag(event: PointerEvent, previous: PointerPosition): void {
-    const origin = this.dragOrigin;
-
-    if (origin === null) {
-      return;
-    }
-
-    if (!this.isDragging) {
-      const travelled = Math.hypot(event.clientX - origin.x, event.clientY - origin.y);
-
-      if (travelled < DRAG_THRESHOLD_PX) {
-        return; // noch ein Tipp — der Kartenpunkt darunter bleibt anklickbar
-      }
-
-      this.isDragging = true;
-      this.isInteracting.set(true);
-      // Zeiger erst jetzt einfangen: früher würde der Klick eines reinen Tipps
-      // beim Host landen statt beim Kartenpunkt.
-      this.hostElement.nativeElement.setPointerCapture(event.pointerId);
-    }
-
-    event.preventDefault();
-    this.panX.update((offset: number) => offset + (event.clientX - previous.x));
-    this.panY.update((offset: number) => offset + (event.clientY - previous.y));
+  panByScreen(deltaX: number, deltaY: number): void {
+    this.panX.update((offset: number) => offset + deltaX);
+    this.panY.update((offset: number) => offset + deltaY);
     this.settlePan();
   }
 
-  private beginPinch(): void {
-    this.isDragging = false;
-    this.isInteracting.set(true);
-    this.pinchDistance = null;
-    this.pinchCenter = null;
-  }
-
-  private updatePinch(event: PointerEvent): void {
-    const [first, second] = [...this.activePointers.values()];
-
-    if (first === undefined || second === undefined) {
-      return;
-    }
-
-    event.preventDefault();
-
-    const distance = Math.hypot(second.x - first.x, second.y - first.y);
-    const center: PointerPosition = {
-      x: (first.x + second.x) / 2,
-      y: (first.y + second.y) / 2,
-    };
-    const previousDistance = this.pinchDistance;
-    const previousCenter = this.pinchCenter;
-
-    if (previousDistance !== null && previousCenter !== null && previousDistance > 0) {
-      this.panX.update((offset: number) => offset + (center.x - previousCenter.x));
-      this.panY.update((offset: number) => offset + (center.y - previousCenter.y));
-      this.zoomAround(this.scale() * (distance / previousDistance), center.x, center.y);
-    }
-
-    this.pinchDistance = distance;
-    this.pinchCenter = center;
-  }
-
-  /** Zoomt so, dass der Weltpunkt unter (`clientX`, `clientY`) dort liegen bleibt. */
-  private zoomAround(wantedScale: number, clientX: number, clientY: number): void {
-    const rect = this.hostElement.nativeElement.getBoundingClientRect();
-    const focusX = clientX - rect.left;
-    const focusY = clientY - rect.top;
+  zoomAt(factor: number, focusX: number, focusY: number): void {
     const previousScale = this.scale();
     const worldX = (focusX - this.translateX()) / previousScale;
     const worldY = (focusY - this.translateY()) / previousScale;
 
-    this.requestedScale.set(wantedScale);
+    this.requestedScale.set(clamp(previousScale * factor, this.fitScale(), this.maxScale()));
 
     const nextScale = this.scale();
     const origin = this.worldOriginOffset();
@@ -469,29 +376,6 @@ export class MapCanvas {
 
     this.setWorldEdge(this.translateX() + origin.x * scale, this.translateY() + origin.y * scale);
   }
-
-  private readonly onWheel = (event: WheelEvent): void => {
-    event.preventDefault();
-
-    const factor = event.deltaY > 0 ? 1 / WHEEL_FACTOR : WHEEL_FACTOR;
-
-    this.zoomAround(this.scale() * factor, event.clientX, event.clientY);
-  };
-
-  private readonly onClickCapture = (event: MouseEvent): void => {
-    if (!this.suppressNextClick) {
-      return;
-    }
-
-    this.suppressNextClick = false;
-    event.stopPropagation();
-    event.preventDefault();
-  };
-}
-
-interface PointerPosition {
-  readonly x: number;
-  readonly y: number;
 }
 
 function clamp(value: number, lowest: number, highest: number): number {

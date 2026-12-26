@@ -1,21 +1,12 @@
 export const MIN_ZOOM = 0.3;
 export const MAX_ZOOM = 2.2;
 
-/** Multiplikativer Zoomschritt (Rad); die Knöpfe nehmen ihn zum Quadrat. */
-export const ZOOM_STEP = 1.15;
-
 /** Zoom nach „zur Heimat" — und Startzoom der Karte. */
 export const HOME_ZOOM = 0.75;
 
 const FLIGHT_DURATION_MS = 900;
 /** Mit reduzierter Bewegung springt die Kamera: eine Millisekunde statt eines Flugs. */
 const REDUCED_FLIGHT_DURATION_MS = 1;
-
-/** Auslaufen nach dem Loslassen: Restgeschwindigkeit pro Bild. */
-const COAST_FRICTION = 0.94;
-const COAST_MIN_SPEED = 0.02;
-/** Die Geschwindigkeit ist in Pixeln pro Millisekunde gemessen, ein Bild gilt als 16 ms. */
-const COAST_FRAME_MS = 16;
 
 interface Flight {
   readonly startTime: number;
@@ -43,24 +34,11 @@ export class GalaxyCamera {
   width = 0;
   height = 0;
 
-  /** Pixel pro Millisekunde — der Schwung nach dem Loslassen. */
-  velocityX = 0;
-  velocityY = 0;
-
   private flight: Flight | null = null;
   private readonly isMotionReduced: boolean;
 
   constructor(isMotionReduced: boolean) {
     this.isMotionReduced = isMotionReduced;
-  }
-
-  /** Bewegt sich die Kamera von allein (Flug oder Auslaufen)? */
-  get isMoving(): boolean {
-    return (
-      this.flight !== null ||
-      Math.abs(this.velocityX) > COAST_MIN_SPEED ||
-      Math.abs(this.velocityY) > COAST_MIN_SPEED
-    );
   }
 
   screenX(worldX: number): number {
@@ -71,30 +49,12 @@ export class GalaxyCamera {
     return (worldY - this.y) * this.zoom + this.height / 2;
   }
 
-  /** Einen Schritt weiter: Flug fortsetzen oder mit Schwung auslaufen. */
   advance(now: number): void {
-    const flight = this.flight;
-
-    if (flight !== null) {
-      this.advanceFlight(flight, now);
-      return;
-    }
-
-    if (!this.isMoving) {
-      return;
-    }
-
-    this.x -= (this.velocityX * COAST_FRAME_MS) / this.zoom;
-    this.y -= (this.velocityY * COAST_FRAME_MS) / this.zoom;
-    this.velocityX *= COAST_FRICTION;
-    this.velocityY *= COAST_FRICTION;
+    if (this.flight !== null) this.advanceFlight(this.flight, now);
   }
 
-  /** Hält Flug und Schwung an — jede neue Berührung übernimmt die Kamera selbst. */
   stop(): void {
     this.flight = null;
-    this.velocityX = 0;
-    this.velocityY = 0;
   }
 
   flyTo(x: number, y: number, zoom: number = this.zoom): void {
@@ -108,8 +68,6 @@ export class GalaxyCamera {
       toY: y,
       toZoom: zoom,
     };
-    this.velocityX = 0;
-    this.velocityY = 0;
   }
 
   /** Zoomt so, dass der Weltpunkt unter (`screenX`, `screenY`) dort liegen bleibt. */

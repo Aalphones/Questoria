@@ -240,7 +240,7 @@ export class GalaxyRenderer {
   ): void {
     const context = this.context;
 
-    // Die gewählte Welt trägt den pulsierenden Ring; ihr Name steht über der Karte.
+    // Der Auswahlring bleibt auch ohne Tastaturfokus sichtbar.
     if (installed.world.active) {
       const pulse = this.isMotionReduced ? 0.5 : (Math.sin(time / 700) + 1) / 2;
 
@@ -267,9 +267,8 @@ export class GalaxyRenderer {
       context.stroke();
     }
 
-    if (!installed.world.active) {
-      this.drawLabel(installed.world.name, screenX, screenY + radius * 1.45 + 8);
-    }
+    const ring = Math.max(radius + 15, radius * 1.55);
+    this.drawLabel(installed.world.name, screenX, screenY - ring - LABEL.height - 8);
 
     this.hitTargets.push({
       id: installed.world.id,

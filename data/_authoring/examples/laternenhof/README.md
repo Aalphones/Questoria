@@ -7,7 +7,7 @@ Eine vollständige Welt nach dem [Bauprompt](../../LLM_WORLD_BUILDER_PROMPT.md):
 | [laternenhof.json](laternenhof.json) | `operations` für `apply_changes` und unter `media` die Rolle jedes Bildes, das vorher hochzuladen ist |
 | [medien.json](medien.json) | Herkunft, Lizenz, Stilsatz, Prompt, Startwert und Nachbearbeitung jedes Bildes |
 
-Die 94 Bilder liegen unter `data/themes/laternenhof/medien/` und nicht in Git. Wer die Welt nachbaut, erzeugt sie aus den Prompts in `medien.json` neu (Rezepte: [CITY.md](../../image-prompts/CITY.md), [SPRITES.md](../../image-prompts/SPRITES.md)).
+Die 96 Bilder liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Wer die Welt nachbaut, erzeugt sie aus den Prompts in `medien.json` neu (Rezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md)). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
 
 ## Bauen
 

@@ -4,16 +4,38 @@
     "laternenhof": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials."
   },
   "media": {
-    "lh_karte-welt.webp": {
+    "lh_planet.webp": {
+      "world": "laternenhof",
+      "used_in": "laternenhof",
+      "role": "cover",
+      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "license": "own",
+      "model": "Krea 2 Turbo",
+      "seed": 149157038273201,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. An inhabited tiny spherical planet floating in a midnight blue sky. A single miniature globe of teal earth and moss carries a cozy cluster of red tiled cottages around a cobbled courtyard with a glowing lantern, a copper clock tower with a pointed turquoise spire rises from the houses. A little arched stone bridge spans a stream flowing down the globe. Amber light shines softly through the windows at blue hour. A delicate golden rim around the round silhouette. Centered circular composition with generous empty indigo sky around every edge including above the tower, seen from slightly above, bold readable shapes.",
+      "postprocess": "1024 × 1024, WebP Qualität 90."
+    },
+    "lh_panorama-hof.webp": {
       "world": "laternenhof",
       "used_in": "laternenhof",
       "role": "map",
       "origin": "generated:krea2-turbo (lokal, ComfyUI)",
       "license": "own",
       "model": "Krea 2 Turbo",
-      "seed": 19072939560999,
-      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. A hand-drawn game map seen from straight above: a small old town with a courtyard district on the left and a cluster of rooftops with a lantern tower on the right, joined by a winding lane, surrounded by green parks and a narrow canal. All signs are blank.",
-      "postprocess": "Auf 1024 × 1024."
+      "seed": 273117475628652,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. A very wide continuous panorama of a river valley at blue hour seen from high in the hills. In the lower left quarter a cobbled lantern courtyard enclosed by tiny warm red tiled houses nestles among trees. A winding turquoise river curves through the whole center of the valley crossed by two arched stone bridges. A golden winding footpath connects the hamlet to a distant tall solitary lantern tower with a copper spire on a hilltop in the upper right quarter. Layers of rolling wooded hills recede into soft violet mist. Golden window light and tiny lanterns trace the way into the distance. A narrow band of apricot evening sky above the hills. Atmospheric perspective, horizontal landscape painting filling the entire frame.",
+      "postprocess": "Panorama 2048 × 1024, linke Hälfte 1024 × 1024, WebP Qualität 88."
+    },
+    "lh_panorama-turm.webp": {
+      "world": "laternenhof",
+      "used_in": "laternenhof",
+      "role": "map",
+      "origin": "generated:krea2-turbo (lokal, ComfyUI)",
+      "license": "own",
+      "model": "Krea 2 Turbo",
+      "seed": 273117475628652,
+      "prompt": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials. A very wide continuous panorama of a river valley at blue hour seen from high in the hills. In the lower left quarter a cobbled lantern courtyard enclosed by tiny warm red tiled houses nestles among trees. A winding turquoise river curves through the whole center of the valley crossed by two arched stone bridges. A golden winding footpath connects the hamlet to a distant tall solitary lantern tower with a copper spire on a hilltop in the upper right quarter. Layers of rolling wooded hills recede into soft violet mist. Golden window light and tiny lanterns trace the way into the distance. A narrow band of apricot evening sky above the hills. Atmospheric perspective, horizontal landscape painting filling the entire frame.",
+      "postprocess": "Panorama 2048 × 1024, rechte Hälfte 1024 × 1024, WebP Qualität 88."
     },
     "lh_etappe-hof.webp": {
       "world": "laternenhof",

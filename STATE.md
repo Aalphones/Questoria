@@ -2,7 +2,9 @@
 
 **Aktiver Plan:** [Laternenhof – Licht für den Heimweg](docs/planning/2026-12-26_laternenhof/README.md) (drei Phasen, freigegeben am 26.12.2026). Anschließend folgt [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen).
 
-**Nächster Schritt:** Phase 1 des Laternenhofs mit Planet, Weltkarte und Rückweg.
+**Stand Laternenhof** [Phase 1](docs/planning/2026-12-26_laternenhof/phase-1-karten.md#report-back) abgeschlossen. Der private Entwurf ist vollständig validiert. Kein Deploy und keine Aktivierung. Echtes Touchgerät, angemeldete Vorschau und Abgleich von neun Bestandsbildern stehen aus.
+
+**Nächster Schritt** [Phase 2 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-2-abenteuer.md) im selben Entwurf fortführen. Geschichte, Laufanimation, Level und Lichterfolge überarbeiten.
 
 **Offene Abnahme Entwicklungssteuerung (seit 26.12.2026 auf questoria.info):** Durchlauf ab dem Planauftrag, Verbindungen am Folgetag, Auftragszentrale am Telefon. Liste unter [Follow-ups](docs/archive/2026-12/2026-12-25_entwicklungssteuerung/README.md#follow-ups).
 

@@ -16,7 +16,7 @@ import {
 import { GalaxyWorld } from './galaxy-canvas.types';
 import { GalaxyCamera, HOME_ZOOM, clampZoom } from './galaxy-camera';
 import { GalaxyCovers } from './galaxy-covers';
-import { GalaxyCursor, GalaxyGestures, ScreenPoint } from './galaxy-gestures';
+import { CameraGestures, type GalaxyCursor, type ScreenPoint } from './galaxy-gestures';
 import { HOME_POSITION, isHomeOffscreen } from './galaxy-home';
 import { readGalaxyPalette } from './galaxy-palette';
 import { GalaxyRenderer, InstalledWorldView } from './galaxy-renderer';
@@ -65,6 +65,12 @@ export class GalaxyCanvas {
 
   private readonly isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly camera = new GalaxyCamera(this.isMotionReduced);
+  private readonly gestures = new CameraGestures(this.camera, {
+    isHit: (point: ScreenPoint) => (this.renderer?.findHit(point) ?? null) !== null,
+    tap: (point: ScreenPoint) => this.handleTap(point),
+    cursorChanged: (cursor: GalaxyCursor) => this.cursor.set(cursor),
+    reset: () => this.flyHome(),
+  }, this.isMotionReduced);
   private readonly covers = new GalaxyCovers(() => this.rebuildInstalledViews());
 
   private readonly isReady = signal<boolean>(false);
@@ -96,6 +102,7 @@ export class GalaxyCanvas {
   }
 
   flyHome(): void {
+    this.gestures.stop();
     this.camera.flyTo(HOME_POSITION.x, HOME_POSITION.y, HOME_ZOOM);
   }
 
@@ -104,6 +111,7 @@ export class GalaxyCanvas {
     const [position] = placeInstalledWorlds([slot]);
 
     if (position !== undefined) {
+      this.gestures.stop();
       this.camera.flyTo(position.x, position.y);
     }
   }
@@ -120,6 +128,7 @@ export class GalaxyCanvas {
     this.isStale = true;
 
     if (view !== undefined) {
+      this.gestures.stop();
       this.camera.flyTo(view.position.x, view.position.y);
     }
   }
@@ -143,15 +152,7 @@ export class GalaxyCanvas {
       this.isMotionReduced,
     );
 
-    const detachGestures = new GalaxyGestures(
-      this.camera,
-      {
-        isHit: (point: ScreenPoint) => (this.renderer?.findHit(point) ?? null) !== null,
-        tap: (point: ScreenPoint) => this.handleTap(point),
-        cursorChanged: (cursor: GalaxyCursor) => this.cursor.set(cursor),
-      },
-      this.isMotionReduced,
-    ).attach(canvas);
+    const detachGestures = this.gestures.attach(canvas);
 
     const resizeObserver = new ResizeObserver(() => this.resize(canvas));
 
@@ -219,7 +220,7 @@ export class GalaxyCanvas {
     const target: WorldPoint =
       focusWorld === undefined ? HOME_POSITION : (placeInstalledWorlds([focusWorld.slot])[0] ?? HOME_POSITION);
 
-    this.camera.stop();
+    this.gestures.stop();
     this.camera.x = target.x;
     this.camera.y = target.y;
     this.camera.zoom = clampZoom(zoom);

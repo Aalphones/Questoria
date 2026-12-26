@@ -3,9 +3,9 @@
 }
 
 <div class="map-canvas__world"
-  [class.map-canvas__world--animated]="!isInteracting()"
   [style.transform]="worldTransform()"
   [style.--map-tile-size.px]="tileSize"
+  [style.--map-tile-scale]="1 + 1 / (tileSize * scale())"
 >
   @for (tile of tiles(); track tile.id) {
     <qst-image-slot class="map-canvas__tile map-canvas__tile--gray" [src]="tile.url" label="" aria-hidden="true"
