@@ -1,6 +1,6 @@
 # STATE
 
-**Aktiver Plan:** [Laternenhof – Licht für den Heimweg](docs/planning/2026-12-26_laternenhof/README.md) (drei Phasen, freigegeben am 26.12.2026). Anschließend folgt [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen).
+**Aktiver Plan:** [Laternenhof – Licht für den Heimweg](docs/planning/2026-12-26_laternenhof/README.md) (zehn Phasen: 1 bis 3 freigegeben, 4 bis 10 am 26.12.2026 ergänzt für [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Anschließend folgt [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen).
 
 **Stand Laternenhof** [Phase 1](docs/planning/2026-12-26_laternenhof/phase-1-karten.md#report-back) abgeschlossen. Der private Entwurf ist vollständig validiert. Kein Deploy und keine Aktivierung. Echtes Touchgerät, angemeldete Vorschau und Abgleich von neun Bestandsbildern stehen aus.
 
