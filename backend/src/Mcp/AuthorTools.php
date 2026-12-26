@@ -25,6 +25,7 @@ use App\Authoring\Moderation;
 use App\Authoring\ReleaseWorkflow;
 use App\Authoring\Sharing;
 use App\Database\Connection;
+use App\Development\Board;
 use App\Scene\Generators;
 use DomainException;
 
@@ -55,8 +56,13 @@ final readonly class AuthorTools
             'revoke_world_share' => 'world_id username status',
             'leave_shared_world' => 'world_id status',
             'set_world_visibility' => 'world_id visibility policy_revision',
-            'request_asset_generation', 'get_job_status', 'claim_job', 'complete_job', 'fail_job' =>
+            'request_asset_generation' =>
                 'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at',
+            'get_job_status', 'claim_job', 'complete_job', 'fail_job' =>
+                'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at '
+                    . 'title priority proposal_id claimed_by depends_on actions result events',
+            'heartbeat_job', 'review_job' => 'job_id type input status attempts lease_until error created_at updated_at '
+                . 'title priority proposal_id claimed_by depends_on actions result events',
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
@@ -113,8 +119,12 @@ final readonly class AuthorTools
                 'world_id' => $name === 'get_concept' ? ['string', 'null'] : 'string',
                 'local_ids', 'reference_rules' => ['array', 'object'],
                 'next_cursor', 'slug', 'job_id', 'lease_until', 'error', 'active_release_id' => ['string', 'null'],
-                'draft_revision', 'attempts' => 'integer',
+                'draft_revision', 'attempts', 'priority' => 'integer',
                 'input' => 'object',
+                'result' => ['object', 'null'],
+                'claimed_by' => ['string', 'null'],
+                'proposal_id' => $name === 'propose_guide_change' ? 'string' : ['string', 'null'],
+                'depends_on', 'actions', 'events' => 'array',
                 'asset_ids', 'client_errors' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
                 'added', 'removed', 'changed', 'open', 'save_risks', 'blockers', 'warnings', 'objects', 'assets', 'conflicts',
@@ -129,8 +139,10 @@ final readonly class AuthorTools
     {
         $changes = 'draft_id expected_revision idempotency_key ';
         $specs = [
-            'get_job_status' => ['job_id', 'Status, Fehler und fertige Medien eines eigenen Auftrags lesen'],
-            'list_jobs' => ['world_id? status? cursor?', 'Eigene Aufträge nach Welt und Status auflisten'],
+            'get_job_status' => ['job_id', 'Status, Fehler und fertige Medien eines eigenen Auftrags lesen. Bei Entwicklungsaufträgen Eingabe, Ergebnis, '
+                . 'Vorgänger (depends_on), Verlauf (events) und mögliche Entscheidungen (actions).'],
+            'list_jobs' => ['area? world_id? status? proposal_id? cursor?', 'Eigene Medienaufträge nach Welt und Status auflisten. area development zeigt '
+                . 'Entwicklungsaufträge, als Betreiber alle, sonst die aus eigenen Vorschlägen.'],
             'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
             'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
             'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
@@ -151,10 +163,17 @@ final readonly class AuthorTools
         ];
         $writes = [
             'request_asset_generation' => ['draft_id type role prompt voice? references? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen'],
-            'claim_job' => ['types idempotency_key without_references?', 'Ältesten passenden Auftrag für 15 Minuten übernehmen. job_id ist null bei leerer Queue.'],
+            'claim_job' => ['types idempotency_key without_references?', 'Ältesten passenden Auftrag für 15 Minuten übernehmen. job_id ist null bei leerer Queue. '
+                . 'Die Entwicklungsarten plan, implement, content und asset (Handarbeit) gehen nach Priorität, gelten 2 Stunden (heartbeat_job verlängert) '
+                . 'und lassen sich nicht mit Medienarten mischen.'],
             'compile_scene' => ['draft_id revision scene_id quality_target idempotency_key', 'generator_preset mit ID scene_id als Vorschau bauen oder vorhandenen Build laden'],
-            'complete_job' => ['job_id asset_ids idempotency_key result?', 'Neue Medien mit prompt_ref gleich job_id bestätigen. Für scene_compile das Manifest in result mitgeben.'],
+            'complete_job' => ['job_id asset_ids? idempotency_key result?', 'Medienauftrag: neue Medien mit prompt_ref gleich job_id in asset_ids bestätigen (Pflicht), '
+                . 'für scene_compile das Manifest in result mitgeben. Entwicklungsauftrag: Ergebnis in result mit summary zur Abnahme vorlegen, ohne asset_ids.'],
             'fail_job' => ['job_id reason retryable', 'Fehler melden und bei vorübergehender Ursache erneut freigeben'],
+            'heartbeat_job' => ['job_id note?', 'Selbst übernommenen Entwicklungsauftrag um 2 Stunden verlängern. note hält einen Zwischenstand im Verlauf fest.'],
+            'review_job' => ['job_id action note? idempotency_key', 'Als Betreiber über einen Entwicklungsauftrag entscheiden: approve nimmt ein Ergebnis ab, '
+                . 'return gibt es mit note zurück, release gibt einen Entwurf frei oder legt einen übernommenen Auftrag zurück, block hält ihn mit note an, '
+                . 'unblock setzt ihn fort, reopen öffnet einen gescheiterten neu, cancel bricht endgültig ab. Möglich ist, was actions des Auftrags nennt.'],
             'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder eigenes Release kopieren'],
             'create_world' => [$changes . 'definition', 'Reservierte Welt einmalig füllen'],
             'upsert_area' => [$changes . 'definition', 'Gebiet anlegen oder ersetzen'],
@@ -180,6 +199,8 @@ final readonly class AuthorTools
             'claim_job' => 'jobs:work',
             'complete_job' => 'jobs:work',
             'fail_job' => 'jobs:work',
+            'heartbeat_job' => 'development:work',
+            'review_job' => 'development:approve',
             'prepare_asset_upload' => 'assets:write',
             'finalize_asset_upload' => 'assets:write',
             'import_asset' => 'assets:write',
@@ -236,7 +257,7 @@ final readonly class AuthorTools
                 }
             }
             $flags = match ($name) {
-                'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job' => 'W',
+                'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'fail_job', 'heartbeat_job' => 'W',
                 'report_world' => 'W',
                 'import_asset' => 'WO',
                 'prepare_asset_upload', 'finalize_asset_upload', 'export_draft', 'begin_draft', 'submit_for_review', 'share_world', 'preview_draft',
@@ -245,7 +266,7 @@ final readonly class AuthorTools
             };
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
-                'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'share_world', 'revoke_world_share',
+                'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'review_job', 'share_world', 'revoke_world_share',
                 'review_contribution', 'merge_contribution'], true)) {
                 $annotations['idempotentHint'] = true;
             }
@@ -257,6 +278,11 @@ final readonly class AuthorTools
                 $annotations,
                 $writeScopes[$name] ?? ($write ? 'draft:write' : Scopes::READ),
                 fn (array $args) => $this->run($name, $args),
+                alternativeScope: match ($name) {
+                    'claim_job', 'complete_job', 'fail_job' => 'development:work',
+                    'get_job_status', 'list_jobs' => 'development:read',
+                    default => null,
+                },
             );
         }
         return $tools;
@@ -287,16 +313,18 @@ final readonly class AuthorTools
         return match ($key) {
             'version' => ['type' => 'integer', 'minimum' => 1],
             'quality_target' => $string + ['enum' => ['preview']],
-            'result' => ['type' => 'object', 'description' => 'input_hash, compiler_version, triangles, bounds {min,max}, anchors {door,roof_top}. Punkte als [x,y,z] in Metern.'],
-            'action' => $string + ['enum' => Moderation::ACTIONS],
+            'result' => ['type' => 'object', 'description' => 'scene_compile: input_hash, compiler_version, triangles, bounds {min,max}, anchors {door,roof_top}. '
+                . 'Punkte als [x,y,z] in Metern. Entwicklungsauftrag: summary (Pflicht), evidence (Liste der Nachweise), commit, refs (Liste von Verweisen).'],
+            'action' => $string + ['enum' => $name === 'review_job' ? array_keys(Board::DECISIONS) : Moderation::ACTIONS],
+            'area' => $string + ['enum' => ['assets', 'development']],
             'type' => $string + ['enum' => ['image', 'speech']],
             'status' => $string + ['enum' => $name === 'list_contributions'
-                ? Contributions::STATUSES : ['pending', 'claimed', 'ready', 'failed', 'cancelled']],
+                ? Contributions::STATUSES : ['pending', 'claimed', 'ready', 'failed', 'cancelled', 'draft', 'review', 'blocked']],
             'asset_rights' => ['type' => 'array', 'items' => [
                 'type' => 'object', 'required' => ['asset_id', 'license', 'grants_world_use'], 'additionalProperties' => false,
                 'properties' => ['asset_id' => $string, 'license' => $string, 'grants_world_use' => ['type' => 'boolean']],
             ]],
-            'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile']]],
+            'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile', ...Board::TYPES]]],
             'references', 'asset_ids' => ['type' => 'array', 'items' => $string, 'minItems' => $key === 'asset_ids' ? 1 : 0],
             'retryable', 'without_references', 'enabled' => ['type' => 'boolean'],
             'allowed_kinds' => ['type' => 'array', 'items' => $string],
@@ -362,6 +390,10 @@ final readonly class AuthorTools
 
     private function run(string $name, array $a): array
     {
+        $development = new DevelopmentTools($this->grant);
+        if ($development->handles($name, $a)) {
+            return ['ok' => true] + $development->run($name, $a);
+        }
         $access = Access::mcp($this->grant);
         $reader = new DraftReader($access);
         $context = $a['context'] ?? [];

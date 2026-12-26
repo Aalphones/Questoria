@@ -44,7 +44,7 @@ final readonly class Registry
     {
         $result = [];
         foreach ($this->tools as $tool) {
-            if (in_array($tool->scope, $this->grant['scopes'], true)) {
+            if ($tool->isAllowed($this->grant['scopes'])) {
                 $result[] = $tool->describe();
             }
         }
@@ -58,7 +58,7 @@ final readonly class Registry
             if ($tool->name !== ($params['name'] ?? null)) {
                 continue;
             }
-            if (!in_array($tool->scope, $this->grant['scopes'], true)) {
+            if (!$tool->isAllowed($this->grant['scopes'])) {
                 return ToolResult::denied();
             }
             $args = $params['arguments'] ?? [];

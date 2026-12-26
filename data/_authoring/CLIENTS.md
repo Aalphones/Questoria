@@ -26,8 +26,10 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Beiträge zur eigenen Welt prüfen und übernehmen | `contribution:review` bzw. `contribution:merge` |
 | Eigene Aufträge abholen und abliefern | `jobs:work` auf der Verbindung des Abholers |
 | Welten melden oder Meldungen bearbeiten | `world:report` bzw. `moderation:decide` für Betreiber |
-| Aufträge zur Weiterentwicklung lesen und Vorhaben vorschlagen (Werkzeuge folgen) | `development:read` bzw. `development:propose` |
-| Entwicklungsaufträge bearbeiten und freigeben, Nutzer und Leitfäden verwalten (Werkzeuge folgen) | `development:work`, `development:approve`, `users:manage`, `guide:manage`, nur für Betreiber |
+| Aufträge zur Weiterentwicklung lesen (`list_jobs` mit `area` `development`, `get_job_status`) | `development:read` |
+| Vorhaben vorschlagen (Werkzeuge folgen) | `development:propose` |
+| Entwicklungsaufträge übernehmen und abliefern (`claim_job`, `heartbeat_job`, `complete_job`, `fail_job`) sowie freigeben und abnehmen (`review_job`) | `development:work` bzw. `development:approve`, nur für Betreiber |
+| Nutzer und Leitfäden verwalten (Werkzeuge folgen) | `users:manage` bzw. `guide:manage`, nur für Betreiber |
 
 ## ChatGPT
 

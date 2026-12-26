@@ -18,6 +18,7 @@ final readonly class Tool
      * @param array<string, mixed> $annotations title + die vier Hints, alle Pflicht
      * @param Closure(array<string, mixed>): array $handler
      * @param array<string, mixed> $meta `_meta` in `tools/list`, etwa `openai/fileParams`; leer = kein `_meta`
+     * @param ?string $alternativeScope öffnet das Tool ebenfalls; welcher Aufruf welches Recht braucht, prüft dann der Handler
      */
     public function __construct(
         public string $name,
@@ -27,10 +28,13 @@ final readonly class Tool
         public array $annotations,
         public string $scope,
         public Closure $handler,
-        public array $meta = []
+        public array $meta = [],
+        public ?string $alternativeScope = null
     ) {
-        if (!in_array($scope, Scopes::ALL, true)) {
-            throw new LogicException(sprintf('Tool %s: unbekannter Scope „%s“.', $name, $scope));
+        foreach ($this->scopes() as $known) {
+            if (!in_array($known, Scopes::ALL, true)) {
+                throw new LogicException(sprintf('Tool %s: unbekannter Scope „%s“.', $name, $known));
+            }
         }
         foreach (self::REQUIRED_ANNOTATIONS as $key) {
             if (!array_key_exists($key, $annotations)) {
@@ -40,6 +44,18 @@ final readonly class Tool
         if (($inputSchema['type'] ?? null) !== 'object') {
             throw new LogicException(sprintf('Tool %s: inputSchema muss ein Objekt-Schema sein.', $name));
         }
+    }
+
+    /** @return list<string> */
+    private function scopes(): array
+    {
+        return array_filter([$this->scope, $this->alternativeScope]);
+    }
+
+    /** @param list<string> $granted */
+    public function isAllowed(array $granted): bool
+    {
+        return array_intersect($this->scopes(), $granted) !== [];
     }
 
     /**
