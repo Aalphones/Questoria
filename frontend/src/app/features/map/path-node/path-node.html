@@ -1,0 +1,87 @@
+<button
+  type="button"
+  class="path-node"
+  [attr.data-node]="node().id"
+  [attr.data-kind]="node().kind"
+  [attr.data-state]="node().state"
+  [attr.aria-label]="node().label"
+  [attr.aria-pressed]="node().episodeId === null ? null : isSelected()"
+  [attr.title]="node().name"
+  (click)="pressed.emit()"
+>
+  @if (isSelected()) {
+    <svg class="path-node__ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle cx="50" cy="50" r="47" pathLength="300" stroke-dasharray="62 14 40 22 78 18 46 20" />
+    </svg>
+  }
+
+  <svg class="path-node__shape" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    @switch (node().kind) {
+      @case ('special') {
+        <path class="path-node__shield" d="M50 1 62 8 92 6v46c0 24-18 37-42 47C26 89 8 76 8 52V6l30 2z" />
+        <path class="path-node__shield-core" d="M50 12 60 17l22-1v36c0 17-13 27-32 35-19-8-32-18-32-35V16l22 1z" />
+      }
+      @case ('boss') {
+        <path class="path-node__shield path-node__shield--boss" d="M50 1 62 8 92 6v46c0 24-18 37-42 47C26 89 8 76 8 52V6l30 2z" />
+        <path class="path-node__shield-core" d="M50 12 60 17l22-1v36c0 17-13 27-32 35-19-8-32-18-32-35V16l22 1z" />
+        <path class="path-node__crown" d="m27 36 13 11 10-18 10 18 13-11-5 30H32zM32 70h36v7H32z" />
+      }
+      @case ('reward') {
+        <path class="path-node__frame" d="M50 0 66 13h21v21l13 16-13 16v21H66L50 100 34 87H13V66L0 50l13-16V13h21z" />
+        @if (node().state === 'done') {
+          <path class="path-node__lid" d="m23 40 6-20h42l6 20-6-1-5-12H34l-5 12z" />
+          <path class="path-node__chest" d="M23 45h54v31H23z" />
+          <path class="path-node__inside" d="M27 45h46v8H27z" />
+        } @else {
+          <path class="path-node__chest" d="M22 46c0-13 8-20 16-20h24c8 0 16 7 16 20v30H22z" />
+          <path class="path-node__band" d="M22 48h56v7H22zM32 29h7v47h-7zm29 0h7v47h-7z" />
+          <path class="path-node__lock" d="M43 45h14v17H43z" />
+        }
+      }
+      @case ('hint') {
+        <path class="path-node__diamond" d="M50 14 86 50 50 86 14 50z" />
+        <text class="path-node__sign" x="50" y="63">i</text>
+      }
+      @case ('discovery') {
+        <path class="path-node__diamond" d="M50 14 86 50 50 86 14 50z" />
+        <text class="path-node__sign" x="50" y="63">?</text>
+      }
+      @default {
+        <circle class="path-node__gear" cx="50" cy="50" r="42" />
+        <circle class="path-node__teeth" cx="50" cy="50" r="44" pathLength="160" />
+        <circle class="path-node__disc" cx="50" cy="50" r="33" />
+      }
+    }
+  </svg>
+
+  @if (node().kind === 'level' && node().pictureUrl) {
+    <img class="path-node__picture" [src]="node().pictureUrl" alt="" draggable="false" />
+  }
+  @if (node().kind === 'special' && node().icon; as icon) {
+    <svg class="path-node__emblem" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path [attr.d]="icon.path" />
+    </svg>
+  }
+  @if (node().kind === 'level') {
+    <svg class="path-node__laurel" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      @for (leaf of leaves; track $index) {
+        <ellipse rx="8" ry="3.200" [attr.transform]="'translate(' + leaf.x + ' ' + leaf.y + ') rotate(' + leaf.rotation + ')'" />
+      }
+    </svg>
+  }
+  @if ((node().kind === 'level' || node().kind === 'boss') && node().icon; as icon) {
+    <span class="path-node__badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon.path" /></svg>
+    </span>
+  }
+  @if (node().number; as number) {
+    <span class="path-node__number" aria-hidden="true">{{ number }}</span>
+  }
+  @if (places().length > 0) {
+    <span class="path-node__trophies" aria-hidden="true">
+      @for (isReached of places(); track $index) {
+        <qst-trophy-icon [reached]="isReached" />
+      }
+    </span>
+  }
+</button>

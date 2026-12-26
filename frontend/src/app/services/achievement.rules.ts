@@ -131,13 +131,13 @@ export function conditionHint(condition: AchievementCondition, world: WorldConfi
         ? 'Schaffe einen Ort.'
         : `Schaffe ${condition.count} Orte.`;
     case 'stars_total':
-      return `Sammle ${condition.count} Sterne.`;
+      return `Sammle ${condition.count} Trophäen.`;
     case 'episode_perfect': {
       const name = episodeName(world, condition.episode_id);
 
       return name === null
-        ? 'Schaffe diesen Ort mit drei Sternen.'
-        : `Schaffe „${name}“ mit drei Sternen.`;
+        ? 'Schaffe diesen Ort mit drei Trophäen.'
+        : `Schaffe „${name}“ mit drei Trophäen.`;
     }
     case 'stage_completed': {
       const name = stageName(world, condition.stage_id);

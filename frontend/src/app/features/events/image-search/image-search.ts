@@ -19,7 +19,7 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { hitTarget } from './image-search.types';
 
-/** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App (`qst-map-canvas`). */
+/** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App. */
 const IMAGE_ASPECT_RATIO = 16 / 9;
 /** Wie lange die „Da ist nichts"-Rückmeldung stehen bleibt. */
 const MISS_FEEDBACK_MS = 1200;

@@ -1,4 +1,4 @@
-<button type="button" class="night-button" (click)="pressed.emit()">
+<button type="button" class="night-button" [disabled]="isDisabled()" (click)="pressed.emit()">
   <span>{{ text() }}</span>
   <span class="night-button__arrow" aria-hidden="true">
     <svg viewBox="0 0 24 24" focusable="false"><path d="m9 5 8 7-8 7" /></svg>

@@ -1,6 +1,6 @@
 import type { Point } from './city-projection';
 
-/** Erst ab dieser Bewegung gilt eine Berührung als Ziehen statt als Tipp (wie bei `galaxy-canvas`). */
+/** Erst ab dieser Bewegung gilt eine Berührung als Ziehen statt als Tipp. */
 const DRAG_THRESHOLD_PX = 6;
 /** Lag der Finger vor dem Loslassen länger still, gibt es keinen Schwung. */
 const COAST_HOLD_LIMIT_MS = 90;

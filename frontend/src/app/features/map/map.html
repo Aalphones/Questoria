@@ -1,94 +1,81 @@
 @if (world(); as loadedWorld) {
-  @if (map(); as area) {
-    <h1 class="visually-hidden">{{ area.name }}</h1>
-    <qst-map-canvas
-      #canvas
-      [tiles]="tiles()"
-      [points]="points()"
-      [focusPointId]="focusId()"
-    >
-      @for (marker of markers(); track marker.id) {
-        <qst-map-point [x]="canvas.markerPositions().get(marker.id)?.x ?? 0"
-          [y]="canvas.markerPositions().get(marker.id)?.y ?? 0">
-          @if (canvas.markerPositions().has(marker.id)) {
-            <div class="map__place">
-              <ng-template #sign>
-                <span class="map__name">{{ marker.name }}</span>
-                @if (marker.imageUrl) {
-                  <qst-image-slot class="map__illustration" [src]="marker.imageUrl" label="" aria-hidden="true" />
-                }
-                <qst-icon class="map__badge"
-                  [name]="marker.target === null && marker.state !== 'locked' ? 'info' : icons[marker.state]" />
-              </ng-template>
-              @if (markerLink(marker); as link) {
-                <a class="map__marker" draggable="false" [class.map__marker--optional]="marker.isOptional"
-                  (focus)="canvas.revealFocus($event, marker.id)"
-                  [attr.data-state]="marker.state" [routerLink]="link"
-                  [attr.aria-label]="markerLabel(marker)"
-                  [attr.aria-current]="marker.state === 'current' ? 'location' : null" [attr.title]="marker.name">
-                  <ng-container [ngTemplateOutlet]="sign" />
-                </a>
-              } @else {
-                <button type="button" class="map__marker" [class.map__marker--optional]="marker.isOptional"
-                  [attr.data-state]="marker.state"
-                  (focus)="canvas.revealFocus($event, marker.id)" [attr.aria-label]="markerLabel(marker)"
-                  [attr.title]="marker.name" (click)="explain(marker, toast)">
-                  <ng-container [ngTemplateOutlet]="sign" />
-                </button>
-              }
-              @if (marker.stars !== null) {
-                <qst-star-row class="map__stars" aria-hidden="true" [stars]="marker.stars" />
-              }
-            </div>
-          }
-        </qst-map-point>
-      }
-      @for (mark of discoveries(); track mark.id) {
-        <qst-map-point [x]="canvas.markerPositions().get(mark.id)?.x ?? 0"
-          [y]="canvas.markerPositions().get(mark.id)?.y ?? 0">
-          @if (canvas.markerPositions().has(mark.id)) {
-            <button type="button" class="map__discovery" [attr.aria-label]="mark.scene.name"
-              (focus)="canvas.revealFocus($event, mark.id)"
-              [attr.title]="mark.scene.name" (click)="discoveryDialog.show(mark.scene)">
-              <qst-image-slot [src]="mark.imageUrl" label="?" fit="contain" />
-            </button>
-          }
-        </qst-map-point>
-      }
-    </qst-map-canvas>
-    <qst-discovery-dialog #discoveryDialog [release]="loadedWorld" />
+  @if (map() && path(); as view) {
+    @if (backgroundUrl(); as url) {
+      <img class="map__background" [src]="url" alt="" />
+    }
+    <div class="map__shade" aria-hidden="true"></div>
+    <h1 class="visually-hidden">{{ title() }}</h1>
 
-    <div class="map__menu">
-      <qst-game-menu [world]="loadedWorld" />
-      <qst-main-button kind="side" text="Kapitel" icon="back" [link]="['/theme', themeId(), 'timeline']" />
-    </div>
-    <div class="map__zoom">
-      <button type="button" aria-label="Karte vergrößern" (click)="canvas.zoom(true)">+</button>
-      <button type="button" aria-label="Karte verkleinern" (click)="canvas.zoom(false)">−</button>
-    </div>
-    <div class="map__status">
-      <qst-stock-bar [items]="stock()" />
-      @if (tallies(); as tally) {
-        <button type="button" class="map__tally" [attr.aria-label]="tallyText()" (click)="toast.show(tallyText(), tallyMilliseconds)">
-          @if (tally.main.maxStars > 0) {
-            <span><span aria-hidden="true" class="map__tally-star">★</span> {{ tally.main.stars }}/{{ tally.main.maxStars }}</span>
+    <qst-night-bar
+      class="map__bar"
+      backLabel="Zurück zur Kapitelauswahl"
+      [title]="title()"
+      [backLink]="['/theme', themeId(), 'timeline']"
+      [homeLink]="['/']"
+      [stock]="stock()"
+      [cityLink]="cityLink()"
+      [cityParams]="cityParams()"
+      (menuPressed)="isMenuOpen.set(true)"
+    />
+    <qst-game-menu [world]="loadedWorld" [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
+
+    <div #track class="map__scroll" qstDragScroll>
+      <div class="map__track" [style.--width]="view.width">
+        <svg class="map__links" [attr.viewBox]="'0 0 ' + view.width + ' ' + pathHeight" aria-hidden="true" focusable="false">
+          @for (line of view.lines; track $index) {
+            <path [attr.d]="line" />
           }
-          @if (tally.optional.maxStars > 0) {
-            <span class="map__tally-optional">Freiwillig {{ tally.optional.stars }}/{{ tally.optional.maxStars }}</span>
+        </svg>
+        @for (node of view.nodes; track node.id) {
+          <qst-path-node
+            class="map__node"
+            [style.--x]="node.x"
+            [style.--y]="node.y"
+            [node]="node"
+            [isSelected]="node.id === selectedId()"
+            (keydown)="move($event)"
+            (pressed)="choose(node, discoveryDialog)"
+          />
+        }
+      </div>
+    </div>
+
+    <div class="map__footer">
+      <a class="map__world" [routerLink]="['/theme', themeId(), 'timeline']" aria-label="Zur Kapitelauswahl">
+        <span class="map__arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="m9 5 8 7-8 7" /></svg>
+        </span>
+        <span class="map__logo">
+          @if (logoUrl(); as url) {
+            <img [src]="url" [alt]="loadedWorld.title" />
+          } @else {
+            <bdi>{{ loadedWorld.title }}</bdi>
           }
-        </button>
+        </span>
+        @if (trophies().total > 0) {
+          <span class="map__total">
+            <qst-trophy-icon />
+            <span aria-hidden="true">{{ trophies().earned }}/{{ trophies().total }}</span>
+            <span class="visually-hidden">{{ trophies().earned }} von {{ trophies().total }} Trophäen</span>
+          </span>
+        }
+      </a>
+      @if (elsewhere(); as step) {
+        <qst-night-button
+          class="map__next"
+          [text]="step.linkLabel === 'Andere Welt' ? step.linkLabel : 'Weiter: ' + step.linkLabel"
+          [attr.title]="step.text"
+          (pressed)="follow(step)"
+        />
       }
     </div>
-    @if (hasBase()) {
-      <qst-main-button class="map__city" kind="side" text="Stadt" icon="city"
-        [link]="['/theme', themeId(), 'base']" [queryParams]="{ from: mapId() }" />
+
+    @if (banner(); as current) {
+      <qst-level-banner class="map__banner" [view]="current" [assetUrl]="assetUrl" (started)="play(current)" />
     }
-    @if (next(); as step) {
-      <qst-main-button class="map__next" [text]="step.linkLabel" [detail]="step.linkLabel === 'Andere Welt' ? null : 'Weiter'"
-        [link]="step.link"
-        [queryParams]="nextParams()" icon="next" [attr.title]="step.text" />
-    }
-    <qst-toast #toast />
+
+    <qst-discovery-dialog #discoveryDialog [release]="loadedWorld" />
+    <qst-toast />
   } @else {
     <qst-content-error message="Diese Karte konnte nicht gefunden werden." />
   }

@@ -11,7 +11,7 @@ import type { AwardChoice, MissionRule } from './world-actions.types';
 /** Ein Paar aus zwei ids derselben Ebene — zeichnet eine Verbindungslinie. */
 export type RoutePair = readonly [string, string];
 
-/** Eine Kachel im offenen Koordinatensystem der Karte, siehe `map-canvas.ts`. */
+/** Eine Kachel im offenen Koordinatensystem der Karte (ADR-020). */
 export interface MapTileDef {
   id: string;
   row: number;
@@ -107,6 +107,8 @@ export interface ArcOverview {
   routes: RoutePair[];
 }
 
+export type NodeKind = 'level' | 'special' | 'boss' | 'reward';
+
 export interface MapNode {
   id: string;
   name: string;
@@ -120,6 +122,8 @@ export interface MapNode {
   illustration: string;
   /** Pflicht: Vorlesetext und Ersatztext, wenn die Datei fehlt */
   illustration_label: string;
+  /** Form des Knotens im Kapitelpfad, ohne Angabe `level`. */
+  kind?: NodeKind;
   /**
    * episode_id, die dieser Kartenpunkt startet. Fehlt bei einem reinen
    * Hinweis-Knoten ohne Lerninhalt (z. B. eine verschlossene Arena) — dieser
@@ -440,6 +444,18 @@ export const EVENT_TYPES = [
   'compose',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
+
+/** Eventtypen, die immer bewertet werden. `platformer` zählt nur mit Wertungstoren. */
+export const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
+  'multiple_choice',
+  'text_input',
+  'image_search',
+  'word_match',
+  'memory',
+  'light_sequence',
+  'sorting',
+  'number_line',
+]);
 
 export interface DialogueLine {
   position: 'left' | 'right';

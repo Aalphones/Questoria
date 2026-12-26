@@ -1,0 +1,210 @@
+@use '../../../../styles/night';
+
+// Alle Maße hängen an der Schriftgröße, die der Fensterhöhe folgt: So passt die Karte auch quer auf
+// ein Telefon.
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  font-size: clamp(0.75rem, 2.4dvh, 1.2rem);
+
+  // Hochformat: Die Lasche ist nur halb so hoch wie das Fenster.
+  @media (orientation: portrait) {
+    font-size: clamp(0.75rem, 1.6dvh, 1rem);
+  }
+}
+
+p,
+h2,
+h3,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+.level-banner {
+  &__tab {
+    @include night.caps;
+
+    position: absolute;
+    z-index: 1;
+    inset-block-start: -0.7em;
+    inset-inline-start: 36%;
+    padding: 0 0.6em;
+    border-radius: 0.5em 0.5em 0 0;
+    background: var(--night-white);
+    color: var(--night-ink);
+    font-size: 1.9em;
+  }
+
+  &__card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    overflow: hidden;
+    border-block-start: 3px solid var(--night-white);
+    background: linear-gradient(var(--night-card) 55%, #070920);
+    box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 55%);
+  }
+
+  // Heller Strahlenkranz, der ins Dunkelblau ausläuft.
+  &__picture {
+    position: relative;
+    flex: 1 1 0;
+    min-block-size: 4em;
+    background:
+      linear-gradient(transparent 55%, var(--night-card)),
+      repeating-conic-gradient(from 0deg at 50% 45%, rgb(255 255 255 / 20%) 0 7deg, transparent 7deg 18deg),
+      radial-gradient(circle at 50% 45%, #fff 0, #8fe0d6 30%, var(--night-blue) 75%);
+
+    img {
+      position: absolute;
+      inset: 6% 0 0;
+      inline-size: 100%;
+      block-size: 94%;
+      object-fit: contain;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    inset-block-start: 0.6em;
+    inset-inline-end: 0.6em;
+    display: grid;
+    place-items: center;
+    inline-size: 2.6em;
+    block-size: 2.6em;
+    border: 3px solid var(--night-white);
+    border-radius: 50%;
+    background: var(--night-ink);
+
+    svg {
+      inline-size: 68%;
+      block-size: 68%;
+      fill: var(--night-white);
+      fill-rule: evenodd;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25em;
+    min-block-size: 0;
+    padding: 0 0.8em;
+    overflow-y: auto;
+    text-align: center;
+  }
+
+  &__pill {
+    @include night.caps;
+
+    padding: 0.15em 0.8em;
+    border-radius: 999px;
+    background: var(--night-white);
+    color: var(--night-ink);
+    font-size: 0.85em;
+  }
+
+  &__name {
+    @include night.caps;
+
+    font-size: 1.7em;
+    overflow-wrap: anywhere;
+  }
+
+  &__type {
+    @include night.caps;
+
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.15em 0.6em;
+    border: 2px solid var(--night-white);
+    background: var(--night-ink);
+    font-size: 0.85em;
+
+    svg {
+      inline-size: 1.1em;
+      block-size: 1.1em;
+      fill: currentcolor;
+      fill-rule: evenodd;
+    }
+  }
+
+  &__reason {
+    color: #ff9a9d;
+    font-style: normal;
+    line-height: 1.2;
+  }
+
+  &__goals {
+    align-self: stretch;
+    list-style: none;
+  }
+
+  &__goal {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding-block: 0.35em;
+    border-block-end: 1px solid rgb(255 255 255 / 22%);
+    text-align: start;
+  }
+
+  &__text {
+    @include night.caps;
+
+    flex: 1;
+    min-inline-size: 0;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+
+  &__rewards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.1em 0.5em;
+    max-inline-size: 45%;
+
+    &--alone {
+      justify-content: center;
+      max-inline-size: none;
+      font-size: 1.2em;
+    }
+  }
+
+  &__loot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2em;
+    white-space: nowrap;
+
+    img {
+      inline-size: auto;
+      block-size: 1.5em;
+    }
+  }
+
+  &__repeat {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.1em 0.4em;
+    color: var(--night-muted);
+    font-size: 0.85em;
+  }
+
+  &__start {
+    align-self: flex-end;
+    min-inline-size: 60%;
+    margin: 0.6em 0.8em 0.8em;
+    font-size: 1.35em;
+  }
+}

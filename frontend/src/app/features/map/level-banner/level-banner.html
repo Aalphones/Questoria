@@ -1,0 +1,85 @@
+<ng-template #loot let-lines>
+  @for (line of lines; track line.key) {
+    <span class="level-banner__loot">
+      @if (line.amount !== null) {
+        +{{ line.amount }}
+      }
+      @if (imageUrl(line); as url) {
+        <img [src]="url" [alt]="line.name" />
+      } @else {
+        {{ line.name }}
+      }
+    </span>
+  }
+</ng-template>
+
+@if (view().number; as number) {
+  <span class="level-banner__tab" aria-hidden="true">{{ number }}</span>
+}
+
+<div class="level-banner__card">
+  <div class="level-banner__picture">
+    @if (view().pictureUrl; as url) {
+      <img [src]="url" alt="" />
+    }
+    @if (view().icon; as icon) {
+      <span class="level-banner__badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon.path" /></svg>
+      </span>
+    }
+  </div>
+
+  <div class="level-banner__body">
+    <p class="level-banner__pill">{{ view().kindTitle }}</p>
+    <h2 class="level-banner__name"><bdi>{{ view().name }}</bdi></h2>
+    @if (view().icon; as icon) {
+      <p class="level-banner__type">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="icon.path" /></svg>
+        {{ icon.name }}
+      </p>
+    }
+    @if (view().reason; as reason) {
+      <p class="level-banner__reason">{{ reason }}</p>
+    }
+
+    @if (isRated()) {
+      <h3 class="level-banner__pill">Ziele</h3>
+      <ul class="level-banner__goals">
+        @for (goal of view().goals; track goal.text; let first = $first) {
+          <li class="level-banner__goal">
+            <qst-trophy-icon [reached]="goal.isReached" />
+            <span class="level-banner__text">
+              {{ goal.text }}
+              @if (goal.isReached) {
+                <span class="visually-hidden">, erreicht</span>
+              }
+            </span>
+            @if (first) {
+              <span class="level-banner__rewards">
+                <ng-container [ngTemplateOutlet]="loot" [ngTemplateOutletContext]="{ $implicit: view().reward }" />
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (view().reward.length > 0) {
+      <h3 class="level-banner__pill">Belohnung</h3>
+      <p class="level-banner__rewards level-banner__rewards--alone">
+        <ng-container [ngTemplateOutlet]="loot" [ngTemplateOutletContext]="{ $implicit: view().reward }" />
+      </p>
+    }
+    @if (view().repeat.length > 0) {
+      <p class="level-banner__repeat">
+        Jedes weitere Mal:
+        <ng-container [ngTemplateOutlet]="loot" [ngTemplateOutletContext]="{ $implicit: view().repeat }" />
+      </p>
+    }
+  </div>
+
+  <qst-night-button
+    class="level-banner__start"
+    [text]="view().actionText"
+    [isDisabled]="view().isDisabled"
+    (pressed)="started.emit()"
+  />
+</div>

@@ -351,6 +351,7 @@ Enthält die Lernstufen und **zwei Kartenebenen**: die Etappenkarte (Übersicht
           "y": "number 0–100 — % der Kachelhöhe",
           "illustration": "string — Dateiname unter maps/, echtes PNG-Sprite statt eines reinen Punkts, 512×512 mit Alpha",
           "illustration_label": "string — PFLICHT: Vorlesetext und Ersatztext, wenn die Datei fehlt",
+          "kind": "string — OPTIONAL, nur schema_version 2: level (Vorgabe) | special | boss | reward, Regeln unten",
           "episode_ref": "string — OPTIONAL, episode_id, die dieser Punkt startet",
           "hint_text": "string — PFLICHT, sobald episode_ref fehlt: Text für einen reinen Hinweis-Knoten ohne Lerninhalt"
         }
@@ -511,6 +512,16 @@ kein Designziel — neuer Arc heißt: neuer `maps[]`-Eintrag, neuer
   (z. B. eine verschlossene Arena) — er trägt dann `hint_text` und zählt nie
   zum Fortschritt einer Karte (`progress.rules.ts`), blockiert also nie die
   nächste Kachel oder den nächsten Erfolg.
+- Der Spieler sieht ein Gebiet als Pfad: die Hauptmissionen (`episode_ref`, nicht
+  `optional`) von links nach rechts in der Reihenfolge der `nodes`, freiwillige
+  Missionen, Hinweise und Entdeckungen als Abzweig vom Hauptknoten davor. `x`,
+  `y` und `tile_id` bleiben Pflicht im Format, der Pfad nutzt sie nicht.
+- `kind` bestimmt die Form des Knotens: `level` ein Medaillon mit dem Bild des
+  Knotens, `special` ein Schild mit dem Symbol der Aufgabenart, `boss` ein
+  Schild mit Krone, `reward` eine Truhe ohne Trophäen. `reward` setzt eine
+  Mission voraus, die nur aus `reward`-Schritten besteht und `optional: true`
+  trägt. `boss` steht höchstens einmal je Gebiet und nur an der letzten
+  Hauptmission.
 - `routes` verbindet nur Punkte derselben Ebene — Etappen mit Etappen, Nodes
   mit Nodes derselben Map.
 

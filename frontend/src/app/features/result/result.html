@@ -10,9 +10,9 @@
   <section class="result__content" aria-live="polite">
     <h2>{{ location() ? '„' + location() + '“ geschafft!' : 'Ort geschafft!' }}</h2>
     @if (isRated()) {
-      <qst-star-row class="result__stars" [stars]="stars()" />
+      <qst-trophy-row class="result__stars" [trophies]="stars()" />
       @if (bestStars() > stars()) {
-        <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Sternen</p>
+        <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Trophäen</p>
       }
     }
     @if (received().length) {

@@ -1,216 +1,201 @@
-@use '../../../styles/frame';
-@use '../../../styles/breakpoints' as bp;
+@use '../../../styles/night';
 
 :host {
-  display: block;
+  @include night.theme;
+
+  // Ein Medaillon; alle Abstände des Pfads sind Vielfache davon.
+  --unit: clamp(2.75rem, min(12dvh, 14vw), 6.5rem);
+  --banner: max(18.75rem, 23vw);
+  --banner-gap: 1.5vw;
+
   position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
-  background: var(--look-ground);
-  color: var(--look-text);
+  overflow: hidden;
+  background: radial-gradient(60% 55% at 0 100%, #3d6ee8, transparent 70%), linear-gradient(160deg, #1b2a9a, #0a1470 60%);
+}
+
+qst-game-menu,
+qst-toast,
+qst-discovery-dialog {
+  @include night.plain;
+}
+
+// Nur der Dialog, ohne eigene Rasterzeile.
+qst-game-menu {
+  position: absolute;
 }
 
 .map {
-  &__menu,
-  &__status,
-  &__city,
-  &__next {
-    position: absolute;
-    max-inline-size: calc(100% - 2 * var(--size-frame-inline));
-  }
-
-  &__menu {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    inset: var(--size-frame-block-start) auto auto var(--size-frame-inline);
-
-    @media (max-width: #{bp.$map-narrow}) {
-      flex-direction: column;
-      align-items: start;
-    }
-  }
-
-  &__zoom {
-    position: absolute;
-    inset: 50% auto auto var(--size-frame-inline);
-    translate: 0 -50%;
-    display: grid;
-    gap: var(--space-1);
-
-    button {
-      @include frame.control;
-      @include frame.surface;
-
-      inline-size: var(--size-frame-touch);
-      block-size: var(--size-frame-touch);
-      border-radius: 50%;
-      font-size: var(--font-size-frame-main);
-      font-weight: 700;
-    }
-  }
-
-  &__status {
-    display: grid;
-    pointer-events: none;
-    justify-items: end;
-    gap: var(--space-1);
-    inset: var(--size-frame-block-start) var(--size-frame-inline) auto auto;
-    max-inline-size: calc(100% - 15rem - 3 * var(--size-frame-inline));
-
-    @media (max-width: #{bp.$map-narrow}) {
-      max-inline-size: calc(100% - 9rem - 3 * var(--size-frame-inline));
-    }
-
-    @media (max-height: #{bp.$screen-low}) and (min-width: #{bp.$frame-narrow}) {
-      display: flex;
-      align-items: start;
-    }
-  }
-
-  &__city {
-    inset: auto auto var(--size-frame-block-end) var(--size-frame-inline);
-  }
-
-  &__next {
-    inset: auto var(--size-frame-inline) var(--size-frame-block-end) auto;
-    max-inline-size: calc(100% - 10.5rem);
-  }
-
-  &__tally {
-    @include frame.control;
-
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 0.8em;
-    min-block-size: var(--size-frame-touch);
-    padding: 0 0.8em;
-    border: 0;
-    border-radius: var(--look-radius);
-    background: var(--look-ground);
-    color: var(--look-text);
-    font-family: var(--font-body);
-    font-size: var(--font-size-frame-text);
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-  }
-
-  &__tally-star {
-    color: var(--color-star);
-  }
-
-  &__tally-optional {
-    color: var(--look-muted);
-    font-weight: 600;
-  }
-
-  // Die Standfläche erbt den Kartenzoom, Antippziel und Sterne bleiben bildschirmfest.
-  &__place,
-  &__discovery {
-    position: relative;
-    inline-size: var(--size-frame-round);
-    block-size: var(--size-frame-round);
-    transform: scale(var(--map-inverse-scale));
-  }
-
-  &__stars {
-    position: absolute;
-    inset: calc(100% + 1px) auto auto 50%;
-    translate: -50% 0;
-    padding: 0.1em 0.35em;
-    border-radius: var(--radius-pill);
-    background: var(--look-ground);
-    color: var(--look-text);
-    font-size: 0.7rem;
-    pointer-events: none;
-  }
-
-  // Ein Ding in der Landschaft, kein Ort: ohne Kreis und ohne Zeichen.
-  &__discovery {
-    display: block;
-    padding: 0;
-    border: 0;
-    border-radius: var(--look-radius);
-    background: none;
-    color: var(--look-text);
-    filter: drop-shadow(0 1px 2px var(--look-ground));
-    cursor: pointer;
-
-    &:focus-visible {
-      @include frame.focus;
-    }
-  }
-
-  &__marker {
-    position: relative;
-    display: grid;
-    place-items: center;
-    inline-size: 100%;
-    block-size: 100%;
-    padding: 0;
-    font: inherit;
-    border: var(--border-width-frame) solid currentColor;
-    border-radius: 50%;
-    background: var(--look-surface);
-    color: var(--look-on-surface);
-    text-decoration: none;
-    cursor: pointer;
-
-    &:focus-visible {
-      @include frame.focus;
-    }
-  }
-
-  &__name {
-    position: absolute;
-    inset: auto auto calc(100% + var(--space-2)) 50%;
-    translate: -50% 0;
-    inline-size: max-content;
-    max-inline-size: min(38vw, 13rem);
-    padding: 0.3em 0.65em;
-    border-radius: var(--look-radius);
-    background: var(--look-ground);
-    color: var(--look-text);
-    font-size: var(--font-size-frame-small);
-    font-weight: 700;
-    text-align: center;
-    overflow-wrap: anywhere;
-    line-height: 1.2;
-  }
-
-  &__illustration {
+  &__background,
+  &__shade {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    overflow: hidden;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
     pointer-events: none;
   }
 
-  &__badge {
+  // Vom Bild bleibt nur der Umriss im Blau.
+  &__background {
+    opacity: 0.45;
+    filter: grayscale(1) contrast(1.3) brightness(0.55);
+    mix-blend-mode: multiply;
+  }
+
+  &__bar {
+    position: relative;
+    z-index: 3;
+  }
+
+  &__scroll {
+    position: relative;
+    min-inline-size: 0;
+    overflow: auto hidden;
+    user-select: none;
+    scroll-padding-inline-end: calc(var(--banner) + var(--banner-gap));
+    scrollbar-width: none;
+  }
+
+  // Der Rand rechts lässt den letzten Knoten neben das Banner rollen.
+  &__track {
+    position: relative;
+    inline-size: calc(var(--width) * var(--unit));
+    block-size: 100%;
+    margin-inline-end: calc(var(--banner) + var(--banner-gap));
+  }
+
+  &__track::after {
     position: absolute;
-    inset: auto -0.5em -0.3em auto;
-    padding: 0.15em;
-    border-radius: 50%;
-    background: inherit;
-    color: inherit;
-    pointer-events: none;
+    inset-inline-start: 100%;
+    inline-size: calc(var(--banner) + var(--banner-gap));
+    block-size: 1px;
+    content: '';
   }
 
-  &__marker[data-state='locked'] &__illustration {
-    filter: grayscale(1);
+  &__links {
+    position: absolute;
+    inset-block-start: calc(50% - 2.625 * var(--unit));
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: calc(5.25 * var(--unit));
+    fill: none;
+    stroke: rgb(170 185 235 / 45%);
+    stroke-width: 2px;
+
+    path {
+      vector-effect: non-scaling-stroke;
+    }
   }
 
-  &__marker--optional {
-    border-style: dashed;
+  &__node {
+    position: absolute;
+    inset-block-start: calc(50% + (var(--y) - 0.5) * var(--unit));
+    inset-inline-start: calc((var(--x) - 0.5) * var(--unit));
   }
 
-  &__marker[data-state='current'] {
-    border-color: var(--look-primary);
-    background: var(--look-primary);
-    color: var(--look-on-primary);
+  &__footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 2vw 2dvh;
+    margin-inline-end: calc(var(--banner) + var(--banner-gap));
+    font-size: clamp(0.8rem, 2.6dvh, 1.25rem);
   }
 
-  &__marker[data-state='current'] &__badge {
-    animation: eqPulse var(--duration-pulse) infinite;
+  &__world {
+    @include night.pressable;
+
+    display: flex;
+    align-items: stretch;
+    min-block-size: 3em;
+    border: 2px solid var(--night-blue-light);
+    background: var(--night-card);
+    color: var(--night-white);
+    text-decoration: none;
+  }
+
+  &__arrow {
+    display: grid;
+    place-items: center;
+    padding-inline: 0.5em;
+
+    svg {
+      box-sizing: content-box;
+      inline-size: 1em;
+      block-size: 1em;
+      padding: 0.2em;
+      border-radius: 50%;
+      background: var(--night-ink);
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 3.5;
+    }
+  }
+
+  &__logo {
+    @include night.caps;
+
+    display: grid;
+    place-items: center;
+    max-inline-size: 9em;
+    padding-inline: 0.4em 0.8em;
+    color: var(--night-yellow);
+    text-align: center;
+
+    img {
+      max-block-size: 2.7em;
+      max-inline-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &__total {
+    @include night.caps;
+
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    padding-inline: 0.8em;
+    background: var(--night-ink);
+  }
+
+  &__banner {
+    position: absolute;
+    z-index: 2;
+    inset-block: calc(var(--night-bar) + 4dvh) 3dvh;
+    inset-inline-end: var(--banner-gap);
+    inline-size: var(--banner);
+  }
+}
+
+// Hochkant liegt das Banner als Blatt unter dem Pfad.
+@media (orientation: portrait) {
+  :host {
+    --banner: 0px;
+    --banner-gap: 0px;
+
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  .map {
+    &__footer {
+      margin: 0;
+      padding-inline: 4vw;
+      font-size: 0.75rem;
+    }
+
+    &__banner {
+      position: relative;
+      inset: auto;
+      inline-size: auto;
+      block-size: 50dvh;
+    }
   }
 }
