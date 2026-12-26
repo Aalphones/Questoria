@@ -7,7 +7,7 @@ Eine vollständige Welt nach dem [Bauprompt](../../LLM_WORLD_BUILDER_PROMPT.md):
 | [laternenhof.json](laternenhof.json) | `operations` für `apply_changes` und unter `media` die Rolle jeder benötigten Datei |
 | [medien.json](medien.json) | Herkunft, Lizenz, Bildmotive, Stimmen und gesprochener Text |
 
-Die 128 Bilder und 34 Sprachaufnahmen liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
+Die 128 Bilder und 55 Sprachaufnahmen liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
 
 ## Bauen
 
@@ -33,7 +33,13 @@ Die 128 Bilder und 34 Sprachaufnahmen liegen außerhalb von Git unter `data/them
 
 Die Laterne ist die eine Kraft (Licht). Sie wird im Atelier aus Garn und Knöpfen repariert und öffnet den Weg in M3. Jede Mission hat Jubel für Erstabschluss und Rekord. Nach M3 schläft auf der Dächerkarte eine Katze: das freiwillige, beliebig oft wiederholbare Easter Egg (`discovery`).
 
+## Sieg
+
+Jedes Erst- und Wiederholungspaket hat eine eigene gesprochene Rückmeldung (`feedback_asset_id`) ohne feste Beträge; das Ergebnis zeigt die wirklich eingelagerten Rohstoffe mit Bild und Zahl. Die Jubelfolgen der Missionen sind die Feier dazu. Die beiden Sammelkarten sind randlose Bilder ohne Namensfeld.
+
 ## Stadt
+
+Jedes Gebäude hat eine gesprochene Erklärung (`description` mit `description_audio_path`); Beträge und Baukosten zeigt das Spiel aus den Stufendaten. Der Boden ist eine gemischte Wiese mit Pflasterinseln, Moos und Blüten.
 
 Drei Viertel: Innenhof von Anfang an, Badegasse nach M2, Turmviertel nach M3, dazu Wasser am unteren Rand und zwei Straßen. Zwei Ruinen werden zu Wahrzeichen: Das Badehaus weitet den Farbkreis, der Laternenturm gibt je Mission drei Garn mehr.
 

@@ -23,12 +23,12 @@ Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im K
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |
 | `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude schräg von oben, Ziel 512 × 512. Es füllt die Bildbreite, die untere Mitte ist die vordere Ecke der Grundfläche. Je Stufe ein eigenes Bild, sonst sieht niemand den Ausbau (`same_level_art`) |
 | `city.landmarks[].ruin_sprite_asset_id` | `sprite` | `sprite` | Dasselbe Bauwerk verfallen, gleicher Blickwinkel und gleiche Maße wie Stufe 1 |
-| `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße |
+| `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße. Der Boden ist abwechslungsreich (Gras, Moos, kleine Pflasterinseln, Blüten), der Weg passt in Farbe und Stil dazu. Raster und gesperrte Flächen bleiben erkennbar |
 | `city.music_asset_id` | `music` | kein Auftrag, hochladen | Ruhige Musik, die sich nahtlos wiederholt ([Abschnitt 12](#12-musik-und-geräusche)) |
 | `description_audio_path` an Gebäude und Ding | `voice` | `voice` | Der Satz aus `description`, gesprochen |
 | `base.atelier_asset_id` | `background` | `background` | Werkstatt von innen mit ruhiger Mitte, davor hängen die Dinge der Welt. Maße wie andere Hintergründe (Abschnitt 1) |
 | `package.image_asset_id` | `answer` | `answer_image` | Quadratisches Belohnungsbild, im Spiel noch nicht angezeigt |
-| `package.feedback_asset_id` | `voice` | `voice` | Kurze gesprochene Rückmeldung |
+| `package.feedback_asset_id` | `voice` | `voice` | Kurzer gesprochener Satz zum Ausgang (erster Abschluss oder Wiederholung) ohne feste Beträge, je Mission eine Aufnahme |
 | `entries[].image_asset_id` im Datenpool | `answer` | `answer_image` | Quadratisches Bild des Elements |
 | `entries[].audio_asset_id` im Datenpool | `voice` | `voice` | Gesprochenes Element |
 | `$asset` in Werten und Metadaten | genannte `role` | zur Rolle passend | Weitere Bilder oder Töne eines Elements |
@@ -287,7 +287,7 @@ ausgedruckt werden. Die Engine erzeugt sie nicht — sie liefert sie aus.
 | Format | `.png` |
 | Auflösung | **exakt 630 × 880 px** (63 × 88 mm bei 300 dpi) — Ausgabegröße |
 | Dateiname | `karte_<card_id>.png`, `card_id` identisch zu `cards.json` |
-| Inhalt | randlos bis zur Kante — die Karte wird vollflächig gedruckt und ausgeschnitten |
+| Inhalt | randlos bis zur Kante — die Karte wird vollflächig gedruckt und ausgeschnitten. Entweder steht lesbarer Text darauf, oder das Motiv läuft durch; ein leeres Band oder Namensfeld ist ein Fehler |
 | Farbraum | sRGB |
 
 Randlos heißt wörtlich: Der Druckbogen legt die Bilder ohne Rahmen in ein

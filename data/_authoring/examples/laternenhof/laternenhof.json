@@ -162,7 +162,28 @@
     "lh_heimweg-31.mp3": "voice",
     "lh_heimweg-32.mp3": "voice",
     "lh_heimweg-33.mp3": "voice",
-    "lh_heimweg-34.mp3": "voice"
+    "lh_heimweg-34.mp3": "voice",
+    "lh_erfolg-m1-erst.mp3": "voice",
+    "lh_erfolg-m1-wdh.mp3": "voice",
+    "lh_erfolg-m2-erst.mp3": "voice",
+    "lh_erfolg-m2-wdh.mp3": "voice",
+    "lh_erfolg-m3-erst.mp3": "voice",
+    "lh_erfolg-m3-wdh.mp3": "voice",
+    "lh_gebaeude-hofhaus.mp3": "voice",
+    "lh_gebaeude-fachwerk.mp3": "voice",
+    "lh_gebaeude-backstein.mp3": "voice",
+    "lh_gebaeude-kanalhaus.mp3": "voice",
+    "lh_gebaeude-gartenhaus.mp3": "voice",
+    "lh_gebaeude-spinnerei.mp3": "voice",
+    "lh_gebaeude-naeh-atelier.mp3": "voice",
+    "lh_gebaeude-laternenpfahl.mp3": "voice",
+    "lh_gebaeude-hofbaum.mp3": "voice",
+    "lh_gebaeude-blumenbeet.mp3": "voice",
+    "lh_gebaeude-brunnen.mp3": "voice",
+    "lh_gebaeude-marktstand.mp3": "voice",
+    "lh_gebaeude-gartenbank.mp3": "voice",
+    "lh_gebaeude-laternenturm.mp3": "voice",
+    "lh_gebaeude-badehaus.mp3": "voice"
   },
   "operations": [
     {
@@ -589,7 +610,8 @@
           ],
           "card_ids": [
             "laternenspatz"
-          ]
+          ],
+          "feedback_asset_id": "lh_erfolg-m1-erst.mp3"
         }
       }
     },
@@ -605,7 +627,8 @@
               "resource_id": "@garn",
               "amount": 5
             }
-          ]
+          ],
+          "feedback_asset_id": "lh_erfolg-m1-wdh.mp3"
         }
       }
     },
@@ -628,7 +651,8 @@
           ],
           "medal_ids": [
             "@lichtfest"
-          ]
+          ],
+          "feedback_asset_id": "lh_erfolg-m2-erst.mp3"
         }
       }
     },
@@ -644,7 +668,8 @@
               "resource_id": "@garn",
               "amount": 5
             }
-          ]
+          ],
+          "feedback_asset_id": "lh_erfolg-m2-wdh.mp3"
         }
       }
     },
@@ -663,7 +688,8 @@
           ],
           "card_ids": [
             "turmlaterne"
-          ]
+          ],
+          "feedback_asset_id": "lh_erfolg-m3-erst.mp3"
         }
       }
     },
@@ -679,7 +705,8 @@
               "resource_id": "@garn",
               "amount": 6
             }
-          ]
+          ],
+          "feedback_asset_id": "lh_erfolg-m3-wdh.mp3"
         }
       }
     },
@@ -691,7 +718,8 @@
         "name": "Hofhaus",
         "icon_asset_id": "lh_icon_hofhaus.webp",
         "category": "home",
-        "description": "Hier laufen alle Fäden zusammen.",
+        "description": "Das Hofhaus ist dein Lager. Baust du es aus, passen mehr Garn und Knöpfe hinein.",
+        "description_audio_path": "lh_gebaeude-hofhaus.mp3",
         "width": 2,
         "height": 2,
         "max_count": 1,
@@ -736,7 +764,8 @@
         "name": "Fachwerkhaus",
         "icon_asset_id": "lh_icon_fachwerk.webp",
         "category": "home",
-        "description": "Schiefe Balken, warme Fenster.",
+        "description": "Im Fachwerkhaus wohnen Leute, die in deinen Werkstätten helfen. Führe einen Weg bis an die Tür.",
+        "description_audio_path": "lh_gebaeude-fachwerk.mp3",
         "width": 1,
         "height": 1,
         "max_count": 3,
@@ -786,7 +815,8 @@
         "name": "Backsteinhaus",
         "icon_asset_id": "lh_icon_backstein.webp",
         "category": "home",
-        "description": "Rote Ziegel halten die Wärme.",
+        "description": "Ins Backsteinhaus ziehen neue Bewohner ein. Sie helfen dir beim Spinnen und Schnitzen. Es braucht einen Weg.",
+        "description_audio_path": "lh_gebaeude-backstein.mp3",
         "width": 1,
         "height": 1,
         "max_count": 3,
@@ -836,7 +866,8 @@
         "name": "Kanalhaus",
         "icon_asset_id": "lh_icon_kanalhaus.webp",
         "category": "home",
-        "description": "Schmal und hoch wie am Wasser.",
+        "description": "Das Kanalhaus gibt Bewohnern ein Zuhause. Mehr Bewohner heißt mehr Helfer. Es braucht einen Weg.",
+        "description_audio_path": "lh_gebaeude-kanalhaus.mp3",
         "width": 1,
         "height": 1,
         "max_count": 3,
@@ -886,7 +917,8 @@
         "name": "Gartenhaus",
         "icon_asset_id": "lh_icon_gartenhaus.webp",
         "category": "home",
-        "description": "Vor jedem Fenster blüht etwas.",
+        "description": "Im Gartenhaus wohnen Helfer für deine Werkstätten. Ohne Weg zieht niemand ein.",
+        "description_audio_path": "lh_gebaeude-gartenhaus.mp3",
         "width": 1,
         "height": 1,
         "max_count": 3,
@@ -936,7 +968,8 @@
         "name": "Spinnerei",
         "icon_asset_id": "lh_icon_spinnerei.webp",
         "category": "workshop",
-        "description": "Aus Wolle wird Garn, auch während du fort bist.",
+        "description": "Hier wird aus Wolle Garn. Gib einen Auftrag, dann liegt später das Garn bereit. Die Spinnerei braucht Bewohner und einen Weg.",
+        "description_audio_path": "lh_gebaeude-spinnerei.mp3",
         "width": 2,
         "height": 2,
         "max_count": 1,
@@ -1013,7 +1046,8 @@
         "name": "Näh-Atelier",
         "icon_asset_id": "lh_icon_naeh-atelier.webp",
         "category": "workshop",
-        "description": "Hier flickt Mika Dinge, die wieder etwas können sollen.",
+        "description": "Hier schnitzen deine Leute Knöpfe, und Mika flickt kaputte Dinge. Das Atelier braucht Bewohner und einen Weg.",
+        "description_audio_path": "lh_gebaeude-naeh-atelier.mp3",
         "width": 2,
         "height": 2,
         "max_count": 1,
@@ -1091,7 +1125,8 @@
         "name": "Laternenpfahl",
         "icon_asset_id": "lh_icon_laternenpfahl.webp",
         "category": "decor",
-        "description": "Ein Licht mehr am Weg.",
+        "description": "Der Laternenpfahl bringt Licht an den Weg. Das macht Freude.",
+        "description_audio_path": "lh_gebaeude-laternenpfahl.mp3",
         "width": 1,
         "height": 1,
         "max_count": 6,
@@ -1118,7 +1153,8 @@
         "name": "Hofbaum",
         "icon_asset_id": "lh_icon_hofbaum.webp",
         "category": "decor",
-        "description": "Schatten für den Mittag.",
+        "description": "Unter dem Hofbaum ruhen sich alle gern aus. Das macht Freude.",
+        "description_audio_path": "lh_gebaeude-hofbaum.mp3",
         "width": 1,
         "height": 1,
         "max_count": 6,
@@ -1145,7 +1181,8 @@
         "name": "Blumenbeet",
         "icon_asset_id": "lh_icon_blumenbeet.webp",
         "category": "decor",
-        "description": "Bunt, auch ohne Sonne.",
+        "description": "Das Blumenbeet blüht bunt. Das macht Freude.",
+        "description_audio_path": "lh_gebaeude-blumenbeet.mp3",
         "width": 1,
         "height": 1,
         "max_count": 6,
@@ -1172,7 +1209,8 @@
         "name": "Brunnen",
         "icon_asset_id": "lh_icon_brunnen.webp",
         "category": "culture",
-        "description": "Hier trifft sich der Hof.",
+        "description": "Am Brunnen treffen sich alle. Das macht besonders viel Freude.",
+        "description_audio_path": "lh_gebaeude-brunnen.mp3",
         "width": 1,
         "height": 1,
         "max_count": 6,
@@ -1199,7 +1237,8 @@
         "name": "Marktstand",
         "icon_asset_id": "lh_icon_marktstand.webp",
         "category": "culture",
-        "description": "Es riecht nach Äpfeln.",
+        "description": "Am Marktstand gibt es rote Äpfel. Das macht Freude.",
+        "description_audio_path": "lh_gebaeude-marktstand.mp3",
         "width": 1,
         "height": 1,
         "max_count": 6,
@@ -1226,7 +1265,8 @@
         "name": "Gartenbank",
         "icon_asset_id": "lh_icon_gartenbank.webp",
         "category": "decor",
-        "description": "Platz für eine Pause.",
+        "description": "Auf der Gartenbank macht man gern eine Pause. Das macht Freude.",
+        "description_audio_path": "lh_gebaeude-gartenbank.mp3",
         "width": 1,
         "height": 1,
         "max_count": 6,
@@ -1253,7 +1293,8 @@
         "name": "Laternenturm",
         "icon_asset_id": "lh_icon_laternenturm.webp",
         "category": "landmark",
-        "description": "Sein Licht zeigt dir nach jeder Mission noch etwas Garn.",
+        "description": "Leuchtet der Turm wieder, bekommst du nach jeder Mission drei Garn dazu.",
+        "description_audio_path": "lh_gebaeude-laternenturm.mp3",
         "width": 2,
         "height": 2,
         "max_count": 1,
@@ -1281,7 +1322,8 @@
         "name": "Badehaus",
         "icon_asset_id": "lh_icon_badehaus.webp",
         "category": "landmark",
-        "description": "Frisch gebadet leuchten die Farben weiter.",
+        "description": "Steht das Badehaus wieder, leuchten beim Klettern die Farben weiter.",
+        "description_audio_path": "lh_gebaeude-badehaus.mp3",
         "width": 2,
         "height": 2,
         "max_count": 1,
