@@ -26,6 +26,8 @@ Ausgeliefert am 26.12.2026 (Codestand `fef8746`). Die Migrationen 044–047 lief
 
 Auf questoria.info belegt: Ein Autor sieht nur den eigenen Vorschlag und kann weder annehmen noch eine fremde Welt freigeben (Probekonto). Ein Bildauftrag lief über den unveränderten Worker mit seiner alten Verbindung.
 
+**Verbindungen (26.12.2026):** ChatGPT und claude.ai im Browser neu verbunden, beide mit 26 von 26 Rechten. Claude über die claude.ai-Verbindung belegt (`get_identity`: Betreiber); ChatGPT noch ohne Aufruf. Die lokalen Einträge in Claude Code und Codex sind auf Saschas Wunsch entfernt, Claude Code erreicht Questoria jetzt über `claude.ai Questoria`.
+
 **Rückweg:** Datenbank aus `Questoria-Backups\2026-12-26_0222` einspielen ([Ablauf](../../operations/backup.md#wiederherstellen-auf-dem-server); die spätere Sicherung `_0918` ist schon migriert) und den Codestand `7bbc5e9^` ausliefern. Beides gehört zusammen, der alte Code kennt die neuen Rollenwerte nicht. Was nach der Sicherung gespeichert wurde, geht dabei verloren.
 
 **Aufzuräumen:** Probekonzept des Probekontos (Konto 9, „PROBE Phase 8“), Verbindung „Questoria Probe Phase 8 (Autor)“, unveröffentlichter Entwurf `e7748fc8…` am Laternenhof. Konto „peyton“ auf Spieler zurückstufen (Sascha, 26.12.2026).
