@@ -122,7 +122,7 @@
       [goal]="goal()"
       [needsAtelier]="needsAtelier()"
     />
-    <qst-building-list [placed]="view.snapshot.placed" [things]="things()" (chosen)="pickFromList($event)" />
+    <qst-building-list [release]="view.world" [placed]="view.snapshot.placed" [things]="things()" (chosen)="pickFromList($event)" />
   }
 } @else if (world() !== null) {
   <qst-content-error message="Die Basis lässt sich mit den Regeln dieser Weltversion nicht anzeigen." />

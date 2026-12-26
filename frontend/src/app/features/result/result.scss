@@ -42,7 +42,8 @@
     font-size: calc(1.4 * var(--font-size-frame-note-title));
   }
 
-  &__gains {
+  &__loot,
+  &__extras {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -50,13 +51,36 @@
     padding: 0;
     margin: 0;
     list-style: none;
+  }
 
-    li {
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--look-radius);
-      background: var(--look-surface);
-      color: var(--look-on-surface);
+  &__tile,
+  &__extras li {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+  }
+
+  &__tile {
+    display: grid;
+    justify-items: center;
+    min-inline-size: 6.5rem;
+
+    &--lost {
+      opacity: 0.7;
     }
+  }
+
+  &__tile-image {
+    inline-size: clamp(3rem, 12vmin, 6rem);
+    block-size: clamp(3rem, 12vmin, 6rem);
+  }
+
+  &__amount {
+    font: var(--look-title-font);
+    font-size: clamp(2rem, 8vmin, 4rem);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
 
   &__award-image {

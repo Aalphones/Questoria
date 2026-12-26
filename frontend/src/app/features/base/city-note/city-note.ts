@@ -2,21 +2,26 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  type EffectCleanupRegisterFn,
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
+import { NarrationService } from '../../../services/narration.service';
 import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { Note } from '../../../ui/note/note';
+import { Benefits } from '../benefits/benefits';
 import { OrderList } from '../order-list/order-list';
 import { Price } from '../price/price';
 import type { CityNoteView } from './city-note.views';
@@ -24,7 +29,7 @@ import type { CityNoteView } from './city-note.views';
 /** Der Zettel zu einem Bauwerk oder Viertel, mit allem, was sich damit tun lässt. */
 @Component({
   selector: 'qst-city-note',
-  imports: [Icon, ImageSlot, Note, OrderList, Price, RouterLink],
+  imports: [Benefits, Icon, ImageSlot, Note, OrderList, Price, RouterLink],
   templateUrl: './city-note.html',
   styleUrl: './city-note.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +38,7 @@ export class CityNote {
   private readonly content = inject(ContentService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly narration = inject(NarrationService);
 
   readonly release = input.required<WorldRelease>();
   readonly note = input.required<CityNoteView>();
@@ -56,6 +62,22 @@ export class CityNote {
     () => this.imageUrl(this.note().audioAssetId) ?? undefined,
   );
   protected readonly root = computed<readonly string[]>(() => ['/theme', this.release().world_id]);
+
+  constructor() {
+    // Im Vorlesemodus spricht der Zettel beim Öffnen. Nur die Kennung löst aus: ein neuer Stand
+    // desselben Bauwerks beginnt nicht von vorn und übertönt keine Rückmeldung.
+    effect((onCleanup: EffectCleanupRegisterFn) => {
+      this.noteId();
+      const text = untracked(() => this.note().text);
+      untracked(() => {
+        if (this.narration.mode() === 'listen') this.narration.speak(text, this.audioUrl());
+      });
+      // Beim Wechsel endet nur die eigene Stimme, nicht die Rückmeldung zu einem Abriss.
+      onCleanup(() => untracked(() => {
+        if (this.narration.spokenLine()?.text === text) this.narration.stop();
+      }));
+    });
+  }
 
   /** Der gedrückte Knopf verschwindet mit dem Wechsel, sein Fokus geht an den ersten neuen. */
   protected ask(isAsking: boolean): void {

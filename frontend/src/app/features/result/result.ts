@@ -1,15 +1,19 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, EffectCleanupRegisterFn, computed, effect, inject, input, signal, untracked } from '@angular/core';
 
 import type { Achievement, PictureSequence, WorldContext } from '../../models/content.types';
+import type { Loot, ResourceAmount } from '../../models/world-actions.types';
 import type { NextStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
 import { NarrationService } from '../../services/narration.service';
-import { STORAGE_FULL_PREFIX } from '../../services/reward.rules';
+import { Confetti } from '../../ui/confetti/confetti';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { MainButton } from '../../ui/main-button/main-button';
 import { PictureSequencePlayer } from '../../ui/picture-sequence/picture-sequence';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
 import { StarRow } from '../../ui/star-row/star-row';
+
+/** So lange gehört die Bühne dem Jubel, erst danach spricht die Erfolgsstimme. */
+const CHEER_MS = 1500;
 
 interface AwardReveal {
   readonly id: string;
@@ -18,9 +22,16 @@ interface AwardReveal {
   readonly imageUrl: string | null;
 }
 
+interface LootTile {
+  readonly id: string;
+  readonly name: string;
+  readonly amount: number;
+  readonly imageUrl: string | null;
+}
+
 @Component({
   selector: 'qst-result',
-  imports: [ImageSlot, MainButton, PictureSequencePlayer, ReadAloudButton, StarRow],
+  imports: [Confetti, ImageSlot, MainButton, PictureSequencePlayer, ReadAloudButton, StarRow],
   templateUrl: './result.html',
   styleUrl: './result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +45,9 @@ export class Result {
   private readonly narration = inject(NarrationService);
 
   readonly release = input.required<WorldContext>();
+  /** Die Beute als Sätze, nur zum Vorlesen. */
   readonly gains = input.required<readonly string[]>();
+  readonly loot = input.required<Loot | null>();
   readonly nextStep = input.required<NextStep | null>();
   readonly stars = input.required<number>();
   readonly bestStars = input.required<number>();
@@ -48,18 +61,26 @@ export class Result {
   readonly mapLink = input.required<readonly string[]>();
 
   private readonly revealIndex = signal(0);
-  /** Gefeiert wird einmal, neben dem Ersten, was erscheint. */
+  /** Konfetti und Jubel gibt es einmal je Ergebnis, nur beim ersten Anblick. */
+  protected readonly isFirstView = computed<boolean>(() => this.revealIndex() === 0);
   protected readonly shownCelebration = computed<PictureSequence | null>(() =>
-    this.revealIndex() === 0 ? this.celebration() : null,
+    this.isFirstView() ? this.celebration() : null,
   );
 
-  protected readonly received = computed(() =>
-    this.gains().filter((line) => !line.startsWith(STORAGE_FULL_PREFIX))
-      .map((line) => line.replace(/^Ressource /, '')),
+  protected readonly received = computed<readonly LootTile[]>(() =>
+    this.tilesOf(this.loot()?.resources ?? []),
   );
-  protected readonly lost = computed(() =>
-    this.gains().filter((line) => line.startsWith(STORAGE_FULL_PREFIX)),
+  protected readonly lost = computed<readonly LootTile[]>(() =>
+    this.tilesOf(this.loot()?.overflow ?? []),
   );
+  protected readonly helpers = computed<readonly string[]>(() => {
+    const economy = this.release().economy;
+    return (this.loot()?.helpers ?? []).map(({ buildingId, id, amount }) => {
+      const building = economy?.building[buildingId]?.name ?? buildingId;
+      return `Davon +${amount} ${economy?.resource[id]?.name ?? id}: „${building}“ hilft`;
+    });
+  });
+  protected readonly extras = computed<readonly string[]>(() => this.loot()?.extras ?? []);
   protected readonly rewardText = computed(() => this.gains().join('. '));
   private readonly reveals = computed<readonly AwardReveal[]>(() => {
     const world = this.release();
@@ -87,11 +108,18 @@ export class Result {
   protected readonly reveal = computed(() => this.reveals()[this.revealIndex()] ?? null);
 
   constructor() {
-    effect(() => {
+    effect((onCleanup: EffectCleanupRegisterFn) => {
       const reveal = this.reveal();
       const audioUrl = this.rewardAudioUrl();
-      if (reveal === null && audioUrl) untracked(() => {
-        if (this.narration.mode() === 'listen') this.narration.speak(this.rewardText(), audioUrl);
+      if (reveal !== null || !audioUrl) return;
+      untracked(() => {
+        if (this.narration.mode() !== 'listen') return;
+        const delay = this.shownCelebration() === null ? 0 : CHEER_MS;
+        const timer = setTimeout(() => {
+          // Wer in der Wartezeit selbst auf den Lautsprecher tippt, hört sie nicht zweimal.
+          if (this.narration.spokenLine() === null) this.narration.speak(this.rewardText(), audioUrl);
+        }, delay);
+        onCleanup(() => clearTimeout(timer));
       });
     });
     inject(DestroyRef).onDestroy(() => {
@@ -101,5 +129,16 @@ export class Result {
 
   protected revealNext(): void {
     this.revealIndex.update((index: number) => index + 1);
+  }
+
+  private tilesOf(amounts: readonly ResourceAmount[]): readonly LootTile[] {
+    const world = this.release();
+    return amounts.map(({ id, amount }: ResourceAmount) => {
+      const resource = world.economy?.resource[id];
+      return {
+        id, amount, name: resource?.name ?? id,
+        imageUrl: resource ? this.content.assetUrl(world, resource.icon_asset_id) : null,
+      };
+    });
   }
 }

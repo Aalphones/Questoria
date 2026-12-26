@@ -1,0 +1,22 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75em;
+}
+
+.benefit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &__image {
+    inline-size: auto;
+    block-size: var(--size-city-cost-image);
+  }
+
+  &__value {
+    font-size: var(--font-size-frame-text);
+  }
+}

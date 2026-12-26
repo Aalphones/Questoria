@@ -41,6 +41,8 @@ export class PictureSequencePlayer {
 
   readonly sequence = input.required<PictureSequence>();
   readonly release = input.required<WorldRelease>();
+  /** Aus, wenn daneben schon eine eigene Stimme spricht. Der Name für Hilfsmittel bleibt. */
+  readonly isNarrated = input(true);
 
   private readonly isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** `true` geladen, `false` nicht ladbar. */

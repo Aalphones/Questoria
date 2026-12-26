@@ -214,6 +214,23 @@ export interface WorldRules {
 /** Liefert `null`, wenn das Release nicht mehr verfügbar ist. */
 export type RulesFor = (releaseId: string | null) => WorldRules | null;
 
+export interface ResourceAmount {
+  readonly id: string;
+  readonly amount: number;
+}
+
+/** Was ein Abschluss wirklich gebracht hat, für die Anzeige mit Bild und Zahl. */
+export interface Loot {
+  /** Ins Lager gebuchte Rohstoffe, samt Zugabe der Stadt. */
+  readonly resources: readonly ResourceAmount[];
+  /** Was nicht mehr ins Lager passte. */
+  readonly overflow: readonly ResourceAmount[];
+  /** Der Anteil der Stadt an `resources`. */
+  readonly helpers: readonly (ResourceAmount & { readonly buildingId: string })[];
+  /** Zeilen zu allem, was kein Rohstoff ist. */
+  readonly extras: readonly string[];
+}
+
 export type WorldEffect =
   | {
       readonly type: 'mission_completed';
@@ -223,6 +240,7 @@ export type WorldEffect =
       readonly previousStars: number;
       readonly isFirst: boolean;
       readonly gains: readonly string[];
+      readonly loot: Loot;
       readonly newCardIds: readonly string[];
       readonly newMedalIds: readonly string[];
     }

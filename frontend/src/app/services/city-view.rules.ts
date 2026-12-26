@@ -12,8 +12,9 @@ import {
   rejectionText,
   shortfallText,
   shortfallsOf,
-  yieldTextOf,
+  benefitsOf,
   type BaseSnapshot,
+  type Benefit,
   type Blocker,
   type CostView,
   type PlacedView,
@@ -94,8 +95,11 @@ export interface LandmarkView {
   readonly buildingId: string;
   readonly name: string;
   readonly text: string;
+  readonly audioAssetId: string | undefined;
+  /** Was an der Ruine zu sehen ist, neben der Erklärung. */
+  readonly ruinText: string | null;
   readonly finishedImage: string | undefined;
-  readonly yieldText: string | null;
+  readonly benefits: readonly Benefit[];
   readonly costs: readonly CostView[];
   /** Der Satz, was das Viertel öffnet. `null` im offenen Viertel. */
   readonly closedText: string | null;
@@ -265,9 +269,12 @@ export function landmarkView(
   return {
     buildingId,
     name: buildingName(config, buildingId),
-    text: ruinText ?? entry?.description ?? 'Das lässt sich wieder aufbauen.',
+    // Die Erklärung steht vorn, weil ihre Aufnahme zu genau diesem Text gehört.
+    text: entry?.description ?? ruinText ?? 'Das lässt sich wieder aufbauen.',
+    audioAssetId: entry?.description === undefined ? undefined : entry.description_audio_path,
+    ruinText: entry?.description === undefined ? null : (ruinText ?? null),
     finishedImage: buildingImage(config, buildingId, 1),
-    yieldText: yieldTextOf(rules, buildingId, 1),
+    benefits: benefitsOf(config, rules, world, buildingId, 1),
     costs: costViews(rules, world, costs),
     closedText: closedDistrictText(config, rules, world, [landmark]),
     blocker: denial === null ? lack : { text: rejectionText(denial.error), label: 'Geht noch nicht', shortfalls: [] },

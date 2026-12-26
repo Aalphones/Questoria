@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, viewChild } from '@angular/core';
 
-import type { PlacedView } from '../../../services/base-view.rules';
+import type { WorldRelease } from '../../../models/content.types';
+import type { Benefit, PlacedView } from '../../../services/base-view.rules';
 import type { CityThing } from '../../../services/city-view.rules';
 import { RoundButton } from '../../../ui/round-button/round-button';
+import { Benefits } from '../benefits/benefits';
 
 interface ListEntry {
   readonly id: string;
   readonly name: string;
   readonly state: string;
+  readonly benefits: readonly Benefit[];
 }
 
 function placedState({ instance, ready, isCutOff }: PlacedView): string {
@@ -21,7 +24,7 @@ function placedState({ instance, ready, isCutOff }: PlacedView): string {
 /** Alle Bauwerke als Liste, für alle, die nicht auf der Zeichenfläche suchen wollen oder können. */
 @Component({
   selector: 'qst-building-list',
-  imports: [RoundButton],
+  imports: [Benefits, RoundButton],
   templateUrl: './building-list.html',
   styleUrl: './building-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +32,7 @@ function placedState({ instance, ready, isCutOff }: PlacedView): string {
 export class BuildingList {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
+  readonly release = input.required<WorldRelease>();
   readonly placed = input.required<readonly PlacedView[]>();
   readonly things = input.required<readonly CityThing[]>();
 
@@ -36,7 +40,12 @@ export class BuildingList {
 
   protected readonly entries = computed<readonly ListEntry[]>(() => [
     ...this.placed().map(
-      (view: PlacedView): ListEntry => ({ id: view.instance.id, name: view.name, state: placedState(view) }),
+      (view: PlacedView): ListEntry => ({
+        id: view.instance.id,
+        name: view.name,
+        state: placedState(view),
+        benefits: view.benefits,
+      }),
     ),
     ...this.things()
       .filter(({ isLandmark }: CityThing) => isLandmark)
@@ -45,6 +54,7 @@ export class BuildingList {
           id,
           name,
           state: isGrey ? 'im geschlossenen Viertel' : 'noch eine Ruine',
+          benefits: [],
         }),
       ),
   ]);

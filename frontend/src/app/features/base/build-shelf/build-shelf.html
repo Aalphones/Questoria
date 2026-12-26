@@ -44,10 +44,11 @@
             <qst-image-slot class="shelf__image" [src]="imageUrl(option.image)" [label]="option.name" fit="contain" aria-hidden="true" />
             <span class="shelf__copy">
               <strong class="shelf__name">{{ option.name }}</strong>
+              <qst-benefits class="shelf__detail" [release]="release()" [benefits]="option.benefits" />
               @if (option.blocker?.label; as label) {
                 <span class="shelf__detail">{{ label }}</span>
               } @else {
-                <qst-price class="shelf__detail" [release]="release()" [costs]="option.costs" />
+                <span class="shelf__detail shelf__costs">Kostet <qst-price [release]="release()" [costs]="option.costs" /></span>
               }
             </span>
           </button>

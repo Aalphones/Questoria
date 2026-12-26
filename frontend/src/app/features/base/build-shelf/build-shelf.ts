@@ -18,6 +18,7 @@ import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
 import type { IconName } from '../../../ui/icon/icon-paths';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { Benefits } from '../benefits/benefits';
 import { Price } from '../price/price';
 
 type ShelfTab = BuildingGroup | 'road';
@@ -47,7 +48,7 @@ const DRAG_THRESHOLD = 6;
 /** Das Regal am unteren Rand: Reiter je Kategorie, darin Häuser zum Setzen und der Straßenpinsel. */
 @Component({
   selector: 'qst-build-shelf',
-  imports: [Icon, ImageSlot, Price],
+  imports: [Benefits, Icon, ImageSlot, Price],
   templateUrl: './build-shelf.html',
   styleUrl: './build-shelf.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

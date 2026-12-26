@@ -15,6 +15,7 @@
     @if (view.facts; as facts) {
       <p class="city-note__facts">{{ facts }}</p>
     }
+    <qst-benefits [release]="release()" [benefits]="view.benefits" />
     @if (view.outlook; as outlook) {
       <p class="city-note__outlook">{{ outlook }}</p>
     }
@@ -54,9 +55,10 @@
         <span class="city-note__copy">
           <span>{{ card.action }}</span>
           <strong class="city-note__name">{{ card.name }}</strong>
-          @if (card.gains; as gains) {
-            <span class="city-note__gains">{{ gains }}</span>
+          @if (card.gains.length > 0) {
+            <qst-benefits class="city-note__gains" [release]="release()" [benefits]="card.gains" />
           }
+          <span>Kostet</span>
           <qst-price class="city-note__price" [release]="release()" [costs]="card.costs" [showsProgress]="card.showsProgress" />
         </span>
       </button>

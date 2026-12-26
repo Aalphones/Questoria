@@ -1,0 +1,55 @@
+@use 'sass:math';
+
+// Über allem, aber ohne Klicks abzufangen.
+:host {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: var(--space-2);
+  block-size: var(--space-3);
+  background: var(--color-star);
+  opacity: 0;
+  animation: confetti-fall var(--duration-confetti) ease-in forwards;
+
+  @for $i from 1 through 24 {
+    &:nth-child(#{$i}) {
+      inset-inline-start: math.percentage(math.div(($i * 37) % 100, 100));
+      animation-delay: #{($i * 53) % 400}ms;
+      rotate: #{($i * 71) % 360}deg;
+    }
+  }
+
+  &:nth-child(3n) {
+    background: var(--color-accent);
+  }
+
+  &:nth-child(3n + 1) {
+    background: var(--color-accent-soft);
+  }
+}
+
+@keyframes confetti-fall {
+  from {
+    translate: 0 -10%;
+    opacity: 1;
+  }
+
+  to {
+    translate: 0 70dvh;
+    rotate: 2turn;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    display: none;
+  }
+}
