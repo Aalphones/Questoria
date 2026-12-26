@@ -4015,6 +4015,78 @@
               ],
               "additionalProperties": false
             },
+            "platform": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "solid": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "chimney": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "crate": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "glow": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
+            "gutter": {
+              "type": "object",
+              "properties": {
+                "prop": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "prop"
+              ],
+              "additionalProperties": false
+            },
             "checkpoint": {
               "type": "object",
               "properties": {

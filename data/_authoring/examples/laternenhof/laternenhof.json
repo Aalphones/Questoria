@@ -1,5 +1,5 @@
 {
-  "$comment": "Vollständige Beispielwelt: README.md daneben erklärt Aufbau und Bilder.",
+  "$comment": "Vollständige Beispielwelt mit relativen Mediennamen. Die README erklärt Aufbau, Bilder und Stimmen.",
   "media": {
     "lh_planet.webp": "cover",
     "lh_panorama-hof.webp": "map",
@@ -78,7 +78,6 @@
     "lh_t-halt.webp": "prop",
     "lh_t-kiste.webp": "prop",
     "lh_mika-sprung.webp": "sprite",
-    "lh_himmel.webp": "background",
     "lh_bg-hof.webp": "background",
     "lh_bg-treppe.webp": "background",
     "lh_mem-garn.webp": "answer",
@@ -96,7 +95,74 @@
     "lh_erf-faeden.webp": "achievement",
     "lh_erf-knoepfe.webp": "achievement",
     "lh_erf-stadt.webp": "achievement",
-    "lh_erf-karten.webp": "achievement"
+    "lh_erf-karten.webp": "achievement",
+    "lh_waesche.webp": "background",
+    "lh_garten.webp": "background",
+    "lh_glassteg.webp": "background",
+    "lh_haus-hof.webp": "prop",
+    "lh_haus-garten.webp": "prop",
+    "lh_haus-turm.webp": "prop",
+    "lh_nest.webp": "sprite",
+    "lh_schneiderin.webp": "sprite",
+    "lh_spatz.webp": "sprite",
+    "lh_heimkehr.webp": "sprite",
+    "lh_heimweg-01.mp3": "voice",
+    "lh_heimweg-02.mp3": "voice",
+    "lh_heimweg-03.mp3": "voice",
+    "lh_heimweg-04.mp3": "voice",
+    "lh_heimweg-05.mp3": "voice",
+    "lh_heimweg-06.mp3": "voice",
+    "lh_heimweg-07.mp3": "voice",
+    "lh_heimweg-08.mp3": "voice",
+    "lh_lauf-0.webp": "sprite",
+    "lh_lauf-1.webp": "sprite",
+    "lh_lauf-2.webp": "sprite",
+    "lh_lauf-3.webp": "sprite",
+    "lh_lauf-4.webp": "sprite",
+    "lh_lauf-5.webp": "sprite",
+    "lh_lauf-6.webp": "sprite",
+    "lh_lauf-7.webp": "sprite",
+    "lh_platform.webp": "prop",
+    "lh_solid.webp": "prop",
+    "lh_chimney.webp": "prop",
+    "lh_crate.webp": "prop",
+    "lh_glow.webp": "prop",
+    "lh_gutter.webp": "prop",
+    "lh_heimweg-09.mp3": "voice",
+    "lh_heimweg-10.mp3": "voice",
+    "lh_heimweg-11.mp3": "voice",
+    "lh_heimweg-12.mp3": "voice",
+    "lh_heimweg-13.mp3": "voice",
+    "lh_heimweg-14.mp3": "voice",
+    "lh_heimweg-15.mp3": "voice",
+    "lh_passform-0.webp": "answer",
+    "lh_passform-1.webp": "answer",
+    "lh_passform-2.webp": "answer",
+    "lh_heimweg-16.mp3": "voice",
+    "lh_heimweg-17.mp3": "voice",
+    "lh_heimweg-18.mp3": "voice",
+    "lh_licht-blau.webp": "answer",
+    "lh_licht-orange.webp": "answer",
+    "lh_licht-gruen.webp": "answer",
+    "lh_heimweg-19.mp3": "voice",
+    "lh_heimweg-20.mp3": "voice",
+    "lh_heimweg-21.mp3": "voice",
+    "lh_heimweg-22.mp3": "voice",
+    "lh_heimweg-23.mp3": "voice",
+    "lh_heimweg-24.mp3": "voice",
+    "lh_heimweg-25.mp3": "voice",
+    "lh_heimweg-26.mp3": "voice",
+    "lh_heimweg-27.mp3": "voice",
+    "lh_passform-3.webp": "answer",
+    "lh_passform-4.webp": "answer",
+    "lh_passform-5.webp": "answer",
+    "lh_heimweg-28.mp3": "voice",
+    "lh_heimweg-29.mp3": "voice",
+    "lh_heimweg-30.mp3": "voice",
+    "lh_heimweg-31.mp3": "voice",
+    "lh_heimweg-32.mp3": "voice",
+    "lh_heimweg-33.mp3": "voice",
+    "lh_heimweg-34.mp3": "voice"
   },
   "operations": [
     {
@@ -253,7 +319,7 @@
       "op": "upsert_content",
       "kind": "world_bible",
       "definition": {
-        "premise": "Im Laternenhof sind über Nacht die Lichter ausgegangen. Mika, das Laternenkind, und das Glühwürmchen Glim sammeln Garn, flicken die alte Laterne und bringen Haus für Haus wieder Licht in den Hof.",
+        "premise": "Mika hütet zum ersten Mal allein die Hoflaterne. Am Morgen fehlt der Docht. Eine Spur aus Garn führt Mika und Glim über die Dächer bis zum Nest der Laternenkatze.",
         "tone": "Warm, gemütlich und neugierig. Niemand ist in Gefahr, wer fällt, steht gleich wieder auf.",
         "art_direction": "Warm hand-painted storybook animation look with clean rounded shapes, soft two-tone shading, thin darker outlines around each form, rich teal, amber and brick colours and finely textured natural materials.",
         "facts": [
@@ -273,7 +339,7 @@
         "open_threads": [
           {
             "id": "katze",
-            "summary": "Wem gehört die Katze, die in einer Laterne schläft?"
+            "summary": "Die Katze hat den alten Docht für ihre Jungen geholt. Mika lässt ihnen das Nest. Wo schläft die Familie jetzt?"
           }
         ]
       }
@@ -283,7 +349,7 @@
       "kind": "story_arc",
       "definition": {
         "title": "Die Lichter im Hof",
-        "summary": "Mika bringt das Licht in den Hof zurück und steigt bis in den Turm.",
+        "summary": "Der Laternenspatz zeigt die Treppe. Die Schneiderin hilft mit den Knöpfen, die Fenster weisen den Weg zum Atelier. Mika flicht einen neuen Docht, findet im Turm das Nest und zündet die Laterne an. Glim führt die Spatzen heim.",
         "area_ids": [
           "hof",
           "daecher"
@@ -1270,22 +1336,32 @@
             "config": {
               "lines": [
                 {
-                  "position": "left",
-                  "sprite": "lh_glim.webp",
-                  "name": "Glim",
-                  "text": "Mika, wach auf! Im ganzen Hof sind die Lichter aus."
-                },
-                {
-                  "position": "right",
-                  "sprite": "lh_mika.webp",
                   "name": "Mika",
-                  "text": "Dann holen wir Garn und bauen alles wieder auf."
+                  "text": "Ich bin Mika. Gestern durfte ich zum ersten Mal das Licht im Hof anzünden. Und jetzt ist sogar der Docht weg!",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-01.mp3"
                 },
                 {
-                  "position": "left",
-                  "sprite": "lh_glim.webp",
                   "name": "Glim",
-                  "text": "Oben auf den Dächern liegen zwei Knöpfe. Ob du beide findest?"
+                  "text": "Ich bin Glim. Ich leuchte den Spatzen heim. Für den ganzen Hof reicht mein Po aber nicht.",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "audio_path": "lh_heimweg-02.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Da hängt ja Garn an der Wäscheleine!",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-03.mp3"
+                },
+                {
+                  "name": "Glim",
+                  "text": "Eine ganze Spur! Daraus flechten wir einen neuen Docht.",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "audio_path": "lh_heimweg-04.mp3"
                 }
               ]
             }
@@ -1302,12 +1378,11 @@
                 "...........................*..................................===........===................................",
                 "..........................===........ooo.........oo...................==....................................",
                 ".............oo...oo..............##############......ooo...C...................................oo..........",
-                "..S...ooo...............x......C..##############===################....oo.............C...ooo..........T....",
+                "..S...ooo..#............x......C..##############===################....oo.............C...ooo..........T....",
                 "##################..############################...################..#######################################",
                 "##################..############################...################..#######################################",
                 "##################^^############################...################^^#######################################"
               ],
-              "gates": [],
               "loot": {
                 "thread": "@garn",
                 "button": "@knopf"
@@ -1315,18 +1390,27 @@
               "lines": [
                 {
                   "at": 2,
+                  "text": "Lauf nach rechts und sammle die Fäden.",
                   "speaker_name": "Glim",
-                  "text": "Sammle das Garn ein!"
+                  "audio_path": "lh_heimweg-05.mp3"
                 },
                 {
-                  "at": 25,
+                  "at": 22,
+                  "text": "Spring auf das Brett zum Knopf!",
                   "speaker_name": "Glim",
-                  "text": "Da oben glänzt etwas."
+                  "audio_path": "lh_heimweg-06.mp3"
                 },
                 {
-                  "at": 100,
+                  "at": 60,
+                  "text": "Schau nach oben! Da glänzt noch ein Knopf.",
                   "speaker_name": "Glim",
-                  "text": "Da ist die Tür!"
+                  "audio_path": "lh_heimweg-07.mp3"
+                },
+                {
+                  "at": 92,
+                  "text": "Durch die Tür, dem Spatzen nach!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-08.mp3"
                 }
               ],
               "look": {
@@ -1336,7 +1420,33 @@
                   },
                   "jump": {
                     "sprite": "lh_mika-sprung.webp"
-                  }
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
                 },
                 "companion": {
                   "sprite": "lh_glim.webp"
@@ -1345,22 +1455,31 @@
                   {
                     "from": 0,
                     "to": 33,
-                    "name": "Hinterhof"
+                    "name": "Hinterhof",
+                    "facade": {
+                      "prop": "lh_haus-hof.webp"
+                    }
                   },
                   {
                     "from": 34,
                     "to": 66,
-                    "name": "Wäschedächer"
+                    "name": "Wäschedächer",
+                    "facade": {
+                      "prop": "lh_haus-hof.webp"
+                    }
                   },
                   {
                     "from": 67,
                     "to": 107,
-                    "name": "Taubenschlag"
+                    "name": "Taubenschlag",
+                    "facade": {
+                      "prop": "lh_haus-hof.webp"
+                    }
                   }
                 ],
                 "layers": [
                   {
-                    "background": "lh_himmel.webp"
+                    "background": "lh_waesche.webp"
                   }
                 ],
                 "tiles": {
@@ -1381,9 +1500,48 @@
                   },
                   "box": {
                     "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
                   }
                 }
               }
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Glim",
+                  "text": "Der Laternenspatz! Er fliegt zur Treppe.",
+                  "position": "right",
+                  "sprite": "lh_spatz.webp",
+                  "audio_path": "lh_heimweg-09.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Warte auf uns! Wir haben schon Garn für den Docht.",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-10.mp3"
+                }
+              ]
             }
           }
         ],
@@ -1422,16 +1580,18 @@
             "config": {
               "lines": [
                 {
+                  "name": "Mika",
+                  "text": "Oben im hellen Fenster winkt uns jemand!",
                   "position": "left",
                   "sprite": "lh_mika.webp",
-                  "name": "Mika",
-                  "text": "Die Treppe ist zu. Ein Gitter versperrt den Weg."
+                  "audio_path": "lh_heimweg-11.mp3"
                 },
                 {
+                  "name": "Schneiderin",
+                  "text": "Ich bin die Schneiderin. Komm hoch, Mika! Ich zeige dir, wie du die Laterne schließt.",
                   "position": "right",
-                  "sprite": "lh_glim.webp",
-                  "name": "Glim",
-                  "text": "Stell dich auf das richtige Schild, dann geht es auf."
+                  "sprite": "lh_schneiderin.webp",
+                  "audio_path": "lh_heimweg-12.mp3"
                 }
               ]
             }
@@ -1440,32 +1600,18 @@
             "type": "platformer",
             "config": {
               "level": [
-                "........................................................|...............................................",
-                "........................................................|...............................................",
-                "........................................................|...............................................",
-                "........................................................|...............................................",
-                "....................................oo..................|.............oo................................",
-                "........................................................|.............==................................",
-                "............................oo.....===......11....22....|...............................................",
-                "................ooo......##########.....!...............|..ooo......C.................?.................",
-                "..S...ooo....######################...#####################################.....ooo..........oo....T....",
-                "###################################...#####################################..###########################",
-                "###################################...#####################################..###########################",
-                "###################################^^^#####################################^^###########################"
-              ],
-              "gates": [
-                {
-                  "question": "Wie viele Knöpfe hat Mikas Mantel?",
-                  "answers": [
-                    {
-                      "label": "Fünf"
-                    },
-                    {
-                      "label": "Zwei"
-                    }
-                  ],
-                  "correct_index": 1
-                }
+                ".........................................................",
+                ".........................................................",
+                ".........................................................",
+                ".........................................................",
+                "....................................oo...................",
+                ".........................................................",
+                "............................oo.....===......===..===.....",
+                "................ooo......##########.....C............T...",
+                "..S...ooo....######################...###################",
+                "###################################...###################",
+                "###################################...###################",
+                "###################################^^^###################"
               ],
               "loot": {
                 "thread": "@garn"
@@ -1473,13 +1619,21 @@
               "lines": [
                 {
                   "at": 2,
+                  "text": "Zur Schneiderin hinauf!",
                   "speaker_name": "Glim",
-                  "text": "Hinauf zur Treppe!"
+                  "audio_path": "lh_heimweg-13.mp3"
                 },
                 {
-                  "at": 39,
+                  "at": 32,
+                  "text": "Spring über die Rinne.",
                   "speaker_name": "Glim",
-                  "text": "Schau dir Mikas Mantel an."
+                  "audio_path": "lh_heimweg-14.mp3"
+                },
+                {
+                  "at": 44,
+                  "text": "An der Tür hängt ein Mantel.",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-15.mp3"
                 }
               ],
               "look": {
@@ -1489,7 +1643,33 @@
                   },
                   "jump": {
                     "sprite": "lh_mika-sprung.webp"
-                  }
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
                 },
                 "companion": {
                   "sprite": "lh_glim.webp"
@@ -1498,22 +1678,23 @@
                   {
                     "from": 0,
                     "to": 37,
-                    "name": "Untere Treppe"
+                    "name": "Untere Treppe",
+                    "facade": {
+                      "prop": "lh_haus-garten.webp"
+                    }
                   },
                   {
                     "from": 38,
-                    "to": 76,
-                    "name": "Lichtertreppe"
-                  },
-                  {
-                    "from": 77,
-                    "to": 103,
-                    "name": "Dachgarten"
+                    "to": 56,
+                    "name": "Schneiderei",
+                    "facade": {
+                      "prop": "lh_haus-garten.webp"
+                    }
                   }
                 ],
                 "layers": [
                   {
-                    "background": "lh_himmel.webp"
+                    "background": "lh_garten.webp"
                   }
                 ],
                 "tiles": {
@@ -1534,6 +1715,182 @@
                   },
                   "box": {
                     "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "options": [
+                {
+                  "label": "Feder",
+                  "image": "lh_passform-0.webp"
+                },
+                {
+                  "label": "Knebelknopf",
+                  "image": "lh_passform-1.webp"
+                },
+                {
+                  "label": "Garnrolle",
+                  "image": "lh_passform-2.webp"
+                }
+              ],
+              "correct_index": 1,
+              "question": "Am Mantel fehlt der untere Verschluss. Was passt in die Schlaufe?",
+              "question_audio_path": "lh_heimweg-16.mp3"
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                ".................................................",
+                ".................................................",
+                ".................................................",
+                ".................................................",
+                "...............oo................................",
+                "...............==................................",
+                ".................................................",
+                "..S.ooo......C.................?.................",
+                "####################==...ooo..........oo....T....",
+                "####################..###########################",
+                "####################..###########################",
+                "####################^^###########################"
+              ],
+              "loot": {
+                "thread": "@garn"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "text": "So halten die Knöpfe auch das Gehäuse der Laterne zusammen.",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-17.mp3"
+                },
+                {
+                  "at": 24,
+                  "text": "Die Fenster blinken! Sie zeigen uns den Weg zum Atelier.",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-18.mp3"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 21,
+                    "name": "Lichtertreppe",
+                    "facade": {
+                      "prop": "lh_haus-garten.webp"
+                    }
+                  },
+                  {
+                    "from": 22,
+                    "to": 48,
+                    "name": "Dachgarten",
+                    "facade": {
+                      "prop": "lh_haus-garten.webp"
+                    }
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_garten.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
                   }
                 }
               }
@@ -1542,20 +1899,23 @@
           {
             "type": "light_sequence",
             "config": {
-              "question": "Die Laternen blinken der Reihe nach. Mach es ihnen nach!",
+              "question": "Schau, wie die Laternen blinken. Tippe sie in der gleichen Reihenfolge an!",
               "mode": "repeat",
               "signals": [
                 {
                   "id": "blau",
-                  "label": "Blauer Kreis"
+                  "label": "Blauer Kreis",
+                  "image": "lh_licht-blau.webp"
                 },
                 {
                   "id": "orange",
-                  "label": "Oranges Dreieck"
+                  "label": "Oranges Dreieck",
+                  "image": "lh_licht-orange.webp"
                 },
                 {
                   "id": "gruen",
-                  "label": "Grünes Quadrat"
+                  "label": "Grünes Quadrat",
+                  "image": "lh_licht-gruen.webp"
                 }
               ],
               "sequence": [
@@ -1565,7 +1925,29 @@
                 "blau",
                 "orange"
               ],
-              "start_length": 2
+              "start_length": 2,
+              "question_audio_path": "lh_heimweg-19.mp3"
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Schneiderin",
+                  "text": "Da ist das Atelier! Flechtet das Garn und steckt die Knöpfe durch die Schlaufen.",
+                  "position": "right",
+                  "sprite": "lh_schneiderin.webp",
+                  "audio_path": "lh_heimweg-20.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Komm, Glim! Wir flicken die Laterne im Atelier. Dann suchen wir im Turm weiter.",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-21.mp3"
+                }
+              ]
             }
           }
         ],
@@ -1604,16 +1986,18 @@
             "config": {
               "lines": [
                 {
+                  "name": "Mika",
+                  "text": "Die Knöpfe halten! Und hier ist mein neuer Docht.",
                   "position": "left",
-                  "sprite": "lh_glim.webp",
-                  "name": "Glim",
-                  "text": "Im Turm ist es stockfinster. Die blassen Stufen sieht man kaum."
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-22.mp3"
                 },
                 {
+                  "name": "Glim",
+                  "text": "Heb die Laterne hoch. Im Licht tragen uns die Glasstufen.",
                   "position": "right",
-                  "sprite": "lh_mika.webp",
-                  "name": "Mika",
-                  "text": "Zum Glück habe ich die Laterne geflickt!"
+                  "sprite": "lh_glim.webp",
+                  "audio_path": "lh_heimweg-23.mp3"
                 }
               ]
             }
@@ -1622,47 +2006,18 @@
             "type": "platformer",
             "config": {
               "level": [
-                "....................................................|..............................................|..........................",
-                "....................................................|..............................................|..........................",
-                "....................................................|..............................................|..........................",
-                "....................................................|..............................................|..........................",
-                "....................................................|..............................................|...............$..........",
-                "....................................................|..............................................|............?..==.........",
-                "........................................111...222...|.........ooo........oo........................|..........................",
-                "................oo..................!...............|.oo.===......C.................11....22...33..|....C...ooo.......$..T....",
-                "..S...ooo..............ooo..$.C..########################...###########llllll...!..................|.#########################",
+                "..............................................................................................................................",
+                "..............................................................................................................................",
+                "..............................................................................................................................",
+                "..............................................................................................................................",
+                "...................................................................................................................$..........",
+                "................................................................................................................?..==.........",
+                "........................................===...===.............ooo........oo...................................................",
+                "................oo..................C.................oo.===......C.................===....===...==.....C...ooo.......$..T....",
+                "..S...ooo..............ooo..$.C..########################...###########llllll...C....................#########################",
                 "##############llllll#####################################...###########......#################################################",
                 "##############......#####################################...###########......#################################################",
                 "##############^^^^^^#####################################...###########^^^^^^#################################################"
-              ],
-              "gates": [
-                {
-                  "question": "Womit leuchtest du im Dunkeln?",
-                  "answers": [
-                    {
-                      "label": "Mit der Laterne"
-                    },
-                    {
-                      "label": "Mit dem Kissen"
-                    }
-                  ],
-                  "correct_index": 0
-                },
-                {
-                  "question": "Was leuchtet nachts am Himmel?",
-                  "answers": [
-                    {
-                      "label": "Der Brunnen"
-                    },
-                    {
-                      "label": "Die Bank"
-                    },
-                    {
-                      "label": "Der Mond"
-                    }
-                  ],
-                  "correct_index": 2
-                }
               ],
               "loot": {
                 "thread": "@garn",
@@ -1670,14 +2025,28 @@
               },
               "lines": [
                 {
-                  "at": 2,
+                  "at": 3,
+                  "text": "Lauf im Licht über den Steg.",
                   "speaker_name": "Glim",
-                  "text": "Die Laterne zeigt dir die Stufen."
+                  "audio_path": "lh_heimweg-24.mp3"
                 },
                 {
-                  "at": 60,
+                  "at": 23,
+                  "text": "Glas! Hier ist jemand durch die Scheibe geschlüpft.",
                   "speaker_name": "Glim",
-                  "text": "Such nach Glas, damit kann man Altes heil machen."
+                  "audio_path": "lh_heimweg-25.mp3"
+                },
+                {
+                  "at": 61,
+                  "text": "Hörst du das Schnurren?",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-26.mp3"
+                },
+                {
+                  "at": 101,
+                  "text": "Noch mehr Glas vor der Tür!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-27.mp3"
                 }
               ],
               "look": {
@@ -1687,7 +2056,33 @@
                   },
                   "jump": {
                     "sprite": "lh_mika-sprung.webp"
-                  }
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
                 },
                 "companion": {
                   "sprite": "lh_glim.webp"
@@ -1696,22 +2091,31 @@
                   {
                     "from": 0,
                     "to": 58,
-                    "name": "Turmfuß"
+                    "name": "Turmfuß",
+                    "facade": {
+                      "prop": "lh_haus-turm.webp"
+                    }
                   },
                   {
                     "from": 59,
                     "to": 99,
-                    "name": "Wendeltreppe"
+                    "name": "Wendeltreppe",
+                    "facade": {
+                      "prop": "lh_haus-turm.webp"
+                    }
                   },
                   {
                     "from": 100,
                     "to": 125,
-                    "name": "Turmstube"
+                    "name": "Turmstube",
+                    "facade": {
+                      "prop": "lh_haus-turm.webp"
+                    }
                   }
                 ],
                 "layers": [
                   {
-                    "background": "lh_himmel.webp"
+                    "background": "lh_glassteg.webp"
                   }
                 ],
                 "tiles": {
@@ -1732,6 +2136,168 @@
                   },
                   "box": {
                     "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "options": [
+                {
+                  "label": "Rundes Glas",
+                  "image": "lh_passform-3.webp"
+                },
+                {
+                  "label": "Eckiges Glas",
+                  "image": "lh_passform-4.webp"
+                },
+                {
+                  "label": "Dreieckiges Glas",
+                  "image": "lh_passform-5.webp"
+                }
+              ],
+              "correct_index": 2,
+              "question": "In der Scheibe fehlt ein Stück. Welches Glas passt genau ins Loch?",
+              "question_audio_path": "lh_heimweg-28.mp3"
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                "................................",
+                ".............ooo................",
+                "............=====...............",
+                "..S....oo...........C..ooo...T..",
+                "################################",
+                "################################",
+                "################################"
+              ],
+              "loot": {
+                "thread": "@garn"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "text": "Das Schnurren kommt von oben. Ganz leise!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-29.mp3"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 31,
+                    "name": "Unter dem Uhrwerk",
+                    "facade": {
+                      "prop": "lh_haus-turm.webp"
+                    }
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_glassteg.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
                   }
                 }
               }
@@ -1740,7 +2306,7 @@
           {
             "type": "memory",
             "config": {
-              "question": "Finde in der Turmstube die Paare.",
+              "question": "Finde die gleichen Bilder in der Turmstube. Tippe immer zwei an.",
               "pairs": [
                 {
                   "first_image": "lh_mem-garn.webp",
@@ -1757,6 +2323,42 @@
                 {
                   "first_image": "lh_mem-laterne.webp",
                   "second_image": "lh_mem-laterne.webp"
+                }
+              ],
+              "question_audio_path": "lh_heimweg-30.mp3"
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Glim",
+                  "text": "Da ist der alte Docht! Die Katze hat ihren Jungen ein Nest daraus gebaut.",
+                  "position": "right",
+                  "sprite": "lh_nest.webp",
+                  "audio_path": "lh_heimweg-31.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Schlaft ruhig weiter. Ich setze unseren neuen Docht ein. Und jetzt …",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-32.mp3"
+                },
+                {
+                  "name": "Glim",
+                  "text": "Licht! Kommt, ihr Spatzen, ich leuchte euch heim!",
+                  "position": "right",
+                  "sprite": "lh_heimkehr.webp",
+                  "audio_path": "lh_heimweg-33.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Alle wieder da. Heute hüten wir das Licht zusammen!",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-34.mp3"
                 }
               ]
             }

@@ -773,7 +773,8 @@ export interface PlatformerLook {
   readonly tiles?: Readonly<
     Partial<
       Record<
-        'thread' | 'button' | 'treasure' | 'critter' | 'box' | 'door' | 'checkpoint',
+        | 'thread' | 'button' | 'treasure' | 'critter' | 'box' | 'door' | 'checkpoint'
+        | 'platform' | 'solid' | 'chimney' | 'crate' | 'glow' | 'gutter',
         PlatformerProp
       >
     >

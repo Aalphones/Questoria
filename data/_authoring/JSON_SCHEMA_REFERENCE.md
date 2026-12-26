@@ -1238,7 +1238,9 @@ Richtwert sind 60 bis 90 Sekunden Spielzeit, das sind etwa 100 bis 150 Spalten m
 | `companion` | `{ "sprite": … }`. Schwebt neben der Figur und spricht die `lines`. Ohne ihn hängt die Sprechblase an der Figur |
 | `segments` | Abschnitte des Wegs mit `from`, `to` (Spalten ab 0, beide zählen mit), `name` und optional `facade` (`{ "prop": … }`). Sie decken alle Spalten lückenlos ab |
 | `layers` | 1 bis 3 Hintergründe `{ "background": … }`, der hinterste zuerst |
-| `tiles` | `thread`, `button`, `treasure`, `critter`, `box`, `door`, `checkpoint`, je `{ "prop": … }` |
+| `tiles` | `thread`, `button`, `treasure`, `critter`, `box`, `door`, `checkpoint`, `platform`, `solid`, `chimney`, `crate`, `glow`, `gutter`, je `{ "prop": … }` |
+
+Die begehbare Oberkante liegt am oberen sichtbaren Bildrand. `platform` (Brett), `solid` (Dachkante und freie Blöcke), `chimney` (schmaler Aufbau auf festem Boden) und `gutter` (Rinne) liegen in den vorgezeichneten Streifen. `crate` ist die zerbrechliche Kiste `x`, `box` das Kästchen mit Inhalt. `glow` leuchtet auf tragenden Stufen und bleibt sonst blass. Fehlende Bilder ersetzt der Browser durch gezeichnete Formen.
 
 **Farbe zurückbringen:** Mit `segments` beginnt das Level grau. Jeder Faden färbt seine Umgebung, nach dem letzten Faden eines Abschnitts blüht er ganz auf und sein Name erscheint. Ein Abschnitt ohne Fäden ist von Anfang an bunt. Ohne `segments` bleibt alles durchgehend farbig. Abschnitte dort trennen, wo die Dachhöhe wechselt, denn eine Fassade hat nur eine Dachkante.
 
@@ -1457,7 +1459,7 @@ Lichter nachtippen oder ein Muster fortsetzen. Inline steht die Aufgabe in `conf
 
 - `signals` hat 2 bis 5 Einträge mit eindeutiger `id` und `label`, `image` (Antwortbild) ist freiwillig. Farbe, Ton und ohne Bild auch die Form folgen fest der Reihenfolge in `signals`: blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck. `label` passend dazu oder neutral benennen, nie mit einer anderen Farbe.
 - `sequence` hat 3 bis 10 Einträge, jeder die `id` eines Signals.
-- `mode: "repeat"`: Die Folge leuchtet vor und wird nachgetippt. Sie beginnt bei `start_length` (Vorgabe 2) und wird nach jedem Erfolg eins länger, bis sie ganz ist. Nach einem Fehler leuchtet dieselbe Länge erneut. `hidden` ist hier nicht erlaubt.
+- `mode: "repeat"` startet automatisch nach der Frage, bei ausgeschaltetem Ton oder Wiedergabefehler sofort. Während des Zeigens sind Eingabe und Wiederholung gesperrt. Die Folge beginnt bei `start_length` (Vorgabe 2) und wird nach jedem Erfolg eins länger, bis sie ganz ist. Nach einem Fehler leuchtet dieselbe Länge erneut. `hidden` ist hier nicht erlaubt.
 - `mode: "continue"`: Die Folge steht als Reihe da, die letzten `hidden` Plätze (1 bis 3, Pflicht) sind leer und werden der Reihe nach gefüllt. Davor bleiben mindestens drei sichtbar. `start_length` ist hier nicht erlaubt.
 - Jeder Fehltipp kostet den Stern. „Noch einmal zeigen“ kostet nichts. Die Ausgabe `answer` nennt je Platz die zuerst getippte Signal-ID.
 - Bindbar sind die Fragefelder, die ganze Liste `sequence` und einzelne Einträge als Text. `get_schema("light_sequence", 2)` enthält ein Beispiel mit Datenpool.

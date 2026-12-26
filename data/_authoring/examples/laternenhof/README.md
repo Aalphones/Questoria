@@ -4,16 +4,16 @@ Eine vollständige Welt nach dem [Bauprompt](../../LLM_WORLD_BUILDER_PROMPT.md):
 
 | Datei | Zweck |
 |---|---|
-| [laternenhof.json](laternenhof.json) | `operations` für `apply_changes` und unter `media` die Rolle jedes Bildes, das vorher hochzuladen ist |
-| [medien.json](medien.json) | Herkunft, Lizenz, Stilsatz, Prompt, Startwert und Nachbearbeitung jedes Bildes |
+| [laternenhof.json](laternenhof.json) | `operations` für `apply_changes` und unter `media` die Rolle jeder benötigten Datei |
+| [medien.json](medien.json) | Herkunft, Lizenz, Bildmotive, Stimmen und gesprochener Text |
 
-Die 96 Bilder liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Wer die Welt nachbaut, erzeugt sie aus den Prompts in `medien.json` neu (Rezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md)). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
+Die 128 Bilder und 34 Sprachaufnahmen liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
 
 ## Bauen
 
 1. `get_identity` und `get_capabilities` lesen. Nötig sind `content:read`, `draft:write`, `assets:write`, `release:submit` und `release:publish`.
 2. `begin_draft` mit einem Zweck.
-3. Jedes Bild aus `media` mit `prepare_asset_upload` und `finalize_asset_upload` hochladen, `metadata` mit `origin` und `license` aus `medien.json`.
+3. Jedes Medium aus `media` mit `prepare_asset_upload` und `finalize_asset_upload` hochladen, `metadata` mit `origin` und `license` aus `medien.json`. Erst mit `get_schema("platformer", 2)` prüfen, welche Kacheln unterstützt werden.
 4. In `operations` jeden Dateinamen aus `media` durch die Asset-ID ersetzen und alles mit `apply_changes` senden. `create_world` und `upgrade_world` dürfen im selben Auftrag stehen.
 5. `validate_draft` mit `level: "full"`. Erwartet sind null Blocker und null Warnungen.
 6. `submit_for_review`, dann `publish_release`.
@@ -28,8 +28,8 @@ Die 96 Bilder liegen außerhalb von Git unter `data/themes/laternenhof/medien/`.
 | Mission | Klettern | Weitere Aufgabe | Sterne | Erstmals | Wiederholung |
 |---|---|---|---|---|---|
 | M1 | ohne Tor, zwei Knöpfe an verschiedenen Orten | keine | Fundmodus (`star_mode: "finds"`): Knöpfe zählen | 16 Garn, Karte Laternenspatz | 5 Garn |
-| M2 | ein Tor | Lichterfolge | Aufgaben im ersten Versuch | 4 Garn, 2 Knöpfe, Medaille Lichtfest | 5 Garn |
-| M3 | zwei Tore, braucht die Laterne | Memory mit vier Paaren | Aufgaben im ersten Versuch | 8 Garn, Karte Turmlaterne | 6 Garn |
+| M2 | zwei Abschnitte mit Mantelfrage an der Tür | Lichterfolge nach der Ansage | Aufgaben im ersten Versuch | 4 Garn, 2 Knöpfe, Medaille Lichtfest | 5 Garn |
+| M3 | zwei Abschnitte mit Glasfrage an der Tür, braucht die Laterne | Memory mit vier Paaren | Aufgaben im ersten Versuch | 8 Garn, Karte Turmlaterne | 6 Garn |
 
 Die Laterne ist die eine Kraft (Licht). Sie wird im Atelier aus Garn und Knöpfen repariert und öffnet den Weg in M3. Jede Mission hat Jubel für Erstabschluss und Rekord. Nach M3 schläft auf der Dächerkarte eine Katze: das freiwillige, beliebig oft wiederholbare Easter Egg (`discovery`).
 

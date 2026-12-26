@@ -64,6 +64,7 @@ export class LightSequence {
   private readonly mistakes = signal(0);
 
   private readonly stage = signal<Stage>('waiting');
+  private questionDone = false;
   /** Richtig getippte Lichter der laufenden Länge, nach dem Neuladen wieder null. */
   private readonly entered = signal(0);
   private readonly feedback = signal<'miss' | 'longer' | null>(null);
@@ -111,9 +112,6 @@ export class LightSequence {
     if (this.stage() === 'showing') return 'Schau genau hin.';
     return this.stage() === 'answering' ? 'Jetzt du' : null;
   });
-  protected readonly showText = computed(() =>
-    this.stage() === 'waiting' ? 'Zeig mir die Lichter' : 'Noch einmal zeigen',
-  );
   /** Was die Live-Region beim Zeigen ansagt. Die Stelle unterscheidet zwei gleiche Lichter. */
   protected readonly announcement = computed(() => {
     const lit = this.lit();
@@ -136,8 +134,14 @@ export class LightSequence {
     return this.content.assetUrl(this.context(), image);
   }
 
+  protected startAfterQuestion(): void {
+    if (this.questionDone) return;
+    this.questionDone = true;
+    this.show();
+  }
+
   protected show(): void {
-    if (!this.isRepeat() || this.solved()) return;
+    if (!this.isRepeat() || this.solved() || this.document.hidden || !this.questionDone) return;
     this.halt();
     this.narration.stop();
     this.entered.set(0);
@@ -238,11 +242,10 @@ export class LightSequence {
 
   /** Verdeckt steht alles still, bei der Rückkehr beginnt das Zeigen von vorn. */
   private followVisibility(): void {
-    const isInterrupted = this.stage() === 'showing' || this.stage() === 'pausing';
     if (this.document.hidden) {
       this.halt();
       if (!this.isRepeat()) this.feedback.set(null);
-    } else if (isInterrupted) {
+    } else if (this.stage() !== 'answering') {
       this.show();
     }
   }

@@ -90,7 +90,7 @@ export class PlatformerRenderer {
     this.colors = colors;
     this.signs = new AnswerSigns(context, colors);
     this.backdrop = new Backdrop(look.layers, images, level.rows, isMotionReduced);
-    this.scenery = new Scenery(level, look.segments, colors, images);
+    this.scenery = new Scenery(level, look.segments, colors, images, look.tiles);
     this.sprites = new Sprites(images);
     this.figures = new FigureArtist(context, colors, look, images, this.sprites, isMotionReduced);
     this.darkness = new Darkness(level);
@@ -274,9 +274,12 @@ export class PlatformerRenderer {
   private drawGlow(glow: Glow, isFirm: boolean): void {
     const { context, colors } = this;
 
-    context.fillStyle = colors.treasure;
+    const height = isFirm ? PLATFORM_HEIGHT : FAINT_GLOW_HEIGHT;
     context.globalAlpha = isFirm ? 1 : 0.25;
-    context.fillRect(glow.column, glow.row, 1, isFirm ? PLATFORM_HEIGHT : FAINT_GLOW_HEIGHT);
+    if (!this.setup.images.drawTile(context, this.setup.look.tiles.get('glow'), glow.column, glow.row, 1, height)) {
+      context.fillStyle = colors.treasure;
+      context.fillRect(glow.column, glow.row, 1, height);
+    }
     context.globalAlpha = 1;
   }
 
@@ -549,7 +552,11 @@ export class PlatformerRenderer {
       });
     level.crates
       .filter((crate: Cell) => isInView(crate, view) && !state.brokenCrates.has(crate))
-      .forEach((crate: Cell) => paintCrate(context, colors, crate.column, crate.row));
+      .forEach(({ column, row }: Cell) => {
+        if (!this.setup.images.drawTile(context, this.setup.look.tiles.get('crate'), column, row, 1, 1)) {
+          paintCrate(context, colors, column, row);
+        }
+      });
   }
 
   // ── Effekte ────────────────────────────────────────────────────────────────
