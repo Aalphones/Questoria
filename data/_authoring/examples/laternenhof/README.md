@@ -7,7 +7,9 @@ Eine vollständige Welt nach dem [Bauprompt](../../LLM_WORLD_BUILDER_PROMPT.md):
 | [laternenhof.json](laternenhof.json) | `operations` für `apply_changes` und unter `media` die Rolle jeder benötigten Datei |
 | [medien.json](medien.json) | Herkunft, Lizenz, Bildmotive, Stimmen und gesprochener Text |
 
-Die 128 Bilder, 55 Sprachaufnahmen und der Jubelton liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
+Die 129 Bilder, 56 Sprachaufnahmen und der Jubelton liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
+
+Die Galaxie zeigt eine freigestellte Weltinsel (`cover`), ein Logo und eine gesprochene Beschreibung. Kapitelbilder sind hochkant (1024 × 1536), Knotenbilder quadratisch und auch bei 80 px erkennbar. Weltinsel und Logo entstehen mit FLUX.2 klein 9B nach einer Layoutvorlage, die übrigen mit Krea 2 Turbo.
 
 ## Bauen
 
