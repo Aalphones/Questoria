@@ -27,6 +27,7 @@ final readonly class Jobs
         'Jakob', 'Anton', 'Julian', 'Jan', 'Alexander', 'Emil', 'Ben', 'Elias', 'Felix', 'Jonas', 'Noah',
         'Maximilian', 'Sophie', 'Marie', 'Mia', 'Maria', 'Sophia', 'Lina', 'Lea',
     ];
+    private const IS_MEDIA = "type IN ('image','speech','scene_compile')";
     private PDO $db;
     private Access $access;
     private int $user;
@@ -61,7 +62,7 @@ final readonly class Jobs
     {
         $row = $this->query(
             'SELECT COUNT(*) AS total, COUNT(CASE WHEN user_id = ? THEN 1 END) AS personal,
-             UTC_TIMESTAMP(6) AS measured_at FROM jobs WHERE created_at >= UTC_DATE()',
+             UTC_TIMESTAMP(6) AS measured_at FROM jobs WHERE created_at >= UTC_DATE() AND ' . self::IS_MEDIA,
             [$this->user],
         )->fetch();
         return [
@@ -87,11 +88,12 @@ final readonly class Jobs
             }
             // Dieselbe Kontosperre wie beim Upload serialisiert Quote, Leihe und Ablieferung.
             $this->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$this->user]);
+            // Übernommene Entwicklungsaufträge tragen claimed_by, ihre Leihen beendet Development\Board.
             $expired = $this->query(
                 "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
                  error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
                  lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
-                 WHERE user_id = ? AND status = 'claimed' AND lease_until <= UTC_TIMESTAMP(6)",
+                 WHERE user_id = ? AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
                 [$this->user],
             );
             if ($expired->rowCount()) {
@@ -120,7 +122,7 @@ final readonly class Jobs
             'get_job_status' => self::describe($this->get($args['job_id'])),
             'list_jobs' => $this->page($args),
             'claim_job' => $this->claim($args),
-            'complete_job', 'fail_job' => $this->finish($args),
+            'complete_job', 'fail_job' => $this->finish($tool, $args),
         });
     }
 
@@ -276,7 +278,7 @@ final readonly class Jobs
 
     private static function describe(array $row): array
     {
-        unset($row['user_id'], $row['claimed_family']);
+        unset($row['user_id'], $row['claimed_family'], $row['claimed_by'], $row['priority'], $row['proposal_id']);
         $row['asset_ids'] = json_decode($row['result'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
         unset($row['result']);
         $row['input'] = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);
@@ -285,15 +287,15 @@ final readonly class Jobs
 
     private function page(array $args): array
     {
-        $sql = 'SELECT * FROM jobs WHERE user_id = ?';
+        $sql = 'SELECT * FROM jobs WHERE user_id = ? AND ' . self::IS_MEDIA;
         $params = [$this->user];
-        foreach (['world_id', 'status'] as $filter) {
+        foreach (['world_id', 'status', 'proposal_id'] as $filter) {
             if (isset($args[$filter])) {
                 $sql .= " AND $filter = ?";
                 $params[] = $args[$filter];
             }
         }
-        $binding = ['jobs', $this->user, $args['world_id'] ?? null, $args['status'] ?? null];
+        $binding = ['jobs', $this->user, $args['world_id'] ?? null, $args['status'] ?? null, $args['proposal_id'] ?? null];
         if (isset($args['cursor'])) {
             $id = Cursor::decode($binding, $args['cursor']);
             $last = $this->get($id);
@@ -312,8 +314,9 @@ final readonly class Jobs
         $types = array_unique($args['types']);
         $slots = implode(',', array_fill(0, count($types), '?'));
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
+        // Der Index der Entwicklungsaufträge gilt über alle Konten und würde hier fremde Zeilen mitsperren.
         $id = $this->query(
-            "SELECT j.job_id FROM jobs j JOIN drafts d ON d.draft_id = j.draft_id JOIN worlds w ON w.world_id = j.world_id
+            "SELECT j.job_id FROM jobs j IGNORE INDEX (development_queue) JOIN drafts d ON d.draft_id = j.draft_id JOIN worlds w ON w.world_id = j.world_id
              WHERE j.user_id = ? AND j.status = 'pending' AND j.type IN ($slots) AND d.status = 'open'
              AND w.blocked = 0 AND w.status IN ('reserved','active') $filter
              ORDER BY j.created_at, j.job_id LIMIT 1 FOR UPDATE",
@@ -340,15 +343,19 @@ final readonly class Jobs
         )->fetch();
     }
 
-    private function finish(array $args): array
+    private function finish(string $tool, array $args): array
     {
+        $isCompleted = $tool === 'complete_job';
+        if ($isCompleted && !isset($args['asset_ids'])) {
+            throw new DraftError('INVALID_ARGUMENT', '/arguments/asset_ids', hint: 'Medienaufträge brauchen asset_ids.');
+        }
         $job = $this->get($args['job_id']);
         if ($job['status'] !== 'claimed' || $job['claimed_family'] !== $this->family) {
             throw new DraftError('not_found', '/job_id');
         }
         $result = null;
         $error = null;
-        if (isset($args['asset_ids'])) {
+        if ($isCompleted) {
             $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
             $role = ['answer_image' => 'answer', 'icon' => 'achievement'][$input['role']] ?? $input['role'];
             foreach ($args['asset_ids'] as $id) {

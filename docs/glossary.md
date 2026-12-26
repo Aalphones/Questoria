@@ -49,7 +49,9 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Wahrzeichen, Ruine (`landmark`) | Bauwerk mit festem Platz. Mit Kosten steht dort zuerst eine Ruine, die der Spieler einmal aufbaut (`restore_landmark`) |
 | Bewohner, Arbeitende | Bewohner kommen aus Wohnhäusern, Arbeitende brauchen andere Gebäude. Mehr Arbeitende als Bewohner lässt kein Bau zu |
 | Freude (`joy`) | Wert der Gebäude, der neue Aufträge um höchstens die Hälfte ergiebiger macht |
-| Auftrag (`order`) | Einmalige Herstellung nach Rezept in Echtzeit, bis zu acht Stunden, ein Auftrag je Gebäude. Abgrenzung: Die Produktion (`production`) läuft von allein weiter. Nicht zu verwechseln mit den Aufträgen an den Worker |
+| Auftrag (`order`) | Einmalige Herstellung nach Rezept in Echtzeit, bis zu acht Stunden, ein Auftrag je Gebäude. Abgrenzung: Die Produktion (`production`) läuft von allein weiter. Nicht zu verwechseln mit Medien- und Entwicklungsaufträgen (`jobs`) |
+| Medienauftrag | Auftrag an den Desktop-Worker: Bild, Sprachzeile oder Gebäude für einen Entwurf (`image`, `speech`, `scene_compile`) |
+| Entwicklungsauftrag | Auftrag zur Weiterentwicklung von Questoria: planen, umsetzen, Inhalt oder Handarbeit (`plan`, `implement`, `content`, `asset`). Der Betreiber übernimmt ihn, liefert ein Ergebnis und nimmt es ab ([ADR-055](decisions/055-eine-auftragswarteschlange.md)) |
 | Idee | Bauplan, den der Spieler mit Rohstoffen kauft. Schaltet ein Gebäude oder eine Ausbaustufe frei |
 | Themenwelt / Theme | Technischer Name einer Welt (siehe oben), definiert durch `world_config.json`. Enthält Maps, Episoden, Events und optional Lernstufen. |
 | Lernstufe / Difficulty Level | **Optionale Mechanik** einer Welt: datengetriebene Schwierigkeitsstufe für Lernaufgaben (z.B. "matrose"/"navigator"/"kapitaen"). Story bleibt gleich, nur die Event-Varianten skalieren. Getrennt von einer Action-Herausforderungsstufe. Welten ohne Lernaufgaben brauchen keine. |
