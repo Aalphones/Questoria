@@ -10,7 +10,7 @@ Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verw
 | 2 | [Drei Rollen und wirksame Rechte](phase-2-rollen.md) | heikel | complete |
 | 3 | [Warteschlange für Entwicklungsaufträge](phase-3-warteschlange.md) | heikel | complete |
 | 4 | [Vorschläge, Pläne und Freigaben per MCP](phase-4-vorschlaege.md) | heikel | complete |
-| 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | pending |
+| 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | complete |
 | 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | pending |
 | 7 | [Auftragszentrale im Browser](phase-7-auftragszentrale.md) | standard | pending |
 | 8 | [Auslieferung und erster echter Durchlauf](phase-8-betrieb.md) | standard | pending |
@@ -69,6 +69,7 @@ Ein Vorschlag ist ein Spielkonzept mit Zustand: `submitted`, `accepted`, `reject
 | `list_connections`, `set_connection_permission`, `disconnect_connection` | `content:read`, für fremde Konten `users:manage` | 5 |
 | `save_guide`, `archive_guide`, `decide_guide_proposal` | `guide:manage` | 5 |
 | `delete_concept`, `delete_concept_file` | `concept:write` | 5 |
+| `update_profile` (eigener Anzeigename und Profilbildwahl) | `content:read` | 5 |
 | `get_agent_guide` | `content:read` | 6 |
 
 ## Finale Abnahmekriterien
