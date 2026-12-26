@@ -32,4 +32,4 @@ Auf questoria.info belegt: Ein Autor sieht nur den eigenen Vorschlag und kann we
 
 **Aufgeräumt:** Probekonzept und Verbindung des Probekontos entfernt, das eigens angelegte Konto `probe-phase8` wieder gelöscht, „peyton“ und das Probekonto „test“ stehen auf Spieler. Stehen bleiben das Konzept „Probe Durchlauf“ mit offenem Planauftrag und der unveröffentlichte Entwurf `e7748fc8…` am Laternenhof.
 
-**Worker:** Sascha hat die alten Verbindungen am 26.12.2026 im Browser getrennt, auch die des Desktop-Workers. Vor dem nächsten Auftrag `tools/worker/.tokens.json` löschen und neu anmelden.
+**Worker:** Sascha hat die alten Verbindungen am 26.12.2026 im Browser getrennt, auch die des Desktop-Workers. Er ist am selben Tag neu angemeldet, mit nur `content:read`, `assets:write` und `jobs:work`.

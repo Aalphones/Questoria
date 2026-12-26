@@ -136,6 +136,5 @@ Abgeschlossen am 26.12.2026 und auf questoria.info ausgeliefert: drei Rollen, da
 - Am 27.12.2026 oder später prüfen, dass die Verbindungen noch stehen.
 - Auftragszentrale `/development` am Telefon hoch und quer ansehen, am Rechner eine Karte ziehen.
 - [RC-Rennspiel-Konzept](../../../planning/2026-12-25_rc-rennspiel-konzept.md) als ersten echten Vorschlag einreichen.
-- Desktop-Worker neu anmelden (`tools/worker/.tokens.json` löschen) und seine Rechte auf `content:read`, `assets:write`, `jobs:work` beschränken.
 - ChatGPT: Anweisung und `get_agent_guide` sowie Neuverbinden ohne Löschen ungeprüft. `tools/m2/probes/` liefen nicht gegen den Server.
 - Probekonto „test“ sperren; es besitzt eine Welt und lässt sich deshalb nicht löschen.
