@@ -18,6 +18,7 @@ final readonly class Registry
         $this->tools = [
             ...$authors->tools(),
             ...(new DocumentTools($grant))->tools(),
+            ...(new DevelopmentTools($grant))->tools(),
             new Tool(
                 'get_capabilities',
                 'Engine-Funktionen',
@@ -150,7 +151,7 @@ final readonly class Registry
             'object' => is_array($value) && !array_is_list($value),
             'string' => is_string($value),
             'boolean' => is_bool($value),
-            'integer' => is_int($value) && $value >= ($rule['minimum'] ?? PHP_INT_MIN),
+            'integer' => is_int($value) && $value >= ($rule['minimum'] ?? PHP_INT_MIN) && $value <= ($rule['maximum'] ?? PHP_INT_MAX),
         };
     }
 }

@@ -43,6 +43,10 @@ final readonly class Board
     private const PAGE_SIZE = 50;
     private const CLAIM_CANDIDATES = 20;
     private const IS_DEVELOPMENT = "j.type IN ('plan','implement','content','asset')";
+    /** Ein gescheiterter Medienauftrag lässt sich nicht neu öffnen und zählt deshalb nicht mehr als offen. */
+    public const IS_OPEN = "(j.status NOT IN ('ready','cancelled') AND (j.status <> 'failed' OR " . self::IS_DEVELOPMENT . '))';
+    /** Vorgänger, die nie mehr fertig werden. */
+    private const IS_GONE = "(j.status = 'cancelled' OR (j.status = 'failed' AND NOT " . self::IS_DEVELOPMENT . '))';
 
     private PDO $db;
     private bool $isOperator;
@@ -181,6 +185,132 @@ final readonly class Board
         });
     }
 
+    /**
+     * Nur innerhalb von `locked`. `$position` hält die Reihenfolge von Aufträgen, die zusammen entstehen.
+     *
+     * @param array{title: string, description: string, acceptance: string} $input
+     * @param list<string> $dependsOn geprüft mit `requirePredecessors`
+     */
+    public function create(
+        string $type,
+        array $input,
+        string $status,
+        int $priority,
+        ?string $proposal,
+        array $dependsOn = [],
+        int $position = 0,
+    ): string {
+        $id = bin2hex(random_bytes(16));
+        $this->query(
+            'INSERT INTO jobs (job_id, user_id, type, input, status, priority, proposal_id, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(6) + INTERVAL ? MICROSECOND,UTC_TIMESTAMP(6))',
+            [
+                $id, $this->accountId, $type, json_encode($input, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                $status, $priority, $proposal, $position,
+            ],
+        );
+        foreach ($dependsOn as $predecessor) {
+            $this->query('INSERT INTO job_dependencies (job_id, depends_on) VALUES (?,?)', [$id, $predecessor]);
+        }
+        $this->record($id, 'create', null);
+        return $id;
+    }
+
+    /**
+     * Vorgänger müssen zum selben Vorschlag gehören und noch fertig werden können. Die Zeilen bleiben gesperrt, damit
+     * niemand sie abbricht, bevor der abhängige Auftrag steht.
+     *
+     * @param list<string> $ids
+     */
+    public function requirePredecessors(array $ids, ?string $proposal, string $path): void
+    {
+        foreach ($ids as $id) {
+            $row = $this->query(
+                'SELECT j.job_id, ' . self::IS_GONE . ' AS gone FROM jobs j WHERE j.job_id = ? AND j.proposal_id <=> ?
+                 AND (j.proposal_id IS NOT NULL OR ' . self::IS_DEVELOPMENT . ') FOR UPDATE',
+                [$id, $proposal],
+            )->fetch();
+            // MySQL ignoriert bei ascii_bin nachgestellte Leerzeichen.
+            if (!$row || $row['job_id'] !== $id || $row['gone']) {
+                throw new DraftError('invalid_dependency', $path, hint: 'Vorgänger sind Aufträge desselben Vorschlags, die '
+                    . 'weder abgebrochen sind noch durch den neuen Plan ersetzt werden. Aufträge ohne Vorschlag hängen nur voneinander ab.');
+            }
+        }
+    }
+
+    /** Gibt alle Entwürfe eines Vorschlags frei und nimmt den vorgelegten Plan ab. Nur innerhalb von `locked`. */
+    public function releasePlan(string $proposal, ?string $note): void
+    {
+        $drafts = $this->lockProposalJobs($proposal, "j.status = 'draft'", 'ASC');
+        if ($drafts === []) {
+            throw new DraftError('invalid_transition', '/action', hint: 'Kein Auftrag wartet auf Freigabe. Zuerst mit submit_plan einen Plan einreichen.');
+        }
+        foreach ($drafts as $job) {
+            $this->decide($job['job_id'], 'release', $note);
+        }
+        foreach ($this->lockProposalJobs($proposal, "j.type = 'plan' AND j.status = 'review'", 'ASC') as $job) {
+            $this->decide($job['job_id'], 'approve', $note);
+        }
+    }
+
+    /** Bricht nicht freigegebene Aufträge ab und nennt ihre Zahl. Nur innerhalb von `locked`. */
+    public function cancelDrafts(string $proposal, string $note): int
+    {
+        return $this->cancelAll($this->lockProposalJobs($proposal, "j.status = 'draft'", 'DESC'), $note);
+    }
+
+    /** Bricht alle offenen Aufträge eines Vorschlags ab, auch die für Medien. Nur innerhalb von `locked`. */
+    public function cancelOpen(string $proposal, string $note): int
+    {
+        return $this->cancelAll($this->lockProposalJobs($proposal, self::IS_OPEN, 'DESC'), $note);
+    }
+
+    /** Jüngste zuerst: So ist ein abhängiger Auftrag schon abgebrochen, bevor sein Vorgänger wegfällt. */
+    private function cancelAll(array $jobs, string $note): int
+    {
+        foreach ($jobs as $job) {
+            if (in_array($job['type'], self::TYPES, true)) {
+                $this->decide($job['job_id'], 'cancel', $note);
+                continue;
+            }
+            $this->move($job, 'cancelled', ['claimed_family' => null]);
+            $this->query("UPDATE scene_builds SET status = 'failed' WHERE job_id = ? AND status = 'pending'", [$job['job_id']]);
+            $this->record($job['job_id'], 'cancel', $note);
+        }
+        return count($jobs);
+    }
+
+    private function lockProposalJobs(string $proposal, string $condition, string $order): array
+    {
+        return $this->query(
+            "SELECT j.* FROM jobs j WHERE j.proposal_id = ? AND $condition ORDER BY j.created_at $order, j.job_id $order FOR UPDATE",
+            [$proposal],
+        )->fetchAll();
+    }
+
+    /**
+     * Aufträge eines Vorschlags in Kurzform, auch die für Medien, ohne abgebrochene. Ob das Konto den Vorschlag sehen
+     * darf, prüft der Aufrufer.
+     */
+    public function ofProposal(string $proposal): array
+    {
+        $this->refresh();
+        $rows = $this->query(
+            "SELECT j.* FROM jobs j WHERE j.proposal_id = ? AND j.status <> 'cancelled' ORDER BY j.created_at, j.job_id",
+            [$proposal],
+        )->fetchAll();
+        $dependencies = $this->dependencies(array_column($rows, 'job_id'));
+        return array_map(fn (array $row): array => [
+            'job_id' => $row['job_id'],
+            'type' => $row['type'],
+            'status' => $row['status'],
+            'title' => self::title($row),
+            'priority' => $row['priority'],
+            'depends_on' => array_column($dependencies[$row['job_id']] ?? [], 'job_id'),
+            'actions' => in_array($row['type'], self::TYPES, true) ? $this->actions($row['status']) : [],
+        ], $rows);
+    }
+
     /** @param key-of<self::DECISIONS> $action */
     public function decide(string $id, string $action, ?string $note): array
     {
@@ -196,9 +326,38 @@ final readonly class Board
             }
             // Eine Entscheidung des Betreibers eröffnet neue Versuche.
             $this->move($job, $target, $target === 'pending' ? ['attempts' => 0, 'error' => null] : []);
+            if ($target === 'pending') {
+                $this->dropGonePredecessors($id);
+            }
             $this->record($id, $action, $note);
+            if ($action === 'cancel') {
+                $this->blockDependents($job);
+            }
             return $this->get($id);
         });
+    }
+
+    /** Wer einen Auftrag freigibt oder fortsetzt, entscheidet damit, dass er ohne weggefallene Vorgänger laufen soll. */
+    private function dropGonePredecessors(string $id): void
+    {
+        $this->query(
+            'DELETE d FROM job_dependencies d JOIN jobs j ON j.job_id = d.depends_on WHERE d.job_id = ? AND ' . self::IS_GONE,
+            [$id],
+        );
+    }
+
+    /** Ohne diesen Halt bliebe ein offener Auftrag unbemerkt liegen, weil sein Vorgänger nie mehr fertig wird. */
+    private function blockDependents(array $job): void
+    {
+        $ids = $this->query('SELECT job_id FROM job_dependencies WHERE depends_on = ? FOR UPDATE', [$job['job_id']])
+            ->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($ids as $id) {
+            $dependent = $this->find($id, true);
+            if ($dependent['status'] === 'pending') {
+                $this->move($dependent, 'blocked');
+                $this->record($id, 'block', 'Vorgänger abgebrochen: ' . self::title($job), isServer: true);
+            }
+        }
     }
 
     public function get(string $id): array
@@ -244,7 +403,8 @@ final readonly class Board
         ];
     }
 
-    private function refresh(): void
+    /** Abgelaufene Übernahmen zurücklegen, damit gelesene Zustände stimmen. */
+    public function refresh(): void
     {
         if (!$this->db->inTransaction()) {
             $this->releaseExpired();
@@ -367,9 +527,11 @@ final readonly class Board
             : [];
     }
 
+    /** Medienaufträge haben keinen Titel, bei ihnen steht der Anfang des Prompts oder die Rolle. */
     private static function title(array $row): string
     {
-        return json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR)['title'] ?? '';
+        $input = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);
+        return $input['title'] ?? mb_strimwidth($input['prompt'] ?? $input['role'], 0, 160, '…', 'UTF-8');
     }
 
     private static function note(?string $note): ?string

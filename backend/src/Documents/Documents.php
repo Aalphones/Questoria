@@ -8,6 +8,7 @@ use App\Auth\Audit;
 use App\Auth\Scopes;
 use App\Authoring\DraftError;
 use App\Database\Connection;
+use App\Development\Proposals;
 use DomainException;
 use PDO;
 use PDOStatement;
@@ -72,7 +73,7 @@ final readonly class Documents
     }
 
     /** Dieselbe Anfrage mit demselben Schlüssel liefert die gespeicherte Antwort. Nur innerhalb von `locked`. */
-    private function once(string $key, array $input, callable $action): array
+    public function once(string $key, array $input, callable $action): array
     {
         if (trim($key) === '' || strlen($key) > 255) {
             throw new DraftError('invalid_key', '/idempotency_key');
@@ -291,6 +292,7 @@ final readonly class Documents
     {
         $files = $this->locked(function () use ($id): array {
             $this->ownConcept($id);
+            (new Proposals($this->accountId))->requireNoOpenJobs($id);
             $files = $this->query('SELECT file_id FROM document_files WHERE document_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
             $this->query('DELETE FROM documents WHERE document_id = ?', [$id]);
             return $files;

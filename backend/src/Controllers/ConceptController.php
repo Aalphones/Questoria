@@ -124,7 +124,7 @@ final readonly class ConceptController
             $status = match ($reason) {
                 'not_found' => 404,
                 'forbidden' => 403,
-                'revision_conflict', 'limit_reached' => 409,
+                'revision_conflict', 'limit_reached', 'open_jobs' => 409,
                 'ASSET_LIMIT_EXCEEDED' => 413,
                 default => 422,
             };
