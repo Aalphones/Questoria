@@ -126,7 +126,7 @@ Abgeschlossen am 26.12.2026 und auf questoria.info ausgeliefert: drei Rollen, da
 
 ## Deviations from plan
 
-- Die Proben mit dem Probekonto liefen vom Rechner aus, am Telefon nur Konzept, Vorschlag und Annahme über ChatGPT.
+- Die Proben mit dem Probekonto liefen vom Rechner aus. Sascha hat nur Konzept, Vorschlag und Annahme über ChatGPT ausgeführt, das Gerät ist nicht festgehalten.
 - Claude Code nutzt die Verbindung von claude.ai, die lokalen Einträge in Claude Code und Codex sind entfernt.
 - Das RC-Rennspiel-Konzept ist nicht eingereicht.
 
