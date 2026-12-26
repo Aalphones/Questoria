@@ -1,6 +1,6 @@
 # Quellen für Vorlagen, Musik und Geräusche
 
-Lizenzregeln und geprüfte Quellen stehen im Leitfaden `asset-quellen` auf questoria.info, das ist die einzige gepflegte Fassung. Lesen mit `get_guide("asset-quellen")`, neue geprüfte Quellen mit `propose_guide_change` vorschlagen. Der Betreiber übernimmt sie im Browser. Ist der Leitfaden nicht erreichbar, steht die Startfassung in [041_guides.sql](../../backend/src/Migrations/sql/041_guides.sql).
+Lizenzregeln und geprüfte Quellen stehen im Leitfaden `asset-quellen` auf questoria.info, das ist die einzige gepflegte Fassung. Lesen mit `get_guide("asset-quellen")`, neue geprüfte Quellen mit `propose_guide_change` vorschlagen. Der Betreiber übernimmt sie im Browser oder per MCP. Ist der Leitfaden nicht erreichbar, steht die Startfassung in [041_guides.sql](../../backend/src/Migrations/sql/041_guides.sql).
 
 Hier steht nur, was auf Saschas Rechner und in der Drive-Ablage gilt:
 

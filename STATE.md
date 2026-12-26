@@ -1,8 +1,8 @@
 # STATE
 
-**Aktiver Plan:** [Entwicklungssteuerung](docs/planning/2026-12-25_entwicklungssteuerung/README.md) (drei Rollen, Aufträge und Verwaltung per MCP, 8 Phasen), Phasen 1 bis 4 fertig und nicht ausgeliefert.
+**Aktiver Plan:** [Entwicklungssteuerung](docs/planning/2026-12-25_entwicklungssteuerung/README.md) (drei Rollen, Aufträge und Verwaltung per MCP, 8 Phasen), Phasen 1 bis 5 fertig und nicht ausgeliefert.
 
-**Nächster Schritt:** Phase 5 der Entwicklungssteuerung (Verwaltung per MCP).
+**Nächster Schritt:** Phase 6 der Entwicklungssteuerung (Der Server erklärt sich selbst).
 
 **Offene Abnahme Spielausbau (seit 25.12.2026 auf questoria.info):** echte Geräte, Bildraten und hörbare Töne, Liste unter [Follow-ups](docs/archive/2026-12/2026-12-24_spielausbau/README.md#follow-ups). Fortschritt, Sternwertung der Gassen, Figurenjubel und Easter Eggs gehören auch zur [Abnahme des Nachtateliers](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen).
 
