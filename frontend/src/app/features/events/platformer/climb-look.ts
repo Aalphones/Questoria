@@ -7,6 +7,10 @@ const MAX_RUN_FRAMES = 8;
 
 export type TileImageName = keyof NonNullable<PlatformerLook['tiles']>;
 
+/** Diese Bilder stecken nach dem Zeichnen in den Streifen der Szenerie. */
+export const STATIC_TILES = ['platform', 'solid', 'chimney', 'gutter'] as const;
+export type StaticTile = (typeof STATIC_TILES)[number];
+
 /** Ein Abschnitt des Wegs, `from` und `to` sind Spalten und zählen beide mit. */
 export interface ClimbSegment {
   readonly from: number;

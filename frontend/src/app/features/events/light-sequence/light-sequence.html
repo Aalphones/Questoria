@@ -4,6 +4,7 @@
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
   [notice]="notice()"
+  (questionFinished)="startAfterQuestion()"
   (next)="finish()"
 >
   <div class="light-sequence">
@@ -57,6 +58,6 @@
   </div>
 
   @if (isRepeat() && !solved()) {
-    <qst-main-button task-card-action [text]="showText()" (pressed)="show()" />
+    <qst-main-button task-card-action text="Noch einmal zeigen" [disabled]="locked()" (pressed)="show()" />
   }
 </qst-task-card>

@@ -29,6 +29,22 @@ export class LookImages {
     return this.images.get(url ?? '') ?? null;
   }
 
+  /** Die Oberkante des Motivs liegt genau auf der Kollisionskante. */
+  drawTile(
+    context: CanvasRenderingContext2D,
+    url: string | undefined,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): boolean {
+    const image = this.image(url);
+    if (!image) return false;
+    const source = this.outlineOf(image);
+    context.drawImage(image, source.left, source.top, source.width, source.height, x, y, width, height);
+    return true;
+  }
+
   /** Freigestellte Bilder haben oft einen leeren Rand, auf ihm soll niemand schweben. */
   outlineOf(image: HTMLImageElement): Outline {
     const known = this.outlines.get(image);

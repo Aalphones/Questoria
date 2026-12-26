@@ -7,6 +7,7 @@ import {
   inject,
   input,
   output,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -52,6 +53,9 @@ export class TaskCard {
   readonly notice = input<string | null>(null);
 
   readonly next = output<void>();
+  /** Einmal je Frage, auch wenn Ton aus ist oder die Wiedergabe scheitert. */
+  readonly questionFinished = output<void>();
+  private readonly awaitingQuestion = signal(false);
 
   private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
   /** Wer mit der Tastatur gelöst hat, steht gleich auf „Weiter“. */
@@ -70,13 +74,19 @@ export class TaskCard {
     const question = this.question();
 
     untracked(() => {
-      this.narration.stop();
-
-      if (this.narration.mode() !== 'listen') {
-        return;
+      if (this.narration.mode() === 'listen') {
+        this.narration.speak(question, this.questionAudioUrl());
+      } else {
+        this.narration.stop();
       }
-
-      this.narration.speak(question, this.questionAudioUrl());
+      this.awaitingQuestion.set(true);
     });
+  });
+
+  private readonly finishQuestion = effect(() => {
+    if (this.awaitingQuestion() && this.narration.spokenLine() === null) {
+      this.awaitingQuestion.set(false);
+      untracked(() => this.questionFinished.emit());
+    }
   });
 }

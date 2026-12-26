@@ -5,7 +5,7 @@ Freigegeben am 26.12.2026, am selben Tag um die Phasen 4 bis 10 erweitert. Alle 
 | Phase | Ergebnis | Einstufung | Status |
 |---|---|---|---|
 | [1](phase-1-karten.md) | Planet, weite Weltkarte und Rückweg | heikel | complete |
-| [2](phase-2-abenteuer.md) | Geschichte, Laufanimation, ausgestattete Level und Lichterfolge | heikel | pending |
+| [2](phase-2-abenteuer.md) | Geschichte, Laufanimation, ausgestattete Level und Lichterfolge | heikel | complete |
 | [3](phase-3-feier-stadt.md) | Feier, Stadt, Kartenbilder und Autorenregeln | standard | pending |
 | [4](phase-4-galaxie-kapitel.md) | Galaxie mit Weltinseln und Kapitelauswahl | heikel | pending |
 | [5](phase-5-pfad-banner.md) | Kapitelpfad mit Knotenarten und Level-Banner | heikel | pending |
@@ -71,5 +71,5 @@ Risiken:
 ## Offene Prüfungen
 
 - Kartenränder und Gesten wurden bei fünf Fenstergrößen lokal geprüft. Die Abnahme mit echtem Touchscreen und dem privaten Entwurf steht aus.
-- Die Umstellung auf zwei Laufabschnitte kann Fundstellen und Wiederaufnahme verschieben. Mit Vollvalidierung, begonnenem Spielstand und Wiederholung prüfen, ob Wege erreichbar sind und bereits gesammeltes Glas einmalig bleibt.
-- Stimmen, Geräusche und Bilder hängen von lokalen Medienwerkzeugen und den akzeptierten Serverfeldern ab. Medien einzeln ansehen bzw. anhören, Entwurf mit `validate_draft` auf Stufe `full` prüfen und in der Vorschau durchspielen. Offene Abnahmen mit Ursache dokumentieren.
+- Die Wege, die Wiederaufnahme der Lichterfolge und die einmalige Buchung der drei Glasstellen sind lokal geprüft. Vor der Aktivierung einen begonnenen Spielstand des früheren Releases abgleichen.
+- Die neuen Aufnahmen und Bilder aus Phase 2 sind geprüft. Der private Entwurf besteht die Vollprüfung mit dem bisherigen Server-Schema. Nach der Auslieferung die [sechs Kachelbilder ergänzen](FINDINGS.md), erneut vollständig validieren und in der angemeldeten Vorschau durchspielen.

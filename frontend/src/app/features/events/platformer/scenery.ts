@@ -1,6 +1,6 @@
 import { PlatformerCamera } from './camera';
 import { ClimbColors } from './climb-colors';
-import { ClimbSegment } from './climb-look';
+import { ClimbLook, ClimbSegment, STATIC_TILES, StaticTile } from './climb-look';
 import { Level, tileAt } from './level';
 import { LookImages } from './look-images';
 import { House, Masonry, Rectangle, mergeTiles, readMasonry } from './masonry';
@@ -38,6 +38,7 @@ export class Scenery {
     private readonly segments: readonly ClimbSegment[],
     private readonly colors: ClimbColors,
     private readonly images: LookImages,
+    private readonly tiles: ClimbLook['tiles'],
   ) {
     this.masonry = readMasonry(level, segments);
     this.boards = mergeTiles(
@@ -60,8 +61,12 @@ export class Scenery {
     this.slices.clear();
   }
 
-  /** Eine Fassade ist da: ihre Streifen entstehen beim nächsten Bild neu. */
+  /** Verspätete Kachelbilder betreffen alle Streifen, Fassaden nur ihren Abschnitt. */
   refresh(url: string): void {
+    if (STATIC_TILES.some((name: StaticTile) => this.tiles.get(name) === url)) {
+      this.release();
+      return;
+    }
     for (const { from, to } of this.segments.filter(
       ({ facadeUrl }: ClimbSegment) => facadeUrl === url,
     )) {
@@ -284,6 +289,7 @@ export class Scenery {
     context.save();
 
     for (const { left, top, width } of treads) {
+      if (this.paintTiles(context, 'solid', left, top, width, PLATFORM_HEIGHT)) continue;
       const isRoof = hasImage && top === bounds.top;
 
       context.fillStyle = isRoof ? this.colors.line : this.colors.edge;
@@ -294,10 +300,27 @@ export class Scenery {
     context.restore();
   }
 
+  private paintTiles(
+    context: CanvasRenderingContext2D,
+    name: StaticTile,
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+  ): boolean {
+    const url = this.tiles.get(name);
+    if (!this.images.image(url)) return false;
+    for (let x = left; x < left + width; x++) {
+      this.images.drawTile(context, url, x, top, 1, height);
+    }
+    return true;
+  }
+
   private paintChimney(
     context: CanvasRenderingContext2D,
     { left, top, width, height }: Rectangle,
   ): void {
+    if (this.images.drawTile(context, this.tiles.get('chimney'), left, top, width, height)) return;
     const { colors } = this;
 
     context.fillStyle = colors.solid;
@@ -319,6 +342,7 @@ export class Scenery {
     { left, top, width, height }: Rectangle,
   ): void {
     const { colors, level } = this;
+    if (this.paintTiles(context, 'solid', left, top, width, height)) return;
 
     context.fillStyle = colors.solid;
     context.fillRect(left, top, width, height);
@@ -335,6 +359,7 @@ export class Scenery {
 
   /** Ein Brett, das nur von oben trägt. Zwischen Häusern steht es auf Stützen. */
   private paintBoard(context: CanvasRenderingContext2D, { left, top, width }: Rectangle): void {
+    if (this.paintTiles(context, 'platform', left, top, width, PLATFORM_HEIGHT)) return;
     const { colors } = this;
     const support = this.supportBelow(left, top);
 
@@ -393,6 +418,7 @@ export class Scenery {
 
   /** Zacken, weil Rot allein nicht jeder erkennt. */
   private paintGutter(context: CanvasRenderingContext2D, column: number, row: number): void {
+    if (this.images.drawTile(context, this.tiles.get('gutter'), column, row, 1, 1)) return;
     const isTop = tileAt(this.level, column, row - 1) !== 'gutter';
 
     context.fillStyle = this.colors.danger;
