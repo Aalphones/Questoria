@@ -1,6 +1,6 @@
 # Questoria 2.0 – M0 · Architektur, 3D-Spielprobe und Strato-MCP
 
-Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../QUESTORIA_2_MASTERPLAN.md) umgestellt (§ 9 „M0“, § 7, § 5.6, § 12.1). M0 beweist, dass eine steuerbare 3D-Szene mit echtem Spielziel auf Tablet und Desktop trägt, entscheidet genau einen 3D-Renderer und legt Architektur und Autorenzugang fest. Kein Produktivdeploy, keine M1-Funktionen, kein produktiver Schreibzugriff über MCP.
+Freigegeben am 14.12.2026, am 15.12.2026 auf [Masterplan Revision 4](../../../planning/QUESTORIA_2_MASTERPLAN.md) umgestellt (§ 9 „M0“, § 7, § 5.6, § 12.1). M0 beweist, dass eine steuerbare 3D-Szene mit echtem Spielziel auf Tablet und Desktop trägt, entscheidet genau einen 3D-Renderer und legt Architektur und Autorenzugang fest. Kein Produktivdeploy, keine M1-Funktionen, kein produktiver Schreibzugriff über MCP.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
@@ -122,7 +122,7 @@ Messwerte nur von echten Geräten als Tablet-Beleg; Emulation und Headless-Läuf
 - [ ] Dasselbe Fixture ist in Babylon und Three steuerbar und abschließbar (30–60 Sekunden, Sammeln, Sprung, Ziel, Retry, Ton, Effekte), in beiden Lichtprofilen und in der isometrischen Ansicht mit Platzierungs-Ghost.
 - [ ] Messprotokoll mit Screenshots, Replay, Gerät, Bilddauer, Ladezeit, Speicher und Szenenwechseln für Desktop und Tablet liegt vor. Desktop und Smartphone stehen im [Messbericht](REPORT.md). Tabletfreigabe und freies Spiel bleiben offen.
 - [x] Der lokale Questoria-MCP-Endpunkt liefert nach OAuth-Anmeldung `get_capabilities`; ohne Anmeldung und mit reiner Spielersitzung scheitert der Zugriff. Strato-Probe (Upload-Grenzen, Staging außerhalb des Webroots, atomarer Release-Zeiger, geschützter Abruf) ist durchgeführt oder als offen benannt.
-- [x] Genau ein produktiver 3D-Renderer ist gewählt und begründet. Bake-Werkzeug und 2,5D-Rückfall sind entschieden. [ADR-032](../../decisions/032-renderer-licht-und-25d.md)
+- [x] Genau ein produktiver 3D-Renderer ist gewählt und begründet. Bake-Werkzeug und 2,5D-Rückfall sind entschieden. [ADR-032](../../../decisions/032-renderer-licht-und-25d.md)
 
 ## Wackelstellen
 
@@ -146,7 +146,7 @@ M0-Grundlagen: `8fcce40`, `a858e92`, `29d58e0`, `46dc1b1`. Prototypen und lokale
 
 ## Deviations from plan
 
-Smartphone statt Zieltablet im Gerätelauf. Ohne freie Läufe bleiben subjektive Abnahme, Touch und thermisches Verhalten offen. Ohne freigegebenes isoliertes Strato-Ziel bleiben Fernmessungen und Aufräumen offen. Deshalb bleibt M0 im Planungsordner.
+Smartphone statt Zieltablet im Gerätelauf. Ohne freie Läufe bleiben subjektive Abnahme, Touch und thermisches Verhalten offen. Ohne freigegebenes isoliertes Strato-Ziel bleiben Fernmessungen und Aufräumen offen. Die offenen Punkte stehen unter [Follow-ups](#follow-ups).
 
 ## Follow-ups
 

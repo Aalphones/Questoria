@@ -5,7 +5,7 @@
 - [README](README.md) mit Gesamtabnahme; Report-Backs der Phasen 1–7; [FINDINGS.md](FINDINGS.md).
 - Messdateien `tools/m0/scene/results/*.json` und Screenshots `results/screens/`; Konzeptbild `tools/m0/scene/concept/ziel.webp`.
 - ADRs 026–031, `AGENTS.md` (Stack-Tabelle), `docs/code-map.md`, `STATE.md`.
-- [Masterplan](../QUESTORIA_2_MASTERPLAN.md) § 3.2 (Renderer-Regeln), § 7.9 (Budgets), § 9 M0 „Abnahme“.
+- [Masterplan](../../../planning/QUESTORIA_2_MASTERPLAN.md) § 3.2 (Renderer-Regeln), § 7.9 (Budgets), § 9 M0 „Abnahme“.
 - Fehlerklassen geprüft: keine einschlägig (Auswertung und Doku).
 
 ## Abnahme
@@ -30,4 +30,4 @@
 
 **Nachtrag:** Babylon.js ist verbindlich beschlossen. Tablet-Messwerte fehlen weiterhin.
 
-**16.12.2026 · Phase 8 umgesetzt.** 16 Geräteprotokolle aus Desktop und Smartphone ausgewertet. Babylon ist vorläufig gewählt, der Bake bleibt und die isometrische Ansicht verwendet 3D. Die Tablet-Freigabe, freie Spielmessung und die Strato-Fernprobe bleiben offen. Für die Entfernung der Strato-Probe fehlt ein bestätigtes Ziel mit Go. [Messbericht](REPORT.md) · [ADR-032](../../decisions/032-renderer-licht-und-25d.md)
+**16.12.2026 · Phase 8 umgesetzt.** 16 Geräteprotokolle aus Desktop und Smartphone ausgewertet. Babylon ist vorläufig gewählt, der Bake bleibt und die isometrische Ansicht verwendet 3D. Die Tablet-Freigabe, freie Spielmessung und die Strato-Fernprobe bleiben offen. Für die Entfernung der Strato-Probe fehlt ein bestätigtes Ziel mit Go. [Messbericht](REPORT.md) · [ADR-032](../../../decisions/032-renderer-licht-und-25d.md)

@@ -2,7 +2,7 @@
 
 Für den spielbaren Babylon-Prototyp siehe [Bedienung und Messablauf](MESSEN.md). Der Einstieg in `src/babylon/main.ts` verbindet die Renderer-Fabrik mit `start` aus `src/core/app.ts`. Die gemeinsame Schnittstelle in `src/core/renderer.ts` verwendet Meter, rechtshändige Koordinaten und Winkel im Bogenmaß. `Frame.camera.width` aktiviert die orthografische Projektion. Die Fotopositionen stehen über `?shot=1`, `?shot=2`, `?shot=3` und `?shot=sun` bereit. Mit `&lighting=dynamic` wechselt das Lichtprofil. Die Sonnenprobe zeigt den Himmel ohne verdeckende Geometrie.
 
-Gemeinsame Testszene „Kanalhof“ für den Renderer-Vergleich von Meilenstein 0 (Plan `docs/planning/2026-12-14_questoria-2-m0/`). Babylon und Three laden dieselben Dateien aus `public/`; der Spielkern liest nur `public/fixture/meta.json`. Dieses Paket ist vom Spielbuild unter `frontend/` getrennt und wird nie ausgeliefert.
+Gemeinsame Testszene „Kanalhof“ für den Renderer-Vergleich von Meilenstein 0 (Plan `docs/archive/2026-12/2026-12-14_questoria-2-m0/`). Babylon und Three laden dieselben Dateien aus `public/`; der Spielkern liest nur `public/fixture/meta.json`. Dieses Paket ist vom Spielbuild unter `frontend/` getrennt und wird nie ausgeliefert.
 
 ## Gebäudevorschau
 

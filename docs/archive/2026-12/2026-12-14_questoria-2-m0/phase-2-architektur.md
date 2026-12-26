@@ -3,7 +3,7 @@
 ## Kontext
 
 - [README](README.md), Abschnitte „Festgelegt am 15.12.2026“ und „Von mir gesetzt“ — beides ist entschieden und wird nicht neu verhandelt.
-- [Masterplan](../QUESTORIA_2_MASTERPLAN.md) §§ 0, 1.3–1.5, 2.1, 3.1, 3.4, 4.3 (Story-Kanon), 5.1, 5.6–5.8, 6.1–6.3, 7.3.
+- [Masterplan](../../../planning/QUESTORIA_2_MASTERPLAN.md) §§ 0, 1.3–1.5, 2.1, 3.1, 3.4, 4.3 (Story-Kanon), 5.1, 5.6–5.8, 6.1–6.3, 7.3.
 - `AGENTS.md` (Critical Rules 1–10), `docs/PROJECT.md`, `docs/glossary.md`, `docs/code-map.md`.
 - ADRs 002, 003, 004, 005, 007, 008, 009, 017, 020 in `docs/decisions/`; Format jeder neuen ADR wie `docs/decisions/025-endlose-galaxiekarte.md` (Kopfzeile mit Datum und Status, dann Kontext, Betrachtete Optionen, Entscheidung, Konsequenzen).
 - Befund aus Phase 1 in [FINDINGS.md](FINDINGS.md): Fortsetzen nach Neuladen kennt die gewählte Stufe nicht.
@@ -34,7 +34,7 @@
 
 Erledigt am 15.12.2026.
 
-- Sechs ADRs angelegt, alle „angenommen“, 15.12.2026, je mit Vorgänger, verworfener Alternative und Rückweg: [026](../../decisions/026-produktmodell-creator-plattform.md) Produktmodell, [027](../../decisions/027-autorenebene-php-mcp-auf-strato.md) PHP-MCP auf Strato samt Auftrags-Queue, [028](../../decisions/028-besitz-rechte-und-beitraege.md) Besitz, Rollen, Beiträge und Testmodell A/B/C, [029](../../decisions/029-geschuetzte-auslieferung.md) geschützte Auslieferung, [030](../../decisions/030-release-schnitt.md) Release-Schnitt mit Rückbauliste, [031](../../decisions/031-spielstandrevisionen.md) Spielstandrevisionen.
+- Sechs ADRs angelegt, alle „angenommen“, 15.12.2026, je mit Vorgänger, verworfener Alternative und Rückweg: [026](../../../decisions/026-produktmodell-creator-plattform.md) Produktmodell, [027](../../../decisions/027-autorenebene-php-mcp-auf-strato.md) PHP-MCP auf Strato samt Auftrags-Queue, [028](../../../decisions/028-besitz-rechte-und-beitraege.md) Besitz, Rollen, Beiträge und Testmodell A/B/C, [029](../../../decisions/029-geschuetzte-auslieferung.md) geschützte Auslieferung, [030](../../../decisions/030-release-schnitt.md) Release-Schnitt mit Rückbauliste, [031](../../../decisions/031-spielstandrevisionen.md) Spielstandrevisionen.
 - Ergänzungszeile unter der Kopfzeile in ADR-002, 003, 004, 005, 007, 008, 009, 020; sonst unverändert. ADR-017 brauchte keine (die Vollbild-Doktrin wird von keiner neuen ADR berührt).
 - `AGENTS.md`: Kopfsatz, Architekturschnitt (Backend trägt Autorenebene), Stack-Zeile Content, Absatz „Content-Repository“ und Critical Rules 1, 3, 6, 7, 9 angepasst; in Regel 4 „Kind“ durch „Spieler“ ersetzt, Inhalt unverändert.
 - `docs/PROJECT.md` neu gefasst: Ziel nach ADR-026, Bestand als „Was steht“, Nicht-Ziele und Constraints neu, Meilensteine verweisen auf Masterplan § 9. Die geklärten Fragen des ersten Ausbaus sind entfernt (Git-Historie, Archiv).

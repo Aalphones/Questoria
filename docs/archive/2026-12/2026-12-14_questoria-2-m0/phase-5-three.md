@@ -34,7 +34,7 @@ Das vollständige Messprogramm lief bei 640 × 360 im Profil `tablet` durch. Vie
 
 ### Bildvergleich
 
-Jeweils 1280 × 720 im Profil `standard`. Die Dateinamen unter [results/screens](../../../tools/m0/scene/results/screens/) entsprechen den Tabellenzeilen.
+Jeweils 1280 × 720 im Profil `standard`. Die Dateinamen unter [results/screens](../../../../tools/m0/scene/results/screens/) entsprechen den Tabellenzeilen.
 
 | Bild | Sichtbefund Three gegenüber Babylon |
 |---|---|
