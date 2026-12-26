@@ -45,6 +45,14 @@ final readonly class UserAdmin
         return $this->users->managedUsers();
     }
 
+    /** Ein Konto samt den Rechten, die es gerade wirklich hat. */
+    public function get(int $target): array
+    {
+        $this->requireOperator();
+        $user = $this->users->managedUsers($target)[0] ?? throw new ApiException(404, 'Nutzer nicht gefunden');
+        return $user + ['effective_scopes' => Scopes::allowed($target, Scopes::ALL)];
+    }
+
     public function create(array $input): array
     {
         $this->requireOperator();
@@ -132,13 +140,17 @@ final readonly class UserAdmin
         });
     }
 
-    public function delete(int $target): void
+    /** @param ?string $confirmName Anmeldename als Bestätigung, null ohne Prüfung (der Browser fragt selbst nach) */
+    public function delete(int $target, ?string $confirmName = null): void
     {
         $this->requireOperator();
-        [$avatars, $conceptFiles] = $this->users->transaction(function () use ($target) {
-            $this->users->lock($target);
+        [$avatars, $conceptFiles] = $this->users->transaction(function () use ($target, $confirmName) {
+            $account = $this->users->lock($target);
             if (Scopes::isOperator($target)) {
                 throw new ApiException(409, 'Betreiber können nicht gelöscht werden');
+            }
+            if ($confirmName !== null && $confirmName !== $account['username']) {
+                throw new ApiException(422, 'confirm_name muss dem Anmeldenamen des Kontos entsprechen');
             }
             $avatars = $this->profiles->avatars($target);
             $conceptFiles = ConceptFiles::ownedBy($target);

@@ -170,7 +170,7 @@ final readonly class Documents
             return null;
         }
         return $this->query(
-            'SELECT d.owner_id, u.username AS owner_name, d.version, d.world_id,
+            'SELECT d.owner_id, u.username AS owner_name, d.title, d.version, d.world_id,
              DATE_FORMAT(d.updated_at, ' . self::ISO . ") AS updated_at
              FROM documents d JOIN users u ON u.id = d.owner_id
              WHERE d.document_id = ? AND d.kind = 'concept'",
@@ -287,14 +287,22 @@ final readonly class Documents
         );
     }
 
-    /** Dateien liegen auch auf der Platte und verschwinden dort erst nach dem Commit. */
-    public function deleteConcept(string $id): void
+    /**
+     * Dateien liegen auch auf der Platte und verschwinden dort erst nach dem Commit.
+     *
+     * @param ?string $confirmTitle aktueller Titel als Bestätigung, null ohne Prüfung (der Browser fragt selbst nach)
+     */
+    public function deleteConcept(string $id, ?string $confirmTitle = null): void
     {
-        $files = $this->locked(function () use ($id): array {
-            $this->ownConcept($id);
+        $files = $this->locked(function () use ($id, $confirmTitle): array {
+            $concept = $this->ownConcept($id);
+            if ($confirmTitle !== null && $confirmTitle !== $concept['title']) {
+                throw new DraftError('invalid_confirmation', '/confirm_title', hint: 'confirm_title muss dem aktuellen Titel entsprechen.');
+            }
             (new Proposals($this->accountId))->requireNoOpenJobs($id);
             $files = $this->query('SELECT file_id FROM document_files WHERE document_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
             $this->query('DELETE FROM documents WHERE document_id = ?', [$id]);
+            $this->audit('concept.delete', $id, $concept['title']);
             return $files;
         });
         ConceptFiles::remove($files);
@@ -358,16 +366,23 @@ final readonly class Documents
         return $guide['version'];
     }
 
-    /** @param array{title: string, summary: string, body: string, note: string, expected_version: int} $input */
-    public function saveGuide(string $slug, array $input): void
+    /**
+     * @param array{title: string, summary: string, body: string, note: string, expected_version: int} $input
+     * @return array{slug: string, version: int}
+     */
+    public function saveGuide(string $slug, array $input, string $source = 'browser', ?string $key = null): array
     {
         $this->requireOperator();
         self::checkSlug($slug);
         $text = self::checkGuideText($input);
-        $this->locked(function (string $username) use ($slug, $input, $text): void {
-            $author = ['id' => $this->accountId, 'name' => $username];
-            $this->writeGuide($slug, $input['expected_version'], '/expected_version', $text, 'browser', $author);
-            $this->audit('guide.save', $slug, $text['note']);
+        return $this->locked(function (string $username) use ($slug, $input, $text, $source, $key): array {
+            $save = function () use ($slug, $input, $text, $source, $username): array {
+                $author = ['id' => $this->accountId, 'name' => $username];
+                $saved = $this->writeGuide($slug, $input['expected_version'], '/expected_version', $text, $source, $author);
+                $this->audit('guide.save', $slug, $text['note']);
+                return ['slug' => $slug, 'version' => $saved['version']];
+            };
+            return $key === null ? $save() : $this->once($key, ['save_guide', $slug, $input], $save);
         });
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Documents;
 
+use App\Auth\Audit;
 use App\Auth\McpAuth;
 use App\Auth\Scopes;
 use App\Authoring\AssetUploads;
@@ -231,6 +232,7 @@ final readonly class ConceptFiles
             $this->documents->ownConcept($concept);
             $this->find($concept, $file);
             $this->documents->query('DELETE FROM document_files WHERE file_id = ?', [$file]);
+            (new Audit(Connection::pdo()))->record($this->accountId, 'concept.file_delete', $concept . '/' . $file);
         });
         self::remove([$file]);
     }

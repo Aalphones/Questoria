@@ -54,7 +54,8 @@ final readonly class Connections
         return $apps;
     }
 
-    public function setPermission(int $userId, string $family, string $scope, bool $enabled): void
+    /** @param ?int $actorId wer schaltet, falls nicht das Konto der Verbindung selbst */
+    public function setPermission(int $userId, string $family, string $scope, bool $enabled, ?int $actorId = null): void
     {
         if (!preg_match('/^[0-9a-f]{32}$/D', $family)) {
             throw new ApiException(404, 'Verbindung nicht gefunden');
@@ -84,7 +85,7 @@ final readonly class Connections
             }
             $this->pdo->prepare('UPDATE oauth_codes SET disabled_scopes = ? WHERE id = ? AND user_id = ?')
                 ->execute([implode(' ', $disabled), $grant['id'], $userId]);
-            (new Audit($this->pdo))->record($userId, $enabled ? 'oauth.enable' : 'oauth.disable', 'family:' . $family, $scope);
+            $this->audit($userId, $actorId, $enabled ? 'oauth.enable' : 'oauth.disable', 'family:' . $family, $scope);
             $this->pdo->commit();
         } catch (Throwable $failure) {
             if ($this->pdo->inTransaction()) {
@@ -99,7 +100,16 @@ final readonly class Connections
         return $date === null ? null : str_replace(' ', 'T', $date) . 'Z';
     }
 
-    public function disconnect(int $userId, string $family): bool
+    private function audit(int $userId, ?int $actorId, string $action, string $target, ?string $reason = null): void
+    {
+        $actor = $actorId ?? $userId;
+        if ($actor !== $userId) {
+            $target .= ' account:' . $userId;
+        }
+        (new Audit($this->pdo))->record($actor, $action, $target, $reason);
+    }
+
+    public function disconnect(int $userId, string $family, ?int $actorId = null): bool
     {
         if (!preg_match('/^[0-9a-f]{32}$/D', $family)) {
             return false;
@@ -119,7 +129,7 @@ final readonly class Connections
             }
             $this->pdo->prepare('UPDATE mcp_tokens SET revoked = 1 WHERE user_id = ? AND family = ?')
                 ->execute([$userId, $family]);
-            (new Audit($this->pdo))->record($userId, 'oauth.disconnect', 'client:' . $client);
+            $this->audit($userId, $actorId, 'oauth.disconnect', 'client:' . $client);
             $this->pdo->commit();
 
             return true;
