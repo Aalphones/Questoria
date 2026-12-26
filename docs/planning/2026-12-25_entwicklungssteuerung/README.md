@@ -9,7 +9,7 @@ Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verw
 | 1 | [Verbindungen bleiben bestehen](phase-1-verbindung.md) | heikel | complete |
 | 2 | [Drei Rollen und wirksame Rechte](phase-2-rollen.md) | heikel | complete |
 | 3 | [Warteschlange für Entwicklungsaufträge](phase-3-warteschlange.md) | heikel | complete |
-| 4 | [Vorschläge, Pläne und Freigaben per MCP](phase-4-vorschlaege.md) | heikel | pending |
+| 4 | [Vorschläge, Pläne und Freigaben per MCP](phase-4-vorschlaege.md) | heikel | complete |
 | 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | pending |
 | 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | pending |
 | 7 | [Auftragszentrale im Browser](phase-7-auftragszentrale.md) | standard | pending |
@@ -53,11 +53,11 @@ Eine Tabelle `jobs`, zwei Gruppen von Arten. Medienaufträge `image`, `speech`, 
 | `failed` | Gescheitert | `pending` (neu öffnen), `cancelled` |
 | `cancelled` | Abgebrochen | – |
 
-Übernehmen kann nur, wer `development:work` hat, und nur Aufträge, deren Vorgänger alle `ready` sind. Die Leihe gilt 2 Stunden und wird mit `heartbeat_job` verlängert. Nach drei Versuchen ohne Ergebnis steht der Auftrag auf `failed`.
+Übernehmen kann nur, wer `development:work` hat, und nur Aufträge, deren Vorgänger alle `ready` sind. Die Leihe gilt 2 Stunden und wird mit `heartbeat_job` verlängert. Nach drei Versuchen ohne Ergebnis steht der Auftrag auf `failed`. Wird ein Vorgänger abgebrochen, gehen `pending`-Aufträge, die auf ihn warten, auf `blocked`. Fortsetzen löst die Abhängigkeit.
 
 ### Vorschläge
 
-Ein Vorschlag ist ein Spielkonzept mit Zustand: `submitted`, `accepted`, `rejected`, gespeichert in `development_proposals`. „Erledigt“ ist kein eigener Zustand, sondern abgeleitet: angenommen, mindestens ein Auftrag, alle nicht abgebrochenen fertig. Annehmen legt einen Auftrag `plan` an.
+Ein Vorschlag ist ein Spielkonzept mit Zustand: `submitted`, `accepted`, `rejected`, gespeichert in `development_proposals`. „Erledigt“ ist kein eigener Zustand, sondern abgeleitet: angenommen, mindestens ein Auftrag, alle nicht abgebrochenen fertig. Gescheiterte Medienaufträge zählen dabei nicht, sie lassen sich nicht neu öffnen. Annehmen legt einen Auftrag `plan` an. Aufträge, auch für Medien, bekommt nur ein angenommener Vorschlag.
 
 ### Werkzeuge
 
