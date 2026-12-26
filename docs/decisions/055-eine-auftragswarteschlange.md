@@ -1,6 +1,6 @@
 # ADR-055 · Eine Auftragswarteschlange für Medien und Entwicklung
 
-**Angenommen am 25.12.2026.** Wirksam mit der [Entwicklungssteuerung](../planning/2026-12-25_entwicklungssteuerung/README.md). Erweitert [ADR-033](033-desktop-worker-und-medienvertrag.md).
+**Angenommen am 25.12.2026.** Wirksam mit der [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md). Erweitert [ADR-033](033-desktop-worker-und-medienvertrag.md).
 
 ## Kontext
 

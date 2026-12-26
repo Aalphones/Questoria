@@ -1,6 +1,6 @@
 # ADR-054 · Drei Rollen, und alles geht per MCP
 
-**Angenommen am 25.12.2026.** Wirksam mit der [Entwicklungssteuerung](../planning/2026-12-25_entwicklungssteuerung/README.md). Ersetzt aus [ADR-048](048-konzepte-und-leitfaeden-als-dokumente.md) den Satz „Agenten löschen nichts und geben nichts frei“ und aus [ADR-046](046-ein-nutzer-ist-ein-spieler.md) die mitgelieferte alte Rolle.
+**Angenommen am 25.12.2026.** Wirksam mit der [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md). Ersetzt aus [ADR-048](048-konzepte-und-leitfaeden-als-dokumente.md) den Satz „Agenten löschen nichts und geben nichts frei“ und aus [ADR-046](046-ein-nutzer-ist-ein-spieler.md) die mitgelieferte alte Rolle.
 
 ## Kontext
 

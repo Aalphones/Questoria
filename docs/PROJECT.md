@@ -6,7 +6,7 @@ Questoria ist eine **allgemeine Spiele- und Creator-Plattform mit einer gemeinsa
 
 Es gibt keine vorgeschriebene Zielgruppe. Lernen ist eine optionale Mechanik wie jede andere — Lernstufen und Vorlesemodus bleiben als Fähigkeiten erhalten, sind aber keine Produktvorgabe. Welt, Geschichte und Spielspaß bestimmen die Inhalte. Lernprofile und angepasste Schwierigkeit werden eine eigene Ausbaulinie, die eine Welt nutzen kann und nicht muss ([ADR-056](decisions/056-lernen-als-eigene-ausbaulinie.md)).
 
-Über dieselbe MCP-Verbindung wird Questoria auch weiterentwickelt und verwaltet: Vorschläge, Aufträge, Freigaben und Nutzer. Wer was darf, hängt an den drei Rollen Betreiber, Autor und Spieler ([ADR-054](decisions/054-drei-rollen-und-alles-per-mcp.md), [ADR-055](decisions/055-eine-auftragswarteschlange.md); geplant in der [Entwicklungssteuerung](planning/2026-12-25_entwicklungssteuerung/README.md)).
+Über dieselbe MCP-Verbindung wird Questoria auch weiterentwickelt und verwaltet: Vorschläge, Aufträge, Freigaben und Nutzer. Wer was darf, hängt an den drei Rollen Betreiber, Autor und Spieler ([ADR-054](decisions/054-drei-rollen-und-alles-per-mcp.md), [ADR-055](decisions/055-eine-auftragswarteschlange.md); gebaut mit der [Entwicklungssteuerung](archive/2026-12/2026-12-25_entwicklungssteuerung/README.md)).
 
 Die Hierarchie ist **Galaxie → Welt → Gebiet → Mission → Event**. Jede Welt erzählt eine zusammenhängende Geschichte und bekommt je Spielerprofil eine persönliche Basis und eine eigene Wirtschaft: Mission spielen, Belohnung erhalten, Basis ausbauen, neue Gebiete und Herausforderungen freischalten. Eine Mission ist eine **Eventliste** — Dialog, Erkundung, Rätsel, Action, Belohnung, in der Reihenfolge, die die Geschichte verlangt.
 

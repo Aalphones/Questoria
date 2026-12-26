@@ -4,11 +4,11 @@ Stand 22.12.2026, freigegeben. Start nach der [Nutzerverwaltung](../../archive/2
 
 Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP die Ergebnisse eines Spielerprofils und hinterlegt dafür eigene Aufgaben samt Bildern und Aufnahmen. Jeder Nutzer kann das für seine Profile, der Betreiber für alle.
 
-**Angepasst am 25.12.2026** an die [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/README.md), die vorher gebaut wird: Phase 1 ist dorthin vorgezogen und entfällt hier. Statt „jeder Nutzer“ gelten die Rollen: Autor und Betreiber arbeiten per MCP, Spieler haben keine Verbindung; wer das Profil eines Spielers bearbeiten darf, ist der Betreiber. Die neuen Rechte `learning:read` und `learning:write` gehören in die Obergrenze von Autor und Betreiber und laufen über `Scopes::allowed`. In Phase 6 sind `jobs.draft_id` und `draft_revision` bereits nullbar. Migrationsnummern ab der dann nächsten freien. Die Phasen 2 bis 10 vor Start gegen diesen Stand lesen.
+**Angepasst am 25.12.2026** an die [Entwicklungssteuerung](../../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md), die vorher gebaut wird: Phase 1 ist dorthin vorgezogen und entfällt hier. Statt „jeder Nutzer“ gelten die Rollen: Autor und Betreiber arbeiten per MCP, Spieler haben keine Verbindung; wer das Profil eines Spielers bearbeiten darf, ist der Betreiber. Die neuen Rechte `learning:read` und `learning:write` gehören in die Obergrenze von Autor und Betreiber und laufen über `Scopes::allowed`. In Phase 6 sind `jobs.draft_id` und `draft_revision` bereits nullbar. Migrationsnummern ab der dann nächsten freien. Die Phasen 2 bis 10 vor Start gegen diesen Stand lesen.
 
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
-| 1 | [Verbindungen bleiben ohne Zusatzwahl bestehen](phase-1-verbindung.md) | standard | vorgezogen in die [Entwicklungssteuerung](../2026-12-25_entwicklungssteuerung/phase-1-verbindung.md) |
+| 1 | [Verbindungen bleiben ohne Zusatzwahl bestehen](phase-1-verbindung.md) | standard | vorgezogen in die [Entwicklungssteuerung](../../archive/2026-12/2026-12-25_entwicklungssteuerung/phase-1-verbindung.md) |
 | 2 | [Lernziele und Ergebnisse speichern](phase-2-protokoll.md) | standard | pending |
 | 3 | [Ergebnisse im Spiel erfassen](phase-3-erfassung.md) | heikel | pending |
 | 4 | [Ergebnisse per MCP lesen](phase-4-auswertung.md) | standard | pending |

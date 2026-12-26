@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt) · [ADR-055](../../decisions/055-eine-auftragswarteschlange.md). B/Authoring/Jobs.php, B/Mcp/{AuthorTools,Registry,Tool,Schema}.php, B/Migrations/sql/{030_jobs,037_scene_builds}.sql, `tools/worker/worker.mjs`.
+[Kontrakt](README.md#kontrakt) · [ADR-055](../../../decisions/055-eine-auftragswarteschlange.md). B/Authoring/Jobs.php, B/Mcp/{AuthorTools,Registry,Tool,Schema}.php, B/Migrations/sql/{030_jobs,037_scene_builds}.sql, `tools/worker/worker.mjs`.
 
 Fehlerklassen: MySQL sortiert die Schlüssel einer `JSON`-Spalte um. Ein- und Ausgaben bleiben `LONGTEXT` mit `JSON_VALID`, wie heute. Migrationen müssen wiederholbar sein.
 

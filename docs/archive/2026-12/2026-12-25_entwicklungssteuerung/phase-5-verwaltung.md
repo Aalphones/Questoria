@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt) · [ADR-054](../../decisions/054-drei-rollen-und-alles-per-mcp.md). B/Controllers/{UserAdminController,GuideController,ConceptController}.php, B/OAuth/Connections.php, B/Auth/Audit.php, B/Repositories/UserRepository.php, B/Documents/Documents.php, B/Mcp/{DocumentTools,Registry,Tool}.php, `backend/public/index.php` (alle schreibenden Browser-Routen).
+[Kontrakt](README.md#kontrakt) · [ADR-054](../../../decisions/054-drei-rollen-und-alles-per-mcp.md). B/Controllers/{UserAdminController,GuideController,ConceptController}.php, B/OAuth/Connections.php, B/Auth/Audit.php, B/Repositories/UserRepository.php, B/Documents/Documents.php, B/Mcp/{DocumentTools,Registry,Tool}.php, `backend/public/index.php` (alle schreibenden Browser-Routen).
 
 Regel: Werkzeug und Browser-Route rufen dieselbe Fachfunktion. Prüfungen, die heute im Controller stehen, wandern zuerst in eine gemeinsame Klasse (eigener Commit ohne Verhaltensänderung).
 

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt) · [Konzept](../2026-12-25_mcp-first-konzept.md) Abschnitt zur Verwaltungsoberfläche. B/Development/Board.php, `backend/public/index.php`, B/Controllers/GuideController.php als Muster. A: `app.routes.ts`, `routing/`, `ui/` (Rahmen aus dem Spielausbau), `features/guides/` und `features/users/` als Muster, `services/`. Skills: `lang-angular`, `mode-web-frontend`.
+[Kontrakt](README.md#kontrakt) · [Konzept](../../../planning/2026-12-25_mcp-first-konzept.md) Abschnitt zur Verwaltungsoberfläche. B/Development/Board.php, `backend/public/index.php`, B/Controllers/GuideController.php als Muster. A: `app.routes.ts`, `routing/`, `ui/` (Rahmen aus dem Spielausbau), `features/guides/` und `features/users/` als Muster, `services/`. Skills: `lang-angular`, `mode-web-frontend`.
 
 Fehlerklassen: `@keyframes` in gekapselten Styles laufen ins Leere, wenn sie über Variablen angesprochen werden. `fetch` wirft nicht bei Fehlerstatus.
 

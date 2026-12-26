@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt) · [ADR-054](../../decisions/054-drei-rollen-und-alles-per-mcp.md), [ADR-046](../../decisions/046-ein-nutzer-ist-ein-spieler.md). B/Auth/{Scopes,McpAuth}.php, B/OAuth/{Consent,Connections,GrantService}.php, B/Controllers/{UserAdminController,SetupController,ConceptController,GuideController}.php, B/Repositories/UserRepository.php, B/Services/AuthService.php, B/Mcp/AuthorTools.php (`identity`), B/Migrations/{MigrationRunner,AutoMigrator}.php samt `sql/039_user_accounts.sql` als Muster, `backend/public/index.php` (Routen). A: `app.routes.ts`, `routing/admin.guard.ts`, `features/users/`, `features/profile/`, `features/main-hub/`.
+[Kontrakt](README.md#kontrakt) · [ADR-054](../../../decisions/054-drei-rollen-und-alles-per-mcp.md), [ADR-046](../../../decisions/046-ein-nutzer-ist-ein-spieler.md). B/Auth/{Scopes,McpAuth}.php, B/OAuth/{Consent,Connections,GrantService}.php, B/Controllers/{UserAdminController,SetupController,ConceptController,GuideController}.php, B/Repositories/UserRepository.php, B/Services/AuthService.php, B/Mcp/AuthorTools.php (`identity`), B/Migrations/{MigrationRunner,AutoMigrator}.php samt `sql/039_user_accounts.sql` als Muster, `backend/public/index.php` (Routen). A: `app.routes.ts`, `routing/admin.guard.ts`, `features/users/`, `features/profile/`, `features/main-hub/`.
 
 Fehlerklassen: Migrationen laufen beim ersten Aufruf nach dem Deploy von selbst und müssen nach einem Abbruch wiederholbar sein (Muster `PREPARE` wie in 039). Auf Strato kann phpMyAdmin die Fremdschlüsselprüfung erzwingen: in Fremdschlüssel-Reihenfolge arbeiten.
 

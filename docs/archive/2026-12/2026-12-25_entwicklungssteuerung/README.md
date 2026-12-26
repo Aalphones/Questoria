@@ -1,6 +1,6 @@
 # Entwicklungssteuerung: Rollen, Aufträge und Verwaltung per MCP
 
-Stand 25.12.2026, Richtung von Sascha freigegeben. Start nach dem [Spielausbau](../../archive/2026-12/2026-12-24_spielausbau/README.md), vor dem [Nachtatelier, Kapitel 1](../2026-12-22_nachtatelier-kapitel-1/README.md). Grundlage ist das eingereichte [MCP-First-Konzept](../2026-12-25_mcp-first-konzept.md). Die Entscheidungen stehen in [ADR-054](../../decisions/054-drei-rollen-und-alles-per-mcp.md) und [ADR-055](../../decisions/055-eine-auftragswarteschlange.md).
+Stand 25.12.2026, Richtung von Sascha freigegeben. Start nach dem [Spielausbau](../2026-12-24_spielausbau/README.md), vor dem [Nachtatelier, Kapitel 1](../../../planning/2026-12-22_nachtatelier-kapitel-1/README.md). Grundlage ist das eingereichte [MCP-First-Konzept](../../../planning/2026-12-25_mcp-first-konzept.md). Die Entscheidungen stehen in [ADR-054](../../../decisions/054-drei-rollen-und-alles-per-mcp.md) und [ADR-055](../../../decisions/055-eine-auftragswarteschlange.md).
 
 Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verwalten. Eine Idee wird am Telefon als Vorschlag eingereicht und freigegeben, ein Agent am Rechner holt den Auftrag ab, plant, liefert das Ergebnis, und die Abnahme geht wieder vom Telefon aus. Alles, was im Browser geht, geht auch im Chat. Wer was darf, hängt an drei Rollen.
 
@@ -13,9 +13,9 @@ Ziel: Questoria lässt sich aus jedem verbundenen Chat weiterentwickeln und verw
 | 5 | [Verwaltung per MCP](phase-5-verwaltung.md) | standard | complete |
 | 6 | [Der Server erklärt sich selbst](phase-6-agentenleitfaden.md) | standard | complete |
 | 7 | [Auftragszentrale im Browser](phase-7-auftragszentrale.md) | standard | complete |
-| 8 | [Auslieferung und erster echter Durchlauf](phase-8-betrieb.md) | standard | pending |
+| 8 | [Auslieferung und erster echter Durchlauf](phase-8-betrieb.md) | standard | complete, offene Abnahmen unten |
 
-Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`, B für `backend/src/`, T für `data/_authoring/`. Die Phasen laufen nacheinander. Bis Phase 8 wird nichts ausgeliefert.
+Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../../AGENTS.md) und die dort genannten Konventionen. A steht für `frontend/src/app/`, B für `backend/src/`, T für `data/_authoring/`. Die Phasen laufen nacheinander. Bis Phase 8 wird nichts ausgeliefert.
 
 ## Von Sascha entschieden (25.12.2026)
 
@@ -76,14 +76,14 @@ Ein Vorschlag ist ein Spielkonzept mit Zustand: `submitted`, `accepted`, `reject
 
 Belegt werden alle in Phase 8 auf questoria.info.
 
-- [ ] Vom Telefon aus: Konzept schreiben, als Vorschlag einreichen und annehmen. Am Rechner: Planauftrag übernehmen, Plan mit zwei abhängigen Aufträgen einreichen. Vom Telefon: Plan freigeben. Am Rechner: ersten Auftrag liefern. Vom Telefon: abnehmen. Erst danach ist der zweite übernehmbar.
-- [ ] Eine Verbindung funktioniert einen Tag später noch, ohne neu verbunden zu werden.
-- [ ] Ein Konto mit Rolle Spieler bekommt keine MCP-Verbindung und sieht weder Konzepte noch Leitfäden noch Entwicklung.
-- [ ] Ein Autor sieht nur eigene Vorschläge und kann nichts freigeben, was nicht seine eigene Welt ist.
-- [ ] Ein abgeschaltetes Kontorecht wirkt sofort auf bestehende Verbindungen.
-- [ ] Nutzer anlegen, Rolle ändern, Verbindung trennen und Leitfaden ändern gehen im Chat.
-- [ ] Der Worker erledigt einen Bildauftrag wie vorher.
-- [ ] Die Auftragszentrale zeigt denselben Stand wie der Chat und bietet nur erlaubte Übergänge an.
+- [ ] Vom Telefon aus: Konzept schreiben, als Vorschlag einreichen und annehmen. Am Rechner: Planauftrag übernehmen, Plan mit zwei abhängigen Aufträgen einreichen. Vom Telefon: Plan freigeben. Am Rechner: ersten Auftrag liefern. Vom Telefon: abnehmen. Erst danach ist der zweite übernehmbar. **Zur Hälfte belegt:** Konzept, Einreichen und Annehmen über ChatGPT, der Planauftrag steht offen. Ab dem Übernehmen ungeprüft auf dem Server.
+- [ ] Eine Verbindung funktioniert einen Tag später noch, ohne neu verbunden zu werden. **Offen:** frühestens am 27.12.2026 prüfbar.
+- [x] Ein Konto mit Rolle Spieler bekommt keine MCP-Verbindung und sieht weder Konzepte noch Leitfäden noch Entwicklung. **Beleg:** Anmeldung des Probekontos als Spieler abgewiesen, Konzepte, Leitfäden und Entwicklung antworten mit 403.
+- [x] Ein Autor sieht nur eigene Vorschläge und kann nichts freigeben, was nicht seine eigene Welt ist. **Beleg:** Probekonto sah nur den eigenen Vorschlag, weder fremdes Konzept noch fremden Auftrag; Annehmen und Freigeben der Welt „Laternenhof“ abgewiesen.
+- [x] Ein abgeschaltetes Kontorecht wirkt sofort auf bestehende Verbindungen. **Beleg:** dieselbe Verbindung konnte direkt danach kein Konzept mehr speichern.
+- [x] Nutzer anlegen, Rolle ändern, Verbindung trennen und Leitfaden ändern gehen im Chat. **Beleg:** Konto angelegt und gelöscht, zwei Rollen geändert, eine Verbindung getrennt (Token und Erneuerung danach abgewiesen), Leitfaden `ablauf` Fassung 4.
+- [x] Der Worker erledigt einen Bildauftrag wie vorher. **Beleg:** Auftrag `a07f74a4…` fertig, mit der Verbindung von vor der Auslieferung.
+- [ ] Die Auftragszentrale zeigt denselben Stand wie der Chat und bietet nur erlaubte Übergänge an. **Offen:** auf dem Server nicht angesehen.
 
 ## Von mir gesetzt
 
@@ -101,7 +101,7 @@ Belegt werden alle in Phase 8 auf questoria.info.
 | Autoren reichen Vorschläge ein, `submit_job` ist dem Betreiber vorbehalten | Eine Warteschlange, die der Betreiber füllt |
 | Leihe 2 Stunden, drei Versuche | Entwicklungsarbeit dauert länger als ein Bildauftrag mit 15 Minuten |
 | Auf der Tafel sind Knöpfe der Hauptweg, Ziehen gibt es zusätzlich am Rechner | Ziehen mit dem Browser-Standard geht auf dem Telefon nicht |
-| Die verlängerte Verbindung wird aus den [persönlichen Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) vorgezogen | Ohne sie verliert ChatGPT nach einer Stunde den Zugriff |
+| Die verlängerte Verbindung wird aus den [persönlichen Aufgaben](../../../planning/2026-12-22_persoenliche-aufgaben/README.md) vorgezogen | Ohne sie verliert ChatGPT nach einer Stunde den Zugriff |
 
 ## Unsicher
 
@@ -110,14 +110,32 @@ Belegt werden alle in Phase 8 auf questoria.info.
 
 ## Offen
 
-- Das [RC-Rennspiel-Konzept](../2026-12-25_rc-rennspiel-konzept.md) wird nach Phase 8 als erster echter Vorschlag eingereicht. Der Bauzeitpunkt fällt bei der Freigabe des Plans; bis dahin steht es als M7 in der Roadmap.
+- Das [RC-Rennspiel-Konzept](../../../planning/2026-12-25_rc-rennspiel-konzept.md) wird nach Phase 8 als erster echter Vorschlag eingereicht. Der Bauzeitpunkt fällt bei der Freigabe des Plans; bis dahin steht es als M7 in der Roadmap.
 
 ## Summary
 
+Abgeschlossen am 26.12.2026 und auf questoria.info ausgeliefert: drei Rollen, dauerhafte Verbindungen, eine Warteschlange für Entwicklungsaufträge, Vorschläge und Freigaben per MCP, Verwaltung im Chat, Anleitung je Rolle und die Auftragszentrale im Browser. Fünf der acht finalen Kriterien sind auf dem Server belegt, drei sind offen. Rückweg und Stand der Auslieferung stehen im Report-Back der [Phase 8](phase-8-betrieb.md).
+
 ## Files touched
+
+`backend/` (OAuth, MCP-Werkzeuge, Aufträge, Nutzerverwaltung, Migrationen 044–047), `frontend/src/app/` (Nutzer, Verbundene Apps, Auftragszentrale), `tools/worker/`, `data/_authoring/CLIENTS.md`, `docs/`.
 
 ## Commits
 
+`97b6927` bis `fef8746` auf `master` (Phasen 1–7), danach die Abschlusscommits der Phase 8.
+
 ## Deviations from plan
 
+- Die Proben mit dem Probekonto liefen vom Rechner aus, am Telefon nur Konzept, Vorschlag und Annahme über ChatGPT.
+- Claude Code nutzt die Verbindung von claude.ai, die lokalen Einträge in Claude Code und Codex sind entfernt.
+- Das RC-Rennspiel-Konzept ist nicht eingereicht.
+
 ## Follow-ups
+
+- Durchlauf zu Ende gehen: Der Planauftrag zu „Probe Durchlauf“ steht offen. Plan mit zwei abhängigen Probeaufträgen einreichen, freigeben, ersten liefern, abnehmen; dabei einen Vorgänger abbrechen und den angehaltenen Auftrag fortsetzen. Danach Probekonzept entfernen.
+- Am 27.12.2026 oder später prüfen, dass die Verbindungen noch stehen.
+- Auftragszentrale `/development` am Telefon hoch und quer ansehen, am Rechner eine Karte ziehen.
+- [RC-Rennspiel-Konzept](../../../planning/2026-12-25_rc-rennspiel-konzept.md) als ersten echten Vorschlag einreichen.
+- Desktop-Worker neu anmelden (`tools/worker/.tokens.json` löschen) und seine Rechte auf `content:read`, `assets:write`, `jobs:work` beschränken.
+- ChatGPT: Anweisung und `get_agent_guide` sowie Neuverbinden ohne Löschen ungeprüft. `tools/m2/probes/` liefen nicht gegen den Server.
+- Probekonto „test“ sperren; es besitzt eine Welt und lässt sich deshalb nicht löschen.

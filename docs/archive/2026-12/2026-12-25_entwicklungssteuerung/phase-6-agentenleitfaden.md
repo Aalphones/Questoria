@@ -4,7 +4,7 @@ Ein Agent ohne Kenntnis des Repositorys soll nach dem Verbinden wissen, was er d
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt) · [Konzept](../2026-12-25_mcp-first-konzept.md) Abschnitt zum selbstbeschreibenden Server. B/Mcp/{McpController,Protocol,DocumentTools,Registry,MechanicGuide}.php, B/Documents/Documents.php, B/Migrations/sql/041_guides.sql (Muster für Startfassungen), T/README.md, T/CLIENTS.md.
+[Kontrakt](README.md#kontrakt) · [Konzept](../../../planning/2026-12-25_mcp-first-konzept.md) Abschnitt zum selbstbeschreibenden Server. B/Mcp/{McpController,Protocol,DocumentTools,Registry,MechanicGuide}.php, B/Documents/Documents.php, B/Migrations/sql/041_guides.sql (Muster für Startfassungen), T/README.md, T/CLIENTS.md.
 
 ## Umsetzung
 
