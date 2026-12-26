@@ -120,6 +120,54 @@ final readonly class Proposals
         ];
     }
 
+    /**
+     * Titel angenommener, noch nicht erledigter Vorschläge, die das Konto sehen darf, nach Priorität.
+     *
+     * @return list<string>
+     */
+    public function inDevelopment(): array
+    {
+        [$condition, $params] = $this->ownCondition();
+        $rows = $this->query(
+            self::SELECT . " WHERE p.status = 'accepted'$condition ORDER BY p.priority, p.submitted_at, p.document_id",
+            $params,
+        )->fetchAll();
+        $jobs = $this->jobCounts(array_column($rows, 'document_id'));
+        $running = array_filter(
+            $rows,
+            static fn (array $row): bool => !self::describe($row, $jobs[$row['document_id']] ?? self::NO_JOBS)['done'],
+        );
+        return array_values(array_column($running, 'title'));
+    }
+
+    /**
+     * Was offen ist oder auf eine Entscheidung wartet, für Autoren nur aus eigenen Vorschlägen.
+     *
+     * @return array{open_jobs: int, proposals_to_decide: int, drafts_to_release: int, results_to_review: int}
+     */
+    public function waiting(): array
+    {
+        $jobs = $this->board->statusCounts();
+        [$condition, $params] = $this->ownCondition();
+        $submitted = $this->query(
+            'SELECT COUNT(*) FROM development_proposals p JOIN documents d ON d.document_id = p.document_id '
+                . "WHERE p.status = 'submitted'$condition",
+            $params,
+        )->fetchColumn();
+        return [
+            'open_jobs' => $jobs['pending'] ?? 0,
+            'proposals_to_decide' => (int) $submitted,
+            'drafts_to_release' => $jobs['draft'] ?? 0,
+            'results_to_review' => $jobs['review'] ?? 0,
+        ];
+    }
+
+    /** @return array{string, list<int>} Einschränkung auf eigene Vorschläge, für Betreiber leer */
+    private function ownCondition(): array
+    {
+        return Scopes::isOperator($this->accountId) ? ['', []] : [' AND d.owner_id = ?', [$this->accountId]];
+    }
+
     /** Vorschlag mit seinen Aufträgen oder null, wenn das Konzept keiner ist. */
     public function development(string $id): ?array
     {
