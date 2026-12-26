@@ -398,11 +398,9 @@ final readonly class AuthorTools
 
     private function identity(Access $access): array
     {
-        $query = Connection::pdo()->prepare('SELECT role FROM users WHERE id = ?');
-        $query->execute([$access->accountId]);
         return [
             'account_id' => (string) $access->accountId,
-            'roles' => [Scopes::role($access->accountId, $query->fetchColumn())],
+            'roles' => [Scopes::roleOf($access->accountId)],
             'scopes' => $this->grant['scopes'],
             'quotas' => self::LIMITS + (new AssetUploads($this->grant))->limits() + (new Jobs($this->grant))->usage() + [
                 'quota_reports_per_day' => Moderation::DAILY_LIMIT,
