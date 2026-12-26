@@ -1,0 +1,50 @@
+<dialog #dialog class="job-create" aria-labelledby="job-create-title">
+  <header class="dialog-header">
+    <h2 id="job-create-title">Neuer Auftrag</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
+  </header>
+  <form class="job-create__form" [formGroup]="form" (ngSubmit)="save()">
+    <label for="job-type">Art</label>
+    <select id="job-type" formControlName="type">
+      @for (type of types; track type) {
+        <option [ngValue]="type">{{ typeLabels[type] }}</option>
+      }
+    </select>
+
+    <label for="job-title">Titel</label>
+    <input id="job-title" type="text" formControlName="title" maxlength="160" autocomplete="off" required />
+
+    <label for="job-description">Was zu tun ist</label>
+    <textarea id="job-description" formControlName="description" rows="4" maxlength="8000" required></textarea>
+
+    <label for="job-acceptance">Abnahmekriterien</label>
+    <textarea id="job-acceptance" formControlName="acceptance" rows="3" maxlength="4000" required></textarea>
+
+    <label for="job-priority">Priorität (1 kommt zuerst)</label>
+    <select id="job-priority" formControlName="priority">
+      @for (priority of priorities; track priority) {
+        <option [ngValue]="priority">{{ priority }}</option>
+      }
+    </select>
+
+    <div class="job-create__label">
+      <label for="job-proposal">Vorschlag (freiwillig)</label>
+      <qst-info-hint topic="Vorschlag"
+        text="Ordnet den Auftrag einem angenommenen Vorschlag zu. Ohne Zuordnung steht er für sich." />
+    </div>
+    <select id="job-proposal" formControlName="proposal">
+      <option value="">Ohne Vorschlag</option>
+      @for (proposal of proposals(); track proposal.proposal_id) {
+        <option [value]="proposal.proposal_id">{{ proposal.title }}</option>
+      }
+    </select>
+
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    <div class="job-create__actions">
+      <button class="job-create__save" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Wird angelegt …' : 'Auftrag anlegen' }}
+      </button>
+      <button type="button" (click)="close()">Zurück</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,22 @@
+<qst-page-frame [backLink]="['/themes']">
+  <main class="development" [class.development--board]="view() === 'jobs'">
+    <header class="development__head">
+      <h1>Entwicklung</h1>
+      <qst-info-hint topic="Entwicklung"
+        text="Aus einem Spielkonzept wird ein Vorschlag. Wird er angenommen, entsteht zuerst ein Plan, nach seiner Freigabe die Aufträge. Fertige Arbeit wartet hier auf die Abnahme." />
+      <nav class="development__tabs" aria-label="Ansicht">
+        <a routerLink="/development" [attr.aria-current]="view() === 'proposals' ? 'page' : null">Vorschläge</a>
+        <a routerLink="/development/jobs" [attr.aria-current]="view() === 'jobs' ? 'page' : null">Aufträge</a>
+      </nav>
+      @if (view() === 'jobs' && isOperator()) {
+        <button type="button" (click)="board()?.openCreate()">Neuer Auftrag</button>
+      }
+    </header>
+
+    @if (view() === 'jobs') {
+      <qst-job-board />
+    } @else {
+      <qst-proposal-list />
+    }
+  </main>
+</qst-page-frame>

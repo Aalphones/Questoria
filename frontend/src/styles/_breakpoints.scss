@@ -27,6 +27,10 @@ $task-board-narrow: 34rem;
 // neue Fassung untereinander. ≈ 700px.
 $compare-narrow: 43.75rem;
 
+// Bezug: BREITE DER AUFTRAGSTAFEL (Container Query). Ab hier stehen die sechs Spalten
+// nebeneinander, darunter eine je Reiter. ≈ 1024px.
+$board-wide: 64rem;
+
 // Bezug: FENSTERBREITE (Media Query). Darunter steht der Rahmen hochkant: das Menü
 // in einer Spalte, der Hauptknopf kleiner. ≈ 560px Fenster.
 $frame-narrow: 35rem;

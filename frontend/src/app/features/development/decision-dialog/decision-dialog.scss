@@ -1,0 +1,26 @@
+@use '../../../../styles/page';
+@use '../dialog';
+
+:host {
+  display: block;
+}
+
+.decision {
+  @include dialog.frame;
+
+  &__explanation {
+    color: var(--color-text-secondary);
+  }
+
+  &__form {
+    @include dialog.form;
+  }
+
+  &__actions {
+    @include dialog.actions;
+  }
+
+  &__confirm {
+    @include page.primary;
+  }
+}

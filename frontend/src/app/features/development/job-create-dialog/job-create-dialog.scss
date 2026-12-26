@@ -1,0 +1,29 @@
+@use '../../../../styles/page';
+@use '../dialog';
+
+:host {
+  display: block;
+}
+
+.job-create {
+  @include dialog.frame;
+
+  &__form {
+    @include dialog.form;
+  }
+
+  &__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__actions {
+    @include dialog.actions;
+  }
+
+  &__save {
+    @include page.primary;
+  }
+}

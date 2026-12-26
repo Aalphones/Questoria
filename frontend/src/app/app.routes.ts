@@ -60,6 +60,32 @@ export const routes: Routes = [
     data: { profileOnly: true },
     loadComponent: () => import('./features/guides/guide/guide').then((module) => module.GuidePage),
   },
+  {
+    path: 'development',
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
+    data: { profileOnly: true, view: 'proposals' },
+    loadComponent: () => import('./features/development/development').then((module) => module.Development),
+  },
+  {
+    path: 'development/jobs',
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
+    data: { profileOnly: true, view: 'jobs' },
+    loadComponent: () => import('./features/development/development').then((module) => module.Development),
+  },
+  {
+    path: 'development/jobs/:id',
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () =>
+      import('./features/development/job-detail/job-detail').then((module) => module.JobDetail),
+  },
+  {
+    path: 'development/proposals/:id',
+    canActivate: [authGuard, authorGuard, profileLoadedGuard],
+    data: { profileOnly: true },
+    loadComponent: () =>
+      import('./features/development/proposal-detail/proposal-detail').then((module) => module.ProposalDetail),
+  },
   // Eigener Pfad, damit ein Leitfaden „proposals“ nicht verdeckt würde.
   {
     path: 'guide-proposals',

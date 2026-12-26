@@ -1,0 +1,33 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
+import type { OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { AuthService } from '../../services/auth.service';
+import { DevelopmentService } from '../../services/development.service';
+import { InfoHint } from '../../ui/info-hint/info-hint';
+import { PageFrame } from '../../ui/page-frame/page-frame';
+import { JobBoard } from './job-board/job-board';
+import { ProposalList } from './proposal-list/proposal-list';
+
+/** Auftragszentrale: Vorschläge und Auftragstafel, je eine eigene Adresse. */
+@Component({
+  selector: 'qst-development',
+  imports: [InfoHint, JobBoard, PageFrame, ProposalList, RouterLink],
+  templateUrl: './development.html',
+  styleUrl: './development.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Development implements OnInit {
+  private readonly service = inject(DevelopmentService);
+  private readonly auth = inject(AuthService);
+
+  /** Kommt aus den Daten der Route. */
+  readonly view = input<'proposals' | 'jobs'>('proposals');
+
+  protected readonly board = viewChild(JobBoard);
+  protected readonly isOperator = computed(() => this.auth.currentUser()?.is_admin === true);
+
+  ngOnInit(): void {
+    void this.service.loadWaiting();
+  }
+}

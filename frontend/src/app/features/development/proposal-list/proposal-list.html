@@ -1,0 +1,20 @@
+@if (loading()) {
+  <p role="status">Vorschläge werden geladen …</p>
+} @else if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button type="button" (click)="load()">Erneut laden</button>
+} @else if (rows().length === 0) {
+  <p>Ein Vorschlag entsteht aus einem Spielkonzept: Schreibe unter „Spielkonzepte“ deine Idee oder arbeite sie in Claude bzw. ChatGPT aus. Bitte danach im Chat darum, sie als Vorschlag einzureichen.</p>
+  <a class="proposal-list__concepts" routerLink="/concepts">Zu den Spielkonzepten</a>
+} @else {
+  <ul>
+    @for (row of rows(); track row.id) {
+      <li>
+        <a [routerLink]="['/development/proposals', row.id]">
+          <bdi>{{ row.title }}</bdi>
+          <small>{{ row.details }}</small>
+        </a>
+      </li>
+    }
+  </ul>
+}

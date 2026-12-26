@@ -63,6 +63,15 @@
         Mein Profil
         <qst-icon class="game-menu__arrow" name="next" />
       </a>
+      @if (hasDevelopment()) {
+        <a class="game-menu__row" routerLink="/development" (click)="close()">
+          Entwicklung
+          @if (waitingCount() > 0) {
+            <span class="game-menu__count">{{ waitingCount() }} warten</span>
+          }
+          <qst-icon class="game-menu__arrow" name="next" />
+        </a>
+      }
       @if (world(); as current) {
         <details>
           <summary class="game-menu__more">Mehr</summary>
