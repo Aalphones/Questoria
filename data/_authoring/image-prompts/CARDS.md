@@ -9,8 +9,13 @@ generiert nichts.
 Generieren in **1024×1440**, dann verkleinern — Details in
 [MODEL_SETTINGS.md](MODEL_SETTINGS.md).
 
-Eine Karte entsteht in zwei Teilen: dem **Rahmen** (einmal pro Welt, wiederholt
-verwendet) und dem **Kartenmotiv** (pro Karte).
+Eine Karte entsteht auf einem von zwei Wegen: als **randloses Motiv**, das die ganze Fläche füllt, oder mit **Rahmen** (einmal pro Welt) und **Kartenmotiv** (pro Karte). Ein Rahmen mit leerem Namensband, Textfeld oder leerer Plakette ist keine fertige Karte: Entweder steht dort lesbarer Text, oder der Rahmen hat kein Feld dafür.
+
+Randloses Motiv, lokal mit Krea 2:
+
+```
+{ART_STYLE} A full-bleed vertical illustration that fills the entire picture from edge to edge: {MOTIF}, the surroundings continue all the way down to the lower edge.
+```
 
 ---
 
@@ -49,8 +54,8 @@ Formatregeln nach Zielmodell:
   Scene -> Subject -> Details -> Constraints.
 
 In BEIDEN Fällen gilt: KEIN Negativ-Prompt. Es gibt keins. Alles Unerwünschte
-wird positiv formuliert — statt "keine Schrift" schreibst du "alle Zierfelder
-und Kartuschen sind leere, glatte Flächen".
+wird positiv formuliert — statt "keine Schrift" schreibst du "die Ornamente
+bestehen nur aus Ranken, Metall und Muster".
 
 === VORGABEN FÜR DEN RAHMEN ===
 - Dekorativer Sammelkartenrahmen, hochwertig, stilistisch am Thema
@@ -59,7 +64,7 @@ und Kartuschen sind leere, glatte Flächen".
 - Der Rahmen füllt die Kanten des Bildes bis zum Rand aus
 - Alle Verzierungen sind Bestandteil des Rahmens und ragen nicht frei in den
   Hintergrund
-- Kartuschen und Zierfelder bleiben leere, glatte Flächen ohne Schrift
+- Keine Kartuschen, Namensbänder oder Plaketten, die leer blieben
 - Keine Figuren, keine Wappen, keine Logos
 
 === HINTERGRUND (für sauberes Freistellen) ===

@@ -14,7 +14,7 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
   - **Lage:** Viertel, Wasser und Straßen bleiben im Raster (`outside`). Viertel überlappen einander nicht, Wasser liegt weder auf einem Viertel noch auf einer Straße (`overlap`). Viertel und Wasser ergeben zusammen eine Fläche ohne Loch, Kante an Kante (`city_gap`). Mindestens ein Viertel hat `requires: true` (`no_open_district`), dort steht die Zentrale (`closed_district`, `water`, `outside`), und keine Straße läuft unter ihr hindurch.
   - **Straßen:** Verlangt ein Gebäude `needs_road`, braucht jedes von Anfang an offene Viertel eine Straße, die hindurchführt oder am Rand anliegt (`district_without_road`). Höchstens 4096 Felder zusammen (`limit`).
   - **Wahrzeichen** liegen ganz in einem Viertel (`outside`) und frei von Wasser, Straßen, Zentrale und anderen Wahrzeichen (`overlap`). `costs` und `ruin_sprite_asset_id` nur zusammen angeben (`ruin_incomplete`). Fundstücke, die es nur einmal gibt, müssen für alle Ruinen zusammen reichen (`ruin_unaffordable`).
-- **Gebäude in der Stadt:** `needs_road: true` verlangt eine Straße an einer Kante, eine Ecke genügt nicht. Fehlt sie nach einem neuen Release, bleibt das Gebäude stehen, stellt aber nichts her. `category` (`home`, `workshop`, `culture`, `decor`, `landmark`) sortiert nur das Baumenü, den Eingang zum Atelier bestimmt weiter `opens`. `description` ist ein Satz, `description_audio_path` seine Aufnahme (Rolle `voice`). Je Stufe:
+- **Gebäude in der Stadt:** `needs_road: true` verlangt eine Straße an einer Kante, eine Ecke genügt nicht. Fehlt sie nach einem neuen Release, bleibt das Gebäude stehen, stellt aber nichts her. `category` (`home`, `workshop`, `culture`, `decor`, `landmark`) sortiert nur das Baumenü, den Eingang zum Atelier bestimmt weiter `opens`. `description` erklärt Nutzen und Bedingungen in ein bis drei Sätzen, `description_audio_path` ist seine Aufnahme (Rolle `voice`). Jedes Gebäude braucht beides: Im Zuhörmodus wird die Erklärung beim Öffnen vorgelesen. Beträge, Rohstoffbilder und Zeiträume je Stufe zeigt das Spiel selbst aus den Stufendaten, die Baukosten getrennt davon. Je Stufe:
   - `residents` wohnen hier, `workers` arbeiten hier. Ein Neubau oder Ausbau darf nicht mehr Arbeitende verlangen, als Bewohner da sind.
   - `joy` ist Freude. Sie erhöht die Menge neuer Aufträge um `min(50, floor(100 × Freude / max(1, Bewohner)))` Prozent, abgerundet. Die laufende `production` erhöht sie nicht.
   - `recipes` sind 1 bis 3 Aufträge `{id, name, resource_id, units, duration_ms}`, höchstens 8 Stunden (28800000). Je Gebäude läuft einer. Menge und Fertigzeit stehen mit dem Start fest. Was beim Abholen nicht ins Lager passt, wartet im Auftrag.
@@ -28,7 +28,7 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
   - Warnungen an der Welt: `unused_resource`, `idea_unaffordable`, `same_level_art` (zwei Stufen mit demselben Bild), `road_without_city` (`needs_road` ohne `city` wirkt nicht), `unreachable_idea` und `unreachable_district`.
 - `progression.transitions` gibt Missionen, die es schon vor der Basis gab, je einen einmaligen Übergang `{episode_id, reward_ids}`. Er ersetzt für bestehende Profile den Erstbonus und muss mindestens dessen Baupläne vergeben. Der Browser bucht ihn beim ersten Besuch mit Basis für jedes Profil, das die Mission vorher abgeschlossen hat, einmal mit der Quittung `[welt, mission, "transition"]`. Spieler erhalten `areas`, `missions` und `transitions`, `required_path` bleibt privat. Eine Altwelt wird mit der Operation `upgrade_world` gehoben, die nur `schema_version`, `base_id`, `progression_id`, `look`, `music_asset_id`, `sounds` und `achievements` setzt ([Beispiel](schemas/v2/migration.json)).
 - Community-Releases brauchen Basis, Fortschritt und bestandenen Nachweis (`missing_base_contract`). Private Welten ohne Basis bleiben erlaubt. Releases, die schon für die Community aktiv waren, bleiben spielbar und per Rückruf aktivierbar.
-- Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
+- Eine Mission kann `objectives` für Abschluss, richtige Antwort, Sammelmenge oder Zeit enthalten. Schritt und Runde beginnen bei 0. `first_clear_reward_ids` und `repeat_reward_ids` verweisen auf eigenständige Objekte der Art `reward` mit `package`. Der Name steht im Paket. Material, Gegenstände, Baupläne, Medaillen, Karten, Bild und gesprochener Ton sind optional. Das Ergebnis zeigt die wirklich eingelagerten Beträge mit Bild und Zahl sowie getrennt, was wegen vollen Lagers verfiel. Die Aufnahme (`feedback_asset_id`) wird bei jedem Sieg abgespielt, auch wenn nichts gebucht wurde; sie passt zum Ausgang (erster Abschluss oder Wiederholung) und nennt deshalb keine Beträge. Zum Ersetzen die Objekt-ID als `object_id` neben `package` angeben. Das bisherige Inline-Ereignis mit `type: "reward"` und `config` bleibt unverändert. Eine Mischform wird abgelehnt.
 
 ## Musik und Geräusche
 
@@ -90,7 +90,7 @@ Nur in Schemaversion 2, alles an der Mission und freiwillig. Ein vollständiges 
 
 1 bis 24 Bilder zu je 80 bis 3000 ms, zusammen höchstens 10 Sekunden (`animation_too_long`). Bilder und Schlussbild haben die Rolle `sprite`, das Geräusch die Rolle `sfx`. `description` erzählt die Szene in einem Satz, `description_audio_path` ist die Aufnahme dazu (Rolle `voice`). Die Folge läuft einmal und bleibt auf dem Schlussbild stehen. Bei reduzierter Bewegung steht es sofort. Fehlende Bilder fallen aus, ohne ein einziges Bild entfällt die Fläche.
 
-**Feier.** Je Abschluss läuft genau eine Folge neben der ersten Auszeichnung oder dem Ergebnis. Gewählt wird in dieser Reihenfolge: Gebiet abgeschlossen (`area`), erster Abschluss (`first`), neuer Bestwert (`record`), Wiederholung (`repeat`). Fehlt `area`, gilt `first`, fehlt auch die, gilt `base`. Fehlen `record` oder `repeat`, gilt ebenfalls `base`. „Weiter“ geht sofort, die Folge bucht nichts. Bringt sie ein Geräusch mit, entfällt `mission_done`.
+**Feier.** Je Abschluss läuft genau eine Folge neben der ersten Auszeichnung oder dem Ergebnis. Gewählt wird in dieser Reihenfolge: Gebiet abgeschlossen (`area`), erster Abschluss (`first`), neuer Bestwert (`record`), Wiederholung (`repeat`). Fehlt `area`, gilt `first`, fehlt auch die, gilt `base`. Fehlen `record` oder `repeat`, gilt ebenfalls `base`. „Weiter“ geht sofort, die Folge bucht nichts. Bringt sie ein Geräusch mit, entfällt `mission_done`. Dazu fällt einmal je Ergebnis kurz Konfetti, bei reduzierter Bewegung nicht; die gesprochene Rückmeldung setzt nach dem Jubel ein, das Geräusch bleibt deshalb unter zwei Sekunden. Die `description` der Feier wird nicht eigens vorgelesen.
 
 **Entdeckung.** `tile_id`, `x` und `y` stehen in Prozent der Ortskarte der Mission, dazu `name` (wird vorgelesen), `illustration` als Motiv und `animation_id`. Die Vollprüfung warnt mit `discovery_overlap`, wenn das Motiv näher als 8 Prozent an einer Ortsmarke oder einem anderen Motiv liegt. Es erscheint erst nach dem Abschluss, ist beliebig oft ansehbar und ändert den Spielstand nicht.
 
@@ -1148,7 +1148,7 @@ Lesefähigkeit — die Konfiguration ist inline wie bei `dialog` und `reward`.
 
 ### 5.10 `platformer` (ab V2)
 
-Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fürs Lager ([ADR-050](../../docs/decisions/050-klettern-als-eventtyp.md)). Inline in der Mission oder ausgelagert mit Lernstufen und Pool. Mit mindestens einem Tor meldet es `kind: 'scored'` und zählt für die Sterne, ohne Tor `kind: 'story'`. Sterne ohne Tore gibt der [Fundmodus](#sterne-sammelziel-feier-und-entdeckung) der Mission. Alle Fassungen haben Tore oder keine.
+Ein Kletterlevel mit Laufen und Springen und Fundsachen fürs Lager. Neue Welten bauen ohne Fragentore und setzen Fragen als eigene Events zwischen zwei Level; die 0 bis 5 Tore sind das Altformat für bestehende Welten ([ADR-050](../../docs/decisions/050-klettern-als-eventtyp.md)). Inline in der Mission oder ausgelagert mit Lernstufen und Pool. Mit mindestens einem Tor meldet es `kind: 'scored'` und zählt für die Sterne, ohne Tor `kind: 'story'`. Sterne ohne Tore gibt der [Fundmodus](#sterne-sammelziel-feier-und-entdeckung) der Mission. Alle Fassungen haben Tore oder keine.
 
 ```json
 {
@@ -1197,7 +1197,7 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 | `C` | Haltepunkt |
 | `o` `*` `$` | Faden, Knopf, Fundstück |
 | `?` | Kästchen mit drei Fäden |
-| `!` | Beginn eines Fragentors, zugleich Haltepunkt |
+| `!` | Beginn eines Fragentors, zugleich Haltepunkt (Altformat) |
 | `1` `2` `3` | Antwortblöcke |
 | `\|` | Schranke des Tors |
 | `x` | Kiste |
@@ -1208,7 +1208,7 @@ Ein Kletterlevel mit Laufen und Springen, 0 bis 5 Fragentoren und Fundsachen fü
 
 **Schirm und Laterne:** Der Server prüft das Level mit den Kräften, die `progression` für diese Mission oder ihr Gebiet mit `item_owned` verlangt, und zusätzlich mit jeder Kraft, die ein Spieler der Welt schon haben kann. Verlangt sie keine, muss der Weg zur Tür ohne Schirm und Laterne gehen. Abzweige mit Fundsachen dürfen eine Kraft brauchen, die niemand verlangt. Mit Schirm fällt die Figur langsam und kommt viel weiter, einen eigenen Knopf gibt es nicht.
 
-**Ein Tor bauen:** Zuerst `!`, dann je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte `|` vom oberen Rand bis auf `#`. Unter der Schranke bleibt die Spalte bis zum unteren Rand fest. Die Antwortblöcke zwei Kacheln über den Boden setzen. Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter.
+**Ein Tor lesen oder pflegen** (Altformat, in neuen Welten nicht mehr bauen): Zuerst `!`, dann je Antwort ein waagerechtes Stück aus 2 bis 4 gleichen Ziffern, dann eine Spalte `|` vom oberen Rand bis auf `#`. Unter der Schranke bleibt die Spalte bis zum unteren Rand fest. Die Antwortblöcke zwei Kacheln über den Boden setzen. Wer 0,6 Sekunden auf einem Block steht, antwortet. Falsch zählt einen Fehler, danach geht es weiter.
 
 **Sprünge:** So viele freie Kacheln darf eine Lücke haben, je nachdem, wie viel höher das Ziel liegt. Die Figur braucht zum Stehen zwei freie Zeilen, für einen vollen Sprung fünf Zeilen über dem Boden, bis hinüber.
 
