@@ -1,7 +1,9 @@
 {
   "$comment": "Vollständige Beispielwelt: README.md daneben erklärt Aufbau und Bilder.",
   "media": {
-    "lh_karte-welt.webp": "map",
+    "lh_planet.webp": "cover",
+    "lh_panorama-hof.webp": "map",
+    "lh_panorama-turm.webp": "map",
     "lh_etappe-hof.webp": "illustration",
     "lh_etappe-turm.webp": "illustration",
     "lh_karte-hof.webp": "map",
@@ -129,7 +131,13 @@
               "id": "welt",
               "row": 0,
               "col": 0,
-              "background": "lh_karte-welt.webp"
+              "background": "lh_panorama-hof.webp"
+            },
+            {
+              "id": "huegel",
+              "row": 0,
+              "col": 1,
+              "background": "lh_panorama-turm.webp"
             }
           ],
           "stages": [
@@ -137,8 +145,8 @@
               "map_id": "hof",
               "name": "Der Hof",
               "tile_id": "welt",
-              "x": 30,
-              "y": 62,
+              "x": 56,
+              "y": 77,
               "size": 20,
               "aspect": 1,
               "shape": "50%",
@@ -147,9 +155,9 @@
             {
               "map_id": "daecher",
               "name": "Turm und Dächer",
-              "tile_id": "welt",
-              "x": 70,
-              "y": 36,
+              "tile_id": "huegel",
+              "x": 45,
+              "y": 33,
               "size": 20,
               "aspect": 1,
               "shape": "50%",
@@ -230,6 +238,15 @@
             "routes": []
           }
         ]
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "galaxy_entry",
+      "definition": {
+        "id": "@welt",
+        "title": "Laternenhof",
+        "cover": "lh_planet.webp"
       }
     },
     {

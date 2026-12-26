@@ -12,19 +12,28 @@
           [y]="canvas.markerPositions().get(marker.id)?.y ?? 0">
           @if (canvas.markerPositions().has(marker.id)) {
             <div class="map__place">
+              <ng-template #sign>
+                <span class="map__name">{{ marker.name }}</span>
+                @if (marker.imageUrl) {
+                  <qst-image-slot class="map__illustration" [src]="marker.imageUrl" label="" aria-hidden="true" />
+                }
+                <qst-icon class="map__badge"
+                  [name]="marker.target === null && marker.state !== 'locked' ? 'info' : icons[marker.state]" />
+              </ng-template>
               @if (markerLink(marker); as link) {
-                <a class="map__marker" [class.map__marker--optional]="marker.isOptional"
+                <a class="map__marker" draggable="false" [class.map__marker--optional]="marker.isOptional"
+                  (focus)="canvas.revealFocus($event, marker.id)"
                   [attr.data-state]="marker.state" [routerLink]="link"
                   [attr.aria-label]="markerLabel(marker)"
                   [attr.aria-current]="marker.state === 'current' ? 'location' : null" [attr.title]="marker.name">
-                  <qst-icon [name]="icons[marker.state]" />
+                  <ng-container [ngTemplateOutlet]="sign" />
                 </a>
               } @else {
                 <button type="button" class="map__marker" [class.map__marker--optional]="marker.isOptional"
                   [attr.data-state]="marker.state"
-                  [attr.aria-label]="marker.state === 'locked' ? marker.name + ', verschlossen' : marker.name"
+                  (focus)="canvas.revealFocus($event, marker.id)" [attr.aria-label]="markerLabel(marker)"
                   [attr.title]="marker.name" (click)="explain(marker, toast)">
-                  <qst-icon [name]="marker.target === null && marker.state !== 'locked' ? 'info' : icons[marker.state]" />
+                  <ng-container [ngTemplateOutlet]="sign" />
                 </button>
               }
               @if (marker.stars !== null) {
@@ -39,6 +48,7 @@
           [y]="canvas.markerPositions().get(mark.id)?.y ?? 0">
           @if (canvas.markerPositions().has(mark.id)) {
             <button type="button" class="map__discovery" [attr.aria-label]="mark.scene.name"
+              (focus)="canvas.revealFocus($event, mark.id)"
               [attr.title]="mark.scene.name" (click)="discoveryDialog.show(mark.scene)">
               <qst-image-slot [src]="mark.imageUrl" label="?" fit="contain" />
             </button>
@@ -48,7 +58,17 @@
     </qst-map-canvas>
     <qst-discovery-dialog #discoveryDialog [release]="loadedWorld" />
 
-    <qst-game-menu class="map__menu" [world]="loadedWorld" />
+    <div class="map__menu">
+      <qst-game-menu [world]="loadedWorld" />
+      @if (map()) {
+        <qst-main-button kind="side" text="Weltkarte" icon="back" [link]="['/theme', themeId(), 'timeline']"
+          [queryParams]="loadedWorld.maps.length === 1 ? { overview: 'show' } : null" />
+      }
+    </div>
+    <div class="map__zoom">
+      <button type="button" aria-label="Karte vergrößern" (click)="canvas.zoom(true)">+</button>
+      <button type="button" aria-label="Karte verkleinern" (click)="canvas.zoom(false)">−</button>
+    </div>
     <div class="map__status">
       <qst-stock-bar [items]="stock()" />
       @if (tallies(); as tally) {

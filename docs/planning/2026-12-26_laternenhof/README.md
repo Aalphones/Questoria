@@ -4,7 +4,7 @@ Freigegeben am 26.12.2026. Die drei Phasen liegen vor dem Nachtatelier. Die best
 
 | Phase | Ergebnis | Einstufung | Status |
 |---|---|---|---|
-| [1](phase-1-karten.md) | Planet, weite Weltkarte und Rückweg | heikel | pending |
+| [1](phase-1-karten.md) | Planet, weite Weltkarte und Rückweg | heikel | complete |
 | [2](phase-2-abenteuer.md) | Geschichte, Laufanimation, ausgestattete Level und Lichterfolge | heikel | pending |
 | [3](phase-3-feier-stadt.md) | Feier, Stadt, Kartenbilder und Autorenregeln | standard | pending |
 
@@ -32,6 +32,6 @@ Freigegeben am 26.12.2026. Die drei Phasen liegen vor dem Nachtatelier. Die best
 
 ## Offene Prüfungen
 
-- Kartenränder und Gesten an schmalem und breitem Viewport im Browser prüfen. Bewegte Kamera und Marker müssen beim Zoomen denselben Ort treffen.
+- Kartenränder und Gesten wurden bei fünf Fenstergrößen lokal geprüft. Die Abnahme mit echtem Touchscreen und dem privaten Entwurf steht aus.
 - Die Umstellung auf zwei Laufabschnitte kann Fundstellen und Wiederaufnahme verschieben. Mit Vollvalidierung, begonnenem Spielstand und Wiederholung prüfen, ob Wege erreichbar sind und bereits gesammeltes Glas einmalig bleibt.
 - Stimmen, Geräusche und Bilder hängen von lokalen Medienwerkzeugen und den akzeptierten Serverfeldern ab. Medien einzeln ansehen bzw. anhören, Entwurf mit `validate_draft` auf Stufe `full` prüfen und in der Vorschau durchspielen. Offene Abnahmen mit Ursache dokumentieren.

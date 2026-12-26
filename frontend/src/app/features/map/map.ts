@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -31,6 +32,7 @@ import { DiscoveryDialog, type DiscoveryScene } from './discovery-dialog/discove
 
 interface Marker extends MapCanvasPoint {
   readonly name: string;
+  readonly imageUrl: string | null;
   readonly target: string | null;
   readonly hint?: string;
   /** Freiwilliger Ort, ohne Folgen für den Weg durch die Geschichte. */
@@ -74,6 +76,7 @@ const TALLY_MILLISECONDS = 6000;
     MainButton,
     MapCanvas,
     MapPoint,
+    NgTemplateOutlet,
     StarRow,
     StockBar,
     Toast,
@@ -202,18 +205,19 @@ export class MapScreen {
     const map = this.map();
     const world = this.world();
     const nodes = map
-      ? map.nodes.map(({ id, tile_id, x, y, name, episode_ref, hint_text }) =>
-        ({ id, tile_id, x, y, name, target: episode_ref ?? null, hint: hint_text ?? '' }))
-      : (this.overview()?.stages ?? []).map(({ map_id, tile_id, x, y, name }) =>
-        ({ id: map_id, tile_id, x, y, name, target: map_id, hint: '' }));
+      ? map.nodes.map(({ id, tile_id, x, y, name, illustration, episode_ref, hint_text }) =>
+        ({ id, tile_id, x, y, name, illustration, target: episode_ref ?? null, hint: hint_text ?? '' }))
+      : (this.overview()?.stages ?? []).map(({ map_id, tile_id, x, y, name, illustration }) =>
+        ({ id: map_id, tile_id, x, y, name, illustration, target: map_id, hint: '' }));
 
-    return nodes.map(({ id, tile_id, x, y, name, target, hint }) => {
+    return nodes.map(({ id, tile_id, x, y, name, illustration, target, hint }) => {
       const state = this.states().get(id) ?? 'locked';
       const episodeId = map ? target : null;
       const hasStars = episodeId !== null && state !== 'locked' && this.isRated(episodeId);
 
       return {
         id, tileId: tile_id, x, y, name, target, state, hint,
+        imageUrl: world && illustration ? this.content.assetUrl(world, illustration) : null,
         isOptional: world !== null && episodeId !== null && isOptionalMission(world, episodeId),
         stars: hasStars ? this.starsOf(episodeId) : null,
       };
@@ -272,6 +276,7 @@ export class MapScreen {
     return [
       name,
       ...(isOptional ? ['freiwillig'] : []),
+      ...(state === 'locked' ? ['verschlossen'] : []),
       ...(state === 'done' ? ['geschafft'] : []),
       ...(stars === null ? [] : [`${stars} von ${MAX_STARS} Sternen`]),
     ].join(', ');

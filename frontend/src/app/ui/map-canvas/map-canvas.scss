@@ -22,10 +22,6 @@
     inline-size: var(--map-tile-size);
     transform-origin: 0 0;
     user-select: none;
-
-    &--animated {
-      transition: transform var(--duration-map-view) var(--easing-standard);
-    }
   }
 
   &__tile {
@@ -33,6 +29,8 @@
     inline-size: var(--map-tile-size);
     block-size: var(--map-tile-size);
     pointer-events: none;
+    // Ein halbes Bildschirmpixel Überstand je Kante schließt Rundungsspalten beim Zoomen.
+    scale: var(--map-tile-scale);
 
     &--gray {
       filter: grayscale(1);

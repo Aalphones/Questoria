@@ -76,7 +76,9 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
         }
 
         const [onlyMap] = world.maps;
-        if (route.data['isOverview'] === true && world.maps.length === 1 && onlyMap) {
+        // Der direkte Rückweg soll auch bei nur einem Gebiet auf der Weltkarte bleiben.
+        if (route.data['isOverview'] === true && route.queryParamMap.get('overview') !== 'show'
+          && world.maps.length === 1 && onlyMap) {
           const rules = content.rulesFor(themeId, world.release_id);
           const progress = savegame.projectedProgress(themeId, world.release_id);
           if (!rules?.progression || areaBlocker(progress, rules, onlyMap.id) === null) {
