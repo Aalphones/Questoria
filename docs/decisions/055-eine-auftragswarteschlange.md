@@ -21,4 +21,5 @@ Für Bilder, Sprache und Szenen gibt es eine Warteschlange mit Übernahme, Leihe
 ## Konsequenzen
 
 - Medienaufträge und Worker bleiben unverändert. Entwicklungsaufträge sind an das Konto gebunden statt an die Verbindung, zählen in kein Medienkontingent und haben eine längere Leihe.
+- Wird ein Vorgänger abgebrochen, gehen offene Aufträge, die auf ihn warten, auf `blocked`. Setzt der Betreiber sie fort, entfällt diese Abhängigkeit.
 - Kein Agent startet von selbst. Ein Auftrag wartet, bis eine Sitzung ihn abholt.

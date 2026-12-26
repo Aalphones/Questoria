@@ -51,6 +51,7 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Freude (`joy`) | Wert der Gebäude, der neue Aufträge um höchstens die Hälfte ergiebiger macht |
 | Auftrag (`order`) | Einmalige Herstellung nach Rezept in Echtzeit, bis zu acht Stunden, ein Auftrag je Gebäude. Abgrenzung: Die Produktion (`production`) läuft von allein weiter. Nicht zu verwechseln mit Medien- und Entwicklungsaufträgen (`jobs`) |
 | Medienauftrag | Auftrag an den Desktop-Worker: Bild, Sprachzeile oder Gebäude für einen Entwurf (`image`, `speech`, `scene_compile`) |
+| Vorschlag (`proposal`) | Spielkonzept, das ein Autor zur Umsetzung eingereicht hat: eingereicht, angenommen oder abgelehnt. Annehmen erzeugt einen Planauftrag. Nicht zu verwechseln mit Vorschlägen für Leitfäden ([ADR-055](decisions/055-eine-auftragswarteschlange.md)) |
 | Entwicklungsauftrag | Auftrag zur Weiterentwicklung von Questoria: planen, umsetzen, Inhalt oder Handarbeit (`plan`, `implement`, `content`, `asset`). Der Betreiber übernimmt ihn, liefert ein Ergebnis und nimmt es ab ([ADR-055](decisions/055-eine-auftragswarteschlange.md)) |
 | Idee | Bauplan, den der Spieler mit Rohstoffen kauft. Schaltet ein Gebäude oder eine Ausbaustufe frei |
 | Themenwelt / Theme | Technischer Name einer Welt (siehe oben), definiert durch `world_config.json`. Enthält Maps, Episoden, Events und optional Lernstufen. |

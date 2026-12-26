@@ -46,6 +46,39 @@ final readonly class Tool
         }
     }
 
+    /**
+     * Werkzeug, das ein Feld `idempotency_key` wiederholbar macht und dessen Antwort `ok` bekommt.
+     *
+     * @param array<string, array> $fields Schema je Parameter
+     * @param list<string> $required
+     */
+    public static function define(
+        string $name,
+        string $title,
+        string $description,
+        array $fields,
+        array $required,
+        string $scope,
+        string $flags,
+        Closure $handler,
+    ): self {
+        $schema = Schema::object($fields);
+        $schema['required'] = $required;
+        $annotations = self::annotations($title, $flags);
+        if (isset($fields['idempotency_key'])) {
+            $annotations['idempotentHint'] = true;
+        }
+        return new self(
+            $name,
+            $title,
+            $description,
+            $schema,
+            $annotations,
+            $scope,
+            static fn (array $args): array => ['ok' => true] + $handler($args),
+        );
+    }
+
     /** @return list<string> */
     private function scopes(): array
     {

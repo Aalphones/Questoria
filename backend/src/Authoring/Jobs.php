@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Authoring;
 
 use App\Database\Connection;
+use App\Development\Proposals;
 use App\Scene\Generators;
 use PDO;
 use PDOStatement;
@@ -126,10 +127,17 @@ final readonly class Jobs
         });
     }
 
+    /** Medien zählen nur bei angenommenen Vorschlägen mit, bei eigenen oder als Betreiber bei allen. */
+    private function proposal(array $args): ?string
+    {
+        return isset($args['proposal_id']) ? (new Proposals($this->user))->accepted($args['proposal_id'])['document_id'] : null;
+    }
+
     private function compile(array $args): array
     {
         $draft = $args['draft_id'];
         $world = $this->access->assetDraft($draft, true);
+        $proposal = $this->proposal($args);
         $row = $this->query(
             "SELECT d.revision, d.contribution_id, o.definition FROM drafts d JOIN draft_objects o ON o.draft_id = d.draft_id
              WHERE d.draft_id = ? AND o.kind = 'generator_preset' AND o.object_id = ? FOR UPDATE",
@@ -159,17 +167,22 @@ final readonly class Jobs
         }
         $hash = hash('sha256', json_encode([Generators::ID, Generators::VERSION, $params, $hashes], JSON_THROW_ON_ERROR));
         $existing = $this->query(
-            'SELECT build_id, status FROM scene_builds WHERE world_id = ? AND input_hash = ? AND user_id = ? FOR UPDATE',
+            'SELECT build_id, job_id, status FROM scene_builds WHERE world_id = ? AND input_hash = ? AND user_id = ? FOR UPDATE',
             [$world, $hash, $this->user],
         )->fetch();
         if ($existing && $existing['status'] !== 'failed') {
+            // Ein vorhandener Build erscheint beim Vorschlag, solange er keinem anderen gehört.
+            $this->query(
+                'UPDATE jobs SET proposal_id = COALESCE(proposal_id, ?) WHERE job_id = ?',
+                [$proposal, $existing['job_id']],
+            );
             return $this->build($existing['build_id']) + ['cache_hit' => $existing['status'] === 'ready'];
         }
         $build = $existing['build_id'] ?? bin2hex(random_bytes(16));
         $job = $this->enqueue($world, $draft, $revision, 'scene_compile', [
             'role' => 'model', 'generator_id' => Generators::ID, 'generator_version' => Generators::VERSION,
             'build_id' => $build, 'input_hash' => $hash, 'params' => $params, 'material_hashes' => $hashes,
-        ]);
+        ], $proposal);
         if ($existing) {
             $this->query(
                 "UPDATE scene_builds SET status = 'pending', job_id = ?, draft_id = ?, draft_revision = ?,
@@ -214,6 +227,7 @@ final readonly class Jobs
     {
         $draft = $args['draft_id'];
         $world = $this->access->assetDraft($draft, true);
+        $proposal = $this->proposal($args);
         $revision = $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         $input = ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
         if (trim($args['prompt']) === '' || str_contains($args['prompt'], "\0")) {
@@ -251,10 +265,10 @@ final readonly class Jobs
             }
             $input['voice'] = $voice;
         }
-        return $this->enqueue($world, $draft, (int) $revision, $args['type'], $input);
+        return $this->enqueue($world, $draft, (int) $revision, $args['type'], $input, $proposal);
     }
 
-    private function enqueue(string $world, string $draft, int $revision, string $type, array $input): array
+    private function enqueue(string $world, string $draft, int $revision, string $type, array $input, ?string $proposal): array
     {
         $usage = $this->usage();
         if ($usage['used_jobs_today'] >= self::quota() || $usage['used_jobs_global_today'] >= self::globalQuota()) {
@@ -263,9 +277,9 @@ final readonly class Jobs
         $id = bin2hex(random_bytes(16));
         $now = $usage['measured_at'];
         $this->query(
-            'INSERT INTO jobs (job_id,user_id,world_id,draft_id,draft_revision,type,input,created_at,updated_at)
-             VALUES (?,?,?,?,?,?,?,?,?)',
-            [$id, $this->user, $world, $draft, $revision, $type, json_encode($input, JSON_THROW_ON_ERROR), $now, $now],
+            'INSERT INTO jobs (job_id,user_id,world_id,draft_id,draft_revision,type,input,proposal_id,created_at,updated_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?)',
+            [$id, $this->user, $world, $draft, $revision, $type, json_encode($input, JSON_THROW_ON_ERROR), $proposal, $now, $now],
         );
         return ['job_id' => $id, 'status' => 'pending'];
     }
@@ -278,7 +292,10 @@ final readonly class Jobs
 
     private static function describe(array $row): array
     {
-        unset($row['user_id'], $row['claimed_family'], $row['claimed_by'], $row['priority'], $row['proposal_id']);
+        unset($row['user_id'], $row['claimed_family'], $row['claimed_by'], $row['priority']);
+        if ($row['proposal_id'] === null) {
+            unset($row['proposal_id']);
+        }
         $row['asset_ids'] = json_decode($row['result'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
         unset($row['result']);
         $row['input'] = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);

@@ -9,6 +9,7 @@ use App\Authoring\Access;
 use App\Authoring\AssetValidator;
 use App\Authoring\DraftError;
 use App\Authoring\DraftReader;
+use App\Development\Proposals;
 use App\Documents\ConceptFiles;
 use App\Documents\Documents;
 use Closure;
@@ -52,7 +53,8 @@ final readonly class DocumentTools
                 'get_concept',
                 'Spielkonzept lesen',
                 'Liefert Titel und Markdown-Text eines Konzepts mit seinen Dateien und Versionen. Mit version eine frühere Fassung. '
-                    . 'current_version ist der Wert für expected_version in save_concept.' . self::FOREIGN_TEXT,
+                    . 'current_version ist der Wert für expected_version in save_concept. Ist das Konzept als Vorschlag eingereicht, nennt '
+                    . 'development Zustand, Notiz und Aufträge.' . self::FOREIGN_TEXT,
                 ['concept_id' => $id, 'version' => ['type' => 'integer', 'minimum' => 1]],
                 ['concept_id'],
                 'concept:read',
@@ -164,21 +166,8 @@ final readonly class DocumentTools
         string $scope,
         Closure $handler,
     ): Tool {
-        $schema = Schema::object($fields);
-        $schema['required'] = $required;
-        $annotations = Tool::annotations($title, in_array($name, self::WRITING, true) ? 'W' : 'R');
-        if (isset($fields['idempotency_key'])) {
-            $annotations['idempotentHint'] = true;
-        }
-        return new Tool(
-            $name,
-            $title,
-            $description,
-            $schema,
-            $annotations,
-            $scope,
-            static fn (array $args): array => ['ok' => true] + $handler($args),
-        );
+        $flags = in_array($name, self::WRITING, true) ? 'W' : 'R';
+        return Tool::define($name, $title, $description, $fields, $required, $scope, $flags, $handler);
     }
 
     private function list(array $args): array
@@ -204,7 +193,11 @@ final readonly class DocumentTools
     private function get(array $args): array
     {
         $concept = $this->documents->concept($args['concept_id'], $args['version'] ?? null);
-        return self::anonymous($concept) + ['files' => $this->files->list($args['concept_id'])];
+        $result = self::anonymous($concept) + ['files' => $this->files->list($args['concept_id'])];
+        $development = in_array('development:read', $this->grant['scopes'], true)
+            ? (new Proposals($this->accountId))->development($args['concept_id'])
+            : null;
+        return $development === null ? $result : $result + ['development' => $development];
     }
 
     /** Agenten bekommen Kontonummern, keine Namen. */

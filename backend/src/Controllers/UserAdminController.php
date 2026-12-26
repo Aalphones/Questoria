@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Auth\Audit;
 use App\Auth\Scopes;
 use App\Database\Connection;
+use App\Development\Proposals;
 use App\Documents\ConceptFiles;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
@@ -149,6 +150,7 @@ final readonly class UserAdminController
             }
             $avatars = $this->profiles->avatars($target);
             $conceptFiles = ConceptFiles::ownedBy($target);
+            (new Proposals($this->operator))->cancelOwnedBy($target);
             $this->users->delete($target);
             $this->audit->record($this->operator, 'user.delete', (string) $target);
             return [$avatars, $conceptFiles];
