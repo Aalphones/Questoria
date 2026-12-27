@@ -83,21 +83,24 @@ final readonly class Assets
         return $item;
     }
 
-    public function jobTexture(string $world, array $context, string $id, string $job, string $family): array
+    /** Bytes nur für die Eingaben eines selbst übernommenen Auftrags: Szenentexturen und Bildreferenzen. */
+    public function jobInput(string $world, array $context, string $id, string $job, string $family): array
     {
         $this->access->requireScope('jobs:work');
         $query = Connection::pdo()->prepare(
-            "SELECT input FROM jobs WHERE job_id = ? AND user_id = ? AND claimed_family = ?
-             AND world_id = ? AND draft_id = ? AND type = 'scene_compile' AND status = 'claimed'
+            "SELECT type, input FROM jobs WHERE job_id = ? AND user_id = ? AND claimed_family = ?
+             AND world_id = ? AND draft_id = ? AND type IN ('image','scene_compile') AND status = 'claimed'
              AND lease_until > UTC_TIMESTAMP(6)",
         );
         $query->execute([$job, $this->access->accountId, $family, $world, $context['draft_id'] ?? null]);
-        $input = json_decode($query->fetchColumn() ?: '{}', true, flags: JSON_THROW_ON_ERROR);
-        if (!in_array($id, $input['params']['materials'] ?? [], true)) {
+        $row = $query->fetch() ?: throw new DomainException('not_found');
+        $input = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);
+        $isTexture = $row['type'] === 'scene_compile';
+        if (!in_array($id, $isTexture ? $input['params']['materials'] ?? [] : $input['references'] ?? [], true)) {
             throw new DomainException('not_found');
         }
         $item = $this->get($world, $context, $id);
-        if (!in_array('texture', $item['roles'], true)) {
+        if ($isTexture && !in_array('texture', $item['roles'], true)) {
             throw new DomainException('not_found');
         }
         return $item + ['preview' => base64_encode(self::bytes($item))];

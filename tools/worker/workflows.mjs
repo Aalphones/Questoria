@@ -1,8 +1,9 @@
 import { randomInt } from 'node:crypto';
 
 const krea = { name: 'Krea2 Txt2Img', prompt: 19, sampler: 3, latent: 5, resolution: 49, save: 29, steps: 8 };
-const flux = { name: 'Flux2 Txt2Img', prompt: 720, noise: 715, scheduler: 726, scale: 717, latent: 725, resolution: 921, save: 732, steps: 4 };
-const wide = [1920, 1080, '16:9 (Widescreen)', 1.98];
+const flux = { name: 'Flux2 Txt2Img', prompt: 720, noise: 715, scheduler: 726, scale: 717, reference: 731, latent: 725, resolution: 921, save: 732, steps: 4 };
+// Gerendert wird mit höchstens 2 Mio. Pixeln, das Formatieren bringt auf 1920×1080.
+const wide = [1872, 1056, '16:9 (Widescreen)', 1.89];
 const square = [1024, 1024, '1:1 (Square)', 1];
 
 export const workflows = {
@@ -14,13 +15,31 @@ export const workflows = {
   sprite: { graph: flux, size: [1024, 1536, '2:3 (Portrait Photo)', 1.57], role: 'sprite', extension: 'png', cutout: true },
 };
 
+export const hasImageInput = role => Boolean(workflows[role].graph.reference);
+
+function attach(workflow, target, file) {
+  const node = workflow.nodes.find(n => n.id === target);
+  const slot = node?.inputs.findIndex(i => i.name === 'image');
+  if (!(slot >= 0)) throw new Error('Workflow geändert');
+  const id = 1 + Math.max(...workflow.nodes.map(n => n.id), workflow.last_node_id ?? 0);
+  const link = 1 + Math.max(...workflow.links.map(l => l[0]), workflow.last_link_id ?? 0);
+  workflow.nodes.push({
+    id, type: 'LoadImage', pos: [0, 0], size: [320, 320], flags: {}, order: 0, mode: 0, inputs: [], properties: {},
+    outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [link] }, { name: 'MASK', type: 'MASK', links: null }],
+    widgets_values: [file, 'image'],
+  });
+  workflow.links.push([link, id, 0, target, slot, 'IMAGE']);
+  node.inputs[slot].link = link;
+  Object.assign(workflow, { last_node_id: id, last_link_id: link });
+}
+
 function widgets(nodes, id, type) {
   const node = nodes.find(n => n.id === id && n.type === type);
   if (!node?.widgets_values) throw new Error('Workflow geändert');
   return node.widgets_values;
 }
 
-export function configure(workflow, input, prefix) {
+export function configure(workflow, input, prefix, source) {
   const { graph, size } = workflows[input.role];
   const inner = workflow.definitions.subgraphs.flatMap(group => group.nodes);
   const [width, height, ratio, mp] = size;
@@ -45,8 +64,9 @@ export function configure(workflow, input, prefix) {
     widgets(inner, graph.scheduler, 'Flux2Scheduler').splice(0, 3, graph.steps, width, height);
     widgets(inner, graph.scale, 'ImageScaleToTotalPixels')[1] = mp;
     widgets(inner, graph.latent, 'EmptyFlux2LatentImage').splice(0, 3, width, height, 1);
+    if (source) attach(workflow, graph.reference, source);
   }
   // Die äußeren Verbindungen überschreiben die Größe der inneren Knoten.
-  widgets(workflow.nodes, graph.resolution, 'ResolutionSelector').splice(0, 3, ratio, mp, 8);
+  widgets(workflow.nodes, graph.resolution, 'ResolutionSelector').splice(0, 3, ratio, mp, 16);
   return workflow;
 }

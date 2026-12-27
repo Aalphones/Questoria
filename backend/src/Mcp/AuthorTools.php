@@ -181,7 +181,7 @@ final readonly class AuthorTools
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
             'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
-            'get_asset' => ['asset_id context job_id?', 'Medieninformationen lesen. Mit job_id nur Texturen des selbst übernommenen Szenenauftrags als Base64-Vorschau.'],
+            'get_asset' => ['asset_id context job_id?', 'Medieninformationen lesen. Mit job_id nur Texturen oder Bildreferenzen des selbst übernommenen Auftrags als Base64-Vorschau.'],
             'list_scene_generators' => ['category? cursor?', 'Geprüfte Generatoren mit Parametergrenzen und Budget auflisten'],
             'get_generator_schema' => ['generator_id version', 'Parameterschema und Beispiel für einen Generator lesen'],
             'get_scene_build' => ['build_id', 'Eigenen Build mit Revision, Hashes und Manifest lesen. stale zeigt spätere Änderungen am Entwurf.'],
@@ -473,7 +473,7 @@ final readonly class AuthorTools
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
             'get_asset' => isset($a['job_id'])
-                ? (new Assets($access))->jobTexture($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family'])
+                ? (new Assets($access))->jobInput($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family'])
                 : (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),

@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
 import { scene } from './scene.mjs';
-import { configure, workflows } from './workflows.mjs';
+import { configure, hasImageInput, workflows } from './workflows.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
 const toolkit = resolve(import.meta.dirname, '../../data/_authoring');
@@ -24,12 +24,32 @@ async function comfy(path) {
   return response;
 }
 
-async function image(input, dir) {
+// Nur der Flux-Ablauf hat einen Bildeingang, er nimmt genau eine Vorlage.
+async function reference(call, { job_id, draft_id, input }) {
+  const id = input.references[0];
+  const asset = await call('get_asset', { asset_id: id, context: { draft_id }, job_id });
+  const form = new FormData();
+  form.set('image', new Blob([Buffer.from(asset.preview, 'base64')]), 'questoria-' + id);
+  form.set('overwrite', 'true');
+  const response = await fetch('http://127.0.0.1:8188/upload/image', {
+    method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error('ComfyUI ' + response.status);
+  return (await response.json()).name;
+}
+
+async function image(call, job, dir) {
+  const { input } = job;
   const { graph, role, extension, cutout } = workflows[input.role];
+  let source;
+  if (input.references.length) {
+    if (hasImageInput(input.role)) source = await reference(call, job);
+    else console.log('[1/3] ' + input.role + ' entsteht mit Krea ohne Referenzbild, der Stilsatz trägt den Stil');
+  }
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
   const prefix = randomUUID();
   const file = join(dir, 'workflow.json');
-  await writeFile(file, JSON.stringify(configure(workflow, input, 'Questoria/' + prefix)));
+  await writeFile(file, JSON.stringify(configure(workflow, input, 'Questoria/' + prefix, source)));
   await run('comfy', ['run', '--workflow', file, '--host', '127.0.0.1', '--port', '8188',
     '--timeout', '720', '--wait', '--no-notify'], options);
 
@@ -78,7 +98,7 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result 
 }
 
 async function processNext(call, type) {
-  const job = await call('claim_job', { types: [type], without_references: type !== 'scene_compile', idempotency_key: randomUUID() });
+  const job = await call('claim_job', { types: [type], without_references: type === 'speech', idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
@@ -86,7 +106,7 @@ async function processNext(call, type) {
     console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
     dir = await mkdtemp(join(tmp, 'job-'));
     const media = type === 'scene_compile' ? await scene(call, job)
-      : await (type === 'image' ? image : speech)(job.input, dir);
+      : type === 'image' ? await image(call, job, dir) : await speech(job.input, dir);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
     await deliver(call, job, media);

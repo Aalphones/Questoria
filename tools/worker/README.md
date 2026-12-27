@@ -1,6 +1,6 @@
 # Desktop-Worker für Questoria
 
-Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile und ein Bild. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Bild- und Sprachaufträge mit Referenzen bleiben für Claude Code liegen.
+Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile und ein Bild. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Sprachaufträge mit Referenzen bleiben für Claude Code liegen. Bildaufträge mit Referenzen übernimmt er: Sprites bekommen die erste Referenz als Vorlage in den Flux-Ablauf, alle anderen Rollen entstehen mit Krea ohne Referenzbild. Ein Sprite ohne Referenz scheitert, weil der Flux-Ablauf ein Bild verlangt. Querformate rendert er mit 1872×1056, also unter 2 Mio. Pixeln.
 
 ## Einrichtung unter Windows
 
