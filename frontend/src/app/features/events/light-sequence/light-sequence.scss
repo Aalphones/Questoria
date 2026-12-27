@@ -137,6 +137,12 @@
     }
   }
 
+  // Ein eigenes Signalbild steht freigestellt, ohne die farbige Fläche dahinter.
+  &__light--cutout {
+    padding: 0;
+    background: none;
+  }
+
   &__shape {
     background: currentcolor;
     clip-path: var(--signal-clip);
@@ -169,11 +175,78 @@
   }
 }
 
+// Flache Aufgabenfläche: enger setzen, damit Reihe und Lichter ohne Rollen hineinpassen.
+@container (max-height: 15rem) {
+  .light-sequence {
+    gap: var(--space-1);
+    padding-block: 0;
+  }
+
+  .light-sequence__places {
+    grid-auto-columns: minmax(0, var(--space-8));
+    padding-block: var(--space-1) 0;
+  }
+}
+
+@container (max-height: 15rem) and (min-width: 30rem) {
+  .light-sequence__signal {
+    inline-size: max-content;
+  }
+}
+
+// Ganz flach steht die Reihe neben den Lichtern; passt beides nicht nebeneinander, bricht es um.
+@container (max-height: 7.5rem) and (min-width: 30rem) {
+  .light-sequence {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .light-sequence__places {
+    grid-auto-columns: var(--space-8);
+    inline-size: auto;
+  }
+
+  .light-sequence__signals {
+    inline-size: auto;
+  }
+}
+
+// Freigestellte Bilder sind zurückhaltend und leuchten entlang ihrer Kontur, wenn sie dran sind.
+.light-sequence__signal .light-sequence__light--cutout {
+  filter: brightness(0.75) saturate(0.8);
+}
+
+.light-sequence__signal--lit .light-sequence__light--cutout,
+.light-sequence__signal--pressed .light-sequence__light--cutout {
+  filter:
+    brightness(1.25)
+    drop-shadow(0 0 var(--space-2) var(--signal-color))
+    drop-shadow(0 0 var(--space-3) var(--signal-color));
+}
+
+// Kein runder Schein; der Fokusring bleibt.
+.light-sequence__signal--lit:not(:focus-visible) .light-sequence__light--cutout {
+  box-shadow: none;
+}
+
+.light-sequence__signal--lit .light-sequence__light--cutout {
+  animation: light-sequence-pulse calc(var(--duration-enter) * 3) var(--easing-standard) infinite;
+}
+
+@keyframes light-sequence-pulse {
+  50% {
+    scale: 1.14;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .light-sequence__signal--lit .light-sequence__light {
     scale: none;
     filter: none;
     box-shadow: none;
+    animation: none;
     outline: var(--space-2) solid var(--look-focus-inner);
     outline-offset: var(--space-1);
   }

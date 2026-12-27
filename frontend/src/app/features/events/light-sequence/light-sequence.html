@@ -15,7 +15,11 @@
           [class.light-sequence__place--next]="place.isNext && !isRepeat()"
         >
           @if (place.signal; as view) {
-            <span [class]="'light-sequence__light light-sequence__light--' + view.shape" aria-hidden="true">
+            <span
+              [class]="'light-sequence__light light-sequence__light--' + view.shape"
+              [class.light-sequence__light--cutout]="view.image"
+              aria-hidden="true"
+            >
               @if (view.image; as image) {
                 <qst-image-slot [src]="imageUrl(image)" [label]="view.label" fit="contain" />
               } @else {
@@ -34,10 +38,15 @@
           type="button"
           class="light-sequence__signal"
           [class.light-sequence__signal--lit]="lit()?.id === view.id"
+          [class.light-sequence__signal--pressed]="pressed() === view.id"
           [attr.aria-disabled]="locked() || null"
           (click)="tap(view)"
         >
-          <span [class]="'light-sequence__light light-sequence__light--' + view.shape" aria-hidden="true">
+          <span
+            [class]="'light-sequence__light light-sequence__light--' + view.shape"
+            [class.light-sequence__light--cutout]="view.image"
+            aria-hidden="true"
+          >
             @if (view.image; as image) {
               <qst-image-slot [src]="imageUrl(image)" [label]="view.label" fit="contain" />
             } @else {

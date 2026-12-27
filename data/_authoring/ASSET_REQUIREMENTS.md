@@ -364,7 +364,7 @@ und anschließend verkleinert, siehe
 
 Memory (`memory`, Schema 5.11) verwendet dieselben quadratischen Antwortbilder in `first_image` und `second_image`. Motive müssen auf einer kleinen Karte erkennbar bleiben. Für Zahl-Mengen-Paare die Menge klar abzählbar setzen. Dieselbe Bild-ID darf nur innerhalb eines Paars wiederkehren.
 
-Lichterfolge (`light_sequence`, Schema 5.12) kommt ohne Bilder aus. Wer Signale bebildert, nimmt quadratische Antwortbilder mit einem einzigen klaren Motiv, das sich auch auf kleinen runden Knöpfen von den anderen unterscheidet.
+Lichterfolge (`light_sequence`, Schema 5.12) kommt ohne Bilder aus. Wer Signale bebildert, nimmt quadratische Bilder mit transparentem Hintergrund und einem einzigen klaren Motiv: Es steht freigestellt ohne Farbfläche vor dem Szenenbild, leuchtet entlang seiner Kontur in der Signalfarbe und muss sich auch klein von den anderen unterscheiden.
 
 ## 9. Lernstufen-Bilder
 

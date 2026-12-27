@@ -1478,7 +1478,7 @@ Lichter nachtippen oder ein Muster fortsetzen. Inline steht die Aufgabe in `conf
 }
 ```
 
-- `signals` hat 2 bis 5 Einträge mit eindeutiger `id` und `label`, `image` (Antwortbild) ist freiwillig. Farbe, Ton und ohne Bild auch die Form folgen fest der Reihenfolge in `signals`: blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck. `label` passend dazu oder neutral benennen, nie mit einer anderen Farbe.
+- `signals` hat 2 bis 5 Einträge mit eindeutiger `id` und `label`, `image` (Antwortbild, transparent freigestellt, ohne Farbfläche dahinter dargestellt) ist freiwillig. Farbe, Ton und ohne Bild auch die Form folgen fest der Reihenfolge in `signals`: blauer Kreis, oranges Dreieck, grünes Quadrat, lila Raute, gelbes Sechseck. `label` passend dazu oder neutral benennen, nie mit einer anderen Farbe.
 - `sequence` hat 3 bis 10 Einträge, jeder die `id` eines Signals.
 - `mode: "repeat"` startet automatisch nach der Frage, bei ausgeschaltetem Ton oder Wiedergabefehler sofort. Während des Zeigens sind Eingabe und Wiederholung gesperrt. Die Folge beginnt bei `start_length` (Vorgabe 2) und wird nach jedem Erfolg eins länger, bis sie ganz ist. Nach einem Fehler leuchtet dieselbe Länge erneut. `hidden` ist hier nicht erlaubt.
 - `mode: "continue"`: Die Folge steht als Reihe da, die letzten `hidden` Plätze (1 bis 3, Pflicht) sind leer und werden der Reihe nach gefüllt. Davor bleiben mindestens drei sichtbar. `start_length` ist hier nicht erlaubt.

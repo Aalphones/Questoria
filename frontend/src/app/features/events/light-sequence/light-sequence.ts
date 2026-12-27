@@ -26,6 +26,7 @@ const LIGHT_ON_MS = 600;
 const LIGHT_OFF_MS = 250;
 const MISS_MS = 900;
 const NEXT_ROUND_MS = 900;
+const PRESS_MS = 350;
 
 /** `waiting` vor dem ersten Zeigen, `pausing` zwischen zwei Durchgängen. */
 type Stage = 'waiting' | 'showing' | 'answering' | 'pausing';
@@ -69,7 +70,10 @@ export class LightSequence {
   private readonly entered = signal(0);
   private readonly feedback = signal<'miss' | 'longer' | null>(null);
   protected readonly lit = signal<LitSignal | null>(null);
+  /** Das eben getippte Signal. Ein kurzer Fingertipp zeigt `:active` kaum. */
+  protected readonly pressed = signal<string | null>(null);
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private pressTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
   protected readonly signals = computed(() => signalViews(this.config().signals));
@@ -153,6 +157,7 @@ export class LightSequence {
   protected tap(view: LightSignalView): void {
     if (this.locked()) return;
     this.sound.tone(view.toneStep);
+    this.flash(view.id);
     if (this.isRepeat()) this.repeat(view.id);
     else this.fill(view.id);
   }
@@ -167,6 +172,12 @@ export class LightSequence {
       correctFirstTry: this.mistakes() === 0,
       retries: this.mistakes(),
     });
+  }
+
+  private flash(id: string): void {
+    clearTimeout(this.pressTimer);
+    this.pressed.set(id);
+    this.pressTimer = setTimeout(() => this.pressed.set(null), PRESS_MS);
   }
 
   private light(position: number): void {
@@ -236,7 +247,9 @@ export class LightSequence {
 
   private halt(): void {
     clearTimeout(this.timer);
+    clearTimeout(this.pressTimer);
     this.lit.set(null);
+    this.pressed.set(null);
     this.sound.stop();
   }
 
