@@ -283,13 +283,7 @@ export type WorldEffect =
       readonly instanceId: string;
     }
   | { readonly type: 'roads_laid' | 'roads_removed'; readonly cells: readonly string[] }
-  | {
-      readonly type: 'order_started';
-      readonly instanceId: string;
-      readonly resourceId: string;
-      readonly units: number;
-      readonly readyAtMs: number;
-    }
+  | { readonly type: 'production_chosen'; readonly instanceId: string; readonly resourceId: string }
   | { readonly type: 'idea_bought'; readonly blueprintId: string }
   | {
       readonly type: 'collected';

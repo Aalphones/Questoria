@@ -2,25 +2,26 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 
 import type { WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
-import type { OrdersView } from '../../../services/order.rules';
+import type { ProductionView } from '../../../services/production-view.rules';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 
-/** Die Aufträge eines Hauses: entweder der laufende oder die Karten zum Starten. */
+/** Was ein Haus herstellt: Lagerstand, Zustand, Abholen und bei mehreren Arten die Wahl. */
 @Component({
-  selector: 'qst-order-list',
+  selector: 'qst-production-panel',
   imports: [ImageSlot],
-  templateUrl: './order-list.html',
-  styleUrl: './order-list.scss',
+  templateUrl: './production-panel.html',
+  styleUrl: './production-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OrderList {
+export class ProductionPanel {
   private readonly content = inject(ContentService);
 
   readonly release = input.required<WorldRelease>();
-  readonly orders = input.required<OrdersView>();
+  readonly production = input.required<ProductionView>();
   readonly isBusy = input(false);
 
-  readonly started = output<string>();
+  readonly collected = output<void>();
+  readonly chosen = output<string>();
 
   protected imageUrl(assetId: string | undefined): string | null {
     return assetId === undefined ? null : this.content.assetUrl(this.release(), assetId);

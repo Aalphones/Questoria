@@ -54,8 +54,8 @@ Drei Viertel: Innenhof von Anfang an, Badegasse nach M2, Turmviertel nach M3, da
 |---|---|---|
 | Hofhaus (Zentrale) | 2 | Stufe 2 hebt die Lagergrenzen |
 | Fachwerk-, Backstein-, Kanal-, Gartenhaus | je 3 | Einwohner 3, 5, 8 |
-| Spinnerei | 3 | Aufträge für Garn |
-| Näh-Atelier | 3 | Aufträge für Knöpfe |
+| Spinnerei | 3 | Stellt Garn her |
+| Näh-Atelier | 3 | Stellt Knöpfe her |
 | Laternenpfahl, Hofbaum, Blumenbeet, Gartenbank | 1 | Freude, Schmuck |
 | Brunnen, Marktstand | 1 | Freude, Kultur |
 

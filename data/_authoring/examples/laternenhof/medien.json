@@ -1904,7 +1904,7 @@
       "origin": "generated:Kartoffel Orpheus Deutsch",
       "model": "SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1",
       "voice": "Jakob",
-      "text": "Hier wird aus Wolle Garn. Gib einen Auftrag, dann liegt später das Garn bereit. Die Spinnerei braucht Bewohner und einen Weg.",
+      "text": "Hier wird aus Wolle Garn. Das Garn entsteht von selbst und wartet im Haus, bis du es abholst. Die Spinnerei braucht Bewohner und einen Weg.",
       "seed": 1231,
       "temperature": 0.5,
       "postprocess": "Randstille entfernt, MP3 mono."

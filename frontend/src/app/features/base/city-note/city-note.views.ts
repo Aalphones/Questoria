@@ -19,7 +19,7 @@ import {
   type DistrictView,
   type RemovalView,
 } from '../../../services/city-view.rules';
-import { ordersOf, type OrdersView } from '../../../services/order.rules';
+import { productionOf, type ProductionView } from '../../../services/production-view.rules';
 
 /** Der Hauptknopf im Zettel: was entsteht und was es kostet. */
 export interface NoteCard {
@@ -49,7 +49,7 @@ export interface CityNoteView {
   /** Was für den Ausbau noch fehlt. */
   readonly outlook: string | null;
   readonly card: NoteCard | null;
-  readonly orders: OrdersView | null;
+  readonly production: ProductionView | null;
   /** Offenes Level, in dem das fehlende Material liegt. */
   readonly mission: { readonly episodeId: string; readonly name: string } | null;
   readonly opensAtelier: boolean;
@@ -63,7 +63,7 @@ const PLAIN_NOTE = {
   benefits: [],
   outlook: null,
   card: null,
-  orders: null,
+  production: null,
   mission: null,
   opensAtelier: false,
   removal: null,
@@ -122,7 +122,7 @@ export function buildingNote(
             gains: upgrade.gains,
             ideaId,
           },
-    orders: ordersOf(config, rules, snapshot, placed),
+    production: productionOf(config, rules, snapshot, placed),
     mission: missionOf(blocker),
     opensAtelier,
     removal: removalOf(rules, snapshot, instance),

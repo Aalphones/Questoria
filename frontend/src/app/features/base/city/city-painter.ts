@@ -319,7 +319,9 @@ export class CityPainter {
     now: number,
   ): void {
     const ghostThing: CityThing | null =
-      ghost === null ? null : { ...ghost, id: '', isLandmark: false, isGrey: false, readyImage: undefined, ready: 0 };
+      ghost === null
+        ? null
+        : { ...ghost, id: '', isLandmark: false, isGrey: false, readyImage: undefined, ready: 0, isFull: false };
     const standing = things.filter(({ id }: CityThing) => id !== movingId);
     const sorted = [...standing, ...(ghostThing === null ? [] : [ghostThing])].sort(
       (one: CityThing, other: CityThing) => depthOf(one) - depthOf(other),
@@ -513,7 +515,7 @@ export class CityPainter {
     for (const id of this.bubbles.keys()) if (!waiting.has(id)) this.bubbles.delete(id);
     this.useScreen();
     for (const drawn of this.drawn) {
-      const { id, readyImage } = drawn.thing;
+      const { id, readyImage, isFull } = drawn.thing;
       if (!waiting.has(id)) continue;
       const since = this.bubbles.get(id) ?? now;
       this.bubbles.set(id, since);
@@ -528,6 +530,12 @@ export class CityPainter {
       context.arc(x, y, radius, 0, 2 * Math.PI);
       context.fill();
       context.stroke();
+      // Ein volles Lager trägt einen zweiten Ring: Hier geht es erst nach dem Abholen weiter.
+      if (isFull) {
+        context.beginPath();
+        context.arc(x, y, radius + 4, 0, 2 * Math.PI);
+        context.stroke();
+      }
       const url = this.imageUrl(readyImage);
       const image = url === null ? null : this.sprites.imageOf(url);
       if (!image) continue;

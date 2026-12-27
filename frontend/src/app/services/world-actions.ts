@@ -70,7 +70,6 @@ const ALREADY_DONE: Partial<Record<WorldActionType, RejectReason>> = {
   repair_item: 'already_owned',
   buy_idea: 'already_owned',
   restore_landmark: 'already_restored',
-  start_order: 'occupied',
   remove_building: 'unknown',
 };
 
@@ -446,7 +445,7 @@ export function replay(
 
     if ('error' in outcome) {
       rejected.push({ action, reason: outcome.error, path: outcome.path });
-      // Ein zweiter Auftrag im selben Gebäude darf das spätere Einsammeln nicht mitreißen.
+      // Ein schon erledigter Zug darf spätere Züge am selben Gebäude nicht mitreißen.
       if (subject !== null && !isAlreadyDone(action, outcome.error)) failed.add(subject);
     } else {
       local = outcome.state;

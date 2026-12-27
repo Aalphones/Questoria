@@ -135,16 +135,16 @@
     "browser": "not_enough"
   },
   {
-    "title": "Freude macht aus vier Broten sechs, der Brunnen kostet sechs",
+    "title": "Der Brunnen kostet so viel Brot, wie die Bäckerei mit Freude von selbst bringt",
     "example": "complex",
-    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 6 }],
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 7 }],
     "expected": null,
     "warnings": ["path_wait"]
   },
   {
-    "title": "Der Brunnen kostet ein Brot mehr, als der Auftrag mit Freude bringt",
+    "title": "Der Brunnen kostet ein Brot mehr, als die Bäckerei mit Freude bringt",
     "example": "complex",
-    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 7 }],
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 8 }],
     "expected": { "code": "insufficient_funds", "path": "/progression/station/required_path/14" },
     "browser": "not_enough"
   },
@@ -175,15 +175,6 @@
     ],
     "expected": { "code": "locked_step", "path": "/progression/station/required_path/9/idea" },
     "browser": "not_unlocked"
-  },
-  {
-    "title": "Zweiter Auftrag, bevor der erste abgeholt ist",
-    "example": "complex",
-    "changes": [
-      { "at": "/progression/station/required_path/5", "value": { "order": "ofen", "recipe": "brot" } }
-    ],
-    "expected": { "code": "order_running", "path": "/progression/station/required_path/5/order" },
-    "browser": "occupied"
   },
   {
     "title": "Mission vor ihrer Bedingung",

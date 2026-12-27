@@ -11,7 +11,7 @@
         <strong class="stock-dialog__name">{{ resource.name }}</strong>
         <span>{{ resource.stock }} von {{ resource.limit }}</span>
         @if (resource.ready > 0) {
-          <span class="stock-dialog__state">{{ resource.ready }} liegen bereit</span>
+          <span class="stock-dialog__state">{{ resource.ready }} warten in deinen Häusern</span>
         }
         @if (isFull(resource)) {
           <span class="stock-dialog__state">Voll. Gib etwas aus, dann geht es weiter.</span>

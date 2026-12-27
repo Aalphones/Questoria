@@ -48,8 +48,8 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Viertel (`district`) | Teil der Stadt, der mit einer Bedingung aufgeht und erst dann Bauland ist |
 | Wahrzeichen, Ruine (`landmark`) | Bauwerk mit festem Platz. Mit Kosten steht dort zuerst eine Ruine, die der Spieler einmal aufbaut (`restore_landmark`) |
 | Bewohner, Arbeitende | Bewohner kommen aus Wohnhäusern, Arbeitende brauchen andere Gebäude. Mehr Arbeitende als Bewohner lässt kein Bau zu |
-| Freude (`joy`) | Wert der Gebäude, der neue Aufträge um höchstens die Hälfte ergiebiger macht |
-| Auftrag (`order`) | Einmalige Herstellung nach Rezept in Echtzeit, bis zu acht Stunden, ein Auftrag je Gebäude. Abgrenzung: Die Produktion (`production`) läuft von allein weiter. Nicht zu verwechseln mit Medien- und Entwicklungsaufträgen (`jobs`) |
+| Freude (`joy`) | Wert der Gebäude, der Rezeptdurchgänge um höchstens die Hälfte ergiebiger macht |
+| Gebäudelager | Ware, die ein Gebäude von selbst herstellt und die bis zum Abholen dort bleibt, `storage_cycles` Durchgänge, ohne Angabe 10 ([ADR-058](decisions/058-dauerproduktion-mit-gebaeudelager.md)). `order` heißt im Pflichtweg und im Zug `start_order` die Wahl des Rezepts. Nicht zu verwechseln mit Medien- und Entwicklungsaufträgen (`jobs`) |
 | Medienauftrag | Auftrag an den Desktop-Worker: Bild, Sprachzeile oder Gebäude für einen Entwurf (`image`, `speech`, `scene_compile`) |
 | Vorschlag (`proposal`) | Spielkonzept, das ein Autor zur Umsetzung eingereicht hat: eingereicht, angenommen oder abgelehnt. Annehmen erzeugt einen Planauftrag. Nicht zu verwechseln mit Vorschlägen für Leitfäden ([ADR-055](decisions/055-eine-auftragswarteschlange.md)) |
 | Entwicklungsauftrag | Auftrag zur Weiterentwicklung von Questoria: planen, umsetzen, Inhalt oder Handarbeit (`plan`, `implement`, `content`, `asset`). Der Betreiber übernimmt ihn, liefert ein Ergebnis und nimmt es ab ([ADR-055](decisions/055-eine-auftragswarteschlange.md)) |

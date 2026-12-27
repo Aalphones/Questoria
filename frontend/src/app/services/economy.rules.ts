@@ -112,47 +112,56 @@ export function missingPlan(
   );
 }
 
-/** Räumt Produktion und fertigen Auftrag ab. Was nicht ins Lager passt, wartet im Auftrag weiter. */
+/** Leert das Gebäudelager, soweit das Zentrallager Platz hat. Der Rest bleibt im Gebäude. */
 function collect(
   save: WorldSave,
   instanceId: string,
   nowMs: number,
-  rules: WorldRules,
-  { world, free, recipes }: Settlement,
+  { world, free, sites }: Settlement,
 ): Reduction {
-  const building = world.base.buildings.find((b) => b.id === instanceId);
-  const level = building && rules.buildings[building.buildingId]?.levels[building.level - 1];
-  const recipe = recipes.get(instanceId);
+  const source = Object.hasOwn(world.production, instanceId)
+    ? world.production[instanceId]
+    : undefined;
   const order = Object.hasOwn(world.orders, instanceId) ? world.orders[instanceId] : undefined;
-  if (!recipe && !order && !level?.recipes?.length) {
+  if (!sites.has(instanceId) && !source && !order) {
     return { error: 'unknown', path: 'base.buildings.' + instanceId };
   }
   const resources = { ...world.resources };
+  const room = new Map(free);
   const effects: WorldEffect[] = [];
-  const store = (resourceId: string, amount: number): void => {
+  const take = (resourceId: string, available: number): number => {
+    const amount = Math.min(available, room.get(resourceId) ?? 0);
+    if (amount <= 0) return 0;
+    room.set(resourceId, (room.get(resourceId) ?? 0) - amount);
     resources[resourceId] = (resources[resourceId] ?? 0) + amount;
     effects.push({ type: 'collected', instanceId, resourceId, amount });
+    return amount;
   };
 
   let { production, orders } = world;
-  const source = recipe ? production[instanceId] : undefined;
-  if (recipe && source?.ready) {
-    // Bereits reserviert, verschiebt nur die Zuordnung im selben Lager.
-    store(recipe.resource_id, source.ready);
-    production = { ...production, [instanceId]: { ...source, ready: 0 } };
+  let isWaiting = false;
+  if (source?.ready && source.resourceId !== undefined) {
+    isWaiting = true;
+    const ready = source.ready - take(source.resourceId, source.ready);
+    const { lastSettledAtMs, remainderMs, recipeId } = source;
+    const chosen = recipeId === undefined ? {} : { recipeId };
+    const kept = ready > 0 ? { ...source, ready } : { lastSettledAtMs, remainderMs, ready, ...chosen };
+    production = { ...production, [instanceId]: kept };
   }
   if (order && order.readyAtMs <= nowMs) {
-    const amount = Math.min(order.units, free.get(order.resourceId) ?? 0);
-    if (amount > 0) store(order.resourceId, amount);
-    else if (effects.length === 0) return { error: 'storage_full', path: 'orders.' + instanceId };
+    isWaiting = true;
+    const units = order.units - take(order.resourceId, order.units);
     const rest = { ...world.orders };
-    if (amount === order.units) delete rest[instanceId];
-    else rest[instanceId] = { ...order, units: order.units - amount };
+    if (units === 0) delete rest[instanceId];
+    else rest[instanceId] = { ...order, units };
     orders = rest;
   }
-  return effects.length === 0
-    ? { state: save, effects }
-    : success(save, { ...world, resources, production, orders }, ...effects);
+  if (effects.length > 0) {
+    return success(save, { ...world, resources, production, orders }, ...effects);
+  }
+  return isWaiting
+    ? { error: 'storage_full', path: 'production.' + instanceId }
+    : { state: save, effects };
 }
 
 /** Zieht Kosten ab. `lack` ist die Ablehnung, wenn das Lager nicht reicht. */
@@ -188,7 +197,7 @@ export function applyBaseCommand(
   const old = buildings.find((b) => b.id === instanceId);
   const path = 'base.buildings.' + instanceId;
   if (input.type !== 'build' && !old) return { error: 'unknown', path };
-  if (input.type === 'collect') return collect(save, input.id, nowMs, rules, settled);
+  if (input.type === 'collect') return collect(save, input.id, nowMs, settled);
   if (input.type === 'move_building') {
     const moved = buildings.map((b) => (b.id === input.id ? { ...b, x: input.x, y: input.y } : b));
     const target = moved.find((b) => b.id === input.id);

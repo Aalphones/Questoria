@@ -3831,9 +3831,9 @@
     "base": {
       "since": 2,
       "placement": "object",
-      "summary": "Basis der Welt. Mit city wird sie eine Stadt mit Vierteln, Straßen, Bewohnern, Aufträgen und Ruinen, ohne city bleibt sie ein freies Raster.",
+      "summary": "Basis der Welt. Mit city wird sie eine Stadt mit Vierteln, Straßen, Bewohnern, Werkstätten und Ruinen, ohne city bleibt sie ein freies Raster.",
       "combines": [
-        "building.levels[] liefert residents, workers, joy, recipes und perks. building.needs_road verlangt eine Straße.",
+        "building.levels[] liefert residents, workers, joy, recipes, storage_cycles und perks. building.needs_road verlangt eine Straße.",
         "blueprint mit costs ist eine Idee, die der Spieler kauft. Mit level öffnet sie einen Ausbau.",
         "progression.required_path spielt den Weg vor. order, idea und restore gehören zur Stadt.",
         "world.base_id und world.progression_id tragen die Welt-ID, bei bestehenden Welten über upgrade_world."
@@ -3842,7 +3842,7 @@
         "Reihenfolge: Raster und Viertel festlegen, Wasser füllt die Lücken, dann Straßen, Zentrale und Wahrzeichen, zuletzt der Pflichtweg.",
         "Spalten und Zeilen zählen ab 0. Viertel, Wasser und Straßen sind Rechtecke aus x, y, columns und rows.",
         "Viertel und Wasser ergeben eine Fläche ohne Loch und ohne Überlappung. Felder außerhalb sind Umland, dort lässt sich nichts bauen.",
-        "Ein Auftrag bringt units mal (100 + Bonus) durch 100, abgerundet. Bonus = min(50, 100 mal Freude durch Bewohner). Er gilt nicht für production.",
+        "production und recipes laufen von selbst in das Lager des Gebäudes, das storage_cycles Durchgänge fasst (Vorgabe 10). Ein Rezeptdurchgang bringt units mal (100 + Bonus) durch 100, abgerundet. Bonus = min(50, 100 mal Freude durch Bewohner). Er gilt nicht für production.",
         "Arbeiten mehr Leute, als Bewohner da sind, lässt sich nicht weiterbauen. Wohnhäuser gehören deshalb vor Werkstätten in den Pflichtweg.",
         "Ein Bauplan der Stufe 1 gilt für jeden Ausbau mit, ein weiterer nur für seine Stufe.",
         "Fundstücke aus Erstpaketen und Kletterleveln gibt es nur einmal. Alle Ruinen zusammen dürfen nicht mehr davon kosten.",

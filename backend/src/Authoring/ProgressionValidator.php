@@ -19,6 +19,8 @@ final class ProgressionValidator
 {
     public const MAX = 9007199254740991;
     private const MAX_JOY_BONUS = 50;
+    private const DEFAULT_STORAGE_CYCLES = 10;
+    private const FIXED_SOURCE = '@fixed';
 
     private array $progression;
     private array $base;
@@ -57,10 +59,8 @@ final class ProgressionValidator
     private array $done = [];
     /** @var array<string, array{building: string, level: int, x: int, y: int}> */
     private array $placed = [];
-    /** @var array<string, array{last: int, ready: int, rest: int}> */
+    /** @var array<string, array{last: int, rest: int, ready: int, resource: ?string, recipe: ?string}> Gebäudelager */
     private array $production = [];
-    /** @var array<string, array{resource: string, units: int, ready: int}> Gebäude → Auftrag */
-    private array $orders = [];
 
     private function __construct(private readonly array $objects, private readonly string $world, array $maps, array $overview)
     {
@@ -717,7 +717,7 @@ final class ProgressionValidator
     private function prove(bool $legacy): void
     {
         $this->now = 0;
-        $this->stock = $this->items = $this->owned = $this->done = $this->production = $this->orders = [];
+        $this->stock = $this->items = $this->owned = $this->done = $this->production = [];
         $this->placed = ['hq' => ['building' => $this->hq, 'level' => 1, 'x' => $this->base['hq_x'], 'y' => $this->base['hq_y']]];
         foreach ($this->base['starting_resources'] as $material) {
             $this->stock[$material['resource_id']] = $material['amount'];
@@ -812,15 +812,11 @@ final class ProgressionValidator
         $this->unlocked($building, $number, "$path/upgrade", $scenario);
         $this->staff($building, $this->levelOf($current), $level, "$path/upgrade", $scenario);
         $this->pay($level['costs'], $path, "{$this->name($building)} Stufe $number", $scenario);
-        $old = $this->recipe($instance);
+        $old = $this->active($instance);
         $this->placed[$instance]['level'] = $number;
-        $new = $this->recipe($instance);
-        // Wie `changeRecipes`: Ein anderes Rezept bucht den Vorrat ins Lager und beginnt ohne Bruchteil.
-        $same = $old !== null && $new !== null && $old['resource_id'] === $new['resource_id']
-            && $old['units'] === $new['units'] && $old['period_ms'] === $new['period_ms'];
-        if ($old !== null && !$same) {
-            $this->stock[$old['resource_id']] = $this->sum($this->stock[$old['resource_id']] ?? 0, $this->production[$instance]['ready'] ?? 0, $path);
-            unset($this->production[$instance]);
+        // Wie `changeRecipes`: Eine andere Herstellung beginnt ohne Bruchteil, das Gebäudelager bleibt.
+        if (isset($this->production[$instance]) && $old !== null && $old !== $this->active($instance)) {
+            $this->production[$instance]['rest'] = 0;
         }
         $this->settle();
         $this->storage($path);
@@ -839,39 +835,31 @@ final class ProgressionValidator
         $this->settle();
     }
 
-    /** Räumt Produktion und fertigen Auftrag ab. Was nicht ins Lager passt, wartet im Auftrag weiter. */
+    /** Wie `collect` in `economy.rules.ts`: Was nicht ins Lager passt, bleibt im Gebäude. */
     private function collect(string $instance, string $path, string $scenario): void
     {
         $this->settle();
-        $recipe = isset($this->placed[$instance]) ? $this->recipe($instance) : null;
-        $order = $this->orders[$instance] ?? null;
-        if ($recipe === null && $order === null && empty($this->levelOf($this->placed[$instance] ?? null)['recipes'])) {
+        $state = $this->production[$instance] ?? null;
+        if ($state === null) {
             throw new DraftError('missing_instance', "$path/collect", hint: "Instanz $instance produziert nichts$scenario.");
         }
-        $ready = $this->production[$instance]['ready'] ?? 0;
-        if ($ready > 0) {
-            $this->stock[$recipe['resource_id']] = $this->sum($this->stock[$recipe['resource_id']] ?? 0, $ready, $path);
-            $this->production[$instance]['ready'] = 0;
-        }
-        if ($order === null) {
+        if ($state['ready'] === 0) {
+            $this->warnings[] = ['code' => 'order_not_ready', 'path' => $path, 'hint' => "In $instance liegt noch nichts bereit$scenario. Davor wait_ms einfügen."];
             return;
         }
-        if ($order['ready'] > $this->now) {
-            $this->warnings[] = ['code' => 'order_not_ready', 'path' => $path, 'hint' => "Der Auftrag in $instance braucht noch " . self::duration($order['ready'] - $this->now) . "$scenario. Davor wait_ms einfügen."];
-            return;
+        $resource = $state['resource'];
+        $amount = min($state['ready'], $this->free($resource));
+        if ($amount <= 0) {
+            throw new DraftError('storage_full', "$path/collect", hint: "{$state['ready']} {$this->name($resource, 'resource')} liegen in $instance bereit, das Lager fasst {$this->capacity($resource)} und ist voll$scenario. Vorher etwas ausgeben oder das Lager ausbauen.");
         }
-        $amount = min($order['units'], $this->free($order['resource']));
-        if ($amount === 0 && $ready === 0) {
-            throw new DraftError('storage_full', "$path/collect", hint: "{$order['units']} {$this->name($order['resource'], 'resource')} liegen in $instance bereit, das Lager fasst {$this->capacity($order['resource'])} und ist voll$scenario. Vorher etwas ausgeben oder das Lager ausbauen.");
-        }
-        $this->stock[$order['resource']] = ($this->stock[$order['resource']] ?? 0) + $amount;
-        $this->orders[$instance]['units'] -= $amount;
-        if ($this->orders[$instance]['units'] === 0) {
-            unset($this->orders[$instance]);
+        $this->stock[$resource] = ($this->stock[$resource] ?? 0) + $amount;
+        $this->production[$instance]['ready'] -= $amount;
+        if ($this->production[$instance]['ready'] === 0) {
+            $this->production[$instance]['resource'] = null;
         }
     }
 
-    /** Wie `startOrder` in `city-moves.rules.ts`: Menge und Fertigzeit stehen mit dem Start fest. */
+    /** Wie `chooseProduction` in `city-moves.rules.ts`: Bei mehreren Rezepten läuft das gewählte. */
     private function order(string $instance, string $recipe, string $path, string $scenario): void
     {
         $this->settle();
@@ -882,20 +870,14 @@ final class ProgressionValidator
             $known = $recipes ? 'Vorhanden sind ' . implode(', ', array_keys($recipes)) . '.' : 'Diese Stufe hat keine recipes.';
             throw new DraftError('missing_recipe', "$path/recipe", hint: "$name kennt auf Stufe {$placed['level']} kein Rezept $recipe$scenario. $known");
         }
-        if (isset($this->orders[$instance])) {
-            throw new DraftError('order_running', "$path/order", hint: "In $instance liegt schon ein Auftrag$scenario. Vorher warten und mit collect abholen.");
-        }
         if (!$this->isConnected($placed)) {
-            throw new DraftError('needs_road', "$path/order", hint: "$name bei Spalte {$placed['x']}, Zeile {$placed['y']} liegt an keiner Straße der Welt und nimmt keinen Auftrag an. In city.roads eine Straße an das Gebäude legen.");
+            throw new DraftError('needs_road', "$path/order", hint: "$name bei Spalte {$placed['x']}, Zeile {$placed['y']} liegt an keiner Straße der Welt und stellt nichts her. In city.roads eine Straße an das Gebäude legen.");
         }
-        $joy = $this->total('joy');
-        $bonus = min(self::MAX_JOY_BONUS, intdiv(100 * $joy, max(1, $this->total('residents'))));
-        ['resource_id' => $resource, 'units' => $units, 'duration_ms' => $duration] = $recipes[$recipe];
-        $this->orders[$instance] = [
-            'resource' => $resource,
-            'units' => intdiv($units * (100 + $bonus), 100),
-            'ready' => $this->sum($this->now, $duration, $path),
-        ];
+        if (count(self::sources($this->levelOf($placed))) > 1 && ($this->active($instance)['id'] ?? null) !== $recipe) {
+            $this->production[$instance]['recipe'] = $recipe;
+            $this->production[$instance]['rest'] = 0;
+            $this->settle();
+        }
     }
 
     private function idea(string $plan, string $path, string $scenario): void
@@ -1028,24 +1010,28 @@ final class ProgressionValidator
     }
 
     /**
-     * Jeder Schritt endet abgerechnet, die Produktion steht also auf dem Startzeitpunkt. Füllt eine Quelle ihr
-     * Lager vor Ende der Wartezeit, nennt die Warnung die ungenutzte Dauer. Bei mehreren Quellen derselben
-     * Ressource ist der Zeitpunkt eine obere Schranke.
+     * Jeder Schritt endet abgerechnet, die Produktion steht also auf dem Startzeitpunkt. Sind alle Gebäudelager
+     * vor Ende der Wartezeit voll, nennt die Warnung die ungenutzte Dauer.
      */
     private function wait(int $duration, string $path): void
     {
         $fill = [];
-        foreach ($this->producers() as $instance => $recipe) {
-            $room = $this->free($recipe['resource_id']);
-            $periods = intdiv($room + $recipe['units'] - 1, $recipe['units']);
-            $fill[$recipe['resource_id']] = max(0, $periods * $recipe['period_ms'] - $this->production[$instance]['rest']);
+        foreach ($this->placed as $instance => $placed) {
+            $instance = (string) $instance;
+            $active = $this->active($instance);
+            $state = $this->production[$instance] ?? null;
+            if ($active === null || !$this->isConnected($placed) || ($state['ready'] > 0 && $state['resource'] !== $active['resource'])) {
+                continue;
+            }
+            $units = $this->units($active);
+            $missing = max(0, $this->storeOf($placed, $active) - $state['ready']);
+            $fill[] = max(0, intdiv($missing + $units - 1, $units) * $active['period'] - $state['rest']);
         }
         $this->now = $this->sum($this->now, $duration, $path);
         $this->settle();
-        foreach ($fill as $resource => $full) {
-            if ($full < $duration && $this->free($resource) === 0) {
-                $this->warnings[] = ['code' => 'idle_wait', 'path' => $path, 'hint' => "Das Lager für {$this->name($resource, 'resource')} ist nach " . self::duration($full) . ' voll, ' . self::duration($duration - $full) . ' der Wartezeit bringen nichts.'];
-            }
+        if ($fill !== [] && max($fill) < $duration) {
+            $full = max($fill);
+            $this->warnings[] = ['code' => 'idle_wait', 'path' => $path, 'hint' => 'Alle Gebäudelager sind nach ' . self::duration($full) . ' voll, ' . self::duration($duration - $full) . ' der Wartezeit bringen nichts.'];
         }
     }
 
@@ -1180,45 +1166,79 @@ final class ProgressionValidator
                 }
             }
         } while (count($this->placed) > $before);
-        $producers = $this->producers();
-        ksort($producers, SORT_STRING);
-        foreach ($producers as $instance => $recipe) {
-            $old = $this->production[$instance] ?? ['last' => $this->now, 'ready' => 0, 'rest' => 0];
-            $elapsed = $this->now - $old['last'] + $old['rest'];
-            $periods = intdiv($elapsed, $recipe['period_ms']);
-            $room = $this->free($recipe['resource_id']);
-            // Wie im Browser füllt eine Überzahl an Perioden den Rest des Lagers ganz, auch mit Teilmenge.
-            $added = $periods > intdiv($room, $recipe['units']) ? $room : $periods * $recipe['units'];
-            $this->production[$instance] = ['last' => $this->now, 'ready' => $old['ready'] + $added, 'rest' => $elapsed % $recipe['period_ms']];
-        }
-        foreach ($producers as $instance => $recipe) {
-            if ($this->free($recipe['resource_id']) === 0) {
-                $this->production[$instance]['rest'] = 0;
+        $instances = array_map(strval(...), array_keys($this->placed));
+        sort($instances, SORT_STRING);
+        foreach ($instances as $instance) {
+            $placed = $this->placed[$instance];
+            $sources = self::sources($this->levelOf($placed));
+            if ($sources === []) {
+                if (($this->production[$instance]['ready'] ?? 0) === 0) {
+                    unset($this->production[$instance]);
+                }
+                continue;
             }
-        }
-        foreach (array_keys($this->production) as $instance) {
-            if (!isset($producers[$instance])) {
-                unset($this->production[$instance]);
+            $old = ($this->production[$instance] ?? []) + ['last' => $this->now, 'rest' => 0, 'ready' => 0, 'resource' => null, 'recipe' => null];
+            $active = $this->active($instance);
+            $state = ['last' => $this->now, 'rest' => 0] + $old;
+            if ($active !== null && ($old['ready'] === 0 || $old['resource'] === $active['resource'])) {
+                $passed = $this->isConnected($placed) ? $this->now - $old['last'] : 0;
+                $elapsed = $passed + min($old['rest'], $active['period'] - 1);
+                $periods = intdiv($elapsed, $active['period']);
+                $units = $this->units($active);
+                $capacity = $this->storeOf($placed, $active);
+                $room = max(0, $capacity - $old['ready']);
+                $state['ready'] += $periods > intdiv($room, $units) ? $room : $periods * $units;
+                $state['rest'] = $state['ready'] >= $capacity ? 0 : $elapsed % $active['period'];
+                $state['resource'] = $state['ready'] > 0 ? $active['resource'] : null;
             }
+            $this->production[$instance] = $state;
         }
     }
 
-    /** @return array<string, array{resource_id: string, units: int, period_ms: int}> */
-    private function producers(): array
+    /**
+     * Wie `sourcesOf` in `production.rules.ts`: die feste Produktion und die Rezepte einer Stufe.
+     *
+     * @return list<array{id: string, resource: string, units: int, period: int}>
+     */
+    private static function sources(array $level): array
     {
-        $found = [];
-        foreach ($this->placed as $instance => $placed) {
-            $recipe = $this->recipe((string) $instance);
-            if ($recipe !== null && $this->isConnected($placed)) {
-                $found[$instance] = $recipe;
-            }
+        $sources = [];
+        if (isset($level['production'])) {
+            ['resource_id' => $resource, 'units' => $units, 'period_ms' => $period] = $level['production'];
+            $sources[] = ['id' => self::FIXED_SOURCE, 'resource' => $resource, 'units' => $units, 'period' => $period];
         }
-        return $found;
+        foreach ($level['recipes'] ?? [] as ['id' => $id, 'resource_id' => $resource, 'units' => $units, 'duration_ms' => $period]) {
+            $sources[] = ['id' => $id, 'resource' => $resource, 'units' => $units, 'period' => $period];
+        }
+        return $sources;
     }
 
-    private function recipe(string $instance): ?array
+    /** Die laufende Art: die einzige, sonst das gewählte Rezept, sonst die feste Produktion. */
+    private function active(string $instance): ?array
     {
-        return $this->levelOf($this->placed[$instance])['production'] ?? null;
+        $sources = self::sources($this->levelOf($this->placed[$instance]));
+        if (count($sources) === 1) {
+            return $sources[0];
+        }
+        $chosen = $this->production[$instance]['recipe'] ?? null;
+        return array_find($sources, static fn (array $source): bool => $source['id'] === $chosen)
+            ?? array_find($sources, static fn (array $source): bool => $source['id'] === self::FIXED_SOURCE);
+    }
+
+    /** Stück je Durchgang. Freude macht nur Rezepte ergiebiger. */
+    private function units(array $source): int
+    {
+        if ($source['id'] === self::FIXED_SOURCE) {
+            return $source['units'];
+        }
+        $bonus = min(self::MAX_JOY_BONUS, intdiv(100 * $this->total('joy'), max(1, $this->total('residents'))));
+        return intdiv($source['units'] * (100 + $bonus), 100);
+    }
+
+    /** So viele Stück fasst das Lager eines Gebäudes. */
+    private function storeOf(array $placed, array $source): int
+    {
+        return ($this->levelOf($placed)['storage_cycles'] ?? self::DEFAULT_STORAGE_CYCLES) * $this->units($source);
     }
 
     private function capacity(string $resource): int
@@ -1232,15 +1252,10 @@ final class ProgressionValidator
         return $capacity;
     }
 
+    /** Freier Platz im Zentrallager. Was in Gebäuden liegt, belegt ihn nicht. */
     private function free(string $resource): int
     {
-        $free = $this->capacity($resource) - ($this->stock[$resource] ?? 0);
-        foreach ($this->production as $instance => $state) {
-            if (($this->recipe($instance)['resource_id'] ?? null) === $resource) {
-                $free -= $state['ready'];
-            }
-        }
-        return $free;
+        return $this->capacity($resource) - ($this->stock[$resource] ?? 0);
     }
 
     private function meets(true|array $condition): bool

@@ -344,6 +344,8 @@ export interface Economy {
         workers?: number;
         joy?: number;
         recipes?: (OrderRecipe & { name: string })[];
+        /** So viele Durchgänge fasst das Lager des Gebäudes. Ohne Angabe 10. */
+        storage_cycles?: number;
         perks?: Perk[];
         sprite_asset_id: string;
       }[];

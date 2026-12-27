@@ -1508,7 +1508,7 @@
         "name": "Spinnerei",
         "icon_asset_id": "lh_icon_spinnerei.webp",
         "category": "workshop",
-        "description": "Hier wird aus Wolle Garn. Gib einen Auftrag, dann liegt später das Garn bereit. Die Spinnerei braucht Bewohner und einen Weg.",
+        "description": "Hier wird aus Wolle Garn. Das Garn entsteht von selbst und wartet im Haus, bis du es abholst. Die Spinnerei braucht Bewohner und einen Weg.",
         "description_audio_path": "lh_gebaeude-spinnerei.mp3",
         "width": 2,
         "height": 2,

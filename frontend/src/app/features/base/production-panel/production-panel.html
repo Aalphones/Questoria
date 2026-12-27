@@ -1,0 +1,35 @@
+@let view = production();
+
+@if (view.stored; as stored) {
+  <p class="production__stored">
+    <qst-image-slot class="production__image" [src]="imageUrl(view.image)" label="" fit="contain" aria-hidden="true" />
+    <strong>{{ stored }}</strong>
+  </p>
+}
+@if (view.status; as status) {
+  <p class="production__status" [class.production__status--full]="view.isFull">{{ status }}</p>
+}
+@if (view.canCollect) {
+  <button type="button" class="production__button" [disabled]="isBusy()" (click)="collected.emit()">Abholen</button>
+}
+@if (view.choices.length > 0) {
+  <ul class="production__choices" aria-label="Was hier entsteht">
+    @for (choice of view.choices; track choice.recipeId) {
+      <li>
+        <button
+          type="button"
+          class="production__button"
+          [attr.aria-pressed]="choice.isActive"
+          [disabled]="isBusy()"
+          (click)="chosen.emit(choice.recipeId)"
+        >
+          <qst-image-slot class="production__image" [src]="imageUrl(choice.image)" [label]="choice.name" fit="contain" aria-hidden="true" />
+          <span class="production__copy">
+            <strong>{{ choice.name }}</strong>
+            <span>{{ choice.rateText }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}

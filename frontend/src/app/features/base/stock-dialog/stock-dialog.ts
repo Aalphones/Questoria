@@ -33,8 +33,8 @@ export class StockDialog {
     this.dialog().nativeElement.close();
   }
 
-  protected isFull({ limit, stock, ready }: ResourceView): boolean {
-    return limit > 0 && stock + ready >= limit;
+  protected isFull({ limit, stock }: ResourceView): boolean {
+    return limit > 0 && stock >= limit;
   }
 
   protected imageUrl(assetId: string | undefined): string | null {

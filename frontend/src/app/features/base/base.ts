@@ -51,7 +51,7 @@ import {
   type RoadTool,
 } from '../../services/city-view.rules';
 import { hasIdeas, ideaRows, type IdeaAction, type IdeaRow } from '../../services/idea.rules';
-import { MAX_CELLS_PER_MOVE, nearestPlace, type Cell } from '../../services/city.rules';
+import { MAX_CELLS_PER_MOVE, contentsOf, nearestPlace, type Cell } from '../../services/city.rules';
 import { ContentService } from '../../services/content.service';
 import { GameSound } from '../../services/game-sound.service';
 import { NarrationService } from '../../services/narration.service';
@@ -206,18 +206,18 @@ export class Base {
     onCleanup(() => this.window?.clearTimeout(timer));
   });
 
-  /** Aufträge, die hier noch in Arbeit zu sehen waren. Was schon fertig ankommt, meldet sich nicht. */
-  private readonly waitingOrders = new Set<string>();
-  private readonly chimeWhenOrderReady = effect(() => {
-    const nowMs = this.now();
-    const { orders } = this.progress.worldProgressOf(this.themeId());
+  /** Häuser, die hier leer zu sehen waren. Was schon gefüllt ankommt, meldet sich nicht. */
+  private readonly emptyHouses = new Set<string>();
+  private readonly chimeWhenStocked = effect(() => {
+    const placed = this.loaded()?.snapshot.placed ?? [];
 
     untracked(() => {
-      for (const [instanceId, { readyAtMs }] of Object.entries(orders)) {
-        const order = `${instanceId}:${readyAtMs}`;
-        if (readyAtMs > nowMs) this.waitingOrders.add(order);
-        else if (this.waitingOrders.delete(order)) this.sound.play('order_ready');
+      let isNewlyStocked = false;
+      for (const { instance, ready } of placed) {
+        if (ready === 0) this.emptyHouses.add(instance.id);
+        else if (this.emptyHouses.delete(instance.id)) isNewlyStocked = true;
       }
+      if (isNewlyStocked) this.sound.play('order_ready');
     });
   });
 
@@ -499,10 +499,17 @@ export class Base {
     }
   }
 
-  protected async startOrder(recipeId: string): Promise<void> {
+  protected async chooseProduction(recipeId: string): Promise<void> {
     const selection = this.selection();
     if (this.isSaving() || selection.kind !== 'building') return;
     await this.run({ type: 'start_order', id: selection.id, recipeId });
+    this.canvas()?.focus();
+  }
+
+  protected async collectSelected(): Promise<void> {
+    const selection = this.selection();
+    if (this.isSaving() || selection.kind !== 'building') return;
+    await this.collect([selection.id]);
     this.canvas()?.focus();
   }
 
@@ -778,8 +785,24 @@ export class Base {
     this.canvas()?.reveal({ ...cell, columns: width, rows: height });
   }
 
+  /**
+   * Mehrere Züge gelten alle oder keiner. Häuser, für deren Inhalt kein Platz mehr ist, bleiben
+   * deshalb draußen, solange wenigstens eines etwas abgeben kann. Sonst erklärt die Absage den Grund.
+   */
   private async collect(ids: readonly string[]): Promise<void> {
-    await this.run(...ids.map((id: string): BaseCommand => ({ type: 'collect', id })));
+    const settlement = this.loaded()?.snapshot.settlement;
+    const room = new Map(settlement?.free);
+    const fitting = ids.filter((id: string) => {
+      let isFitting = false;
+      for (const { resource_id, amount } of settlement ? contentsOf(settlement.world, id) : []) {
+        const free = room.get(resource_id) ?? 0;
+        if (free > 0) isFitting = true;
+        room.set(resource_id, Math.max(0, free - amount));
+      }
+      return isFitting;
+    });
+    const chosen = fitting.length > 0 ? fitting : ids.slice(0, 1);
+    await this.run(...chosen.map((id: string): BaseCommand => ({ type: 'collect', id })));
   }
 
   /**
@@ -807,7 +830,7 @@ export class Base {
     );
     const text = [
       ...mergeCollected(effects).map((entry) =>
-        feedbackText(entry, world, rules, snapshot.world, save.state.worldProgress, this.now()),
+        feedbackText(entry, world, rules, snapshot.world, save.state.worldProgress),
       ),
       ...earned.map(({ title }: Achievement) => `Neuer Erfolg: „${title}“.`),
     ]

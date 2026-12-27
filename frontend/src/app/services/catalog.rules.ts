@@ -100,8 +100,10 @@ function labelsOf(config: WorldConfig, data: Economy): Labels {
 function levelRule(level: Economy['building'][string]['levels'][number]): BuildingLevel {
   const { costs, requires, storage_bonus, production, residents, workers, joy, recipes, perks } =
     level;
+  const { storage_cycles } = level;
   return {
     costs,
+    ...(storage_cycles === undefined ? {} : { storage_cycles }),
     ...(requires ? { requires: requirement(requires) } : {}),
     ...(residents ? { residents } : {}),
     ...(workers ? { workers } : {}),
@@ -226,7 +228,10 @@ function covers(
   return ids.every((id: string) => next !== undefined && Object.hasOwn(next, id));
 }
 
-/** Gebaute Stufen behalten Fläche, Kosten, Plan, Lager und Rohstoff. Die gebaute Zahl muss erlaubt bleiben. */
+/**
+ * Gebaute Stufen behalten Fläche, Plan, Lager und Rohstoff. Die gebaute Zahl muss erlaubt bleiben.
+ * Preise dürfen sich ändern: Bezahlt ist bezahlt, und Abreißen erstattet den heutigen Preis.
+ */
 function keepsBuilding(
   previous: BuildingRule,
   next: BuildingRule | undefined,
@@ -245,13 +250,9 @@ function keepsBuilding(
   return previous.levels.slice(0, builtLevel).every((level, index: number) => {
     if (next.plans?.[index + 1] !== previous.plans?.[index + 1]) return false;
     const replacement = next.levels[index];
-    const costs = totals(level.costs);
-    const newCosts = totals(replacement.costs);
     const storage = totals(replacement.effects.storage);
     const recipe = level.effects.production;
     return (
-      costs.size === newCosts.size &&
-      [...costs].every(([id, amount]: [string, number]) => newCosts.get(id) === amount) &&
       [...totals(level.effects.storage)].every(
         ([id, amount]: [string, number]) => (storage.get(id) ?? 0) >= amount,
       ) &&

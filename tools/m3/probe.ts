@@ -180,6 +180,8 @@ console.log('Sägewerk', sg !== '' ? 'gebaut' : 'nicht gebaut', '→', a.stock()
 a.now += 60_000;
 const sgc = sg ? a.act({ type: 'collect', id: sg }) : null;
 console.log('Sägewerk nach 1 min:', sgc?.effects.map((e: any) => `+${e.amount}`).join(','), a.stock());
+// Was bisher entstanden ist, liegt im Gebäude und bleibt beim Ausbau dort.
+a.act({ type: 'collect', id: wsId });
 const ws2 = a.act({ type: 'upgrade', id: wsId });
 console.log('Werkstatt Stufe 2:', ws2 ? 'ok' : 'abgelehnt', a.stock());
 const glasWs = a.amount('Glas');
@@ -187,7 +189,7 @@ a.now += 60_000;
 a.act({ type: 'collect', id: wsId });
 check('Werkstatt Stufe 2: 1 Glas je 30 s (60 s → +2)', a.amount('Glas') - glasWs === 2, a.stock());
 for (let i = 0; i < 8; i++) a.mission('sturm');
-check('Lager hebt Limit über 20 (Holz steigt über 20, bleibt unter 25; 1 Platz hält der Ausgabepuffer des Sägewerks)', a.amount('Holz') > 20 && a.amount('Holz') <= 25, a.stock());
+check('Lager hebt Limit über 20 (Holz steigt über 20, bleibt unter 25; was im Sägewerk liegt, belegt ihn nicht)', a.amount('Holz') > 20 && a.amount('Holz') <= 25, a.stock());
 a.act({ type: 'build', buildingId: shNames.lager, x: 1, y: 1 } as any, 1000, 'limit');
 a.act({ type: 'build', buildingId: shNames.lager, x: 1, y: 1 } as any, 1000, 'limit');
 a.act({ type: 'build', buildingId: shNames.werkstatt, x: 2, y: 2 } as any, 1000, 'limit');

@@ -22,14 +22,14 @@ import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { Note } from '../../../ui/note/note';
 import { Benefits } from '../benefits/benefits';
-import { OrderList } from '../order-list/order-list';
 import { Price } from '../price/price';
+import { ProductionPanel } from '../production-panel/production-panel';
 import type { CityNoteView } from './city-note.views';
 
 /** Der Zettel zu einem Bauwerk oder Viertel, mit allem, was sich damit tun lässt. */
 @Component({
   selector: 'qst-city-note',
-  imports: [Benefits, Icon, ImageSlot, Note, OrderList, Price, RouterLink],
+  imports: [Benefits, Icon, ImageSlot, Note, Price, ProductionPanel, RouterLink],
   templateUrl: './city-note.html',
   styleUrl: './city-note.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +48,8 @@ export class CityNote {
   readonly moved = output<void>();
   readonly removed = output<void>();
   readonly ideaOpened = output<string>();
-  readonly ordered = output<string>();
+  readonly chosen = output<string>();
+  readonly collected = output<void>();
 
   /** Eigenes Signal, sonst nähme jeder neue Stand desselben Zettels die Rückfrage weg. */
   private readonly noteId = computed<string>(() => this.note().id);

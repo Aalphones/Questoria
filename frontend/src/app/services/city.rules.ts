@@ -344,12 +344,12 @@ export function joy(world: WorldProgress, rules: WorldRules): number {
   return sumLevels(world, rules, 'joy');
 }
 
-/** Aufschlag auf Aufträge in Prozent, 0 bis 50. */
+/** Aufschlag auf Rezepte in Prozent, 0 bis 50. */
 export function joyBonus(world: WorldProgress, rules: WorldRules): number {
   return Math.min(MAX_JOY_BONUS, Math.floor((100 * joy(world, rules)) / Math.max(1, residents(world, rules))));
 }
 
-/** Menge eines Auftrags mit Aufschlag, abgerundet. */
+/** Menge eines Rezeptdurchgangs mit Aufschlag, abgerundet. */
 export function orderUnits(world: WorldProgress, rules: WorldRules, units: number): number {
   return Math.floor((units * (100 + joyBonus(world, rules))) / 100);
 }
@@ -378,9 +378,23 @@ export function refundOf(rules: WorldRules, building: BuildingInstance): Materia
   return levels.flatMap(({ costs }) => [...costs]);
 }
 
+/** Was im Gebäude liegt: sein Lager und ein alter Einzelauftrag. */
+export function contentsOf(world: WorldProgress, instanceId: string): Material[] {
+  const stored = Object.hasOwn(world.production, instanceId)
+    ? world.production[instanceId]
+    : undefined;
+  const order = Object.hasOwn(world.orders, instanceId) ? world.orders[instanceId] : undefined;
+  return [
+    ...(stored?.ready && stored.resourceId !== undefined
+      ? [{ resource_id: stored.resourceId, amount: stored.ready }]
+      : []),
+    ...(order ? [{ resource_id: order.resourceId, amount: order.units }] : []),
+  ];
+}
+
 /**
  * Darf das Gebäude weg? `free` ist der freie Lagerplatz aus der Abrechnung zur Zeit `nowMs`. Er muss
- * Erstattung und fertigen Auftrag fassen, auch ohne den Lagerbonus des Gebäudes.
+ * Erstattung und Gebäudeinhalt fassen, auch ohne den Lagerbonus des Gebäudes.
  */
 export function canRemove(
   world: WorldProgress,
@@ -407,7 +421,7 @@ export function canRemove(
   const rows = [
     ...refundOf(rules, building),
     ...(level?.effects.storage ?? []),
-    ...(order ? [{ resource_id: order.resourceId, amount: order.units }] : []),
+    ...contentsOf(world, building.id),
   ];
   for (const { resource_id, amount } of rows) {
     needed.set(resource_id, (needed.get(resource_id) ?? 0) + amount);

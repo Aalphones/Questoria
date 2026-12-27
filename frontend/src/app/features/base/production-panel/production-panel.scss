@@ -1,23 +1,38 @@
 @use '../../../../styles/frame';
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--size-frame-gap);
 }
 
-.orders {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-frame-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  &__running {
+.production {
+  &__stored {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
     margin: 0;
-    font-weight: 700;
   }
 
-  &__card {
+  &__status {
+    margin: 0;
+
+    &--full {
+      font-weight: 700;
+    }
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-frame-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__button {
     @include frame.control;
 
     display: flex;
@@ -33,6 +48,11 @@
     font-size: var(--font-size-frame-small);
     line-height: 1.3;
     text-align: start;
+
+    &[aria-pressed='true'] {
+      outline: var(--border-width-frame) solid var(--look-primary);
+      outline-offset: calc(-3 * var(--border-width-frame));
+    }
 
     &:disabled {
       opacity: 0.5;

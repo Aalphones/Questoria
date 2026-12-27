@@ -5,7 +5,7 @@ import {
   SavegameSync,
 } from '../models/savegame.types';
 import type { DataObject, DataValue } from '../models/dynamic-data.types';
-import type { OrderState, WorldProgress } from '../models/world-progress.types';
+import type { OrderState, ProductionState, WorldProgress } from '../models/world-progress.types';
 import { MAX_ORDERS, MAX_ROADS, parseCell } from './city.rules';
 import { readValues } from './data-context';
 
@@ -254,6 +254,18 @@ function readOrder(value: unknown): OrderState {
   };
 }
 
+function readProduction(value: unknown): ProductionState {
+  const keys = ['lastSettledAtMs', 'remainderMs', 'ready', 'resourceId', 'recipeId'];
+  const { lastSettledAtMs, remainderMs, ready, resourceId, recipeId } = record(value, keys);
+  return {
+    lastSettledAtMs: count(lastSettledAtMs),
+    remainderMs: count(remainderMs),
+    ready: count(ready),
+    ...(resourceId === undefined ? {} : { resourceId: id(resourceId) }),
+    ...(recipeId === undefined ? {} : { recipeId: id(recipeId) }),
+  };
+}
+
 function readWorld(value: unknown, version: number): WorldProgress {
   const world = record(version === 1 && value === undefined ? { version } : value, [
     'version',
@@ -298,14 +310,7 @@ function readWorld(value: unknown, version: number): WorldProgress {
     base: { buildings: instances },
     resources: dictionary(resources, count),
     items: dictionary(items, count),
-    production: dictionary(production, (entry) => {
-      const p = record(entry, ['lastSettledAtMs', 'remainderMs', 'ready']);
-      return {
-        lastSettledAtMs: count(p['lastSettledAtMs']),
-        remainderMs: count(p['remainderMs']),
-        ready: count(p['ready']),
-      };
-    }),
+    production: dictionary(production, readProduction),
     blueprints: ids(world['blueprints']),
     medals: ids(world['medals']),
     cards: ids(world['cards']),

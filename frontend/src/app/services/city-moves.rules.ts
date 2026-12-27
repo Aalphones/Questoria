@@ -3,24 +3,22 @@ import type { WorldSave } from '../models/savegame.types';
 import type { Reduction, WorldRules } from '../models/world-actions.types';
 import {
   MAX_CELLS_PER_MOVE,
-  MAX_ORDERS,
   MAX_ROADS,
   canLayRoad,
   canRemove,
   canRemoveRoad,
   canRestore,
   cityLayout,
-  cutOffBuildings,
+  contentsOf,
   landmarkInstance,
   landmarkOf,
-  orderUnits,
   parseCell,
   refundOf,
   type Cell,
 } from './city.rules';
 import { layout, pay, success } from './economy.rules';
-import { aggregate, natural } from './material.rules';
-import { changeRecipes, settle, type Settlement } from './production.rules';
+import { aggregate } from './material.rules';
+import { changeRecipes, settle, type ProductionSource, type Settlement } from './production.rules';
 import { meets } from './requirement.rules';
 
 /**
@@ -43,7 +41,7 @@ export function applyCityCommand(
     case 'restore_landmark':
       return restoreLandmark(save, input.buildingId, nowMs, rules, settled);
     case 'start_order':
-      return startOrder(save, input.id, input.recipeId, nowMs, rules, settled);
+      return chooseProduction(save, input.id, input.recipeId, nowMs, settled);
     case 'buy_idea':
       return buyIdea(save, input.blueprintId, rules, settled);
   }
@@ -94,7 +92,7 @@ function removeBuilding(
   instanceId: string,
   nowMs: number,
   rules: WorldRules,
-  { world, free, recipes }: Settlement,
+  { world, free }: Settlement,
 ): Reduction {
   const path = 'base.buildings.' + instanceId;
   const building = world.base.buildings.find(({ id }) => id === instanceId);
@@ -102,14 +100,11 @@ function removeBuilding(
   const denial = canRemove(world, rules, building, free, nowMs);
   if (denial) return denial;
 
-  const { [instanceId]: source, ...production } = world.production;
-  const { [instanceId]: order, ...orders } = world.orders;
-  const recipe = recipes.get(instanceId);
-  const returned = aggregate([
-    ...refundOf(rules, building),
-    ...(recipe && source ? [{ resource_id: recipe.resource_id, amount: source.ready }] : []),
-    ...(order ? [{ resource_id: order.resourceId, amount: order.units }] : []),
-  ]);
+  const production = { ...world.production };
+  delete production[instanceId];
+  const orders = { ...world.orders };
+  delete orders[instanceId];
+  const returned = aggregate([...refundOf(rules, building), ...contentsOf(world, instanceId)]);
   if (!returned) return { error: 'invalid', path };
   const resources = { ...world.resources };
   for (const [id, amount] of returned) resources[id] = (resources[id] ?? 0) + amount;
@@ -148,32 +143,30 @@ function restoreLandmark(
   return success(save, next.world, { type: 'landmark_restored', instanceId: instance.id });
 }
 
-/** Menge und Fertigzeit stehen mit dem Start fest. Spätere Umbauten ändern sie nicht mehr. */
-function startOrder(
+/**
+ * Wählt, was ein Gebäude mit mehreren Rezepten fortlaufend herstellt. Liegt noch anderer Rohstoff im
+ * Lager, beginnt die neue Art erst nach dem Abholen. Der Zugtyp heißt wie im Journal älterer Stände.
+ */
+function chooseProduction(
   save: WorldSave,
   instanceId: string,
   recipeId: string,
   nowMs: number,
-  rules: WorldRules,
-  { world, free }: Settlement,
+  { world, sites }: Settlement,
 ): Reduction {
-  const path = 'orders.' + instanceId;
-  const building = world.base.buildings.find(({ id }) => id === instanceId);
-  if (!building) return { error: 'unknown', path };
-  const level = rules.buildings[building.buildingId]?.levels[building.level - 1];
-  const recipe = level?.recipes?.find(({ id }) => id === recipeId);
-  if (!recipe || !free.has(recipe.resource_id)) return { error: 'unknown', path };
-  if (Object.hasOwn(world.orders, instanceId)) return { error: 'occupied', path };
-  if (cutOffBuildings(world, rules).has(instanceId)) return { error: 'needs_road', path };
-  if (Object.keys(world.orders).length >= MAX_ORDERS) return { error: 'limit', path };
-  const units = orderUnits(world, rules, recipe.units);
-  const readyAtMs = nowMs + recipe.duration_ms;
-  if (!natural(units) || units === 0 || !natural(readyAtMs)) return { error: 'invalid', path };
-  const resourceId = recipe.resource_id;
+  const path = 'production.' + instanceId;
+  const site = sites.get(instanceId);
+  const source = site?.sources.find((entry: ProductionSource) => entry.recipeId === recipeId);
+  if (!site || !source) return { error: 'unknown', path };
+  if (site.active === source) return { state: save, effects: [] };
+  const old = Object.hasOwn(world.production, instanceId)
+    ? world.production[instanceId]
+    : { lastSettledAtMs: nowMs, ready: 0 };
+  const chosen = { ...old, remainderMs: 0, recipeId };
   return success(
     save,
-    { ...world, orders: { ...world.orders, [instanceId]: { recipeId, resourceId, units, readyAtMs } } },
-    { type: 'order_started', instanceId, resourceId, units, readyAtMs },
+    { ...world, production: { ...world.production, [instanceId]: chosen } },
+    { type: 'production_chosen', instanceId, resourceId: source.resourceId },
   );
 }
 

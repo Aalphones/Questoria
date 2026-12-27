@@ -120,7 +120,7 @@ function labelOf(
     case 'restore_landmark':
       return `„${economy?.building[input.buildingId]?.name ?? input.buildingId}“ aufgebaut`;
     case 'start_order':
-      return 'Auftrag gestartet';
+      return 'Herstellung gewählt';
     case 'buy_idea':
       return `Idee „${economy?.blueprint[input.blueprintId]?.name ?? input.blueprintId}“ gekauft`;
     case 'legacy_state':

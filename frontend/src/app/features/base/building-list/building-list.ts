@@ -13,10 +13,11 @@ interface ListEntry {
   readonly benefits: readonly Benefit[];
 }
 
-function placedState({ instance, ready, isCutOff }: PlacedView): string {
+function placedState({ instance, ready, isFull, isCutOff }: PlacedView): string {
   const states = [`Stufe ${instance.level}`];
   if (isCutOff) states.push('ohne Straße');
-  if (ready > 0) states.push('etwas liegt bereit');
+  if (isFull) states.push('Lager voll');
+  else if (ready > 0) states.push('etwas liegt bereit');
 
   return states.join(', ');
 }

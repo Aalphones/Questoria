@@ -80,7 +80,7 @@ Trägt die Welt Lernstoff: Zuerst die Lernziele aus meinem Katalog, dann je Lern
 | Lager zu Beginn | 100 Garn, 20 Knöpfe, 10 Fundstücke |
 | Kraft flicken | 20 Garn und 2 Knöpfe |
 | Ruine aufbauen | 10 Garn und 1 bis 2 Fundstücke |
-| Auftrag einer Werkstatt | 10 Garn je 10 Minuten, 1 Knopf je 30 Minuten |
+| Durchgang einer Werkstatt | 10 Garn je 10 Minuten, 1 Knopf je 30 Minuten |
 
 | Bau | Preis in Garn |
 |---|---|

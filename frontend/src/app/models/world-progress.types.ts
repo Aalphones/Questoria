@@ -6,13 +6,19 @@ export interface BuildingInstance {
   readonly y: number;
 }
 
+/** Stand eines Gebäudes, das herstellt, samt seinem eigenen Lager. */
 export interface ProductionState {
   readonly lastSettledAtMs: number;
   readonly remainderMs: number;
+  /** Stück im Lager des Gebäudes. Sie gehören erst nach dem Abholen zum Zentrallager. */
   readonly ready: number;
+  /** Rohstoff im Lager. Fehlt bei leerem Lager und bei Ständen vor dem Gebäudelager. */
+  readonly resourceId?: string;
+  /** Gewähltes Rezept, nur bei Gebäuden mit mehreren Arten. */
+  readonly recipeId?: string;
 }
 
-/** Ein laufender Auftrag in einem Gebäude. */
+/** Ein Einzelauftrag aus einem älteren Stand. Er wandert nach seiner Fertigzeit ins Gebäudelager. */
 export interface OrderState {
   readonly recipeId: string;
   readonly resourceId: string;

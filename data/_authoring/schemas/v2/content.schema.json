@@ -8046,6 +8046,12 @@
                 "minItems": 1,
                 "maxItems": 3
               },
+              "storage_cycles": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000,
+                "description": "So viele Durchgänge fasst das Lager eines herstellenden Gebäudes auf dieser Stufe. Ohne Angabe 10."
+              },
               "perks": {
                 "type": "array",
                 "items": {

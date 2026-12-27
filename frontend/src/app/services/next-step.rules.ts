@@ -1,5 +1,5 @@
 import type { WorldConfig } from '../models/content.types';
-import type { BuildingLevel, OrderRecipe } from '../models/economy.types';
+import type { BuildingLevel } from '../models/economy.types';
 import type { WorldRules } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import {
@@ -19,6 +19,8 @@ import {
 } from './base-view.rules';
 import { nearestPlace } from './city.rules';
 import { missionsByPriority } from './progress.rules';
+import { nextReadyAtMs } from './production-view.rules';
+import { sourcesOf, type ProductionSource } from './production.rules';
 import { firstUnmet, missionBlocker } from './progression.rules';
 import { readyText } from './time-text';
 
@@ -47,7 +49,7 @@ function inCity({ config }: Way, text: string, linkLabel: string, params?: Reado
 }
 
 function makes(level: BuildingLevel | undefined, resourceId: string): boolean {
-  return level?.recipes?.some(({ resource_id }: OrderRecipe) => resource_id === resourceId) === true;
+  return level !== undefined && sourcesOf(level).some((source: ProductionSource) => source.resourceId === resourceId);
 }
 
 /** Ein Haus, das sofort gebaut werden kann und `isWanted` erfüllt. */
@@ -71,34 +73,48 @@ function buildable(
   })?.[0];
 }
 
-/** Fehlendes Material, das ein Auftrag liefert: abholen, starten, warten oder das Haus dafür bauen. */
-function orderStep(way: Way, shortfalls: readonly Shortfall[], text: string): NextStep | null {
+/** Fehlendes Material, das ein Haus liefert: abholen, warten, umstellen oder das Haus dafür bauen. */
+function productionStep(way: Way, shortfalls: readonly Shortfall[], text: string): NextStep | null {
   const { config, rules, snapshot } = way;
-  const { world, nowMs, placed } = snapshot;
+  const { world, nowMs, placed, settlement } = snapshot;
   for (const { resourceId, name } of shortfalls) {
+    const stocked = placed.find(
+      ({ readyResourceId, ready }: PlacedView) => readyResourceId === resourceId && ready > 0,
+    );
+    if (stocked) {
+      return inCity(way, `${text} In „${stocked.name}“ liegt ${name} bereit.`, 'Abholen', {
+        focus: stocked.instance.id,
+      });
+    }
     const houses = placed.filter(({ instance }: PlacedView) =>
       makes(rules.buildings[instance.buildingId]?.levels[instance.level - 1], resourceId),
     );
-    const ordered = houses.filter(({ instance }: PlacedView) => entryOf(world.orders, instance.id)?.resourceId === resourceId);
-    const ready = ordered.find(({ instance }: PlacedView) => (entryOf(world.orders, instance.id)?.readyAtMs ?? 0) <= nowMs);
-    if (ready) {
-      return inCity(way, `${text} In „${ready.name}“ liegt ${name} bereit.`, 'Abholen', { focus: ready.instance.id });
+    const working = houses.find(({ instance, isCutOff }: PlacedView) => {
+      const isMaking = settlement.sites.get(instance.id)?.active?.resourceId === resourceId;
+
+      return entryOf(world.orders, instance.id)?.resourceId === resourceId || (isMaking && !isCutOff);
+    });
+    const readyAtMs = working
+      ? nextReadyAtMs(world, settlement.sites.get(working.instance.id), working.instance.id)
+      : null;
+    if (working && readyAtMs !== null) {
+      const wait = `„${working.name}“ arbeitet daran. ${readyText(nowMs, readyAtMs)}`;
+
+      return inCity(way, `${text} ${wait}`, 'Zur Stadt', { focus: working.instance.id });
     }
-    const idle = houses.find(({ instance }: PlacedView) => entryOf(world.orders, instance.id) === undefined);
-    if (idle?.isCutOff) {
-      return inCity(way, `${text} „${idle.name}“ braucht zuerst eine Straße.`, 'Zur Stadt', { focus: idle.instance.id });
-    }
-    if (idle) {
-      return inCity(way, `${text} Starte in „${idle.name}“ einen Auftrag für ${name}.`, 'Auftrag starten', {
-        focus: idle.instance.id,
+    const house = houses[0];
+    if (house?.isCutOff) {
+      return inCity(way, `${text} „${house.name}“ braucht zuerst eine Straße.`, 'Zur Stadt', {
+        focus: house.instance.id,
       });
     }
-    const running = ordered[0];
-    const order = running ? entryOf(world.orders, running.instance.id) : undefined;
-    if (running && order) {
-      const wait = `„${running.name}“ arbeitet daran. ${readyText(nowMs, order.readyAtMs)}`;
+    if (house) {
+      const isMaking = settlement.sites.get(house.instance.id)?.active?.resourceId === resourceId;
+      const hint = isMaking
+        ? `Hol in „${house.name}“ ab, dann entsteht dort wieder ${name}.`
+        : `Stelle „${house.name}“ auf ${name} um.`;
 
-      return inCity(way, `${text} ${wait}`, 'Zur Stadt', { focus: running.instance.id });
+      return inCity(way, `${text} ${hint}`, 'Zur Stadt', { focus: house.instance.id });
     }
     const maker = buildable(way, (level: BuildingLevel) => makes(level, resourceId));
     if (maker !== undefined) {
@@ -133,7 +149,7 @@ function ideaStep(way: Way, blueprintId: string, text: string): NextStep {
   const material = openMissionFor(shortfalls);
   if (material) return play(way, material.episodeId, material.name, lacking);
 
-  return orderStep(way, shortfalls, lacking) ?? { ...show, text: lacking };
+  return productionStep(way, shortfalls, lacking) ?? { ...show, text: lacking };
 }
 
 /** Der Zug in der Stadt, der ein Gebäude auf die verlangte Stufe bringt. */
@@ -171,7 +187,7 @@ function buildingStep(way: Way, buildingId: string, wanted: number, text: string
     }
   }
 
-  return orderStep(way, blocker.shortfalls, text) ?? inCity(way, text, 'Zur Stadt', focus);
+  return productionStep(way, blocker.shortfalls, text) ?? inCity(way, text, 'Zur Stadt', focus);
 }
 
 export function nextWorldStep(

@@ -24,7 +24,6 @@ import { missionsByPriority } from './progress.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
 import type { Settlement } from './production.rules';
 import { ownsItem } from './requirement.rules';
-import { orderTimeText } from './time-text';
 import { openTrophyRewardIds } from './trophy.rules';
 
 /**
@@ -55,7 +54,7 @@ export interface ResourceView {
   readonly name: string;
   readonly image: string | undefined;
   readonly stock: number;
-  /** Fertig produziert und noch nicht eingesammelt. Die Menge liegt bereits im Lager. */
+  /** Liegt in den Lagern der Gebäude und belegt das Zentrallager noch nicht. */
   readonly ready: number;
   readonly limit: number;
 }
@@ -114,9 +113,11 @@ export interface PlacedView {
   readonly width: number;
   readonly height: number;
   readonly maxLevel: number;
-  /** Was auf dem Dach wartet: laufende Herstellung oder ein fertiger Auftrag. */
+  /** Was auf dem Dach wartet: der Inhalt des Gebäudelagers. */
   readonly readyResourceId: string | null;
   readonly ready: number;
+  /** Das Gebäudelager ist voll, die Herstellung wartet aufs Abholen. */
+  readonly isFull: boolean;
   readonly benefits: readonly Benefit[];
   readonly isCutOff: boolean;
 }
@@ -218,8 +219,8 @@ function perkBenefit(rules: WorldRules, perk: Perk): Benefit {
 }
 
 /**
- * Alles, was ein Gebäude auf dieser Stufe bringt und an Bewohnern braucht. Auftragsmengen tragen den
- * Freude-Aufschlag des Stands, damit sie dem Auftragsknopf nicht widersprechen.
+ * Alles, was ein Gebäude auf dieser Stufe bringt und an Bewohnern braucht. Rezeptmengen tragen den
+ * Freude-Aufschlag des Stands, damit sie dem Gebäudelager nicht widersprechen.
  */
 export function benefitsOf(
   config: WorldConfig,
@@ -250,7 +251,7 @@ export function benefitsOf(
   }
   for (const { id, resource_id, units, duration_ms } of entry.recipes ?? []) {
     const { name, image } = labelOf(rules, 'resources', resource_id);
-    benefits.push({ key: `recipe:${id}`, image, sign: null, amount: orderUnits(world, rules, units), unit: '', label: `${name} in ${periodText(duration_ms)}`, kind: 'rate' });
+    benefits.push({ key: `recipe:${id}`, image, sign: null, amount: orderUnits(world, rules, units), unit: '', label: `${name} alle ${periodText(duration_ms)}`, kind: 'rate' });
   }
   for (const { resource_id, amount } of storage ?? []) {
     if (amount <= 0) continue;
@@ -297,12 +298,11 @@ export function baseSnapshot(
 ): BaseSnapshot | null {
   const settlement = openBase(stored, rules, nowMs);
   if ('error' in settlement) return null;
-  const { world, free, recipes } = settlement;
+  const { world, free, sites } = settlement;
 
   const readyBy = new Map<string, number>();
-  for (const [instanceId, recipe] of recipes) {
-    const ready = world.production[instanceId]?.ready ?? 0;
-    readyBy.set(recipe.resource_id, (readyBy.get(recipe.resource_id) ?? 0) + ready);
+  for (const { resourceId, ready } of Object.values(world.production)) {
+    if (resourceId !== undefined) readyBy.set(resourceId, (readyBy.get(resourceId) ?? 0) + ready);
   }
   const resources: ResourceView[] = Object.keys(rules.base?.capacity ?? {}).map((id: string) => {
     const stock = world.resources[id] ?? 0;
@@ -314,7 +314,7 @@ export function baseSnapshot(
       image: label.image,
       stock,
       ready,
-      limit: stock + ready + (free.get(id) ?? 0),
+      limit: stock + (free.get(id) ?? 0),
     };
   });
 
@@ -322,10 +322,13 @@ export function baseSnapshot(
   const placed = world.base.buildings.flatMap((instance: BuildingInstance): PlacedView[] => {
     const rule = rules.buildings[instance.buildingId];
     if (rule === undefined) return [];
-    const recipe = recipes.get(instance.id);
-    const made = recipe === undefined ? 0 : (world.production[instance.id]?.ready ?? 0);
+    const site = sites.get(instance.id);
+    const stored = entryOf(world.production, instance.id);
+    const made = stored?.ready ?? 0;
     const order = entryOf(world.orders, instance.id);
     const delivered = order !== undefined && order.readyAtMs <= nowMs ? order : undefined;
+    const isFull =
+      site?.active !== undefined && stored?.resourceId === site.active.resourceId && made >= site.capacity;
     return [
       {
         instance,
@@ -334,8 +337,9 @@ export function baseSnapshot(
         width: rule.width,
         height: rule.height,
         maxLevel: rule.levels.length,
-        readyResourceId: (made > 0 ? recipe?.resource_id : undefined) ?? delivered?.resourceId ?? null,
+        readyResourceId: stored?.resourceId ?? delivered?.resourceId ?? null,
         ready: made + (delivered?.units ?? 0),
+        isFull,
         benefits: benefitsOf(config, rules, world, instance.buildingId, instance.level),
         isCutOff: cutOff.has(instance.id),
       },
@@ -760,7 +764,6 @@ export function feedbackText(
   rules: WorldRules,
   before: WorldProgress,
   after: WorldProgress,
-  nowMs: number,
 ): string | null {
   const instanceIn = (world: WorldProgress, id: string): BuildingInstance | undefined =>
     world.base.buildings.find((entry) => entry.id === id);
@@ -789,10 +792,8 @@ export function feedbackText(
       return `${fieldCount(effect.cells.length)} gelegt.`;
     case 'roads_removed':
       return `${fieldCount(effect.cells.length)} entfernt.`;
-    case 'order_started': {
-      const wait = orderTimeText(nowMs, Math.max(0, effect.readyAtMs - nowMs));
-      return `${effect.units} ${labelOf(rules, 'resources', effect.resourceId).name} sind ${wait} fertig.`;
-    }
+    case 'production_chosen':
+      return `Jetzt ist ${labelOf(rules, 'resources', effect.resourceId).name} an der Reihe.`;
     case 'idea_bought':
       return `Du hast jetzt die Idee „${labelOf(rules, 'blueprints', effect.blueprintId).name}“.`;
     case 'collected':

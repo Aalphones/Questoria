@@ -55,7 +55,7 @@ export type Perk =
   | { readonly type: 'color_radius'; readonly amount: number }
   | { readonly type: 'mission_bonus'; readonly resource_id: string; readonly amount: number };
 
-/** Was ein Gebäude auf Wunsch herstellt. */
+/** Was ein Gebäude fortlaufend herstellt. Bei mehreren Rezepten läuft das gewählte. */
 export interface OrderRecipe {
   readonly id: string;
   readonly resource_id: string;
@@ -71,6 +71,8 @@ export interface BuildingLevel {
   readonly workers?: number;
   readonly joy?: number;
   readonly recipes?: readonly OrderRecipe[];
+  /** Wie viele Durchgänge das Lager des Gebäudes fasst. Ohne Angabe 10. */
+  readonly storage_cycles?: number;
   readonly perks?: readonly Perk[];
   readonly effects: {
     readonly version: 1;

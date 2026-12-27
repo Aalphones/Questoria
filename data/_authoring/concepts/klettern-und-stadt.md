@@ -24,7 +24,7 @@ Abwechselnd zwei Minuten klettern und in Ruhe bauen. Kein Zeitdruck, kein Verlie
 | Hof | warmer Innenhof mit Laternenschnur | erste Mission, erste Häuser | Start |
 | Treppe und Dächer | schmale Gasse, dann Ziegeldächer bei Nacht | Tore, Lichterfolge, Laterne | erste Missionen |
 | Atelier | Regale voller Garn und Stoff | Dinge flicken | Werkstatt gebaut |
-| Stadt | drei Viertel mit Wasser und zwei Ruinen | bauen, Aufträge abholen | jede Mission öffnet ein Viertel |
+| Stadt | drei Viertel mit Wasser und zwei Ruinen | bauen, Ware abholen | jede Mission öffnet ein Viertel |
 
 ## Figuren
 

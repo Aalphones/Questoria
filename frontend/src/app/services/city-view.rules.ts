@@ -76,9 +76,11 @@ export interface CityThing {
   readonly isGrey: boolean;
   readonly readyImage: string | undefined;
   readonly ready: number;
+  /** Das Gebäudelager ist voll, die Herstellung wartet. */
+  readonly isFull: boolean;
 }
 
-/** Ab diesem Aufschlag auf Aufträge lächelt das Gesicht, ab dem zweiten lacht es. */
+/** Ab diesem Aufschlag lächelt das Gesicht, ab dem zweiten lacht es. */
 const GOOD_MOOD_BONUS = 17;
 const GREAT_MOOD_BONUS = 34;
 
@@ -177,7 +179,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
 
   return [
     ...snapshot.placed.map(
-      ({ instance, name, image, width, height, ready, readyResourceId }: PlacedView): CityThing => ({
+      ({ instance, name, image, width, height, ready, readyResourceId, isFull }: PlacedView): CityThing => ({
         id: instance.id,
         isLandmark: false,
         name,
@@ -190,6 +192,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         readyImage:
           readyResourceId === null ? undefined : labelOf(rules, 'resources', readyResourceId).image,
         ready,
+        isFull,
       }),
     ),
     ...waitingLandmarks(rules, snapshot.world).map(({ building_id, x, y, costs }: LandmarkRule): CityThing => {
@@ -208,6 +211,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         isGrey: districtAt(layout, { x, y })?.isOpen !== true,
         readyImage: undefined,
         ready: 0,
+        isFull: false,
       };
     }),
   ];
@@ -238,7 +242,7 @@ export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | 
   }
   let effect = '';
   if (levels.some((level) => level.recipes?.length)) {
-    effect = bonus > 0 ? ` – neue Aufträge bringen ${bonus} % mehr` : ' – mit mehr Freude bringen Aufträge mehr';
+    effect = bonus > 0 ? ` – deine Werkstätten bringen ${bonus} % mehr` : ' – mit mehr Freude bringen Werkstätten mehr';
   }
 
   return {
@@ -305,7 +309,7 @@ export function removalOf(
 function removalText(error: Parameters<typeof rejectionText>[0]): string {
   switch (error) {
     case 'occupied':
-      return 'Hier läuft noch ein Auftrag. Warte, bis er fertig ist.';
+      return 'Hier wird noch etwas fertig. Warte, bis es im Lager liegt.';
     case 'needs_residents':
       return 'Deine Werkstätten brauchen diese Bewohner. Baue zuerst ein anderes Wohnhaus.';
     case 'storage_full':
