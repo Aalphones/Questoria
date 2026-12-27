@@ -79,7 +79,7 @@ final readonly class DevelopmentTools
                 'review_proposal',
                 'Über Vorschlag entscheiden',
                 'Als Betreiber auf Wunsch des Nutzers entscheiden: accept nimmt an und legt einen Auftrag zur Planung an, reject lehnt mit note ab '
-                    . 'und bricht alle offenen Aufträge ab, release_plan gibt die mit submit_plan eingereichten Aufträge frei und nimmt den vorgelegten Planauftrag ab.'
+                    . 'und bricht alle offenen Aufträge ab.'
                     . self::CONTENT_HINT,
                 [
                     'concept_id' => $proposal,
@@ -102,7 +102,7 @@ final readonly class DevelopmentTools
                 'submit_plan',
                 'Plan einreichen',
                 'Reicht die Aufträge eines Umsetzungsplans zu einem angenommenen Vorschlag ein, 1 bis ' . Proposals::PLAN_JOBS . ' Stück, alle oder keinen. '
-                    . 'Sie warten als Entwurf, bis der Betreiber sie mit review_proposal freigibt. Ein neuer Plan ersetzt alle noch nicht freigegebenen Aufträge. '
+                    . 'Sie sind sofort offen und übernehmbar. Ein neuer Plan ersetzt alle noch nie übernommenen Aufträge früherer Pläne. '
                     . 'Den eigenen Planauftrag danach mit complete_job melden.',
                 [
                     'proposal_id' => $proposal,

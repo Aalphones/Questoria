@@ -19,10 +19,8 @@ export const JOB_TYPE_LABELS: Readonly<Record<JobType, string>> = {
 };
 
 export const JOB_STATUS_LABELS: Readonly<Record<JobStatus, string>> = {
-  draft: 'Wartet auf Freigabe',
   pending: 'Offen',
   claimed: 'In Arbeit',
-  review: 'Wartet auf Abnahme',
   ready: 'Fertig',
   blocked: 'Blockiert',
   failed: 'Gescheitert',
@@ -38,7 +36,7 @@ export const EVENT_LABELS: Readonly<Record<string, string>> = {
   expire: 'Übernahme abgelaufen',
   approve: 'Abgenommen',
   return: 'Zurückgegeben',
-  release: 'Freigegeben',
+  release: 'Zurückgelegt',
   block: 'Blockiert',
   unblock: 'Fortgesetzt',
   reopen: 'Neu geöffnet',
@@ -47,8 +45,6 @@ export const EVENT_LABELS: Readonly<Record<string, string>> = {
 
 /** Zustand, in dem ein Auftrag nach der Entscheidung steht. */
 export const ACTION_TARGETS: Readonly<Record<JobAction, JobStatus>> = {
-  approve: 'ready',
-  return: 'pending',
   release: 'pending',
   block: 'blocked',
   unblock: 'pending',
@@ -59,16 +55,9 @@ export const ACTION_TARGETS: Readonly<Record<JobAction, JobStatus>> = {
 const NOTE_LENGTH = 4000;
 const REASON_LENGTH = 500;
 
-export function jobDecision(action: JobAction, status: JobStatus, title: string): Decision {
+export function jobDecision(action: JobAction, title: string): Decision {
   const texts: Record<JobAction, Pick<Decision, 'confirmLabel' | 'explanation'>> = {
-    approve: { confirmLabel: 'Abnehmen', explanation: 'Der Auftrag ist fertig. Aufträge, die darauf warten, werden übernehmbar.' },
-    return: { confirmLabel: 'Zurückgeben', explanation: 'Der Auftrag ist wieder offen. Schreibe in die Notiz, was noch fehlt.' },
-    release: {
-      confirmLabel: status === 'claimed' ? 'Zurücklegen' : 'Freigeben',
-      explanation: status === 'claimed'
-        ? 'Die Übernahme endet, der Auftrag ist wieder offen.'
-        : 'Der Entwurf wird offen und lässt sich übernehmen.',
-    },
+    release: { confirmLabel: 'Zurücklegen', explanation: 'Die Übernahme endet, der Auftrag ist wieder offen.' },
     block: { confirmLabel: 'Blockieren', explanation: 'Niemand übernimmt den Auftrag, bis du ihn fortsetzt.' },
     unblock: { confirmLabel: 'Fortsetzen', explanation: 'Der Auftrag ist wieder offen, auch ohne abgebrochene Vorgänger.' },
     reopen: { confirmLabel: 'Neu öffnen', explanation: 'Der Auftrag ist wieder offen und bekommt neue Versuche.' },
@@ -81,14 +70,14 @@ export function jobDecision(action: JobAction, status: JobStatus, title: string)
   return {
     title,
     ...texts[action],
-    isNoteRequired: action === 'return' || action === 'block',
+    isNoteRequired: action === 'block',
     noteLength: NOTE_LENGTH,
   };
 }
 
 /** Beschriftung des Knopfs in der Liste; „Abbrechen“ heißt im Dialog der Rückzieher. */
-export function actionLabel(action: JobAction, status: JobStatus): string {
-  return action === 'cancel' ? 'Abbrechen' : jobDecision(action, status, '').confirmLabel;
+export function actionLabel(action: JobAction): string {
+  return action === 'cancel' ? 'Abbrechen' : jobDecision(action, '').confirmLabel;
 }
 
 export function proposalDecision(action: ProposalAction, title: string, priority: number): Decision {
@@ -106,13 +95,6 @@ export function proposalDecision(action: ProposalAction, title: string, priority
       confirmLabel: 'Ablehnen',
       explanation: 'Alle offenen Aufträge werden abgebrochen. Die Begründung sieht, wer den Vorschlag eingereicht hat.',
       isNoteRequired: true,
-      noteLength: REASON_LENGTH,
-    },
-    release_plan: {
-      title,
-      confirmLabel: 'Plan freigeben',
-      explanation: 'Alle Aufträge im Entwurf werden offen, der Planauftrag gilt als abgenommen.',
-      isNoteRequired: false,
       noteLength: REASON_LENGTH,
     },
   };

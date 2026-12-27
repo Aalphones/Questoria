@@ -23,15 +23,13 @@ interface FilledColumn extends Column {
 }
 
 const COLUMNS: readonly Column[] = [
-  { key: 'draft', label: 'Freigabe', statuses: ['draft'] },
   { key: 'pending', label: 'Offen', statuses: ['pending'] },
   { key: 'claimed', label: 'In Arbeit', statuses: ['claimed'] },
-  { key: 'review', label: 'Abnahme', statuses: ['review'] },
   { key: 'ready', label: 'Fertig', statuses: ['ready'] },
   { key: 'blocked', label: 'Blockiert', statuses: ['blocked', 'failed'] },
 ];
-/** Womit die Tafel auf schmalen Schirmen beginnt: zuerst, was auf den Betreiber wartet. */
-const FIRST_LOOK: readonly JobStatus[] = ['review', 'draft', 'claimed', 'pending', 'blocked', 'ready'];
+/** Womit die Tafel auf schmalen Schirmen beginnt: zuerst, woran gearbeitet wird. */
+const FIRST_LOOK: readonly JobStatus[] = ['claimed', 'pending', 'blocked', 'ready'];
 
 @Component({
   selector: 'qst-job-board',
@@ -57,7 +55,7 @@ export class JobBoard implements OnInit {
     COLUMNS.map((column: Column): FilledColumn => {
       const jobs = this.jobs().filter((job: Job) => column.statuses.includes(job.status));
       // Was auf Arbeit wartet, steht in der Reihenfolge der Übernahme; die Liste kommt neueste zuerst.
-      if (column.key === 'draft' || column.key === 'pending') {
+      if (column.key === 'pending') {
         jobs.reverse().sort((first: Job, second: Job) => first.priority - second.priority);
       }
 
@@ -99,7 +97,7 @@ export class JobBoard implements OnInit {
   }
 
   protected ask(job: Job, action: JobAction): void {
-    this.dialog().ask(jobDecision(action, job.status, job.title), async ({ note }: DecisionInput) => {
+    this.dialog().ask(jobDecision(action, job.title), async ({ note }: DecisionInput) => {
       await firstValueFrom(this.service.decideJob(job.job_id, action, note));
       // Eine Entscheidung kann auch wartende Aufträge ändern, deshalb die ganze Tafel.
       await this.load();

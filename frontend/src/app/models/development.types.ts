@@ -3,10 +3,10 @@ export const DEVELOPMENT_TYPES = ['plan', 'implement', 'content', 'asset'] as co
 export type DevelopmentType = (typeof DEVELOPMENT_TYPES)[number];
 export type JobType = DevelopmentType | 'image' | 'speech' | 'scene_compile';
 
-export type JobStatus = 'draft' | 'pending' | 'claimed' | 'review' | 'ready' | 'blocked' | 'failed' | 'cancelled';
-export type JobAction = 'approve' | 'return' | 'release' | 'block' | 'unblock' | 'reopen' | 'cancel';
+export type JobStatus = 'pending' | 'claimed' | 'ready' | 'blocked' | 'failed' | 'cancelled';
+export type JobAction = 'release' | 'block' | 'unblock' | 'reopen' | 'cancel';
 export type ProposalStatus = 'submitted' | 'accepted' | 'rejected';
-export type ProposalAction = 'accept' | 'reject' | 'release_plan';
+export type ProposalAction = 'accept' | 'reject';
 
 export interface JobRef {
   readonly job_id: string;
@@ -89,8 +89,6 @@ export interface ProposalPage {
 
 export interface Waiting {
   readonly proposals_to_decide: number;
-  readonly drafts_to_release: number;
-  readonly results_to_review: number;
 }
 
 export interface Page<T> {

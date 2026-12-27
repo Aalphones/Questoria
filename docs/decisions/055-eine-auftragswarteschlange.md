@@ -2,14 +2,16 @@
 
 **Angenommen am 25.12.2026.** Wirksam mit der [Entwicklungssteuerung](../archive/2026-12/2026-12-25_entwicklungssteuerung/README.md). Erweitert [ADR-033](033-desktop-worker-und-medienvertrag.md).
 
+**Geändert am 27.12.2026:** Abnahme und Planfreigabe sind entfallen. Aufträge aus einem Plan sind sofort offen, gemeldete Ergebnisse sofort fertig. Nur über Vorschläge entscheidet weiterhin der Betreiber.
+
 ## Kontext
 
 Für Bilder, Sprache und Szenen gibt es eine Warteschlange mit Übernahme, Leihe und Ergebnis. Für Entwicklungsarbeit fehlt sie; sie liegt in Planungsdateien, die nur ein Agent mit Zugriff auf das Repository liest.
 
 ## Entscheidung
 
-- Die Tabelle `jobs` bekommt die Arten `plan`, `implement`, `content`, `asset` mit Priorität, Vorgängern, Verlauf und Abnahme. Es gibt keine zweite Warteschlange.
-- Vorschläge sind Spielkonzepte mit einem Zustand. Annehmen erzeugt einen Planauftrag, der Plan erzeugt die Folgeaufträge, die der Betreiber freigibt.
+- Die Tabelle `jobs` bekommt die Arten `plan`, `implement`, `content`, `asset` mit Priorität, Vorgängern und Verlauf. Es gibt keine zweite Warteschlange.
+- Vorschläge sind Spielkonzepte mit einem Zustand. Annehmen erzeugt einen Planauftrag, der Plan erzeugt die Folgeaufträge.
 - Die Warteschlange hält, **was** zu tun ist und wie es steht. Der technische Plan bleibt als Datei im Repository; der Auftrag nennt Pfad und Commit.
 - Testaufträge und Test-Agenten gibt es nicht. Belege gehören ins Ergebnis des Auftrags.
 

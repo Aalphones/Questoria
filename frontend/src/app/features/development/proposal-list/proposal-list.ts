@@ -52,12 +52,10 @@ export class ProposalList implements OnInit {
       (sum: number, [status, count]: [string, number]) => (status === 'cancelled' ? sum : sum + count),
       0,
     );
-    const drafts = counts.draft ?? 0;
     const details = [
       proposalState(proposal),
       `Priorität ${proposal.priority}`,
       ...(total > 0 ? [`${counts.ready ?? 0} von ${total} Aufträgen fertig`] : []),
-      ...(drafts > 0 && proposal.status === 'accepted' ? ['Freigabe steht aus'] : []),
     ];
 
     return { id: proposal.proposal_id, title: proposal.title, details: details.join(' · ') };

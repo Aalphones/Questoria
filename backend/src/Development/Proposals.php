@@ -20,12 +20,11 @@ use PDOStatement;
 final readonly class Proposals
 {
     public const STATUSES = ['submitted', 'accepted', 'rejected'];
-    public const ACTIONS = ['accept', 'reject', 'release_plan'];
+    public const ACTIONS = ['accept', 'reject'];
     /** Zustände, in denen eine Entscheidung gilt. */
     private const DECIDABLE = [
         'accept' => ['submitted'],
         'reject' => ['submitted', 'accepted'],
-        'release_plan' => ['accepted'],
     ];
     public const PLAN_TYPES = ['implement', 'content', 'asset'];
     public const PRIORITY_MAX = 5;
@@ -149,7 +148,7 @@ final readonly class Proposals
     /**
      * Was offen ist oder auf eine Entscheidung wartet, für Autoren nur aus eigenen Vorschlägen.
      *
-     * @return array{open_jobs: int, proposals_to_decide: int, drafts_to_release: int, results_to_review: int}
+     * @return array{open_jobs: int, proposals_to_decide: int}
      */
     public function waiting(): array
     {
@@ -163,8 +162,6 @@ final readonly class Proposals
         return [
             'open_jobs' => $jobs['pending'] ?? 0,
             'proposals_to_decide' => (int) $submitted,
-            'drafts_to_release' => $jobs['draft'] ?? 0,
-            'results_to_review' => $jobs['review'] ?? 0,
         ];
     }
 
@@ -201,14 +198,13 @@ final readonly class Proposals
                 throw new DraftError(
                     'invalid_transition',
                     '/action',
-                    hint: "Der Vorschlag steht auf {$proposal['status']}. accept gilt für submitted, reject für submitted und accepted, release_plan für accepted.",
+                    hint: "Der Vorschlag steht auf {$proposal['status']}. accept gilt für submitted, reject für submitted und accepted.",
                     details: ['status' => $proposal['status']],
                 );
             }
             match ($action) {
                 'accept' => $this->accept($proposal, $priority ?? $proposal['priority'], $note),
                 'reject' => $this->reject($proposal, $note),
-                'release_plan' => $this->board->releasePlan($id, $note === '' ? null : $note),
             };
             (new Audit($this->db))->record($this->accountId, "proposal.$action", $id, $note === '' ? null : $note);
             return $this->development($id);
@@ -218,7 +214,7 @@ final readonly class Proposals
     /**
      * Entscheidungen, die das Konto jetzt treffen kann, für Autoren keine.
      *
-     * @param array{status: string, jobs: list<array{status: string}>} $development Antwort von `development`
+     * @param array{status: string} $development Antwort von `development`
      * @return list<string>
      */
     public function actions(array $development): array
@@ -226,11 +222,9 @@ final readonly class Proposals
         if (!Scopes::isOperator($this->accountId)) {
             return [];
         }
-        $hasDrafts = in_array('draft', array_column($development['jobs'], 'status'), true);
         return array_values(array_filter(
             self::ACTIONS,
-            static fn (string $action): bool => in_array($development['status'], self::DECIDABLE[$action], true)
-                && ($action !== 'release_plan' || $hasDrafts),
+            static fn (string $action): bool => in_array($development['status'], self::DECIDABLE[$action], true),
         ));
     }
 
@@ -264,7 +258,7 @@ final readonly class Proposals
     }
 
     /**
-     * Legt alle Aufträge eines Plans als Entwurf an oder keinen. Noch nicht freigegebene Aufträge eines früheren Plans
+     * Legt alle Aufträge eines Plans offen an oder keinen. Noch nie übernommene Aufträge eines früheren Plans
      * werden dabei abgebrochen.
      *
      * @param list<array{key: string, type: string, title: string, description: string, acceptance: string,
@@ -278,12 +272,12 @@ final readonly class Proposals
         $jobs = self::checkKeys($jobs);
         $inputs = [];
         foreach ($jobs as $key => $job) {
-            $inputs[$key] = self::input($job, $job['path']);
+            $inputs[$key] = self::input($job, $job['path']) + ['from_plan' => true];
         }
         $order = self::order($jobs);
         return $this->board->locked(function () use ($id, $jobs, $inputs, $order): array {
             $proposal = $this->accepted($id);
-            $replaced = $this->board->cancelDrafts($id, 'Durch einen neuen Plan ersetzt');
+            $replaced = $this->board->cancelPlanned($id, 'Durch einen neuen Plan ersetzt');
             $created = [];
             foreach ($order as $key) {
                 $job = $jobs[$key];
@@ -292,7 +286,7 @@ final readonly class Proposals
                 $created[$key] = $this->board->create(
                     $job['type'],
                     $inputs[$key],
-                    'draft',
+                    'pending',
                     $job['priority'] ?? $proposal['priority'],
                     $id,
                     array_map(static fn (string $target): string => $created[$target] ?? $target, $job['depends_on']),
@@ -302,7 +296,7 @@ final readonly class Proposals
             return [
                 'proposal_id' => $id,
                 'jobs' => array_map(
-                    static fn (string $key): array => ['key' => $key, 'job_id' => $created[$key], 'status' => 'draft'],
+                    static fn (string $key): array => ['key' => $key, 'job_id' => $created[$key], 'status' => 'pending'],
                     array_map(strval(...), array_keys($jobs)),
                 ),
                 'replaced' => $replaced,

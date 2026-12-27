@@ -19,20 +19,18 @@ use Throwable;
 final readonly class Board
 {
     public const TYPES = ['plan', 'implement', 'content', 'asset'];
-    public const STATUSES = ['draft', 'pending', 'claimed', 'review', 'ready', 'blocked', 'failed', 'cancelled'];
+    public const STATUSES = ['pending', 'claimed', 'ready', 'blocked', 'failed', 'cancelled'];
 
     /** Entscheidungen des Betreibers: erlaubte Ausgangszustände und Ziel. */
     public const DECISIONS = [
-        'approve' => [['review'], 'ready'],
-        'return' => [['review'], 'pending'],
-        'release' => [['draft', 'claimed'], 'pending'],
+        'release' => [['claimed'], 'pending'],
         'block' => [['pending', 'claimed'], 'blocked'],
         'unblock' => [['blocked'], 'pending'],
         'reopen' => [['failed'], 'pending'],
-        'cancel' => [['draft', 'pending', 'claimed', 'review', 'blocked', 'failed'], 'cancelled'],
+        'cancel' => [['pending', 'claimed', 'blocked', 'failed'], 'cancelled'],
     ];
 
-    private const NOTE_REQUIRED = ['return', 'block'];
+    private const NOTE_REQUIRED = ['block'];
     private const NOTE_LENGTH = 4000;
     private const REASON_LENGTH = 500;
     /** Höchstlänge je Textfeld im Ergebnis, bei Listen je Eintrag. */
@@ -162,7 +160,7 @@ final readonly class Board
     {
         $result = self::result($result);
         return $this->locked(function () use ($id, $result): array {
-            $this->move($this->held($id), 'review', [
+            $this->move($this->held($id), 'ready', [
                 'result' => json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'error' => null,
             ]);
@@ -239,25 +237,11 @@ final readonly class Board
         }
     }
 
-    /** Gibt alle Entwürfe eines Vorschlags frei und nimmt den vorgelegten Plan ab. Nur innerhalb von `locked`. */
-    public function releasePlan(string $proposal, ?string $note): void
+    /** Bricht noch nie übernommene Aufträge eines früheren Plans ab und nennt ihre Zahl. Nur innerhalb von `locked`. */
+    public function cancelPlanned(string $proposal, string $note): int
     {
-        $drafts = $this->lockProposalJobs($proposal, "j.status = 'draft'", 'ASC');
-        if ($drafts === []) {
-            throw new DraftError('invalid_transition', '/action', hint: 'Kein Auftrag wartet auf Freigabe. Zuerst mit submit_plan einen Plan einreichen.');
-        }
-        foreach ($drafts as $job) {
-            $this->decide($job['job_id'], 'release', $note);
-        }
-        foreach ($this->lockProposalJobs($proposal, "j.type = 'plan' AND j.status = 'review'", 'ASC') as $job) {
-            $this->decide($job['job_id'], 'approve', $note);
-        }
-    }
-
-    /** Bricht nicht freigegebene Aufträge ab und nennt ihre Zahl. Nur innerhalb von `locked`. */
-    public function cancelDrafts(string $proposal, string $note): int
-    {
-        return $this->cancelAll($this->lockProposalJobs($proposal, "j.status = 'draft'", 'DESC'), $note);
+        $untouched = "j.status = 'pending' AND j.attempts = 0 AND JSON_EXTRACT(j.input, '$.from_plan') IS NOT NULL";
+        return $this->cancelAll($this->lockProposalJobs($proposal, $untouched, 'DESC'), $note);
     }
 
     /** Bricht alle offenen Aufträge eines Vorschlags ab, auch die für Medien. Nur innerhalb von `locked`. */
@@ -338,7 +322,7 @@ final readonly class Board
         });
     }
 
-    /** Wer einen Auftrag freigibt oder fortsetzt, entscheidet damit, dass er ohne weggefallene Vorgänger laufen soll. */
+    /** Wer einen Auftrag zurücklegt oder fortsetzt, entscheidet damit, dass er ohne weggefallene Vorgänger laufen soll. */
     private function dropGonePredecessors(string $id): void
     {
         $this->query(

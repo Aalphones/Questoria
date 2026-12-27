@@ -102,7 +102,7 @@ export class JobDetail {
   }
 
   protected ask(job: Job, action: JobAction): void {
-    this.dialog().ask(jobDecision(action, job.status, job.title), async ({ note }: DecisionInput) => {
+    this.dialog().ask(jobDecision(action, job.title), async ({ note }: DecisionInput) => {
       const changed = await firstValueFrom(this.service.decideJob(job.job_id, action, note));
       if (changed.job_id === this.id()) this.job.set(changed);
       void this.service.loadWaiting();

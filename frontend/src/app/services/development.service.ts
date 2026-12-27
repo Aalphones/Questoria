@@ -22,7 +22,7 @@ const JOBS_URL = '/api/development/jobs';
 export class DevelopmentService {
   private readonly http = inject(HttpClient);
 
-  /** Entscheidungen, die auf den Betreiber warten: Vorschläge, Freigaben und Abnahmen. */
+  /** Vorschläge, die auf die Entscheidung des Betreibers warten. */
   readonly waitingCount = signal(0);
   /** Reiter der Auftragstafel auf schmalen Schirmen, bleibt beim Hin- und Zurückgehen erhalten. */
   readonly boardColumn = signal<JobStatus | null>(null);
@@ -31,7 +31,7 @@ export class DevelopmentService {
   async loadWaiting(): Promise<void> {
     try {
       const { waiting } = await firstValueFrom(this.http.get<{ waiting: Waiting }>('/api/development/waiting'));
-      this.waitingCount.set(waiting.proposals_to_decide + waiting.drafts_to_release + waiting.results_to_review);
+      this.waitingCount.set(waiting.proposals_to_decide);
     } catch {
       // Die Seite selbst meldet eine fehlende Verbindung.
     }

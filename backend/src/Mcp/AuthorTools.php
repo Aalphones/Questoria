@@ -202,11 +202,11 @@ final readonly class AuthorTools
             'compile_scene' => ['draft_id revision scene_id quality_target proposal_id? idempotency_key', 'generator_preset mit ID scene_id als Vorschau bauen oder vorhandenen Build laden. '
                 . 'proposal_id ordnet den Auftrag einem angenommenen Vorschlag zu.'],
             'complete_job' => ['job_id asset_ids? idempotency_key result?', 'Medienauftrag: neue Medien mit prompt_ref gleich job_id in asset_ids bestätigen (Pflicht), '
-                . 'für scene_compile das Manifest in result mitgeben. Entwicklungsauftrag: Ergebnis in result mit summary zur Abnahme vorlegen, ohne asset_ids.'],
+                . 'für scene_compile das Manifest in result mitgeben. Entwicklungsauftrag: Ergebnis in result mit summary melden, der Auftrag ist damit fertig, ohne asset_ids.'],
             'fail_job' => ['job_id reason retryable', 'Fehler melden und bei vorübergehender Ursache erneut freigeben'],
             'heartbeat_job' => ['job_id note?', 'Selbst übernommenen Entwicklungsauftrag um 2 Stunden verlängern. note hält einen Zwischenstand im Verlauf fest.'],
-            'review_job' => ['job_id action note? idempotency_key', 'Als Betreiber über einen Entwicklungsauftrag entscheiden: approve nimmt ein Ergebnis ab, '
-                . 'return gibt es mit note zurück, release gibt einen Entwurf frei oder legt einen übernommenen Auftrag zurück, block hält ihn mit note an, '
+            'review_job' => ['job_id action note? idempotency_key', 'Als Betreiber in einen Entwicklungsauftrag eingreifen: '
+                . 'release legt einen übernommenen Auftrag zurück, block hält ihn mit note an, '
                 . 'unblock setzt ihn fort, reopen öffnet einen gescheiterten neu, cancel bricht endgültig ab. Möglich ist, was actions des Auftrags nennt. '
                 . 'Ein Abbruch hält offene Aufträge an, die darauf warten (blocked). unblock setzt sie ohne den abgebrochenen Vorgänger fort.'
                 . DevelopmentTools::CONTENT_HINT],

@@ -11,7 +11,7 @@ interface ActionButton {
   readonly isPrimary: boolean;
 }
 
-const PRIMARY: readonly JobAction[] = ['approve', 'release', 'unblock', 'reopen'];
+const PRIMARY: readonly JobAction[] = ['unblock', 'reopen'];
 
 /** Knöpfe für die Entscheidungen, die der Server an diesem Auftrag gerade anbietet. */
 @Component({
@@ -26,20 +26,15 @@ export class JobActions {
   readonly decide = output<JobAction>();
 
   protected readonly buttons = computed<readonly ActionButton[]>(() => {
-    const { actions, status } = this.job();
-
-    return actions.map((action: JobAction): ActionButton => ({
+    return this.job().actions.map((action: JobAction): ActionButton => ({
       action,
-      label: actionLabel(action, status),
-      // Eine Übernahme zurückzulegen ist der Ausnahmefall.
-      isPrimary: PRIMARY.includes(action) && status !== 'claimed',
+      label: actionLabel(action),
+      isPrimary: PRIMARY.includes(action),
     }));
   });
-  protected readonly explanation = computed(() => {
-    const { status } = this.job();
-
-    return this.buttons()
-      .map((button: ActionButton) => `${button.label}: ${jobDecision(button.action, status, '').explanation}`)
-      .join(' ');
-  });
+  protected readonly explanation = computed(() =>
+    this.buttons()
+      .map((button: ActionButton) => `${button.label}: ${jobDecision(button.action, '').explanation}`)
+      .join(' '),
+  );
 }

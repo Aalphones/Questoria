@@ -26,7 +26,6 @@ interface JobRow {
 const ACTION_LABELS: Readonly<Record<ProposalAction, string>> = {
   accept: 'Annehmen',
   reject: 'Ablehnen',
-  release_plan: 'Plan freigeben',
 };
 
 @Component({
