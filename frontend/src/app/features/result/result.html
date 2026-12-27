@@ -8,56 +8,58 @@
   </section>
 } @else {
   <section class="result__content" aria-live="polite">
-    <h2>{{ location() ? '„' + location() + '“ geschafft!' : 'Ort geschafft!' }}</h2>
-    @if (isRated()) {
-      <qst-trophy-row class="result__stars" [trophies]="stars()" />
-      @if (bestStars() > stars()) {
-        <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Trophäen</p>
+    <qst-paged-box>
+      <h2>{{ location() ? '„' + location() + '“ geschafft!' : 'Ort geschafft!' }}</h2>
+      @if (isRated()) {
+        <qst-trophy-row class="result__stars" [trophies]="stars()" />
+        @if (bestStars() > stars()) {
+          <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Trophäen</p>
+        }
       }
-    }
-    @if (received().length) {
-      <ul class="result__loot" aria-label="Beute">
-        @for (gain of received(); track gain.id) {
-          <li class="result__tile">
-            @if (gain.imageUrl; as url) {
-              <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
-            }
-            <strong class="result__amount">+{{ gain.amount }}</strong>
-            <span>{{ gain.name }}</span>
-          </li>
-        }
-      </ul>
-    }
-    @for (help of helpers(); track $index) {
-      <p>{{ help }}</p>
-    }
-    @if (lost().length) {
-      <p>Lager voll. Nicht eingelagert:</p>
-      <ul class="result__loot" aria-label="Nicht eingelagert">
-        @for (loss of lost(); track loss.id) {
-          <li class="result__tile result__tile--lost">
-            @if (loss.imageUrl; as url) {
-              <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
-            }
-            <strong class="result__amount">{{ loss.amount }}</strong>
-            <span>{{ loss.name }}</span>
-          </li>
-        }
-      </ul>
-    }
-    @if (extras().length) {
-      <ul class="result__extras" aria-label="Außerdem">
-        @for (extra of extras(); track $index) {
-          <li>{{ extra }}</li>
-        }
-      </ul>
-    }
-    @if (rewardAudioUrl(); as url) {
-      <qst-read-aloud-button [text]="rewardText()" [audioUrl]="url" [replay]="true" />
-    }
-    @if (nextStep(); as step) {
-      <p>{{ step.text }}</p>
-    }
+      @if (received().length) {
+        <ul class="result__loot" aria-label="Beute">
+          @for (gain of received(); track gain.id) {
+            <li class="result__tile">
+              @if (gain.imageUrl; as url) {
+                <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
+              }
+              <strong class="result__amount">+{{ gain.amount }}</strong>
+              <span>{{ gain.name }}</span>
+            </li>
+          }
+        </ul>
+      }
+      @for (help of helpers(); track $index) {
+        <p>{{ help }}</p>
+      }
+      @if (lost().length) {
+        <p class="result__lost-title">Lager voll. Nicht eingelagert:</p>
+        <ul class="result__loot result__loot--lost" aria-label="Nicht eingelagert">
+          @for (loss of lost(); track loss.id) {
+            <li class="result__tile result__tile--lost">
+              @if (loss.imageUrl; as url) {
+                <qst-image-slot class="result__tile-image" [src]="url" label="" fit="contain" />
+              }
+              <strong class="result__amount">{{ loss.amount }}</strong>
+              <span>{{ loss.name }}</span>
+            </li>
+          }
+        </ul>
+      }
+      @if (extras().length) {
+        <ul class="result__extras" aria-label="Außerdem">
+          @for (extra of extras(); track $index) {
+            <li>{{ extra }}</li>
+          }
+        </ul>
+      }
+      @if (nextStep(); as step) {
+        <p>{{ step.text }}</p>
+      }
+      @if (rewardAudioUrl(); as url) {
+        <qst-read-aloud-button pagedFooter [text]="rewardText()" [audioUrl]="url" [replay]="true" />
+      }
+    </qst-paged-box>
   </section>
 }
 @if (isFirstView()) {

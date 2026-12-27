@@ -1,0 +1,15 @@
+<div #view class="paged-box__view">
+  <div #flow class="paged-box__flow">
+    <ng-content />
+  </div>
+</div>
+<div class="paged-box__footer">
+  @if (pageCount() > 1) {
+    <qst-round-button icon="back" label="Vorherige Seite" [disabled]="page() === 0" (pressed)="turn(-1)" />
+  }
+  <ng-content select="[pagedFooter]" />
+  @if (pageCount() > 1) {
+    <span class="paged-box__count" aria-live="polite">{{ page() + 1 }} von {{ pageCount() }}</span>
+    <qst-round-button icon="next" label="Nächste Seite" [disabled]="page() === pageCount() - 1" (pressed)="turn(1)" />
+  }
+</div>

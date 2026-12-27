@@ -17,54 +17,67 @@
 .result {
   &__content {
     grid-column: 1 / -1;
-    justify-self: center;
-    max-inline-size: 45rem;
-    max-block-size: 100%;
-    overflow: auto;
+    place-self: stretch center;
     display: grid;
-    justify-items: center;
-    gap: var(--size-frame-gap);
-    padding: var(--space-3);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: min(100%, 45rem);
+    min-block-size: 0;
     text-align: center;
 
     h2,
     p {
-      margin: 0;
+      margin: 0 0 var(--space-2);
+      break-inside: avoid;
     }
 
     h2 {
       font: var(--look-title-font);
-      font-size: clamp(1.5rem, 5vmin, 3rem);
+      font-size: clamp(1.4rem, 5vmin, 3rem);
+    }
+
+    // Auszeichnung: Das Bild nimmt, was unter den beiden Zeilen übrig bleibt.
+    &--award {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      justify-items: center;
+      align-content: safe center;
     }
   }
 
-  &__stars {
-    font-size: calc(1.4 * var(--font-size-frame-note-title));
+  &__lost-title {
+    break-after: avoid;
   }
 
+  &__stars {
+    justify-content: center;
+    margin-block-end: var(--space-2);
+    font-size: calc(1.2 * var(--font-size-frame-note-title));
+    break-inside: avoid;
+  }
+
+  // Zeilen aus Kacheln statt Flex: nur so bricht die Liste sauber auf die nächste Seite um.
   &__loot,
   &__extras {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--size-frame-gap);
+    display: block;
     padding: 0;
-    margin: 0;
+    margin: 0 0 var(--space-2);
     list-style: none;
   }
 
   &__tile,
   &__extras li {
-    padding: var(--space-2) var(--space-3);
+    display: inline-flex;
+    margin: var(--space-1);
+    padding: var(--space-1) var(--space-3);
     border-radius: var(--look-radius);
     background: var(--look-surface);
     color: var(--look-on-surface);
+    break-inside: avoid;
   }
 
   &__tile {
-    display: grid;
-    justify-items: center;
-    min-inline-size: 6.5rem;
+    align-items: center;
+    gap: var(--space-2);
 
     &--lost {
       opacity: 0.7;
@@ -72,20 +85,22 @@
   }
 
   &__tile-image {
-    inline-size: clamp(3rem, 12vmin, 6rem);
-    block-size: clamp(3rem, 12vmin, 6rem);
+    inline-size: clamp(2rem, 7vmin, 3.5rem);
+    block-size: clamp(2rem, 7vmin, 3.5rem);
   }
 
   &__amount {
     font: var(--look-title-font);
-    font-size: clamp(2rem, 8vmin, 4rem);
+    font-size: clamp(1.5rem, 5vmin, 2.5rem);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 
   &__award-image {
     inline-size: min(45vw, 35dvh);
-    block-size: min(60vw, 35dvh);
+    block-size: 100%;
+    max-block-size: 35dvh;
+    min-block-size: 0;
   }
 
   // Fest in der untersten Zeile, auch wenn die Feier mangels Bildern wegfällt.

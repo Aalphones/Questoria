@@ -1,0 +1,42 @@
+:host {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  min-block-size: 0;
+}
+
+.paged-box {
+  &__view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
+    min-block-size: 0;
+    // Die Nachbarseiten liegen daneben und bleiben unsichtbar.
+    overflow: clip;
+  }
+
+  &__flow {
+    &--paged {
+      block-size: 100%;
+      min-block-size: 0;
+      column-gap: var(--space-6);
+      column-fill: auto;
+    }
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--size-frame-gap);
+
+    &:not(:has(*)) {
+      display: none;
+    }
+  }
+
+  &__count {
+    font-variant-numeric: tabular-nums;
+  }
+}

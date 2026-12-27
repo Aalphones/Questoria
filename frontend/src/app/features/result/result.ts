@@ -8,6 +8,7 @@ import { NarrationService } from '../../services/narration.service';
 import { Confetti } from '../../ui/confetti/confetti';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { MainButton } from '../../ui/main-button/main-button';
+import { PagedBox } from '../../ui/paged-box/paged-box';
 import { PictureSequencePlayer } from '../../ui/picture-sequence/picture-sequence';
 import { ReadAloudButton } from '../../ui/read-aloud-button/read-aloud-button';
 import { TrophyRow } from '../../ui/trophy-row/trophy-row';
@@ -31,7 +32,7 @@ interface LootTile {
 
 @Component({
   selector: 'qst-result',
-  imports: [Confetti, ImageSlot, MainButton, PictureSequencePlayer, ReadAloudButton, TrophyRow],
+  imports: [Confetti, ImageSlot, MainButton, PagedBox, PictureSequencePlayer, ReadAloudButton, TrophyRow],
   templateUrl: './result.html',
   styleUrl: './result.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
