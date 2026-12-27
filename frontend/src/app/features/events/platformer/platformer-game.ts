@@ -32,7 +32,6 @@ export interface PlatformerElements {
   /** Vorrat oben rechts, dorthin fliegen die Fäden. */
   readonly stock: HTMLElement;
   /** Sprechblase, sie folgt dem Begleiter. Ob sie zu sehen ist, entscheidet die Oberfläche. */
-  readonly bubble: HTMLElement;
   readonly controls: ControlSurfaces;
 }
 
@@ -174,6 +173,11 @@ export class PlatformerGame {
     }
   }
 
+  /** So viele CSS-Pixel am oberen Rand liegen Frage und Meldungen über dem Bild. */
+  coverTop(pixels: number): void {
+    this.stage.camera.coveredTop = pixels;
+  }
+
   play(): void {
     if (this.frameHandle !== null) {
       return;
@@ -231,7 +235,6 @@ export class PlatformerGame {
     this.segmentColors?.mask.advance(frameSeconds);
     this.takeNearFacades().forEach((url: string) => void this.images.load(url));
     this.draw(blend);
-    this.moveBubble();
     this.arrive(frameSeconds);
   };
 
@@ -341,14 +344,6 @@ export class PlatformerGame {
     }
 
     return near.flatMap(({ facadeUrl }: ClimbSegment) => facadeUrl ?? []);
-  }
-
-  /** Die Blase bleibt ganz im Bild und unter Pausenknopf und Vorrat. */
-  private moveBubble(): void {
-    const { x, y } = this.stage.toScreen(this.stage.speechSpot);
-    const margin = 'var(--size-frame-inline)';
-
-    this.elements.bubble.style.transform = `translate(clamp(${margin}, calc(${x}px - 50%), calc(${this.width}px - 100% - ${margin})), max(var(--platformer-bubble-top), calc(${y}px - 100%)))`;
   }
 
   private answer({ gate, answer, isCorrect }: GateAnswer): void {

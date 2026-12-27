@@ -30,7 +30,6 @@ import { QuestionStrip } from '../../../ui/question-strip/question-strip';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { StockBar, StockItem } from '../../../ui/stock-bar/stock-bar';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
-import { Toast } from '../../../ui/toast/toast';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { questionAudioUrlOf } from '../question-audio';
@@ -59,8 +58,9 @@ const OPEN_NOTICE_MS = 2500;
 const LINE_MS_PER_WORD = 450;
 const LINE_MS_EXTRA = 2000;
 const LINE_MS_MINIMUM = 4000;
-/** So lange steht zu Beginn, welche Gebäude helfen. */
+/** So lange steht zu Beginn aufgeklappt, welche Gebäude helfen. */
 const HELP_NOTICE_MS = 5000;
+const PRAISE_MS = 2600;
 
 /**
  * Eventtyp `platformer`: ein Kletterlevel mit null bis fünf Fragentoren. Zeichnen und Rechnen
@@ -68,7 +68,7 @@ const HELP_NOTICE_MS = 5000;
  */
 @Component({
   selector: 'qst-platformer',
-  imports: [Icon, QuestionStrip, ReadAloudButton, StockBar, Toast],
+  imports: [Icon, QuestionStrip, ReadAloudButton, StockBar],
   templateUrl: './platformer.html',
   styleUrl: './platformer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,8 +94,7 @@ export class Platformer {
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly stockElement = viewChild.required('stockBar', { read: ElementRef<HTMLElement> });
-  private readonly bubble = viewChild.required<ElementRef<HTMLElement>>('bubble');
-  private readonly toast = viewChild.required(Toast);
+  private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');
   private readonly runPad = viewChild.required<ElementRef<HTMLElement>>('runPad');
   private readonly jumpPad = viewChild.required<ElementRef<HTMLElement>>('jumpPad');
 
@@ -122,6 +121,13 @@ export class Platformer {
   private readonly game = signal<PlatformerGame | null>(null);
   private openedTimer: ReturnType<typeof setTimeout> | undefined;
   private lineTimer: ReturnType<typeof setTimeout> | undefined;
+  private helpTimer: ReturnType<typeof setTimeout> | undefined;
+  private praiseTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Welche Gebäude helfen. Bleibt als zugeklappter Hinweis erreichbar. */
+  protected readonly help = signal<string | null>(null);
+  protected readonly isHelpOpen = signal(false);
+  protected readonly praised = signal<string | null>(null);
 
   /** Schirm und Laterne, wie sie im Atelier geflickt wurden. */
   protected readonly skills = computed<Skills>(() => skillsFrom(this.context().powers));
@@ -239,6 +245,8 @@ export class Platformer {
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.openedTimer);
       clearTimeout(this.lineTimer);
+      clearTimeout(this.helpTimer);
+      clearTimeout(this.praiseTimer);
       this.narration.stop();
       this.pause.ways.set([]);
     });
@@ -249,12 +257,27 @@ export class Platformer {
     this.hasPads.set(true);
   }
 
+  /** Nach dem Tippen auf den Hinweis soll die Leertaste wieder springen. */
+  protected returnFocus(): void {
+    this.host.nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Die Kamera hält die Figur unterhalb von Frage und Meldungen. */
+  private followMessages(game: PlatformerGame): void {
+    const top = this.top().nativeElement;
+    const observer = new ResizeObserver((): void => game.coverTop(top.offsetTop + top.offsetHeight));
+
+    observer.observe(top);
+    this.destroyRef.onDestroy((): void => observer.disconnect());
+  }
+
   private async start(): Promise<void> {
     const game = this.createGame();
 
     this.destroyRef.onDestroy(() => game.destroy());
     await game.prepare();
     this.game.set(game);
+    this.followMessages(game);
     this.announceHelp();
   }
 
@@ -270,7 +293,9 @@ export class Platformer {
       : null;
 
     if (text !== null) {
-      this.toast().show(text, HELP_NOTICE_MS);
+      this.help.set(text);
+      this.isHelpOpen.set(true);
+      this.helpTimer = setTimeout((): void => this.isHelpOpen.set(false), HELP_NOTICE_MS);
     }
   }
 
@@ -287,7 +312,6 @@ export class Platformer {
         canvas,
         context,
         stock: this.stockElement().nativeElement,
-        bubble: this.bubble().nativeElement,
         controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement },
       },
       {
@@ -394,7 +418,9 @@ export class Platformer {
   private praise(segments: readonly ClimbSegment[]): void {
     const names = segments.map(({ name }: ClimbSegment) => name).join(', ');
 
-    this.toast().show(`Wieder bunt: ${names}`);
+    clearTimeout(this.praiseTimer);
+    this.praised.set(`Wieder bunt: ${names}`);
+    this.praiseTimer = setTimeout((): void => this.praised.set(null), PRAISE_MS);
   }
 
   private finish(): void {

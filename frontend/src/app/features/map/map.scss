@@ -42,10 +42,14 @@ qst-game-menu {
     user-select: none;
     scroll-padding-inline-end: calc(var(--banner) + var(--banner-gap));
     scrollbar-width: none;
+    container-type: size;
   }
 
   // Der Rand rechts lässt den letzten Knoten neben das Banner rollen.
+  // Fünf Zeilen samt Ring und Trophäen passen in die freie Höhe, auch unter Banner und Vorschauhinweis.
   &__track {
+    --unit: clamp(2rem, min(12dvh, 14vw, 100cqb / 5.8), 6.5rem);
+
     position: relative;
     inline-size: calc(var(--width) * var(--unit));
     block-size: 100%;
@@ -165,7 +169,7 @@ qst-game-menu {
     --banner: 0px;
     --banner-gap: 0px;
 
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.1fr);
   }
 
   // Der Himmel liegt hinter allem.
@@ -184,7 +188,7 @@ qst-space-sky {
       position: relative;
       inset: auto;
       inline-size: auto;
-      block-size: 50dvh;
+      min-block-size: 0;
     }
   }
 }

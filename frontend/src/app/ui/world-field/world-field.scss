@@ -167,27 +167,15 @@
     animation: world-field-pulse 2s ease-in-out infinite;
   }
 
-  &__cloud {
+  // Noch unentdeckter Platz: kleiner und blasser als eine Welt, damit er nicht anklickbar wirkt.
+  &__unknown {
     display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    opacity: 0.85;
-
-    &--mirrored {
-      scale: -0.9 0.9;
-    }
-  }
-
-  &__cloud-tower {
-    fill: var(--color-space-sky);
-  }
-
-  &__cloud-back {
-    fill: color-mix(in srgb, var(--night-card) 60%, var(--color-space-sky));
-  }
-
-  &__cloud-front {
-    fill: var(--night-card);
+    inline-size: 58%;
+    block-size: 58%;
+    margin: 21%;
+    object-fit: contain;
+    opacity: 0.45;
+    pointer-events: none;
   }
 }
 

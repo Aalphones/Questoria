@@ -59,11 +59,7 @@
             }
           </button>
         } @else {
-          <svg class="world-field__cloud" [class.world-field__cloud--mirrored]="place.slot % 2 !== 0" viewBox="0 0 100 90" focusable="false">
-            <path class="world-field__cloud-tower" d="M38 52V22l8-9 8 9v10l8 4v20zM58 30h14v6H58z" />
-            <path class="world-field__cloud-back" d="M20 62a14 14 0 0 1 6-27 16 16 0 0 1 24-2 17 17 0 0 1 28 10 13 13 0 0 1 1 25z" />
-            <path class="world-field__cloud-front" d="M14 78a12 12 0 0 1 2-23 15 15 0 0 1 24-3 14 14 0 0 1 24 3 14 14 0 0 1 24 6 9 9 0 0 1-4 17z" />
-          </svg>
+          <img class="world-field__unknown" src="platz/platz-{{ ((place.slot % 3) + 3) % 3 }}.webp" alt="" draggable="false" />
         }
       </li>
     }

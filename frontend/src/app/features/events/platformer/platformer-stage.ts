@@ -22,8 +22,6 @@ const COMPANION_BEHIND = 0.95;
 const COMPANION_ABOVE = 1.5;
 /** In dieser Zeit holt er rund zwei Drittel seines Rückstands auf. */
 const COMPANION_SECONDS = 0.16;
-const SPEECH_ABOVE_COMPANION = 0.6;
-const SPEECH_ABOVE_FEET = 2.1;
 
 /** Was der Zeichner für ein Bild braucht. */
 export interface PlatformerFrame {
@@ -70,13 +68,6 @@ export class PlatformerStage {
 
   get state(): PlatformerState {
     return this.current;
-  }
-
-  /** Hier endet die Sprechblase: über dem Begleiter, ohne ihn über dem Kopf der Figur. */
-  get speechSpot(): Point {
-    const { x, y } = this.hasCompanion ? this.companion : this.figure;
-
-    return { x, y: y - (this.hasCompanion ? SPEECH_ABOVE_COMPANION : SPEECH_ABOVE_FEET) };
   }
 
   /** Versetzt die Figur, etwa zum letzten Haltepunkt. */

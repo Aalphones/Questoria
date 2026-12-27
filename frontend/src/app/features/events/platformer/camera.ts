@@ -39,6 +39,8 @@ export class PlatformerCamera {
   private centerY = 0;
   private lead = 0;
   private restingY = 0;
+  /** So viele CSS-Pixel am oberen Rand verdecken Frage und Meldungen. */
+  coveredTop = 0;
 
   constructor(
     private readonly level: Level,
@@ -56,7 +58,8 @@ export class PlatformerCamera {
       return this.level.rows - this.viewRows;
     }
 
-    return clampToLevel(this.centerY - this.viewRows / 2, this.viewRows, this.level.rows);
+    // Über den Levelrand hinaus darf die Kamera so weit, wie oben verdeckt ist.
+    return clampToLevel(this.centerY - this.viewRows / 2, this.viewRows, this.level.rows, this.coveredTop / this.tileSize);
   }
 
   /** Eine Kachel ist immer eine ganze Zahl Gerätepixel breit, sonst bleiben Nähte im Bild. */
@@ -114,7 +117,8 @@ export class PlatformerCamera {
   }
 
   private restingCenter(target: CameraTarget): number {
-    return target.y - this.viewRows * FEET_BELOW_CENTER_SHARE;
+    // Die Figur ruht in der Mitte des freien Teils, nicht des ganzen Bildes.
+    return target.y - this.viewRows * FEET_BELOW_CENTER_SHARE - this.coveredTop / this.tileSize / 2;
   }
 
   /** Verschiebt die Bildmitte nur so weit, dass die Figur im erlaubten Streifen bleibt. */
@@ -131,6 +135,6 @@ function approach(seconds: number, timeConstant: number): number {
   return 1 - Math.exp(-seconds / timeConstant);
 }
 
-function clampToLevel(edge: number, viewSize: number, levelSize: number): number {
-  return Math.min(Math.max(edge, 0), Math.max(levelSize - viewSize, 0));
+function clampToLevel(edge: number, viewSize: number, levelSize: number, above = 0): number {
+  return Math.min(Math.max(edge, -above), Math.max(levelSize - viewSize, -above));
 }

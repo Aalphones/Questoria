@@ -202,13 +202,18 @@ export class MapScreen {
   });
 
   private shownMapId: string | null = null;
-  /** Beim Öffnen steht der gewählte Knoten sichtbar. */
-  private readonly showSelected = afterRenderEffect(() => {
-    const track = this.track()?.nativeElement;
+  /** Der gewählte Knoten bleibt sichtbar, auch wenn Banner oder Fenster ihre Größe ändern. */
+  private readonly showSelected = afterRenderEffect((onCleanup) => {
+    const scroller = this.track()?.nativeElement.parentElement;
     const id = this.selectedId();
-    if (!track || id === null || this.shownMapId === this.mapId()) return;
+    if (!scroller || id === null) return;
+    const node = this.nodeButton(id);
+    const isNewMap = this.shownMapId !== this.mapId();
     this.shownMapId = this.mapId();
-    this.nodeButton(id)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    node?.scrollIntoView({ inline: isNewMap ? 'center' : 'nearest', block: 'nearest' });
+    const observer = new ResizeObserver((): void => node?.scrollIntoView({ inline: 'nearest', block: 'nearest' }));
+    observer.observe(scroller);
+    onCleanup((): void => observer.disconnect());
   });
 
   protected choose(node: PathNodeView, discoveries: DiscoveryDialog): void {
