@@ -83,12 +83,12 @@
     object-fit: cover;
   }
 
-  // Die Truhe bleibt ganz und frei im Rahmen.
+  // Die Truhe bleibt ganz im Rahmen; runde Ecken fangen ein Bild ohne Freistellung auf.
   &[data-kind='reward'] &__picture {
     inset: 14%;
     inline-size: 72%;
     block-size: 72%;
-    border-radius: 0;
+    border-radius: 22%;
     object-fit: contain;
   }
 
