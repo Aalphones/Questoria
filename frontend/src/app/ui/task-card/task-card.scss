@@ -45,7 +45,17 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--size-frame-gap);
-    min-block-size: var(--size-frame-main);
+    min-block-size: calc(var(--size-frame-main) + 6px);
+    // Platz für den Fokusring, die rollende Bühne schnitte ihn sonst ab.
+    padding: 0 6px 6px 0;
+  }
+}
+
+// Niedrige Fenster: Frage und Hauptknopf geben der Aufgabe Höhe ab.
+@media (max-height: #{bp.$screen-low}), (max-width: #{bp.$frame-narrow}) and (max-height: #{bp.$screen-short}) {
+  :host {
+    --size-frame-main: 3rem;
+    --font-size-task-question: 1.125rem;
   }
 }
 

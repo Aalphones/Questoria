@@ -13,6 +13,14 @@ $screen-narrow: 40rem;
 // Zeile der Kopfleiste fehlt dem Spiel. ≈ 480px Fenster.
 $screen-low: 30rem;
 
+// Bezug: FENSTERHÖHE (Media Query), nur hochkant. Darunter fehlt der Aufgabe unter der
+// Frage die Höhe, etwa am kleinen Telefon mit Browserleisten. ≈ 672px Fenster.
+$screen-short: 42rem;
+
+// Bezug: HÖHE DES AUFGABEN-KÖRPERS (Container Query in multiple-choice), hochkant.
+// Darunter passen vier Antworten nicht mehr untereinander.
+$task-body-low: 22rem;
+
 // Bezug: BREITE DES AUFGABEN-KÖRPERS (Container Query in word-match).
 // Darunter passen Bilderspalte und Wortspalte nicht mehr nebeneinander — sie
 // rücken untereinander. ≈ 544px Aufgabenbreite.
