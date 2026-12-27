@@ -1,0 +1,14 @@
+// Liegt hinter allem im Bildschirm, dessen Host dafür `isolation: isolate` setzt.
+:host {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.space-sky {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  background: var(--color-space-sky);
+}

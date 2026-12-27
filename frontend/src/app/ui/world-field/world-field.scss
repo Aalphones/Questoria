@@ -72,25 +72,25 @@
   }
 
   &__disc {
-    fill: #6f78b8;
+    fill: var(--night-line);
   }
 
   &__disc-side {
-    fill: #343a70;
+    fill: var(--night-card);
   }
 
   &__road {
     fill: none;
-    stroke: #c9cdf0;
+    stroke: var(--night-white);
     stroke-width: 4;
   }
 
   &__rock {
-    fill: #9aa3dd;
+    fill: var(--night-muted);
   }
 
   &__tree {
-    fill: #4f9a93;
+    fill: var(--color-progress-done);
   }
 
   &__badge {
@@ -109,8 +109,8 @@
     translate: -50% 35%;
 
     &--new {
-      background: var(--night-yellow);
-      color: var(--night-ink);
+      background: var(--night-accent);
+      color: var(--night-on-accent);
     }
 
     &--progress {
@@ -121,7 +121,7 @@
     &--locked {
       padding: 0.35em;
       border: 2px solid var(--night-ink);
-      background: #3a3f55;
+      background: var(--night-card);
       color: var(--night-white);
       font-size: max(1rem, calc(var(--island) * 0.16));
 
@@ -143,12 +143,12 @@
   }
 
   &__glow {
-    background: radial-gradient(closest-side, rgb(70 160 255 / 75%), rgb(50 120 255 / 30%) 55%, transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--color-star) 55%, transparent), color-mix(in srgb, var(--color-star) 20%, transparent) 55%, transparent);
   }
 
   &__arc {
     fill: none;
-    stroke: var(--night-yellow);
+    stroke: var(--color-star);
     stroke-linecap: round;
     stroke-width: 5;
 
@@ -172,7 +172,6 @@
     inline-size: 100%;
     block-size: 100%;
     opacity: 0.85;
-    filter: drop-shadow(0 0 0.6rem rgb(110 70 220 / 55%));
 
     &--mirrored {
       scale: -0.9 0.9;
@@ -180,15 +179,15 @@
   }
 
   &__cloud-tower {
-    fill: #15103a;
+    fill: var(--color-space-sky);
   }
 
   &__cloud-back {
-    fill: #211856;
+    fill: color-mix(in srgb, var(--night-card) 60%, var(--color-space-sky));
   }
 
   &__cloud-front {
-    fill: #2c2070;
+    fill: var(--night-card);
   }
 }
 

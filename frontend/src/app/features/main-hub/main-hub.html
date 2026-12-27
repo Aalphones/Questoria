@@ -1,10 +1,6 @@
 @let hub = hubState();
 
-<svg class="main-hub__sparks" aria-hidden="true" focusable="false">
-  @for (spark of sparks; track $index) {
-    <rect [attr.x]="spark.x + '%'" [attr.y]="spark.y + '%'" [attr.width]="spark.size" [attr.height]="spark.size" [attr.opacity]="spark.opacity" />
-  }
-</svg>
+<qst-space-sky />
 
 <h1 class="visually-hidden">Deine Welten</h1>
 
@@ -12,7 +8,6 @@
 <qst-game-menu [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
 
 <div class="main-hub__stage">
-  <div class="main-hub__floor" aria-hidden="true"></div>
   @switch (hub.status) {
     @case ('loading') {
       <p class="main-hub__center" role="status">Welten werden geladen …</p>

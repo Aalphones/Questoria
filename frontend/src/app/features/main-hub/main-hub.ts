@@ -14,6 +14,7 @@ import { SavegameService } from '../../services/savegame.service';
 import { TrophyTally, trophyTally } from '../../services/trophy.rules';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { NightBar } from '../../ui/night-bar/night-bar';
+import { SpaceSky } from '../../ui/space-sky/space-sky';
 import { WorldField } from '../../ui/world-field/world-field';
 import type { FieldWorld, IslandBadge } from '../../ui/world-field/world-field.types';
 import { GalaxyFilter } from './galaxy-filter/galaxy-filter';
@@ -21,21 +22,13 @@ import { GALAXY_FILTERS, GalaxyFilterId, GalaxyFilterOption } from './galaxy-fil
 import { PlacedTheme, emptyFilterHint, firstBySlot, matchesFilter, placeThemes } from './main-hub.rules';
 import { WorldPanel } from './world-panel/world-panel';
 
-/** Funken am Himmel: fest aus der laufenden Nummer gestreut, in jedem Lauf gleich. */
-const SPARKS = Array.from({ length: 34 }, (_: unknown, index: number) => ({
-  x: (index * 61.8) % 100,
-  y: (index * 37.7 + (index % 5) * 9) % 100,
-  size: 2 + (index % 3),
-  opacity: 0.25 + (index % 4) * 0.15,
-}));
-
 /**
  * Die Galaxie unter `/`: alle zugänglichen Welten als Inseln auf ihren festen Plätzen (ADR-025,
  * ADR-057). Eine Welt ist gewählt; „Los geht's!“ oder ein zweiter Tipp öffnet ihre Kapitel.
  */
 @Component({
   selector: 'qst-main-hub',
-  imports: [GalaxyFilter, GameMenu, NightBar, WorldField, WorldPanel],
+  imports: [GalaxyFilter, GameMenu, NightBar, SpaceSky, WorldField, WorldPanel],
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,8 +41,6 @@ export class MainHub {
   private readonly saves = inject(SavegameService);
   private readonly router = inject(Router);
   private readonly field = viewChild(WorldField);
-
-  protected readonly sparks = SPARKS;
 
   readonly hubState = toSignal(
     toObservable(this.auth.currentUser).pipe(

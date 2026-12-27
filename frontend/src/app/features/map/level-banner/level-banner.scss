@@ -44,8 +44,9 @@ ul {
     flex-direction: column;
     min-block-size: 0;
     overflow: hidden;
-    border-block-start: 3px solid var(--night-white);
-    background: linear-gradient(var(--night-card) 55%, #070920);
+    border-block-start: 3px solid var(--night-accent);
+    background: linear-gradient(var(--night-card) 55%, color-mix(in srgb, var(--night-card) 55%, var(--night-ground)));
+    color: var(--night-on-card);
     box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 55%);
   }
 
@@ -57,7 +58,7 @@ ul {
     background:
       linear-gradient(transparent 55%, var(--night-card)),
       repeating-conic-gradient(from 0deg at 50% 45%, rgb(255 255 255 / 20%) 0 7deg, transparent 7deg 18deg),
-      radial-gradient(circle at 50% 45%, #fff 0, #8fe0d6 30%, var(--night-blue) 75%);
+      radial-gradient(circle at 50% 45%, var(--color-space-star) 0, color-mix(in srgb, var(--night-accent) 55%, var(--color-space-star)) 30%, var(--night-line) 75%);
 
     img {
       position: absolute;
@@ -79,6 +80,7 @@ ul {
     border: 3px solid var(--night-white);
     border-radius: 50%;
     background: var(--night-ink);
+    color: var(--night-white);
 
     svg {
       inline-size: 68%;
@@ -126,6 +128,7 @@ ul {
     padding: 0.15em 0.6em;
     border: 2px solid var(--night-white);
     background: var(--night-ink);
+    color: var(--night-white);
     font-size: 0.85em;
 
     svg {
@@ -137,7 +140,7 @@ ul {
   }
 
   &__reason {
-    color: #ff9a9d;
+    color: var(--night-red);
     font-style: normal;
     line-height: 1.2;
   }

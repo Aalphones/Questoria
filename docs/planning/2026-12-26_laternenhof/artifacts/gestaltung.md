@@ -4,7 +4,7 @@ Maße sind Anteile des Querformats der Vorlagen (Telefon quer). Entscheidung daz
 
 ## Gemeinsam
 
-- **Farben fest, nicht aus dem Weltkleid:** Nachtblau (oben etwa `#0e1a3a`, unten ins Violette `#4b3a8f`), tiefes Königsblau auf dem Pfad (`#0a1470` bis `#1b2a9a`), Kacheln und Banner `#1c2460`, Hauptknopf Gelb (`#ffd93b`, dunkle Schrift), Zurück und Heimat Blau (`#3b6fd4`), Sperre Rot (`#e5484d`). Die Welt färbt nur durch ihre Bilder.
+- **Farben aus dem Bestand, nicht aus den Vorlagen:** Flächen, Schrift und Hauptknopf nehmen `--look-*` (in der Welt ihr Kleid, in der Galaxie der neutrale Rahmen), Auswahlmarkierungen Gold (`--color-star`), Sperre Rot. Die Farbangaben weiter unten (gelb, blau, violett) beschreiben nur die Vorlagen.
 - **Schrift:** Barlow Condensed kursiv, 700 und 800, Überschriften und Knöpfe in Versalien (SIL OFL, selbst gehostet wie die vorhandenen Titelschriften). Fließtext in Aufgaben und Dialogen bleibt unverändert.
 - **Kopfleiste** (etwa 8 % Höhe): links blauer Zurück-Knopf als Winkel, daneben dunkler, rechts schräg abgeschnittener Titelbalken mit gelbem Titel, rechts die Vorräte als Symbol mit Zahl, Stadt-Knopf, Menü, ganz rechts blauer Heimat-Knopf zur Galaxie. In der Galaxie steht links das Menü statt Zurück.
 - **Gelber Hauptknopf:** Rechteck mit leicht schrägen Streifen, Text links, rechts ein schwarzer Kreis mit Pfeil.
@@ -13,7 +13,7 @@ Maße sind Anteile des Querformats der Vorlagen (Telefon quer). Entscheidung daz
 
 ## Galaxie
 
-- **Grund:** Verlauf Nachtblau nach Violett, oben vereinzelte kleine eckige Funken, im unteren Drittel ein perspektivisches Raster aus weich leuchtenden violetten Punkten, das nach hinten kleiner wird.
+- **Grund:** Weltraum mit Sternen und zarten Nebeln, ohne Bilddatei (`ui/space-sky`).
 - **Weltinseln** (etwa 18 % Höhe, die gewählte 8 % größer): jede ein eigenes, unverwechselbares, sehr detailliertes Schaubild in leichter Aufsicht auf runder Sockelscheibe mit Weg-Ring, freigestellt. Mindestens vier erkennbare Dinge aus der Welt, unterschiedliche Umrisse und Höhen. Kein Kreisausschnitt, keine Kugel, kein Namensschild darunter.
 - **Anordnung:** versetzt in drei Reihen, abwechselnd eine Insel (Mitte) und zwei Inseln (oben und unten) je Spalte, über die ganze Fläche zwischen Kopfleiste und Fußfeld. Wird es breiter als der Bildschirm, wird waagerecht gezogen. Freie Plätze im sichtbaren Bereich zeigen dunkle, nicht anklickbare Wolkensilhouetten.
 - **Auswahlmarkierung:** weicher blauer Schein hinter der Insel, links und rechts je ein gelber Kreisbogen, innen dünne weiße Bogenstücke, vier kleine weiße Dreiecke in den Diagonalen, die nach innen zeigen. Die Bögen drehen langsam, die Dreiecke pulsieren; bei reduzierter Bewegung steht alles still.
@@ -31,7 +31,7 @@ Maße sind Anteile des Querformats der Vorlagen (Telefon quer). Entscheidung daz
 
 ## Kapitelpfad
 
-- **Grund:** tiefes Königsblau mit dem Kapitelbild nur als dunkle Silhouette (stark eingefärbt und gedimmt), unten links ein heller Lichtschein.
+- **Grund:** derselbe Weltraum wie in der Galaxie.
 - **Verbindungen:** dünne, weich geschwungene S-Linien von Knoten zu Knoten. Hauptweg zickzack (Mitte, unten, Mitte, oben), Abzweige auf der Gegenseite in derselben Spalte. Waagerecht ziehbar, der gewählte Knoten wird in den sichtbaren Bereich gerückt.
 - **Level-Knoten:** weißes gezacktes Zahnrad-Medaillon (etwa 13 % Höhe) mit rundem Vorschaubild, darunter ein Lorbeerbogen, rechts unten groß und kursiv die Nummer „01“, die über den Rand ragt, darunter schwarze Pille mit drei Trophäenplätzen. Oben rechts ein kleines rundes Spielart-Symbol (Klettern, Memory, Lichter, Frage, Suche, Puzzle, Gespräch).
 - **Spezial-Knoten** (andere Spielart als Klettern im Mittelpunkt): Wappenschild in Stahlblau mit großem Spielart-Symbol statt Vorschaubild, Nummer und Trophäenpille wie oben.

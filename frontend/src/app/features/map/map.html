@@ -1,9 +1,6 @@
 @if (world(); as loadedWorld) {
   @if (map() && path(); as view) {
-    @if (backgroundUrl(); as url) {
-      <img class="map__background" [src]="url" alt="" />
-    }
-    <div class="map__shade" aria-hidden="true"></div>
+    <qst-space-sky />
     <h1 class="visually-hidden">{{ title() }}</h1>
 
     <qst-night-bar

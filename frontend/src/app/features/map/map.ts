@@ -31,6 +31,7 @@ import { DragScroll } from '../../ui/drag-scroll/drag-scroll';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { NightBar } from '../../ui/night-bar/night-bar';
 import { NightButton } from '../../ui/night-button/night-button';
+import { SpaceSky } from '../../ui/space-sky/space-sky';
 import { Toast } from '../../ui/toast/toast';
 import { TrophyIcon } from '../../ui/trophy-icon/trophy-icon';
 import { DiscoveryDialog } from './discovery-dialog/discovery-dialog';
@@ -62,6 +63,7 @@ const ARROW_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowUp: 
     NightButton,
     PathNode,
     RouterLink,
+    SpaceSky,
     Toast,
     TrophyIcon,
   ],
@@ -153,13 +155,6 @@ export class MapScreen {
     const node = this.selected();
 
     return source && node ? bannerView(source, node, this.lockReason(node)) : null;
-  });
-
-  /** Stimmungsbild: das Bild des Kapitels, nur als dunkler Umriss. */
-  protected readonly backgroundUrl = computed<string | null>(() => {
-    const picture = this.stage()?.illustration ?? this.map()?.tiles[0]?.background;
-
-    return this.world() && picture ? this.assetUrl(picture) : null;
   });
 
   private readonly catalog = toSignal(

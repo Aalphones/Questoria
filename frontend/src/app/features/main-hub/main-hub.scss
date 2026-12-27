@@ -13,7 +13,6 @@
   block-size: 100%;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(var(--night-top), var(--night-bottom));
 }
 
 // Nur der Dialog, ohne eigene Rasterzeile.
@@ -24,31 +23,6 @@ qst-game-menu {
 }
 
 .main-hub {
-  &__floor,
-  &__sparks {
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-  }
-
-  // Punktgitter am Boden: nach hinten gekippt, deshalb werden die Punkte kleiner.
-  &__floor {
-    inset-block-end: 0;
-    inset-inline: -50%;
-    block-size: 62%;
-    background: radial-gradient(circle, rgb(186 148 255 / 85%) 0 4px, rgb(150 110 255 / 35%) 7px, transparent 13px) 50% 100% / 48px 48px;
-    transform: perspective(400px) rotateX(45deg);
-    transform-origin: 50% 100%;
-    mask-image: linear-gradient(transparent, #000 60%);
-  }
-
-  &__sparks {
-    inset: 0;
-    inline-size: 100%;
-    block-size: 55%;
-    fill: #b9a8ff;
-  }
-
   &__stage {
     position: relative;
     display: grid;
@@ -74,8 +48,8 @@ qst-game-menu {
     align-items: center;
     inset-inline-start: 1.5rem;
     border-radius: 999px;
-    background: var(--night-yellow);
-    color: var(--night-ink);
+    background: var(--night-accent);
+    color: var(--night-on-accent);
     font-size: max(1rem, min(3.4dvh, 6vw));
   }
 
@@ -139,7 +113,7 @@ qst-game-menu {
     font-size: 1rem;
     text-align: center;
     pointer-events: none;
-    text-shadow: 0 0 0.5em var(--night-top);
+    text-shadow: 0 0 0.5em var(--color-space-sky);
   }
 
   &__center {
@@ -157,11 +131,11 @@ qst-game-menu {
     &--over {
       z-index: 1;
       pointer-events: none;
-      text-shadow: 0 0 0.6em var(--night-top);
+      text-shadow: 0 0 0.6em var(--color-space-sky);
     }
 
     &--error {
-      color: var(--night-yellow);
+      color: var(--night-mark);
     }
   }
 
@@ -173,8 +147,8 @@ qst-game-menu {
     padding-inline: 1.2em;
     border: 0;
     border-radius: 2px;
-    background: var(--night-stripes), var(--night-yellow);
-    color: var(--night-ink);
+    background: var(--night-stripes), var(--night-accent);
+    color: var(--night-on-accent);
     font-size: 1.25rem;
   }
 }

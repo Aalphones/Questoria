@@ -17,7 +17,7 @@ qst-world-details {
   gap: 2cqi;
   min-block-size: max(5.5rem, 19dvh);
   padding: 0.4rem 3.5cqi 0.4rem 2.5cqi;
-  background: rgb(20 16 56 / 68%);
+  background: color-mix(in srgb, var(--look-surface) 80%, transparent);
   font-size: clamp(0.875rem, min(3.4dvh, 1.9vw), 1.9rem);
 
   &__name,
@@ -55,7 +55,7 @@ qst-world-details {
   &__genre {
     @include night.caps;
 
-    color: var(--night-yellow);
+    color: var(--night-mark);
     font-size: 1.15em;
   }
 
@@ -72,7 +72,7 @@ qst-world-details {
   }
 
   &__earned {
-    color: var(--night-yellow);
+    color: var(--night-mark);
   }
 
   // Der Satz läuft klein in Versalien und wird nach zwei Zeilen gekürzt; Vorlesen nennt ihn ganz.

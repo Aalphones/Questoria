@@ -11,7 +11,7 @@
   grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
   overflow: hidden;
-  background: linear-gradient(var(--night-top), var(--night-bottom));
+  background: var(--night-ground);
 }
 
 qst-game-menu,
@@ -35,7 +35,7 @@ qst-game-menu {
   }
 
   &__shade {
-    background: linear-gradient(transparent 45%, rgb(8 10 34 / 45%) 70%, rgb(8 10 34 / 85%));
+    background: linear-gradient(transparent 45%, color-mix(in srgb, var(--night-ground) 45%, transparent) 70%, color-mix(in srgb, var(--night-ground) 85%, transparent));
   }
 
   &__bar {
@@ -52,7 +52,7 @@ qst-game-menu {
     display: flex;
     justify-content: flex-end;
     max-inline-size: 40vw;
-    color: var(--night-yellow);
+    color: var(--night-mark);
     font-size: clamp(1.75rem, 11dvh, 6rem);
     text-align: center;
     text-shadow: 0 0.08em 0.3em rgb(0 0 0 / 70%);
@@ -90,7 +90,7 @@ qst-game-menu {
     @include night.caps;
 
     margin: 0;
-    color: var(--night-yellow);
+    color: var(--night-mark);
     font-size: min(9dvh, 4.4vw);
     overflow-wrap: anywhere;
   }
@@ -108,8 +108,8 @@ qst-game-menu {
     margin-block: 0.5em;
     padding: 0.2em 0.7em;
     border-radius: 999px;
-    background: var(--night-yellow);
-    color: var(--night-ink);
+    background: var(--night-accent);
+    color: var(--night-on-accent);
     font-size: max(0.875rem, 2.6dvh);
     text-shadow: none;
   }
@@ -123,7 +123,7 @@ qst-game-menu {
   }
 
   &__highlight {
-    color: var(--night-yellow);
+    color: var(--night-mark);
   }
 
   // Der obere Innenabstand gibt dem Fähnchen Platz, das über die Karte ragt.
@@ -227,8 +227,8 @@ qst-game-menu {
     inset-block-start: calc(var(--card-block) * -0.035);
     inset-inline-start: calc(var(--card-block) * 0.03);
     padding: 0.2em 0.7em;
-    background: var(--night-yellow);
-    color: var(--night-ink);
+    background: var(--night-accent);
+    color: var(--night-on-accent);
     font-size: max(0.8125rem, calc(var(--card-block) * 0.06));
     pointer-events: none;
     clip-path: polygon(0.35em 0, 100% 0, calc(100% - 0.35em) 100%, 0 100%);

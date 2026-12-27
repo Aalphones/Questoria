@@ -17,15 +17,15 @@
   padding: 0.5em 0.8em 0.5em 1em;
   border: 1px solid rgb(255 255 255 / 55%);
   border-radius: 2px;
-  background: var(--night-stripes), var(--night-yellow);
-  color: var(--night-ink);
+  background: var(--night-stripes), var(--night-accent);
+  color: var(--night-on-accent);
   font-size: inherit;
   white-space: nowrap;
   box-shadow: 0 0.3em 1em rgb(0 0 0 / 35%);
 
   &:disabled {
-    background: #6c7186;
-    color: var(--night-white);
+    background: var(--night-line);
+    color: var(--night-on-card);
     cursor: default;
     scale: 1;
   }

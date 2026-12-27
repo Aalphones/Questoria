@@ -14,7 +14,8 @@
   grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
   overflow: hidden;
-  background: radial-gradient(60% 55% at 0 100%, #3d6ee8, transparent 70%), linear-gradient(160deg, #1b2a9a, #0a1470 60%);
+  background: var(--color-space-sky);
+  isolation: isolate;
 }
 
 qst-game-menu,
@@ -29,23 +30,6 @@ qst-game-menu {
 }
 
 .map {
-  &__background,
-  &__shade {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    pointer-events: none;
-  }
-
-  // Vom Bild bleibt nur der Umriss im Blau.
-  &__background {
-    opacity: 0.45;
-    filter: grayscale(1) contrast(1.3) brightness(0.55);
-    mix-blend-mode: multiply;
-  }
-
   &__bar {
     position: relative;
     z-index: 3;
@@ -83,7 +67,7 @@ qst-game-menu {
     inline-size: 100%;
     block-size: calc(5.25 * var(--unit));
     fill: none;
-    stroke: rgb(170 185 235 / 45%);
+    stroke: color-mix(in srgb, var(--color-space-star) 40%, transparent);
     stroke-width: 2px;
 
     path {
@@ -115,9 +99,9 @@ qst-game-menu {
     display: flex;
     align-items: stretch;
     min-block-size: 3em;
-    border: 2px solid var(--night-blue-light);
+    border: 2px solid var(--night-line);
     background: var(--night-card);
-    color: var(--night-white);
+    color: var(--night-on-card);
     text-decoration: none;
   }
 
@@ -146,7 +130,7 @@ qst-game-menu {
     place-items: center;
     max-inline-size: 9em;
     padding-inline: 0.4em 0.8em;
-    color: var(--night-yellow);
+    color: var(--night-mark);
     text-align: center;
 
     img {
@@ -184,7 +168,12 @@ qst-game-menu {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
 
-  .map {
+  // Der Himmel liegt hinter allem.
+qst-space-sky {
+  z-index: -1;
+}
+
+.map {
     &__footer {
       margin: 0;
       padding-inline: 4vw;

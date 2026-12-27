@@ -19,11 +19,11 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--night-white);
+  color: var(--color-space-star);
   font: inherit;
 
   --metal: #fff;
-  --core: #23306e;
+  --core: var(--night-card);
   --leaf: #8d93ab;
 
   &[data-state='done'],
@@ -86,8 +86,8 @@
   }
 
   &__shield {
-    fill: #7f9bd1;
-    stroke: #c7d6f5;
+    fill: var(--night-line);
+    stroke: var(--color-space-star);
     stroke-width: 2;
 
     &--boss {
@@ -98,7 +98,7 @@
   }
 
   &__shield-core {
-    fill: #324b86;
+    fill: var(--night-card);
   }
 
   &__crown {
@@ -109,12 +109,12 @@
     inset: 22% 22% 26%;
     inline-size: 56%;
     block-size: 52%;
-    fill: #dce6ff;
+    fill: var(--night-on-card);
     fill-rule: evenodd;
   }
 
   &__frame {
-    fill: #141a45;
+    fill: var(--night-ground);
     stroke: #d9a441;
     stroke-width: 2;
   }
@@ -144,12 +144,12 @@
 
   &__diamond {
     fill: var(--night-card);
-    stroke: #aab4dd;
+    stroke: var(--night-line);
     stroke-width: 5;
   }
 
   &__sign {
-    fill: var(--night-white);
+    fill: var(--night-on-card);
     font-size: 38px;
     font-weight: 800;
     text-anchor: middle;
@@ -194,6 +194,7 @@
     padding: 0.1em 0.45em;
     border-radius: 999px;
     background: var(--night-ink);
+    color: var(--night-white);
     font-size: calc(var(--unit) * 0.2);
     translate: -50% 0;
   }
@@ -204,9 +205,9 @@
     inline-size: 176%;
     block-size: 176%;
     fill: none;
-    stroke: #3f9bff;
+    stroke: var(--color-star);
     stroke-width: 2.5;
-    filter: drop-shadow(0 0 0.35rem #3f9bff);
+    filter: drop-shadow(0 0 0.35rem var(--color-star));
     animation: path-node-turn 24s linear infinite;
   }
 
@@ -219,7 +220,7 @@
   &[data-state='locked'] &__picture,
   &[data-state='locked'][data-kind='reward'] &__shape,
   &[data-state='locked'][data-kind='boss'] &__shape {
-    filter: grayscale(1) brightness(0.7) sepia(0.3) hue-rotate(190deg);
+    filter: grayscale(1) brightness(0.7);
   }
 
   &[data-state='locked'] &__number {

@@ -1,18 +1,19 @@
-// Nachtrahmen der drei Ebenen (Galaxie, Kapitelauswahl, Kapitelpfad, ADR-057): feste Farben und Schrift.
-// Die Welt färbt hier nur durch ihre Bilder, `--look-*` wirkt auf diesen Bildschirmen nicht.
+// Rahmen der drei Ebenen (Galaxie, Kapitelauswahl, Kapitelpfad, ADR-057): eigene Schrift und Formen, die
+// Farben aus `--look-*`. In einer Welt gilt ihr Kleid, in der Galaxie der neutrale Rahmen.
 
 // Auf den Host des Bildschirms; die Bausteine darin lesen nur `--night-*`.
 @mixin theme {
-  --night-top: #0e1a3a;
-  --night-bottom: #4b3a8f;
-  --night-card: #1c2460;
-  --night-bar-surface: rgb(5 8 22 / 92%);
-  --night-ink: #101018;
-  --night-white: #fff;
-  --night-muted: #9aa0b8;
-  --night-yellow: #ffd93b;
-  --night-blue: #3b6fd4;
-  --night-blue-light: #5b93e8;
+  --night-ground: var(--look-ground);
+  --night-card: var(--look-surface);
+  --night-on-card: var(--look-on-surface);
+  --night-line: var(--look-line);
+  --night-bar-surface: color-mix(in srgb, var(--look-ground) 92%, transparent);
+  --night-ink: var(--look-ground);
+  --night-white: var(--look-text);
+  --night-muted: var(--look-muted);
+  --night-accent: var(--look-primary);
+  --night-on-accent: var(--look-on-primary);
+  --night-mark: var(--look-mark);
   --night-red: #e5484d;
   --night-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --night-bar: clamp(2.75rem, min(8dvh, 13vw), 6rem);

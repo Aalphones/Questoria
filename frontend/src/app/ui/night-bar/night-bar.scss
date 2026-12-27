@@ -34,7 +34,8 @@
 
   &__edge {
     inline-size: clamp(2.75rem, 9.4vw, 8rem);
-    background: linear-gradient(var(--night-blue), var(--night-blue-light));
+    background: var(--night-card);
+    color: var(--night-on-card);
   }
 
   &__line {
@@ -58,7 +59,7 @@
     margin: 0;
     padding-inline: 0.8em 2em;
     background: var(--night-ink);
-    color: var(--night-yellow);
+    color: var(--night-mark);
     white-space: nowrap;
     clip-path: polygon(0 0, 100% 0, calc(100% - 1.1em) 100%, 0 100%);
 
@@ -107,8 +108,8 @@
 
     min-inline-size: clamp(3rem, 9vw, 10rem);
     padding-inline: 0.8em;
-    background: var(--night-stripes), var(--night-yellow);
-    color: var(--night-ink);
+    background: var(--night-stripes), var(--night-accent);
+    color: var(--night-on-accent);
   }
 
   &__menu {
