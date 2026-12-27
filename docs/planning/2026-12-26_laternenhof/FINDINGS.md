@@ -15,8 +15,11 @@ Offene Punkte nach Zielphase eintragen. Zu jedem Eintrag gehören Fundstelle, Au
 - [ ] → Phase 10: Die neuen Pakete haben keine gesprochene Ansage (`feedback_asset_id`), die bisherigen schon.
 - [ ] → Phase 10: Banner mit Belohnungszeilen und „Neue Trophäe“ im Ergebnis sind noch auf keinem Bildschirm angesehen, Prüfmaß 390 × 844 und quer.
 - [x] → Phase 8: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
-- [ ] → Phase 9: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
+- [x] → Phase 9: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
 - [ ] → Phase 10: Der Boss „Der Wäschesturm“ hat seine Pakete für Trophäe 2 und 3 im Release, an der Mission sind sie noch nicht eingetragen. Zusammen mit den sechs aus Phase 7 verknüpfen (Kennungen in der privaten Übergabe `uebergabe-l8.json`).
 - [ ] → Phase 10: Wäschesturm und beide Truhen spielt Sascha selbst durch (Ansage vom 27.12.2026), dabei auch die 18 neuen Aufnahmen. Kein eigener Prüfauftrag.
 - [ ] → Phase 10: Bestehende Spielstände behalten Dächer und gegebenenfalls Turmmission und können den Boss überspringen (ADR-041). Bei der Abnahme so erwarten.
-- [ ] → Phase 9: Der gemeinsame Entwurf ist seit der Veröffentlichung am 27.12.2026 geschlossen. Neuen Entwurf auf Release `6017a3d9852ff37ff1aa67e7c482bb17` anlegen.
+- [x] → Phase 9: Der gemeinsame Entwurf ist seit der Veröffentlichung am 27.12.2026 geschlossen. Neuen Entwurf auf Release `6017a3d9852ff37ff1aa67e7c482bb17` anlegen.
+- [ ] → Phase 10: „Die Dachgärten“ und „Die Uhrwerkstube“ haben ihre Pakete für Trophäe 2 und 3 im Release, eingetragen sind sie nicht. Mit den übrigen verknüpfen (Kennungen in der privaten Übergabe `uebergabe-l9.json`).
+- [ ] → Phase 10: Aktiv ist Release `f7b14a1ab77e1f7ad02e3dedbd669684`, der Entwurf der Phase 9 ist geschlossen. Neuen Entwurf darauf anlegen.
+- [ ] → Phase 10: Die beiden neuen Level samt 23 Aufnahmen spielt Sascha selbst durch (Ansage vom 27.12.2026). Spielstände mit offenem Turm können sie überspringen (ADR-041).

@@ -8,7 +8,9 @@
 
 [Phase 8](docs/planning/2026-12-26_laternenhof/phase-8-hof-boss.md#report-back) abgeschlossen und auf questoria.info veröffentlicht (Release `6017a3d9852ff37ff1aa67e7c482bb17`, privat): Boss „Der Wäschesturm“ und je Kapitel eine Truhe. Der bisherige gemeinsame Entwurf ist damit geschlossen; Phase 9 legt einen neuen an. Durchspielen samt Aufnahmen übernimmt Sascha. Bestehende Spielstände behalten die schon offenen Dächer und können den Boss überspringen.
 
-**Nächster Schritt** [Phase 9 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-9-daecher.md): Dächer mit zwei neuen Leveln.
+[Phase 9](docs/planning/2026-12-26_laternenhof/phase-9-daecher.md#report-back) abgeschlossen und auf questoria.info veröffentlicht (Release `f7b14a1ab77e1f7ad02e3dedbd669684`, privat): „Die Dachgärten“ und „Die Uhrwerkstube“ vor dem dunklen Turm. Durchspielen samt Aufnahmen übernimmt Sascha.
+
+**Nächster Schritt** [Phase 10 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-10-regeln-abschluss.md): verbindliche Regeln, Auslieferung, Abschluss.
 
 Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätetest abgenommen; Mängel brauchen einen neuen Auftrag.
 

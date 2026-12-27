@@ -217,7 +217,43 @@
     "lh_erfolg-sturm-erst.mp3": "voice",
     "lh_erfolg-sturm-wdh.mp3": "voice",
     "lh_truhe-hof.mp3": "voice",
-    "lh_truhe-dach.mp3": "voice"
+    "lh_truhe-dach.mp3": "voice",
+    "lh_gaerten.webp": "background",
+    "lh_bg-gaerten.webp": "background",
+    "lh_bg-uhrwerk.webp": "background",
+    "lh_haus-gaerten.webp": "prop",
+    "lh_level-gaerten.webp": "illustration",
+    "lh_level-uhrwerk.webp": "illustration",
+    "lh_kanne.webp": "answer",
+    "lh_mem-zahnrad.webp": "answer",
+    "lh_mem-schluessel.webp": "answer",
+    "lh_mem-glocke.webp": "answer",
+    "lh_mem-sanduhr.webp": "answer",
+    "lh_erf-gaerten.webp": "achievement",
+    "lh_erf-uhr.webp": "achievement",
+    "lh_heimweg-49.mp3": "voice",
+    "lh_heimweg-50.mp3": "voice",
+    "lh_heimweg-51.mp3": "voice",
+    "lh_heimweg-52.mp3": "voice",
+    "lh_heimweg-53.mp3": "voice",
+    "lh_heimweg-54.mp3": "voice",
+    "lh_heimweg-55.mp3": "voice",
+    "lh_heimweg-56.mp3": "voice",
+    "lh_heimweg-57.mp3": "voice",
+    "lh_heimweg-58.mp3": "voice",
+    "lh_heimweg-59.mp3": "voice",
+    "lh_heimweg-60.mp3": "voice",
+    "lh_heimweg-61.mp3": "voice",
+    "lh_heimweg-62.mp3": "voice",
+    "lh_heimweg-63.mp3": "voice",
+    "lh_heimweg-64.mp3": "voice",
+    "lh_heimweg-65.mp3": "voice",
+    "lh_heimweg-66.mp3": "voice",
+    "lh_heimweg-67.mp3": "voice",
+    "lh_erfolg-gaerten-erst.mp3": "voice",
+    "lh_erfolg-gaerten-wdh.mp3": "voice",
+    "lh_erfolg-uhr-erst.mp3": "voice",
+    "lh_erfolg-uhr-wdh.mp3": "voice"
   },
   "operations": [
     {
@@ -372,6 +408,27 @@
             ],
             "nodes": [
               {
+                "id": "gaerten",
+                "name": "Die Dachgärten",
+                "tile_id": "karte",
+                "x": 18,
+                "y": 70,
+                "illustration": "lh_level-gaerten.webp",
+                "illustration_label": "Dachgärten",
+                "episode_ref": "@gaerten"
+              },
+              {
+                "id": "uhrwerk",
+                "name": "Die Uhrwerkstube",
+                "tile_id": "karte",
+                "x": 55,
+                "y": 66,
+                "illustration": "lh_level-uhrwerk.webp",
+                "illustration_label": "Uhrwerkstube",
+                "episode_ref": "@uhr",
+                "kind": "special"
+              },
+              {
                 "id": "truhe",
                 "name": "Die Schatztruhe",
                 "tile_id": "karte",
@@ -394,7 +451,16 @@
                 "kind": "boss"
               }
             ],
-            "routes": []
+            "routes": [
+              [
+                "gaerten",
+                "uhrwerk"
+              ],
+              [
+                "uhrwerk",
+                "turm"
+              ]
+            ]
           }
         ]
       }
@@ -449,7 +515,7 @@
       "kind": "story_arc",
       "definition": {
         "title": "Die Lichter im Hof",
-        "summary": "Der Laternenspatz zeigt die Treppe. Die Schneiderin hilft mit den Knöpfen, die Fenster weisen den Weg zum Atelier. Der Wäschesturm versperrt den Weg zum Turm, bis Mika die Wäsche gerettet hat. Mika flicht einen neuen Docht, findet im Turm das Nest und zündet die Laterne an. Glim führt die Spatzen heim.",
+        "summary": "Der Laternenspatz zeigt die Treppe. Die Schneiderin hilft mit den Knöpfen, die Fenster weisen den Weg zum Atelier. Nach dem Wäschesturm führt die Spur durch die Dachgärten in die Uhrwerkstube, wo die große Uhr die Turmtür öffnet. Mika flicht einen neuen Docht, findet im Turm das Nest und zündet die Laterne an. Glim führt die Spatzen heim.",
         "area_ids": [
           "hof",
           "daecher"
@@ -458,6 +524,8 @@
           "@m1",
           "@m2",
           "@sturm",
+          "@gaerten",
+          "@uhr",
           "@m3"
         ]
       }
@@ -1013,6 +1081,172 @@
           ],
           "image_asset_id": "lh_icon_truhe.webp",
           "feedback_asset_id": "lh_truhe-dach.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "medal",
+      "local_id": "@giesser",
+      "definition": {
+        "name": "Goldene Blüte",
+        "icon_asset_id": "lh_erf-gaerten.webp",
+        "rarity": "haeufig"
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "medal",
+      "local_id": "@uhrmacher",
+      "definition": {
+        "name": "Goldenes Uhrwerk",
+        "icon_asset_id": "lh_erf-uhr.webp",
+        "rarity": "selten"
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@gaerten_erst",
+      "definition": {
+        "package": {
+          "name": "Blühende Dächer",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 8
+            },
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ],
+          "medal_ids": [
+            "@giesser"
+          ],
+          "feedback_asset_id": "lh_erfolg-gaerten-erst.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@gaerten_wdh",
+      "definition": {
+        "package": {
+          "name": "Noch einmal in die Gärten",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 5
+            }
+          ],
+          "feedback_asset_id": "lh_erfolg-gaerten-wdh.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@gaerten_t2",
+      "definition": {
+        "package": {
+          "name": "Zweite Trophäe in den Gärten",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@gaerten_t3",
+      "definition": {
+        "package": {
+          "name": "Dritte Trophäe in den Gärten",
+          "resources": [
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@uhr_erst",
+      "definition": {
+        "package": {
+          "name": "Die Uhr tickt",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 8
+            },
+            {
+              "resource_id": "@glas",
+              "amount": 1
+            }
+          ],
+          "medal_ids": [
+            "@uhrmacher"
+          ],
+          "feedback_asset_id": "lh_erfolg-uhr-erst.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@uhr_wdh",
+      "definition": {
+        "package": {
+          "name": "Noch einmal aufziehen",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 5
+            }
+          ],
+          "feedback_asset_id": "lh_erfolg-uhr-wdh.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@uhr_t2",
+      "definition": {
+        "package": {
+          "name": "Zweite Trophäe an der Uhr",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@uhr_t3",
+      "definition": {
+        "package": {
+          "name": "Dritte Trophäe an der Uhr",
+          "resources": [
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ]
         }
       }
     },
@@ -2757,13 +2991,13 @@
                 },
                 {
                   "name": "Glim",
-                  "text": "Der Wind legt sich. Der Weg zum Turm ist frei!",
+                  "text": "Der Wind legt sich. Jetzt kommen wir über die Dächer!",
                   "position": "right",
                   "sprite": "lh_glim.webp",
                   "sprite_scale": 0.3,
                   "flip_x": true,
                   "offset_y": 45,
-                  "audio_path": "lh_heimweg-47.mp3"
+                  "audio_path": "lh_heimweg-67.mp3"
                 },
                 {
                   "name": "Mika",
@@ -2801,6 +3035,562 @@
     },
     {
       "op": "upsert_mission",
+      "local_id": "@gaerten",
+      "definition": {
+        "active_map_id": "daecher",
+        "node_id": "gaerten",
+        "background": "lh_bg-gaerten.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Glim",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "text": "Schau, Mika! Im Dachgarten hängt ein Faden von unserem Docht.",
+                  "audio_path": "lh_heimweg-49.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "text": "Dann folgen wir ihm. Die Messingaufzüge bringen uns hinauf.",
+                  "audio_path": "lh_heimweg-50.mp3"
+                }
+              ]
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "............................................................................................................",
+                "........................................*...................................................................",
+                ".......................................===..................................................................",
+                "............................................................oo....................?.........................",
+                "..................................C.oo...............oo....====....oo...........................*...........",
+                "...............................##################...====..........====...C..ooo................===..........",
+                "...............................##################.....................#################.....................",
+                "...............o...............##################.....................#################.....................",
+                "...............................##################.....................#################.....................",
+                "...S..ooo...........C..ooo.....##################.....................#################..C.........ooo...T..",
+                "##############...############~~##################.....................######################~~##############",
+                "##############...################################.....................######################################",
+                "##############...################################.....................######################################",
+                "##############^^^################################^^^^^^^^^^^^^^^^^^^^^######################################"
+              ],
+              "loot": {
+                "thread": "@garn",
+                "button": "@knopf"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "speaker_name": "Glim",
+                  "text": "Spring auf den Messingaufzug. Er wirft dich hoch!",
+                  "audio_path": "lh_heimweg-51.mp3"
+                },
+                {
+                  "at": 45,
+                  "speaker_name": "Glim",
+                  "text": "Die Bretter schweben. Spring von Brett zu Brett!",
+                  "audio_path": "lh_heimweg-52.mp3"
+                },
+                {
+                  "at": 86,
+                  "speaker_name": "Glim",
+                  "text": "Da oben glänzt noch etwas!",
+                  "audio_path": "lh_heimweg-53.mp3"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 30,
+                    "name": "Blumenbeete",
+                    "facade": {
+                      "prop": "lh_haus-gaerten.webp"
+                    }
+                  },
+                  {
+                    "from": 31,
+                    "to": 69,
+                    "name": "Kettenbretter",
+                    "facade": {
+                      "prop": "lh_haus-gaerten.webp"
+                    }
+                  },
+                  {
+                    "from": 70,
+                    "to": 107,
+                    "name": "Apfelgarten",
+                    "facade": {
+                      "prop": "lh_haus-gaerten.webp"
+                    }
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_gaerten.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "options": [
+                {
+                  "label": "Gießkanne",
+                  "image": "lh_kanne.webp"
+                },
+                {
+                  "label": "Löffel",
+                  "image": "lh_loeffel.webp"
+                },
+                {
+                  "label": "Feder",
+                  "image": "lh_passform-0.webp"
+                }
+              ],
+              "correct_index": 0,
+              "question": "Die Blumen lassen die Köpfe hängen. Womit gießt du sie?",
+              "question_audio_path": "lh_heimweg-54.mp3"
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "............................................................................",
+                "............................................................................",
+                "............................................................................",
+                "............................................ooo.............................",
+                ".........................................############.......................",
+                ".........................................############....o..................",
+                ".........................................############...===.................",
+                ".......................o......C..ooo.....############.......................",
+                ".................o....===...###########~~############.......................",
+                "...S..ooo.......===.........#########################.........C...ooo...T...",
+                "#############...............#########################.......################",
+                "#############...............#########################.......################",
+                "#############...............#########################.......################",
+                "#############^^^^^^^^^^^^^^^#########################^^^^^^^################"
+              ],
+              "loot": {
+                "thread": "@garn"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "speaker_name": "Glim",
+                  "text": "Die Blumen richten sich auf. Weiter!",
+                  "audio_path": "lh_heimweg-55.mp3"
+                },
+                {
+                  "at": 42,
+                  "speaker_name": "Glim",
+                  "text": "Schau, Pfotenspuren im Beet!",
+                  "audio_path": "lh_heimweg-56.mp3"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 40,
+                    "name": "Rankengang",
+                    "facade": {
+                      "prop": "lh_haus-gaerten.webp"
+                    }
+                  },
+                  {
+                    "from": 41,
+                    "to": 75,
+                    "name": "Obere Terrasse",
+                    "facade": {
+                      "prop": "lh_haus-gaerten.webp"
+                    }
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_gaerten.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Mika",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "text": "Die Pfotenspuren führen zur alten Uhrwerkstube.",
+                  "audio_path": "lh_heimweg-57.mp3"
+                },
+                {
+                  "name": "Glim",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "text": "Und der Faden verschwindet unter der Tür. Komm!",
+                  "audio_path": "lh_heimweg-58.mp3"
+                }
+              ]
+            }
+          }
+        ],
+        "first_clear_reward_ids": [
+          "@gaerten_erst"
+        ],
+        "repeat_reward_ids": [
+          "@gaerten_wdh"
+        ],
+        "second_trophy_reward_ids": [
+          "@gaerten_t2"
+        ],
+        "third_trophy_reward_ids": [
+          "@gaerten_t3"
+        ],
+        "collectible": {
+          "medal_id": "@giesser"
+        },
+        "celebration": {
+          "first": "@jubel",
+          "record": "@winken",
+          "repeat": "@wirbel"
+        }
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@uhr",
+      "definition": {
+        "active_map_id": "daecher",
+        "node_id": "uhrwerk",
+        "background": "lh_bg-uhrwerk.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Glim",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "text": "Die große Uhr steht still. Darum bleibt die Turmtür zu.",
+                  "audio_path": "lh_heimweg-59.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "text": "Dann bringen wir sie wieder zum Ticken.",
+                  "audio_path": "lh_heimweg-60.mp3"
+                }
+              ]
+            }
+          },
+          {
+            "type": "memory",
+            "config": {
+              "question": "Die Uhrenteile liegen durcheinander. Finde immer zwei gleiche.",
+              "pairs": [
+                {
+                  "first_image": "lh_mem-zahnrad.webp",
+                  "second_image": "lh_mem-zahnrad.webp"
+                },
+                {
+                  "first_image": "lh_mem-schluessel.webp",
+                  "second_image": "lh_mem-schluessel.webp"
+                },
+                {
+                  "first_image": "lh_mem-glocke.webp",
+                  "second_image": "lh_mem-glocke.webp"
+                },
+                {
+                  "first_image": "lh_mem-sanduhr.webp",
+                  "second_image": "lh_mem-sanduhr.webp"
+                }
+              ],
+              "question_audio_path": "lh_heimweg-61.mp3"
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Glim",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "text": "Alle Teile sitzen. Jetzt fehlt der Uhr nur noch der Takt.",
+                  "audio_path": "lh_heimweg-62.mp3"
+                }
+              ]
+            }
+          },
+          {
+            "type": "light_sequence",
+            "config": {
+              "question": "Die Lämpchen der Uhr blinken. Tippe sie in der gleichen Reihenfolge an!",
+              "mode": "repeat",
+              "signals": [
+                {
+                  "id": "blau",
+                  "label": "Blauer Kreis",
+                  "image": "lh_licht-blau.webp"
+                },
+                {
+                  "id": "orange",
+                  "label": "Oranges Dreieck",
+                  "image": "lh_licht-orange.webp"
+                },
+                {
+                  "id": "gruen",
+                  "label": "Grünes Quadrat",
+                  "image": "lh_licht-gruen.webp"
+                }
+              ],
+              "sequence": [
+                "orange",
+                "blau",
+                "gruen",
+                "orange",
+                "gruen"
+              ],
+              "start_length": 2,
+              "question_audio_path": "lh_heimweg-63.mp3"
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Mika",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "text": "Sie tickt! Und die Tür zum Turm springt auf.",
+                  "audio_path": "lh_heimweg-64.mp3"
+                },
+                {
+                  "name": "Glim",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "text": "Hinter der Tür liegt wieder ein Faden. Der Docht ist ganz nah!",
+                  "audio_path": "lh_heimweg-65.mp3"
+                }
+              ]
+            }
+          }
+        ],
+        "first_clear_reward_ids": [
+          "@uhr_erst"
+        ],
+        "repeat_reward_ids": [
+          "@uhr_wdh"
+        ],
+        "second_trophy_reward_ids": [
+          "@uhr_t2"
+        ],
+        "third_trophy_reward_ids": [
+          "@uhr_t3"
+        ],
+        "collectible": {
+          "medal_id": "@uhrmacher"
+        },
+        "celebration": {
+          "first": "@jubel",
+          "record": "@winken",
+          "repeat": "@wirbel"
+        }
+      }
+    },
+    {
+      "op": "upsert_mission",
       "local_id": "@m3",
       "definition": {
         "active_map_id": "daecher",
@@ -2818,10 +3608,10 @@
               "lines": [
                 {
                   "name": "Mika",
-                  "text": "Die Knöpfe halten! Und hier ist mein neuer Docht.",
+                  "text": "Die Uhr tickt, und die Tür ist offen. Hier ist mein neuer Docht.",
                   "position": "left",
                   "sprite": "lh_mika.webp",
-                  "audio_path": "lh_heimweg-22.mp3"
+                  "audio_path": "lh_heimweg-66.mp3"
                 },
                 {
                   "name": "Glim",
@@ -3394,7 +4184,7 @@
             "requires": {
               "all": [
                 {
-                  "mission_completed": "@sturm"
+                  "mission_completed": "@uhr"
                 },
                 {
                   "item_owned": "@laterne"
@@ -3417,7 +4207,19 @@
           {
             "episode_id": "@truhe_dach",
             "requires": {
+              "mission_completed": "@uhr"
+            }
+          },
+          {
+            "episode_id": "@gaerten",
+            "requires": {
               "mission_completed": "@sturm"
+            }
+          },
+          {
+            "episode_id": "@uhr",
+            "requires": {
+              "mission_completed": "@gaerten"
             }
           }
         ],
@@ -3468,6 +4270,14 @@
           },
           {
             "repair": "@laterne"
+          },
+          {
+            "mission": "@gaerten",
+            "count": 1
+          },
+          {
+            "mission": "@uhr",
+            "count": 1
           },
           {
             "mission": "@truhe_dach",

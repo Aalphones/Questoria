@@ -12,7 +12,7 @@ Freigegeben am 26.12.2026, am selben Tag um die Phasen 4 bis 10 erweitert. Alle 
 | [6](phase-6-bilder-auslieferung.md) | Laternenhof-Bilder, erste Auslieferung, Saschas Blick | standard | complete |
 | [7](phase-7-trophaeen-belohnung.md) | Eigene Belohnung je Trophäe | heikel | complete |
 | [8](phase-8-hof-boss.md) | Hof: Boss-Level und Truhen | heikel | complete |
-| [9](phase-9-daecher.md) | Dächer: zwei neue Level | heikel | pending |
+| [9](phase-9-daecher.md) | Dächer: zwei neue Level | heikel | complete |
 | [10](phase-10-regeln-abschluss.md) | Verbindliche Regeln, Auslieferung, Abschluss | standard | pending |
 
 ## Erweiterung vom 26.12.2026: drei Ebenen
