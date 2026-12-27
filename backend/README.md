@@ -125,8 +125,7 @@ deploy.cmd frontend   nur das Frontend
 deploy.cmd backup     Datenbank und storage/ vom Server nach BACKUP_DIR holen
 ```
 
-Vor jedem Deploy mit Migration sichern. Ablauf, Restore-Probe und
-Wiederherstellung auf dem Server: [docs/operations/backup.md](../docs/operations/backup.md).
+Nach einem Frontend-Upload vergleicht `deploy.cmd` jede Datei aus `ngsw.json` mit dem Build auf dem Server (`tools/deploy/verify-live.cjs`) und bricht bei fehlenden oder abweichenden Dateien mit Fehler ab. Deploys laufen ohne vorherige Sicherung, `deploy.cmd backup` nur auf Saschas Verlangen. Ablauf, Restore-Probe und Wiederherstellung auf dem Server: [docs/operations/backup.md](../docs/operations/backup.md).
 
 Beim ersten Mal `deploy.env.example` nach `deploy.env` kopieren und die
 Zugangsdaten eintragen. Die Datei liegt nicht im Git und ist die einzige Stelle,

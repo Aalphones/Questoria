@@ -122,7 +122,8 @@ Das läuft **einmal für die ganze Anwendung**, nicht je Welt, und schreibt nach
 
 Der Lauf meldet „Erzeugt / Übersprungen / Fehlgeschlagen" und wie viele Episodendateien einen neuen `audio_path` bekommen haben. Danach:
 
-- Zwei, drei Dateien **anhören** — besonders Eigennamen und Ausrufe.
+- Jede neue Aufnahme gegen ihren Solltext prüfen: `uv run verify_lines.py --list zeilen.json` (`[{"file": "…", "text": "…"}]`) oder `uv run verify_lines.py <aufnahme> "<Solltext>"`. Was durchfällt, neu aufnehmen. Gilt auch für Aufträge aus der Queue.
+- Zwei, drei Dateien **anhören** — besonders Eigennamen und Ausrufe. Die Spracherkennung ersetzt das nicht.
 - Prüfen, dass `audio_path` in der Episodendatei auf die tatsächlich vorhandene Endung zeigt. Wird erst nachträglich in mp3 umgewandelt, zeigt der Pfad noch auf die `.wav`; dann einmal mit `--mp3 --force` durchlaufen.
 
 ## Die Schalter

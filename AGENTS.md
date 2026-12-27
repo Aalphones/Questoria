@@ -28,7 +28,7 @@ Eine generische Spiel-Engine im Browser plus austauschbare Content-Pakete
 | Backend | PHP 8.5, kein Framework — FastRoute + JWT + phpdotenv + monolog + respect/validation |
 | Datenbank | MySQL/MariaDB |
 | Content | Ab M1 Entwürfe und unveränderliche Releases in MySQL plus Dateiablage außerhalb des Webroots, geschrieben über MCP ([ADR-030](docs/decisions/030-release-schnitt.md)); `data/themes/` ist Altbestand |
-| Hosting | Shared Hosting ohne Kommandozeilenzugang — lokal bauen, per `deploy.cmd` hochladen ([ADR-002](docs/decisions/002-php-stack-und-betrieb.md)) |
+| Hosting | Shared Hosting ohne Kommandozeilenzugang — lokal bauen, per `deploy.cmd` hochladen, aus PowerShell mit `cmd /c ".\deploy.cmd < NUL"` (ohne `.\` findet `cmd` die Datei hier nicht) ([ADR-002](docs/decisions/002-php-stack-und-betrieb.md)) |
 
 ## Conventions-Index
 

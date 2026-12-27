@@ -229,6 +229,17 @@ echo          falschen Zielpfad in deploy.env.
 goto :fail
 
 :done
+if not defined DO_FRONTEND goto :report
+echo.
+echo [5/5] Oberflaeche auf dem Server mit dem Build vergleichen ...
+node "tools\deploy\verify-live.cjs" "!FRONTEND_DIST!" "!PUBLIC_BASE_URL!"
+if not errorlevel 1 goto :report
+echo.
+echo [FEHLER] Auf dem Server liegt nicht der gebaute Stand. Die oben genannten
+echo          Dateien fehlen oder weichen ab - die App kann mittendrin abbrechen.
+goto :fail
+
+:report
 echo.
 echo [5/5] Fertig, alles ist oben.
 if defined DO_BACKEND echo          Programmcode nach !REMOTE_BACKEND_PATH!
