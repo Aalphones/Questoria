@@ -6,6 +6,8 @@
 
 **Nächster Schritt** [Phase 6 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-6-bilder-auslieferung.md): Bilder und Auslieferung. Die private Zuordnung der sechs Kachelbilder bis zur Auslieferung weitergeben.
 
+**Für diese Auslieferung (27.12.2026):** `66ac027` (Erfolgsbildschirm) und `aaf9341` (Dialogfiguren, Boss-Symbol) gehen mit. Danach im Entwurf der Welt Glims drei rechte Dialogzeilen auf `sprite_scale: 0.3`, `flip_x: true`, `offset_y: 45` setzen (wie in der Vorlage `laternenhof.json`), sonst bleibt Glim groß. Die Entwicklungsaufträge zu Dialogfiguren und Boss-Symbol nach Abschluss ihrer Vorgänger übernehmen und melden.
+
 **Offene Abnahme Entwicklungssteuerung (seit 26.12.2026 auf questoria.info):** Durchlauf ab dem Planauftrag, Verbindungen am Folgetag, Auftragszentrale am Telefon. Liste unter [Follow-ups](docs/archive/2026-12/2026-12-25_entwicklungssteuerung/README.md#follow-ups).
 
 **Offene Abnahme Spielausbau (seit 25.12.2026 auf questoria.info):** echte Geräte, Bildraten und hörbare Töne, Liste unter [Follow-ups](docs/archive/2026-12/2026-12-24_spielausbau/README.md#follow-ups). Fortschritt, Sternwertung der Gassen, Figurenjubel und Easter Eggs gehören auch zur [Abnahme des Nachtateliers](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen).
