@@ -17,5 +17,5 @@ Offene Punkte nach Zielphase eintragen. Zu jedem Eintrag gehören Fundstelle, Au
 - [x] → Phase 8: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
 - [ ] → Phase 9: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
 - [ ] → Phase 10: Der Boss „Der Wäschesturm“ hat seine Pakete für Trophäe 2 und 3 im Entwurf, an der Mission sind sie noch nicht eingetragen. Zusammen mit den sechs aus Phase 7 verknüpfen (Kennungen in der privaten Übergabe `uebergabe-l8.json`).
-- [ ] → Phase 10: Wäschesturm und beide Truhen in der angemeldeten Vorschau bei 844 × 390 und 390 × 844 durchspielen und die 18 neuen Aufnahmen anhören. Die Vorschau war in Phase 8 nur mit Anmeldung erreichbar.
+- [ ] → Phase 10: Wäschesturm und beide Truhen spielt Sascha selbst durch (Ansage vom 27.12.2026), dabei auch die 18 neuen Aufnahmen. Kein eigener Prüfauftrag.
 - [ ] → Phase 10: Bestehende Spielstände behalten Dächer und gegebenenfalls Turmmission und können den Boss überspringen (ADR-041). Bei der Abnahme so erwarten.
