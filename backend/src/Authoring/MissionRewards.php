@@ -8,6 +8,7 @@ namespace App\Authoring;
 final class MissionRewards
 {
     private const FINDS = 'finds';
+    private const TROPHY_FIELDS = ['second_trophy_reward_ids', 'third_trophy_reward_ids'];
     private const MAX_ANIMATION_MS = 10_000;
     /** So nah liegen zwei Berührungsflächen auf einem schmalen Handy übereinander. */
     private const DISCOVERY_CLEARANCE = 8;
@@ -36,6 +37,11 @@ final class MissionRewards
         foreach ($objects['mission'] ?? [] as $id => $mission) {
             if (($mission['star_mode'] ?? null) === self::FINDS) {
                 ClimbRules::findStars($mission, $objects, "/mission/$id");
+            }
+            foreach (self::TROPHY_FIELDS as $field) {
+                if (isset($mission[$field]) && !self::isRated($mission, $objects)) {
+                    throw new DraftError('trophy_without_rating', "/mission/$id/$field", hint: 'Ohne Wertung gibt es keine Trophäen. Feld entfernen, eine bewertete Aufgabe ergänzen oder star_mode finds setzen.');
+                }
             }
             if (isset($mission['collectible'])) {
                 self::collectible($mission, (string) $id, $objects, $achievements);
@@ -180,7 +186,9 @@ final class MissionRewards
     {
         $found = $packages = [];
         foreach ($objects['mission'] ?? [] as $mission) {
-            array_push($packages, ...$mission['first_clear_reward_ids'] ?? [], ...$mission['repeat_reward_ids'] ?? []);
+            foreach (['first_clear_reward_ids', 'repeat_reward_ids', ...self::TROPHY_FIELDS] as $field) {
+                array_push($packages, ...$mission[$field] ?? []);
+            }
             foreach (self::awards($mission, $objects) as $config) {
                 $card = $config['card_id'] ?? null;
                 $package = $config['reward_id'] ?? null;

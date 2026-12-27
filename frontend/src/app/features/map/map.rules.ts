@@ -5,6 +5,7 @@ import { RewardLine, rewardLines, LevelGoal, levelGoals } from '../../services/l
 import { PathItem, PathLayout, PathLink, PathSpot, pathLayout } from '../../services/path-layout.rules';
 import { isOptionalMission } from '../../services/progress.rules';
 import { MAX_STARS } from '../../services/star.rules';
+import { trophyRewardIds } from '../../services/trophy.rules';
 import { EventIcon, levelIcon, specialIcon, specialTitle } from './event-icons';
 import type { DiscoveryScene } from './discovery-dialog/discovery-dialog';
 
@@ -45,6 +46,11 @@ export interface PathView {
   readonly width: number;
 }
 
+/** Ein Ziel mit dem, was es einmalig bringt. */
+export interface BannerGoal extends LevelGoal {
+  readonly reward: readonly RewardLine[];
+}
+
 export interface BannerView {
   readonly id: string;
   readonly episodeId: string;
@@ -53,7 +59,7 @@ export interface BannerView {
   readonly kindTitle: string;
   readonly icon: EventIcon | null;
   readonly pictureUrl: string | null;
-  readonly goals: readonly LevelGoal[];
+  readonly goals: readonly BannerGoal[];
   readonly reward: readonly RewardLine[];
   readonly repeat: readonly RewardLine[];
   /** Warum der Knopf grau ist. */
@@ -225,7 +231,15 @@ export function bannerView(input: PathInput, node: PathNodeView, lockReason: str
     kindTitle: kind === 'special' ? specialTitle(mission?.eventTypes) : KIND_LABELS[kind],
     icon: node.icon,
     pictureUrl: node.pictureUrl,
-    goals: trophies === null ? [] : levelGoals(mission?.star_mode, trophies),
+    goals: trophies === null
+      ? []
+      : levelGoals(mission?.star_mode, trophies).map((goal: LevelGoal, index: number): BannerGoal => ({
+          ...goal,
+          reward: rewardLines(
+            input.rules,
+            index === 0 ? mission?.first_clear_reward_ids : trophyRewardIds(mission, index + 1),
+          ),
+        })),
     reward: rewardLines(input.rules, mission?.first_clear_reward_ids),
     repeat: kind === 'reward' ? [] : rewardLines(input.rules, mission?.repeat_reward_ids),
     reason: isLocked ? lockReason : null,

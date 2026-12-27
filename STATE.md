@@ -4,7 +4,9 @@
 
 **Stand Laternenhof** [Phase 6](docs/planning/2026-12-26_laternenhof/phase-6-bilder-auslieferung.md#report-back) abgeschlossen: Bilder, neue Galaxie, Kapitelauswahl und Pfad sind auf questoria.info, die Welt bleibt privat (Release `8f13cf347e847c3ced6fdc3bb9f417b4`). Von Sascha freigegeben. Gerätetest, Tabwechsel, neue Sprachaufnahmen und neun Bestandsbilder bleiben für Phase 10 offen.
 
-**Nächster Schritt** [Phase 7 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-7-trophaeen-belohnung.md): eigene Belohnung je Trophäe.
+[Phase 7](docs/planning/2026-12-26_laternenhof/phase-7-trophaeen-belohnung.md#report-back) abgeschlossen, nicht ausgeliefert: eigene Belohnung je Trophäe. Auf questoria.info ist inzwischen Release `82791562dd88661e2b55863f23b86533` aktiv; die Trophäenpakete liegen in einem Entwurf darauf, die Verweise an den Missionen folgen nach der Auslieferung. Banner und Ergebnis sind noch nicht am Bildschirm angesehen.
+
+**Nächster Schritt** [Phase 8 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-8-hof-boss.md): Hof mit Boss-Level und Truhen.
 
 Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätetest abgenommen; Mängel brauchen einen neuen Auftrag.
 

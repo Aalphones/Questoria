@@ -45,7 +45,7 @@
     @if (isRated()) {
       <h3 class="level-banner__pill">Ziele</h3>
       <ul class="level-banner__goals">
-        @for (goal of view().goals; track goal.text; let first = $first) {
+        @for (goal of view().goals; track goal.text) {
           <li class="level-banner__goal">
             <qst-trophy-icon [reached]="goal.isReached" />
             <span class="level-banner__text">
@@ -54,9 +54,9 @@
                 <span class="visually-hidden">, erreicht</span>
               }
             </span>
-            @if (first) {
+            @if (goal.reward.length > 0) {
               <span class="level-banner__rewards">
-                <ng-container [ngTemplateOutlet]="loot" [ngTemplateOutletContext]="{ $implicit: view().reward }" />
+                <ng-container [ngTemplateOutlet]="loot" [ngTemplateOutletContext]="{ $implicit: goal.reward }" />
               </span>
             }
           </li>

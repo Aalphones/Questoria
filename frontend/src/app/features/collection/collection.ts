@@ -9,6 +9,7 @@ import { conditionHint } from '../../services/achievement.rules';
 import { AchievementService } from '../../services/achievement.service';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
+import { allTrophyRewardIds } from '../../services/trophy.rules';
 import { ContentError } from '../../ui/content-error/content-error';
 import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
@@ -105,6 +106,7 @@ export class Collection {
       const awards = Object.values(mission?.awards ?? {}).map(listedAwards);
       const rewardIds = [
         ...(mission?.first_clear_reward_ids ?? []), ...(mission?.repeat_reward_ids ?? []),
+        ...allTrophyRewardIds(mission),
         ...(rules?.progression?.transitions.find(({ episodeId }) => episodeId === id)?.rewardIds ?? []),
         ...awards.flatMap(({ rewards }) => rewards),
       ];

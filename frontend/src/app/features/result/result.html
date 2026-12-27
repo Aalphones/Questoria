@@ -15,6 +15,18 @@
         @if (bestStars() > stars()) {
           <p>Dein Bestwert bleibt: {{ bestStars() }} von 3 Trophäen</p>
         }
+        @if (trophyWins().length) {
+          <ul class="result__extras" aria-label="Neue Trophäen">
+            @for (win of trophyWins(); track win.trophy) {
+              <li>
+                Neue Trophäe: {{ win.text }}
+                @for (line of win.reward; track line.key) {
+                  <span>· @if (line.amount !== null) {+{{ line.amount }}} {{ line.name }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
       }
       @if (received().length) {
         <ul class="result__loot" aria-label="Beute">

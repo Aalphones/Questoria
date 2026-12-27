@@ -5,6 +5,7 @@ import type {
   Reduction,
   ResourceAmount,
   RewardPackage,
+  TrophyWin,
   WorldAction,
   WorldRules,
 } from '../models/world-actions.types';
@@ -13,6 +14,7 @@ import { isKnownAward } from './award.rules';
 import { bookedFinds, climbYield, hasAllThreads, touchedButtons, withinLevel } from './climb.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForFinds, starsForRun } from './star.rules';
+import { trophyReceipt, trophyRewardIds } from './trophy.rules';
 import { natural } from './material.rules';
 import { cityPerks } from './perks.rules';
 import { settle } from './production.rules';
@@ -223,6 +225,22 @@ export function completeMission(
   const grants: RewardPackage[] = [mission?.unlocks ?? {}, { resources: climbed.resources }];
   const pending = new Map<string, string>();
   for (const id of ids ?? []) pending.set(JSON.stringify([run.runId, 'end', id]), id);
+  // Für Sterne zählt die Berührung, auch wenn der Knopf nicht mehr ins Lager passt.
+  const touched = touchedButtons(world, episodeId, mission, run.results);
+  const stars = mission?.star_mode === 'finds'
+    ? starsForFinds(touched.length)
+    : starsForRun(run.scoredCount, run.correctFirstTryCount);
+  const previousStars = previous?.stars ?? 0;
+  const newTrophies: TrophyWin[] = [];
+  for (let trophy = previousStars + 1; trophy <= stars; trophy++) {
+    const isPaid = world.receipts.includes(trophyReceipt(action.worldId, episodeId, trophy));
+    const rewardIds = isPaid ? [] : trophyRewardIds(mission, trophy);
+    for (const id of rewardIds) pending.set(JSON.stringify([run.runId, 'trophy', trophy, id]), id);
+    newTrophies.push({ trophy, rewardIds });
+  }
+  const trophyReceipts = Array.from({ length: Math.max(previousStars, stars) }, (_entry: unknown, index: number) =>
+    trophyReceipt(action.worldId, episodeId, index + 1),
+  );
   for (const reward of run.pendingRewards ?? []) {
     const { step, round, kind, id } = reward;
     if (!result.results.some((r) => r.step === step && r.round === round)) {
@@ -258,12 +276,6 @@ export function completeMission(
     if ('error' in after) return after;
     payout.world = after.world;
   }
-  // Für Sterne zählt die Berührung, auch wenn der Knopf nicht mehr ins Lager passte.
-  const touched = touchedButtons(world, episodeId, mission, run.results);
-  const stars = mission?.star_mode === 'finds'
-    ? starsForFinds(touched.length)
-    : starsForRun(run.scoredCount, run.correctFirstTryCount);
-  const previousStars = previous?.stars ?? 0;
   const threadMissions = world.fullThreadMissions ?? [];
   const newCardIds = payout.world.cards.filter((id) => !world.cards.includes(id));
   const newMedalIds = payout.world.medals.filter((id) => !world.medals.includes(id));
@@ -284,7 +296,7 @@ export function completeMission(
         worldProgress: {
           ...payout.world,
           completedMissions: [...new Set([...world.completedMissions, episodeId])],
-          receipts: [...new Set([...world.receipts, receipt])],
+          receipts: [...new Set([...world.receipts, receipt, ...trophyReceipts])],
           ...(found.length
             ? { foundButtons: { ...world.foundButtons, [episodeId]: found } }
             : {}),
@@ -302,6 +314,7 @@ export function completeMission(
       episodeId,
       stars,
       previousStars,
+      newTrophies,
       isFirst,
       gains: payout.gains,
       loot: { resources: amountsOf(booked), overflow: amountsOf(overflow), helpers, extras: payout.extras },

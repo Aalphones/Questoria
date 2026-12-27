@@ -722,6 +722,102 @@
     },
     {
       "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m1_t2",
+      "definition": {
+        "package": {
+          "name": "Hofwolle",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m1_t3",
+      "definition": {
+        "package": {
+          "name": "Hofknopf",
+          "resources": [
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m2_t2",
+      "definition": {
+        "package": {
+          "name": "Treppenwolle",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m2_t3",
+      "definition": {
+        "package": {
+          "name": "Treppenknopf",
+          "resources": [
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m3_t2",
+      "definition": {
+        "package": {
+          "name": "Turmwolle",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@m3_t3",
+      "definition": {
+        "package": {
+          "name": "Turmknöpfe",
+          "resources": [
+            {
+              "resource_id": "@knopf",
+              "amount": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
       "kind": "building",
       "local_id": "@hofhaus",
       "definition": {
@@ -1610,6 +1706,12 @@
         "repeat_reward_ids": [
           "@m1_wdh"
         ],
+        "second_trophy_reward_ids": [
+          "@m1_t2"
+        ],
+        "third_trophy_reward_ids": [
+          "@m1_t3"
+        ],
         "collectible": {
           "card_id": "laternenspatz"
         },
@@ -2014,6 +2116,12 @@
         ],
         "repeat_reward_ids": [
           "@m2_wdh"
+        ],
+        "second_trophy_reward_ids": [
+          "@m2_t2"
+        ],
+        "third_trophy_reward_ids": [
+          "@m2_t3"
         ],
         "collectible": {
           "medal_id": "@lichtfest"
@@ -2430,6 +2538,12 @@
         ],
         "repeat_reward_ids": [
           "@m3_wdh"
+        ],
+        "second_trophy_reward_ids": [
+          "@m3_t2"
+        ],
+        "third_trophy_reward_ids": [
+          "@m3_t3"
         ],
         "collectible": {
           "card_id": "turmlaterne"

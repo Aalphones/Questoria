@@ -32,8 +32,9 @@ import {
 import { ItemPower } from '../../models/economy.types';
 import { EventContext } from '../../models/event-runtime.types';
 import { LoadState, StoredRun } from '../../models/game-state.types';
-import type { Loot } from '../../models/world-actions.types';
+import type { Loot, TrophyWin } from '../../models/world-actions.types';
 import { AchievementService } from '../../services/achievement.service';
+import { levelGoals, rewardLines } from '../../services/level-goals.rules';
 import { celebrationFor } from '../../services/celebration.rules';
 import { ContentService } from '../../services/content.service';
 import { ownedPowers } from '../../services/economy.rules';
@@ -53,7 +54,7 @@ import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
-import { Result } from '../result/result';
+import { Result, type TrophyView } from '../result/result';
 import { EpisodeRun } from './episode-run';
 import { assertPlayableConfig, loadEventComponent } from './event-type-map';
 import { checkSection, scoredTotal } from './rounds';
@@ -358,6 +359,7 @@ export class EpisodeScreen {
   protected readonly celebration = signal<PictureSequence | null>(null);
   protected readonly rewardAudioUrl = signal<string | undefined>(undefined);
   protected readonly newCardIds = signal<readonly string[]>([]);
+  protected readonly trophyWins = signal<readonly TrophyView[]>([]);
   protected readonly nextStep = computed(() => {
     const world = this.world();
     return world ? nextWorldStep(
@@ -379,6 +381,7 @@ export class EpisodeScreen {
       this.completion.set('open');
       this.newAchievements.set([]);
       this.newCardIds.set([]);
+      this.trophyWins.set([]);
       this.newMedalIds.set([]);
       this.celebration.set(null);
       this.rewardAudioUrl.set(undefined);
@@ -514,7 +517,10 @@ export class EpisodeScreen {
       this.newCardIds.set(effect.newCardIds);
       this.newMedalIds.set(effect.newMedalIds);
       this.newAchievements.set(this.earnedAchievements(world, themeId));
-      this.rewardAudioUrl.set(this.rewardRecording(world, effect.isFirst));
+      this.trophyWins.set(this.trophyViews(world, effect.newTrophies));
+      this.rewardAudioUrl.set(
+        this.rewardRecording(world, effect.isFirst, effect.newTrophies.flatMap(({ rewardIds }) => rewardIds)),
+      );
       const { isFirst, stars, previousStars } = effect;
       const outcome = { episodeId: this.episodeId(), isFirst, stars, previousStars };
       const celebration =
@@ -530,14 +536,29 @@ export class EpisodeScreen {
     this.completion.set('saved');
   }
 
+  private trophyViews(world: WorldContext | null, wins: readonly TrophyWin[]): readonly TrophyView[] {
+    const rules = world ? this.content.rulesFor(world.world_id, world.release_id) : undefined;
+    const goals = levelGoals(rules?.missions?.[this.episodeId()]?.star_mode, 0);
+
+    return wins.map(({ trophy, rewardIds }: TrophyWin) => ({
+      trophy,
+      text: goals[trophy - 1]?.text ?? '',
+      reward: rewardLines(rules, rewardIds),
+    }));
+  }
+
   /**
    * Aufnahme der Rückmeldung eines Pakets, das dieser Abschluss tatsächlich vergeben hat.
    */
-  private rewardRecording(world: WorldContext | null, isFirst: boolean): string | undefined {
+  private rewardRecording(
+    world: WorldContext | null,
+    isFirst: boolean,
+    trophyIds: readonly string[],
+  ): string | undefined {
     if (world === null) return undefined;
     const rules = this.content.rulesFor(world.world_id, world.release_id);
     const mission = rules?.missions?.[this.episodeId()];
-    const ids = (isFirst ? mission?.first_clear_reward_ids : mission?.repeat_reward_ids) ?? [];
+    const ids = [...((isFirst ? mission?.first_clear_reward_ids : mission?.repeat_reward_ids) ?? []), ...trophyIds];
     const assetId = ids
       .map((id: string) => world.economy?.reward[id]?.feedback_asset_id)
       .find((entry: string | undefined): entry is string => entry !== undefined);

@@ -25,6 +25,7 @@ import { firstUnmet, missingText, missionBlocker, type Missing } from './progres
 import type { Settlement } from './production.rules';
 import { ownsItem } from './requirement.rules';
 import { orderTimeText } from './time-text';
+import { openTrophyRewardIds } from './trophy.rules';
 
 /**
  * Was die Basisansicht anzeigt und prüft, rein und ohne Speicher. Beträge, Grenzen und Zeitrechnung
@@ -382,6 +383,7 @@ function sourcesOf(
       climbs.some((climb) => (entryOf(climb.loot, resourceId) ?? 0) > findsOf(climb).length);
     const isOpenOnce =
       (gives(mission.first_clear_reward_ids) && !world.completedMissions.includes(episodeId)) ||
+      gives(openTrophyRewardIds(config.theme_id,episodeId, mission, world)) ||
       climbs.some((climb) =>
         findsOf(climb).some((cell) => !entryOf(world.foundButtons, episodeId)?.includes(cell)),
       );

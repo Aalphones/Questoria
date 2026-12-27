@@ -16,6 +16,7 @@ import {
 } from './base-view.rules';
 import { sourceText } from './city-view.rules';
 import { firstUnmet, missingText, missionBlocker } from './progression.rules';
+import { openTrophyRewardIds } from './trophy.rules';
 
 /** Die Ideen-Ansicht, rein und ohne Speicher: je Bauplan eine Karte, geordnet wie das Regal. */
 
@@ -72,7 +73,11 @@ function rewardMission(
     entryOf(rules.rewards, rewardId)?.blueprints?.includes(blueprintId) === true;
   for (const [episodeId, mission] of Object.entries(rules.missions ?? {})) {
     const isFirst = !world.completedMissions.includes(episodeId);
-    const rewards = [...(mission.repeat_reward_ids ?? []), ...(isFirst ? (mission.first_clear_reward_ids ?? []) : [])];
+    const rewards = [
+      ...(mission.repeat_reward_ids ?? []),
+      ...(isFirst ? (mission.first_clear_reward_ids ?? []) : []),
+      ...openTrophyRewardIds(config.theme_id,episodeId, mission, world),
+    ];
     if (!rewards.some(gives)) continue;
 
     return {

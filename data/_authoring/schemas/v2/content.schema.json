@@ -6227,6 +6227,20 @@
           },
           "minItems": 0
         },
+        "second_trophy_reward_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0
+        },
+        "third_trophy_reward_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0
+        },
         "rounds": { "$ref": "#/$defs/round_section" },
         "data_pool_ids": {
           "type": "array",

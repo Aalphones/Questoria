@@ -77,7 +77,7 @@ final readonly class ContentReader
             'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id', 'city'],
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],
-            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'star_mode', 'optional', 'collectible', 'celebration', 'discovery'],
+            'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'second_trophy_reward_ids', 'third_trophy_reward_ids','star_mode', 'optional', 'collectible', 'celebration', 'discovery'],
             'animation' => ['frames', 'still_asset_id', 'sound_asset_id', 'description', 'description_audio_path'],
             'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],
         ];

@@ -27,11 +27,11 @@ Die Galaxie zeigt eine freigestellte Weltinsel (`cover`), ein Logo und eine gesp
 | Der Hof | Hof | M1 „Über die Hofdächer“, M2 „Die Treppe der Lichter“ |
 | Turm und Dächer | Dächer | M3 „Der dunkle Turm“ |
 
-| Mission | Klettern | Weitere Aufgabe | Sterne | Erstmals | Wiederholung |
-|---|---|---|---|---|---|
-| M1 | ohne Tor, zwei Knöpfe an verschiedenen Orten | keine | Fundmodus (`star_mode: "finds"`): Knöpfe zählen | 16 Garn, Karte Laternenspatz | 5 Garn |
-| M2 | zwei Abschnitte mit Mantelfrage an der Tür | Lichterfolge nach der Ansage | Aufgaben im ersten Versuch | 4 Garn, 2 Knöpfe, Medaille Lichtfest | 5 Garn |
-| M3 | zwei Abschnitte mit Glasfrage an der Tür, braucht die Laterne | Memory mit vier Paaren | Aufgaben im ersten Versuch | 8 Garn, Karte Turmlaterne | 6 Garn |
+| Mission | Klettern | Weitere Aufgabe | Sterne | Erstmals | Wiederholung | Trophäe 2 | Trophäe 3 |
+|---|---|---|---|---|---|---|---|
+| M1 | ohne Tor, zwei Knöpfe an verschiedenen Orten | keine | Fundmodus (`star_mode: "finds"`): Knöpfe zählen | 16 Garn, Karte Laternenspatz | 5 Garn | 4 Garn | 1 Knopf |
+| M2 | zwei Abschnitte mit Mantelfrage an der Tür | Lichterfolge nach der Ansage | Aufgaben im ersten Versuch | 4 Garn, 2 Knöpfe, Medaille Lichtfest | 5 Garn | 4 Garn | 1 Knopf |
+| M3 | zwei Abschnitte mit Glasfrage an der Tür, braucht die Laterne | Memory mit vier Paaren | Aufgaben im ersten Versuch | 8 Garn, Karte Turmlaterne | 6 Garn | 5 Garn | 2 Knöpfe |
 
 Die Laterne ist die eine Kraft (Licht). Sie wird im Atelier aus Garn und Knöpfen repariert und öffnet den Weg in M3. Jede Mission hat Jubel für Erstabschluss und Rekord. Nach M3 schläft auf der Dächerkarte eine Katze: das freiwillige, beliebig oft wiederholbare Easter Egg (`discovery`).
 

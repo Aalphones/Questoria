@@ -194,6 +194,8 @@
         "/background": "Asset-ID (background).",
         "/events/*/config/ref": "ID einer Event-Datei mit identischem type. Reine Erscheinungsfelder werden im heutigen Spiel nicht verwendet.",
         "/first_clear_reward_ids/*": "Nur Objekt-IDs von Paketen, auch bei repeat_reward_ids.",
+        "/second_trophy_reward_ids": "Einmalige Zugabe für die zweite Trophäe, nur an bewerteten Missionen. Zählt nicht für den Pflichtweg und für Sammelziele.",
+        "/third_trophy_reward_ids": "Wie second_trophy_reward_ids, für die dritte Trophäe.",
         "/objectives/*/step": "Schritt ab 0 innerhalb der Eventliste wählen.",
         "/rounds": "Ein flacher Abschnitt von start bis end einschließlich, Schritte ab 0. count positiv oder free. Ausgaben darin nur in round.",
         "/events/*/config/presentation": "Optional für generate. Gleiches Format wie reveal. Die eigene Ziehung ist hier bereits verfügbar.",

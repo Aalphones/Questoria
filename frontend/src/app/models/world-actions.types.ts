@@ -163,6 +163,9 @@ export interface MissionRule {
   readonly objectives?: readonly Objective[];
   readonly first_clear_reward_ids?: readonly string[];
   readonly repeat_reward_ids?: readonly string[];
+  /** Einmalige Zugabe, sobald der Bestwert erstmals zwei bzw. drei Trophäen erreicht. */
+  readonly second_trophy_reward_ids?: readonly string[];
+  readonly third_trophy_reward_ids?: readonly string[];
   readonly unlocks?: Pick<RewardPackage, 'unlockedAreas' | 'unlockedMissions'>;
   /** Vergabestellen nach Schritt. */
   readonly awards?: Readonly<Record<string, AwardSource>>;
@@ -234,6 +237,11 @@ export interface Loot {
   readonly extras: readonly string[];
 }
 
+export interface TrophyWin {
+  readonly trophy: number;
+  readonly rewardIds: readonly string[];
+}
+
 export type WorldEffect =
   | {
       readonly type: 'mission_completed';
@@ -241,6 +249,8 @@ export type WorldEffect =
       readonly stars: number;
       /** Bestwert vor dieser Buchung. */
       readonly previousStars: number;
+      /** Erstmals erreichte Trophäen samt der Pakete, die sie gebracht haben. */
+      readonly newTrophies: readonly TrophyWin[];
       readonly isFirst: boolean;
       readonly gains: readonly string[];
       readonly loot: Loot;

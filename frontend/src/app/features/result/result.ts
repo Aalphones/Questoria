@@ -4,6 +4,7 @@ import type { Achievement, PictureSequence, WorldContext } from '../../models/co
 import type { Loot, ResourceAmount } from '../../models/world-actions.types';
 import type { NextStep } from '../../services/next-step.rules';
 import { ContentService } from '../../services/content.service';
+import type { RewardLine } from '../../services/level-goals.rules';
 import { NarrationService } from '../../services/narration.service';
 import { Confetti } from '../../ui/confetti/confetti';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
@@ -21,6 +22,13 @@ interface AwardReveal {
   readonly category: string;
   readonly name: string;
   readonly imageUrl: string | null;
+}
+
+/** Eine erstmals erreichte Trophäe mit ihrer Beute. */
+export interface TrophyView {
+  readonly trophy: number;
+  readonly text: string;
+  readonly reward: readonly RewardLine[];
 }
 
 interface LootTile {
@@ -51,6 +59,7 @@ export class Result {
   readonly loot = input.required<Loot | null>();
   readonly nextStep = input.required<NextStep | null>();
   readonly stars = input.required<number>();
+  readonly trophyWins = input.required<readonly TrophyView[]>();
   readonly bestStars = input.required<number>();
   readonly isRated = input.required<boolean>();
   readonly location = input.required<string | null>();

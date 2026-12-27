@@ -2079,7 +2079,7 @@
         "card_id oder reward_id aus einem Pool mit {\"$content\": {\"kind\": \"card\" bzw. \"reward\", \"id\"}} lesen.",
         "choice zieht aus card_ids und reward_ids (zusammen höchstens 50). pick random wählt aus Lauf, Schritt und Runde, listed nimmt den ersten Treffer der Liste. exclude_owned schließt vorhandene Karten und Pakete aus.",
         "Steht der Schritt im rounds-Abschnitt, gibt es die Vergabe je Runde, danach einmal nach dem Abschluss.",
-        "Pakete können zusätzlich über first_clear_reward_ids und repeat_reward_ids der Mission kommen."
+        "Pakete können zusätzlich über first_clear_reward_ids, repeat_reward_ids, second_trophy_reward_ids und third_trophy_reward_ids der Mission kommen."
       ],
       "notes": [
         "Genau eine Vergabeart je Schritt: card_id, reward_id oder choice.",
@@ -3338,6 +3338,7 @@
         "objectives: completed ohne Zusatzfeld, correct mit step und round ab 0, elapsed_ms_at_most mit ms, collected_at_least mit id und amount.",
         "collected_at_least braucht ein Kletterlevel (platformer), dessen loot den Rohstoff hergibt, und höchstens so viel, wie ein Lauf bringt.",
         "Sterne: Ohne star_mode zählen die Aufgaben im ersten Versuch, eine Mission ohne Aufgaben trägt keine Sterne. finds gibt einen Stern für die Tür und je einen für zwei Knöpfe eines Kletterlevels. Gefundene Knöpfe bleiben über mehrere geschaffte Läufe erhalten.",
+        "second_trophy_reward_ids und third_trophy_reward_ids sind Pakete, die es einmal gibt, wenn der Bestwert erstmals zwei bzw. drei Trophäen erreicht. Ein Lauf kann beide bringen, früher Erreichtes wird nicht nachvergütet. Sie sind Zugabe: Der Pflichtweg muss ohne sie aufgehen.",
         "optional trennt die Sterne auf der Karte in Hauptweg und Freiwilliges. Keine Mission und kein Gebiet darf auf eine Mindestzahl Sterne oder eine Entdeckung warten.",
         "Die Feier läuft einmal zu Beginn des Ergebnisses, auch bei mehreren Gewinnen. „Weiter“ geht sofort, sie vergibt nichts.",
         "Eine Entdeckung erscheint nach dem ersten Abschluss als eigenes Motiv auf der Ortskarte, beliebig oft ansehbar und ohne Einfluss auf den Spielstand."

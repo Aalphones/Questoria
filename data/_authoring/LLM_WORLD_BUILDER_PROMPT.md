@@ -59,6 +59,7 @@ Jede Mission bekommt:
 - eine Feier ihrer Figur (celebration mit area, first, record, repeat),
 - wo die Geschichte es hergibt, eine versteckte, wiederholbare Szene auf der Ortskarte (discovery): sichtbarer Hinweis, stumme Pointe, ändert nichts am Spielstand,
 - first_clear_reward_ids und repeat_reward_ids, damit man sich Material nachholen kann.
+- An bewerteten Missionen second_trophy_reward_ids und third_trophy_reward_ids mit je einem kleinen Paket. Sie sind einmalige Zugabe und dürfen weder im Pflichtweg noch für Sammelziele nötig sein.
 Ein Sieg zeigt, was wirklich ins Lager ging, je Rohstoff mit Bild und Zahl, dazu eine kurze Feier und eine passende Aufnahme. Jedes Erst- und Wiederholungspaket bekommt deshalb ein feedback_asset_id mit einem Satz zu genau diesem Ausgang, ohne feste Beträge (Funde und Lagergrenze ändern sie). Die Jubelfolge bringt ein kurzes Geräusch mit (sound_asset_id), Probe zuerst vorlegen. Sammelkarten sind fertige Bilder: entweder lesbarer Text darauf oder ein durchgehendes Motiv bis an den Rand, nie ein leeres Band oder Namensfeld.
 Im ersten Gebiet gehören Feier und Entdeckung dazu. Nie eine Mission oder ein Gebiet an Sterne oder Entdeckungen binden. optional: true macht einen Weg freiwillig: er wartet auf die letzte Hauptmission vor ihm in der Kartenreihenfolge, und required_path muss ihn trotzdem spielen.
 
