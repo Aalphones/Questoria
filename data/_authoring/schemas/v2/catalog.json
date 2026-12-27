@@ -168,7 +168,7 @@
         "/routes/*": "Paar aus nodes[].id.",
         "/tiles/*/background": "Asset-ID (map).",
         "/nodes/*/illustration": "Asset-ID (illustration). Ein Boss-Knoten zeigt dieses Bild in seinem Schild.",
-        "/nodes/*/node_icon_asset_id": "Eigenes Bild nur für den Knoten im Kapitelpfad, Asset-ID (illustration), für level und boss. Das Bild im Level-Banner bleibt illustration.",
+        "/nodes/*/node_icon_asset_id": "Eigenes Bild nur für den Knoten im Kapitelpfad, Asset-ID (illustration), für level, boss und reward. Das Bild im Level-Banner bleibt illustration; reine Truhen öffnen ohne Banner auf der Karte und zeigen das Knotenbild im Truhen-Fenster.",
         "/music_asset_id": "Musik des Gebiets, Asset-ID (music). Ohne Angabe gilt die der Welt."
       }
     },

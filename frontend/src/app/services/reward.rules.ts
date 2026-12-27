@@ -1,4 +1,5 @@
-import type { WorldSave } from '../models/savegame.types';
+import type { PendingReward } from '../models/game-state.types';
+import type { SavegameRun, WorldSave } from '../models/savegame.types';
 import type {
   Labels,
   Loot,
@@ -10,7 +11,8 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
-import { isKnownAward } from './award.rules';
+import { eligibleAwards, isKnownAward, pickAward } from './award.rules';
+import { deriveEventSeed, deriveRunSeed } from './variation';
 import { bookedFinds, climbYield, hasAllThreads, touchedButtons, withinLevel } from './climb.rules';
 import { missedGoal, missionResult } from './mission-result';
 import { starsForFinds, starsForRun } from './star.rules';
@@ -160,6 +162,114 @@ function addTo(totals: Map<string, number>, id: string, amount: number): void {
 
 function amountsOf(totals: ReadonlyMap<string, number>): ResourceAmount[] {
   return [...totals].map(([id, amount]: [string, number]) => ({ id, amount }));
+}
+
+/**
+ * Lässt sich diese Mission ohne Spielbildschirm öffnen? Nur ein einzelner Belohnungsschritt, dessen Vergabe
+ * allein aus den Regeln folgt. Ein `$bind` braucht den Kontext eines Laufs und bleibt auf der Bühne.
+ */
+export function isDirectChest(rules: WorldRules | null | undefined, episodeId: string): boolean {
+  const mission = rules?.missions && Object.hasOwn(rules.missions, episodeId) ? rules.missions[episodeId] : undefined;
+  const source = mission?.awards?.['0'];
+
+  return (
+    mission?.eventTypes?.length === 1 &&
+    mission.eventTypes[0] === 'reward' &&
+    !(typeof source === 'object' && '$bind' in source)
+  );
+}
+
+function chestAwards(
+  rules: WorldRules,
+  world: WorldProgress,
+  episodeId: string,
+  seed: number,
+): PendingReward[] {
+  const source = rules.missions?.[episodeId]?.awards?.['0'];
+  if (source === undefined) return [];
+  const at = { step: 0, round: 0 };
+  if (typeof source === 'string') return [{ ...at, kind: 'card', id: source }];
+  if ('id' in source) return [{ ...at, kind: source.kind === 'card' ? 'card' : 'package', id: source.id }];
+  if (!('choice' in source)) return [];
+  const available = eligibleAwards(source.choice, rules, world, []);
+  const award = available && pickAward(source.choice, available, seed);
+
+  return award ? [{ ...at, ...award }] : [];
+}
+
+/**
+ * Öffnet eine Truhe in einem Zug und rechnet wie jeder Abschluss. Eine geöffnete bleibt zu, auch wenn ein zweites
+ * Gerät denselben Zug nachreicht. Ein angefangener Lauf einer anderen Mission bleibt unberührt.
+ */
+export function openChest(
+  save: WorldSave,
+  action: WorldAction,
+  rules: WorldRules | null,
+  free?: ReadonlyMap<string, number>,
+): Reduction {
+  const { input } = action;
+  const { state } = save;
+  const { worldProgress: world } = state;
+  if (input.type !== 'chest_opened') return { error: 'invalid', path: 'input' };
+  const { episodeId, releaseId, profileId } = input;
+  if (!rules || world.releaseId !== releaseId || action.releaseId !== releaseId) {
+    return { error: 'release', path: 'worldProgress.releaseId' };
+  }
+  if (!isDirectChest(rules, episodeId)) return { error: 'unknown', path: 'missions.' + episodeId };
+  if (
+    state.progress[episodeId] ||
+    world.completedMissions.includes(episodeId) ||
+    world.receipts.includes(JSON.stringify([action.worldId, episodeId, 'completion']))
+  ) {
+    return { error: 'already_owned', path: 'progress.' + episodeId };
+  }
+
+  const attempt = (state.attempts[episodeId] ?? 0) + 1;
+  const seed = deriveRunSeed(profileId, episodeId, attempt);
+  const run: SavegameRun = {
+    episodeId,
+    runId: action.id,
+    releaseId,
+    seed,
+    step: 1,
+    stepRevision: action.id,
+    eventIndex: 1,
+    eventCount: 1,
+    scoredCount: 0,
+    correctFirstTryCount: 0,
+    elapsedMs: 0,
+    results: [{ step: 0, round: 0, retries: 0, correct: null, collected: {} }],
+    pendingRewards: chestAwards(rules, world, episodeId, deriveEventSeed(seed, 0)),
+  };
+  const outcome = completeMission(
+    { ...save, state: { ...state, run } },
+    {
+      ...action,
+      input: {
+        type: 'mission_completed',
+        episodeId,
+        run: { runId: run.runId, step: run.step, stepRevision: run.stepRevision },
+      },
+    },
+    rules,
+    free,
+  );
+  if ('error' in outcome) return outcome;
+  if (outcome.effects.some(({ type }) => type === 'mission_failed')) return { error: 'invalid', path: 'objectives' };
+
+  return {
+    ...outcome,
+    state: {
+      ...outcome.state,
+      episodeId: save.episodeId,
+      state: {
+        ...outcome.state.state,
+        // Ein früher auf der Bühne angefangener Lauf dieser Truhe ist damit erledigt.
+        run: state.run?.episodeId === episodeId ? null : state.run,
+        attempts: { ...state.attempts, [episodeId]: attempt },
+      },
+    },
+  };
 }
 
 /** Ein Abschluss verbraucht genau eine gespeicherte Endposition (ADR-035). */

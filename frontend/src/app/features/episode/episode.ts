@@ -16,7 +16,7 @@ import {
   untracked,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import { resolveData } from './resolve-data';
@@ -35,6 +35,7 @@ import { LoadState, StoredRun } from '../../models/game-state.types';
 import type { Loot, TrophyWin } from '../../models/world-actions.types';
 import { AchievementService } from '../../services/achievement.service';
 import { levelGoals, rewardLines } from '../../services/level-goals.rules';
+import { isDirectChest } from '../../services/reward.rules';
 import { celebrationFor } from '../../services/celebration.rules';
 import { ContentService } from '../../services/content.service';
 import { ownedPowers } from '../../services/economy.rules';
@@ -94,6 +95,7 @@ import { StagePause } from './stage-pause';
 export class EpisodeScreen {
   private readonly content = inject(ContentService);
   private readonly gameState = inject(GameStateService);
+  private readonly router = inject(Router);
   private readonly progressService = inject(ProgressService);
   private readonly achievementService = inject(AchievementService);
   private readonly statisticsService = inject(StatisticsService);
@@ -387,6 +389,8 @@ export class EpisodeScreen {
       this.rewardAudioUrl.set(undefined);
       this.missedGoal.set(null);
       if (!episode) return;
+      // Eine Truhe hat keine Bühne: Verweise auf ihre Mission führen zur Karte, dort zahlt sie genau einmal.
+      if (this.redirectToChest(themeId, episodeId)) return;
       const stored = this.runStore.load();
       if (stored && stored.themeId === themeId && stored.episodeId === episodeId) {
         if (stored.eventIndex === episode.events.length) this.startAt(stored, true);
@@ -396,6 +400,23 @@ export class EpisodeScreen {
       }
     });
   });
+
+  private redirectToChest(themeId: string, episodeId: string): boolean {
+    const world = this.world();
+    if (!world || !isDirectChest(this.content.rulesFor(world.world_id, world.release_id), episodeId)) return false;
+    for (const map of world.maps) {
+      const node = map.nodes.find((entry) => entry.episode_ref === episodeId && entry.kind === 'reward');
+      if (node) {
+        void this.router.navigate(['/theme', themeId, 'map', map.id], {
+          queryParams: { chest: node.id },
+          replaceUrl: true,
+        });
+        return true;
+      }
+    }
+
+    return false;
+  }
 
   protected startAt(previous: StoredRun | null, resume: boolean): void {
     const episode = this.loadedEpisode();

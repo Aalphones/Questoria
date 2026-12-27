@@ -49,6 +49,13 @@ export type WorldActionInput =
     }
   | { readonly type: 'run_cleared'; readonly expected: RunToken }
   | { readonly type: 'mission_completed'; readonly episodeId: string; readonly run: RunToken }
+  /** Reine Belohnungsmission von der Karte aus: ein Zug ohne Lauf, ein angefangenes Level bleibt liegen. */
+  | {
+      readonly type: 'chest_opened';
+      readonly episodeId: string;
+      readonly releaseId: string;
+      readonly profileId: number;
+    }
   | BaseCommand
   | CityCommand
   | { readonly type: 'repair_item'; readonly itemId: string }

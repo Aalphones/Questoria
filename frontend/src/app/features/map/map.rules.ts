@@ -208,7 +208,8 @@ export function defaultNodeId(nodes: readonly PathNodeView[]): string | null {
   const found = mains.find(({ state }: PathNodeView) => state === 'current')
     ?? [...mains].reverse().find(({ state }: PathNodeView) => state === 'done')
     ?? mains[0]
-    ?? nodes.find(({ episodeId }: PathNodeView) => episodeId !== null);
+    // Eine Truhe geht über der Karte auf und bekommt nie von selbst ein Banner.
+    ?? nodes.find(({ episodeId, kind }: PathNodeView) => episodeId !== null && kind !== 'reward');
 
   return found?.id ?? null;
 }

@@ -31,7 +31,7 @@
             [node]="node"
             [isSelected]="node.id === selectedId()"
             (keydown)="move($event)"
-            (pressed)="choose(node, discoveryDialog)"
+            (pressed)="choose(node, discoveryDialog, chestDialog)"
           />
         }
       </div>
@@ -72,6 +72,7 @@
     }
 
     <qst-discovery-dialog #discoveryDialog [release]="loadedWorld" />
+    <qst-chest-dialog #chestDialog [themeId]="themeId()" [world]="loadedWorld" />
     <qst-toast />
   } @else {
     <qst-content-error message="Diese Karte konnte nicht gefunden werden." />

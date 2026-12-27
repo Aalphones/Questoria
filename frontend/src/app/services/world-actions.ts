@@ -24,12 +24,12 @@ import {
 import { RulesUnavailable, SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
 import { followsContent } from './award.rules';
-import { completeMission } from './reward.rules';
+import { completeMission, openChest } from './reward.rules';
 import { keepsEconomy } from './catalog.rules';
 import { applyCityCommand } from './city-moves.rules';
 import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
-import { deriveUnlocks, grantTransitions } from './progression.rules';
+import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
 import { deriveRunSeed } from './variation';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
@@ -48,6 +48,7 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'run_started',
   'run_saved',
   'mission_completed',
+  'chest_opened',
   'build',
   'building_constructed',
   'move_building',
@@ -65,6 +66,7 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
 
 /** Abweisungen, bei denen nichts verloren geht: Das Gewünschte ist schon geschehen oder läuft. */
 const ALREADY_DONE: Partial<Record<WorldActionType, RejectReason>> = {
+  chest_opened: 'already_owned',
   repair_item: 'already_owned',
   buy_idea: 'already_owned',
   restore_landmark: 'already_restored',
@@ -292,6 +294,12 @@ function applyAction(
       return done({ ...save, state: { ...state, run: null } });
     case 'mission_completed':
       return completeMission(save, action, rules, settled?.free);
+    case 'chest_opened':
+      // Ein Lauf prüft die Sperre in der Oberfläche, die Truhe zahlt ohne Lauf und prüft sie selbst.
+      if (rules?.progression && missionBlocker(save.state.worldProgress, rules, input.episodeId) !== null) {
+        return { error: 'requirement', path: 'missions.' + input.episodeId };
+      }
+      return openChest(save, action, rules, settled?.free);
     case 'settle':
       return done(save);
     case 'building_constructed':

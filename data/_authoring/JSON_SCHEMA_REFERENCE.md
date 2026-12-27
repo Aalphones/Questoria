@@ -352,7 +352,7 @@ Enthält die Lernstufen und **zwei Kartenebenen**: die Etappenkarte (Übersicht
           "y": "number 0–100 — % der Kachelhöhe",
           "illustration": "string — Dateiname unter maps/, echtes PNG-Sprite statt eines reinen Punkts, 512×512 mit Alpha",
           "illustration_label": "string — PFLICHT: Vorlesetext und Ersatztext, wenn die Datei fehlt",
-          "node_icon_asset_id": "string — OPTIONAL, nur schema_version 2: eigenes Knotenbild im Kapitelpfad (Rolle illustration) für level und boss; ohne Angabe zeigt der Knoten illustration",
+          "node_icon_asset_id": "string — OPTIONAL, nur schema_version 2: eigenes Knotenbild im Kapitelpfad (Rolle illustration) für level, boss und reward; ohne Angabe zeigt der Knoten illustration. Ein reward-Knoten mit genau einem reward-Event öffnet sich als Truhe direkt auf der Karte, sein Knotenbild steht dort auch im Truhen-Fenster (freigestellt wählen)",
           "kind": "string — OPTIONAL, nur schema_version 2: level (Vorgabe) | special | boss | reward, Regeln unten",
           "episode_ref": "string — OPTIONAL, episode_id, die dieser Punkt startet",
           "hint_text": "string — PFLICHT, sobald episode_ref fehlt: Text für einen reinen Hinweis-Knoten ohne Lerninhalt"

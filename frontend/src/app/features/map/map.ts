@@ -23,6 +23,7 @@ import { nextWorldStep, type NextStep } from '../../services/next-step.rules';
 import { missionsOf, nodeStates, stageStates } from '../../services/progress.rules';
 import { ProgressService } from '../../services/progress.service';
 import { missingText, missionBlocker, missionStates } from '../../services/progression.rules';
+import { isDirectChest } from '../../services/reward.rules';
 import { stockItems } from '../../services/stock.rules';
 import { TrophyTally, trophyTally } from '../../services/trophy.rules';
 import { WorldActions } from '../../services/world-actions';
@@ -34,6 +35,7 @@ import { NightButton } from '../../ui/night-button/night-button';
 import { SpaceSky } from '../../ui/space-sky/space-sky';
 import { Toast } from '../../ui/toast/toast';
 import { TrophyIcon } from '../../ui/trophy-icon/trophy-icon';
+import { ChestDialog } from './chest-dialog/chest-dialog';
 import { DiscoveryDialog } from './discovery-dialog/discovery-dialog';
 import { LevelBanner } from './level-banner/level-banner';
 import {
@@ -54,6 +56,7 @@ const ARROW_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowUp: 
 @Component({
   selector: 'qst-map',
   imports: [
+    ChestDialog,
     ContentError,
     DiscoveryDialog,
     DragScroll,
@@ -78,10 +81,13 @@ export class MapScreen {
   private readonly router = inject(Router);
   private readonly toast = viewChild(Toast);
   private readonly track = viewChild<ElementRef<HTMLElement>>('track');
+  private readonly chestDialog = viewChild(ChestDialog);
 
   readonly themeId = input.required<string>();
   readonly mapId = input.required<string>();
   readonly world = input<WorldContext | null>(null);
+  /** Knoten, dessen Truhe beim Ankommen aufgeht, etwa nach einem Verweis auf ihre Mission. */
+  readonly chest = input<string>();
 
   protected readonly isMenuOpen = signal(false);
   protected readonly pathHeight = PATH_HEIGHT;
@@ -216,9 +222,24 @@ export class MapScreen {
     onCleanup((): void => observer.disconnect());
   });
 
-  protected choose(node: PathNodeView, discoveries: DiscoveryDialog): void {
+  private readonly openRequested = effect(() => {
+    const id = this.chest();
+    const dialog = this.chestDialog();
+    const node = this.path()?.nodes.find((entry: PathNodeView) => entry.id === id);
+    if (!dialog || !node || !this.isChest(node)) return;
+    untracked(() => {
+      this.openChest(node, dialog);
+      // Neu laden oder Zurück soll die Truhe nicht noch einmal aufziehen.
+      void this.router.navigate([], { queryParams: { chest: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    });
+  });
+
+  protected choose(node: PathNodeView, discoveries: DiscoveryDialog, chests: ChestDialog): void {
     if (node.scene !== null) {
       discoveries.show(node.scene);
+    } else if (this.isChest(node)) {
+      // Die Truhe geht über der Karte auf, Auswahl und Ausschnitt bleiben stehen.
+      this.openChest(node, chests);
     } else if (node.episodeId === null) {
       this.toast()?.show(node.hint ? `${node.name}. ${node.hint}` : node.name);
     } else {
@@ -244,6 +265,20 @@ export class MapScreen {
     if (step === undefined || nodes.length === 0) return;
     event.preventDefault();
     nodes[nodes.indexOf(event.target as HTMLElement) + step]?.focus();
+  }
+
+  private isChest(node: PathNodeView): boolean {
+    return node.kind === 'reward' && node.episodeId !== null && isDirectChest(this.rules(), node.episodeId);
+  }
+
+  private openChest(node: PathNodeView, chests: ChestDialog): void {
+    if (node.episodeId === null) return;
+    chests.show({
+      episodeId: node.episodeId,
+      name: node.name,
+      pictureUrl: node.iconPictureUrl ?? node.pictureUrl,
+      lockReason: node.state === 'locked' ? this.lockReason(node) : null,
+    });
   }
 
   private nodeButton(id: string): HTMLElement | null {

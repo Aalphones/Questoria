@@ -1,0 +1,65 @@
+<dialog #dialog class="chest-dialog" aria-labelledby="chest-name" (close)="end()">
+  @if (target(); as chest) {
+    <header class="chest-dialog__head">
+      <h2 id="chest-name">{{ chest.name }}</h2>
+      <qst-round-button icon="close" label="Schließen" (pressed)="dialog.close()" />
+    </header>
+
+    <div class="chest-dialog__body" aria-live="polite">
+      @if (chest.pictureUrl; as url) {
+        <span
+          class="chest-dialog__chest"
+          [class.chest-dialog__chest--open]="state().kind === 'loot'"
+          [class.chest-dialog__chest--shut]="state().kind === 'locked'"
+        >
+          <img [src]="url" alt="" />
+        </span>
+      }
+
+      @let now = state();
+      @if (now.kind === 'opening') {
+        <p>Die Truhe geht auf …</p>
+      }
+      @if (now.kind === 'claimed') {
+        <p>Abgeholt.</p>
+      }
+      @if (now.kind === 'locked' || now.kind === 'failed') {
+        <p>{{ now.text }}</p>
+      }
+      @if (now.kind === 'loot') {
+        @if (now.tiles.length) {
+          <ul class="chest-dialog__loot" [class.chest-dialog__loot--many]="now.tiles.length > 3" aria-label="Beute">
+            @for (gain of now.tiles; track gain.key) {
+              <li class="chest-dialog__tile">
+                @if (gain.imageUrl; as url) {
+                  <img [src]="url" alt="" />
+                }
+                <strong>{{ gain.amount }}</strong>
+                <span>{{ gain.name }}</span>
+              </li>
+            }
+          </ul>
+        } @else if (now.lost.length === 0) {
+          <p>Diesmal gibt es nichts Neues.</p>
+        }
+        @if (now.lost.length) {
+          <p class="chest-dialog__lost">
+            Lager voll, nicht eingelagert:
+            @for (loss of now.lost; track loss.key) {
+              <span>{{ loss.amount }} {{ loss.name }}</span>
+            }
+          </p>
+        }
+        @for (achievement of now.achievements; track achievement.key) {
+          <p>Erfolg: {{ achievement.title }}</p>
+        }
+      }
+    </div>
+
+    <qst-main-button
+      class="chest-dialog__done"
+      [text]="state().kind === 'loot' ? 'Weiter' : 'OK'"
+      (pressed)="dialog.close()"
+    />
+  }
+</dialog>

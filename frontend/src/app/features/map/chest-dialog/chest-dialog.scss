@@ -1,0 +1,202 @@
+@use '../../../../styles/frame';
+
+:host {
+  display: contents;
+}
+
+// Alle Maße hängen auch an der Höhe, so bleibt quer am Telefon alles ohne Rollen sichtbar.
+.chest-dialog {
+  @include frame.dialog-sheet;
+
+  inline-size: min(92vw, 30rem);
+  max-block-size: 96dvh;
+  padding: min(var(--space-4), 2dvh) var(--space-4);
+  text-align: center;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-frame-gap);
+
+    h2 {
+      margin: 0;
+      font: var(--look-title-font);
+      font-size: var(--font-size-frame-note-title);
+      text-align: start;
+    }
+  }
+
+  &__body {
+    display: grid;
+    justify-items: center;
+    gap: min(var(--space-2), 1.5dvh);
+    margin-block: min(var(--space-3), 1.5dvh);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__chest {
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+
+    img {
+      grid-area: 1 / 1;
+      inline-size: min(9rem, 40vw, 24dvh);
+      block-size: min(9rem, 40vw, 24dvh);
+      object-fit: contain;
+    }
+
+    &--open {
+      img {
+        animation: chest-pop 600ms var(--easing-standard) both;
+      }
+
+      &::before {
+        grid-area: 1 / 1;
+        z-index: -1;
+        inline-size: min(12rem, 52vw, 30dvh);
+        block-size: min(9rem, 40vw, 24dvh);
+        border-radius: 50%;
+        background: radial-gradient(closest-side, #ffc83d, transparent);
+        content: '';
+        animation: chest-shine 900ms var(--easing-standard) both;
+      }
+    }
+
+    &--shut img {
+      filter: grayscale(1) brightness(0.75);
+    }
+  }
+
+  &__loot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    animation: chest-loot 300ms 350ms var(--easing-standard) both;
+  }
+
+  &__tile {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    min-inline-size: min(6rem, 26vw);
+    max-inline-size: 9rem;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+    line-height: 1.2;
+
+    img {
+      inline-size: min(5rem, 20vw, 14dvh);
+      block-size: min(5rem, 20vw, 14dvh);
+      object-fit: contain;
+    }
+
+    strong {
+      font: var(--look-title-font);
+      font-size: clamp(1.1rem, 4.5vmin, 1.75rem);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__loot--many &__tile {
+    min-inline-size: min(5rem, 22vw);
+    max-inline-size: 7rem;
+    font-size: 0.85em;
+
+    img {
+      inline-size: min(3rem, 14vw, 9dvh);
+      block-size: min(3rem, 14vw, 9dvh);
+    }
+  }
+
+  &__lost span {
+    display: inline-block;
+    margin-inline-start: var(--space-2);
+    white-space: nowrap;
+  }
+
+  &__done {
+    display: grid;
+    justify-items: center;
+  }
+}
+
+// Quer am Telefon steht die Truhe neben der Beute.
+@media (orientation: landscape) and (max-height: 32rem) {
+  .chest-dialog {
+    inline-size: min(94vw, 44rem);
+
+    &__body {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: var(--space-4);
+      row-gap: 1dvh;
+
+      > * {
+        grid-column: 2;
+      }
+
+      > .chest-dialog__chest {
+        grid-area: 1 / 1 / span 5;
+      }
+    }
+  }
+}
+
+@keyframes chest-pop {
+  20% {
+    rotate: -6deg;
+  }
+
+  40% {
+    rotate: 5deg;
+  }
+
+  65% {
+    scale: 1.12;
+    translate: 0 -6%;
+    rotate: 0deg;
+  }
+}
+
+@keyframes chest-shine {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.65;
+    scale: 1;
+  }
+}
+
+@keyframes chest-loot {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chest-dialog__chest img,
+  .chest-dialog__chest::before,
+  .chest-dialog__loot {
+    animation: none !important;
+  }
+}

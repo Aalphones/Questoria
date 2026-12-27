@@ -30,14 +30,16 @@
       }
       @case ('reward') {
         <path class="path-node__frame" d="M50 0 66 13h21v21l13 16-13 16v21H66L50 100 34 87H13V66L0 50l13-16V13h21z" />
-        @if (node().state === 'done') {
-          <path class="path-node__lid" d="m23 40 6-20h42l6 20-6-1-5-12H34l-5 12z" />
-          <path class="path-node__chest" d="M23 45h54v31H23z" />
-          <path class="path-node__inside" d="M27 45h46v8H27z" />
-        } @else {
-          <path class="path-node__chest" d="M22 46c0-13 8-20 16-20h24c8 0 16 7 16 20v30H22z" />
-          <path class="path-node__band" d="M22 48h56v7H22zM32 29h7v47h-7zm29 0h7v47h-7z" />
-          <path class="path-node__lock" d="M43 45h14v17H43z" />
+        @if (!picture()) {
+          @if (node().state === 'done') {
+            <path class="path-node__lid" d="m23 40 6-20h42l6 20-6-1-5-12H34l-5 12z" />
+            <path class="path-node__chest" d="M23 45h54v31H23z" />
+            <path class="path-node__inside" d="M27 45h46v8H27z" />
+          } @else {
+            <path class="path-node__chest" d="M22 46c0-13 8-20 16-20h24c8 0 16 7 16 20v30H22z" />
+            <path class="path-node__band" d="M22 48h56v7H22zM32 29h7v47h-7zm29 0h7v47h-7z" />
+            <path class="path-node__lock" d="M43 45h14v17H43z" />
+          }
         }
       }
       @case ('hint') {
@@ -74,6 +76,11 @@
   @if ((node().kind === 'level' || node().kind === 'boss') && node().icon; as icon) {
     <span class="path-node__badge" aria-hidden="true">
       <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon.path" /></svg>
+    </span>
+  }
+  @if (node().kind === 'reward' && node().state === 'done') {
+    <span class="path-node__badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" /></svg>
     </span>
   }
   @if (node().number; as number) {

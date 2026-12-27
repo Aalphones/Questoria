@@ -83,6 +83,20 @@
     object-fit: cover;
   }
 
+  // Die Truhe bleibt ganz und frei im Rahmen.
+  &[data-kind='reward'] &__picture {
+    inset: 14%;
+    inline-size: 72%;
+    block-size: 72%;
+    border-radius: 0;
+    object-fit: contain;
+  }
+
+  // Geleert: blass und mit Haken.
+  &[data-kind='reward'][data-state='done'] &__picture {
+    filter: grayscale(0.8) brightness(0.65);
+  }
+
   &__laurel {
     fill: var(--leaf);
   }
@@ -229,6 +243,7 @@
   }
 
   &[data-state='locked'] &__picture,
+  &[data-state='locked'][data-kind='reward'] &__picture,
   &[data-state='locked'][data-kind='reward'] &__shape,
   &[data-state='locked'][data-kind='boss'] &__shape {
     filter: grayscale(1) brightness(0.7);

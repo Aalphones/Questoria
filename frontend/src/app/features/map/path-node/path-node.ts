@@ -40,11 +40,11 @@ export class PathNode {
   readonly pressed = output<void>();
 
   protected readonly leaves = LEAVES;
-  /** Nur Medaillon und Boss-Schild tragen ein Bild. */
+  /** Medaillon, Boss-Schild und Truhe tragen ein Bild; die gezeichnete Truhe steht nur ohne eines. */
   protected readonly picture = computed<string | null>(() => {
     const { kind, pictureUrl, iconPictureUrl } = this.node();
 
-    return kind === 'level' || kind === 'boss' ? (iconPictureUrl ?? pictureUrl) : null;
+    return kind === 'level' || kind === 'boss' || kind === 'reward' ? (iconPictureUrl ?? pictureUrl) : null;
   });
   protected readonly places = computed<readonly boolean[]>(() => {
     const trophies = this.node().trophies;

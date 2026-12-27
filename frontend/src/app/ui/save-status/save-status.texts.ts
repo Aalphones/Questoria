@@ -98,6 +98,8 @@ function labelOf(
       return `${mission(input.run.episodeId)} gespielt`;
     case 'mission_completed':
       return `${mission(input.episodeId)} abgeschlossen`;
+    case 'chest_opened':
+      return `Truhe „${names.get(input.episodeId) ?? input.episodeId}“ geöffnet`;
     case 'build':
     case 'building_constructed':
       return `Gebäude „${economy?.building[input.buildingId]?.name ?? input.buildingId}“ gebaut`;
