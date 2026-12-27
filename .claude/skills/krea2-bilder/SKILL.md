@@ -67,7 +67,7 @@ innen(19).widgets_values[0] = '<der Prompt>';        // PrimitiveStringMultiline
 innen(3).widgets_values[0]  = Math.floor(Math.random() * 1e15);  // KSampler: Startwert
 innen(3).widgets_values[2]  = 8;                     // Schritte
 innen(3).widgets_values[3]  = 1;                     // Führungsstärke
-oben(49).widgets_values     = ['16:9 (Widescreen)', 1.98, 8];    // ResolutionSelector
+oben(49).widgets_values     = ['16:9 (Widescreen)', 1.89, 16];   // ResolutionSelector
 ```
 
 ```bash
@@ -91,11 +91,11 @@ Knotennummern sind der Stand von August 2026. Weichen sie ab, **nach dem Knotent
 | Text-Encoder | `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2` |
 | VAE | `qwen_image_vae.safetensors` (die von Qwen-Image, keine Standard-VAE) |
 
-Bildgrößen über den `ResolutionSelector`:
+Bildgrößen über den `ResolutionSelector`, **höchstens 2.000.000 Pixel** (RTX 3060, 12 GB); das Zielformat entsteht erst beim Formatieren:
 
 | Ziel | Seitenverhältnis | Megapixel | Ergebnis |
 |---|---|---|---|
-| Hintergrund 1920×1080 | `16:9 (Widescreen)` | `1.98` | exakt 1920×1080, gemessen |
+| Hintergrund 1920×1080 | `16:9 (Widescreen)` | `1.89` (Vielfaches `16`) | 1872×1056, gemessen |
 | Sammelkarte 630×880 | `2:3 (Portrait Photo)` | gerechnet, ungeprüft | nachrechnen und nachmessen |
 
 `1:1 (Square)` mit `2` gibt 1448×1448 — falls quadratische Bilder herauskommen, steht der Wähler noch auf dem alten Standard.

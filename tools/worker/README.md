@@ -1,6 +1,18 @@
 # Desktop-Worker für Questoria
 
-Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile und ein Bild. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Sprachaufträge mit Referenzen bleiben für Claude Code liegen. Bildaufträge mit Referenzen übernimmt er: Jede Rolle mit Referenz läuft über den Flux-Ablauf mit der ersten Referenz als Vorlage, ohne Referenz gilt Krea. Ein Sprite ohne Referenz scheitert, weil der Flux-Ablauf ein Bild verlangt. Querformate rendert er mit 1872×1056, also unter 2 Mio. Pixeln.
+Der Worker fragt ausschließlich den konfigurierten MCP-Server ab. Eine Runde bearbeitet nacheinander höchstens ein Gebäude, eine Sprachzeile und ein Bild. Danach wartet er 30 Sekunden. Ohne Antwort von ComfyUI auf `GET /system_stats` bleibt die Bildwarteschlange unberührt. Sprachaufträge mit Referenzen bleiben für Claude Code liegen. Bildaufträge mit Referenzen übernimmt er: Jede Rolle mit Referenz läuft über den Flux-Ablauf mit der ersten Referenz als Vorlage, ohne Referenz gilt Krea. Ein Sprite ohne Referenz scheitert, weil der Flux-Ablauf ein Bild verlangt. Solange ComfyUI einen Auftrag rechnet oder warten lässt, holt der Worker weder Bilder noch Sprache.
+
+## Renderprofil
+
+Der Worker rendert höchstens 2.000.000 Pixel je Bild (bestätigt für RTX 3060 mit 12 GB), Batch 1, Kanten auf Vielfache von 16. Ohne eigene Datei gelten diese Größen: Hintergrund und Karte 1872×1056, Sammelkarte 1024×1440, Bildantwort und Icon 1024×1024, Sprite 1040×1568. Eine Referenz wird höchstens auf die Ausgabegröße skaliert. Das Zielformat entsteht erst danach durch Zuschnitt und Skalierung. Der Worker prüft jeden Ablauf vor der Warteschlange und zeigt Profil und Rendergröße im Terminal.
+
+Abweichungen stehen in `tools/worker/render-profile.json` (nicht in Git), jeder Eintrag ist freiwillig. Die Datei wird vor jedem Auftrag neu gelesen:
+
+```json
+{ "paused": false, "max_pixels": 1500000, "sizes": { "card": [896, 1248] } }
+```
+
+`paused: true` hält neue Aufträge an, der laufende wird fertig. `max_pixels` lässt sich nur senken, größere Wunschgrößen verkleinert der Worker passend. Sizes heißen wie die Rollen im Auftrag: `background`, `map`, `card`, `answer_image`, `icon`, `sprite`. Bei einer ungültigen Datei holt der Worker keine Aufträge.
 
 ## Einrichtung unter Windows
 
@@ -25,6 +37,6 @@ Die Kopie in `out/<build_id>.glb` enthält die eingebetteten Texturen. Sie bleib
 
 ## Betrieb und Fehler
 
-Fortschritt und Fehler stehen im Terminal. `list_jobs` und `get_job_status` zeigen Versuche, Frist (UTC), Fehlergrund und Ergebnis-IDs. Bei `generation_ENOENT` die Python-Umgebungen und den Suchpfad prüfen. Bei `generation_failed` oder einem Prozessfehler die ComfyUI-Konsole, Modellinstallation und GPU prüfen. Bei `delivery_…` die Freigaben, Mediengrenzen und den Entwurf prüfen. Prompts, Upload-Adressen und Tokens gehören in keine Fehlermeldung. ComfyUI behält Rohbilder unter `output/Questoria/` und den Verlauf.
+Fortschritt und Fehler stehen im Terminal. `list_jobs` und `get_job_status` zeigen Versuche, Frist (UTC), Fehlergrund und Ergebnis-IDs. Bei `generation_out_of_memory` (Grafikspeicher voll) oder `generation_render_limit` (Ablauf passt nicht zum Profil) endet der Auftrag sofort ohne neuen Versuch: andere GPU-Programme schließen oder `max_pixels` senken, beim zweiten den gespeicherten Ablauf prüfen. Bei `generation_ENOENT` die Python-Umgebungen und den Suchpfad prüfen. Bei `generation_failed` oder einem Prozessfehler die ComfyUI-Konsole, Modellinstallation und GPU prüfen. Bei `delivery_…` die Freigaben, Mediengrenzen und den Entwurf prüfen. Prompts, Upload-Adressen und Tokens gehören in keine Fehlermeldung. ComfyUI behält Rohbilder unter `output/Questoria/` und den Verlauf.
 
 Strg+C stoppt den Worker. Nach einem harten Abbruch können unter `tmp/` Arbeitsdateien mit privaten Inhalten zurückbleiben. Nach 15 Minuten kann ein anderer Abholer den Auftrag übernehmen. Nach dem dritten erfolglosen Versuch endet er mit `failed`. Nur vorübergehende Fehler erneut versuchen. Nach dem Upload die Ergebnisse im Entwurf prüfen und über die Autorenwerkzeuge einbinden.

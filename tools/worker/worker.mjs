@@ -5,10 +5,12 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
+import { loadProfile, profileFile, RenderError, renderSize } from './profile.mjs';
 import { scene } from './scene.mjs';
-import { configure, graphOf, workflows } from './workflows.mjs';
+import { configure, graphOf, referenceMegapixels, verify, workflows } from './workflows.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
+const memoryError = /out of memory|OutOfMemoryError|Allocation on device/i;
 const toolkit = resolve(import.meta.dirname, '../../data/_authoring');
 const run = promisify(execFile);
 const options = {
@@ -16,12 +18,24 @@ const options = {
   env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
 };
 
-async function comfy(path) {
+async function comfy(path, init) {
   const response = await fetch('http://127.0.0.1:8188/' + path, {
-    redirect: 'error', signal: AbortSignal.timeout(10000),
+    ...init, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error('ComfyUI ' + response.status);
   return response;
+}
+
+// Laufende und wartende Comfy-Aufträge, undefined ohne ComfyUI.
+const comfyQueue = () => comfy('queue').then(response => response.json())
+  .then(queue => queue.queue_running.length + queue.queue_pending.length, () => undefined);
+
+async function outOfMemory(prefix, output) {
+  if (memoryError.test(output)) return true;
+  const history = await comfy('history?max_items=50').then(response => response.json(), () => ({}));
+  return Object.values(history).filter(entry => JSON.stringify(entry.prompt).includes(prefix))
+    .some(entry => entry.status?.messages?.some(([kind, detail]) => kind === 'execution_error'
+      && memoryError.test(detail.exception_type + ' ' + detail.exception_message)));
 }
 
 // Nur der Flux-Ablauf hat einen Bildeingang, er nimmt genau eine Vorlage.
@@ -38,7 +52,21 @@ async function reference(call, { job_id, draft_id, input }) {
   return (await response.json()).name;
 }
 
-async function image(call, job, dir) {
+async function render(file, prefix) {
+  try {
+    await run('comfy', ['run', '--workflow', file, '--host', '127.0.0.1', '--port', '8188',
+      '--timeout', '720', '--wait', '--no-notify'], options);
+  } catch (error) {
+    if (!await outOfMemory(prefix, String(error.stdout) + String(error.stderr))) throw error;
+    await comfy('free', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unload_models: true, free_memory: true }),
+    }).catch(() => console.error('[1/1] ComfyUI konnte den Grafikspeicher nicht freigeben'));
+    throw new RenderError('out_of_memory');
+  }
+}
+
+async function image(call, job, dir, profile) {
   const { input } = job;
   const { role, extension, cutout } = workflows[input.role];
   const graph = graphOf(input);
@@ -46,9 +74,16 @@ async function image(call, job, dir) {
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
   const prefix = randomUUID();
   const file = join(dir, 'workflow.json');
-  await writeFile(file, JSON.stringify(configure(workflow, input, 'Questoria/' + prefix, source)));
-  await run('comfy', ['run', '--workflow', file, '--host', '127.0.0.1', '--port', '8188',
-    '--timeout', '720', '--wait', '--no-notify'], options);
+  const size = renderSize(profile, input.role);
+  const configured = configure(workflow, input, 'Questoria/' + prefix, size, source);
+  verify(configured, profile.max_pixels);
+  const model = configured.definitions.subgraphs.flatMap(group => group.nodes)
+    .find(node => node.type === 'UnetLoaderGGUF')?.widgets_values[0];
+  console.log(`[1/3] Rendern ${size.width}×${size.height} = ${size.width * size.height} von höchstens `
+    + `${profile.max_pixels} Pixeln, Batch 1, Modell ${model}`
+    + (source ? `, Referenz ${referenceMegapixels(size)} MP` : ''));
+  await writeFile(file, JSON.stringify(configured));
+  await render(file, prefix);
 
   // Nur die Ausgabe dieses Laufs übernehmen, auch bei parallelen Comfy-Aufträgen.
   const history = await (await comfy('history?max_items=50')).json();
@@ -94,7 +129,7 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result 
   await call('complete_job', { job_id, asset_ids: [asset.asset_id], result, idempotency_key: randomUUID() });
 }
 
-async function processNext(call, type) {
+async function processNext(call, type, profile) {
   const job = await call('claim_job', { types: [type], without_references: type === 'speech', idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
@@ -103,14 +138,16 @@ async function processNext(call, type) {
     console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
     dir = await mkdtemp(join(tmp, 'job-'));
     const media = type === 'scene_compile' ? await scene(call, job)
-      : type === 'image' ? await image(call, job, dir) : await speech(job.input, dir);
+      : type === 'image' ? await image(call, job, dir, profile) : await speech(job.input, dir);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
     await deliver(call, job, media);
     console.log('[3/3] Fertig ' + job.job_id);
   } catch (error) {
     const code = error instanceof ToolError ? error.message : error.code;
-    const retryable = !(error instanceof ToolError) || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
+    // Speichermangel und Profilverstöße bleiben beim nächsten Versuch gleich, also kein neuer Versuch.
+    const retryable = !(error instanceof ToolError || error instanceof RenderError)
+      || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
     const reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
     await call('fail_job', { job_id: job.job_id, reason, retryable });
@@ -119,14 +156,45 @@ async function processNext(call, type) {
   }
 }
 
+let announced;
+function announce(line) {
+  if (line !== announced) console.log('[1/1] ' + line);
+  announced = line;
+}
+
+// Vor jedem Auftrag neu gelesen: Änderungen am Profil gelten ohne Neustart.
+async function activeProfile() {
+  let profile;
+  try {
+    profile = await loadProfile();
+  } catch (error) {
+    announce(`Renderprofil ungültig (${error.message}), keine Aufträge bis zur Korrektur: ${profileFile}`);
+    return;
+  }
+  if (profile.paused) {
+    announce('Pausiert, keine neuen Aufträge. Weiter mit paused: false in ' + profileFile);
+    return;
+  }
+  const sizes = Object.keys(profile.sizes).map(role => {
+    const { width, height } = renderSize(profile, role);
+    return `${role} ${width}×${height}`;
+  });
+  announce(`Renderprofil: höchstens ${profile.max_pixels} Pixel, Batch 1; ${sizes.join(', ')}. Ändern in ${profileFile}`);
+  return profile;
+}
+
 async function main() {
   const call = await connect();
   await mkdir(tmp, { recursive: true });
   for (;;) {
     for (const type of ['scene_compile', 'speech', 'image']) {
-      if (type === 'image' && !await comfy('system_stats').then(() => true, () => false)) continue;
+      const profile = await activeProfile();
+      if (!profile) break;
+      // Sprache und Bilder nutzen die Grafikkarte, also nichts neben einem laufenden Comfy-Auftrag.
+      const waiting = type === 'scene_compile' ? 0 : await comfyQueue();
+      if (waiting > 0 || (type === 'image' && waiting === undefined)) continue;
       try {
-        await processNext(call, type);
+        await processNext(call, type, profile);
       } catch {
         console.error('[1/1] MCP für ' + type + ' nicht erreichbar oder Zugriff abgelehnt. Anmeldung prüfen.');
       }

@@ -101,9 +101,11 @@ Bei `Flux Edit` liegt das Ausgangsbild als `LoadImage` (Knoten 81) auf der obers
 
 Bei `Krea2 Txt2Img` und `Flux2 Txt2Img` liegt ein `ResolutionSelector` **außerhalb** des Pakets und speist Breite und Höhe hinein. Er gewinnt gegen alles, was im Paket steht. Er nimmt ein Seitenverhältnis und eine Zielgröße in Megapixeln:
 
+**Höchstens 2.000.000 Pixel rendern** (RTX 3060, 12 GB); das Zielformat entsteht danach durch `format_assets.py`.
+
 | Ziel | Einstellung | Ergebnis |
 |---|---|---|
-| Hintergrund 1920×1080 | `16:9 (Widescreen)` · `1.98` | exakt 1920×1080 ✅ gemessen |
+| Hintergrund 1920×1080 | `16:9 (Widescreen)` · `1.89` · Vielfaches `16` | 1872×1056 ✅ gemessen, das Formatieren bringt auf 1920×1080 |
 | Sprite 1024×1536 | `2:3 (Portrait Photo)` · `1.57` | 1040×1568 ✅ gemessen, das Formatieren bügelt den Rest |
 
 `1:1 (Square)` mit `2` liefert 1448×1448 — der frühere Standard und der Grund für quadratische Hintergründe.
@@ -123,7 +125,7 @@ Gültige Präfixe jetzt: `Krea2/Krea2`, `Flux2/Flux2`, `FluxEdit/FluxEdit` — d
 1. Ablauf `Krea2 Txt2Img` über die Schnittstelle holen.
 2. Im Paket den Prompt-Knoten setzen (Prosa-Absatz, 60–200 Wörter, positiv formuliert — Regeln in [README.md](README.md)).
 3. Im Paket am `KSampler` einen neuen Startwert setzen, sonst kommt bei gleichem Prompt dasselbe Bild.
-4. Außen am `ResolutionSelector`: `16:9 (Widescreen)` und `1.98`.
+4. Außen am `ResolutionSelector`: `16:9 (Widescreen)`, `1.89`, Vielfaches `16`.
 5. Laufen lassen, Bild abholen, **ansehen** — „fertig" heißt nicht „brauchbar".
 6. Nach `data/themes/<welt>/backgrounds/<szene>.webp` umwandeln (Vorgaben: [../ASSET_REQUIREMENTS.md](../ASSET_REQUIREMENTS.md)).
 

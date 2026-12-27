@@ -1,22 +1,23 @@
 import { randomInt } from 'node:crypto';
+import { RenderError } from './profile.mjs';
 
-const krea = { name: 'Krea2 Txt2Img', prompt: 19, sampler: 3, latent: 5, resolution: 49, save: 29, steps: 8 };
-const flux = { name: 'Flux2 Txt2Img', prompt: 720, noise: 715, scheduler: 726, scale: 717, reference: 731, latent: 725, resolution: 921, save: 732, steps: 4 };
-// Gerendert wird mit höchstens 2 Mio. Pixeln, das Formatieren bringt auf 1920×1080.
-const wide = [1872, 1056, '16:9 (Widescreen)', 1.89];
-const square = [1024, 1024, '1:1 (Square)', 1];
+const krea = { name: 'Krea2 Txt2Img', prompt: 19, sampler: 3, latent: 5, save: 29, steps: 8 };
+const flux = { name: 'Flux2 Txt2Img', prompt: 720, noise: 715, scheduler: 726, scale: 717, reference: 731, latent: 725, save: 732, steps: 4 };
 
 export const workflows = {
-  background: { graph: krea, size: wide, role: 'background', extension: 'webp' },
-  map: { graph: krea, size: wide, role: 'map', extension: 'webp' },
-  card: { graph: krea, size: [1024, 1432, '3:4 (Portrait Standard)', 1.40], role: 'card', extension: 'png' },
-  answer_image: { graph: krea, size: square, role: 'answer', extension: 'png' },
-  icon: { graph: krea, size: square, role: 'achievement', extension: 'png', cutout: true },
-  sprite: { graph: flux, size: [1024, 1536, '2:3 (Portrait Photo)', 1.57], role: 'sprite', extension: 'png', cutout: true },
+  background: { graph: krea, role: 'background', extension: 'webp' },
+  map: { graph: krea, role: 'map', extension: 'webp' },
+  card: { graph: krea, role: 'card', extension: 'png' },
+  answer_image: { graph: krea, role: 'answer', extension: 'png' },
+  icon: { graph: krea, role: 'achievement', extension: 'png', cutout: true },
+  sprite: { graph: flux, role: 'sprite', extension: 'png', cutout: true },
 };
 
 // Referenzbilder verarbeitet nur Flux, ohne Vorlage gilt das Modell der Rolle.
 export const graphOf = input => input.references?.length ? flux : workflows[input.role].graph;
+
+// Die Vorlage wird höchstens so groß wie die Ausgabe. Der Abstand fängt das Runden beim Skalieren auf.
+export const referenceMegapixels = ({ width, height }) => Math.floor(width * height * 0.99 / 1024 ** 2 * 100) / 100;
 
 function attach(workflow, target, file) {
   const node = workflow.nodes.find(n => n.id === target);
@@ -40,11 +41,18 @@ function widgets(nodes, id, type) {
   return node.widgets_values;
 }
 
-export function configure(workflow, input, prefix, source) {
+// Äußere Verbindungen überschreiben sonst die hier gesetzten Werte, etwa der ResolutionSelector die Größe.
+function unlink(workflow, id, names) {
+  const group = workflow.definitions.subgraphs.find(g => g.nodes.some(n => n.id === id));
+  const slots = group.nodes.find(n => n.id === id).inputs.filter(i => names.includes(i.name));
+  group.links = group.links.filter(link => !slots.some(slot => slot.link === link.id));
+  for (const slot of slots) slot.link = null;
+}
+
+export function configure(workflow, input, prefix, size, source) {
   const graph = graphOf(input);
-  const { size } = workflows[input.role];
   const inner = workflow.definitions.subgraphs.flatMap(group => group.nodes);
-  const [width, height, ratio, mp] = size;
+  const { width, height } = size;
   const prompt = input.style_sentence + '\n' + input.prompt;
   const seed = randomInt(2 ** 47);
   widgets(workflow.nodes, graph.save, 'SaveImage')[0] = prefix;
@@ -52,23 +60,36 @@ export function configure(workflow, input, prefix, source) {
     widgets(inner, graph.prompt, 'PrimitiveStringMultiline')[0] = prompt;
     widgets(inner, graph.sampler, 'KSampler').splice(0, 7, seed, 'fixed', graph.steps, 1, 'euler', 'simple', 1);
     widgets(inner, graph.latent, 'EmptyLatentImage').splice(0, 3, width, height, 1);
-    if (input.role === 'card') {
-      // Der ResolutionSelector bietet das Kartenformat nicht an. Nur diese beiden Eingänge lösen.
-      const group = workflow.definitions.subgraphs.find(g => g.nodes.some(n => n.id === graph.latent));
-      const inputs = group.nodes.find(n => n.id === graph.latent).inputs;
-      const dimensions = inputs.filter(i => ['width', 'height'].includes(i.name));
-      group.links = group.links.filter(link => !dimensions.some(i => i.link === link.id));
-      for (const dimension of dimensions) dimension.link = null;
-    }
   } else {
     widgets(inner, graph.prompt, 'CLIPTextEncode')[0] = prompt;
     widgets(inner, graph.noise, 'RandomNoise').splice(0, 2, seed, 'fixed');
     widgets(inner, graph.scheduler, 'Flux2Scheduler').splice(0, 3, graph.steps, width, height);
-    widgets(inner, graph.scale, 'ImageScaleToTotalPixels')[1] = mp;
+    widgets(inner, graph.scale, 'ImageScaleToTotalPixels')[1] = referenceMegapixels(size);
     widgets(inner, graph.latent, 'EmptyFlux2LatentImage').splice(0, 3, width, height, 1);
+    unlink(workflow, graph.scale, ['megapixels']);
     if (source) attach(workflow, graph.reference, source);
   }
-  // Die äußeren Verbindungen überschreiben die Größe der inneren Knoten.
-  widgets(workflow.nodes, graph.resolution, 'ResolutionSelector').splice(0, 3, ratio, mp, 16);
+  unlink(workflow, graph.latent, ['width', 'height', 'batch_size']);
   return workflow;
+}
+
+// Letzte Prüfung vor der Warteschlange: Größen müssen als feste Werte im Ablauf stehen und ins Profil passen.
+export function verify(workflow, maxPixels) {
+  const nodes = [workflow, ...workflow.definitions.subgraphs].flatMap(group => group.nodes).filter(n => n.mode !== 4);
+  const linked = node => node.inputs.some(i => ['width', 'height', 'batch_size', 'megapixels'].includes(i.name) && i.link != null);
+  let latents = 0;
+  for (const node of nodes) {
+    if (/upscale|latentscale/i.test(node.type)) throw new RenderError('render_limit');
+    if (/^Empty.*Latent/.test(node.type)) {
+      const [width, height, batch] = node.widgets_values;
+      if (linked(node) || batch !== 1 || width % 16 || height % 16 || !(width * height <= maxPixels)) {
+        throw new RenderError('render_limit');
+      }
+      latents += 1;
+    }
+    if (node.type === 'ImageScaleToTotalPixels' && (linked(node) || !(node.widgets_values[1] * 1024 ** 2 <= maxPixels))) {
+      throw new RenderError('render_limit');
+    }
+  }
+  if (latents !== 1) throw new RenderError('render_limit');
 }
