@@ -22,7 +22,7 @@ Der Endpunkt gehört zum Backend. Nach dem ersten Eintragen von `BACKUP_TOKEN` e
 
 Der Abzug enthält nur, was die Datenbank selbst speichert: Passwort-Hashes und Token-Hashes, keine Klartext-Geheimnisse. Er ist trotzdem personenbezogen (Benutzernamen, Mail-Adressen, Spielstände) und bleibt außerhalb des Repositorys.
 
-**Wann sichern:** vor jedem Deploy, der eine Migration mitbringt (`AUTO_MIGRATE` wendet sie beim ersten API-Aufruf an). Außerdem vor jedem größeren Veröffentlichen oder Zurückrollen.
+**Wann sichern:** nur, wenn Sascha es verlangt. Deploys laufen ohne vorherige Sicherung, auch mit Migrationen.
 
 ## Wiederherstellen lokal (Probe)
 
