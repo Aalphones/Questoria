@@ -7,7 +7,7 @@ Eine vollständige Welt nach dem [Bauprompt](../../LLM_WORLD_BUILDER_PROMPT.md):
 | [laternenhof.json](laternenhof.json) | `operations` für `apply_changes` und unter `media` die Rolle jeder benötigten Datei |
 | [medien.json](medien.json) | Herkunft, Lizenz, Bildmotive, Stimmen und gesprochener Text |
 
-Die 129 Bilder, 56 Sprachaufnahmen und der Jubelton liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
+Die 142 Bilder, 74 Sprachaufnahmen und der Jubelton liegen außerhalb von Git unter `data/themes/laternenhof/medien/`. Vorlagen zum Nachbauen stehen in `medien.json`, die Bildrezepte in [CITY.md](../../image-prompts/CITY.md) und [SPRITES.md](../../image-prompts/SPRITES.md). Für die Weltkarte ein einziges Panorama mit 2048 × 1024 Pixeln erzeugen und mittig in zwei quadratische Kacheln teilen. Der Hof liegt links, der Turm rechts. Nach einer Neugenerierung beide Zielpositionen am Bild prüfen.
 
 Die Galaxie zeigt eine freigestellte Weltinsel (`cover`), ein Logo und eine gesprochene Beschreibung. Kapitelbilder sind hochkant (1024 × 1536), Knotenbilder quadratisch und auch bei 80 px erkennbar. Weltinsel und Logo entstehen mit FLUX.2 klein 9B nach einer Layoutvorlage, die übrigen mit Krea 2 Turbo.
 
@@ -24,14 +24,17 @@ Die Galaxie zeigt eine freigestellte Weltinsel (`cover`), ein Logo und eine gesp
 
 | Gebiet | Karte | Missionen |
 |---|---|---|
-| Der Hof | Hof | M1 „Über die Hofdächer“, M2 „Die Treppe der Lichter“ |
-| Turm und Dächer | Dächer | M3 „Der dunkle Turm“ |
+| Der Hof | Hof | M1 „Über die Hofdächer“, M2 „Die Treppe der Lichter“, Truhe, Boss „Der Wäschesturm“ |
+| Turm und Dächer | Dächer | Truhe, M3 „Der dunkle Turm“ |
 
 | Mission | Klettern | Weitere Aufgabe | Sterne | Erstmals | Wiederholung | Trophäe 2 | Trophäe 3 |
 |---|---|---|---|---|---|---|---|
 | M1 | ohne Tor, zwei Knöpfe an verschiedenen Orten | keine | Fundmodus (`star_mode: "finds"`): Knöpfe zählen | 16 Garn, Karte Laternenspatz | 5 Garn | 4 Garn | 1 Knopf |
 | M2 | zwei Abschnitte mit Mantelfrage an der Tür | Lichterfolge nach der Ansage | Aufgaben im ersten Versuch | 4 Garn, 2 Knöpfe, Medaille Lichtfest | 5 Garn | 4 Garn | 1 Knopf |
+| Boss | zwei lange Abschnitte mit Klammerfrage dazwischen | Memory mit vier Wäschepaaren | Aufgaben im ersten Versuch | 10 Garn, 2 Knöpfe, Medaille Goldene Klammer | 6 Garn | 5 Garn | 1 Knopf |
 | M3 | zwei Abschnitte mit Glasfrage an der Tür, braucht die Laterne | Memory mit vier Paaren | Aufgaben im ersten Versuch | 8 Garn, Karte Turmlaterne | 6 Garn | 5 Garn | 2 Knöpfe |
+
+Je Gebiet liegt eine freiwillige Truhe (`kind: "reward"`, eine Mission nur aus einem `reward`-Schritt): im Hof nach M2 mit 8 Garn und 1 Knopf, auf den Dächern nach dem Boss mit 10 Garn und 1 Glas. Die Dächer öffnen sich erst nach dem Boss.
 
 Die Laterne ist die eine Kraft (Licht). Sie wird im Atelier aus Garn und Knöpfen repariert und öffnet den Weg in M3. Jede Mission hat Jubel für Erstabschluss und Rekord. Nach M3 schläft auf der Dächerkarte eine Katze: das freiwillige, beliebig oft wiederholbare Easter Egg (`discovery`).
 
@@ -54,14 +57,15 @@ Drei Viertel: Innenhof von Anfang an, Badegasse nach M2, Turmviertel nach M3, da
 | Laternenpfahl, Hofbaum, Blumenbeet, Gartenbank | 1 | Freude, Schmuck |
 | Brunnen, Marktstand | 1 | Freude, Kultur |
 
-Der Pflichtpfad steht in `progression.required_path` und beweist, dass niemand festhängt: M1, Fachwerkhaus, Spinnerei, M2, Backsteinhaus, Näh-Atelier, M1 erneut, Laterne reparieren, M3, beide Wahrzeichen, Zentrale Stufe 2.
+Der Pflichtpfad steht in `progression.required_path` und beweist, dass niemand festhängt: M1, Fachwerkhaus, Spinnerei, M2, Hoftruhe, Wäschesturm, Backsteinhaus, Näh-Atelier, M1 erneut, Laterne reparieren, Dachtruhe, M3, beide Wahrzeichen, Zentrale Stufe 2.
 
 ## Erfolge
 
-Je ein Beispiel für die fünf Bedingungen ab Version 2 ([Bedingungstypen](../../JSON_SCHEMA_REFERENCE.md#bedingungstypen-achievementscondition)). Sie stehen in der Operation `upgrade_world` am Ende, weil sie auf Missionen zeigen.
+Beispiele für die fünf Bedingungen ab Version 2 ([Bedingungstypen](../../JSON_SCHEMA_REFERENCE.md#bedingungstypen-achievementscondition)). Sie stehen in der Operation `upgrade_world` am Ende, weil sie auf Missionen zeigen.
 
 | Erfolg | Bedingung |
 |---|---|
+| Sturmbezwinger | `{ "type": "mission_completed", "episode_id": "@sturm" }` |
 | Licht im Turm | `{ "type": "mission_completed", "episode_id": "@m3" }` |
 | Wollknäuel | `{ "type": "threads_complete", "episode_id": "@m1" }` |
 | Knopfaugen | `{ "type": "buttons_complete", "episode_ids": ["@m1"] }` |

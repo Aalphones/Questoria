@@ -6,7 +6,9 @@
 
 [Phase 7](docs/planning/2026-12-26_laternenhof/phase-7-trophaeen-belohnung.md#report-back) abgeschlossen, nicht ausgeliefert: eigene Belohnung je Trophäe. Auf questoria.info ist inzwischen Release `82791562dd88661e2b55863f23b86533` aktiv; die Trophäenpakete liegen in einem Entwurf darauf, die Verweise an den Missionen folgen nach der Auslieferung. Banner und Ergebnis sind noch nicht am Bildschirm angesehen.
 
-**Nächster Schritt** [Phase 8 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-8-hof-boss.md): Hof mit Boss-Level und Truhen.
+[Phase 8](docs/planning/2026-12-26_laternenhof/phase-8-hof-boss.md#report-back) abgeschlossen, nicht ausgeliefert: Boss „Der Wäschesturm“ und je Kapitel eine Truhe, im gemeinsamen Entwurf validiert. Durchspielen und Aufnahmen anhören stehen aus. Bestehende Spielstände behalten die schon offenen Dächer und können den Boss überspringen.
+
+**Nächster Schritt** [Phase 9 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-9-daecher.md): Dächer mit zwei neuen Leveln.
 
 Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätetest abgenommen; Mängel brauchen einen neuen Auftrag.
 

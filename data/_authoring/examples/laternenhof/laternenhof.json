@@ -186,7 +186,38 @@
     "lh_gebaeude-laternenturm.mp3": "voice",
     "lh_gebaeude-badehaus.mp3": "voice",
     "lh_jubelton.mp3": "sfx",
-    "lh_beschreibung.mp3": "voice"
+    "lh_beschreibung.mp3": "voice",
+    "lh_sturm.webp": "background",
+    "lh_haus-sturm.webp": "prop",
+    "lh_bg-sturm.webp": "background",
+    "lh_level-sturm.webp": "illustration",
+    "lh_truhe.webp": "illustration",
+    "lh_icon_truhe.webp": "answer",
+    "lh_klammer.webp": "answer",
+    "lh_loeffel.webp": "answer",
+    "lh_mem-socke.webp": "answer",
+    "lh_mem-hemd.webp": "answer",
+    "lh_mem-muetze.webp": "answer",
+    "lh_mem-schal.webp": "answer",
+    "lh_erf-sturm.webp": "achievement",
+    "lh_heimweg-35.mp3": "voice",
+    "lh_heimweg-36.mp3": "voice",
+    "lh_heimweg-37.mp3": "voice",
+    "lh_heimweg-38.mp3": "voice",
+    "lh_heimweg-39.mp3": "voice",
+    "lh_heimweg-40.mp3": "voice",
+    "lh_heimweg-41.mp3": "voice",
+    "lh_heimweg-42.mp3": "voice",
+    "lh_heimweg-43.mp3": "voice",
+    "lh_heimweg-44.mp3": "voice",
+    "lh_heimweg-45.mp3": "voice",
+    "lh_heimweg-46.mp3": "voice",
+    "lh_heimweg-47.mp3": "voice",
+    "lh_heimweg-48.mp3": "voice",
+    "lh_erfolg-sturm-erst.mp3": "voice",
+    "lh_erfolg-sturm-wdh.mp3": "voice",
+    "lh_truhe-hof.mp3": "voice",
+    "lh_truhe-dach.mp3": "voice"
   },
   "operations": [
     {
@@ -293,12 +324,38 @@
                 "illustration": "lh_level-treppe.webp",
                 "illustration_label": "Lichtertreppe",
                 "episode_ref": "@m2"
+              },
+              {
+                "id": "truhe",
+                "name": "Die Schatztruhe",
+                "tile_id": "karte",
+                "x": 50,
+                "y": 70,
+                "illustration": "lh_truhe.webp",
+                "illustration_label": "Schatztruhe",
+                "episode_ref": "@truhe_hof",
+                "kind": "reward"
+              },
+              {
+                "id": "waeschesturm",
+                "name": "Der Wäschesturm",
+                "tile_id": "karte",
+                "x": 45,
+                "y": 78,
+                "illustration": "lh_level-sturm.webp",
+                "illustration_label": "Wäschesturm",
+                "episode_ref": "@sturm",
+                "kind": "boss"
               }
             ],
             "routes": [
               [
                 "daecher",
                 "treppe"
+              ],
+              [
+                "treppe",
+                "waeschesturm"
               ]
             ]
           },
@@ -314,6 +371,17 @@
               }
             ],
             "nodes": [
+              {
+                "id": "truhe",
+                "name": "Die Schatztruhe",
+                "tile_id": "karte",
+                "x": 70,
+                "y": 30,
+                "illustration": "lh_truhe.webp",
+                "illustration_label": "Schatztruhe",
+                "episode_ref": "@truhe_dach",
+                "kind": "reward"
+              },
               {
                 "id": "turm",
                 "name": "Der dunkle Turm",
@@ -362,6 +430,10 @@
           {
             "id": "garn",
             "text": "Garn liegt überall im Hof. Damit baut und flickt man. Knöpfe und Glas sind selten."
+          },
+          {
+            "id": "schneiderin",
+            "text": "Die Schneiderin wohnt am Atelier und hängt ihre Wäsche an die Leinen über dem Hof."
           }
         ],
         "open_threads": [
@@ -377,7 +449,7 @@
       "kind": "story_arc",
       "definition": {
         "title": "Die Lichter im Hof",
-        "summary": "Der Laternenspatz zeigt die Treppe. Die Schneiderin hilft mit den Knöpfen, die Fenster weisen den Weg zum Atelier. Mika flicht einen neuen Docht, findet im Turm das Nest und zündet die Laterne an. Glim führt die Spatzen heim.",
+        "summary": "Der Laternenspatz zeigt die Treppe. Die Schneiderin hilft mit den Knöpfen, die Fenster weisen den Weg zum Atelier. Der Wäschesturm versperrt den Weg zum Turm, bis Mika die Wäsche gerettet hat. Mika flicht einen neuen Docht, findet im Turm das Nest und zündet die Laterne an. Glim führt die Spatzen heim.",
         "area_ids": [
           "hof",
           "daecher"
@@ -385,6 +457,7 @@
         "mission_ids": [
           "@m1",
           "@m2",
+          "@sturm",
           "@m3"
         ]
       }
@@ -447,6 +520,16 @@
       "definition": {
         "name": "Lichtfest",
         "icon_asset_id": "lh_medaille.webp",
+        "rarity": "selten"
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "medal",
+      "local_id": "@klammer",
+      "definition": {
+        "name": "Goldene Klammer",
+        "icon_asset_id": "lh_erf-sturm.webp",
         "rarity": "selten"
       }
     },
@@ -813,6 +896,123 @@
               "amount": 2
             }
           ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@sturm_erst",
+      "definition": {
+        "package": {
+          "name": "Sturm gebändigt",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 10
+            },
+            {
+              "resource_id": "@knopf",
+              "amount": 2
+            }
+          ],
+          "medal_ids": [
+            "@klammer"
+          ],
+          "feedback_asset_id": "lh_erfolg-sturm-erst.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@sturm_wdh",
+      "definition": {
+        "package": {
+          "name": "Windfund",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 6
+            }
+          ],
+          "feedback_asset_id": "lh_erfolg-sturm-wdh.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@sturm_t2",
+      "definition": {
+        "package": {
+          "name": "Zweite Trophäe im Sturm",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@sturm_t3",
+      "definition": {
+        "package": {
+          "name": "Dritte Trophäe im Sturm",
+          "resources": [
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@truhe_hof",
+      "definition": {
+        "package": {
+          "name": "Truhe im Hof",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 8
+            },
+            {
+              "resource_id": "@knopf",
+              "amount": 1
+            }
+          ],
+          "image_asset_id": "lh_icon_truhe.webp",
+          "feedback_asset_id": "lh_truhe-hof.mp3"
+        }
+      }
+    },
+    {
+      "op": "upsert_content",
+      "kind": "reward",
+      "local_id": "@truhe_dach",
+      "definition": {
+        "package": {
+          "name": "Truhe auf den Dächern",
+          "resources": [
+            {
+              "resource_id": "@garn",
+              "amount": 10
+            },
+            {
+              "resource_id": "@glas",
+              "amount": 1
+            }
+          ],
+          "image_asset_id": "lh_icon_truhe.webp",
+          "feedback_asset_id": "lh_truhe-dach.mp3"
         }
       }
     },
@@ -2136,6 +2336,471 @@
     },
     {
       "op": "upsert_mission",
+      "local_id": "@truhe_hof",
+      "definition": {
+        "active_map_id": "hof",
+        "node_id": "truhe",
+        "background": "lh_bg-treppe.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "optional": true,
+        "events": [
+          {
+            "type": "reward",
+            "config": {
+              "reward_id": "@truhe_hof"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "upsert_mission",
+      "local_id": "@sturm",
+      "definition": {
+        "active_map_id": "hof",
+        "node_id": "waeschesturm",
+        "background": "lh_bg-sturm.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "events": [
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Mika",
+                  "text": "Oh nein, hörst du das? Der Wind reißt an allen Leinen!",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-35.mp3"
+                },
+                {
+                  "name": "Glim",
+                  "text": "Das ist der Wäschesturm. Er versperrt uns den Weg zum Turm!",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "audio_path": "lh_heimweg-36.mp3"
+                },
+                {
+                  "name": "Schneiderin",
+                  "text": "Meine Wäsche! Mika, hilf mir bitte. Oben hängt noch alles im Wind.",
+                  "position": "right",
+                  "sprite": "lh_schneiderin.webp",
+                  "audio_path": "lh_heimweg-37.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Wir holen sie. Halt dich gut fest, Glim!",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-38.mp3"
+                }
+              ]
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "............................................................................................................",
+                "............................................................................................................",
+                ".............................................................*..............................................",
+                "...........................................................====.............................................",
+                "............................................................................................................",
+                "............................................................................................................",
+                "...............ooo...........ooo......ooo.......C...........ooo..........ooo..........oo....................",
+                "...........................########...===...==#########~~########.............C.......==.......oooo.....T...",
+                "...S..ooo.............C....########...........###################...?.......#######........#################",
+                "###############...#################...........###########################...#######........#################",
+                "###############...#################...........###########################...#######........#################",
+                "###############...#################...........###########################...#######........#################",
+                "###############^^^#################^^^^^^^^^^^###########################^^^#######^^^^^^^^#################"
+              ],
+              "loot": {
+                "thread": "@garn",
+                "button": "@knopf"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "text": "Hinauf über die Wäschebretter!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-39.mp3"
+                },
+                {
+                  "at": 50,
+                  "text": "Die Markise wirft dich hoch. Schau, ein Knopf!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-40.mp3"
+                },
+                {
+                  "at": 80,
+                  "text": "Noch ein Stück, dann sind wir unter dem Dach.",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-41.mp3"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 34,
+                    "name": "Wäscheleinen",
+                    "facade": {
+                      "prop": "lh_haus-sturm.webp"
+                    }
+                  },
+                  {
+                    "from": 35,
+                    "to": 72,
+                    "name": "Waschhaus",
+                    "facade": {
+                      "prop": "lh_haus-sturm.webp"
+                    }
+                  },
+                  {
+                    "from": 73,
+                    "to": 107,
+                    "name": "Trockenboden",
+                    "facade": {
+                      "prop": "lh_haus-sturm.webp"
+                    }
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_sturm.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "multiple_choice",
+            "config": {
+              "options": [
+                {
+                  "label": "Feder",
+                  "image": "lh_passform-0.webp"
+                },
+                {
+                  "label": "Löffel",
+                  "image": "lh_loeffel.webp"
+                },
+                {
+                  "label": "Wäscheklammer",
+                  "image": "lh_klammer.webp"
+                }
+              ],
+              "correct_index": 2,
+              "question": "Der Wind zerrt an der Wäsche. Womit hält sie an der Leine fest?",
+              "question_audio_path": "lh_heimweg-42.mp3"
+            }
+          },
+          {
+            "type": "platformer",
+            "config": {
+              "level": [
+                "....................................................................................",
+                "....................................................................................",
+                "....................................................ooo.............................",
+                "...................................................=====............................",
+                "...........................................................ooo......................",
+                "................................ooo.................................................",
+                ".........................C......===...==............................................",
+                "...............ooo.....######............######~~##########.....C...................",
+                "...S..ooo.....######...######............##################...#######.....ooo...T...",
+                "###########...######...######............##################...#######...############",
+                "###########...######...######............##################...#######...############",
+                "###########...######...######............##################...#######...############",
+                "###########^^^######^^^######^^^^^^^^^^^^##################^^^#######^^^############"
+              ],
+              "loot": {
+                "thread": "@garn"
+              },
+              "lines": [
+                {
+                  "at": 2,
+                  "text": "Jetzt hält alles. Weiter nach oben!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-43.mp3"
+                },
+                {
+                  "at": 52,
+                  "text": "Der Sturm wird leiser. Da vorne ist die Tür!",
+                  "speaker_name": "Glim",
+                  "audio_path": "lh_heimweg-44.mp3"
+                }
+              ],
+              "look": {
+                "hero": {
+                  "idle": {
+                    "sprite": "lh_mika.webp"
+                  },
+                  "jump": {
+                    "sprite": "lh_mika-sprung.webp"
+                  },
+                  "run": [
+                    {
+                      "sprite": "lh_lauf-0.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-1.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-2.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-3.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-4.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-5.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-6.webp"
+                    },
+                    {
+                      "sprite": "lh_lauf-7.webp"
+                    }
+                  ]
+                },
+                "companion": {
+                  "sprite": "lh_glim.webp"
+                },
+                "segments": [
+                  {
+                    "from": 0,
+                    "to": 40,
+                    "name": "Obere Leine",
+                    "facade": {
+                      "prop": "lh_haus-sturm.webp"
+                    }
+                  },
+                  {
+                    "from": 41,
+                    "to": 83,
+                    "name": "Dachkante",
+                    "facade": {
+                      "prop": "lh_haus-sturm.webp"
+                    }
+                  }
+                ],
+                "layers": [
+                  {
+                    "background": "lh_sturm.webp"
+                  }
+                ],
+                "tiles": {
+                  "thread": {
+                    "prop": "lh_t-garn.webp"
+                  },
+                  "button": {
+                    "prop": "lh_t-knopf.webp"
+                  },
+                  "treasure": {
+                    "prop": "lh_t-glas.webp"
+                  },
+                  "door": {
+                    "prop": "lh_t-tuer.webp"
+                  },
+                  "checkpoint": {
+                    "prop": "lh_t-halt.webp"
+                  },
+                  "box": {
+                    "prop": "lh_t-kiste.webp"
+                  },
+                  "platform": {
+                    "prop": "lh_platform.webp"
+                  },
+                  "solid": {
+                    "prop": "lh_solid.webp"
+                  },
+                  "chimney": {
+                    "prop": "lh_chimney.webp"
+                  },
+                  "crate": {
+                    "prop": "lh_crate.webp"
+                  },
+                  "glow": {
+                    "prop": "lh_glow.webp"
+                  },
+                  "gutter": {
+                    "prop": "lh_gutter.webp"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "memory",
+            "config": {
+              "question": "Die Wäsche ist durcheinandergeweht. Finde immer zwei gleiche Stücke.",
+              "pairs": [
+                {
+                  "first_image": "lh_mem-socke.webp",
+                  "second_image": "lh_mem-socke.webp"
+                },
+                {
+                  "first_image": "lh_mem-hemd.webp",
+                  "second_image": "lh_mem-hemd.webp"
+                },
+                {
+                  "first_image": "lh_mem-muetze.webp",
+                  "second_image": "lh_mem-muetze.webp"
+                },
+                {
+                  "first_image": "lh_mem-schal.webp",
+                  "second_image": "lh_mem-schal.webp"
+                }
+              ],
+              "question_audio_path": "lh_heimweg-45.mp3"
+            }
+          },
+          {
+            "type": "dialog",
+            "config": {
+              "lines": [
+                {
+                  "name": "Schneiderin",
+                  "text": "Alles wieder da! Ihr habt den Wäschesturm bezwungen.",
+                  "position": "right",
+                  "sprite": "lh_schneiderin.webp",
+                  "audio_path": "lh_heimweg-46.mp3"
+                },
+                {
+                  "name": "Glim",
+                  "text": "Der Wind legt sich. Der Weg zum Turm ist frei!",
+                  "position": "right",
+                  "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
+                  "audio_path": "lh_heimweg-47.mp3"
+                },
+                {
+                  "name": "Mika",
+                  "text": "Dann los. Oben im Turm wartet die Laterne.",
+                  "position": "left",
+                  "sprite": "lh_mika.webp",
+                  "audio_path": "lh_heimweg-48.mp3"
+                }
+              ]
+            }
+          }
+        ],
+        "first_clear_reward_ids": [
+          "@sturm_erst"
+        ],
+        "repeat_reward_ids": [
+          "@sturm_wdh"
+        ],
+        "second_trophy_reward_ids": [
+          "@sturm_t2"
+        ],
+        "third_trophy_reward_ids": [
+          "@sturm_t3"
+        ],
+        "collectible": {
+          "medal_id": "@klammer"
+        },
+        "celebration": {
+          "area": "@jubel",
+          "first": "@jubel",
+          "record": "@winken",
+          "base": "@wirbel"
+        }
+      }
+    },
+    {
+      "op": "upsert_mission",
       "local_id": "@m3",
       "definition": {
         "active_map_id": "daecher",
@@ -2564,6 +3229,29 @@
       }
     },
     {
+      "op": "upsert_mission",
+      "local_id": "@truhe_dach",
+      "definition": {
+        "active_map_id": "daecher",
+        "node_id": "truhe",
+        "background": "lh_bg-turm.webp",
+        "objectives": [
+          {
+            "type": "completed"
+          }
+        ],
+        "optional": true,
+        "events": [
+          {
+            "type": "reward",
+            "config": {
+              "reward_id": "@truhe_dach"
+            }
+          }
+        ]
+      }
+    },
+    {
       "op": "upsert_content",
       "kind": "base",
       "definition": {
@@ -2686,7 +3374,7 @@
           {
             "area_id": "daecher",
             "requires": {
-              "mission_completed": "@m2"
+              "mission_completed": "@sturm"
             }
           }
         ],
@@ -2706,12 +3394,30 @@
             "requires": {
               "all": [
                 {
-                  "mission_completed": "@m2"
+                  "mission_completed": "@sturm"
                 },
                 {
                   "item_owned": "@laterne"
                 }
               ]
+            }
+          },
+          {
+            "episode_id": "@truhe_hof",
+            "requires": {
+              "mission_completed": "@m2"
+            }
+          },
+          {
+            "episode_id": "@sturm",
+            "requires": {
+              "mission_completed": "@m2"
+            }
+          },
+          {
+            "episode_id": "@truhe_dach",
+            "requires": {
+              "mission_completed": "@sturm"
             }
           }
         ],
@@ -2737,6 +3443,14 @@
             "count": 1
           },
           {
+            "mission": "@truhe_hof",
+            "count": 1
+          },
+          {
+            "mission": "@sturm",
+            "count": 1
+          },
+          {
             "build": "@backstein",
             "instance": "haus2",
             "x": 6,
@@ -2754,6 +3468,10 @@
           },
           {
             "repair": "@laterne"
+          },
+          {
+            "mission": "@truhe_dach",
+            "count": 1
           },
           {
             "mission": "@m3",
@@ -2828,6 +3546,16 @@
                 "laternenspatz",
                 "turmlaterne"
               ]
+            }
+          },
+          {
+            "key": "waeschesturm",
+            "title": "Sturmbezwinger",
+            "description": "Du hast den Wäschesturm bezwungen.",
+            "icon": "lh_erf-sturm.webp",
+            "condition": {
+              "type": "mission_completed",
+              "episode_id": "@sturm"
             }
           }
         ]

@@ -14,5 +14,8 @@ Offene Punkte nach Zielphase eintragen. Zu jedem Eintrag gehören Fundstelle, Au
 - [ ] → Phase 10: Die sechs Trophäenpakete aus Phase 7 liegen im gemeinsamen Entwurf, sind aber an keiner Mission eingetragen. Nach der Auslieferung `second_trophy_reward_ids` und `third_trophy_reward_ids` an den drei Missionen setzen (Kennungen in der privaten Übergabe `uebergabe-l7.json`) und vollständig validieren. Ohne diesen Schritt bekommt niemand eine Trophäenbelohnung.
 - [ ] → Phase 10: Die neuen Pakete haben keine gesprochene Ansage (`feedback_asset_id`), die bisherigen schon.
 - [ ] → Phase 10: Banner mit Belohnungszeilen und „Neue Trophäe“ im Ergebnis sind noch auf keinem Bildschirm angesehen, Prüfmaß 390 × 844 und quer.
-- [ ] → Phase 8: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
+- [x] → Phase 8: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
 - [ ] → Phase 9: Neue Level bekommen ebenfalls je ein Paket für Trophäe 2 und 3. Die Pakete zählen nicht für den Pflichtpfad.
+- [ ] → Phase 10: Der Boss „Der Wäschesturm“ hat seine Pakete für Trophäe 2 und 3 im Entwurf, an der Mission sind sie noch nicht eingetragen. Zusammen mit den sechs aus Phase 7 verknüpfen (Kennungen in der privaten Übergabe `uebergabe-l8.json`).
+- [ ] → Phase 10: Wäschesturm und beide Truhen in der angemeldeten Vorschau bei 844 × 390 und 390 × 844 durchspielen und die 18 neuen Aufnahmen anhören. Die Vorschau war in Phase 8 nur mit Anmeldung erreichbar.
+- [ ] → Phase 10: Bestehende Spielstände behalten Dächer und gegebenenfalls Turmmission und können den Boss überspringen (ADR-041). Bei der Abnahme so erwarten.
