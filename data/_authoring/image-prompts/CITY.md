@@ -65,13 +65,33 @@ Image 1 is the building. Show exactly this building from the same camera angle a
 
 ## Böden und Straßen
 
-Kacheln wiederholen sich. Sie brauchen Draufsicht, gleichmäßiges Licht und kein Motiv. `city_sprite.py` macht sie nahtlos (`"texture": true`).
+Kacheln wiederholen sich. Sie brauchen Draufsicht, gleichmäßiges Licht und kein Motiv. `city_sprite.py` macht sie nahtlos (`"texture": true`). Wie das Spiel sie einsetzt: [ADR-060](../../../docs/decisions/060-stadtboden-und-wasser.md).
 
 ```
 A perfectly flat top-down texture photograph seen exactly from above: {MATERIAL}, evenly spread over the whole picture from edge to edge, even diffuse light, uniform and calm, fine hand-painted animated film look.
 ```
 
-`{MATERIAL}` etwa `lively meadow grass with soft moss cushions, a few small flat paving stones forming little islands and tiny white and yellow blossoms, all scattered irregularly` (Boden; reines Gras wirkt in der großen Fläche leer, Einzelheiten klein halten, damit Gebäude und Raster lesbar bleiben) oder `large irregular rounded cobblestones in pale warm sand colour, each stone a slightly different size and shape, packed randomly without any rows or grid, only about eight stones across the width of the picture, soft narrow darker joints` (Straße). Straße und Boden müssen sich in Helligkeit deutlich unterscheiden. Regelmäßige Reihen und Raster vermeiden: Beim Nahtlosmachen passen die Reihen an der Schnittkante nicht zusammen. Das fällt erst in der wiederholten Fläche auf, deshalb die Kachel zweimal nebeneinander und übereinander ansehen.
+`{MATERIAL}` etwa `a calm short meadow of fine grass blades in soft muted sage and teal green, gentle broad patches of slightly lighter and slightly darker green, a handful of tiny white daisies spread far apart` (Boden, ruhig, damit Gebäude und Raster lesbar bleiben) oder `old street paving of small irregular rounded cobblestones in warm pale sand, honey and light apricot tones, stones of many slightly different shapes fitted closely in a loose organic mosaic, narrow soft brown joints` (Straße und Pflaster). Das Pflaster liegt unter jedem Gebäude und muss die Farbe der Grundstücke in den Gebäudebildern treffen, notfalls am Bild nachziehen: Sonst steht jedes Haus auf einer sichtbaren Raute. Straße und Boden müssen sich deutlich unterscheiden. Regelmäßige Reihen und Raster vermeiden: Beim Nahtlosmachen passen die Reihen an der Schnittkante nicht zusammen. Das fällt erst in der wiederholten Fläche auf, deshalb die Kachel zweimal nebeneinander und übereinander ansehen.
+
+## Wasser und Ufer
+
+Ufer, Ecken und Brücken setzt das Spiel aus zwei Materialien zusammen. Einzeln erzeugte Eck- und Kantenkacheln passen nicht nahtlos aneinander, deshalb keine bestellen.
+
+Wasserfläche: eine ruhige Farbe ohne Verlauf mit wenigen kurzen hellen Strichen. Das Modell liefert gern Kiesel, Farbverläufe oder Regenringe; dann aus einer glatten Fläche und den Strichen eines zweiten Bildes zusammensetzen.
+
+Ufermauer, 1536×512, nur waagerecht nahtlos machen (`seam_horizontally` in `city_sprite.py`), auf etwa 768×250:
+
+```
+{ART_STYLE} Flat straight-on front view of an old canal quay wall filling the whole wide frame from left edge to right edge: three level horizontal courses of weathered warm grey-beige stone blocks with rounded edges and narrow dark joints, the lowest course darker, damp and touched with green moss. Even flat light across the whole wall.
+```
+
+Dinge auf dem Wasser, 768×768, freistellen mit `{"plinth": 0, "hole": 40}` (lässt Lücken zwischen Blättern offen), dann auf 192 bis 320 px Breite:
+
+```
+{ART_STYLE} {DING} The single small object sits centred on a plain pure white background with generous white space around it, seen from a high three-quarter isometric view, lit from the upper left.
+```
+
+`{DING}` etwa `A small plump mallard duck …, floating, its lower half flat at the waterline.`. Ein Fisch wird genau von oben erzeugt und so gedreht, dass der Kopf nach unten links zeigt.
 
 ## Nachbearbeiten und prüfen
 

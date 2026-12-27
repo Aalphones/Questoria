@@ -17,6 +17,7 @@ import {
   type Size,
 } from './city-projection';
 import { CitySprites } from './city-sprites';
+import { CityWaterLife } from './city-water-life';
 
 const SITE_MS = 2000;
 const GAIN_MS = 900;
@@ -92,6 +93,8 @@ export class CityPainter {
   private gains: Gain[] = [];
   private drawn: readonly Drawn[] = [];
   private ghostTop: Point | null = null;
+  private readonly life: CityWaterLife;
+  private hasLife = false;
 
   constructor(
     private readonly context: CanvasRenderingContext2D,
@@ -101,6 +104,10 @@ export class CityPainter {
     onChange: () => void,
   ) {
     this.sprites = new CitySprites(onChange);
+    this.life = new CityWaterLife(palette.waterGlint, (assetId: string) => {
+      const url = this.imageUrl(assetId);
+      return url === null ? null : (this.sprites.imageOf(url) ?? null);
+    });
   }
 
   resize(view: Size, pixelRatio: number): void {
@@ -127,6 +134,11 @@ export class CityPainter {
 
   isAnimating(): boolean {
     return this.sites.size > 0 || this.gains.length > 0 || this.opening !== null || this.isPopping;
+  }
+
+  /** Ruhige Bewegung im sichtbaren Wasser. Ihr reichen wenige Bilder in der Sekunde. */
+  isAlive(): boolean {
+    return this.hasLife && !this.isMotionReduced;
   }
 
   /** Obere Mitte des Umrisses auf der Zeichenfläche. */
@@ -169,6 +181,8 @@ export class CityPainter {
     context.imageSmoothingQuality = 'high';
     this.drawLayer(layer);
     const shrinking = this.drawOpening(camera, now);
+    const time = this.isMotionReduced ? 0 : now;
+    this.hasLife = this.life.draw(context, scene.ground, { camera, view: this.view, time });
 
     this.useCells(camera);
     this.drawCells(scene);
@@ -216,14 +230,18 @@ export class CityPainter {
 
   /** Der Boden, neu gemalt nur nach einer Änderung oder wenn sein Bild eintrifft. */
   private layerOf(ground: CityGround, now: number): GroundLayer {
-    const urls = [this.imageUrl(ground.groundImage), this.imageUrl(ground.roadImage)] as const;
+    const urls = [
+      ground.groundImage,
+      ground.roadImage,
+      ground.pavingImage,
+      ground.waterImage,
+      ground.shoreImage,
+    ].map((assetId: string | undefined) => this.imageUrl(assetId));
     const images = urls.map((url: string | null) => (url === null ? null : this.sprites.imageOf(url)));
     const key = urls.map((url: string | null, index: number) => (images[index] ? url : '')).join('|');
     if (this.painter === null || this.painterKey !== key) {
-      this.painter = new CityGroundPainter(this.palette, {
-        ground: images[0] ?? null,
-        road: images[1] ?? null,
-      });
+      const [grass = null, road = null, paving = null, water = null, shore = null] = images;
+      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, paving, water, shore });
       this.painterKey = key;
       this.layer = null;
     }

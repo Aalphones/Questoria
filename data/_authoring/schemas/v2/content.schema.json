@@ -8321,6 +8321,51 @@
         "road_asset_id": {
           "$ref": "#/$defs/file"
         },
+        "paving_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "water_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "shore_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "water_details": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "detail_asset_id": {
+                "$ref": "#/$defs/file"
+              },
+              "cells": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 2
+              },
+              "every": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 100
+              },
+              "motion": {
+                "type": "string",
+                "enum": [
+                  "float",
+                  "swim",
+                  "still"
+                ]
+              }
+            },
+            "required": [
+              "detail_asset_id",
+              "cells",
+              "every"
+            ],
+            "additionalProperties": false
+          }
+        },
         "music_asset_id": {
           "$ref": "#/$defs/file"
         },

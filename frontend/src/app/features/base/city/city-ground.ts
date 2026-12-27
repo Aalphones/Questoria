@@ -4,10 +4,13 @@ import { cellKey, contains, parseCell, type Cell } from '../../../services/city.
 import type { CityPalette } from './city-palette';
 import { TILE_HEIGHT, TILE_WIDTH } from './city-projection';
 import { createLayer, drainColor } from './city-sprites';
+import { SHORE_DEPTH, SHORE_FACE_CELLS, paintWater, type WaterBrushes } from './city-water';
 
 /** So viele Felder deckt ein Kachelbild, unabhängig von seiner Auflösung. */
 const GROUND_TILE_CELLS = 4.65;
 const ROAD_TILE_CELLS = 2.25;
+const WATER_TILE_CELLS = 3.2;
+const COPING_TILE_CELLS = 2.1;
 const MAX_TILE_PIXELS = 1024;
 
 /** Umland im Zwischenspeicher, damit dessen Kante nie über die Stadt läuft. */
@@ -31,13 +34,12 @@ const NEIGHBORS: readonly Cell[] = [
 ];
 
 /** Füllungen eines Zustands, farbig oder grau. */
-interface Brushes {
+interface Brushes extends WaterBrushes {
   readonly ground: CanvasPattern | string;
   readonly road: CanvasPattern | string;
+  /** Grund unter Bauwerken. `null`: Die Welt hat keinen, die Gebäude stehen auf dem Boden. */
+  readonly paving: CanvasPattern | null;
   readonly roadEdge: string;
-  readonly water: string;
-  readonly waterShade: string;
-  readonly shore: string;
   readonly bridge: string;
 }
 
@@ -45,9 +47,18 @@ interface Stroke extends CityArea {
   readonly brush: CanvasPattern | string;
 }
 
+interface Outside {
+  readonly of: CityGround;
+  readonly water: readonly CityArea[];
+  readonly ways: readonly Stroke[];
+}
+
 export interface GroundImages {
   readonly ground: HTMLImageElement | null;
   readonly road: HTMLImageElement | null;
+  readonly paving: HTMLImageElement | null;
+  readonly water: HTMLImageElement | null;
+  readonly shore: HTMLImageElement | null;
 }
 
 /** Fertig gemalter Boden. `box` ist sein Platz in Weltpunkten. */
@@ -66,9 +77,9 @@ function drainedColor(color: string, tone: string): string {
   return `rgb(${red} ${green} ${blue})`;
 }
 
-/** Kachelmuster in Feldmaßen, Ursprung an Feld 0,0. */
+/** Kachelmuster in Feldmaßen, Ursprung an Feld 0,0. Ohne `high` bleibt das Seitenverhältnis. */
 function tilePattern(
-  { image, cells }: { readonly image: HTMLImageElement; readonly cells: number },
+  { image, wide, high }: { readonly image: HTMLImageElement; readonly wide: number; readonly high?: number },
   groundTone: string | null,
   closedTone: string | null,
 ): CanvasPattern | null {
@@ -83,24 +94,24 @@ function tilePattern(
   }
   if (closedTone !== null) drainColor(layer, closedTone);
   const pattern = layer.createPattern(canvas, 'repeat');
-  pattern?.setTransform(new DOMMatrix().scale(cells / canvas.width));
+  const across = wide / canvas.width;
+  pattern?.setTransform(new DOMMatrix().scale(across, high === undefined ? across : high / canvas.height));
 
   return pattern;
 }
 
 /**
- * Malt alles, was unter den Gebäuden liegt: Umland, Wasser, Viertel und Straßen. Der Bereich des
- * Rasters kommt aus einem Zwischenspeicher, das Umland zeichnet jedes Bild selbst.
+ * Malt alles, was unter den Gebäuden liegt: Umland, Viertel, Pflaster, Straßen und Wasser. Der Bereich
+ * des Rasters kommt aus einem Zwischenspeicher, das Umland zeichnet jedes Bild selbst.
  */
 export class CityGroundPainter {
   private readonly open: Brushes;
   private readonly closed: Brushes;
-  private readonly glint: string;
+  private outside: Outside | null = null;
 
   constructor(palette: CityPalette, images: GroundImages) {
     this.open = brushesOf(palette, images, false);
     this.closed = brushesOf(palette, images, true);
-    this.glint = palette.waterGlint;
   }
 
   /** `closedAgain` malt ein offenes Viertel noch einmal grau, als Ausgangsbild fürs Öffnen. */
@@ -143,153 +154,176 @@ export class CityGroundPainter {
       columns + 2 * OUTSIDE_CELLS,
       rows + 2 * OUTSIDE_CELLS,
     );
-    for (const { brush, x, y, columns: width, rows: height } of this.outsideOf(ground)) {
+    const { water, ways } = this.outsideOf(ground);
+    paintWater(context, { areas: water, all: [...ground.water, ...water], brushesAt: () => this.closed });
+    for (const { brush, x, y, columns: width, rows: height } of ways) {
       context.fillStyle = brush;
       context.fillRect(x, y, width, height);
     }
   }
 
-  private outside: { readonly of: CityGround; readonly strokes: readonly Stroke[] } | null = null;
+  private outsideOf(ground: CityGround): Outside {
+    if (this.outside?.of !== ground) {
+      this.outside = { of: ground, water: outsideWater(ground), ways: outsideWays(ground, this.closed) };
+    }
 
-  private outsideOf(ground: CityGround): readonly Stroke[] {
-    if (this.outside?.of !== ground) this.outside = { of: ground, strokes: outsideStrokes(ground, this.closed) };
-
-    return this.outside.strokes;
+    return this.outside;
   }
 
   private paintInside(layer: CanvasRenderingContext2D, ground: CityGround): void {
     const isWater = (cell: Cell): boolean => ground.water.some((area: CityArea) => contains(area, cell));
+    const isOpenLand = (cell: Cell): boolean =>
+      ground.districts.some((district: DistrictView) => district.isOpen && contains(district, cell));
+
+    for (const { x, y, columns, rows, isOpen } of ground.districts) {
+      layer.fillStyle = isOpen ? this.open.ground : this.closed.ground;
+      layer.fillRect(x, y, columns + OVERLAP, rows + OVERLAP);
+    }
+
+    const roads = ground.roads.map((key: string): Cell => parseCell(key) ?? { x: 0, y: 0 });
+    const onLand = (cells: readonly Cell[]) =>
+      cells.map((cell: Cell) => ({ ...cell, brushes: isOpenLand(cell) ? this.open : this.closed }));
+    this.paintHardGround(layer, onLand(pavedCells(ground)), onLand(roads.filter((cell: Cell) => !isWater(cell))));
+
+    const bright = brightWater(ground);
+    paintWater(layer, {
+      areas: ground.water,
+      all: [...ground.water, ...outsideWater(ground)],
+      brushesAt: ({ x, y }: Cell) => (bright.has(cellKey(x, y)) ? this.open : this.closed),
+    });
+    this.paintBridges(layer, ground, roads.filter(isWater), bright, isWater);
+  }
+
+  /** Erst alle Kanten, dann alle Beläge: So wachsen Plätze, Kurven und Kreuzungen von allein zusammen. */
+  private paintHardGround(
+    layer: CanvasRenderingContext2D,
+    paved: readonly (Cell & { readonly brushes: Brushes })[],
+    roads: readonly (Cell & { readonly brushes: Brushes })[],
+  ): void {
+    const hard = this.open.paving === null ? [] : paved;
+    for (const { x, y, brushes } of [...hard, ...roads]) {
+      layer.fillStyle = brushes.roadEdge;
+      layer.fillRect(x - ROAD_EDGE, y - ROAD_EDGE, 1 + 2 * ROAD_EDGE, 1 + 2 * ROAD_EDGE);
+    }
+    for (const { x, y, brushes } of hard) {
+      layer.fillStyle = brushes.paving ?? brushes.road;
+      layer.fillRect(x, y, 1 + OVERLAP, 1 + OVERLAP);
+    }
+    for (const { x, y, brushes } of roads) {
+      layer.fillStyle = brushes.road;
+      layer.fillRect(x, y, 1 + OVERLAP, 1 + OVERLAP);
+    }
+  }
+
+  /** Belag, Stirnseite zum Wasser und Geländer an jeder Kante, an der kein Weg weitergeht. */
+  private paintBridges(
+    layer: CanvasRenderingContext2D,
+    ground: CityGround,
+    bridges: readonly Cell[],
+    bright: ReadonlySet<string>,
+    isWater: (cell: Cell) => boolean,
+  ): void {
+    const roads = new Set(ground.roads);
+    const isOpenWater = (x: number, y: number): boolean => isWater({ x, y }) && !roads.has(cellKey(x, y));
     const fill = (brush: CanvasPattern | string, x: number, y: number, width: number, height: number): void => {
       layer.fillStyle = brush;
       layer.fillRect(x, y, width, height);
     };
-
-    for (const { x, y, columns, rows, isOpen } of ground.districts) {
-      const { ground: brush } = isOpen ? this.open : this.closed;
-      fill(brush, x, y, columns + OVERLAP, rows + OVERLAP);
-    }
-
-    const waterCells = ground.water.flatMap(({ x, y, columns, rows }: CityArea) =>
-      Array.from({ length: columns * rows }, (_: unknown, index: number): Cell => ({
-        x: x + (index % columns),
-        y: y + Math.floor(index / columns),
-      })),
-    );
-    const brushesAt = (cell: Cell): Brushes => (isBrightWater(ground, cell, isWater) ? this.open : this.closed);
-    for (const cell of waterCells) {
-      fill(brushesAt(cell).water, cell.x, cell.y, 1 + OVERLAP, 1 + OVERLAP);
-    }
-    for (const cell of waterCells) this.paintShore(fill, ground, cell, brushesAt(cell), isWater);
-    layer.strokeStyle = this.glint;
-    layer.lineWidth = 0.05;
-    for (const { x, y } of waterCells) {
-      if ((x * 7 + y * 5) % 6 !== 0) continue;
-      layer.beginPath();
-      layer.moveTo(x + 0.2, y + 0.45);
-      layer.lineTo(x + 0.8, y + 0.55);
-      layer.stroke();
-    }
-
-    this.paintRoads(fill, ground, isWater);
-  }
-
-  /** Ufer an jeder Kante zum Land. Die hinteren Kanten werfen Schatten aufs Wasser. */
-  private paintShore(
-    fill: (brush: string, x: number, y: number, width: number, height: number) => void,
-    { columns, rows }: CityGround,
-    { x, y }: Cell,
-    { waterShade, shore }: Brushes,
-    isWater: (cell: Cell) => boolean,
-  ): void {
-    const isLand = (column: number, row: number): boolean =>
-      column >= 0 && row >= 0 && column < columns && row < rows && !isWater({ x: column, y: row });
-    if (isLand(x - 1, y)) {
-      fill(waterShade, x, y, 0.35, 1 + OVERLAP);
-      fill(shore, x - 0.14, y, 0.16, 1 + OVERLAP);
-    }
-    if (isLand(x, y - 1)) {
-      fill(waterShade, x, y, 1 + OVERLAP, 0.35);
-      fill(shore, x, y - 0.14, 1 + OVERLAP, 0.16);
-    }
-    if (isLand(x + 1, y)) fill(shore, x + 0.95, y, 0.12, 1 + OVERLAP);
-    if (isLand(x, y + 1)) fill(shore, x, y + 0.95, 1 + OVERLAP, 0.12);
-  }
-
-  /** Erst alle Kanten, dann alle Beläge: So wachsen Kurven und Kreuzungen von allein zusammen. */
-  private paintRoads(
-    fill: (brush: CanvasPattern | string, x: number, y: number, width: number, height: number) => void,
-    ground: CityGround,
-    isWater: (cell: Cell) => boolean,
-  ): void {
-    const roads = new Set(ground.roads);
-    const cells = ground.roads.map((key: string) => {
-      const cell = parseCell(key) ?? { x: 0, y: 0 };
-      const isOpen = isWater(cell)
-        ? isBrightWater(ground, cell, isWater)
-        : ground.districts.some((district: DistrictView) => district.isOpen && contains(district, cell));
-
-      return { ...cell, brushes: isOpen ? this.open : this.closed };
-    });
-    for (const { x, y, brushes } of cells) {
-      fill(brushes.roadEdge, x - ROAD_EDGE, y - ROAD_EDGE, 1 + 2 * ROAD_EDGE, 1 + 2 * ROAD_EDGE);
-    }
-    for (const { x, y, brushes } of cells) fill(brushes.road, x, y, 1 + OVERLAP, 1 + OVERLAP);
-    for (const { x, y, brushes } of cells) {
-      if (!isWater({ x, y })) continue;
+    for (const { x, y } of bridges) {
+      const brushes = bright.has(cellKey(x, y)) ? this.open : this.closed;
+      fill(brushes.road, x, y, 1 + OVERLAP, 1 + OVERLAP);
       for (const step of NEIGHBORS) {
-        const next = { x: x + step.x, y: y + step.y };
-        if (!isWater(next) || roads.has(cellKey(next.x, next.y))) continue;
-        if (step.x === 0) fill(brushes.bridge, x, step.y < 0 ? y - 0.1 : y + 1, 1 + OVERLAP, 0.12);
-        else fill(brushes.bridge, step.x < 0 ? x - 0.1 : x + 1, y, 0.12, 1 + OVERLAP);
+        if (!isOpenWater(x + step.x, y + step.y)) continue;
+        if (step.x + step.y > 0) paintBridgeFace(layer, { x, y }, step.x > 0, brushes);
+        if (step.x === 0) fill(brushes.bridge, x, step.y < 0 ? y - 0.02 : y + 0.9, 1 + OVERLAP, 0.12);
+        else fill(brushes.bridge, step.x < 0 ? x - 0.02 : x + 0.9, y, 0.12, 1 + OVERLAP);
       }
     }
   }
 }
 
+function paintBridgeFace(layer: CanvasRenderingContext2D, { x, y }: Cell, isRight: boolean, brushes: Brushes): void {
+  layer.save();
+  if (isRight) layer.transform(0, 1, 1, 1, x + 1, y);
+  else layer.transform(1, 0, 1, 1, x, y + 1);
+  layer.fillStyle = brushes.wall;
+  layer.fillRect(0, 0, 1, SHORE_DEPTH / 2);
+  layer.globalAlpha = 0.4;
+  layer.fillStyle = brushes.shade;
+  layer.fillRect(0, 0, 1, SHORE_DEPTH / 2);
+  layer.fillRect(0, SHORE_DEPTH / 2, 1, 0.16);
+  layer.restore();
+}
+
 function brushesOf(palette: CityPalette, images: GroundImages, isClosed: boolean): Brushes {
   const closedTone = isClosed ? palette.closedTone : null;
   const color = (value: string): string => (isClosed ? drainedColor(value, palette.closedTone) : value);
-  const tile = (image: HTMLImageElement | null, cells: number, tone: string | null): CanvasPattern | null =>
-    image === null ? null : tilePattern({ image, cells }, tone, closedTone);
+  const tile = (image: HTMLImageElement | null, wide: number, high?: number, tone: string | null = null) =>
+    image === null ? null : tilePattern({ image, wide, high }, tone, closedTone);
 
   return {
-    ground: tile(images.ground, GROUND_TILE_CELLS, palette.groundTone) ?? color(palette.ground),
-    road: tile(images.road, ROAD_TILE_CELLS, null) ?? color(palette.road),
+    ground: tile(images.ground, GROUND_TILE_CELLS, undefined, palette.groundTone) ?? color(palette.ground),
+    road: tile(images.road, ROAD_TILE_CELLS) ?? color(palette.road),
+    paving: tile(images.paving, ROAD_TILE_CELLS),
     roadEdge: color(palette.roadEdge),
-    water: color(palette.water),
-    waterShade: color(palette.waterShade),
-    shore: color(palette.shore),
+    water: tile(images.water, WATER_TILE_CELLS) ?? color(palette.water),
+    wall: tile(images.shore, SHORE_FACE_CELLS, SHORE_DEPTH) ?? color(palette.shore),
+    coping: tile(images.shore, COPING_TILE_CELLS) ?? color(palette.shore),
+    shade: color(palette.waterShade),
+    glint: color(palette.waterGlint),
     bridge: color(palette.bridge),
   };
 }
 
-/** Wasser ist farbig, wo quer über das Wasser ein offenes Viertel liegt. */
-function isBrightWater(ground: CityGround, cell: Cell, isWater: (cell: Cell) => boolean): boolean {
-  return NEIGHBORS.some((step: Cell) => {
-    let { x, y } = cell;
-    while (isWater({ x, y })) {
-      x += step.x;
-      y += step.y;
-    }
-    return ground.districts.some((district: DistrictView) => district.isOpen && contains(district, { x, y }));
-  });
+/** Jedes Feld unter einem Bauwerk, einmal. */
+function pavedCells({ paved }: CityGround): Cell[] {
+  return paved.flatMap(({ x, y, columns, rows }: CityArea) =>
+    Array.from({ length: columns * rows }, (_: unknown, index: number): Cell => ({
+      x: x + (index % columns),
+      y: y + Math.floor(index / columns),
+    })),
+  );
 }
 
-/** Wasser und Straßen, die am Rasterrand ankommen, als Streifen ins Umland verlängert. */
-function outsideStrokes(ground: CityGround, brushes: Brushes): Stroke[] {
-  const { columns, rows, water } = ground;
-  const roads = new Set(ground.fixedRoads);
-  const flooded: Stroke[] = [];
+/** Die Wasserfelder, quer über das Wasser ein offenes Viertel liegt. Nur sie sind farbig. */
+export function brightWater(ground: CityGround): ReadonlySet<string> {
+  const isWater = (cell: Cell): boolean => ground.water.some((area: CityArea) => contains(area, cell));
+  const seesOpenLand = (cell: Cell): boolean =>
+    NEIGHBORS.some((step: Cell) => {
+      let { x, y } = cell;
+      while (isWater({ x, y })) {
+        x += step.x;
+        y += step.y;
+      }
+      return ground.districts.some((district: DistrictView) => district.isOpen && contains(district, { x, y }));
+    });
+  const bright = new Set<string>();
+  for (const { x, y, columns, rows } of ground.water) {
+    for (let column = x; column < x + columns; column++) {
+      for (let row = y; row < y + rows; row++) {
+        if (seesOpenLand({ x: column, y: row })) bright.add(cellKey(column, row));
+      }
+    }
+  }
+
+  return bright;
+}
+
+/** Wasser, das am Rasterrand ankommt, läuft ins Umland weiter. */
+function outsideWater({ columns, rows, water }: CityGround): CityArea[] {
+  return water.flatMap(({ x, y, columns: width, rows: height }: CityArea): CityArea[] => [
+    ...(y === 0 ? [{ x, y: -OUTSIDE_CELLS, columns: width, rows: OUTSIDE_CELLS }] : []),
+    ...(y + height === rows ? [{ x, y: rows, columns: width, rows: OUTSIDE_CELLS }] : []),
+    ...(x === 0 ? [{ x: -OUTSIDE_CELLS, y, columns: OUTSIDE_CELLS, rows: height }] : []),
+    ...(x + width === columns ? [{ x: columns, y, columns: OUTSIDE_CELLS, rows: height }] : []),
+  ]);
+}
+
+/** Straßen der Welt, die am Rasterrand ankommen, als Streifen ins Umland verlängert. */
+function outsideWays({ columns, rows, fixedRoads }: CityGround, brushes: Brushes): Stroke[] {
+  const roads = new Set(fixedRoads);
   const edges: Stroke[] = [];
   const paved: Stroke[] = [];
-
-  for (const { x, y, columns: width, rows: height } of water) {
-    const add = (area: CityArea): number => flooded.push({ ...area, brush: brushes.water });
-    if (y === 0) add({ x, y: -OUTSIDE_CELLS, columns: width, rows: OUTSIDE_CELLS });
-    if (y + height === rows) add({ x, y: rows, columns: width, rows: OUTSIDE_CELLS });
-    if (x === 0) add({ x: -OUTSIDE_CELLS, y, columns: OUTSIDE_CELLS, rows: height });
-    if (x + width === columns) add({ x: columns, y, columns: OUTSIDE_CELLS, rows: height });
-  }
 
   const sides = [
     { length: rows, cellAt: (index: number, depth: number): Cell => ({ x: depth, y: index }) },
@@ -322,7 +356,7 @@ function outsideStrokes(ground: CityGround, brushes: Brushes): Stroke[] {
     }
   });
 
-  return [...flooded, ...edges, ...paved];
+  return [...edges, ...paved];
 }
 
 /** Seiten in der Reihenfolge links, rechts, hinten, vorn. */

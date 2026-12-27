@@ -58,11 +58,27 @@ export interface CityGround {
   readonly rows: number;
   readonly groundImage: string | undefined;
   readonly roadImage: string | undefined;
+  readonly pavingImage: string | undefined;
+  readonly waterImage: string | undefined;
+  readonly shoreImage: string | undefined;
+  readonly waterDetails: readonly WaterDetail[];
+  /** Grundflächen aller Bauwerke, für das Pflaster darunter. */
+  readonly paved: readonly CityArea[];
   readonly districts: readonly DistrictView[];
   readonly water: readonly CityArea[];
   readonly roads: readonly string[];
   /** Straßen der Welt. Am Rand laufen sie ins Umland weiter. */
   readonly fixedRoads: readonly string[];
+}
+
+/** Kleines freigestelltes Bild, das auf oder im Wasser lebt. */
+export interface WaterDetail {
+  readonly image: string;
+  /** Breite in Feldern. */
+  readonly cells: number;
+  /** Eines je so viele Wasserfelder. */
+  readonly every: number;
+  readonly motion: 'float' | 'swim' | 'still';
 }
 
 /** Ein Bauwerk auf dem Boden. */
@@ -149,6 +165,16 @@ export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldP
     rows: layout.rows,
     groundImage: city?.ground_asset_id,
     roadImage: city?.road_asset_id,
+    pavingImage: city?.paving_asset_id,
+    waterImage: city?.water_asset_id,
+    shoreImage: city?.shore_asset_id,
+    waterDetails: (city?.water_details ?? []).map(({ detail_asset_id, cells, every, motion }) => ({
+      image: detail_asset_id,
+      cells,
+      every,
+      motion: motion ?? 'still',
+    })),
+    paved: footprints(rules, world),
     districts: layout.districts.map(({ id, x, y, columns, rows, isOpen, price, name }: District) => ({
       id,
       name: name ?? city?.districts.find((entry) => entry.id === id)?.name ?? '',
@@ -172,6 +198,21 @@ function waitingLandmarks(rules: WorldRules, world: WorldProgress): readonly Lan
     ({ building_id }: LandmarkRule) =>
       !world.base.buildings.some(({ buildingId }: BuildingInstance) => buildingId === building_id),
   );
+}
+
+/** Wo etwas steht, gebaut oder als Ruine. */
+function footprints(rules: WorldRules, world: WorldProgress): CityArea[] {
+  const standing = [
+    ...world.base.buildings.map(({ buildingId, x, y }: BuildingInstance) => ({ buildingId, x, y })),
+    ...waitingLandmarks(rules, world).map(({ building_id, x, y }: LandmarkRule) => ({ buildingId: building_id, x, y })),
+  ];
+
+  return standing.map(({ buildingId, x, y }) => ({
+    x,
+    y,
+    columns: rules.buildings[buildingId]?.width ?? 1,
+    rows: rules.buildings[buildingId]?.height ?? 1,
+  }));
 }
 
 export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: BaseSnapshot): CityThing[] {

@@ -23,7 +23,10 @@ Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im K
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |
 | `levels[].sprite_asset_id` | `sprite` | `sprite` | Freigestelltes Gebäude schräg von oben, Ziel 512 × 512. Es füllt die Bildbreite, die untere Mitte ist die vordere Ecke der Grundfläche. Je Stufe ein eigenes Bild, sonst sieht niemand den Ausbau (`same_level_art`) |
 | `city.landmarks[].ruin_sprite_asset_id` | `sprite` | `sprite` | Dasselbe Bauwerk verfallen, gleicher Blickwinkel und gleiche Maße wie Stufe 1 |
-| `city.ground_asset_id`, `city.road_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden und Straßenbelag, von oben gesehen, ohne Schatten. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße. Der Boden ist abwechslungsreich (Gras, Moos, kleine Pflasterinseln, Blüten), der Weg passt in Farbe und Stil dazu. Raster und gesperrte Flächen bleiben erkennbar |
+| `city.ground_asset_id`, `city.road_asset_id`, `city.paving_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbarer Boden, Straßenbelag und Pflaster unter Gebäuden, von oben gesehen, ohne Schatten, 512 × 512. Eine Kachel deckt knapp fünf Felder Boden oder gut zwei Felder Straße und Pflaster. Der Boden ist eine ruhige Fläche, der Weg hat die Farbe der Grundstücke in den Gebäudebildern. Raster und gesperrte Flächen bleiben erkennbar |
+| `city.water_asset_id` | `texture` | kein Auftrag, hochladen | Kachelbare ruhige Wasserfläche, 512 × 512, ohne Verlauf und ohne Ringe. Eine Kachel deckt gut drei Felder |
+| `city.shore_asset_id` | `texture` | kein Auftrag, hochladen | Ufermauer gerade von vorn, waagerecht nahtlos, etwa 768 × 250. Dasselbe Bild belegt die Deckplatten |
+| `city.water_details[].detail_asset_id` | `sprite` | kein Auftrag, hochladen | Ein freigestelltes Ding schräg von oben, 192 bis 320 px breit (Ente, Boot, Seerosen). Ein Fisch von oben, Kopf nach unten links |
 | `city.music_asset_id` | `music` | kein Auftrag, hochladen | Ruhige Musik, die sich nahtlos wiederholt ([Abschnitt 12](#12-musik-und-geräusche)) |
 | `description_audio_path` an Gebäude und Ding | `voice` | `voice` | Der Satz aus `description`, gesprochen |
 | `galaxy_entry.cover` | `cover` | `cover` | Weltinsel, freigestellt, schräg von oben, klein erkennbar |

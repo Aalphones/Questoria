@@ -275,6 +275,17 @@ export type BuildingCategory = 'home' | 'workshop' | 'culture' | 'decor' | 'land
 export interface City {
   readonly ground_asset_id?: string;
   readonly road_asset_id?: string;
+  /** Pflaster unter allen Bauwerken. */
+  readonly paving_asset_id?: string;
+  readonly water_asset_id?: string;
+  /** Ufermauer, von vorn gesehen und waagerecht kachelbar. */
+  readonly shore_asset_id?: string;
+  readonly water_details?: readonly {
+    detail_asset_id: string;
+    cells: number;
+    every: number;
+    motion?: 'float' | 'swim' | 'still';
+  }[];
   readonly music_asset_id?: string;
   readonly districts: (CityArea & { id: string; name: string; requires: true | Condition; costs?: Material[] })[];
   readonly water?: CityArea[];

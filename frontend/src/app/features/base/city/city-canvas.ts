@@ -47,6 +47,8 @@ const MAX_PIXEL_RATIO = 2;
 const COAST_PER_MS = 0.995;
 const COAST_STOP = 0.02;
 const GLIDE_MS = 260;
+/** Abstand der Bilder, wenn sich nur das Wasser regt. Schont den Akku. */
+const AMBIENT_FRAME_MS = 80;
 const KEY_ZOOM = 1.25;
 /** Kleine Städte dürfen größer beginnen, bis sie die Fläche füllen. */
 const FIT_ZOOM_MAX = 1.6;
@@ -76,7 +78,8 @@ type OwnDrag =
 /**
  * Die Zeichenfläche der Stadt (ADR-053). Was steht und gewählt ist, kommt aus den Signalen der
  * Basis und geht als Ereignis dorthin zurück. Hier liegen nur Blickfeld und laufende Bewegungen.
- * Gezeichnet wird nach einer Änderung oder solange sich etwas bewegt, sonst nicht.
+ * Gezeichnet wird nach einer Änderung oder solange sich etwas bewegt. Regt sich nur das Wasser,
+ * genügen wenige Bilder in der Sekunde.
  */
 @Component({
   selector: 'qst-city-canvas',
@@ -135,6 +138,7 @@ export class CityCanvas {
   private ownDrag: OwnDrag | null = null;
   private frameHandle = 0;
   private lastFrameAt = 0;
+  private ambientTimer = 0;
 
   /** Jedes Bild fragt nach jeder Adresse, deshalb entsteht sie nur einmal. */
   private readonly urlOf = computed(() => {
@@ -271,6 +275,7 @@ export class CityCanvas {
 
     this.destroyRef.onDestroy(() => {
       cancelAnimationFrame(this.frameHandle);
+      clearTimeout(this.ambientTimer);
       observer.disconnect();
       detach();
     });
@@ -453,8 +458,16 @@ export class CityCanvas {
       this.advance(now);
       this.draw(now);
       if (this.isCoasting() || this.glide !== null || this.painter?.isAnimating()) this.requestDraw();
-      else this.lastFrameAt = 0;
+      else {
+        this.lastFrameAt = 0;
+        this.scheduleAmbient();
+      }
     });
+  }
+
+  private scheduleAmbient(): void {
+    clearTimeout(this.ambientTimer);
+    if (this.painter?.isAlive()) this.ambientTimer = window.setTimeout(() => this.requestDraw(), AMBIENT_FRAME_MS);
   }
 
   private advance(now: number): void {
