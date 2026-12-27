@@ -354,8 +354,9 @@ Zuordnungs-Aufgabe darf das gesuchte Wort nicht zeigen**: kein Schriftzug,
 kein Etikett, kein Buchstabe im Bild. Sonst löst sich die Aufgabe von
 selbst, und das Kind hat kein einziges Wort gelesen.
 
-Der Dateiname steht als `image` in der Event-Datei und wird **nicht** aus dem
-Antworttext berechnet — sonst bricht jede Textkorrektur das Bild.
+Der Dateiname steht als `image` in der Event-Datei und wird **nicht** aus dem Antworttext berechnet — sonst bricht jede Textkorrektur das Bild.
+
+**Gemeinsames Fragebild** (`question_image`, Rolle `illustration`): freigestellt mit Alpha-Kanal, quadratisch, mind. 768 × 768 px, ohne Text. Eine Vorlage, zu der die Antworten passen sollen, gehört nur hierher und nicht in jedes Antwortbild; Lücke und passendes Stück haben dieselben Maße.
 
 **512 × 512 ist die Ausgabegröße, nicht die Generierungsgröße.** Sie liegt
 unter dem Minimum aller eingesetzten Bildmodelle — erzeugt wird in 1024 × 1024

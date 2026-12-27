@@ -30,6 +30,9 @@ export function isMultipleChoiceConfig(config: unknown): config is MultipleChoic
   if (typeof candidate?.question !== 'string' || !Array.isArray(options) || options.length < 2) {
     return false;
   }
+  if (candidate.question_image !== undefined && typeof candidate.question_image !== 'string') {
+    return false;
+  }
 
   return (
     options.every(

@@ -180,6 +180,16 @@
         "question_audio_path": {
           "$ref": "#/$defs/relativeMedia"
         },
+        "question_image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/file"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
         "options": {
           "anyOf": [
             {
@@ -279,6 +289,16 @@
                 },
                 "question_audio_path": {
                   "$ref": "#/$defs/relativeMedia"
+                },
+                "question_image": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/file"
+                    },
+                    {
+                      "$ref": "#/$defs/text_binding"
+                    }
+                  ]
                 },
                 "options": {
                   "anyOf": [
@@ -383,6 +403,16 @@
                           "not": {
                             "$ref": "#/$defs/placeholder"
                           }
+                        },
+                        {
+                          "$ref": "#/$defs/text_binding"
+                        }
+                      ]
+                    },
+                    "question_image": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/file"
                         },
                         {
                           "$ref": "#/$defs/text_binding"

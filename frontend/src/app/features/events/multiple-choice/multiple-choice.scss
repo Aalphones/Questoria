@@ -7,6 +7,9 @@
 
 // Eine Reihe am Boden der Szene, gleich viele Spalten wie Antworten.
 .multiple-choice {
+  // Ohne Fragebild gehört die Fläche allein den Antworten.
+  display: contents;
+
   &__options {
     display: grid;
     grid-auto-flow: column;
@@ -182,5 +185,80 @@
         padding-block: 0;
       }
     }
+  }
+}
+
+// Mit Fragebild teilen sich Vorlage und Antworten die Höhe.
+.multiple-choice--stimulus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  block-size: 100cqh;
+
+  .multiple-choice__options {
+    block-size: 100%;
+  }
+}
+
+.multiple-choice__stimulus {
+  min-block-size: 0;
+  padding-block-start: var(--space-2);
+  filter: var(--filter-answer-thing);
+}
+
+// Hochkant bleiben bebilderte Antworten unter der Vorlage nebeneinander.
+@media (max-width: #{bp.$frame-narrow}) {
+  .multiple-choice--stimulus .multiple-choice__options--things {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-2);
+
+    .multiple-choice__answer {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: var(--space-1);
+      align-self: end;
+      block-size: min(100%, var(--size-answer-thing));
+      font-size: var(--font-size-frame-text);
+    }
+
+    .multiple-choice__label {
+      padding-inline: var(--space-1);
+    }
+  }
+
+  // Textantworten behalten ihre Höhe, die Vorlage nimmt den Rest.
+  .multiple-choice--stimulus:not(:has(.multiple-choice__options--things)) {
+    grid-template-rows: minmax(0, 1fr) auto;
+
+    .multiple-choice__options {
+      block-size: auto;
+      gap: var(--space-2);
+    }
+  }
+
+  @container (max-height: #{bp.$task-body-low}) {
+    .multiple-choice--stimulus {
+      gap: var(--space-1);
+
+      .multiple-choice__options {
+        padding-block: var(--space-1);
+      }
+    }
+
+    .multiple-choice__stimulus {
+      padding-block-start: 0;
+    }
+  }
+}
+
+// Ganz flach steht die Vorlage neben den Antworten.
+@container (max-height: 15rem) and (min-width: 30rem) {
+  .multiple-choice--stimulus {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 }

@@ -100,6 +100,13 @@ export class MultipleChoice {
     return this.narration.textFor(config.question, config.question_simple);
   });
 
+  /** Die gemeinsame Vorlage gehört zur Frage und steht deshalb in beiden Lesemodi. */
+  protected readonly questionImageUrl = computed<string | null>(() => {
+    const image = this.config().question_image;
+
+    return image === undefined ? null : this.content.assetUrl(this.context(), image);
+  });
+
   /** Bildplätze gibt es nur im Vorlesemodus und nur, wenn die Aufgabe Bilder mitbringt. */
   protected readonly showAnswerImages = computed<boolean>(
     () =>

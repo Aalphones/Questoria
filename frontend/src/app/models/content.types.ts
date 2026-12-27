@@ -497,6 +497,8 @@ export interface MultipleChoiceConfig {
   question_simple?: string;
   /** Aufnahme der Frage, voller Unterpfad ab dem Welt-Ordner ("audio/voices/…") — siehe Abschnitt 6 */
   question_audio_path?: string;
+  /** gemeinsames Bild zur Frage, einmal über den Antworten, auch im Lesemodus */
+  question_image?: string;
   options: AnswerOption[];
   /** 0-basiert, Index in options */
   correct_index: number;

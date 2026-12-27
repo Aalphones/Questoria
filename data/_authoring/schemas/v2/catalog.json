@@ -25,7 +25,8 @@
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
         "/variants/*/question_audio_path": "Asset-ID (voice).",
         "/correct_index": "0-basierter Index innerhalb options.",
-        "/options/*/image": "Asset-ID (answer)."
+        "/options/*/image": "Asset-ID (answer).",
+        "/question_image": "Asset-ID (illustration). Gemeinsames Bild zur Frage, einmal zwischen Frage und Antworten gezeigt, auch im Lesemodus. Die Antwortbilder zeigen dann nur ihr eigenes Motiv."
       }
     },
     "text_input": {

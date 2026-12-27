@@ -25,6 +25,7 @@ final class DataFlow
         'reward' => ['/card_id' => 'card', '/reward_id' => 'reward'],
         'multiple_choice' => self::QUESTION + [
             '/options' => 'list', '/options/*/label' => 'text', '/options/*/image' => 'answer', '/correct_index' => 'number',
+            '/question_image' => 'illustration',
         ],
         'text_input' => self::QUESTION + ['/accepted_answers' => 'list', '/accepted_answers/*' => 'text|number'],
         'sorting' => self::QUESTION + [
@@ -220,7 +221,7 @@ final class DataFlow
                 '*' => true,
                 'card', 'reward' => $type['type'] === 'content' && $type['kind'] === $expected,
                 'layer' => $type['type'] === 'asset' && in_array($type['role'], RoundRules::LAYER_ROLES, true),
-                'answer', 'background', 'voice' => $type['type'] === 'asset' && $type['role'] === $expected,
+                'answer', 'background', 'illustration', 'voice' => $type['type'] === 'asset' && $type['role'] === $expected,
                 default => in_array($type['type'], explode('|', $expected), true),
             };
             if ($isWhole && $expected === 'list' && $event !== 'compose') {

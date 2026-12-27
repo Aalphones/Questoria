@@ -885,6 +885,7 @@ Datei `events/kompass_001.json`:
     "<difficulty_level_id>": {
       "question": "string",
       "question_simple": "string (optional) — kurze Fassung für den Vorlesemodus",
+      "question_image": "string (optional, ab V2) — gemeinsames Bild zur Frage, Medium der Rolle illustration",
       "options": [
         {
           "label": "string — Antworttext",
@@ -899,8 +900,9 @@ Datei `events/kompass_001.json`:
 
 Genau vier Optionen (2×2-Raster im Design). Im Vorlesemodus wird über jeder Antwort das Bild aus `image` angezeigt und die Antworten sind mit Ziffern 1–4 markiert; im Lesemodus entfällt das Bild und es sind Buchstaben A–D. Bringt keine Option ein Bild mit, entfallen die Bildplätze. Gib entweder allen Optionen ein Bild oder keiner, sonst bleiben einzelne Plätze leer.
 
-**`image` ist ein echter Dateiname, kein abgeleiteter.** Wer den Bildnamen aus
-dem Antworttext berechnet, verliert das Bild bei jeder Textkorrektur.
+**`image` ist ein echter Dateiname, kein abgeleiteter.** Wer den Bildnamen aus dem Antworttext berechnet, verliert das Bild bei jeder Textkorrektur.
+
+**`question_image` zeigt eine gemeinsame Vorlage.** Gehört ein Bild zur Frage statt zu einer Antwort (eine Scheibe mit Loch, ein Muster, ein Grundriss), steht es hier: Es erscheint einmal zwischen Frage und Antworten, in beiden Lesemodi. Die Antwortbilder zeigen dann nur ihr eigenes Motiv. Ohne das Feld bleibt das Layout wie bisher. Als Bindung braucht es eine Ausgabe vom Typ `asset` mit Rolle `illustration`.
 
 ### 5.4 `text_input` (ausgelagert)
 

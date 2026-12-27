@@ -48,7 +48,7 @@ const calculators: Partial<Record<EventType, (config: unknown, step: Step) => Mi
 
 const fields: Partial<Record<EventType, readonly string[]>> = {
   dialog: ['lines'],
-  multiple_choice: ['question', 'question_simple', 'options', 'correct_index'],
+  multiple_choice: ['question', 'question_simple', 'question_image', 'options', 'correct_index'],
   text_input: ['question', 'question_simple', 'accepted_answers'],
   sorting: ['question', 'question_simple', 'categories', 'items'],
   word_match: ['question', 'question_simple', 'pairs'],
@@ -91,6 +91,13 @@ function playableValue(type: EventType, key: string, value: unknown, original: u
       }
       return { ...item, image: asset['id'] };
     });
+  }
+  if (key === 'question_image' && typeof original !== 'string') {
+    const asset = object(value) ? value['$asset'] : undefined;
+    if (!object(asset) || asset['role'] !== 'illustration' || typeof asset['id'] !== 'string') {
+      throw new DataError('type_mismatch', key, 'Illustration verwenden.');
+    }
+    return asset['id'];
   }
   if (key === 'question_simple' && typeof value !== 'string')
     throw new DataError('type_mismatch', key, 'Text verwenden.');

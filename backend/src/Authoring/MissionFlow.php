@@ -374,6 +374,13 @@ final class MissionFlow
                 $config['accepted_answers'][$index] = DataValues::text($answer, $path);
             }
         }
+        if (is_array($config['question_image'] ?? null)) {
+            $asset = $config['question_image']['$asset'] ?? null;
+            if (($asset['role'] ?? null) !== 'illustration' || !is_string($asset['id'] ?? null)) {
+                throw new DraftError('type_mismatch', "$path/question_image", hint: 'Illustration verwenden.');
+            }
+            $config['question_image'] = $asset['id'];
+        }
         foreach (['options', 'pairs', 'categories', 'items'] as $list) {
             foreach ($config[$list] ?? [] as $index => $item) {
                 if (isset($item['image']['$asset'])) {
