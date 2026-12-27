@@ -16,7 +16,7 @@ Jede Welt wird über genau drei Ebenen betreten. Autoren liefern Bilder und Reih
 
 - Die drei Sterne einer Mission heißen und erscheinen als Trophäen. Wertung und Spielstände bleiben. Die zweite und dritte Trophäe können eigene einmalige Belohnungen tragen; die erste ist der Erstabschluss.
 - Kartenkoordinaten (`x`, `y`, `tile_id` an Etappen und Knoten) bestimmen die Anzeige nicht mehr. Die Felder bleiben im Format, damit ältere Releases lesbar sind.
-- Die drei Bildschirme haben eine eigene Schrift und eigene Formen. Die Farben kommen aus `--look-*`: in einer Welt aus ihrem Weltkleid, in der Galaxie aus dem neutralen Rahmen. Galaxie und Kapitelpfad liegen vor dem gezeichneten Weltraum (Sascha, 27.12.2026).
+- Die drei Bildschirme haben eine eigene Schrift und eigene Formen. Die Farben sind in jeder Welt dieselben aus der Questoria-Palette (warmes Dunkelbraun, Terrakotta, Pergament). Das Weltkleid gilt dort nicht. Galaxie und Kapitelpfad liegen vor dem gezeichneten Weltraum (Sascha, 27.12.2026).
 - Kein Shop, keine Kaufwährung, kein Überspringen, keine zeitgesperrten Kapitel.
 
 ## Alternativen

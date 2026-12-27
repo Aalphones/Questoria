@@ -4,7 +4,7 @@ Maße sind Anteile des Querformats der Vorlagen (Telefon quer). Entscheidung daz
 
 ## Gemeinsam
 
-- **Farben aus dem Bestand, nicht aus den Vorlagen:** Flächen, Schrift und Hauptknopf nehmen `--look-*` (in der Welt ihr Kleid, in der Galaxie der neutrale Rahmen), Auswahlmarkierungen Gold (`--color-star`), Sperre Rot. Die Farbangaben weiter unten (gelb, blau, violett) beschreiben nur die Vorlagen.
+- **Farben aus dem Bestand, nicht aus den Vorlagen:** Flächen, Schrift und Hauptknopf nehmen auf den drei Bildschirmen die Questoria-Palette, in jeder Welt gleich, Auswahlmarkierungen Gold (`--color-star`), Sperre Rot. Die Farbangaben weiter unten (gelb, blau, violett) beschreiben nur die Vorlagen.
 - **Schrift:** Barlow Condensed kursiv, 700 und 800, Überschriften und Knöpfe in Versalien (SIL OFL, selbst gehostet wie die vorhandenen Titelschriften). Fließtext in Aufgaben und Dialogen bleibt unverändert.
 - **Kopfleiste** (etwa 8 % Höhe): links blauer Zurück-Knopf als Winkel, daneben dunkler, rechts schräg abgeschnittener Titelbalken mit gelbem Titel, rechts die Vorräte als Symbol mit Zahl, Stadt-Knopf, Menü, ganz rechts blauer Heimat-Knopf zur Galaxie. In der Galaxie steht links das Menü statt Zurück.
 - **Gelber Hauptknopf:** Rechteck mit leicht schrägen Streifen, Text links, rechts ein schwarzer Kreis mit Pfeil.

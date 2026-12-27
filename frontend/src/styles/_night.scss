@@ -1,8 +1,20 @@
 // Rahmen der drei Ebenen (Galaxie, Kapitelauswahl, Kapitelpfad, ADR-057): eigene Schrift und Formen, die
-// Farben aus `--look-*`. In einer Welt gilt ihr Kleid, in der Galaxie der neutrale Rahmen.
+// Farben aus der Questoria-Palette, in jeder Welt dieselben.
 
 // Auf den Host des Bildschirms; die Bausteine darin lesen nur `--night-*`.
 @mixin theme {
+  // Überschreibt das Weltkleid, damit auch Menü, Filter und Dialoge darin mitgehen.
+  --look-ground: var(--palette-ink);
+  --look-surface: var(--palette-neutral-900);
+  --look-on-surface: var(--palette-parchment);
+  --look-text: var(--palette-parchment);
+  --look-muted: var(--palette-neutral-400);
+  --look-line: var(--palette-neutral-700);
+  --look-primary: var(--palette-accent);
+  --look-on-primary: var(--palette-parchment);
+  --look-mark: var(--palette-accent-400);
+  --look-paper: var(--palette-parchment);
+  --look-on-paper: var(--palette-ink);
   --night-ground: var(--look-ground);
   --night-card: var(--look-surface);
   --night-on-card: var(--look-on-surface);
