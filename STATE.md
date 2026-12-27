@@ -14,6 +14,8 @@
 
 Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätetest abgenommen; Mängel brauchen einen neuen Auftrag.
 
+**Stadtausbau (27.12.2026, auf questoria.info, ungeprüft am Bildschirm):** Wohnhäuser ohne Obergrenze, kaufbare Viertel und Randstücke, Markthalle als neue Ruine ([ADR-059](docs/decisions/059-bauland-und-wachsende-stadt.md), Laternenhof-Release `eef32616740bf13853ed6e81d99fa77c`, privat). Offen: Kaufen geht erst, wenn Badegasse oder Turmviertel offen ist; die Markthalle nutzt das Ruinenbild des Badehauses und das Wollmarkt-Bild, eigene Grafik braucht einen Grafikauftrag; ihre Sprachaufnahme ist ungehört.
+
 **Offene Abnahme Entwicklungssteuerung (seit 26.12.2026 auf questoria.info):** Durchlauf ab dem Planauftrag, Verbindungen am Folgetag, Auftragszentrale am Telefon. Liste unter [Follow-ups](docs/archive/2026-12/2026-12-25_entwicklungssteuerung/README.md#follow-ups).
 
 **Offene Abnahme Spielausbau (seit 25.12.2026 auf questoria.info):** echte Geräte, Bildraten und hörbare Töne, Liste unter [Follow-ups](docs/archive/2026-12/2026-12-24_spielausbau/README.md#follow-ups). Fortschritt, Sternwertung der Gassen, Figurenjubel und Easter Eggs gehören auch zur [Abnahme des Nachtateliers](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md#belohnungen-und-versteckte-szenen).
