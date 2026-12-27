@@ -11,6 +11,6 @@
 - [ ] Autorenregeln unter `data/_authoring/`: `LLM_WORLD_BUILDER_PROMPT.md`, `ASSET_REQUIREMENTS.md`, `JSON_SCHEMA_REFERENCE.md`, `README.md`, neue Vorlage `image-prompts/WORLD_SCREENS.md` (Weltinsel, Logo, Kapitelbild, Knotenbild mit festen Maßen und Blickwinkel); `image-prompts/MAPS.md` als für Welt- und Gebietskarten abgelöst kennzeichnen. Pflicht je Welt: Insel, Logo, Beschreibung mit Aufnahme, je Kapitel ein Hochformatbild und mindestens drei Hauptmissionen mit Knotenbild, die letzte als `boss`, mindestens eine Truhe.
 - [ ] `docs/glossary.md`, `docs/code-map.md`. Leitfäden auf dem Server: `list_guides`, betroffene mit `propose_guide_change` ändern und freigeben, weil Sascha das Muster verbindlich verlangt hat.
 - [ ] Nachtatelier an das Muster anpassen: in `docs/planning/2026-12-22_nachtatelier-kapitel-1/` Befund eintragen und die Phasen zu Welt, Karte und Missionen auf Kapitel und Knoten umschreiben.
-- [ ] `deploy.cmd backup`, Gesamtdeploy, Entwurf einreichen und veröffentlichen, Abruf auf questoria.info prüfen. Abnahmekriterien der README einzeln belegen, offene benennen, Plan archivieren, `STATE.md` nachziehen.
+- [ ] Gesamtdeploy, Entwurf einreichen und veröffentlichen, Abruf auf questoria.info prüfen. Abnahmekriterien der README einzeln belegen, offene benennen, Plan archivieren, `STATE.md` nachziehen.
 
 ## Report-Back

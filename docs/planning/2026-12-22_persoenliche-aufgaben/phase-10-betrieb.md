@@ -6,7 +6,7 @@
 
 ## Umsetzung
 
-- [ ] Freigabe für Deploy und Beispielwelt einholen, mit Ziel, Migrationen und Sichtbarkeit (privat). Danach `deploy.cmd backup`, Sicherung prüfen, `deploy.cmd backend`, dann `deploy.cmd frontend`.
+- [ ] Freigabe für Deploy und Beispielwelt einholen, mit Ziel, Migrationen und Sichtbarkeit (privat). Danach `deploy.cmd backend`, dann `deploy.cmd frontend`.
 - [ ] Claude Code und ChatGPT einmal neu verbinden, `learning:read`, `learning:write` und `assets:write` erteilen, Claude Code zusätzlich `jobs:work`. Den Worker mit dem Betreiberkonto starten.
 - [ ] Beispielwelt über MCP privat veröffentlichen und eine Mission mit einem Probeprofil spielen.
 - [ ] Aus Claude: Ergebnisse lesen, neuen Satz mit Bild und Aufnahme einstellen, spielen. Danach dasselbe aus ChatGPT im Chat, dort mit einem Profil eines zweiten Kontos über das Betreiberkonto.
