@@ -146,7 +146,7 @@ final class EconomyCatalog
     {
         foreach ($row as $key => $value) {
             if (is_array($value)) {
-                if (in_array($key, ['starting_resources', 'resources', 'costs', 'storage_bonus'], true)) {
+                if (in_array($key, ['starting_resources', 'resources', 'costs', 'cost_step', 'storage_bonus'], true)) {
                     VariantRules::unique($value, 'resource_id', "$path/$key");
                 } elseif ($key === 'items') {
                     VariantRules::unique($value, 'item_id', "$path/$key");

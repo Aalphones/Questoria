@@ -214,6 +214,9 @@ final class ProgressionValidator
                 $this->levels($district['requires'], "/base/$this->world/city/districts/$index/requires");
             }
         }
+        foreach ($this->city['landmarks'] ?? [] as $index => $landmark) {
+            $this->levels($landmark['requires'] ?? [], "/base/$this->world/city/landmarks/$index/requires");
+        }
     }
 
     private function levels(array $condition, string $path): void
@@ -244,6 +247,7 @@ final class ProgressionValidator
         foreach ($this->objects['resource'] ?? [] as $id => $resource) {
             $this->maxCapacity[$id] = $resource['capacity'];
         }
+        $endless = [];
         foreach ($this->objects['building'] ?? [] as $id => $building) {
             $best = [];
             foreach ($building['levels'] as $level) {
@@ -252,13 +256,36 @@ final class ProgressionValidator
                 }
             }
             foreach ($best as $resource => $amount) {
+                if ($building['max_count'] === null) {
+                    $endless[$resource] = true;
+                    continue;
+                }
                 if ($building['max_count'] > intdiv(self::MAX, $amount)) {
                     throw new DraftError('overflow', "/building/$id/max_count", hint: 'Lagerbonus mal Höchstzahl übersteigt 9007199254740991. Werte verkleinern.');
                 }
                 $this->maxCapacity[$resource] = $this->sum($this->maxCapacity[$resource], $amount * $building['max_count'], "/building/$id/levels");
             }
         }
+        foreach (array_keys($endless) as $resource) {
+            $this->maxCapacity[$resource] = self::MAX;
+        }
         $prices = [];
+        foreach ($this->city['districts'] ?? [] as $index => $district) {
+            $prices["/base/$this->world/city/districts/$index/costs"] = $district['costs'] ?? [];
+        }
+        $expansion = $this->city['expansion'] ?? null;
+        if ($expansion !== null) {
+            // Der höchste Preis eines Randstücks muss ins größte Lager passen.
+            $highest = array_column($expansion['costs'], 'amount', 'resource_id');
+            foreach ($expansion['cost_step'] ?? [] as ['resource_id' => $id, 'amount' => $amount]) {
+                $highest[$id] = ($highest[$id] ?? 0) + $amount * ($expansion['max_steps'] ?? 0);
+            }
+            $prices["/base/$this->world/city/expansion/costs"] = array_map(
+                static fn (string|int $id, int|float $amount): array => ['resource_id' => (string) $id, 'amount' => $amount],
+                array_keys($highest),
+                array_values($highest),
+            );
+        }
         foreach ($this->objects['building'] ?? [] as $id => $building) {
             foreach ($building['levels'] as $index => $level) {
                 $prices["/building/$id/levels/$index/costs"] = $level['costs'];
@@ -340,7 +367,7 @@ final class ProgressionValidator
             }
         }
         foreach ($this->city['districts'] ?? [] as $index => $district) {
-            $unmet = $this->unmet($district['requires'], $free);
+            $unmet = $this->unmet($district['requires'], $free) ?? $this->unpaid($district['costs'] ?? [], $free);
             if ($unmet !== null) {
                 $this->warnings[] = ['code' => 'unreachable_district', 'path' => "/base/$this->world/city/districts/$index/requires", 'hint' => "{$district['name']} öffnet sich nie. {$this->explain($unmet, $free)->hint}"];
             }
@@ -446,7 +473,11 @@ final class ProgressionValidator
         if ($number === 1 && isset($this->landmarks[$building])) {
             $landmark = $this->landmarks[$building];
 
-            return $this->unmet($this->city['districts'][$landmark['district']]['requires'], $reached)
+            $district = $this->city['districts'][$landmark['district']];
+
+            return $this->unmet($district['requires'], $reached)
+                ?? $this->unmet($landmark['requires'] ?? true, $reached)
+                ?? $this->unpaid($district['costs'] ?? [], $reached)
                 ?? $this->unpaid($landmark['costs'] ?? [], $reached);
         }
         $level = $this->objects['building'][$building]['levels'][$number - 1];
@@ -907,9 +938,12 @@ final class ProgressionValidator
         if (isset($this->placed[$building])) {
             throw new DraftError('invalid_step', "$path/restore", hint: "$name steht hier schon$scenario. Schritt entfernen.");
         }
+        if (!$this->meets($landmark['requires'] ?? true)) {
+            throw new DraftError('locked_step', "$path/restore", hint: "$name ist hier noch nicht entdeckt$scenario. Die Bedingung der Ruine vorher im Nachweis erfüllen.");
+        }
         $ground = $this->ground($landmark['area']);
         if ($ground !== null) {
-            throw new DraftError($ground['reason'], "$path/restore", hint: "$name " . CityRules::reason($ground) . "$scenario. Vorher die Bedingung des Viertels erfüllen.");
+            throw new DraftError($ground['reason'], "$path/restore", hint: "$name " . CityRules::reason($ground) . "$scenario. " . $this->opening($ground, 'Vorher die Bedingung des Viertels erfüllen.'));
         }
         $this->staff($building, null, $this->objects['building'][$building]['levels'][0], "$path/restore", $scenario);
         $this->pay($landmark['costs'], $path, "Ruine $name", $scenario, true);
@@ -978,9 +1012,17 @@ final class ProgressionValidator
         return array_any($this->city['roads'] ?? [], static fn (array $road): bool => CityGrid::touches($area, $road));
     }
 
+    private function opening(array $ground, string $otherwise): string
+    {
+        $isForSale = array_any($this->city['districts'], static fn (array $district): bool => isset($district['costs']) && $district['name'] === $ground['district']);
+
+        return $isForSale ? 'Kaufland setzt der Nachweis nie voraus. Ziel auf ein Viertel ohne costs legen oder den Schritt streichen.' : $otherwise;
+    }
+
     private function ground(array $area): ?array
     {
-        $districts = array_map(fn (array $district): array => ['isOpen' => $this->meets($district['requires'])] + $district, $this->city['districts']);
+        // Land kauft der Nachweis nie: Der Pflichtweg darf von keinem Kauf abhängen.
+        $districts = array_map(fn (array $district): array => ['isOpen' => !isset($district['costs']) && $this->meets($district['requires'])] + $district, $this->city['districts']);
 
         return CityGrid::ground($area, $this->city['water'] ?? [], $districts);
     }
@@ -993,7 +1035,7 @@ final class ProgressionValidator
     {
         $supplies = CityRules::supplies($this->objects, $this->world);
         $wanted = [];
-        foreach ([...array_values($this->ideas), ...array_values($this->landmarks)] as $row) {
+        foreach ([...array_values($this->ideas), ...array_values($this->landmarks), ...$this->city['districts'] ?? []] as $row) {
             foreach ($row['costs'] ?? [] as ['resource_id' => $id, 'amount' => $amount]) {
                 $wanted[$id] = ($wanted[$id] ?? 0) + $amount;
             }
@@ -1056,7 +1098,7 @@ final class ProgressionValidator
         }
         $ground = $this->city === null ? null : $this->ground($area);
         if ($ground !== null) {
-            throw new DraftError($ground['reason'], "$path/x", hint: "{$rule['name']} " . CityRules::reason($ground) . '. Eine Stelle in einem offenen Viertel wählen oder den Schritt nach der Öffnung einordnen.');
+            throw new DraftError($ground['reason'], "$path/x", hint: "{$rule['name']} " . CityRules::reason($ground) . '. ' . $this->opening($ground, 'Eine Stelle in einem offenen Viertel wählen oder den Schritt nach der Öffnung einordnen.'));
         }
         $count = 1;
         foreach ($this->placed as $name => $other) {
@@ -1075,7 +1117,7 @@ final class ProgressionValidator
         if (!$this->isConnected(['building' => $building, 'x' => $x, 'y' => $y])) {
             throw new DraftError('needs_road', "$path/x", hint: "{$rule['name']} $where grenzt an keine Straße der Welt, eine Ecke genügt nicht. Näher an eine Straße aus city.roads bauen oder dort eine ergänzen. Straßen des Spielers zählen im Nachweis nicht.");
         }
-        if ($count > $rule['max_count']) {
+        if ($rule['max_count'] !== null && $count > $rule['max_count']) {
             throw new DraftError('limit', "$path/build", hint: "Von {$rule['name']} sind höchstens {$rule['max_count']} erlaubt.");
         }
     }
@@ -1161,7 +1203,7 @@ final class ProgressionValidator
         do {
             $before = count($this->placed);
             foreach ($this->landmarks as $building => $landmark) {
-                if (!isset($landmark['costs']) && !isset($this->placed[$building]) && $this->ground($landmark['area']) === null) {
+                if (!isset($landmark['costs']) && !isset($this->placed[$building]) && $this->meets($landmark['requires'] ?? true) && $this->ground($landmark['area']) === null) {
                     $this->raise((string) $building);
                 }
             }

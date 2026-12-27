@@ -18,6 +18,7 @@ final class SavegameValidator
     /** Obergrenzen und Feldform wie in `city.rules.ts`. */
     private const MAXIMUM_ROADS = 4096;
     private const MAXIMUM_ORDERS = 512;
+    private const MAXIMUM_PARCELS = 256;
     private const CELL_PATTERN = '/^(0|[1-9]\d{0,5}),(0|[1-9]\d{0,5})$/D';
 
     /**
@@ -77,6 +78,7 @@ final class SavegameValidator
         }
         if ($progressVersion >= 3) {
             $this->city($progress['roads'] ?? [], $progress['orders'] ?? []);
+            $this->land($progress['parcels'] ?? [], $progress['sites'] ?? []);
         }
 
         return $release;
@@ -94,6 +96,20 @@ final class SavegameValidator
 
         if (!$areRoadsValid || !$areOrdersValid) {
             throw new ApiException(422, 'Straßen oder Aufträge des Spielstands sind ungültig');
+        }
+    }
+
+    /** Gekauftes Land und Ausweichplätze von Ruinen, wieder nur Form und Menge. */
+    private function land(mixed $parcels, mixed $sites): void
+    {
+        $areParcelsValid = is_array($parcels) && array_is_list($parcels) && count($parcels) <= self::MAXIMUM_PARCELS
+            && array_all($parcels, static fn (mixed $id): bool => is_string($id) && $id !== '' && strlen($id) <= self::MAXIMUM_POSITION_LENGTH);
+        $areSitesValid = is_array($sites) && ($sites === [] || !array_is_list($sites))
+            && count($sites) <= self::MAXIMUM_PARCELS
+            && array_all($sites, static fn (mixed $cell): bool => is_string($cell) && preg_match(self::CELL_PATTERN, $cell) === 1);
+
+        if (!$areParcelsValid || !$areSitesValid) {
+            throw new ApiException(422, 'Gekauftes Land oder Ruinenplätze des Spielstands sind ungültig');
         }
     }
 

@@ -91,7 +91,7 @@ final readonly class AuthorTools
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
             'finalize_asset_upload', 'import_asset' => 'asset_id sha256 metadata',
             'get_draft_diff' => 'added removed changed open save_risks story_impact',
-            'validate_draft' => 'revision hash level blockers warnings minimum_engine_version asset_hashes steps preview_ref',
+            'validate_draft' => 'revision hash level blockers warnings minimum_engine_version asset_hashes steps preview_ref city',
             'export_draft' => 'package_id manifest',
             'preview_draft' => 'preview_id url expires_in',
             'list_concepts' => 'items next_cursor',
@@ -128,7 +128,7 @@ final readonly class AuthorTools
                 'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count',
                 'minimum_engine_version' => 'integer',
                 'asset_hashes' => 'object',
-                'preview_ref' => ['object', 'null'],
+                'preview_ref', 'city' => ['object', 'null'],
                 'steps' => 'array',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
@@ -188,7 +188,7 @@ final readonly class AuthorTools
             'validate_draft' => ['draft_id revision level', 'Entwurf auf Blocker prüfen. full spielt dynamische Missionen mit allen möglichen Ziehungen und Runden '
                 . 'und bei Basiswelten den Nachweis required_path durch. Jeder Blocker nennt code, path und hint. Der Hinweis limited_coverage meldet eine Stichprobe. '
                 . 'Der Bericht gilt nur der geprüften Revision: steps, minimum_engine_version, asset_hashes und preview_ref (nächster Schritt) beziehen sich auf sie, '
-                . 'jede Änderung verlangt eine neue Prüfung.'],
+                . 'jede Änderung verlangt eine neue Prüfung. city zeigt bei Welten mit Stadt Kaufland, Ruinen mit Auslöser, Preis, Nutzen und Bildern sowie unbegrenzte Gebäude.'],
             'get_draft_diff' => ['draft_id revision', 'Änderungen, Spielstandrisiken und Story-Auswirkungen (Fakten, Bögen, Kanten im Missionsgraphen) lesen'],
             'get_world_access' => ['world_id', 'Eigene Rolle und Sichtbarkeit einer Welt lesen, als Owner auch Sperrstatus, Sperrgrund, Zahl der Freigaben und policy_revision'],
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],

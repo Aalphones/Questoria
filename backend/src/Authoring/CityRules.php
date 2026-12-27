@@ -34,12 +34,54 @@ final class CityRules
         } else {
             $path = "/base/$world/city";
             self::areas($base, $path);
+            self::parcels($base, $path);
+            $warnings = [...$warnings, ...self::expansion($base, $path)];
             self::landmarks($base, $objects, $path);
             self::centre($base, $objects, $world);
             self::roads($base, $objects, $path);
         }
 
         return [...$warnings, ...self::prices($objects, $world)];
+    }
+
+    /**
+     * Stadtausbau des Entwurfs auf einen Blick für Autoren: Kaufland, Ruinen mit Preis, Auslöser, Nutzen und Bildern.
+     *
+     * @return array<string, mixed>|null null ohne Stadt
+     */
+    public static function overview(array $objects, string $world): ?array
+    {
+        $city = $objects['base'][$world]['city'] ?? null;
+        if ($city === null) {
+            return null;
+        }
+        $buildings = self::active($objects, 'building');
+        $landmarks = [];
+        foreach ($city['landmarks'] ?? [] as $landmark) {
+            $building = $objects['building'][$landmark['building_id']];
+            $area = self::footprint($building, $landmark['x'], $landmark['y']);
+            $district = array_find($city['districts'], static fn (array $other): bool => CityGrid::contains($other, $area));
+            $landmarks[] = [
+                'building_id' => $landmark['building_id'],
+                'name' => $building['name'],
+                'district_id' => $district['id'] ?? null,
+                'ruin_costs' => $landmark['costs'] ?? null,
+                'requires' => $landmark['requires'] ?? null,
+                'ruin_sprite_asset_id' => $landmark['ruin_sprite_asset_id'] ?? null,
+                'levels' => array_map(static fn (array $level): array => array_intersect_key($level, array_flip(
+                    ['level', 'sprite_asset_id', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes'],
+                )), $building['levels']),
+            ];
+        }
+
+        return [
+            'districts' => array_map(static fn (array $district): array => array_intersect_key($district, array_flip(
+                ['id', 'name', 'x', 'y', 'columns', 'rows', 'requires', 'costs'],
+            )), $city['districts']),
+            'expansion' => $city['expansion'] ?? null,
+            'landmarks' => $landmarks,
+            'unlimited_building_ids' => array_map(strval(...), array_keys(array_filter($buildings, static fn (array $building): bool => $building['max_count'] === null))),
+        ];
     }
 
     /** @return array{x: int, y: int, columns: int, rows: int} */
@@ -178,6 +220,56 @@ final class CityRules
         }
     }
 
+    /** Kaufen lässt sich nur, was an offenes Land grenzt. Jedes Kaufviertel braucht also eine Kette dorthin. */
+    private static function parcels(array $base, string $path): void
+    {
+        $reached = array_filter($base['city']['districts'], static fn (array $district): bool => !isset($district['costs']));
+        $waiting = array_diff_key($base['city']['districts'], $reached);
+        do {
+            $before = count($waiting);
+            foreach ($waiting as $index => $district) {
+                if (array_any($reached, static fn (array $other): bool => CityGrid::touches($other, $district))) {
+                    $reached[$index] = $district;
+                    unset($waiting[$index]);
+                }
+            }
+        } while (count($waiting) < $before);
+        $index = array_key_first($waiting);
+        if ($index !== null) {
+            $district = $waiting[$index];
+            throw new DraftError('unreachable_parcel', "$path/districts/$index", hint: "{$district['name']} (" . self::span($district) . ') grenzt an kein Viertel, über das der Spieler herankommt, und ließe sich nie kaufen. Kante an Kante an ein Viertel legen.');
+        }
+    }
+
+    /**
+     * Randstücke liegen in einem festen Gitter ab Spalte 0, Zeile 0, rechts und unter dem Raster.
+     *
+     * @return list<array{code: string, path: string, hint: string}> Warnungen
+     */
+    private static function expansion(array $base, string $path): array
+    {
+        $expansion = $base['city']['expansion'] ?? null;
+        if ($expansion === null) {
+            return [];
+        }
+        $at = "$path/expansion";
+        ['columns' => $columns, 'rows' => $rows] = $expansion;
+        if ($base['columns'] % $columns !== 0 || $base['rows'] % $rows !== 0) {
+            throw new DraftError('invalid_expansion', $at, hint: "Randstücke {$columns}×{$rows} gehen nicht in das Raster {$base['columns']}×{$base['rows']} auf. columns und rows so wählen, dass sie die Maße der Basis teilen.");
+        }
+        $inner = ['x' => 1, 'y' => 1, 'columns' => $columns - 2, 'rows' => $rows - 2];
+        foreach ($expansion['lands'] as $index => $land) {
+            foreach ($land['water'] ?? [] as $position => $water) {
+                if (!CityGrid::contains($inner, $water)) {
+                    throw new DraftError('outside', "$at/lands/$index/water/$position", hint: "Das Wasser von {$land['name']} muss rundum mindestens ein Feld Ufer lassen, damit Nachbarstücke erreichbar bleiben. x und y ab 1, Ende höchstens " . ($columns - 2) . ' beziehungsweise ' . ($rows - 2) . '.');
+                }
+            }
+        }
+        $isAtEdge = array_any($base['city']['districts'], static fn (array $district): bool => $district['x'] + $district['columns'] === $base['columns'] || $district['y'] + $district['rows'] === $base['rows']);
+
+        return $isAtEdge ? [] : [['code' => 'unreachable_expansion', 'path' => $at, 'hint' => 'Kein Viertel reicht an den rechten oder unteren Rand des Rasters, so wird kein Randstück angeboten. Ein Viertel bis an den Rand ziehen.']];
+    }
+
     private static function landmarks(array $base, array $objects, string $path): void
     {
         $city = $base['city'];
@@ -252,6 +344,22 @@ final class CityRules
                 }
             }
         }
+        $city = $objects['base'][$world]['city'] ?? [];
+        foreach ($city['districts'] ?? [] as $index => $district) {
+            foreach ($district['costs'] ?? [] as ['resource_id' => $id, 'amount' => $amount]) {
+                $spent[$id] = ($spent[$id] ?? 0) + $amount;
+                if (isset($supplies[$id]) && $spent[$id] > $supplies[$id]) {
+                    throw new DraftError('parcel_unaffordable', "/base/$world/city/districts/$index/costs", hint: "Ruinen und Kaufviertel kosten bis {$district['name']} zusammen {$spent[$id]} {$objects['resource'][$id]['name']}, die Welt gibt einmalig nur {$supplies[$id]} her. Mit einem Rohstoff bezahlen lassen, den es immer wieder gibt, oder Kosten senken.");
+                }
+            }
+        }
+        foreach (['costs', 'cost_step'] as $field) {
+            foreach ($city['expansion'][$field] ?? [] as ['resource_id' => $id]) {
+                if (isset($supplies[$id])) {
+                    throw new DraftError('land_not_repeatable', "/base/$world/city/expansion/$field", hint: "Randstücke gibt es ohne Ende, {$objects['resource'][$id]['name']} aber nur begrenzt. Einen Rohstoff nehmen, den Missionen bei jeder Wiederholung oder Gebäude herstellen.");
+                }
+            }
+        }
         $warnings = [];
         foreach (self::active($objects, 'blueprint') as $plan => $idea) {
             foreach ($idea['costs'] ?? [] as ['resource_id' => $id, 'amount' => $amount]) {
@@ -285,6 +393,9 @@ final class CityRules
             ...array_values(self::active($objects, 'item')),
             ...array_values(self::active($objects, 'blueprint')),
             ...$city['landmarks'] ?? [],
+            ...$city['districts'] ?? [],
+            ['costs' => $city['expansion']['costs'] ?? []],
+            ['costs' => $city['expansion']['cost_step'] ?? []],
         ];
         $wanted = array_column(array_merge(...array_column($prices, 'costs')), null, 'resource_id');
         $warnings = [];
@@ -307,7 +418,7 @@ final class CityRules
 
     private static function isFree(array $district): bool
     {
-        return $district['requires'] === true;
+        return $district['requires'] === true && !isset($district['costs']);
     }
 
     /** Halber Satz zu einem Ergebnis von `CityGrid::ground`. */

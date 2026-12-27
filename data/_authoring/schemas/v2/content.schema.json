@@ -7916,9 +7916,18 @@
           "maximum": 9007199254740991
         },
         "max_count": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "enum": [
+                null
+              ]
+            }
+          ]
         },
         "opens": {
           "const": "atelier"
@@ -8356,6 +8365,13 @@
                     "$ref": "#/$defs/requirement"
                   }
                 ]
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/material"
+                },
+                "minItems": 1
               }
             },
             "required": [
@@ -8417,6 +8433,9 @@
                   "$ref": "#/$defs/material"
                 },
                 "minItems": 1
+              },
+              "requires": {
+                "$ref": "#/$defs/requirement"
               }
             },
             "required": [
@@ -8432,6 +8451,77 @@
             "additionalProperties": false
           },
           "maxItems": 60
+        },
+        "expansion": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 64
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 64
+            },
+            "costs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/material"
+              },
+              "minItems": 1
+            },
+            "cost_step": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/material"
+              },
+              "minItems": 1
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "lands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "water": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/city_area"
+                    },
+                    "maxItems": 16
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 16
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "costs",
+            "lands"
+          ],
+          "dependentRequired": {
+            "cost_step": [
+              "max_steps"
+            ]
+          },
+          "additionalProperties": false
         }
       },
       "required": [

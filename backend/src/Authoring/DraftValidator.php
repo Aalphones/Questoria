@@ -120,6 +120,7 @@ final readonly class DraftValidator
             'asset_hashes' => (object) $hashes,
             'steps' => array_map(static fn (string $step, string $status): array => compact('step', 'status'), array_keys($steps), $steps),
             'preview_ref' => $full && !$blockers ? ['tool' => Scopes::local() ? 'export_draft' : 'preview_draft', 'draft_id' => $draft, 'revision' => $revision] : null,
+            'city' => $steps['references'] === 'passed' ? CityRules::overview($definitions, $world) : null,
         ];
         return compact('report', 'objects', 'media', 'world');
     }
