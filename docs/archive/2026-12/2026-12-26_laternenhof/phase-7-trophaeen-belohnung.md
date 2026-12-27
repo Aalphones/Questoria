@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), [ADR-035](../../decisions/035-missionsergebnis-und-vergabe.md), [ADR-034](../../decisions/034-spielstand-und-konflikte.md), [Angular](../../conventions/angular.md), [PHP](../../conventions/php.md). Frontendpfade ab `frontend/src/app/`.
+[Vertrag und Abnahme](README.md), [ADR-057](../../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), [ADR-035](../../../decisions/035-missionsergebnis-und-vergabe.md), [ADR-034](../../../decisions/034-spielstand-und-konflikte.md), [Angular](../../../conventions/angular.md), [PHP](../../../conventions/php.md). Frontendpfade ab `frontend/src/app/`.
 
 Bestand: `services/reward.rules.ts::completeMission` vergibt `first_clear_reward_ids` oder `repeat_reward_ids`, berechnet Sterne und hält den Bestwert in `progress[episodeId].stars`; Quittungen (`worldProgress.receipts`) verhindern doppelte Vergabe auch nach einem Synchronisationskonflikt. Phase 3 führt die gebuchten Mengen als `{ id, amount }` zur Ergebnisansicht.
 

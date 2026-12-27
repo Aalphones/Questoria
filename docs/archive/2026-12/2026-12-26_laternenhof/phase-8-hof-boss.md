@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Geschichte aus Phase 2](phase-2-abenteuer.md) mit Report-Back, [Gestaltung](artifacts/gestaltung.md), [Beispielwelt](../../../data/_authoring/examples/laternenhof/README.md), [Schema](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md), [Kletterspiel](../../decisions/047-platformer-auf-2d-canvas.md), Skills `flux2-bilder`, `krea2-bilder`, `vertonung`, `audio-erzeugen`. Welt per Questoria-MCP als Entwurf bearbeiten. Vorhandene Kennungen und die Fundstellen der alten Level erhalten.
+[Vertrag und Abnahme](README.md), [Geschichte aus Phase 2](phase-2-abenteuer.md) mit Report-Back, [Gestaltung](artifacts/gestaltung.md), [Beispielwelt](../../../../data/_authoring/examples/laternenhof/README.md), [Schema](../../../../data/_authoring/JSON_SCHEMA_REFERENCE.md), [Kletterspiel](../../../decisions/047-platformer-auf-2d-canvas.md), Skills `flux2-bilder`, `krea2-bilder`, `vertonung`, `audio-erzeugen`. Welt per Questoria-MCP als Entwurf bearbeiten. Vorhandene Kennungen und die Fundstellen der alten Level erhalten.
 
 ## Arbeit und Abnahme
 

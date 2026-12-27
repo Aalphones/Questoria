@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Angular](../../conventions/angular.md), [Stadt](../../decisions/053-gemalte-stadt-auf-2d-canvas.md), [Beispiel](../../../data/_authoring/examples/laternenhof/README.md). Frontendpfade ab `frontend/src/app/`. Die Beschreibung der Bilderfolge dient auch als zugänglicher Name. Die bisherige Ergebnisansicht zeigt Beute als Text. Im geprüften Release fehlen die Aufnahmen der Gebäude und der Belohnungspakete. Beide Kartenprompts verlangen ausdrücklich ein leeres Band.
+[Vertrag und Abnahme](README.md), [Angular](../../../conventions/angular.md), [Stadt](../../../decisions/053-gemalte-stadt-auf-2d-canvas.md), [Beispiel](../../../../data/_authoring/examples/laternenhof/README.md). Frontendpfade ab `frontend/src/app/`. Die Beschreibung der Bilderfolge dient auch als zugänglicher Name. Die bisherige Ergebnisansicht zeigt Beute als Text. Im geprüften Release fehlen die Aufnahmen der Gebäude und der Belohnungspakete. Beide Kartenprompts verlangen ausdrücklich ein leeres Band.
 
 ## Arbeit und Abnahme
 
@@ -13,7 +13,7 @@
 - [x] Abwechslungsreichen nahtlosen Baugrund mit Pflasterinseln, Gras, Moos und kleinen Blüten sowie eine passende Wegtextur erzeugen. Über `features/base/city/city-ground.ts` bei verschiedenen Zoomstufen mit freien und bebauten Feldern ansehen. Bauraster und gesperrte Flächen bleiben erkennbar.
 - [x] Laternenspatz und Turmlaterne als randfüllende Hochformatbilder ohne Band, Schriftfeld oder leere Tafel neu erzeugen. Vorhandene Kartenkennungen und Vergabe erhalten. Im Album und bei der Vergabe ansehen.
 - [x] Unter `data/_authoring/` die Vorgaben in `LLM_WORLD_BUILDER_PROMPT.md`, `ASSET_REQUIREMENTS.md`, zugehörigen Bildvorlagen, `JSON_SCHEMA_REFERENCE.md`, `examples/laternenhof/README.md`, `laternenhof.json` und `medien.json` verankern. Widersprechende Beispiele korrigieren. Für neue Welten gelten je nach Mechanik die folgenden Anforderungen.
-  - Für Galaxie, Welt- und Gebietsansicht hier keine Regeln schreiben: Sie kommen mit [Phase 10](phase-10-regeln-abschluss.md) aus [ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
+  - Für Galaxie, Welt- und Gebietsansicht hier keine Regeln schreiben: Sie kommen mit [Phase 10](phase-10-regeln-abschluss.md) aus [ADR-057](../../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
   - Figuren stellen sich durch Handlung, Wunsch und Beziehung vor. Verständliche Sprache, Bilder und vorgespielte Aufgaben ermöglichen Spielen vor dem Lesen. Auf den Aufbau folgt eine sichtbare Auflösung.
   - Pro Level gehören Bewegung, Hintergrund, bewohnte Architektur und jede interaktive Oberfläche auf die Medienliste. Ersatzgrafiken sind für Fehlerfälle vorgesehen. Neue Kletterwelten trennen Laufabschnitte und Fragen durch einen natürlichen Übergang. Alte Torfelder nur als Bestandsformat dokumentieren.
   - Ein Sieg zeigt tatsächliche Gewinne mit Icon und Menge, eine passende Aufnahme und kurze Feier. Gebäude erklären Nutzen und Kosten getrennt. Sammelkarten sind fertige Bilder mit lesbarem Text oder durchgehenden Motiven ohne leere Bänder.

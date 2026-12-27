@@ -4,7 +4,7 @@ Status: complete
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Angular](../../conventions/angular.md), [PHP](../../conventions/php.md), [Schema](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md), [Kletterspiel](../../decisions/047-platformer-auf-2d-canvas.md). Frontendpfade ab `frontend/src/app/`. Bisher enthalten alle drei Ausstattungen Stand und Sprung, keine Laufbilder und keine Fassaden. Die Bildschleife in `figure-art.ts` unterstützt bereits mehrere Laufbilder. Schilder und Gitter prüfen Antworten und steuern Wertung und Durchgang. Bestehende Welten brauchen diese Funktion weiter.
+[Vertrag und Abnahme](README.md), [Angular](../../../conventions/angular.md), [PHP](../../../conventions/php.md), [Schema](../../../../data/_authoring/JSON_SCHEMA_REFERENCE.md), [Kletterspiel](../../../decisions/047-platformer-auf-2d-canvas.md). Frontendpfade ab `frontend/src/app/`. Bisher enthalten alle drei Ausstattungen Stand und Sprung, keine Laufbilder und keine Fassaden. Die Bildschleife in `figure-art.ts` unterstützt bereits mehrere Laufbilder. Schilder und Gitter prüfen Antworten und steuern Wertung und Durchgang. Bestehende Welten brauchen diese Funktion weiter.
 
 ## Arbeit und Abnahme
 

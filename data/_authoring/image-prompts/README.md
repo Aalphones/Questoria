@@ -12,7 +12,8 @@ Alle Prompt-Vorlagen für Questoria-Grafik an einer Stelle. Platzhalter in
 | [MODEL_SETTINGS.md](MODEL_SETTINGS.md) | Welches Modell, welche Einstellungen, welche Auflösung, welche Lizenz |
 | [BACKGROUNDS.md](BACKGROUNDS.md) | Szenen-Hintergründe + Stimmungs-Varianten |
 | [SPRITES.md](SPRITES.md) | Charakter-Sprites inkl. Emotionsset |
-| [MAPS.md](MAPS.md) | Planetenkarte, Etappenkarte, Ortskarte |
+| [WORLD_SCREENS.md](WORLD_SCREENS.md) | Weltinsel, Logo, Stimmungsbild, Kapitelbilder und Knotenbilder für die drei Bildschirme jeder Welt |
+| [MAPS.md](MAPS.md) | Abgelöste Welt- und Gebietskarten, nur zum Nacharbeiten |
 | [CARDS.md](CARDS.md) | Sammelkarten — Rahmen und Kartenmotiv |
 | [ANSWER_IMAGES.md](ANSWER_IMAGES.md) | Bildantworten für den Vorlesemodus |
 | [CITY.md](CITY.md) | Stadt: Gebäude mit Stufen, Schmuck, Ruinen, Boden- und Straßenkacheln |

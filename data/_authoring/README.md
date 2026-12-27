@@ -76,6 +76,8 @@ Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `as
 
 Vor dem Bauen mit `list_guides` die gemeinsamen Leitfäden auflisten und mit `get_guide("ablauf")` beginnen. Er führt über ein Spielkonzept (`save_concept`) zur Welt. `designregeln`, `konzeptvorlage` und `asset-quellen` ergänzen ihn. Änderungen an Leitfäden reicht `propose_guide_change` als Vorschlag ein, sie gelten erst nach der Freigabe durch den Betreiber (im Browser oder mit `decide_guide_proposal`).
 
+Jede Welt wird über Galaxie, Kapitelauswahl und Kapitelpfad betreten. Vor dem Einreichen hat sie Insel, Logo, Beschreibung mit Aufnahme, je Kapitel ein Hochformatbild und mindestens drei Hauptmissionen mit Knotenbild (die letzte als `boss`) sowie mindestens eine Truhe ([Pflichtbilder](ASSET_REQUIREMENTS.md#4-galaxie-kapitelauswahl-und-kapitelpfad), [Vorlagen](image-prompts/WORLD_SCREENS.md)).
+
 1. Mit `get_agent_guide` die eigenen Abläufe und die Anleitung zum Bauen lesen. Mit `get_identity` die erteilten Rechte lesen und mit `get_capabilities` die verfügbaren Werkzeuge, Schemaversionen und Grenzen ermitteln. `get_schema` liefert Definitionen, Beispiele und Referenzregeln pro Inhaltstyp.
 2. Mit `begin_draft` eine neue Welt reservieren oder auf dem aktiven Release der eigenen Welt beginnen. Eine neue Welt mit `create_world` und einem englischen `art_style` füllen, auf Wunsch mit einem [Weltkleid](JSON_SCHEMA_REFERENCE.md#look--das-weltkleid) für den Spielrahmen. [Weltkanon](#weltkanon-story-und-beitragsrichtlinie), Gebiete, Missionen und Aufgaben mit `upsert_content`, `upsert_area` und `upsert_mission` anlegen. Zusammengehörige Änderungen mit `apply_changes` und der zuletzt bestätigten Revision übernehmen.
 3. Vorhandene Medien über `search_assets` finden. Neue Medien [hochladen oder importieren](ASSET_REQUIREMENTS.md) oder [Bilder und Sprachzeilen beauftragen](#bilder-und-sprachzeilen-beauftragen). Die zurückgegebenen Asset-IDs im Entwurf referenzieren.
@@ -199,7 +201,7 @@ Als Eigentümer entscheidest du über jede eingereichte Revision einzeln. Prüfe
 | `LLM_WORLD_BUILDER_PROMPT.md` | Copy-Paste-Prompt für Claude/ChatGPT/Gemini, der eine komplette Welt erzeugt |
 | `CLIENTS.md` | ChatGPT, claude.ai, Codex CLI und Claude Code verbinden, Rechte wählen und Medien übertragen |
 | `ASSET_REQUIREMENTS.md` | Welche Dateien (Bilder, Audio) in welchem Format wo liegen müssen |
-| `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, Karten, Sammelkarten, Bildantworten und die Stadt |
+| `image-prompts/` | Bild-Prompt-Werkstatt: Modellwahl und Einstellungen plus Vorlagen für Hintergründe, Sprites, die drei Weltbildschirme, Sammelkarten, Bildantworten und die Stadt |
 | `image-tools/` | Freistellen, skalieren, Stadtbilder ins Zielformat bringen |
 | `voice-tools/` | Sprach-Werkstatt: Skripte, die aus den Dialogtexten lokal Sprachdateien erzeugen |
 | `concepts/` | Zwei ausgefüllte Spielkonzepte als Vorlage: „Klettern und Stadt“ und „Kleine Rätselwelt“ |
@@ -224,11 +226,8 @@ Vorwissen bedienen kann: `krea2-bilder` und `flux2-bilder` für die Bilder,
 - **„Gameplay-Event", nie „Minispiel", „Puzzle" oder „Rätsel".** Das
   Repertoire ist offen für alles, was sich per `ngComponentOutlet` laden
   lässt — Multiple Choice ist der Anfang, nicht das Konzept.
-- **Mehrere Karten pro Welt sind Standard, kein Sonderfall.** Eine Welt
-  bildet typischerweise mehrere Story-Arcs ab, jede mit eigener Map.
-- **Kartenpunkte werden in Prozent positioniert, nie in Pixeln.** Die
-  Koordinaten beziehen sich auf das Kartenbild, nicht auf den Bildschirm —
-  nur so sitzt ein Punkt auf jedem Gerät auf derselben Landmarke.
+- **Mehrere Kapitel pro Welt sind Standard, kein Sonderfall.** Eine Welt bildet typischerweise mehrere Story-Arcs ab, jeden mit eigenem Gebiet.
+- **Die Lage von Kapiteln und Knoten berechnet das Spiel** ([ADR-057](../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Autoren bestimmen Reihenfolge, Knotenart und Bild.
 - **Fortschritt gehört nie ins Content.** Was ein Kind geschafft, gesammelt
   oder eingestellt hat, liegt im Spielstand. Content ist für alle gleich.
 - **Sammelkarten sind fertige Bilder.** Die Engine erzeugt keine Karten, sie

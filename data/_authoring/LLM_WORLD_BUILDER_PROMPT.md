@@ -48,6 +48,13 @@ Stadt (base mit city): get_schema("base", 2) lesen und vom kleinsten Beispiel au
 Jedes Gebäude hat eine gesprochene Erklärung (description mit description_audio_path), die Nutzen und Bedingungen nennt: was entsteht, dass Werkstätten Bewohner und einen Weg brauchen, wofür ein Wahrzeichen gut ist. Zahlen, Rohstoffbilder und Baukosten zeigt das Spiel selbst aus den Stufendaten, getrennt voneinander; die Erklärung wiederholt keine Beträge, die sich je Stufe ändern. Der Boden ist abwechslungsreich (Gras, Moos, Pflasterinseln, Blüten) und nahtlos, der Weg passt dazu.
 
 === 5. MISSIONEN ===
+Jede Welt wird über drei Bildschirme betreten: Galaxie, Kapitelauswahl, Kapitelpfad. Die Lage von Kapiteln und Knoten berechnet das Spiel, Kartenkoordinaten (x, y) bleiben Pflichtfelder ohne Wirkung, eine vorhandene Kachel je Gebiet genügt. Pflicht je Welt, sonst ist sie nicht fertig:
+- Weltinsel (galaxy_entry.cover, 1024×1024, freigestellt, schräge Aufsicht) und Logo (galaxy_entry.logo, quer, freigestellt),
+- description in einem Satz bis 160 Zeichen mit description_audio_path,
+- je Kapitel (Gebiet) ein Hochformatbild (arc_overview.stages[].illustration, 1024×1536) und eine Kachel als Stimmungsbild (arc_overview.tiles[].background, 1024×1024),
+- je Kapitel mindestens drei Hauptmissionen mit Knotenbild (illustration oder node_icon_asset_id, 1024×1024), die letzte mit kind boss,
+- je Kapitel mindestens eine Truhe: kind reward, nur reward-Schritte, optional: true, freigestelltes Knotenbild.
+
 Jede Mission ist mehr als ein Rätsel: mindestens zwei getrennt gewertete Aufgaben, oder ein Kletterlevel ohne Tore mit star_mode "finds" und genau zwei Knöpfen. Der Weg bleibt gerade, Seltenes ist freiwillig.
 
 Ablauf: Dialog, Handlung, Konsequenz, Dialog. Die Zeile danach greift auf, was geschehen ist, statt nur zu loben. Dialoge haben zwei Plätze (left, right) und bekommen kein pool, jede Variante kostet eine Aufnahme. Für Leseanfänger jede Zeile auch als text_simple: kurze Hauptsätze, etwa 12 Wörter.
@@ -57,11 +64,11 @@ Aufgaben: Memory (3 bis 8 Paare, Bilder mit Rolle answer, Texte und Bilder kehre
 Jede Mission bekommt:
 - ein Sammelziel (collectible: Karte, Medaille oder Erfolg) mit eigenem fertigem Bild, das diese Mission sicher vergibt,
 - eine Feier ihrer Figur (celebration mit area, first, record, repeat),
-- wo die Geschichte es hergibt, eine versteckte, wiederholbare Szene auf der Ortskarte (discovery): sichtbarer Hinweis, stumme Pointe, ändert nichts am Spielstand,
+- wo die Geschichte es hergibt, eine versteckte, wiederholbare Szene als Abzweig am Kapitelpfad (discovery): sichtbarer Hinweis, stumme Pointe, ändert nichts am Spielstand,
 - first_clear_reward_ids und repeat_reward_ids, damit man sich Material nachholen kann.
 - An bewerteten Missionen second_trophy_reward_ids und third_trophy_reward_ids mit je einem kleinen Paket. Sie sind einmalige Zugabe und dürfen weder im Pflichtweg noch für Sammelziele nötig sein.
 Ein Sieg zeigt, was wirklich ins Lager ging, je Rohstoff mit Bild und Zahl, dazu eine kurze Feier und eine passende Aufnahme. Jedes Erst- und Wiederholungspaket bekommt deshalb ein feedback_asset_id mit einem Satz zu genau diesem Ausgang, ohne feste Beträge (Funde und Lagergrenze ändern sie). Die Jubelfolge bringt ein kurzes Geräusch mit (sound_asset_id), Probe zuerst vorlegen. Sammelkarten sind fertige Bilder: entweder lesbarer Text darauf oder ein durchgehendes Motiv bis an den Rand, nie ein leeres Band oder Namensfeld.
-Im ersten Gebiet gehören Feier und Entdeckung dazu. Nie eine Mission oder ein Gebiet an Sterne oder Entdeckungen binden. optional: true macht einen Weg freiwillig: er wartet auf die letzte Hauptmission vor ihm in der Kartenreihenfolge, und required_path muss ihn trotzdem spielen.
+Im ersten Gebiet gehören Feier und Entdeckung dazu. Nie eine Mission oder ein Gebiet an Sterne oder Entdeckungen binden. optional: true macht einen Weg freiwillig: er wartet auf die letzte Hauptmission vor ihm in der Reihenfolge der Knoten, und required_path muss ihn trotzdem spielen.
 
 Erfolge (upgrade_world): einer sofort erreichbar, der Rest anspruchsvoller. Bedingungen ab Version 2: mission_completed, threads_complete, buttons_complete, buildings_built, cards_complete.
 
@@ -100,7 +107,7 @@ Trägt die Welt Lernstoff: Zuerst die Lernziele aus meinem Katalog, dann je Lern
 validate_draft mit level full rechnet den required_path nach und nennt Engpässe mit Pfad und Abhilfe. Blocker: insufficient_funds (es fehlt Material: Paket erhöhen oder Preis senken), no_repeatable_source (repeat_reward_ids oder Rezept ergänzen), exceeds_capacity und storage_full (Lager, Preis oder Reihenfolge), invalid_storage, needs_residents (Wohnhaus früher bauen), needs_road, ruin_unaffordable (mehr Fundstücke). Warnungen: scarce_currency, idea_unaffordable, unused_resource, path_wait, idle_wait, order_not_ready (wait_ms einfügen), same_level_art, unreachable_idea, unreachable_district. Die Prüfung zählt jeden erreichbaren Faden, ein Kind sammelt weniger: rund ein Fünftel Luft lassen.
 
 === 7. PRÜFEN UND ÜBERGEBEN ===
-validate_draft mit level full, bis kein Blocker bleibt, Warnungen beheben oder begründen. get_draft_diff lesen, preview_draft nennen. Ich spiele die Vorschau selbst, eine fehlerfreie Prüfung sagt nichts über den Spaß. Koordinaten auf Karten sind Prozentwerte: nach dem ersten Blick auf die Karte nachschieben. Einreichen (submit_for_review), veröffentlichen, teilen oder Sichtbarkeit ändern nur auf meine ausdrückliche Bestätigung.
+validate_draft mit level full, bis kein Blocker bleibt, Warnungen beheben oder begründen. get_draft_diff lesen, preview_draft nennen. Ich spiele die Vorschau selbst, eine fehlerfreie Prüfung sagt nichts über den Spaß. Einreichen (submit_for_review), veröffentlichen, teilen oder Sichtbarkeit ändern nur auf meine ausdrückliche Bestätigung.
 
 Berichte am Ende: Welt-ID, Entwurf, Revision, Prüfstand, Warnungen und fehlende Medien.
 
@@ -119,7 +126,7 @@ Lernstufen: {optional, z. B. "matrose, navigator, kapitaen"; sonst eine Stufe ba
 
 ## Nutzungshinweise
 
-- **Koordinaten immer nachjustieren.** Das Modell kann die Kartenillustration nicht sehen und rät die Prozentwerte. Nach dem Bauen die Karte in der Vorschau öffnen und die Punkte auf die Landmarken schieben.
+- **Die drei Bildschirme ansehen.** In der Vorschau Kapitelauswahl und Kapitelpfad am Handy hoch und quer öffnen und gegen die Abnahme in [WORLD_SCREENS.md](image-prompts/WORLD_SCREENS.md) prüfen.
 - **Die Konsequenz-Zeile gegenlesen.** Sie ist der Grund, warum das Kind weiterspielt. Modelle schreiben hier gern Lob statt Handlung.
 - **`correct_index`, `accepted_answers` und `hint` gegenlesen.** `hint` ist das Einzige, was ein Kind vor einer verschlossenen Karte sieht.
 - **`text_simple` laut lesen.** Was beim Vorlesen stolpert, stolpert auch in der Sprachausgabe.
@@ -130,7 +137,7 @@ Lernstufen: {optional, z. B. "matrose, navigator, kapitaen"; sonst eine Stufe ba
 ## Iterations-Prompt (weiteres Gebiet oder weitere Mission)
 
 ```
-Ergänze in der bestehenden Welt {WELT} ein Gebiet {NAME} mit {ANZAHL} Missionen. Lies zuerst den aktiven Stand, world_bible und story_arc. Bildstil, Figuren, Farben und Ton bleiben. Gehe wie beim ersten Bau: Kreis aus Klettern, Kraft und Stadt prüfen, dann Missionen. Jede Mission hat mehr als ein Rätsel, ein Sammelziel mit Fundort, eine Feier und, wo es passt, eine Entdeckung. Jede neue Stadtstufe verändert etwas Sichtbares. validate_draft mit level full, bis kein Blocker bleibt, und prüfe in der Vorschau, ob man alle Sterne erreicht und jedes Stück nach erneutem Spielen nur einmal besitzt.
+Ergänze in der bestehenden Welt {WELT} ein Gebiet {NAME} mit {ANZAHL} Missionen. Lies zuerst den aktiven Stand, world_bible und story_arc. Bildstil, Figuren, Farben und Ton bleiben. Gehe wie beim ersten Bau: Kreis aus Klettern, Kraft und Stadt prüfen, dann Missionen. Das Gebiet bekommt Hochformatbild, Stimmungsbild, mindestens drei Hauptmissionen mit Knotenbild (die letzte als boss) und mindestens eine Truhe. Jede Mission hat mehr als ein Rätsel, ein Sammelziel mit Fundort, eine Feier und, wo es passt, eine Entdeckung. Jede neue Stadtstufe verändert etwas Sichtbares. validate_draft mit level full, bis kein Blocker bleibt, und prüfe in der Vorschau, ob man alle Sterne erreicht und jedes Stück nach erneutem Spielen nur einmal besitzt.
 ```
 
 ## Anhang: Offline-Entwurf als Dateien (Schemaversion 1)
@@ -143,7 +150,7 @@ Nur wenn ausdrücklich ein Offline-Entwurf verlangt ist. Er kennt weder Klettern
 --- END FILE ---
 ```
 
-- `world_config.json` mit allen Karten in `maps[]`, Knoten in Prozent, `arc_overview` mit einer Etappe je Bogen, `achievements[]` (einer davon `episodes_completed` mit `count` 1), `art_style` und je Lernstufe `description`, `image` und `image_label`, leicht zuerst.
+- `world_config.json` mit allen Karten in `maps[]`, Knoten in Prozent (ohne Wirkung auf die Anzeige), `arc_overview` mit einer Etappe je Bogen, `achievements[]` (einer davon `episodes_completed` mit `count` 1), `art_style` und je Lernstufe `description`, `image` und `image_label`, leicht zuerst.
 - `cards.json` mit einer Karte je Episode und ein bis zwei seltenen je Bogen. Jede seltene Karte braucht eine erreichbare Vergabe.
 - `episodes/<bogen>_<nr>.json`: Dialog, mindestens zwei getrennt gewertete Aufgaben mit eigenem `config.ref`, Dialog mit der Konsequenz, `reward`.
 - `events/<event_id>.json` je Aufgabe mit `event_id`, `type`, `learning_objectives` und `variants`, eine Variante je Lernstufe. Bei `multiple_choice` hat jede Option ein `image`. Bei `word_match` 3 bis 4 Paare aus `word` und `image` ohne Doppelung, das gesuchte Wort steht nie in der Frage, die leichteste Stufe bekommt `question_simple`.

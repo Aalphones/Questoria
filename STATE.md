@@ -1,16 +1,10 @@
 # STATE
 
-**Aktiver Plan:** [Laternenhof – Licht für den Heimweg](docs/planning/2026-12-26_laternenhof/README.md) (zehn Phasen: 1 bis 3 freigegeben, 4 bis 10 am 26.12.2026 ergänzt für [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Anschließend folgt [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen).
+**Aktiver Plan:** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen), angepasst an [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
 
-**Stand Laternenhof** [Phase 6](docs/planning/2026-12-26_laternenhof/phase-6-bilder-auslieferung.md#report-back) abgeschlossen: Bilder, neue Galaxie, Kapitelauswahl und Pfad sind auf questoria.info, die Welt bleibt privat (Release `8f13cf347e847c3ced6fdc3bb9f417b4`). Von Sascha freigegeben. Gerätetest, Tabwechsel, neue Sprachaufnahmen und neun Bestandsbilder bleiben für Phase 10 offen.
+**Nächster Schritt** [Nachtatelier Phase 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-1-figuren-bildstil.md): Figuren und Bildstil.
 
-[Phase 7](docs/planning/2026-12-26_laternenhof/phase-7-trophaeen-belohnung.md#report-back) abgeschlossen, nicht ausgeliefert: eigene Belohnung je Trophäe. Auf questoria.info ist inzwischen Release `82791562dd88661e2b55863f23b86533` aktiv; die Trophäenpakete liegen in einem Entwurf darauf, die Verweise an den Missionen folgen nach der Auslieferung. Banner und Ergebnis sind noch nicht am Bildschirm angesehen.
-
-[Phase 8](docs/planning/2026-12-26_laternenhof/phase-8-hof-boss.md#report-back) abgeschlossen und auf questoria.info veröffentlicht (Release `6017a3d9852ff37ff1aa67e7c482bb17`, privat): Boss „Der Wäschesturm“ und je Kapitel eine Truhe. Der bisherige gemeinsame Entwurf ist damit geschlossen; Phase 9 legt einen neuen an. Durchspielen samt Aufnahmen übernimmt Sascha. Bestehende Spielstände behalten die schon offenen Dächer und können den Boss überspringen.
-
-[Phase 9](docs/planning/2026-12-26_laternenhof/phase-9-daecher.md#report-back) abgeschlossen und auf questoria.info veröffentlicht (Release `f7b14a1ab77e1f7ad02e3dedbd669684`, privat): „Die Dachgärten“ und „Die Uhrwerkstube“ vor dem dunklen Turm. Durchspielen samt Aufnahmen übernimmt Sascha.
-
-**Nächster Schritt** [Phase 10 des Laternenhofs](docs/planning/2026-12-26_laternenhof/phase-10-regeln-abschluss.md): verbindliche Regeln, Auslieferung, Abschluss.
+**Laternenhof abgeschlossen (28.12.2026):** [Plan und offene Abnahmen](docs/archive/2026-12/2026-12-26_laternenhof/README.md#follow-ups). Aktiv auf questoria.info ist Release `4608e1187573f22a5f5fca2115b61814` (privat). Offen: vier Hof-Level ohne Belohnung für Trophäe 2 und 3, Prüfung am Gerät, Saschas Durchspielen.
 
 Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätetest abgenommen; Mängel brauchen einen neuen Auftrag.
 

@@ -28,4 +28,4 @@ Jede Welt wird über genau drei Ebenen betreten. Autoren liefern Bilder und Reih
 
 - `ui/galaxy-canvas` und `ui/map-canvas` entfallen. Der Eintrag `tiles_revealed` im Spielstandjournal bleibt lesbar.
 - Jede Welt braucht Inselbild, Logo, Kapitelbilder und Knotenbilder. Die Maße stehen in den Autorenregeln.
-- Die Gestaltung im Einzelnen: [gestaltung.md](../planning/2026-12-26_laternenhof/artifacts/gestaltung.md). Beim Archivieren des Plans wandert sie nach `docs/design/`.
+- Die Gestaltung im Einzelnen: [docs/design/ebenen.md](../design/ebenen.md), die Bildvorlagen in [WORLD_SCREENS.md](../../data/_authoring/image-prompts/WORLD_SCREENS.md).

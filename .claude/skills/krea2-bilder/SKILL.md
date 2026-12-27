@@ -1,6 +1,6 @@
 ---
 name: krea2-bilder
-description: Hintergründe, Karten, Sammelkarten, Erfolgs-Icons und Bildantworten für Questoria lokal mit Krea 2 Turbo in ComfyUI erzeugen. TRIGGER wenn ein Szenen-Hintergrund, eine Planeten-/Etappen-/Ortskarte, ein Sammelkarten-Motiv oder -Rahmen, ein Erfolgs-Icon oder ein Bildantwort-Motiv gebraucht wird — auch bei "bild generieren", "hintergrund für welt X", "krea2", "comfyui". SKIP für Charakter-Sprites und alles mit Referenzbild oder Schrift im Bild (→ flux2-bilder) und für reine Prompt-Formulierung ohne Generierung.
+description: Hintergründe, Kapitel- und Knotenbilder, Sammelkarten, Erfolgs-Icons und Bildantworten für Questoria lokal mit Krea 2 Turbo in ComfyUI erzeugen. TRIGGER wenn ein Szenen-Hintergrund, ein Kapitel-, Knoten- oder Stimmungsbild einer Welt, ein Sammelkarten-Motiv oder -Rahmen, ein Erfolgs-Icon oder ein Bildantwort-Motiv gebraucht wird — auch bei "bild generieren", "hintergrund für welt X", "krea2", "comfyui". SKIP für Charakter-Sprites und alles mit Referenzbild oder Schrift im Bild (→ flux2-bilder) und für reine Prompt-Formulierung ohne Generierung.
 ---
 
 # Krea 2 Turbo — Szenen, Karten, Motive
@@ -29,7 +29,8 @@ Krea 2 hängt nicht an CLIP, sondern an einem Sprachmodell (Qwen3-VL-4B). **Man 
 | Bildtyp | Vorlage |
 |---|---|
 | Szenen-Hintergrund | `data/_authoring/image-prompts/BACKGROUNDS.md` |
-| Planeten-, Etappen-, Ortskarte | `data/_authoring/image-prompts/MAPS.md` |
+| Kapitelbild, Knotenbild, Stimmungsbild (Weltinsel und Logo → `flux2-bilder`) | `data/_authoring/image-prompts/WORLD_SCREENS.md` |
+| Vorhandene Kartenkacheln nacharbeiten | `data/_authoring/image-prompts/MAPS.md` |
 | Sammelkarte (Rahmen + Motiv) | `data/_authoring/image-prompts/CARDS.md` |
 | Bildantwort für den Vorlesemodus | `data/_authoring/image-prompts/ANSWER_IMAGES.md` |
 | Profil-Avatar | `data/_authoring/image-prompts/AVATARS.md` |

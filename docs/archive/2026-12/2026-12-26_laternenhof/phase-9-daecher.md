@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), Report-Backs der Phasen 2 und 8, [Gestaltung](artifacts/gestaltung.md), [Beispielwelt](../../../data/_authoring/examples/laternenhof/README.md), [Schema](../../../data/_authoring/JSON_SCHEMA_REFERENCE.md), Skills `flux2-bilder`, `krea2-bilder`, `vertonung`, `audio-erzeugen`. Welt per Questoria-MCP als Entwurf bearbeiten.
+[Vertrag und Abnahme](README.md), Report-Backs der Phasen 2 und 8, [Gestaltung](artifacts/gestaltung.md), [Beispielwelt](../../../../data/_authoring/examples/laternenhof/README.md), [Schema](../../../../data/_authoring/JSON_SCHEMA_REFERENCE.md), Skills `flux2-bilder`, `krea2-bilder`, `vertonung`, `audio-erzeugen`. Welt per Questoria-MCP als Entwurf bearbeiten.
 
 ## Arbeit und Abnahme
 

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Vertrag und Abnahme](README.md), [Konventionen](../../conventions/angular.md), [Stil](../../conventions/css.md), [Autorenbeispiel](../../../data/_authoring/examples/laternenhof/README.md). Pfade zum Spiel ab `frontend/src/app/`. Der Release hat keinen `galaxy_entry`. Die Galaxie blendet den Namen des aktiven Planeten aus. Die Welt liefert bereits Gebietsbilder, die Karte zeigt an diesen Stellen Statussymbole. Die Auswahl des aktiven Ziels und die farbige Aufdeckung vermitteln Fortschritt und bleiben erhalten.
+[Vertrag und Abnahme](README.md), [Konventionen](../../../conventions/angular.md), [Stil](../../../conventions/css.md), [Autorenbeispiel](../../../../data/_authoring/examples/laternenhof/README.md). Pfade zum Spiel ab `frontend/src/app/`. Der Release hat keinen `galaxy_entry`. Die Galaxie blendet den Namen des aktiven Planeten aus. Die Welt liefert bereits Gebietsbilder, die Karte zeigt an diesen Stellen Statussymbole. Die Auswahl des aktiven Ziels und die farbige Aufdeckung vermitteln Fortschritt und bleiben erhalten.
 
 ## Arbeit und Abnahme
 

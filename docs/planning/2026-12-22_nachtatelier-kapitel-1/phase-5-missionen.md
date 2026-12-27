@@ -6,6 +6,7 @@
 
 ## Umsetzung
 
+- [ ] Knoten in dieser Reihenfolge: die fünf Hauptmissionen, `kind` `level` oder `special`, „Vier gegen Grau“ als `boss`; die Gassen mit `optional: true` hinter der Hauptmission, die sie öffnet; eine Truhe (`kind: reward`, nur `reward`-Schritte, `optional: true`) mit einem kleinen Rohstoffpaket, das für den Pflichtweg nicht nötig ist. Jeder Knoten bekommt sein Bild aus Phase 3, `x` und `y` bleiben Pflichtfelder ohne Wirkung.
 - [ ] Datenpools `stoffe` (12 Gegenstände mit Bild und Eigenschaft), `werkzeug` (10 Paare Bild und Wort) und `mengen` (Zahlen 1 bis 10 mit Punktebild, für `meister` bis 20). Antwortbilder mit `krea2-bilder`, ohne Schrift im Bild.
 - [ ] [Belohnungen und versteckte Szenen](README.md#belohnungen-und-versteckte-szenen) schon in Schritt 1 bis 4 einbauen. Zwei Karten, Fortschrittsnaht, Sternplätze, Romys und Tildas Jubel, Garnschlaufe und Socke sowie die freigeschaltete Bäckergasse mit Knopfsternen und Medaille in der ersten Vorschau zeigen. Dann `preview_draft` und Sascha den Link geben. Rückmeldung einarbeiten, bevor der Rest entsteht.
 - [ ] Jede Hauptmission über `reward.card_id` mit der vorgesehenen Karte verbinden. Je Gasse und für Mission 5 die Medaille als Erstabschlusspaket über `first_clear_reward_ids` ergänzen. Vorhandene Rohstoffe und das Zahnrad der Fadengasse erhalten. Keine doppelte Vergabe durch Wiederholungspakete.

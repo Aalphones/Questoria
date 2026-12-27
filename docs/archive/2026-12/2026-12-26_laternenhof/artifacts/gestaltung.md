@@ -1,6 +1,6 @@
 # Gestaltung der drei Ebenen
 
-Maße sind Anteile des Querformats der Vorlagen (Telefon quer). Entscheidung dazu: [ADR-057](../../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
+Maße sind Anteile des Querformats der Vorlagen (Telefon quer). Entscheidung dazu: [ADR-057](../../../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
 
 ## Gemeinsam
 

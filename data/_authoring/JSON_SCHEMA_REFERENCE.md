@@ -39,6 +39,8 @@ Ohne Versionsfeld gilt v1. In v2 trägt die Welt `schema_version: 2`. Für eine 
 
 `galaxy_entry` trägt `id` (die Welt-ID), `title` und `cover`. `cover` ist die freigestellte Weltinsel (Rolle `cover`). Freiwillig: `logo`, ein freigestellter Schriftzug im Querformat (Rolle `cover`), der im Fußfeld der Galaxie und in der Kapitelauswahl den Namen ersetzt, sowie `description`, ein Satz bis 160 Zeichen für das Fußfeld, mit `description_audio_path` als Aufnahme (Rolle `voice`). Die Kapitelauswahl zeigt je Gebiet der Welt eine Hochformatkarte.
 
+Jede Welt wird über Galaxie, Kapitelauswahl und Kapitelpfad betreten ([ADR-057](../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Fertig ist sie erst mit `cover`, `logo`, `description` samt `description_audio_path`, je Gebiet einem Hochformatbild (`arc_overview.stages[].illustration`) und mindestens drei Hauptmissionen mit Knotenbild, die letzte als `boss`, sowie mindestens einer Truhe (`reward`). Die Prüfung erzwingt diese Vollständigkeit nicht. Bildmaße: [ASSET_REQUIREMENTS.md](ASSET_REQUIREMENTS.md#4-galaxie-kapitelauswahl-und-kapitelpfad).
+
 ## Musik und Geräusche
 
 Nur in Schemaversion 2, alles freiwillig. Formate und Erzeugung: [ASSET_REQUIREMENTS.md, Abschnitt 12](ASSET_REQUIREMENTS.md#12-musik-und-geräusche).
@@ -76,7 +78,7 @@ Nur in Schemaversion 2, alles an der Mission und freiwillig. Ein vollständiges 
 | `optional` | Freiwillige Mission. Die Karte zählt ihre Sterne getrennt vom Hauptweg, und keine spätere Mission wartet auf sie | `false` |
 | `collectible` | Das Sammelstück dieser Mission, genau eines von `card_id`, `medal_id` und `achievement_key`. Leiste und Sammlung nennen es, solange es fehlt | keins |
 | `celebration` | Folgen für `area`, `first`, `record`, `repeat` und `base` | keine Feier |
-| `discovery` | Ein Motiv auf der Ortskarte, das nach dem Abschluss eine kleine Szene öffnet | keine |
+| `discovery` | Ein Motiv als Abzweig am Kapitelpfad, das nach dem Abschluss eine kleine Szene öffnet | keine |
 
 **Sternmodus.** Mit `tasks` zählen alle Tore eines Kletterlevels zusammen als eine Aufgabe. Eine Mission ohne gewertete Aufgabe zeigt keine Sterne. `finds` verlangt genau ein Kletterlevel mit genau zwei Knöpfen, in jeder Fassung an denselben Stellen (`invalid_star_mode`, bei unerreichbaren Knöpfen `unreachable_find`). Knöpfe zählen über mehrere geschaffte Läufe zusammen, auch wenn das Lager voll ist. Tore ändern dort nur die Statistik. Der Bestwert sinkt nie.
 
@@ -101,7 +103,7 @@ Nur in Schemaversion 2, alles an der Mission und freiwillig. Ein vollständiges 
 
 **Feier.** Je Abschluss läuft genau eine Folge neben der ersten Auszeichnung oder dem Ergebnis. Gewählt wird in dieser Reihenfolge: Gebiet abgeschlossen (`area`), erster Abschluss (`first`), neuer Bestwert (`record`), Wiederholung (`repeat`). Fehlt `area`, gilt `first`, fehlt auch die, gilt `base`. Fehlen `record` oder `repeat`, gilt ebenfalls `base`. „Weiter“ geht sofort, die Folge bucht nichts. Bringt sie ein Geräusch mit, entfällt `mission_done`. Dazu fällt einmal je Ergebnis kurz Konfetti, bei reduzierter Bewegung nicht; die gesprochene Rückmeldung setzt nach dem Jubel ein, das Geräusch bleibt deshalb unter zwei Sekunden. Die `description` der Feier wird nicht eigens vorgelesen.
 
-**Entdeckung.** `tile_id`, `x` und `y` stehen in Prozent der Ortskarte der Mission, dazu `name` (wird vorgelesen), `illustration` als Motiv und `animation_id`. Die Vollprüfung warnt mit `discovery_overlap`, wenn das Motiv näher als 8 Prozent an einer Ortsmarke oder einem anderen Motiv liegt. Es erscheint erst nach dem Abschluss, ist beliebig oft ansehbar und ändert den Spielstand nicht.
+**Entdeckung.** `tile_id`, `x` und `y` stehen in Prozent der Gebietskarte der Mission und wirken nicht auf die Anzeige, dazu `name` (wird vorgelesen), `illustration` als Motiv und `animation_id`. Die Vollprüfung warnt mit `discovery_overlap`, wenn das Motiv näher als 8 Prozent an einer Ortsmarke oder einem anderen Motiv liegt. Es erscheint erst nach dem Abschluss, ist beliebig oft ansehbar und ändert den Spielstand nicht.
 
 **Reihenfolge und Pflichtweg.** Eine freiwillige Mission wartet auf die letzte Hauptmission vor ihr in der Kartenreihenfolge. `required_path` muss auch die freiwilligen Missionen spielen, sonst meldet die Vollprüfung `incomplete_path`.
 
@@ -299,8 +301,7 @@ riesig wirken und Knoten überlappen lassen.
 ## 2. `world_config.json`
 
 Liegt unter `/data/themes/<theme_id>/world_config.json`. Eine Datei pro Welt.
-Enthält die Lernstufen und **zwei Kartenebenen**: die Etappenkarte (Übersicht
-über alle Story-Arcs) und pro Arc eine Ortskarte mit den begehbaren Nodes.
+Enthält die Lernstufen und zwei Ebenen: die Übersicht `arc_overview` (Kapitelauswahl, eine Etappe je Story-Arc) und je Arc eine Karte in `maps[]` mit den Nodes (Kapitelpfad). Die Lage auf dem Bildschirm berechnet das Spiel: `x`, `y`, `size`, `aspect`, `shape` und `routes` sind ohne Wirkung, die Pflichtfelder darunter bleiben Pflicht.
 
 ```json
 {

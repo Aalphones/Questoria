@@ -8,9 +8,9 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 
 | Begriff | Bedeutung |
 |---|---|
-| Galaxie | Die gemeinsame Entdeckungskarte aller Welten, die ein Account sehen darf. Technisch `main-hub` mit `galaxy-canvas` ([ADR-025](decisions/025-endlose-galaxiekarte.md)); ab M1 liest sie ihre Welten aus dem Weltkatalog in der Datenbank statt aus `main_hub.json` ([ADR-030](decisions/030-release-schnitt.md)). |
+| Galaxie | Die gemeinsame Entdeckungskarte aller Welten, die ein Account sehen darf. Technisch `main-hub` mit `ui/world-field` ([ADR-057](decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)); ihre Welten kommen aus dem Weltkatalog in der Datenbank ([ADR-030](decisions/030-release-schnitt.md)). |
 | Welt | Ein vollständiges Spiel-Paket mit eigener Geschichte, eigenen Gebieten, eigener Basis und Wirtschaft, genau einem Owner und einer global eindeutigen `world_id`. Technisch Theme / `WorldConfig` / `themeId`. Der Slug darf sich zwischen Welten wiederholen. |
-| Gebiet | Ein Abschnitt einer Welt mit eigener Karte, Atmosphäre und Freischaltbedingung. Technisch Etappe bzw. Arc mit seiner Ortskarte; vorhandene IDs bleiben. |
+| Gebiet | Ein Abschnitt einer Welt mit eigenem Kapitelpfad, Atmosphäre und Freischaltbedingung. Auf dem Bildschirm heißt es Kapitel. Technisch Etappe bzw. Arc mit seinem `maps[]`-Eintrag; vorhandene IDs bleiben. |
 | Mission | Ein spielbares Abenteuer mit Ziel und Belohnung, abgespielt als Eventliste. Technisch Episode (`episodeId`). |
 | Basis | Persönlicher, dauerhafter Ort eines Spielerprofils in einer Welt: Gebäude, Produktion, Ausbau. Ein Welt-Feature mit eigener Route und eigenem Zustand im Spielstand, kein Event. |
 | Entwurf / Draft | Veränderlicher Arbeitsstand einer Welt auf der Autorenebene, mit Revision und Basis-Release. Privat für seinen Ersteller; wird nie an Spieler ausgeliefert ([ADR-027](decisions/027-autorenebene-php-mcp-auf-strato.md)). |
@@ -57,17 +57,22 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Idee | Bauplan, den der Spieler mit Rohstoffen kauft. Schaltet ein Gebäude oder eine Ausbaustufe frei |
 | Themenwelt / Theme | Technischer Name einer Welt (siehe oben), definiert durch `world_config.json`. Enthält Maps, Episoden, Events und optional Lernstufen. |
 | Lernstufe / Difficulty Level | **Optionale Mechanik** einer Welt: datengetriebene Schwierigkeitsstufe für Lernaufgaben (z.B. "matrose"/"navigator"/"kapitaen"). Story bleibt gleich, nur die Event-Varianten skalieren. Getrennt von einer Action-Herausforderungsstufe. Welten ohne Lernaufgaben brauchen keine. |
-| Arc / Map | Ein Story-Arc einer Welt, dargestellt als eigene begehbare Karte. Eine Welt hat standardmäßig mehrere Arcs/Maps. |
-| Lj (Lichtjahr) | Entfernungsangabe der Galaxiekarte: 100 Weltpixel. Nur Anzeige („Heimat · 12,4 Lj"), keine Physik. |
-| Etappe | Ein Story-Arc, dargestellt als Insel auf der Etappenkarte (`arc_overview.stages[]`). Eine Etappe entspricht genau einer Map/einem Arc. |
+| Arc / Map | Ein Story-Arc einer Welt mit eigenem Kapitelpfad. Eine Welt hat standardmäßig mehrere Arcs/Maps. |
+| Etappe | Der Eintrag eines Arcs in `arc_overview.stages[]`, auf dem Bildschirm seine Kapitelkarte. Eine Etappe entspricht genau einer Map/einem Arc. |
+| Weltinsel | Die freigestellte Insel, die in der Galaxie für eine Welt steht (`galaxy_entry.cover`). |
+| Kapitelauswahl | Der Bildschirm einer Welt mit je einer Hochformatkarte pro Kapitel. |
+| Kapitelpfad | Der Bildschirm eines Kapitels: die Hauptmissionen von links nach rechts, Freiwilliges als Abzweig. Die Lage berechnet das Spiel ([ADR-057](decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). |
+| Knotenart (`kind`) | Form eines Knotens im Kapitelpfad: `level`, `special`, `boss` (nur die letzte Hauptmission) oder `reward`. |
+| Truhe | Freiwilliger Knoten der Art `reward`, der nur Belohnungen vergibt. |
+| Banner | Das Feld am unteren Rand des Kapitelpfads, das den gewählten Knoten mit Trophäenbelohnungen und Start zeigt. |
 | Episode | Ein Abenteuer an einem Ort: Hintergrund plus eine **Eventliste**, die die Engine der Reihe nach abspielt. Alles in einer JSON-Datei, kein separates Dialog-System. Produktbegriff: Mission. |
 | Event / Gameplay-Event | Ein Baustein der Erzählung, den die Engine als eigene Angular-Komponente kennt (`type`). Dialog, Rätsel, Erkundung, Kampf und Belohnung sind gleichrangig — es gibt keinen Sonderweg für Dialoge und kein Synonym „Minispiel/Rätsel/Puzzle". |
 | Event Engine | Der eine Ablaufmechanismus im Frontend: spielt eine Eventliste ab, wählt pro Event die Komponente, sammelt das Ergebnis ein. Es gibt genau einen. |
 | Event Loader | Die Stelle, die einen Eventtyp über `ngComponentOutlet` auf seine Komponente abbildet. Kein `@switch` im Ablauf-Gerüst. |
 | Eventtyp (`type`) | Der Schlüssel, unter dem ein Event seine Komponente findet (`dialog`, `multiple_choice`, ...). Geschlossene Wertemenge, gepflegt in `JSON_SCHEMA_REFERENCE.md` Abschnitt 5.0 — ein Typ steht dort erst, wenn seine Komponente existiert. |
 | Event-Konfiguration | Die Daten, mit denen ein Event bespielt wird (`config`). Leichte Events tragen sie inline in der Episode, Events mit Lernstufen-Varianten in einer eigenen Datei unter `events/`, referenziert über `config.ref`. Die Engine löst `config.ref` und die Variante der aktiven Lernstufe auf, bevor eine Komponente die Konfiguration sieht — eine Event-Komponente lädt nie selbst nach. |
-| Node | Ein klickbarer Punkt auf einer Map, der eine Episode startet. |
-| Ort | Anzeigename für einen Node auf der Ortskarte — der Punkt, an dem die Episode spielt. Kein eigener Bildschirm: Wer den Punkt antippt, landet direkt in der Episode. |
+| Node | Ein Knoten im Kapitelpfad (`maps[].nodes[]`), der eine Episode startet oder nur einen Hinweis zeigt. |
+| Ort | Anzeigename eines Node — der Punkt, an dem die Episode spielt. |
 | Bühnenplatz (`left`/`right`) | Die zwei einzigen festen Positionen für Dialog-Sprites. Keine freien x/y-Koordinaten. Gilt nur für Dialoge; 3D-Szenen rechnen in Metern (rechtshändig, Y oben). |
 | Content-Repository | Entwürfe und unveränderliche Releases in MySQL mit Dateiablage außerhalb des Webroots. Autoren ändern Entwürfe über MCP, Spieler laden Inhalte aus einem Release. Statischer Altbestand unter `data/themes/`. [Release-Schnitt](decisions/030-release-schnitt.md) |
 | Authoring-Toolkit | Autorenablauf, Client-Anleitung, Welt-Bauprompt, Medienvorgaben und versionierte MCP-Schemata unter [`data/_authoring/`](../data/_authoring/README.md). |
@@ -79,9 +84,7 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Spieler | Konto, das spielt und das eigene Profil ändert. Keine MCP-Verbindung, keine Spielkonzepte, keine Leitfäden. |
 | Sitzung | Die laufende Anmeldung eines Geräts über das Cookie `qst_session` mit einem signierten Token, 30 Tage gültig. Sie weist den Nutzer für `/api/` und `/content/` aus. Die Auslieferung prüft zusätzlich die Berechtigung für Welt und Release. MCP nutzt eine eigene Anmeldung ([ADR-029](decisions/029-geschuetzte-auslieferung.md)). |
 | Spielerprofil | Anzeigename, Bild und interne Nummer des Spielers in `player_profiles`. Spielstände, Statistik und Erfolge hängen an dieser Nummer. Beim Fortsetzen kommen Stufe, letzter Ort und zuletzt gespielte Welt aus dem Spielstand ([ADR-031](decisions/031-spielstandrevisionen.md)). |
-| Planetenkarte | Bisheriger Name der Galaxie im Code und in der Oberfläche — von hier führt kein Weg zurück. |
-| Etappenkarte | Die Übersichtskarte einer Welt: alle Story-Arcs als Inseln, mit Sternen pro Etappe. Eine pro Welt. |
-| Ortskarte | Die begehbare Karte eines einzelnen Arcs mit den Nodes, die Episoden starten. Eine pro Arc. |
+| Planetenkarte, Etappenkarte, Ortskarte | Abgelöste Namen für Galaxie, Kapitelauswahl und Kapitelpfad. Die Content-Felder heißen weiter `arc_overview` und `maps[]`. |
 | Sammelkarte | Ein fertiges Kartenbild (63 × 88 mm, 630 × 880 px), das ein `reward`-Event freischaltet. Die Engine erzeugt keine Karten, sie liefert sie aus. |
 | Trophäenhalle | Der Bildschirm, auf dem ein Spieler seine Sammelkarten sieht — gruppiert nach Set, mit Filter, Detailansicht und Druckauswahl. |
 | Set | Gruppierungsschlüssel der Sammelkarten innerhalb einer Welt (z.B. "Etappe 2 · East Blue"). Bestimmt, wie die Trophäenhalle sortiert. |
@@ -96,11 +99,11 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Bestellliste | Die vollständige Aufzählung aller Bilddateien einer Welt (Zielpfad, Maß, Format, Motiv), bevor das erste erzeugt wird. Sie ist der Zähler beim Abarbeiten und der Grund, warum „rund 25 Bilder" bei `pokemon_lesen` in Wahrheit 52 waren. |
 | Design-Token | Ein benannter Gestaltungswert (Farbe, Abstand, Radius, Schatten) aus `docs/design/`. Einzige Quelle für das Aussehen — keine Hardcodes in Komponenten. |
 | Fortschritt | Der gespeicherte Stand, welche Episoden ein Profil abgeschlossen hat — seit Meilenstein 4 im Spielstand des Profils (`ProgressService` über `SavegameService`, ADR-009); bis dahin lag er im Browser-Speicher (ADR-006). Abgrenzung: der **angefangene Lauf** ist die eine unterbrochene Episode mittendrin (`RunStoreService`) — kein Fortschritt im Sinn dieser Zeile, sondern ein Zwischenstand, der beim Durchspielen oder „Von vorn anfangen" wieder verschwindet. Er liegt seit Meilenstein 4 ebenfalls im Spielstand, als `run`-Feld der jeweiligen Welt. |
-| Sterne | Bewertung einer geschafften Episode (0–3), Teil von `EpisodeProgress`. Formel (`services/star.rules.ts`): Anteil der beim ersten Versuch richtig gelösten bewerteten Events — alle richtig = 3, mindestens die Hälfte = 2, darunter = 1; eine Episode ohne bewertetes Event bleibt ohne Sternwertung. Alle Tore eines Kletterlevels zählen zusammen als eine Aufgabe. Im **Fundmodus** (`star_mode: "finds"`, eine Mission mit genau einem Kletterlevel) gibt es stattdessen einen Stern für die Tür und je einen für zwei Knöpfe, über mehrere Läufe zusammengezählt. Ein zweiter, schlechterer Durchlauf verschlechtert das gespeicherte Ergebnis nicht. |
+| Sterne | Bewertung einer geschafften Episode (0–3), Teil von `EpisodeProgress`, auf dem Bildschirm als Trophäen gezeigt. Formel (`services/star.rules.ts`): Anteil der beim ersten Versuch richtig gelösten bewerteten Events — alle richtig = 3, mindestens die Hälfte = 2, darunter = 1; eine Episode ohne bewertetes Event bleibt ohne Sternwertung. Alle Tore eines Kletterlevels zählen zusammen als eine Aufgabe. Im **Fundmodus** (`star_mode: "finds"`, eine Mission mit genau einem Kletterlevel) gibt es stattdessen einen Stern für die Tür und je einen für zwei Knöpfe, über mehrere Läufe zusammengezählt. Ein zweiter, schlechterer Durchlauf verschlechtert das gespeicherte Ergebnis nicht. |
 | Sammelziel | Das eine Sammelstück, das eine Mission sicher hergibt (Karte, Medaille oder Erfolg, `collectible`). Leiste und Sammlung nennen es, solange es fehlt. |
 | Folge | Bis zu 24 Figurenbilder mit Anzeigedauer, Schlussbild, Geräusch und Beschreibung, im Content als `animation`. Mehrere Missionen dürfen dieselbe nutzen. |
 | Feier | Die Folge, die nach einem Abschluss einmal neben Auszeichnung oder Ergebnis läuft. Vorrang: Gebiet abgeschlossen, erster Abschluss, neuer Bestwert, Wiederholung. Sie bucht nichts. |
-| Entdeckung | Easter Egg: ein Motiv auf der Ortskarte, das nach dem Abschluss seiner Mission eine kleine Szene öffnet. Beliebig oft ansehbar, ohne Wirkung auf den Spielstand. |
+| Entdeckung | Easter Egg: ein Motiv als Abzweig am Kapitelpfad, das nach dem Abschluss seiner Mission eine kleine Szene öffnet. Beliebig oft ansehbar, ohne Wirkung auf den Spielstand. |
 | Etappen-Zustand | `geschafft`/`aktuell`/`gesperrt` (`ProgressState`) — Ergebnis der reinen Freischaltregeln in `progress.rules.ts`, gilt gleichermaßen für Orte und Etappen. |
 | Statistik | Vier Zahlen pro Welt und Profil, die über **alle** Läufe hinweg wachsen (geschaffte Aufgaben, richtige/falsche Antworten, Spielzeit) — Tabelle `statistics`, addiert statt gesetzt. Abgrenzung zum **Lauf**: `EpisodeRun` zählt nur den gerade gespielten Durchgang, die Statistik ist die dauerhafte Summe daraus. Ein `run_id`-Feld schützt gegen Doppelzählung, falls derselbe abgeschlossene Lauf nach totem Server ein zweites Mal ankommt. |
 | Erfolg / Achievement | Zwei Hälften: die **Definition** (Titel, Bild, Bedingung) ist Content, steht in `world_config.json` → `achievements[]` und ist für alle Spieler gleich. Das **Erreichen** (wer welchen Schlüssel wann bekam) ist Spielstand, liegt in der Tabelle `player_achievements` und unterscheidet sich pro Profil. Die Bedingung wertet ausschließlich `achievement.rules.ts` im Frontend aus — das Backend kennt keinen Bedingungstyp ([ADR-010](decisions/010-erfolge-im-content.md)). |

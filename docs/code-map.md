@@ -90,7 +90,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | `account` | Alte Adresse, leitet auf `/profile` um |
 | `spielstand-fehler` | Ladefehler mit neuem Versuch und Abmeldung (`features/profile/profile-load-error.ts`), nur `authGuard` |
 | `draft-preview/:token` | Einstieg der Entwurfsvorschau (`features/draft-preview/`), nur `authGuard`; setzt den Vorschau-Modus (`services/draft-preview.service.ts`) und springt auf Karte oder Mission |
-| `` (leer) | Planetenkarte (`features/main-hub/`) |
+| `` (leer) | Galaxie (`features/main-hub/`) |
 | `theme/:themeId/level` | Lernstufen-Auswahl (`features/main-hub/level-select/`) |
 | `theme/:themeId/timeline` | Kapitelauswahl (`features/chapters/`) |
 | `theme/:themeId/atelier` | Atelier (`features/atelier/`), nur bei Welten mit Basis |
@@ -192,7 +192,7 @@ Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die 
 | `data/themes/nachtatelier/` | Arbeitsbilder der Welt Nachtatelier, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\nachtatelier` (nicht in Git) |
 | `data/avatars/` | Profil-Avatare, Drive-Junction auf `H:\Meine Ablage\U105_Questoria\avatars` (nicht im öffentlichen Repo), ausgeliefert über `GET /content/avatars/<datei>` — Auswahl in `AVAILABLE_AVATARS` (`frontend/src/app/models/auth.types.ts`) |
 | `data/themes/…` (alle folgenden Zeilen) | **Altbestand, lokal seit 15.12.2026 gelöscht.** Welten kommen ab M1 über MCP; die Zeilen beschreiben das alte Format, das M1 zurückbaut |
-| `data/themes/<theme_id>/world_config.json` | Lernstufen, Etappenkarte, Ortskarten mit Node-Koordinaten, Erfolgs-Katalog (`achievements[]`, ADR-010) |
+| `data/themes/<theme_id>/world_config.json` | Lernstufen, Kapitelauswahl (`arc_overview`), Kapitelpfade (`maps[]`), Erfolgs-Katalog (`achievements[]`, ADR-010) |
 | `data/themes/<theme_id>/cards.json` | Kartenformat + alle Sammelkarten der Welt |
 | `data/themes/<theme_id>/episodes/` | Eine Episode je Datei: Hintergrund + Eventliste (Dialoge inline) |
 | `data/themes/<theme_id>/events/` | Ausgelagerte Event-Konfigurationen, eine Variante pro Lernstufe |

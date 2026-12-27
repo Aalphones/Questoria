@@ -12,7 +12,7 @@ Geräusche und gesprochene Zeilen getrennt planen, erzeugen und vor Einbau anhö
 | `still_asset_id` | `sprite` | Schlussbild, erzählt die Pointe allein |
 | `sound_asset_id` | `sfx` | Kurzes Geräusch, freiwillig. Es ersetzt den Abschlussklang der Welt |
 | `description_audio_path` | `voice` | Der Satz aus `description`, gesprochen |
-| `discovery.illustration` | `illustration` | Freigestelltes Motiv auf der Ortskarte, klein erkennbar |
+| `discovery.illustration` | `illustration` | Freigestelltes Motiv am Kapitelpfad, klein erkennbar |
 
 ## Basis und Belohnungen in v2
 
@@ -87,7 +87,7 @@ Komposition auseinander.
 ├── maps/
 │   ├── map_<tile_id>.webp          ← eine Ausliefer-Kachel (1024×1024) je TileDef
 │   ├── sprite_<station_id>.png     ← freigestelltes Stations-/Bauwerk-Sprite (512×512)
-│   ├── <arc_overview_bg>.webp      ← Hintergrund der Etappenkarte
+│   ├── <arc_overview_bg>.webp      ← Stimmungsbild der Kapitelauswahl
 │   └── ep_<nr>.webp                ← Etappen-Illustration je Story-Arc
 ├── backgrounds/
 │   └── <scene_name>.webp
@@ -219,67 +219,20 @@ Rückverweis `audio_path` selbst — von Hand benannt wird hier nichts.
 
 ---
 
-## 4. Map-Grafiken
+## 4. Galaxie, Kapitelauswahl und Kapitelpfad
 
-Eine Karte besteht aus einzelnen **1024×1024-Kacheln** (`TileDef`,
-Schema-Referenz Abschnitt 2), die einzeln durchs Spiel freigeschaltet werden.
-`row`/`col` sind offen — neue Kacheln kommen später einfach mit neuen
-Koordinaten dazu, kein festes Raster. Jede Kachel ist genau eine Bilddatei,
-keine Slicing-Pipeline zur Laufzeit.
+Jede Welt wird über diese drei Bildschirme betreten ([ADR-057](../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Welt- und Gebietskarten werden nicht mehr gezeichnet, die Lage von Inseln und Knoten berechnet das Spiel. Prompts und Abnahme: [WORLD_SCREENS.md](image-prompts/WORLD_SCREENS.md).
 
-| Eigenschaft | Vorgabe |
-|---|---|
-| Format Ausliefer-Kachel | `.webp`, exakt 1024×1024 |
-| Format Stations-/Orts-Sprite | `.png` mit Alpha, 512×512 |
-| Inhalt Kachel | nur Gelände (siehe Gebäudeverbot) |
-| Inhalt Sprite | ein freigestelltes Einzelmotiv (Gebäude, Ort, Gegenstand, Figur) |
+**Pflicht je Welt:**
 
-**Batch-Prinzip:** Kacheln, die aneinandergrenzen, werden **gemeinsam als eine
-Leinwand** erzeugt und danach zerschnitten — nie eine Kachel isoliert
-generieren, wenn sie Nachbarn hat, mit denen ihr Rand zusammenpassen muss.
-Unabhängig erzeugte Nachbarkacheln haben keinen Grund, an der gemeinsamen
-Kante zusammenzupassen (andere Bäume, anderer Weg, andere Beleuchtung genau an
-der Naht). Ein späterer Ausbau bekommt seinen eigenen Batch — nur die eine
-Naht zwischen zwei Batches ist nicht automatisch perfekt.
+- Weltinsel (`galaxy_entry.cover`, 1024 × 1024, freigestellt)
+- Logo (`galaxy_entry.logo`, quer, freigestellt)
+- Beschreibung in einem Satz bis 160 Zeichen mit Aufnahme (`description`, `description_audio_path`)
+- je Kapitel ein Hochformatbild (`arc_overview.stages[].illustration`, 1024 × 1536)
+- je Kapitel mindestens drei Hauptmissionen mit Knotenbild (1024 × 1024), die letzte als `kind: boss`
+- je Kapitel mindestens eine Truhe (`kind: reward`) mit freigestelltem Knotenbild
 
-**Gebäudeverbot (ADR-021):** Kartenleinwände tragen **nur Gelände** — Wiese,
-Wald, Wege, Wasser, Küste, Fels, Gebirge. Keine Häuser, Ortschaften, Türme,
-Brücken, Zäune oder sonstigen Bauwerke, auch nicht als Landmarke im
-Hintergrund. Jedes Bauwerk und jeder benannte Ort ist stattdessen ein eigenes
-freigestelltes Sprite, das obendrauf liegt — nur so kann dieselbe Kachel
-zeigen, dass ihre Station noch verschlossen oder schon offen ist, und nur so
-lässt sich eine Station verschieben, ohne die Karte neu zu erzeugen.
-
-**Erzeugungsweg:** Entwurf mit Krea 2 Turbo in einem Viertel der
-Zielkantenlänge je Seite (mindestens 1024 px Breite — darunter liefert das
-Modell erfundene Strukturen statt sauberer Flächen), danach **ein** Durchgang
-`Upscale Map` (Faktor 4) auf die Zielgröße. Details, Prompt-Vorlage und die
-gesammelten Fallstricke: [image-prompts/MAPS.md](image-prompts/MAPS.md).
-Stations- und Orts-Sprites laufen über denselben Krea2-Weg, danach durch
-`cutout.py` (Freistellen) — Vorlage folgt dem Muster in
-[image-prompts/SPRITES.md](image-prompts/SPRITES.md), Backdrop-Farbe wählen,
-die im Motiv selbst nicht vorkommt.
-
-**Eine Welt hat von Anfang an mehrere Karten-Ebenen** — Planetenkarte,
-Weltenkarte (eine pro Story-Arc) und Gebietskarten, nicht nachträglich
-angeflanscht. Die beiden obersten Ebenen sind als vollständige
-8192×8192-Leinwand angelegt (nur die anfangs sichtbare Kachel wird
-ausgeliefert), damit eine später aufgedeckte Kachel ohne neue Bildarbeit an
-ihre Nachbarn anschließt — Details und Rechenaufwand:
-[image-prompts/MAPS.md](image-prompts/MAPS.md).
-
-Dazu kommt **eine Etappenkarte pro Welt** — die Übersicht über alle Arcs, mit
-eigenem Hintergrund und einer kleinen Illustration je Etappe (`ep_01.webp` …).
-Die Illustrationen werden als organische Inselformen beschnitten dargestellt,
-also motivisch mittig anlegen und keine wichtigen Details an den Rand legen.
-
-**Node-Koordinaten sind Prozentwerte, keine Pixel.** Position und Größe jedes
-Kartenpunkts stehen als Prozent der **Kachelbreite bzw. -höhe** in
-`world_config.json` (Schema-Referenz Abschnitt 2), nicht mehr der ganzen
-Karte — eine Station bleibt damit an ihrem Platz, auch wenn ihre Kachel später
-umgruppiert wird. Praktisch heißt das beim Platzieren: die Landmarken deutlich
-sichtbar und nicht zu nah am Kachelrand, sonst liegt der Punkt später halb
-außerhalb.
+Das Stimmungsbild der Kapitelauswahl ist die Kachel der Übersicht (`arc_overview.tiles[].background`, 1024 × 1024, Rolle `map`). Kartenkoordinaten (`x`, `y`, `tile_id`) und die Gebietskacheln (`maps[].tiles[]`) bleiben im Format Pflicht und wirken nicht auf die Anzeige; eine einzige vorhandene Kachel je Gebiet genügt.
 
 ---
 

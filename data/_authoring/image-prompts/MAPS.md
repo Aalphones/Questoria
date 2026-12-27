@@ -1,5 +1,7 @@
 # Karten
 
+> **Für Welt- und Gebietskarten abgelöst** durch die drei Ebenen Galaxie, Kapitelauswahl und Kapitelpfad ([ADR-057](../../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Neue und überarbeitete Welten bestellen ihre Bilder nach [WORLD_SCREENS.md](WORLD_SCREENS.md). Diese Datei dient nur noch zum Nacharbeiten vorhandener Kartenkacheln.
+
 Ziel: 1920×1080 `.webp`, 16:9, gleiche Auflösung wie Hintergründe. Ablage:
 `data/themes/<theme_id>/maps/map_<map_id>.webp`.
 

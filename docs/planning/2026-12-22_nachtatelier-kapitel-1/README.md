@@ -8,7 +8,7 @@ Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, v
 |---|---|---|---|
 | 1 | [Figuren und Bildstil](phase-1-figuren.md) | standard | pending |
 | 2 | [Romy in Bewegung](phase-2-romy-bewegung.md) | heikel | pending |
-| 3 | [Welt, Karte und Orte](phase-3-welt.md) | standard | pending |
+| 3 | [Welt, Kapitel und Bilder](phase-3-welt.md) | standard | pending |
 | 4 | [Belmira bauen](phase-4-stadt.md) | heikel | pending |
 | 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | pending |
 | 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | pending |
@@ -36,7 +36,7 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 
 ## Kontrakt
 
-- Welt „Nachtatelier“, zuerst privat. Ein Gebiet „Altstadt“ mit acht Orten, eine Basis „Belmira“ mit Atelier.
+- Welt „Nachtatelier“, zuerst privat. Ein Kapitel „Der erste Stich“ (ein Gebiet, Ort Altstadt), eine Basis „Belmira“ mit Atelier. Betreten wird sie über Galaxie, Kapitelauswahl und Kapitelpfad ([ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)): fünf Hauptmissionen in Knotenreihenfolge, „Vier gegen Grau“ als `boss`, die drei Gassen als freiwillige Abzweige (`optional: true`) und eine Truhe (`kind: reward`).
 - Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide. Die Level sind in beiden Stufen gleich, nur die Fragen an den Toren unterscheiden sich.
 - Rohstoffe `garn` (häufig, zum Bauen und Flicken), `knopf` (selten, für Ideen) und `zahnrad` (Fundstück aus Messing, für Ruinen).
 - Kräfte: der geflickte Regenschirm (`glide`) und die geflickte Laterne (`light`).
@@ -46,7 +46,7 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 
 ### Belohnungen und versteckte Szenen
 
-**Ab der ersten Vorschau verbindlich.** Der [Fortschrittsbalken](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) wirkt wie eine Naht, die mit jedem erledigten Schritt länger wird. Vom Dialog bis zur Vergabe sind Zähler, Sternplätze für die bisherige Bestleistung und das Sammelziel sichtbar und auf Wunsch hörbar. Auf der Karte fünf Hauptmissionen mit bis zu 15 Sternen und drei freiwillige Gassen mit bis zu neun Sternen getrennt zeigen. Alle 24 Sterne sind in jeder Lernstufe erreichbar. Bei Stufenwechsel keine doppelte Vergabe. Keine Mindeststernzahl, Abzweigung oder Entdeckung sperrt die Geschichte.
+**Ab der ersten Vorschau verbindlich.** Der [Fortschrittsbalken](../../../data/_authoring/README.md#sterne-fortschritt-und-sammelziele) wirkt wie eine Naht, die mit jedem erledigten Schritt länger wird. Vom Dialog bis zur Vergabe sind Zähler, Sternplätze für die bisherige Bestleistung und das Sammelziel sichtbar und auf Wunsch hörbar. Auf dem Kapitelpfad fünf Hauptmissionen mit bis zu 15 Sternen und drei freiwillige Gassen mit bis zu neun Sternen getrennt zeigen. Alle 24 Sterne sind in jeder Lernstufe erreichbar. Bei Stufenwechsel keine doppelte Vergabe. Keine Mindeststernzahl, Abzweigung oder Entdeckung sperrt die Geschichte.
 
 | Abschluss | Erstgewinn | Reaktion nach dem Speichern |
 |---|---|---|
@@ -65,7 +65,7 @@ Die fünf Hauptmissionen verwenden die normale Erstversuchswertung. In jeder Gas
 
 ### 🥚 Easter Eggs (Spoiler für Autoren)
 
-Nach dem jeweiligen Abschluss erscheint auf der Ortskarte neben dem Ort ein kleines, separat bedienbares Detail. Die Pointe funktioniert ohne Ton und ohne Lesen. Erneutes Antippen spielt sie wieder ab. Kein Fund verändert den Spielstand. Weder der Name des Auslösers noch der Hinweis verrät die Pointe.
+Nach dem jeweiligen Abschluss erscheint am Kapitelpfad als Abzweig beim Knoten der Mission ein kleines, separat bedienbares Detail. Die Pointe funktioniert ohne Ton und ohne Lesen. Erneutes Antippen spielt sie wieder ab. Kein Fund verändert den Spielstand. Weder der Name des Auslösers noch der Hinweis verrät die Pointe.
 
 | Nach Mission | Auslöser | Szene |
 |---|---|---|
