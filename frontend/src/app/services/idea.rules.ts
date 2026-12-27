@@ -92,7 +92,8 @@ function rewardMission(
 /** Eine gekaufte Idee führt dorthin, wo sie gebraucht wird. */
 function ownedAction(rules: WorldRules, { world }: BaseSnapshot, plan: Plan): IdeaAction | null {
   const houses = world.base.buildings.filter(({ buildingId }) => buildingId === plan.buildingId);
-  const maxCount = rules.buildings[plan.buildingId]?.max_count ?? 0;
+  const rule = rules.buildings[plan.buildingId];
+  const maxCount = rule === undefined ? 0 : (rule.max_count ?? Infinity);
   const canBuild = plan.level === 1 && plan.buildingId !== rules.base?.hq.building_id && houses.length < maxCount;
   if (canBuild) return { kind: 'shelf', buildingId: plan.buildingId, label: 'Bauen', isReady: true };
 

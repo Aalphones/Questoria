@@ -501,7 +501,7 @@ export function buildOptions(
       const count = world.base.buildings.filter((entry) => entry.buildingId === buildingId).length;
       const first = rule.levels[0];
       const blocker: Blocker | null =
-        count >= rule.max_count
+        rule.max_count !== null && count >= rule.max_count
           ? {
               text: rule.max_count === 1 ? 'Das steht schon. Du kannst es ausbauen oder versetzen.' : REJECTION_TEXTS.limit,
               label: 'Steht schon',
@@ -553,6 +553,9 @@ export function closedDistrictText(
     (district) => !district.isOpen && cells.some((cell) => contains(district, cell)),
   );
   if (closed === undefined) return null;
+  if (closed.price !== undefined) {
+    return 'Dieses Land gehört dir noch nicht. Tippe auf die freie graue Fläche, um es zu kaufen.';
+  }
   const missing = firstUnmet(world, rules, closed.requires);
   return `Dieses Viertel ist noch zu.${missing === null ? '' : ` ${missingText(missing, config)}`}`;
 }
@@ -794,6 +797,8 @@ export function feedbackText(
       return `${fieldCount(effect.cells.length)} entfernt.`;
     case 'production_chosen':
       return `Jetzt ist ${labelOf(rules, 'resources', effect.resourceId).name} an der Reihe.`;
+    case 'parcel_bought':
+      return 'Das Land gehört jetzt dir. Du kannst hier bauen und Wege ziehen.';
     case 'idea_bought':
       return `Du hast jetzt die Idee „${labelOf(rules, 'blueprints', effect.blueprintId).name}“.`;
     case 'collected':
@@ -820,6 +825,7 @@ const REJECTION_TEXTS: Readonly<Record<DispatchError, string>> = {
   storage_full: 'Dein Lager ist zu voll. Gib zuerst etwas davon aus.',
   road_in_use: 'Diese Straße wird noch gebraucht. Ziehe zuerst eine andere.',
   not_unlocked: 'Das ist noch nicht freigeschaltet. Spiele die nächste Mission auf der Karte.',
+  not_adjacent: 'Kaufe zuerst ein Stück Land daneben.',
   already_restored: 'Das ist schon wieder aufgebaut. Tippe es an, um es auszubauen.',
   bounds: 'Das ragt über den Rand. Wähle ein Feld weiter innen.',
   requirement: 'Dafür fehlt noch etwas. Spiele die nächste Mission auf der Karte.',

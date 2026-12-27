@@ -285,6 +285,7 @@ export type WorldEffect =
   | { readonly type: 'roads_laid' | 'roads_removed'; readonly cells: readonly string[] }
   | { readonly type: 'production_chosen'; readonly instanceId: string; readonly resourceId: string }
   | { readonly type: 'idea_bought'; readonly blueprintId: string }
+  | { readonly type: 'parcel_bought'; readonly parcelId: string }
   | {
       readonly type: 'collected';
       readonly instanceId: string;
@@ -304,6 +305,7 @@ export type CityReason =
   | 'storage_full'
   | 'road_in_use'
   | 'not_unlocked'
+  | 'not_adjacent'
   | 'already_restored';
 
 export type RejectReason =

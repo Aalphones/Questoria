@@ -17,8 +17,9 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
+import { parseLot } from './city-land.rules';
 import { isOptionalMission } from './progress.rules';
-import { ownsItem } from './requirement.rules';
+import { meets, ownsItem } from './requirement.rules';
 
 function requirement(condition: Condition): Requirement {
   if ('mission_completed' in condition)
@@ -118,24 +119,27 @@ function levelRule(level: Economy['building'][string]['levels'][number]): Buildi
   };
 }
 
-function cityRule({ districts, water, roads, landmarks }: City): CityRule {
+function cityRule({ districts, water, roads, landmarks, expansion }: City): CityRule {
   return {
-    districts: districts.map(({ id, x, y, columns, rows, requires }) => ({
+    districts: districts.map(({ id, x, y, columns, rows, requires, costs }) => ({
       id,
       x,
       y,
       columns,
       rows,
       requires: gate(requires),
+      ...(costs ? { costs } : {}),
     })),
     water: water ?? [],
     roads: roads ?? [],
-    landmarks: (landmarks ?? []).map(({ building_id, x, y, costs }) => ({
+    landmarks: (landmarks ?? []).map(({ building_id, x, y, costs, requires }) => ({
       building_id,
       x,
       y,
       ...(costs ? { costs } : {}),
+      ...(requires ? { requires: requirement(requires) } : {}),
     })),
+    ...(expansion ? { expansion } : {}),
   };
 }
 
@@ -242,7 +246,7 @@ function keepsBuilding(
     next === undefined ||
     next.width !== previous.width ||
     next.height !== previous.height ||
-    next.max_count < count ||
+    (next.max_count !== null && next.max_count < count) ||
     next.levels.length < builtLevel
   ) {
     return false;
@@ -294,6 +298,19 @@ export function keepsEconomy(
     const known = built.get(buildingId) ?? { count: 0, level: 0 };
     built.set(buildingId, { count: known.count + 1, level: Math.max(known.level, level) });
   }
+  // Gekauftes Land bleibt Land, und offenes Land wird nicht nachträglich zur Kaufware.
+  const landKept =
+    (world.parcels ?? []).every((id: string) =>
+      parseLot(id) === null
+        ? after.city?.districts.some((district) => district.id === id) === true
+        : after.city?.expansion !== undefined,
+    ) &&
+    (before.city?.districts ?? []).every(
+      (district) =>
+        district.costs !== undefined ||
+        (district.requires !== true && !meets(world, previous, district.requires)) ||
+        after.city?.districts.find((entry) => entry.id === district.id)?.costs === undefined,
+    );
   const buildingsKept = [...built].every(([id, { count, level }]) => {
     const rule = Object.hasOwn(previous.buildings, id) ? previous.buildings[id] : undefined;
     const replacement = Object.hasOwn(next.buildings, id) ? next.buildings[id] : undefined;
@@ -316,6 +333,7 @@ export function keepsEconomy(
   );
   return (
     buildingsKept &&
+    landKept &&
     missionsKept &&
     powersKept &&
     covers(Object.keys(world.resources), after.capacity) &&

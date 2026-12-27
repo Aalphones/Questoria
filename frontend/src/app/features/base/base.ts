@@ -598,6 +598,9 @@ export class Base {
     const selection = this.selection();
     if (this.isSaving()) return;
     if (selection.kind === 'building') await this.run({ type: 'upgrade', id: selection.id });
+    if (selection.kind === 'district') {
+      if ((await this.run({ type: 'buy_parcel', parcelId: selection.id })) !== null) this.selection.set(NOTHING);
+    }
     if (selection.kind === 'landmark') {
       const buildingId = landmarkBuildingId(selection.id);
       for (const entry of (await this.run({ type: 'restore_landmark', buildingId })) ?? []) {
@@ -859,6 +862,7 @@ export class Base {
           this.canvas()?.showGain(entry.instanceId, `+${entry.amount}`);
           this.sound.play('collect');
           break;
+        case 'parcel_bought':
         case 'roads_laid':
           this.sound.play('build');
           break;

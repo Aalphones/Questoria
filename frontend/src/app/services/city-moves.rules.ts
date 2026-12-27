@@ -4,6 +4,7 @@ import type { Reduction, WorldRules } from '../models/world-actions.types';
 import {
   MAX_CELLS_PER_MOVE,
   MAX_ROADS,
+  canBuyParcel,
   canLayRoad,
   canRemove,
   canRemoveRoad,
@@ -14,6 +15,7 @@ import {
   landmarkOf,
   parseCell,
   refundOf,
+  siteOf,
   type Cell,
 } from './city.rules';
 import { layout, pay, success } from './economy.rules';
@@ -44,7 +46,27 @@ export function applyCityCommand(
       return chooseProduction(save, input.id, input.recipeId, nowMs, settled);
     case 'buy_idea':
       return buyIdea(save, input.blueprintId, rules, settled);
+    case 'buy_parcel':
+      return buyParcel(save, input.parcelId, rules, settled);
   }
+}
+
+/** Zahlen und Freischalten sind ein Stand: Ein zweiter gleicher Zug findet das Land gekauft vor. */
+function buyParcel(save: WorldSave, parcelId: string, rules: WorldRules, settled: Settlement): Reduction {
+  const { world } = settled;
+  const path = 'parcels.' + parcelId;
+  const denial = canBuyParcel(world, rules, parcelId);
+  if (denial) return denial;
+  const city = rules.base?.city;
+  const price = city && cityLayout(city, world, rules).districts.find(({ id }) => id === parcelId)?.price;
+  if (!price) return { error: 'unknown', path };
+  const paid = pay(settled, price, 'not_enough', path);
+  if ('error' in paid) return paid;
+  return success(
+    save,
+    { ...world, resources: paid.resources, parcels: [...(world.parcels ?? []), parcelId] },
+    { type: 'parcel_bought', parcelId },
+  );
 }
 
 function changeRoads(
@@ -127,7 +149,7 @@ function restoreLandmark(
   if (!landmark?.costs) return { error: 'unknown', path };
   const denial = canRestore(world, rules, landmark);
   if (denial) return denial;
-  const instance = landmarkInstance(landmark);
+  const instance = landmarkInstance(siteOf(world, landmark));
   const buildings = [...world.base.buildings, instance];
   const error = layout(buildings, rules);
   if (error) return error;

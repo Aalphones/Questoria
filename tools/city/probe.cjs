@@ -439,7 +439,8 @@ async function main() {
     same(buildings.slice(0, 4), old.worldProgress.base.buildings, 'Alle Gebäude bleiben, auch ohne Straße, im Wasser und auf der Ruine');
     player.wait(10 * 60000);
     same(player.view().world.production.muehle1.ready, 2, 'Bis zum Wechsel 2 Mehl gemahlen, danach ohne Straße nichts mehr');
-    player.deny(restore, 'occupied', 'Theater, auf dessen Platz schon eine Laterne steht');
+    same(player.view().world.sites?.theater !== undefined, true, 'Auf dem Platz des Theaters steht eine Laterne, die Ruine weicht aus (ADR-059)');
+    player.deny(restore, 'needs_residents', 'Am Ausweichplatz fehlen dem Theater nur noch die Bewohner');
     player.build('haus', 0, 3);
     player.do({ type: 'move_building', id: 'laterne2', x: 1, y: 8 });
     player.do({ type: 'move_building', id: 'muehle1', x: 3, y: 4 }).wait(60000);

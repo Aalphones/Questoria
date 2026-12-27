@@ -50,4 +50,8 @@ export interface WorldProgress {
   readonly touchedButtons?: Readonly<Record<string, readonly string[]>>;
   /** Missionen, in denen ein geschaffter Lauf alle Fäden fand. */
   readonly fullThreadMissions?: readonly string[];
+  /** Gekauftes Bauland: Viertel-IDs und Randstücke „land:x:y:spalten:zeilen:vorlage“. */
+  readonly parcels?: readonly string[];
+  /** Wahrzeichen, das seinen Platz räumen musste → sein Feld als „x,y“. */
+  readonly sites?: Readonly<Record<string, string>>;
 }

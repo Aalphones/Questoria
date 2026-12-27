@@ -1,5 +1,5 @@
 import type { DataOutput } from './dynamic-data.types';
-import type { CityArea, ItemPower, Material, OrderRecipe, Perk, Recipe } from './economy.types';
+import type { CityArea, ExpansionRule, ItemPower, Material, OrderRecipe, Perk, Recipe } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
@@ -276,7 +276,7 @@ export interface City {
   readonly ground_asset_id?: string;
   readonly road_asset_id?: string;
   readonly music_asset_id?: string;
-  readonly districts: (CityArea & { id: string; name: string; requires: true | Condition })[];
+  readonly districts: (CityArea & { id: string; name: string; requires: true | Condition; costs?: Material[] })[];
   readonly water?: CityArea[];
   readonly roads?: CityArea[];
   readonly landmarks?: {
@@ -286,7 +286,9 @@ export interface City {
     ruin_sprite_asset_id?: string;
     ruin_text?: string;
     costs?: Material[];
+    requires?: Condition;
   }[];
+  readonly expansion?: ExpansionRule;
 }
 
 /** Folge freigestellter Figurenbilder für Feier und Entdeckung. Sie läuft einmal und endet auf dem Schlussbild. */
@@ -331,7 +333,8 @@ export interface Economy {
       needs_road?: boolean;
       width: number;
       height: number;
-      max_count: number;
+      /** `null`: beliebig oft. */
+      max_count: number | null;
       /** Öffnet nach dem Bau einen eigenen Bildschirm. */
       opens?: 'atelier';
       levels: {

@@ -8,7 +8,7 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
-import { canPlace, finishedLandmarks, landmarkOf, staffReason } from './city.rules';
+import { canPlace, finishedLandmarks, landmarkOf, relocateLandmarks, staffReason } from './city.rules';
 import { aggregate, natural } from './material.rules';
 import { changeRecipes, settle, type Settlement } from './production.rules';
 import { meets, ownsItem } from './requirement.rules';
@@ -36,7 +36,9 @@ export function layout(buildings: readonly BuildingInstance[], rules: WorldRules
     const path = 'base.buildings.' + id;
     if (!id || placed.has(id) || !rule) return { error: 'invalid', path };
     const count = (counts.get(buildingId) ?? 0) + 1;
-    if (!natural(rule.max_count) || count > rule.max_count) return { error: 'limit', path };
+    if (rule.max_count !== null && (!natural(rule.max_count) || count > rule.max_count)) {
+      return { error: 'limit', path };
+    }
     counts.set(buildingId, count);
     const { width, height } = rule;
     if (
@@ -46,8 +48,8 @@ export function layout(buildings: readonly BuildingInstance[], rules: WorldRules
       !width ||
       !natural(height) ||
       !height ||
-      x > base.width - width ||
-      y > base.height - height
+      // Mit Randstücken hat die Stadt kein festes Ende, dort prüft `canPlace` das Land.
+      (base.city?.expansion === undefined && (x > base.width - width || y > base.height - height))
     )
       return { error: 'bounds', path };
     const right = x + width;
@@ -85,6 +87,7 @@ export function openBase(
           resources: { ...rules.base.startingResources, ...world.resources },
           blueprints: [...new Set([...world.blueprints, ...(rules.base.startingBlueprints ?? [])])],
         };
+  next = relocateLandmarks(next, rules);
   for (const landmark of finishedLandmarks(next, rules)) {
     const joined = [...next.base.buildings, landmark];
     // Steht der Spieler auf dem Platz, wartet das Wahrzeichen, bis das Feld frei ist.

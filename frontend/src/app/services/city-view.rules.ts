@@ -34,6 +34,8 @@ import {
   landmarkOf,
   refundOf,
   residents,
+  shownLandmarks,
+  siteOf,
   workers,
   type Cell,
   type CityLayout,
@@ -46,6 +48,8 @@ export interface DistrictView extends CityArea {
   readonly id: string;
   readonly name: string;
   readonly isOpen: boolean;
+  /** Bauland, das der Spieler noch kaufen kann. */
+  readonly isForSale: boolean;
 }
 
 /** Alles, was unter den Gebäuden liegt. Ändert sich selten und wird deshalb getrennt gezeichnet. */
@@ -135,28 +139,25 @@ function configOf(config: WorldConfig) {
   return config.base_id === undefined ? undefined : entryOf(config.economy?.base, config.base_id)?.city;
 }
 
-function districtAt(layout: CityLayout, cell: Cell): District | undefined {
-  return layout.districts.find((district: District) => contains(district, cell));
-}
-
 export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldProgress): CityGround | null {
   const layout = layoutOf(rules, world);
   if (layout === null || rules.base === undefined) return null;
   const city = configOf(config);
 
   return {
-    columns: rules.base.width,
-    rows: rules.base.height,
+    columns: layout.columns,
+    rows: layout.rows,
     groundImage: city?.ground_asset_id,
     roadImage: city?.road_asset_id,
-    districts: layout.districts.map(({ id, x, y, columns, rows, isOpen }: District) => ({
+    districts: layout.districts.map(({ id, x, y, columns, rows, isOpen, price, name }: District) => ({
       id,
-      name: city?.districts.find((entry) => entry.id === id)?.name ?? '',
+      name: name ?? city?.districts.find((entry) => entry.id === id)?.name ?? '',
       x,
       y,
       columns,
       rows,
       isOpen,
+      isForSale: price !== undefined,
     })),
     water: layout.water,
     roads: [...layout.roads],
@@ -166,7 +167,8 @@ export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldP
 
 /** Wahrzeichen, die noch nicht im Spielstand stehen: Ruinen und fertige Bauwerke geschlossener Viertel. */
 function waitingLandmarks(rules: WorldRules, world: WorldProgress): readonly LandmarkRule[] {
-  return (rules.base?.city?.landmarks ?? []).filter(
+  const city = rules.base?.city;
+  return (city === undefined ? [] : shownLandmarks(city, world, rules)).filter(
     ({ building_id }: LandmarkRule) =>
       !world.base.buildings.some(({ buildingId }: BuildingInstance) => buildingId === building_id),
   );
@@ -208,7 +210,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         y,
         width: rule?.width ?? 1,
         height: rule?.height ?? 1,
-        isGrey: districtAt(layout, { x, y })?.isOpen !== true,
+        isGrey: !layout.districts.some((district) => district.isOpen && contains(district, { x, y })),
         readyImage: undefined,
         ready: 0,
         isFull: false,
@@ -280,7 +282,7 @@ export function landmarkView(
     finishedImage: buildingImage(config, buildingId, 1),
     benefits: benefitsOf(config, rules, world, buildingId, 1),
     costs: costViews(rules, world, costs),
-    closedText: closedDistrictText(config, rules, world, [landmark]),
+    closedText: closedDistrictText(config, rules, world, [siteOf(world, landmark)]),
     blocker: denial === null ? lack : { text: rejectionText(denial.error), label: 'Geht noch nicht', shortfalls: [] },
   };
 }
@@ -356,7 +358,8 @@ export function thingAt(things: readonly CityThing[], cell: Cell): CityThing | n
 }
 
 export function closedDistrictAt(ground: CityGround, cell: Cell): DistrictView | null {
-  return ground.districts.find((district: DistrictView) => !district.isOpen && contains(district, cell)) ?? null;
+  const here = ground.districts.filter((district: DistrictView) => contains(district, cell));
+  return here.some(({ isOpen }: DistrictView) => isOpen) ? null : (here[0] ?? null);
 }
 
 /** Was unter dem Feldzeiger liegt, zum Vorlesen. */
@@ -375,9 +378,9 @@ export function cellText(
   }
   if (hasRoad(ground, cell)) return `${place}Straße`;
   if (ground.water.some((area: CityArea) => contains(area, cell))) return `${place}Wasser`;
-  const district = ground.districts.find((area: DistrictView) => contains(area, cell));
-  if (district === undefined) return `${place}Umland`;
-  return district.isOpen ? `${place}frei` : `${place}${district.name}, noch zu`;
+  const closed = closedDistrictAt(ground, cell);
+  if (closed !== null) return `${place}${closed.name}, ${closed.isForSale ? 'zu kaufen' : 'noch zu'}`;
+  return ground.districts.some((area: DistrictView) => contains(area, cell)) ? `${place}frei` : `${place}Umland`;
 }
 
 /** Wo es weitergeht, wenn Material fehlt: ein offenes Level, sonst eine Werkstatt, sonst ein Ort, der noch zu ist. */

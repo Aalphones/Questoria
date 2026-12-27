@@ -54,6 +54,7 @@ const REASON_TEXTS: Readonly<Record<RejectReason, string>> = {
   storage_full: 'Im Lager ist kein Platz mehr.',
   road_in_use: 'Die Straße wird noch gebraucht.',
   not_unlocked: 'Das ist noch nicht freigeschaltet.',
+  not_adjacent: 'Das Land grenzt noch nicht an deine Stadt.',
   already_restored: 'Das Bauwerk steht schon wieder.',
   bounds: 'Das Gebäude passt dort nicht auf das Raster.',
   requirement: 'Eine Voraussetzung oder ein Bauplan fehlt.',
@@ -123,6 +124,8 @@ function labelOf(
       return 'Herstellung gewählt';
     case 'buy_idea':
       return `Idee „${economy?.blueprint[input.blueprintId]?.name ?? input.blueprintId}“ gekauft`;
+    case 'buy_parcel':
+      return 'Land gekauft';
     case 'legacy_state':
       return 'Älterer Zwischenstand aus diesem Tab';
     default:

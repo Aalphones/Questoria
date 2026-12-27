@@ -9,7 +9,8 @@ export type CityCommand =
   | { readonly type: 'remove_building'; readonly id: string }
   | { readonly type: 'restore_landmark'; readonly buildingId: string }
   | { readonly type: 'start_order'; readonly id: string; readonly recipeId: string }
-  | { readonly type: 'buy_idea'; readonly blueprintId: string };
+  | { readonly type: 'buy_idea'; readonly blueprintId: string }
+  | { readonly type: 'buy_parcel'; readonly parcelId: string };
 
 export type Requirement =
   | { readonly type: 'mission_completed'; readonly episode_id: string }
@@ -84,7 +85,8 @@ export interface BuildingLevel {
 export interface BuildingRule {
   readonly width: number;
   readonly height: number;
-  readonly max_count: number;
+  /** `null`: beliebig oft. */
+  readonly max_count: number | null;
   /** Verlangter Bauplan je Stufe. */
   readonly plans?: Readonly<Record<number, string>>;
   /** Steht nur am Straßenrand und arbeitet nur mit Anschluss. */
@@ -103,6 +105,8 @@ export interface CityArea {
 export interface DistrictRule extends CityArea {
   readonly id: string;
   readonly requires: true | Requirement;
+  /** Mit Preis ist das Viertel Bauland, das der Spieler kauft. */
+  readonly costs?: readonly Material[];
 }
 
 /** Ein Bauwerk mit festem Platz. Mit `costs` steht dort zuerst eine Ruine. */
@@ -111,6 +115,25 @@ export interface LandmarkRule {
   readonly x: number;
   readonly y: number;
   readonly costs?: readonly Material[];
+  /** Bis dahin ist das Bauwerk noch nicht zu entdecken. */
+  readonly requires?: Requirement;
+}
+
+/** Vorlage eines Randstücks, Wasser in Feldern ab seiner linken oberen Ecke. */
+export interface LandTemplate {
+  readonly name: string;
+  readonly water?: readonly CityArea[];
+}
+
+/** Bauland jenseits des Rasters, Stück für Stück nach rechts und unten. */
+export interface ExpansionRule {
+  readonly columns: number;
+  readonly rows: number;
+  readonly costs: readonly Material[];
+  /** Aufschlag je schon gekauftem Randstück, höchstens `max_steps` mal. */
+  readonly cost_step?: readonly Material[];
+  readonly max_steps?: number;
+  readonly lands: readonly LandTemplate[];
 }
 
 export interface CityRule {
@@ -118,6 +141,7 @@ export interface CityRule {
   readonly water: readonly CityArea[];
   readonly roads: readonly CityArea[];
   readonly landmarks: readonly LandmarkRule[];
+  readonly expansion?: ExpansionRule;
 }
 
 export interface BaseRule {

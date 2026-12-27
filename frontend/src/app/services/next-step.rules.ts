@@ -66,7 +66,7 @@ function buildable(
     return (
       first !== undefined &&
       isWanted(first) &&
-      count < rule.max_count &&
+      (rule.max_count === null || count < rule.max_count) &&
       buildingId !== rules.base?.hq.building_id &&
       levelBlocker(config, rules, world, buildingId, 1) === null
     );

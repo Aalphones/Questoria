@@ -61,6 +61,7 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'restore_landmark',
   'start_order',
   'buy_idea',
+  'buy_parcel',
   'legacy_state',
 ]);
 
@@ -69,6 +70,7 @@ const ALREADY_DONE: Partial<Record<WorldActionType, RejectReason>> = {
   chest_opened: 'already_owned',
   repair_item: 'already_owned',
   buy_idea: 'already_owned',
+  buy_parcel: 'already_owned',
   restore_landmark: 'already_restored',
   remove_building: 'unknown',
 };
@@ -333,6 +335,7 @@ function applyAction(
     case 'restore_landmark':
     case 'start_order':
     case 'buy_idea':
+    case 'buy_parcel':
       if (!rules || !settled || action.releaseId !== worldProgress.releaseId) {
         return reject('release', 'worldProgress.releaseId');
       }

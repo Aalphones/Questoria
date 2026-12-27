@@ -1,10 +1,15 @@
 import type { WorldConfig } from '../../../models/content.types';
 import type { WorldRules } from '../../../models/world-actions.types';
+import type { WorldProgress } from '../../../models/world-progress.types';
 import {
+  buildingName,
   closedDistrictText,
   costViews,
   entryOf,
   openMissionFor,
+  rejectionText,
+  shortfallText,
+  shortfallsOf,
   upgradeOf,
   type BaseSnapshot,
   type Benefit,
@@ -19,6 +24,8 @@ import {
   type DistrictView,
   type RemovalView,
 } from '../../../services/city-view.rules';
+import { overlaps } from '../../../services/city-land.rules';
+import { canBuyParcel, cityLayout, contains, shownLandmarks } from '../../../services/city.rules';
 import { productionOf, type ProductionView } from '../../../services/production-view.rules';
 
 /** Der Hauptknopf im Zettel: was entsteht und was es kostet. */
@@ -35,6 +42,8 @@ export interface NoteCard {
   readonly gains: readonly Benefit[];
   /** Fehlt für die Stufe eine Idee, führt der Knopf dorthin. */
   readonly ideaId: string | null;
+  /** Land hat kein Bild, der Knopf zeigt nur Preis und Namen. */
+  readonly isLand: boolean;
 }
 
 export interface CityNoteView {
@@ -121,6 +130,7 @@ export function buildingNote(
             current: { image: placed.image },
             gains: upgrade.gains,
             ideaId,
+            isLand: false,
           },
     production: productionOf(config, rules, snapshot, placed),
     mission: missionOf(blocker),
@@ -160,6 +170,61 @@ export function landmarkNote(
       current: null,
       gains: [],
       ideaId: null,
+      isLand: false,
+    },
+    mission: missionOf(blocker),
+  };
+}
+
+/** Was es auf dem Land zu sehen gibt, damit niemand blind kauft. */
+function landText(config: WorldConfig, rules: WorldRules, world: WorldProgress, area: DistrictView): string {
+  const city = rules.base?.city;
+  const ruins = (city === undefined ? [] : shownLandmarks(city, world, rules))
+    .filter((landmark) => contains(area, landmark))
+    .map((landmark) => `„${buildingName(config, landmark.building_id)}“`);
+  const isAtWater = city !== undefined && cityLayout(city, world, rules).water.some((water) => overlaps(water, area));
+
+  return [
+    `Freies Bauland, ${area.columns} mal ${area.rows} Felder.`,
+    isAtWater ? 'Es liegt am Wasser.' : '',
+    ruins.length > 0 ? `Hier wartet: ${ruins.join(', ')}.` : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' ');
+}
+
+/** Bauland mit Preis und Kaufknopf. Gekauft wird nur mit dem Knopf, nie beim Antippen der Fläche. */
+function saleNote(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  district: DistrictView,
+  heading: string,
+): CityNoteView {
+  const city = rules.base?.city;
+  const price = city && cityLayout(city, world, rules).districts.find(({ id }) => id === district.id)?.price;
+  const denial = canBuyParcel(world, rules, district.id);
+  const shortfalls = shortfallsOf(config, rules, world, price ?? []);
+  let blocker: Blocker | null = shortfalls.length > 0 ? { text: shortfallText(shortfalls), shortfalls } : null;
+  if (denial !== null) blocker = { text: rejectionText(denial.error), label: 'Geht noch nicht', shortfalls: [] };
+
+  return {
+    ...PLAIN_NOTE,
+    id: district.id,
+    heading,
+    text: landText(config, rules, world, district),
+    outlook: blocker === null ? null : blockerText(blocker),
+    card: {
+      action: blocker?.label ?? 'Kaufen',
+      name: 'Dieses Land',
+      image: undefined,
+      costs: costViews(rules, world, price ?? []),
+      showsProgress: true,
+      isReady: blocker === null,
+      current: null,
+      gains: [],
+      ideaId: null,
+      isLand: true,
     },
     mission: missionOf(blocker),
   };
@@ -171,10 +236,13 @@ export function districtNote(
   { world }: BaseSnapshot,
   district: DistrictView,
 ): CityNoteView {
+  const heading = district.name === '' ? 'Dieses Viertel' : district.name;
+  if (district.isForSale) return saleNote(config, rules, world, district, heading);
+
   return {
     ...PLAIN_NOTE,
     id: district.id,
-    heading: district.name === '' ? 'Dieses Viertel' : district.name,
+    heading,
     text: closedDistrictText(config, rules, world, [district]) ?? 'Dieses Viertel ist offen.',
   };
 }

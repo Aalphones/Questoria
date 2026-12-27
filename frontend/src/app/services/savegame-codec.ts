@@ -6,6 +6,7 @@ import {
 } from '../models/savegame.types';
 import type { DataObject, DataValue } from '../models/dynamic-data.types';
 import type { OrderState, ProductionState, WorldProgress } from '../models/world-progress.types';
+import { MAX_PARCELS } from './city-land.rules';
 import { MAX_ORDERS, MAX_ROADS, parseCell } from './city.rules';
 import { readValues } from './data-context';
 
@@ -42,6 +43,12 @@ function count(value: unknown): number {
 function ids(value: unknown = []): string[] {
   check(Array.isArray(value));
   return [...new Set(value.map(id))];
+}
+
+function cell(value: unknown): string {
+  const key = id(value);
+  check(parseCell(key) !== null);
+  return key;
 }
 
 function readData(value: unknown) {
@@ -283,11 +290,11 @@ function readWorld(value: unknown, version: number): WorldProgress {
     'unlockedMissions',
     ...(version < 3
       ? []
-      : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions']),
+      : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
-  const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions } = world;
+  const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
   const { buildings = [] } = record(base, ['buildings']);
   check(Array.isArray(buildings));
   const instances = buildings.map((entry: unknown) => {
@@ -304,6 +311,8 @@ function readWorld(value: unknown, version: number): WorldProgress {
   const roads = ids(world['roads']);
   check(roads.length <= MAX_ROADS && roads.every((cell) => parseCell(cell) !== null));
   check(Object.keys(record(orders)).length <= MAX_ORDERS);
+  const land = parcels === undefined ? undefined : ids(parcels);
+  check(land === undefined || land.length <= MAX_PARCELS);
   return {
     version: 3,
     releaseId: releaseId == null ? null : id(releaseId),
@@ -326,6 +335,8 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? {}
       : { touchedButtons: dictionary(touchedButtons, (cells) => ids(cells)) }),
     ...(fullThreadMissions === undefined ? {} : { fullThreadMissions: ids(fullThreadMissions) }),
+    ...(land === undefined ? {} : { parcels: land }),
+    ...(sites === undefined ? {} : { sites: dictionary(sites, cell) }),
   };
 }
 
