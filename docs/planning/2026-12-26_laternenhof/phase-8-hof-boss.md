@@ -14,7 +14,7 @@
 
 ## Report-Back
 
-Stand 27.12.2026: im gemeinsamen Entwurf angelegt, Stufe `full` ohne Blocker und Warnungen, nicht ausgeliefert. Status complete; das Durchspielen übernimmt Sascha selbst.
+Stand 27.12.2026: auf Saschas Wunsch auf questoria.info veröffentlicht (Release `6017a3d9852ff37ff1aa67e7c482bb17`, Sichtbarkeit unverändert privat), vorher Stufe `full` ohne Blocker und Warnungen. Kein Code-Deploy. Das Durchspielen übernimmt Sascha selbst.
 
 - **Boss „Der Wäschesturm“:** nach der Lichtertreppe, mit Eröffnungsdialog, Kletterabschnitt, Bildfrage (Wäscheklammer), zweitem Kletterabschnitt, Memory mit vier Wäschepaaren und Abschlussdialog. Mit Medaille, Erfolg „Sturmbezwinger“, Feier und Paketen für Erstabschluss, Wiederholung, Trophäe 2 und 3.
 - **Truhen:** je eine freiwillige Belohnungsmission im Hof (nach der zweiten Mission) und auf den Dächern (nach dem Boss, vor dem Turm).
