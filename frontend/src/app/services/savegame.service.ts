@@ -10,7 +10,7 @@ import {
   SavegameResponse,
   SavegameState,
 } from '../models/savegame.types';
-import type { DispatchResult, RulesFor } from '../models/world-actions.types';
+import type { DispatchResult, RulesFor, WorldActionInput } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { AuthService } from './auth.service';
 import { ContentService } from './content.service';
@@ -151,6 +151,7 @@ export class SavegameService {
     world: string,
     releaseId: string,
     position: SavegamePosition,
+    run?: Extract<WorldActionInput, { type: 'visited' }>['run'],
   ): Promise<DispatchResult | null> {
     const { settings, worldProgress } = this.stateFor(world);
     const { episodeId, nodeId } = position;
@@ -169,7 +170,7 @@ export class SavegameService {
     return this.actions.dispatch(
       world,
       { type: 'level_chosen', difficultyLevel },
-      { type: 'visited', releaseId, episodeId, nodeId },
+      { type: 'visited', releaseId, episodeId, nodeId, ...(run ? { run } : {}) },
     );
   }
 

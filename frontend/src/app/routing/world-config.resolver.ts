@@ -1,13 +1,15 @@
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, RedirectCommand, ResolveFn, Router } from '@angular/router';
-import { Observable, catchError, from, of, switchMap } from 'rxjs';
+import { Observable, catchError, from, map, of, switchMap, throwError } from 'rxjs';
 
 import { WorldContext } from '../models/content.types';
-import type { DispatchResult, WorldEffect } from '../models/world-actions.types';
+import type { DispatchResult, WorldActionInput, WorldEffect } from '../models/world-actions.types';
 import { ContentService, ReleaseUnavailable } from '../services/content.service';
 import { GameStateService } from '../services/game-state.service';
 import { areaBlocker, missingText, missionBlocker } from '../services/progression.rules';
 import { SavegameService } from '../services/savegame.service';
+import { tokenOf } from '../services/world-actions';
+import { isSameMission } from './carried-run';
 
 /** Schlüssel im Navigationszustand: Begründung, warum eine Weiterleitung stattfand. */
 const ACCESS_NOTICE = 'accessNotice';
@@ -18,12 +20,17 @@ const NO_BASE_NOTICE = 'Diese Welt hat keine Basis.';
 const NOT_ADOPTED_NOTICE =
   'Die neue Weltversion ließ sich nicht übernehmen. Du spielst auf der bisherigen Karte weiter.';
 
+const RESTARTED_NOTICE =
+  'Die Welt wurde erneuert. Deine angefangene Mission hat sich geändert und beginnt von vorn.';
+
 /** Begründung der Weiterleitung, die zur laufenden Navigation geführt hat. Nur währenddessen lesbar. */
 export function arrivalNotice(router: Router): string | null {
   const notice: unknown = router.currentNavigation()?.extras.state?.[ACCESS_NOTICE];
 
   return typeof notice === 'string' ? notice : null;
 }
+
+type CarriedRun = Extract<WorldActionInput, { type: 'visited' }>['run'];
 
 interface Blocked {
   readonly commands: readonly string[];
@@ -59,7 +66,6 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
   return content
     .openWorld(themeId, activeProfileId, {
       atMap,
-      hasUnfinishedRun: state.run !== null,
       hasPendingActions: savegame.hasPendingActions(themeId),
       savedRelease,
       savedProgress: state.worldProgress,
@@ -80,16 +86,36 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
           return of(shown);
         }
 
-        const visit = savegame.visit(themeId, world.release_id, visitedPosition(route, themeId, savegame));
-        return from(visit).pipe(
-          switchMap((result) => {
-            // Die neue Bindung gilt erst, wenn der Spielstand den Wechsel gesichert hat.
-            if (result?.ok === false && savedRelease !== null && savedRelease !== world.release_id) {
-              return content.keepRelease(themeId, activeProfileId, savedRelease, NOT_ADOPTED_NOTICE);
-            }
-            const granted = transitionNotice(result);
-            return of(granted === null ? shown : withNotice(shown, granted));
+        const previous = savedRelease === world.release_id ? null : savedRelease;
+        const run = previous === null ? null : savegame.stateFor(themeId).run;
+        const expected = tokenOf(run);
+        const carried$: Observable<CarriedRun> =
+          previous === null || run === null || expected === null
+            ? of(undefined)
+            : isSameMission(content, { world_id: themeId, release_id: previous }, world, run.episodeId).pipe(
+                map((isKept) => ({ expected, isKept })),
+              );
+        // Die neue Bindung gilt erst, wenn der Spielstand den Wechsel gesichert hat.
+        const keepPrevious = (release: string) =>
+          content.keepRelease(themeId, activeProfileId, release, NOT_ADOPTED_NOTICE);
+
+        return carried$.pipe(
+          switchMap((carried) => {
+            const position = visitedPosition(route, themeId, savegame);
+
+            return from(savegame.visit(themeId, world.release_id, position, carried)).pipe(
+              switchMap((result) => {
+                if (result?.ok === false && previous !== null) {
+                  return keepPrevious(previous);
+                }
+                const restarted = result?.ok === true && carried?.isKept === false ? RESTARTED_NOTICE : null;
+
+                return of(withNotice(withNotice(shown, transitionNotice(result)), restarted));
+              }),
+            );
           }),
+          // Ließ sich der Lauf nicht vergleichen, bleibt die bisherige Version samt Lauf.
+          catchError((error: unknown) => (previous === null ? throwError(() => error) : keepPrevious(previous))),
         );
       }),
       catchError((error: unknown) =>

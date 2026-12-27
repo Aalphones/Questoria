@@ -25,6 +25,8 @@ export type WorldActionInput =
       readonly releaseId: string;
       readonly episodeId: string | null;
       readonly nodeId: string | null;
+      /** Nötig beim Releasewechsel mit angefangenem Lauf: Genau dieser Lauf geht mit oder verfällt. */
+      readonly run?: { readonly expected: RunToken; readonly isKept: boolean };
     }
   | { readonly type: 'level_chosen'; readonly difficultyLevel: string | null }
   | { readonly type: 'attempt_started'; readonly episodeId: string }

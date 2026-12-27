@@ -26,6 +26,8 @@ Bereits erledigt am 15.12.2026: Drive-Ablage und Verknüpfungen gelöscht, `data
 
 **Laufende Missionen bleiben an ihren Release gebunden.** Ein Spieler wechselt erst an einem sicheren Punkt (Rückkehr zur Karte oder Basis) auf einen neuen Release. Releases, auf die noch Spielstände verweisen, werden nicht gelöscht.
 
+**Geändert am 27.12.2026:** Ein angefangener Lauf hält die Welt nicht mehr auf dem alten Release fest — ein liegengelassener Lauf hatte neue Level dauerhaft verdeckt. Am sicheren Punkt wechselt der Spielstand. Ist die Mission des Laufs im neuen Release unverändert, geht der Lauf mit; sonst verfällt er und die Mission beginnt von vorn. Geschaffte Missionen, Medaillen, Inventar und Stadt bleiben. Offene, noch nicht gesicherte Züge und unverträgliche Kataloge verhindern den Wechsel weiterhin.
+
 **Weltkatalog aus der Datenbank.** Die Galaxie liest ihre Welten künftig aus dem Weltkatalog in MySQL (aktive Releases, gefiltert nach Zugriff, ADR-029), nicht aus einer ausgelieferten Datei.
 
 **`deploy.cmd content` ist für Welten abgelöst.** Der Code-Deploy (`deploy.cmd backend`, `deploy.cmd frontend`) bleibt unverändert.

@@ -151,8 +151,12 @@ function applyAction(
       const isSame = bound === releaseId;
       if (!isSame && bound !== action.releaseId)
         return reject('release', 'worldProgress.releaseId');
-      // Laufende Missionen halten ihr Release.
-      if (!isSame && bound !== null && state.run) return reject('run', 'run');
+      // Ein angefangener Lauf wechselt nur, wenn der Zug genau ihn mitnimmt oder verwirft.
+      let run = state.run;
+      if (!isSame && bound !== null && run !== null) {
+        if (!input.run || !isSameStep(run, input.run.expected)) return reject('run', 'run');
+        run = input.run.isKept ? { ...run, ...(run.releaseId ? { releaseId } : {}) } : null;
+      }
       if (!destination || (settled && !destination.base)) return reject('release', 'base');
       // Auch ein Rückruf auf ein älteres Release wechselt nur, wenn nichts seine Bedeutung verliert.
       if (!isSame && rules && !keepsEconomy(rules, destination, worldProgress)) {
@@ -181,7 +185,7 @@ function applyAction(
       }
       return done(
         {
-          state: { ...state, worldProgress: next },
+          state: { ...state, run, worldProgress: next },
           episodeId,
           nodeId,
         },
@@ -523,11 +527,14 @@ export function previewVisit(
   nowMs: number,
 ): WorldSave | null {
   const { local } = entry;
+  const expected = tokenOf(local.state.run);
   const input: WorldActionInput = {
     type: 'visited',
     releaseId,
     episodeId: local.episodeId,
     nodeId: local.nodeId,
+    // Die Vorschau fragt nur nach dem Fortschritt, der Lauf spielt dafür keine Rolle.
+    ...(expected ? { run: { expected, isKept: false } } : {}),
   };
   const action = envelope(entry, local, input, nowMs);
   const outcome = reduce(local, action, rules(action.releaseId), rules(releaseId));

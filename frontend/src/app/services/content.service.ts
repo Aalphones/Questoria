@@ -43,7 +43,6 @@ const MAX_CATALOG_PAGES = 10;
 export interface WorldOpening {
   /** Karten prüfen das aktive Release, Missionen bleiben beim gebundenen. */
   readonly atMap: boolean;
-  readonly hasUnfinishedRun: boolean;
   readonly hasPendingActions: boolean;
   readonly savedRelease: string | null;
   /** Was das Profil besitzt und gebaut hat. Daran misst sich, ob ein Katalog verträglich ist. */
@@ -156,8 +155,8 @@ export class ContentService {
 
   /**
    * Das Release, auf dem dieses Profil die Welt spielt. Ein neueres aktives Release (oder ein
-   * Rückruf auf ein älteres) wird nur angeboten, wenn kein Lauf offen ist, keine Züge auf den
-   * Versand warten und Karten- wie Wirtschaftskatalog verträglich sind. Sonst bleibt das bisherige
+   * Rückruf auf ein älteres) wird nur angeboten, wenn keine Züge auf den Versand warten und
+   * Karten- wie Wirtschaftskatalog verträglich sind. Ein angefangener Lauf hält nichts auf. Sonst bleibt das bisherige
    * Release mit einem Hinweis. Fehlt der Zugriff darauf, endet das mit `ReleaseUnavailable`.
    */
   openWorld(
@@ -238,9 +237,6 @@ export class ContentService {
     candidate: WorldContext,
     opening: WorldOpening,
   ): string | null {
-    if (opening.hasUnfinishedRun) {
-      return 'Auf der bisherigen Karte kannst du deine angefangene Mission fortsetzen.';
-    }
     if (opening.hasPendingActions) {
       return 'Dein Stand wird noch gesichert. Die neue Weltversion übernimmst du danach.';
     }
