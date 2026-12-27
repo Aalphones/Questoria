@@ -101,7 +101,11 @@
               },
               "audio_path": {
                 "$ref": "#/$defs/relativeMedia"
-              }
+              },
+              "sprite_scale": { "type": "number", "minimum": 0.1, "maximum": 1.5 },
+              "flip_x": { "type": "boolean" },
+              "offset_x": { "type": "number", "minimum": -30, "maximum": 30 },
+              "offset_y": { "type": "number", "minimum": 0, "maximum": 80 }
             },
             "required": [
               "position",
@@ -5512,6 +5516,9 @@
               "illustration_label": {
                 "type": "string",
                 "minLength": 1
+              },
+              "node_icon_asset_id": {
+                "$ref": "#/$defs/file"
               },
               "kind": {
                 "enum": ["level", "special", "boss", "reward"]

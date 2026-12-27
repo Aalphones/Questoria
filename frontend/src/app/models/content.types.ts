@@ -122,6 +122,8 @@ export interface MapNode {
   illustration: string;
   /** Pflicht: Vorlesetext und Ersatztext, wenn die Datei fehlt */
   illustration_label: string;
+  /** Eigenes Bild im Kapitelpfad, ohne Angabe `illustration`. */
+  node_icon_asset_id?: string;
   /** Form des Knotens im Kapitelpfad, ohne Angabe `level`. */
   kind?: NodeKind;
   /**
@@ -467,6 +469,13 @@ export interface DialogueLine {
   text_simple?: string;
   /** relativer Pfad unter audio/voices/ */
   audio_path?: string;
+  /** Darstellung der Figur. Jeder Wert gilt weiter, bis eine spätere Zeile derselben Figur ihn ersetzt. */
+  sprite_scale?: number;
+  flip_x?: boolean;
+  /** zur Bühnenmitte, in % der Bühnenbreite */
+  offset_x?: number;
+  /** über dem Boden, in % der normalen Figurenhöhe */
+  offset_y?: number;
 }
 
 /** Die aufgelöste Konfiguration eines `dialog`-Events (Abschnitt 5.1, inline). */

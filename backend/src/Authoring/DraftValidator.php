@@ -208,6 +208,7 @@ final readonly class DraftValidator
                 'illustration', 'cover', 'sprite' => $key,
                 'logo' => 'cover',
                 'atelier_asset_id' => 'background',
+                'node_icon_asset_id' => 'illustration',
                 'ground_asset_id', 'road_asset_id' => 'texture',
                 'music_asset_id' => 'music',
                 'ruin_sprite_asset_id', 'still_asset_id' => 'sprite',

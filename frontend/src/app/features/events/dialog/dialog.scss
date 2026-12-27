@@ -7,22 +7,34 @@
   block-size: 100%;
   container-type: size;
   overflow: clip;
+  // Kantenlänge, die eine quadratische Figur normal einnimmt; Schwebehöhe und Sprechblase rechnen damit.
+  --figure-size: min(40cqw, 90cqh);
 }
 
 .dialog {
   &__figure {
     position: absolute;
-    inset-block-end: 0;
-    inline-size: min(40%, 90cqh);
-    block-size: 92%;
+    // Normale Maße der Figur; Content skaliert, hebt und schiebt sie relativ dazu, ohne sie oben abzuschneiden.
+    --figure-width: min(40%, 90cqh);
+    --figure-height: 92%;
+    // Eine kleinere Figur bleibt in der Mitte ihres Platzes.
+    --figure-side: max(0%, calc(2% + var(--figure-width) * (1 - var(--figure-scale)) / 2 + var(--figure-shift)));
+    inset-block-end: max(0%, min(var(--figure-size) * var(--figure-lift), 100% - var(--figure-size) * var(--figure-scale)));
+    inline-size: calc(var(--figure-width) * var(--figure-scale));
+    block-size: min(100%, var(--figure-height) * var(--figure-scale));
     --image-slot-position: center bottom;
 
     &--left {
-      inset-inline-start: 2%;
+      inset-inline-start: var(--figure-side);
     }
 
     &--right {
-      inset-inline-end: 2%;
+      inset-inline-end: var(--figure-side);
+    }
+
+    // Nur das Bild, nie Text oder Knöpfe.
+    &--flipped qst-image-slot {
+      scale: -1 1;
     }
   }
 
@@ -43,10 +55,11 @@
 
   &__bubble {
     position: absolute;
-    inset-block-start: max(var(--size-frame-menu-block-start), 18%);
+    --bubble-top: calc(max(var(--size-frame-menu-block-start), 18%) + var(--bubble-drop) * var(--figure-size));
+    inset-block-start: var(--bubble-top);
     inset-inline-start: 34%;
     inline-size: min(36%, 28rem);
-    max-block-size: calc(100% - var(--size-frame-menu-block-start) - var(--space-4));
+    max-block-size: calc(100% - var(--bubble-top) - var(--space-4));
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
@@ -106,14 +119,18 @@
 }
 
 @media (orientation: portrait) {
+  :host {
+    --figure-size: min(52cqw, 64cqh);
+  }
+
   .dialog {
     &__figure {
-      inline-size: 52%;
-      block-size: 64%;
+      --figure-width: 52%;
+      --figure-height: 64%;
     }
 
     &__bubble {
-      inset-block-start: max(var(--size-frame-menu-block-start), 17%);
+      --bubble-top: calc(max(var(--size-frame-menu-block-start), 17%) + var(--bubble-drop) * var(--figure-size));
       inset-inline-start: var(--size-frame-inline);
       inline-size: calc(100% - 2 * var(--size-frame-inline));
 

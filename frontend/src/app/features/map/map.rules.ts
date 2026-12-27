@@ -25,6 +25,8 @@ export interface PathNodeView {
   /** Zweistellig, nur an Hauptmissionen. */
   readonly number: string | null;
   readonly pictureUrl: string | null;
+  /** Eigenes Bild nur für den Knoten, sonst gilt `pictureUrl`. */
+  readonly iconPictureUrl: string | null;
   readonly icon: EventIcon | null;
   /** Erreichte Trophäen, `null` ohne Wertung. */
   readonly trophies: number | null;
@@ -96,6 +98,7 @@ function nodeDraft(input: PathInput, node: MapNode, number: string | null): Draf
     episodeId,
     number,
     pictureUrl: node.illustration ? assetUrl(node.illustration) : null,
+    iconPictureUrl: node.node_icon_asset_id ? assetUrl(node.node_icon_asset_id) : null,
     icon: kind === 'reward' || kind === 'hint' ? null : icon,
     trophies: episodeId !== null && mission?.isRated === true && kind !== 'reward' ? starsOf(episodeId) : null,
     isMain: episodeId !== null && !isOptionalMission(world, episodeId),
@@ -121,6 +124,7 @@ function discoveryDrafts(input: PathInput, parent: Draft): readonly Draft[] {
     episodeId: null,
     number: null,
     pictureUrl: assetUrl(discovery.illustration),
+    iconPictureUrl: null,
     icon: null,
     trophies: null,
     isMain: false,

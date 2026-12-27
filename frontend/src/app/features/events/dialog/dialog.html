@@ -1,16 +1,28 @@
 @if (leftFigure(); as figure) {
-  <div class="dialog__figure dialog__figure--left">
+  <div
+    class="dialog__figure dialog__figure--left"
+    [class.dialog__figure--flipped]="figure.isFlipped"
+    [style.--figure-scale]="figure.scale"
+    [style.--figure-shift]="figure.shift"
+    [style.--figure-lift]="figure.lift"
+  >
     <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
   </div>
 }
 @if (rightFigure(); as figure) {
-  <div class="dialog__figure dialog__figure--right">
+  <div
+    class="dialog__figure dialog__figure--right"
+    [class.dialog__figure--flipped]="figure.isFlipped"
+    [style.--figure-scale]="figure.scale"
+    [style.--figure-shift]="figure.shift"
+    [style.--figure-lift]="figure.lift"
+  >
     <qst-image-slot [src]="figure.spriteUrl" [label]="figure.name" fit="contain" />
   </div>
 }
 <button type="button" class="dialog__advance" aria-label="Weiter" (click)="next()"></button>
 
-<div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()">
+<div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
   <button type="button" class="dialog__line" (click)="next()">
     <span class="dialog__copy" aria-live="polite">
       <strong>{{ speakerName() }}</strong>

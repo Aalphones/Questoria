@@ -10,6 +10,10 @@
     "dialog": {
       "reference_rules": {
         "/lines/*/sprite": "Asset-ID (sprite).",
+        "/lines/*/sprite_scale": "Größe der Figur, 0.1 bis 1.5, ohne Angabe 1. Wie die drei folgenden Felder gilt sie auch für spätere Zeilen derselben Figur (gleiche Seite und gleicher name), bis eine Zeile einen neuen Wert nennt.",
+        "/lines/*/flip_x": "true spiegelt nur das Bild der Figur, die Seite bleibt. Zurück mit false.",
+        "/lines/*/offset_x": "Verschiebung zur Bühnenmitte in Prozent der Bühnenbreite, -30 bis 30, ohne Angabe 0.",
+        "/lines/*/offset_y": "Schweben: Abstand vom Boden in Prozent der normalen Figurenhöhe, 0 bis 80, ohne Angabe 0.",
         "/lines/*/audio_path": "Asset-ID (voice).",
         "/config/lines/*/text": "Dynamischer Text nur in Schritten einer Mission."
       }
@@ -162,7 +166,8 @@
         "/nodes/*/episode_ref": "ID einer Mission mit Rückverweis auf diese Karte und diesen Knoten.",
         "/routes/*": "Paar aus nodes[].id.",
         "/tiles/*/background": "Asset-ID (map).",
-        "/nodes/*/illustration": "Asset-ID (illustration).",
+        "/nodes/*/illustration": "Asset-ID (illustration). Ein Boss-Knoten zeigt dieses Bild in seinem Schild.",
+        "/nodes/*/node_icon_asset_id": "Eigenes Bild nur für den Knoten im Kapitelpfad, Asset-ID (illustration), für level und boss. Das Bild im Level-Banner bleibt illustration.",
         "/music_asset_id": "Musik des Gebiets, Asset-ID (music). Ohne Angabe gilt die der Welt."
       }
     },

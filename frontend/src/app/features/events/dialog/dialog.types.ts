@@ -24,4 +24,10 @@ export interface StageFigure {
   /** Dateiname des Sprites, dient auch als Beschriftung des Platzhalters. */
   readonly sprite: string;
   readonly spriteUrl: string;
+  readonly scale: number;
+  readonly isFlipped: boolean;
+  /** Weg zur Bühnenmitte als CSS-Länge. */
+  readonly shift: string;
+  /** Anteil der normalen Figurenhöhe über dem Boden. */
+  readonly lift: number;
 }

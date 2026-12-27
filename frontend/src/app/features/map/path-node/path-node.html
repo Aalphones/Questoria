@@ -24,7 +24,9 @@
       @case ('boss') {
         <path class="path-node__shield path-node__shield--boss" d="M50 1 62 8 92 6v46c0 24-18 37-42 47C26 89 8 76 8 52V6l30 2z" />
         <path class="path-node__shield-core" d="M50 12 60 17l22-1v36c0 17-13 27-32 35-19-8-32-18-32-35V16l22 1z" />
-        <path class="path-node__crown" d="m27 36 13 11 10-18 10 18 13-11-5 30H32zM32 70h36v7H32z" />
+        @if (!picture()) {
+          <path class="path-node__crown" d="m27 36 13 11 10-18 10 18 13-11-5 30H32zM32 70h36v7H32z" />
+        }
       }
       @case ('reward') {
         <path class="path-node__frame" d="M50 0 66 13h21v21l13 16-13 16v21H66L50 100 34 87H13V66L0 50l13-16V13h21z" />
@@ -54,8 +56,8 @@
     }
   </svg>
 
-  @if (node().kind === 'level' && node().pictureUrl) {
-    <img class="path-node__picture" [src]="node().pictureUrl" alt="" draggable="false" />
+  @if (picture(); as url) {
+    <img class="path-node__picture" [src]="url" alt="" draggable="false" />
   }
   @if (node().kind === 'special' && node().icon; as icon) {
     <svg class="path-node__emblem" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

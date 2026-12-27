@@ -351,6 +351,7 @@ Enthält die Lernstufen und **zwei Kartenebenen**: die Etappenkarte (Übersicht
           "y": "number 0–100 — % der Kachelhöhe",
           "illustration": "string — Dateiname unter maps/, echtes PNG-Sprite statt eines reinen Punkts, 512×512 mit Alpha",
           "illustration_label": "string — PFLICHT: Vorlesetext und Ersatztext, wenn die Datei fehlt",
+          "node_icon_asset_id": "string — OPTIONAL, nur schema_version 2: eigenes Knotenbild im Kapitelpfad (Rolle illustration) für level und boss; ohne Angabe zeigt der Knoten illustration",
           "kind": "string — OPTIONAL, nur schema_version 2: level (Vorgabe) | special | boss | reward, Regeln unten",
           "episode_ref": "string — OPTIONAL, episode_id, die dieser Punkt startet",
           "hint_text": "string — PFLICHT, sobald episode_ref fehlt: Text für einen reinen Hinweis-Knoten ohne Lerninhalt"
@@ -800,7 +801,11 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
         "name": "string — Anzeigename über der Sprechblase",
         "text": "string — Dialogzeile für Kinder, die selbst lesen",
         "text_simple": "string (optional) — kurze Fassung für den Vorlesemodus, siehe Abschnitt 6",
-        "audio_path": "string (optional) — relativer Pfad unter audio/voices/"
+        "audio_path": "string (optional) — relativer Pfad unter audio/voices/",
+        "sprite_scale": "number (optional, nur schema_version 2) — Größe der Figur, 0.1 bis 1.5, Standard 1",
+        "flip_x": "boolean (optional) — spiegelt nur das Figurenbild, Standard false",
+        "offset_x": "number (optional) — zur Bühnenmitte in % der Bühnenbreite, -30 bis 30, Standard 0",
+        "offset_y": "number (optional) — schwebt über dem Boden, in % der normalen Figurenhöhe, 0 bis 80. Alle vier Werte gelten für spätere Zeilen derselben Figur (Seite und name) weiter"
       }
     ]
   }

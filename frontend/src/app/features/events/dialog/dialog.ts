@@ -76,6 +76,13 @@ export class Dialog {
   protected readonly leftFigure = computed<StageFigure | null>(() => this.figureAt('left'));
   protected readonly rightFigure = computed<StageFigure | null>(() => this.figureAt('right'));
 
+  /** Wie viel niedriger als eine normale Figur die sprechende endet; die Sprechblase rückt entsprechend nach. */
+  protected readonly bubbleDrop = computed<number>(() => {
+    const figure = this.isSpeakingRight() ? this.rightFigure() : this.leftFigure();
+
+    return figure === null ? 0 : Math.min(0.4, Math.max(0, 1 - figure.lift - figure.scale));
+  });
+
   /** Aufnahme, falls die Zeile eine mitbringt — sonst spricht die Computerstimme. */
   protected readonly audioUrl = computed<string | undefined>(() => {
     const audioPath = this.currentLine()?.audio_path;
@@ -136,10 +143,19 @@ export class Dialog {
       const line = lines[index];
 
       if (line !== undefined && line.position === position) {
+        // Darstellungswerte der Figur: die jüngste Angabe auf diesem Platz gewinnt.
+        const own = lines.slice(0, index + 1).filter((other) => other.position === position && other.name === line.name).reverse();
+        const latest = <K extends 'sprite_scale' | 'flip_x' | 'offset_x' | 'offset_y'>(key: K): DialogueLine[K] =>
+          own.find((other) => other[key] !== undefined)?.[key];
+
         return {
           name: line.name,
           sprite: line.sprite,
           spriteUrl: this.content.assetUrl(this.context(), line.sprite),
+          scale: latest('sprite_scale') ?? 1,
+          isFlipped: latest('flip_x') ?? false,
+          shift: `${latest('offset_x') ?? 0}%`,
+          lift: (latest('offset_y') ?? 0) / 100,
         };
       }
     }

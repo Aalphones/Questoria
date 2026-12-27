@@ -1399,6 +1399,9 @@
                   "text": "Ich bin Glim. Ich leuchte den Spatzen heim. Für den ganzen Hof reicht mein Po aber nicht.",
                   "position": "right",
                   "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
                   "audio_path": "lh_heimweg-02.mp3"
                 },
                 {
@@ -1413,6 +1416,9 @@
                   "text": "Eine ganze Spur! Daraus flechten wir einen neuen Docht.",
                   "position": "right",
                   "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
                   "audio_path": "lh_heimweg-04.mp3"
                 }
               ]
@@ -2049,6 +2055,9 @@
                   "text": "Heb die Laterne hoch. Im Licht tragen uns die Glasstufen.",
                   "position": "right",
                   "sprite": "lh_glim.webp",
+                  "sprite_scale": 0.3,
+                  "flip_x": true,
+                  "offset_y": 45,
                   "audio_path": "lh_heimweg-23.mp3"
                 }
               ]
