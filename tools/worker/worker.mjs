@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { connect, put, ToolError } from './connection.mjs';
 import { scene } from './scene.mjs';
-import { configure, hasImageInput, workflows } from './workflows.mjs';
+import { configure, graphOf, workflows } from './workflows.mjs';
 
 const tmp = join(import.meta.dirname, 'tmp');
 const toolkit = resolve(import.meta.dirname, '../../data/_authoring');
@@ -40,12 +40,9 @@ async function reference(call, { job_id, draft_id, input }) {
 
 async function image(call, job, dir) {
   const { input } = job;
-  const { graph, role, extension, cutout } = workflows[input.role];
-  let source;
-  if (input.references.length) {
-    if (hasImageInput(input.role)) source = await reference(call, job);
-    else console.log('[1/3] ' + input.role + ' entsteht mit Krea ohne Referenzbild, der Stilsatz trägt den Stil');
-  }
+  const { role, extension, cutout } = workflows[input.role];
+  const graph = graphOf(input);
+  const source = input.references.length ? await reference(call, job) : undefined;
   const workflow = await (await comfy('userdata/workflows%2F' + encodeURIComponent(graph.name) + '.json')).json();
   const prefix = randomUUID();
   const file = join(dir, 'workflow.json');

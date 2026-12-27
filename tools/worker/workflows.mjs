@@ -15,7 +15,8 @@ export const workflows = {
   sprite: { graph: flux, size: [1024, 1536, '2:3 (Portrait Photo)', 1.57], role: 'sprite', extension: 'png', cutout: true },
 };
 
-export const hasImageInput = role => Boolean(workflows[role].graph.reference);
+// Referenzbilder verarbeitet nur Flux, ohne Vorlage gilt das Modell der Rolle.
+export const graphOf = input => input.references?.length ? flux : workflows[input.role].graph;
 
 function attach(workflow, target, file) {
   const node = workflow.nodes.find(n => n.id === target);
@@ -40,7 +41,8 @@ function widgets(nodes, id, type) {
 }
 
 export function configure(workflow, input, prefix, source) {
-  const { graph, size } = workflows[input.role];
+  const graph = graphOf(input);
+  const { size } = workflows[input.role];
   const inner = workflow.definitions.subgraphs.flatMap(group => group.nodes);
   const [width, height, ratio, mp] = size;
   const prompt = input.style_sentence + '\n' + input.prompt;
