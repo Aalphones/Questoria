@@ -331,6 +331,8 @@ New expression: Calm and attentive: the mouth closed in a small relaxed smile, t
 No text, no additional objects, one character only.
 ```
 
+**Abweichung bei der Erzeugung:** Die Gefühle stammen nicht aus ChatGPT, sondern aus FLUX.2 klein mit `data/_authoring/image-tools/swap_expression.py`, das nur den Kopfbereich ändert. Ausschnitte (`--box`): Romy 254,0,448 · Elian 300,0,400 · Jaro 313,0,448 · Tilda 251,0,448 · August 280,0,448 · Schaum 200,500,512 · Knurps 190,300,640 · Zwirn 500,130,640 (Bild vorher auf 1200 × 1312) · Tock 290,330,500. Der Schnittling kam beige und wurde rechnerisch entfärbt. Referenz für Kapitel 2 sind die `<figur>_neutral.png` unter `_entwuerfe/`.
+
 ## Romy für das Jump and Run
 
 Romys neutrales Bild anhängen und `[POSE]` ersetzen. Alle sieben Bilder nacheinander im selben Chat.

@@ -2,7 +2,7 @@
 
 **Aktiver Plan:** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen), angepasst an [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
 
-**Nächster Schritt** [Nachtatelier Phase 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-1-figuren-bildstil.md): Figuren und Bildstil.
+**Nächster Schritt** [Nachtatelier Phase 2](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-2-romy-bewegung.md): Romy in Bewegung, mit den Posen aus [Feiern und Easter Eggs](docs/planning/2026-12-22_nachtatelier-kapitel-1/feiern.md). Phase 1 (Figurenbilder, Namen) ist seit 28.12.2026 fertig.
 
 **Laternenhof abgeschlossen (28.12.2026):** [Plan und offene Abnahmen](docs/archive/2026-12/2026-12-26_laternenhof/README.md#follow-ups). Aktiv auf questoria.info ist Release `4608e1187573f22a5f5fca2115b61814` (privat). Offen: vier Hof-Level ohne Belohnung für Trophäe 2 und 3, Prüfung am Gerät, Saschas Durchspielen.
 

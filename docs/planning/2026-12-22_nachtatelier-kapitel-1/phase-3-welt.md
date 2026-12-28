@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Kontrakt](README.md#kontrakt), [Figuren](figuren.md) · T/`README.md` (Abschnitte „Eine Welt auf questoria.info bauen“ und „Weltkanon“), T/`ASSET_REQUIREMENTS.md`, T/image-prompts/`WORLD_SCREENS.md`, [Gestaltung der drei Bildschirme](../../design/ebenen.md), Skills `flux2-bilder` (Insel, Logo) und `krea2-bilder` · Bilder des Probestücks in der privaten Welt „Probestück Altstadt“, Verzeichnis dazu im [Probestück](../../archive/2026-12/2026-12-22_probestueck/phase-4-ausstattung.md), Report-Back. MCP-Server `questoria`, zuerst `get_identity` und `get_capabilities`.
+[Kontrakt](README.md#kontrakt), [Figuren](figuren.md) · [Feiern und Easter Eggs](feiern.md) · T/`README.md` (Abschnitte „Eine Welt auf questoria.info bauen“ und „Weltkanon“), T/`ASSET_REQUIREMENTS.md`, T/image-prompts/`WORLD_SCREENS.md`, [Gestaltung der drei Bildschirme](../../design/ebenen.md), Skills `flux2-bilder` (Insel, Logo) und `krea2-bilder` · Bilder des Probestücks in der privaten Welt „Probestück Altstadt“, Verzeichnis dazu im [Probestück](../../archive/2026-12/2026-12-22_probestueck/phase-4-ausstattung.md), Report-Back. MCP-Server `questoria`, zuerst `get_identity` und `get_capabilities`.
 
 ## Umsetzung
 

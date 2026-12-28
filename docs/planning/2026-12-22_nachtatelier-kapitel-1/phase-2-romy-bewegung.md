@@ -2,7 +2,7 @@
 
 ## Kontext
 
-[Figuren](figuren.md) · [AGENTS.md](../../../AGENTS.md), Abschnitt „Charaktere mit Blender“ · Stand des 3D-Tests im [Probestück](../../archive/2026-12/2026-12-22_probestueck/phase-4-ausstattung.md), Abschnitt „3D-Test“ · Modelle und Ansichten unter `data/themes/nachtatelier/_entwuerfe/romy_3d/`, freigestellte Seitenbilder unter `romy_seite/` · T/`ASSET_REQUIREMENTS.md` (Figur im Klettern), Regeln der [Asset-Bibliothek](../2026-12-23_asset-bibliothek.md). Eigene Station, nichts nebenbei.
+[Figuren](figuren.md) · [Feiern und Easter Eggs](feiern.md) (Romys Posen) · [AGENTS.md](../../../AGENTS.md), Abschnitt „Charaktere mit Blender“ · Stand des 3D-Tests im [Probestück](../../archive/2026-12/2026-12-22_probestueck/phase-4-ausstattung.md), Abschnitt „3D-Test“ · Modelle und Ansichten unter `data/themes/nachtatelier/_entwuerfe/romy_3d/`, freigestellte Seitenbilder unter `romy_seite/` · T/`ASSET_REQUIREMENTS.md` (Figur im Klettern), Regeln der [Asset-Bibliothek](../2026-12-23_asset-bibliothek.md). Eigene Station, nichts nebenbei.
 
 Sascha hat am 23.12.2026 zwei Wege verworfen: vier einzeln erzeugte Laufbilder (hakelig) und einen Lauf aus bewegten Einzelteilen (Gliedmaßen wirken seltsam). Beide werden nicht wiederholt.
 
