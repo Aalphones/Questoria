@@ -12,7 +12,7 @@
   box-sizing: border-box;
   align-self: safe center;
   justify-self: center;
-  max-inline-size: 48rem;
+  max-inline-size: min(48rem, 100%);
   padding: var(--space-4);
   border-radius: var(--look-radius);
   text-align: center;
@@ -33,7 +33,9 @@
   overflow: hidden;
   margin-inline: auto;
   margin-block-end: var(--space-4);
-  inline-size: min(100%, calc(var(--size-layered-stage-block) * var(--stage-ratio)));
+  /* Prozent nur als Obergrenze: Das Feld richtet sich nach seinem Inhalt, eine Breite in Prozent ergäbe null. */
+  inline-size: calc(var(--size-layered-stage-block) * var(--stage-ratio));
+  max-inline-size: 100%;
   aspect-ratio: var(--stage-ratio);
   border-radius: var(--radius-md);
 }
