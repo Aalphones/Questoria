@@ -2,7 +2,7 @@
 
 **Aktiver Plan:** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen), angepasst an [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
 
-**Nächster Schritt** [Nachtatelier Phase 5](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-5-missionen.md): Missionen, Aufgaben und Level. Phase 4 ist seit 28.12.2026 fertig: Belmira mit Preisen, Ideen und neun Missionshüllen liegt im unveröffentlichten Entwurf (Revision 8, Vollprüfung bestanden); in der Vorschau auf questoria.info noch nicht angesehen. Vor Phase 5 einmal ausliefern: Romys Schrittlänge (`look.hero.stride`) kennt questoria.info noch nicht.
+**Nächster Schritt** [Nachtatelier Phase 6](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md): Stimmen, Musik und Geräusche. Phase 5 ist seit 28.12.2026 fertig: Das ganze Kapitel mit fünf Missionen, drei Gassen und Truhe ist auf questoria.info veröffentlicht (Release `1abfae5840f8b34876c3b95081d49c44`, privat), noch ohne Aufnahmen. Durchspielen macht Sascha im Betrieb.
 
 **Ausplanen möglich:** Mit Romy ist das erste selbst angepasste 3D-Modell fertig, der Auslöser für die [gemeinsame Asset-Bibliothek](docs/planning/2026-12-23_asset-bibliothek.md).
 

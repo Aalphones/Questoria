@@ -10,7 +10,7 @@ Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, v
 | 2 | [Romy in Bewegung](phase-2-romy-bewegung.md) | heikel | complete |
 | 3 | [Welt, Kapitel und Bilder](phase-3-welt.md) | standard | complete |
 | 4 | [Belmira bauen](phase-4-stadt.md) | heikel | complete |
-| 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | pending |
+| 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | complete |
 | 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | pending |
 | 7 | [Abnahme und Veröffentlichung](phase-7-abnahme.md) | standard | pending |
 
@@ -37,10 +37,10 @@ Dieser Plan baut nur Kapitel 1. Die übrigen stehen als Handlungsbögen im Weltk
 ## Kontrakt
 
 - Welt „Nachtatelier“, zuerst privat. Ein Kapitel „Der erste Stich“ (ein Gebiet, Ort Altstadt), eine Basis „Belmira“ mit Atelier. Betreten wird sie über Galaxie, Kapitelauswahl und Kapitelpfad ([ADR-057](../../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)): fünf Hauptmissionen in Knotenreihenfolge, „Vier gegen Grau“ als `boss`, die drei Gassen als freiwillige Abzweige (`optional: true`) und eine Truhe (`kind: reward`).
-- Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide. Die Level sind in beiden Stufen gleich, nur die Fragen an den Toren unterscheiden sich.
+- Lernstufen: `lehrling` (Klasse 1, Vorlesen empfohlen) und `meister` (Klasse 2). Jede Aufgabe belegt beide. Die Level sind in beiden Stufen gleich, nur die Aufgaben dazwischen unterscheiden sich. Fragentore gibt es nicht.
 - Rohstoffe `garn` (häufig, zum Bauen und Flicken), `knopf` (selten, für Ideen) und `zahnrad` (Fundstück aus Messing, für Ruinen).
 - Kräfte: der geflickte Regenschirm (`glide`) und die geflickte Laterne (`light`).
-- Paare und Sortiergegenstände kommen aus Datenpools, damit [persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Die Fragen dazu sind fest und haben eine Aufnahme. Alle übrigen Aufgaben sind ausgelagert mit `pool` aus mindestens vier festen Fassungen je Stufe.
+- Alle Aufgaben sind ausgelagert und tragen mindestens vier feste Fassungen je Stufe, das Sortieren zieht seine Gegenstände aus einem Vorrat, damit [persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) sie später ersetzen können. Datenpools gibt es in dieser Welt nicht.
 - Dialogzeilen höchstens 110 Zeichen, mit `text_simple`, wenn die Zeile länger als 60 ist. Je Dialogblock höchstens zehn Zeilen.
 - Fünf Sammelkarten, je Mission der Geschichte eine: Romy und Zwirn, Tilda und Schaum, Elian und Tock, Jaro und Knurps, das Team.
 
@@ -80,17 +80,17 @@ Jeder Schritt führt über den Hauptknopf zum nächsten. Freie Gassen, freies Ba
 
 | Schritt | Was passiert | Öffnet |
 |---|---|---|
-| 1 | Mission „Der gesprungene Fingerhut“: Klettern durch die Regale der Werkstatt (ohne Tor), `sorting` Stoffe, `memory` Bild und Wort | Atelier |
+| 1 | Mission „Der gesprungene Fingerhut“: Klettern durch die Regale der Werkstatt, `sorting` Stoffe, `memory` Bild und Wort | Atelier |
 | 2 | Atelier: Regenschirm flicken | Mission 2 |
-| 3 | Mission „Waschgang Grau“: `multiple_choice` Mengen vergleichen, Klettern über die Wäscheleinen mit Schirm (ein Tor), `text_input` Socken | Stadt, erstes Viertel, Gasse der Bäcker |
+| 3 | Mission „Waschgang Grau“: `multiple_choice` Mengen vergleichen, Klettern über die Wäscheleinen mit Schirm (zwei Abschnitte, dazwischen `multiple_choice`), `text_input` Socken | Stadt, erstes Viertel, Gasse der Bäcker |
 | 4 | Stadt: erstes Haus bauen | Mission 3, Idee Waschsalon |
 | 5 | Atelier: Laterne flicken | Mission 3 |
-| 6 | Mission „Takt im Dunkeln“: `light_sequence` merken, Klettern hinter der dunklen Bühne mit Laterne (ohne Tor), `light_sequence` fortsetzen, `multiple_choice` Reime | Theaterviertel mit der Ruine des Theaters, Gasse Kanalufer |
+| 6 | Mission „Takt im Dunkeln“: `light_sequence` merken, Klettern hinter der dunklen Bühne mit Laterne, `light_sequence` fortsetzen, `multiple_choice` Reime | Theaterviertel mit der Ruine des Theaters, Gasse Kanalufer |
 | 7 | Stadt: Haus auf Stufe 2 ausbauen | Mission 4 |
-| 8 | Mission „Rückenwind“: Lieferadresse wählen, dann das große Dächer-Level mit Schirm und Laterne, drei Tore | Gasse Uhrturm |
-| 9 | Mission „Vier gegen Grau“: `memory` Zahl und Menge, `number_line`, `light_sequence` merken, Klettern durch die Fadengasse, die dabei bunt wird (ohne Tor) | Kanalviertel mit der Ruine der Mühle, Nachspann |
+| 8 | Mission „Rückenwind“: Lieferadresse wählen, dann die Dächer mit Schirm und Laterne in drei Abschnitten, dazwischen `text_input` und `multiple_choice` | Gasse Uhrturm |
+| 9 | Mission „Vier gegen Grau“: `memory` Zahl und Menge, `number_line`, `light_sequence` merken, Klettern durch die Fadengasse, die dabei bunt wird | Kanalviertel mit der Ruine der Mühle, Nachspann |
 
-Freie Gassen, jede ein Klettern mit null bis zwei Toren, zwei Knöpfen und drei Zahnrädern: Gasse der Bäcker, Kanalufer, Uhrturm.
+Freie Gassen, jede ein Klettern mit zwei Knöpfen und drei Zahnrädern: Gasse der Bäcker, Kanalufer, Uhrturm.
 
 | Mission | Lernziele |
 |---|---|
@@ -118,7 +118,7 @@ Freie Gassen, jede ein Klettern mit null bis zwei Toren, zwei Knöpfen und drei 
 ## Unsicherste Stellen
 
 - **Romys Lauf** ist entschieden (Sascha, 28.12.2026): Blender-Figur mit langem Schritt, kein Standbild. Offen ist nur der Blick auf einem echten Gerät.
-- 🟡 **Zieht die Welt beim Kind?** Das zeigt nur das Spielen. Phase 5 gibt Schritt 1 bis 4 als Vorschau frei, bevor der Rest entsteht.
+- 🟡 **Zieht die Welt beim Kind?** Das zeigt nur das Spielen. Das ganze Kapitel ist seit dem 28.12.2026 auf questoria.info, Sascha spielt es dort.
 - 🟡 **Preise der Stadt.** Der Pflichtweg ist nachgerechnet, der Spaß am freien Bauen nicht. Phase 7 spielt die Welt einmal mit einem frischen Spielstand und stellt nach.
 - **Namen** sind per Websuche geprüft. „Tock“ heißt auch eine Figur in „The Phantom Tollbooth“ und bleibt trotzdem (Sascha, 28.12.2026).
 

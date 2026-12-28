@@ -2,6 +2,8 @@
 
 Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine Aufnahme schlecht klingt. In Klammern steht das Gefühl, ohne Angabe `neutral`. Beim Klettern spricht die Figur, während das Spiel weiterläuft.
 
+**Umgesetzt am 28.12.2026, abweichend vom Aufbau unten:** Ansagen vor einem Level sind die letzte Dialogzeile davor, in den Gassen ein Zuruf am Start. Die Zeilen zu Schirm und Laterne sowie zu Haus und Stockwerk stehen am Ende oder Anfang der benachbarten Mission. Fragen stehen zwischen Levelabschnitten, nicht an Toren. Die Fragetexte gibt es in mehreren Fassungen, maßgeblich ist die veröffentlichte Welt.
+
 ## Mission 1 · Der gesprungene Fingerhut
 
 **Ort:** Opas Werkstatt am Abend, Stoffballen bis zur Decke, hinten ein verhüllter Spiegel.
@@ -13,9 +15,9 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 
 **Sortieren:** „Welche Stoffe sind weich, welche sind rau?“ `meister`: weich, rau, durchsichtig.
 
-- Opa August: Das Nähzeug liegt noch oben. Du kletterst besser als ich.
+- Opa August: Das Nähzeug liegt noch oben. Kletter die Regale hinauf!
 
-**Klettern, Regale der Werkstatt:** „Oben liegt das Nähzeug. Kletter die Regale hinauf!“
+**Klettern, Regale der Werkstatt**
 
 - Romy (beim ersten Faden): Oh. Der Faden hatte eben noch keine Farbe.
 - Romy (vor der Tür): Nichts umgeworfen. Fast nichts.
@@ -27,7 +29,7 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Romy: Ich mache es bestimmt falsch.
 - Opa August (happy): Dann mach es auf deine Art falsch. Gute Nacht, mein Fädchen.
 
-**Memory:** „Romy sucht ihr Werkzeug. Finde Bild und Wort, die zusammengehören.“ Schere, Nadel, Knopf, Garn, Stoff, Maß.
+**Memory:** „Romy sucht ihr Werkzeug. Welches Wort passt zum Bild?“ Schere, Nadel, Knopf, Garn, Stoff, Maß.
 
 - Romy (happy): Der Golddraht hält. Moment. Warum leuchtet das?
 - Zwirn (worried): Nicht erschrecken! Ich erschrecke nämlich auch gerade!
@@ -53,13 +55,13 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Romy (worried): Du kannst doch nicht lügen, Tilda.
 - Tilda: Stimmt. Also darf mich niemand fragen. Problem gelöst.
 
-**Quiz:** „In welchem Korb liegen mehr Socken?“ `meister`: wie viele mehr.
+**Quiz:** „In welchem Korb liegen die meisten Socken?“ `meister`: genau zwei oder drei mehr als im blauen Korb.
 
 - Tilda (angry): Moment. Der Schal war eben noch rot. Jetzt ist er grau!
 - Romy (worried): Die ganze Straße wird grau. Und alle schauen so müde.
 - Tilda: Und meine beste Maschine streikt. Der Schraubenschlüssel liegt auf dem Dach. Der geschweißte.
 
-**Klettern, Wäscheleinen:** „Über die Leinen zum Dach. Halt den Schirm fest!“ Ein Tor: „An welcher Leine hängen mehr Socken?“
+**Klettern, Wäscheleinen:** „Über die Leinen zum Dach. Halt den Schirm fest!“ Zwischen den beiden Abschnitten: „An welcher Leine hängen die meisten Socken?“
 
 - Zwirn (vor der breiten Lücke): Springen und Schirm auf. Ich gucke nicht hin.
 - Romy (danach): Ich bin geflogen! Also, ich bin langsam gefallen.
@@ -134,13 +136,13 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 - Romy (happy): Wind! Mit dem Schirm trägt er uns bis zur Fadengasse … nein, das hält nie.
 - Jaro: Dann halten wir ihn zu zweit. Fertig?
 
-**Lieferadresse, eigene Aufgabe vor dem Klettern:** Jaro zeigt auf den Adresszettel. „Das Paket ist fürs Haus gleich nach der Sieben. Welches ist das?“ Drei bebilderte Hausnummern zur Wahl. Zahlen je Stufe variieren. Mit der richtigen Adresse kann Jaro los. Die Aufgabe und das folgende Klettern werden getrennt gewertet.
+**Lieferadresse, eigene Aufgabe vor dem Klettern:** Jaro zeigt auf den Adresszettel. „Das Paket ist fürs Haus gleich nach der Sieben. Welches ist das?“ Vier bebilderte Hausnummern zur Wahl. Zahlen je Stufe variieren. Mit der richtigen Adresse kann Jaro los. Die Aufgabe und das folgende Klettern werden getrennt gewertet.
 
-**Klettern, Dächer der Altstadt:** Romy läuft. Drei Abschnitte mit je einem Tor:
+**Klettern, Dächer der Altstadt:** Romy läuft. Drei Abschnitte, dazwischen zwei Fragen:
 
-1. Dächer der Bäcker, kleine Lücken, zum Üben. „Welche Zahl kommt gleich nach …?“
-2. Schornsteine mit Höhenwechsel und ein dunkler Dachboden, ein Schnittling läuft hin und her. „Mit welchem Buchstaben beginnt …?“
-3. Graue Dächer mit einer breiten Lücke für den Schirm, eine Reihe bunter Fäden. „Welche Zahl kommt gleich vor …?“
+1. Dächer der Bäcker, kleine Lücken, zum Üben. Danach: „Welche Zahl kommt gleich nach oder vor der …?“
+2. Schornsteine mit Höhenwechsel und ein dunkler Dachboden, ein Schnittling läuft hin und her. Danach: „Welches Wort beginnt mit dem Buchstaben …?“
+3. Graue Dächer mit einer breiten Lücke für den Schirm, eine Reihe bunter Fäden.
 
 - Romy (happy): Ich bin gestolpert, und es hat funktioniert!
 - Jaro (happy): Das war Absicht. Wir sagen einfach alle, das war Absicht.
@@ -163,7 +165,7 @@ Die Zeilen gelten als Endfassung. Gekürzt oder geglättet wird nur, wenn eine A
 
 **Lichterfolge merken:** „Elian und Tilda wecken die Laternen. Merk dir den Takt.“
 
-**Klettern, Fadengasse:** „Jetzt! Lauf durch die Gasse und bring die Farbe zurück!“ Jedes Haus wird bunt, sobald sein letzter Faden gesammelt ist, und jemand öffnet das Fenster.
+**Klettern, Fadengasse:** „Jetzt! Lauf durch die Gasse und bring die Farbe zurück!“ Jedes Haus wird bunt, sobald sein letzter Faden gesammelt ist. Danach „Farbe an!“: Die ganze graue Gasse wird auf Knopfdruck bunt.
 
 - Tilda (beim ersten bunten Haus): Es klappt! Zwei zugleich, das kann er nicht spiegeln!
 - Jaro (kurz vor dem Ende): Weiter, Romy! Wir halten den Wind!
