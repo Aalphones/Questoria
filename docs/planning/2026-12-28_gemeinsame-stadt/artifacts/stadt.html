@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questoria – Entwurf: eine gemeinsame Stadt</title>
+<style>
+@font-face{font-family:Caprasimo;src:url({{caprasimo-latin.woff2}})}
+@font-face{font-family:Figtree;src:url({{figtree-latin.woff2}});font-weight:300 900}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c1116;color:#eef3f6;font:700 16px/1.3 Figtree,system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-bottom:1px solid #33404d}
+.tools select,.tools button{min-height:32px;padding:0 8px;font-size:13px}
+.stage{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;overflow:auto}
+.game{--ground:#14323a;--surface:#1f4a52;--primary:#f2b84b;--paper:#f7ecd8;--ink:#201e1d;--line:#3d6a72;--dock:214px;--menu:min(300px,40cqw);position:relative;width:100%;height:100%;flex:none;overflow:hidden;container-type:size}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line,#33404d);border-radius:16px;background:var(--ground,#18212a)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:48px;min-height:48px;padding:0 10px;cursor:pointer}
+button:active{scale:.96}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+svg.i{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+svg.r{width:20px;height:20px;flex:none}
+h2{flex:1;min-width:0;margin:0;font:400 22px/1.1 Caprasimo,serif}
+p{margin:0;font-weight:500}
+.round{width:48px;height:48px;flex:none;border-radius:50%;padding:0}
+.cap{flex-direction:column;gap:2px;min-width:60px;min-height:56px;padding:4px 6px;font-size:12px;line-height:1.1}
+.pill{padding:0 18px;gap:8px}
+.go{background:var(--primary);border-color:var(--primary);color:var(--ink)}
+.cap.go{width:80px;height:80px;border-radius:50%;font-size:14px}.cap.go svg.i{width:34px;height:34px}
+.hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:8px;gap:8px}
+.hud button,.hud .bar,.hud .card-note,.tip{pointer-events:auto}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.top .end{margin-left:auto;display:flex;gap:6px}
+.row{display:flex;gap:8px;justify-content:space-between;align-items:flex-end}
+.group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:8px;align-items:center}
+.bar{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:16px;background:var(--ground);border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.v.no{color:#ff8f7d}.card-note .v.no,.info .v.no{color:#b3261e}
+.chip{align-self:center}
+.tip{display:flex;flex-direction:column;gap:2px;padding:6px 14px;border-radius:16px;background:var(--ground);border:1px solid var(--line)}
+.tip b{display:flex;align-items:center;gap:8px}.tip span{font-weight:500;font-size:14px}
+.card-note{background:var(--paper);color:var(--ink);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px;width:min(420px,100%);max-height:calc(100cqh - 20px);overflow:auto}
+.card-note button,.info button{background:#efe0c4;border-color:#c9b68f}
+.card-note button.go,.info button.go{background:var(--primary);border-color:var(--primary)}
+.line{display:flex;align-items:center;gap:10px}.line.wrap{flex-wrap:wrap}.line .what{width:72px}
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.step{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 4px;border-radius:14px;border:2px solid #c9b68f;font-size:14px}
+.step img{height:52px;max-width:100%;object-fit:contain}
+.step.done{border-color:#3f7d3a}.step.next{border-color:var(--ink)}.step.later{opacity:.55}
+.step .costs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}
+.key{display:flex;gap:14px;font-size:13px}
+/* Baumenü und Umbau-Ablage */
+.menu{position:absolute;left:0;right:0;bottom:0;height:var(--dock);display:flex;flex-direction:column;gap:6px;padding:6px;background:var(--surface);border-top:2px solid var(--primary)}
+.menu .title{display:none;align-items:center;gap:8px}
+.tabs{display:flex;gap:4px;flex:none;align-items:center}
+.tabs .scroll{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tabs .scroll button{flex:none;min-width:54px;min-height:52px;font-size:11px}
+.tabs input{flex:1;min-width:0;min-height:48px;padding:0 10px}
+.cards{flex:1;min-height:0;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:thin}
+.cards>p{align-self:center;padding:0 8px}
+.card{position:relative;flex:0 0 116px;display:flex;min-height:0}
+.card .main{flex:1;min-width:0;min-height:0;flex-direction:column;gap:2px;padding:5px 4px;background:var(--ground)}
+.card .name{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .pic{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.card img{max-width:100%;max-height:100%}
+.card .costs{display:flex;gap:3px;align-self:flex-start;min-height:20px;font-size:12px;max-width:calc(100% - 20px);overflow:hidden}
+.card .costs .v{gap:1px}.card .costs svg.r{width:14px;height:14px}
+.card.off img{filter:grayscale(1);opacity:.55}
+.card .q{position:absolute;right:0;bottom:0;min-width:34px;min-height:34px;padding:0;border:0;border-radius:14px 0 16px 0;background:var(--primary);color:var(--ink);font:400 18px Caprasimo,serif}
+.badge{position:absolute;top:22px;right:4px;display:flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:12px;background:var(--paper);color:var(--ink);font-size:12px;pointer-events:none}
+.badge svg.i{width:16px;height:16px}
+.menu .foot{display:flex;gap:6px;justify-content:center;flex:none}
+.foot button{flex:1;border:0;color:#fff}
+.good{background:#3f8f3a!important;color:#fff!important}.bad{background:#b8452f!important;color:#fff!important}.store{background:#2f6f8f!important;color:#fff!important}
+/* Info-Fenster zum Gebäude */
+.info{position:absolute;left:8px;right:8px;bottom:calc(var(--dock) + 8px);max-width:340px;margin:0 auto;max-height:calc(100cqh - var(--dock) - 16px);overflow:auto;background:var(--paper);color:var(--ink);border:2px solid var(--primary);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.info h3{margin:0;padding:3px 8px;border-radius:8px;background:#e4d3b0;font-size:13px}
+.info .line{padding:0 8px}
+/* Leiste direkt am Gebäude */
+.float{position:absolute;left:50%;top:50%;translate:-50% 0;display:flex;gap:6px;padding:6px;border-radius:18px;background:#14323aee;border:2px solid var(--primary)}
+.float button{border:0;min-width:66px}
+/* Lager */
+.sheet{position:absolute;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;padding:8px;left:0;right:0;bottom:0;height:70cqh;border-radius:20px 20px 0 0}
+.head{display:flex;gap:8px;align-items:center}
+.facts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.meter{flex:1;height:10px;border-radius:5px;background:#0006;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--primary)}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.faces div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;border:2px solid var(--line);opacity:.55}
+.faces div.on{opacity:1;border-color:var(--primary);background:var(--ground)}
+.hud.beside{bottom:var(--dock)}
+@container (orientation:landscape){
+ .menu{right:auto;top:0;width:var(--menu);height:auto;border-top:0;border-right:2px solid var(--primary)}
+ .menu .title{display:flex}
+ .dockonly{display:none!important}
+ .cards{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:136px;align-content:start;overflow:hidden auto}
+ .hud.beside{bottom:0;left:var(--menu)}
+ .info{left:calc(var(--menu) + 8px);right:auto;top:8px;bottom:auto;margin:0;width:min(300px,50cqw);max-height:calc(100cqh - 16px)}
+ .sheet{left:auto;top:0;height:auto;width:min(460px,56cqw);border-radius:20px 0 0 20px}
+}
+@container (max-height:520px){
+ .menu{gap:4px;padding:4px}
+ .menu .title .round{width:40px;height:40px;min-height:40px}
+ .tabs .scroll button{min-height:44px}
+ .cards{grid-auto-rows:108px}
+ .cap{min-height:48px}.cap.go{width:68px;height:68px}
+ .ladder .step img,.card-note p{display:none}
+ .card-note{gap:6px;padding:8px}
+ .info{gap:3px;padding:6px}.info p{display:none}
+}
+/* Fenster: legendäres Gebäude und Inventar */
+.has{position:relative}.has em{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--paper);color:var(--ink);font:800 12px/22px Figtree,sans-serif;text-align:center}
+.veil{position:absolute;inset:0;background:#000a}
+.dialog{position:absolute;inset:8px;margin:auto;max-width:720px;max-height:600px;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:18px;background:var(--surface);border:2px solid var(--primary)}
+.dialog .body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.dialog .foot{display:flex;gap:8px}.dialog .foot button{flex:1;border:0}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.show{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.show img{height:min(24cqh,210px);max-width:100%;object-fit:contain}
+.pips{display:flex;gap:6px}.pips i{width:34px;height:8px;border-radius:4px;background:#0007}.pips i.on{background:var(--primary)}
+.needs{display:flex;flex-direction:column;gap:6px}
+.need{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 10px;border-radius:12px;background:var(--ground);border:1px solid var(--line)}
+.need .what{flex:1}.need>span:not(.what){display:flex;flex-direction:column;min-width:74px;font-size:18px}
+.need small{font-size:12px;font-weight:500}.have{color:#9be28a}.lack{color:#ff8f7d}
+.gain{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.legend .ladder .step{background:var(--paper);color:var(--ink)}
+.ownedgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.owned{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:14px;background:var(--ground);border:1px solid var(--line);text-align:center}
+.owned .pic{height:88px;display:flex;align-items:center;justify-content:center}.owned img{max-width:100%;max-height:88px}
+.owned div{display:flex;gap:6px;width:100%}.owned .go{flex:1;font-size:14px;padding:0 6px}
+.info.center{left:8px;right:8px;top:50%;bottom:auto;translate:0 -50%;margin:0 auto;width:auto;max-height:calc(100cqh - 16px)}
+@container (orientation:landscape){
+ .legend .body{display:grid;grid-template-columns:1fr 1.2fr;align-content:start}
+ .legend .body>.ladder,.legend .body>.pill{grid-column:1/-1}
+ .show img{height:min(40cqh,240px)}
+}
+@container (max-height:520px){
+ .dialog{gap:4px;padding:6px}
+ .need{min-height:34px;padding:2px 8px}.need small{display:none}
+ .switch button{min-height:40px}
+ .show img{height:26cqh}.show{gap:2px}
+ .owned .pic,.owned img{height:56px;max-height:56px}
+}
+@media (prefers-reduced-motion:reduce){button:active{scale:1}}
+</style>
+</head>
+<body>
+<div class="tools">
+ <select id="size" aria-label="Gerät"><option value="">Fensterbreite</option><option value="390x844">Handy hoch</option><option value="844x390">Handy quer</option><option value="1180x820">Tablet</option></select>
+ <select id="jump" aria-label="Bildschirm"><option value="stadt">1 Stadt</option><option value="katalog">2 Baukatalog</option><option value="detail">3 Gebäude ansehen</option><option value="platzieren">4 Platzieren</option><option value="viertel">5 Neues Viertel</option><option value="krone">6 Lichterkrone</option><option value="umbau">7 Umbauen</option><option value="plan">8 Plan flach</option><option value="lager">9 Lager und Freude</option><option value="abriss">10 Abreißen</option><option value="inventar">11 Inventar</option></select>
+ <button id="many" aria-pressed="false">120 Einträge</button>
+</div>
+<div class="stage"><div class="game" id="game"><canvas id="c" aria-label="Deine Stadt"></canvas><div id="ui"></div></div></div>
+<script>
+const IMG={haus1:"{{stadt-haus-1.webp}}",haus2:"{{stadt-haus-2.webp}}",haus3:"{{stadt-haus-3.webp}}",kanal:"{{stadt-kanalhaus.webp}}",garten:"{{stadt-gartenhaus.webp}}",atelier:"{{stadt-atelier.webp}}",spinn:"{{stadt-faerberei.webp}}",glas:"{{stadt-knopfmacher.webp}}",hof:"{{stadt-waschsalon.webp}}",lager:"{{stadt-baeckerei.webp}}",markt:"{{stadt-markt.webp}}",brunnen:"{{stadt-brunnen.webp}}",baum:"{{stadt-baum.webp}}",blumen:"{{stadt-blumen.webp}}",park:"{{stadt-park.webp}}",turm:"{{stadt-uhrturm.webp}}",halle:"{{stadt-theater.webp}}",krone:"{{stadt-sternwarte.webp}}",cafe:"{{stadt-cafe.webp}}",ruine:"{{stadt-ruine-theater.webp}}",gras:"{{stadt-gras.webp}}",pflaster:"{{stadt-pflaster.webp}}"};
+const svg=(body,c="i",extra="")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${body}</svg>`;
+IMG.tower="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 120"><path fill="#2f6f8f" d="M8 24 32 36v80L8 104z"/><path fill="#24566f" d="M56 24 32 36v80l24-12z"/><path fill="#a8d8ea" d="M32 12 56 24 32 36 8 24z"/><path stroke="#cdeefb" fill="none" d="M8 40l24 12 24-12M8 56l24 12 24-12M8 72l24 12 24-12M8 88l24 12 24-12"/></svg>');
+/* Symbole */
+const P={back:'<path d="M15 5l-7 7 7 7"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="M5 13l5 5L19 7"/>',
+hammer:'<path d="M14 6l4 4M12 8l4-4 5 5-4 4zM13 9l-9 9 2 2 9-9"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+flat:'<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>',ring:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>',
+swap:'<path d="M4 8h13l-4-4M20 16H7l4 4"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',filter:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+all:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',house:'<path d="M3 11l9-7 9 7M6 10v10h12V10"/>',work:'<circle cx="12" cy="12" r="4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
+way:'<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/>',music:'<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',leaf:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 20c3-6 7-9 11-11"/>',star:'<path d="M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z"/>',
+lock:'<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/>',move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',trash:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+sound:'<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M5 21c0-9 14-9 14 0"/>',
+happy:'<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9v1M15 9v1"/>',calm:'<circle cx="12" cy="12" r="9"/><path d="M8 15h8M9 9v1M15 9v1"/>',sad:'<circle cx="12" cy="12" r="9"/><path d="M8 16c2-3 6-3 8 0M9 9v1M15 9v1"/>',
+up:'<path d="M12 20V5M6 11l6-6 6 6"/>',box:'<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>',bolt:'<path d="M13 3L5 14h6l-1 7 9-12h-6z"/>',planet:'<circle cx="12" cy="12" r="6"/><path d="M3 16c-2 3 6 2 12-2s9-9 5-8"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',road:'<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/>',water:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>',full:'<path d="M5 5l14 14M19 5L5 19M4 4h16v16H4z"/>'};
+const i=n=>svg(P[n]);
+/* Rohstoffe: Form und Farbe */
+const ICON={garn:'<circle cx="12" cy="12" r="9" fill="#d9534f"/><path d="M5 9c5 2 10 2 14 0M4 13c5 3 11 3 16 0" stroke="#7a1f1c" stroke-width="1.6" fill="none"/>',knopf:'<circle cx="12" cy="12" r="9" fill="#e8b84a"/><g fill="#7a5410"><circle cx="9" cy="9" r="1.8"/><circle cx="15" cy="9" r="1.8"/><circle cx="9" cy="15" r="1.8"/><circle cx="15" cy="15" r="1.8"/></g>',glas:'<path d="M8 3h8v3l2 3v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V9l2-3z" fill="#8fd3d8"/><path d="M9 11v7" stroke="#fff" stroke-width="1.8"/>',muschel:'<path d="M12 21C3 16 1 8 6 5c2-2 4 0 6 0s4-2 6 0c5 3 3 11-6 16z" fill="#f3a58c"/><path d="M12 20V7M12 20L7 7M12 20l5-13" stroke="#8a3f2c" stroke-width="1.3"/>',tau:'<circle cx="12" cy="12" r="7" fill="none" stroke="#b8925c" stroke-width="5" stroke-dasharray="4 1.5"/>',bew:'<circle cx="12" cy="7" r="5" fill="#a9cf6c"/><path d="M3 22c0-12 18-12 18 0z" fill="#a9cf6c"/>'};
+const res=k=>svg(ICON[k],"r");
+const RES={garn:["Garn","Laternenhof"],knopf:["Knöpfe","Laternenhof"],glas:["Glas","Laternenhof"],muschel:["Muscheln","Möwenhafen"],tau:["Tauwerk","Möwenhafen"]};
+const stock={garn:64,knopf:7,glas:2,muschel:12,tau:3},cap={garn:100,knopf:20,glas:10,muschel:80,tau:20};
+/* key,name,cat,w,h,cost,need,gibt[art,wert],welt,max,lock */
+const B=[
+["haus1","Backsteinhaus","house",1,1,{garn:12},0,["bew",3],"Laternenhof"],
+["haus2","Fachwerkhaus","house",1,1,{garn:10},0,["bew",3],"Laternenhof"],
+["kanal","Kanalhaus","house",1,1,{garn:14},0,["bew",3],"Laternenhof"],
+["garten","Gartenhaus","house",1,1,{garn:16},0,["bew",3],"Laternenhof"],
+["tower","Glasturm","house",2,2,{muschel:30,tau:6},0,["bew",24],"Möwenhafen"],
+["spinn","Spinnerei","work",2,2,{garn:15},2,["garn",10],"Laternenhof",1],
+["atelier","Näh-Atelier","work",2,2,{garn:20},2,["knopf",1],"Laternenhof",1],
+["glas","Glasbläserei","work",2,2,{garn:30,knopf:4},2,["glas",1],"Laternenhof",1],
+["hof","Hofhaus","work",2,2,{},0,["box",50],"Laternenhof",1],
+["lager","Lagerhaus","work",2,2,{garn:12,knopf:1},0,["box",30],"Laternenhof",1],
+["brunnen","Brunnen","music",1,1,{glas:2},0,["joy",4],"Laternenhof",12],
+["markt","Marktstand","music",1,1,{garn:4,knopf:2},0,["joy",3],"Laternenhof",6],
+["park","Ufergarten","music",2,2,{garn:8,glas:1},0,["joy",5],"Laternenhof",1],
+["cafe","Hafencafé","music",2,2,{muschel:18},1,["joy",8],"Möwenhafen",1],
+["baum","Hofbaum","leaf",1,1,{garn:8},0,["joy",3],"Laternenhof",6],
+["blumen","Blumenbeet","leaf",1,1,{garn:5},0,["joy",2],"Laternenhof",6],
+["weg","Weg","way",1,1,{},0,["road",1],"Alle"],
+["halle","Markthalle","star",2,2,{garn:40,knopf:6},1,["up",10],"Laternenhof",1],
+["krone","Lichterkrone","star",3,3,{},0,["up",5],"Laternenhof",1],
+["turm","Laternenturm","star",2,2,{garn:10,glas:2},0,["garn",3],"Laternenhof",1],
+["leucht","Leuchtturm","star",2,2,{muschel:60,tau:12},2,["box",20],"Möwenhafen",1,"Erst Kapitel „Sturmnacht“"]];
+const type=k=>B.find(b=>b[0]===k);
+let city=[["hof",1,1],["haus1",4,2],["haus2",5,2],["kanal",6,2],["haus1",4,4],["garten",5,4],["spinn",1,4],["atelier",8,1],["halle",8,4],["baum",3,2],["blumen",3,4],["brunnen",10,2],["krone",12,5],["tower",26,4],["cafe",29,5]].map(([k,x,y],n)=>({k,x,y,id:n}));
+/* name,x,y,w,h,boden,zustand(0 offen,1 zu,2 unentdeckt),preis */
+const DIST=[["Innenhof",0,0,8,8,"gras",0],["Badegasse",8,0,8,5,"gras",0],["Turmviertel",8,5,8,5,"gras",0],["Marktgärten",16,0,8,5,"gras",1,["garn",40]],["Uferwiesen",0,10,16,5,"gras",1,["garn",70]],["Hafenkai",24,2,9,7,"sand",0],["Dünen",24,9,9,5,"sand",2,["muschel",40]]];
+const WATER=[[0,8,8,2],[24,0,9,2],[33,0,3,14]],ROAD=[[0,3,24,1],[11,4,1,6],[24,6,9,1]];
+const S={screen:"stadt",pick:null,ghost:null,sel:null,dist:null,cat:"all",q:"",seek:false,only:false,welt:"Alle",flat:false,aura:false,view:false,info:null,tools:false,tray:[["haus2",101],["haus2",102],["markt",103],["brunnen",104],["baum",105]].map(([k,id])=>({k,x:0,y:0,id})),ktab:"ausbau",hold:null,backup:null,many:false,toast:"",stage:0};
+const $=s=>document.querySelector(s),cv=$("#c"),ctx=cv.getContext("2d");
+const imgs={},paths={};let cam={x:0,y:0,z:1};
+for(const[k,src]of Object.entries(IMG)){imgs[k]=new Image();imgs[k].onload=()=>draw();imgs[k].src=src}
+const inR=(x,y,[,a,b,w,h])=>x>=a&&y>=b&&x<a+w&&y<b+h;
+const iso=(x,y)=>[(x-y)*32,(x+y)*16];
+const road=(x,y)=>ROAD.some(r=>inR(x,y,[0,...r]));
+const at=(x,y,skip)=>city.find(o=>o.id!==skip&&x>=o.x&&y>=o.y&&x<o.x+type(o.k)[3]&&y<o.y+type(o.k)[4]);
+/* Grund: [Symbol, Wort] oder null */
+function problem(k,x,y,skip){const[,,cat,w,h]=type(k);let near=false;
+ for(let a=x;a<x+w;a++)for(let b=y;b<y+h;b++){
+  if(WATER.some(r=>inR(a,b,[0,...r])))return["water","Wasser"];
+  const d=DIST.find(d=>inR(a,b,d));
+  if(!d||d[6])return["lock",d?"Zu":"Kein Bauland"];
+  if(road(a,b))return["road","Weg"];
+  if(at(a,b,skip))return["close","Belegt"];
+ }
+ for(let a=x-1;a<=x+w;a++)for(let b=y-1;b<=y+h;b++)if(road(a,b)&&((a>=x&&a<x+w)||(b>=y&&b<y+h)))near=true;
+ return near||["leaf","music","star"].includes(cat)?null:["road","Weg fehlt"]}
+const sum=f=>city.reduce((n,o)=>n+f(type(o.k)),0);
+const people=()=>sum(t=>t[7][0]==="bew"?t[7][1]:0)+4;
+const busy=()=>sum(t=>t[6]);
+const joy=()=>sum(t=>t[7][0]==="joy"?t[7][1]:0)*2+14;
+const mood=()=>{const q=joy()/people();return q<1?["sad",85,"Unterversorgt"]:q<1.25?["calm",100,"Zufrieden"]:["happy",120,"Begeistert"]};
+const free=()=>people()-busy();
+const lacks=c=>Object.entries(c).some(([r,n])=>stock[r]<n);
+/* Zustand einer Kachel: null = baubar, sonst [Symbol, Vorlesetext] */
+function state(t){const n=city.filter(o=>o.k===t[0]).length+S.tray.filter(o=>o.k===t[0]).length;
+ if(t[10])return["lock",t[10]];
+ if(t[9]&&n>=t[9])return["ok",t[9]===1?"Steht schon":`Höchstens ${t[9]}`];
+ if(lacks(t[5]))return["box","Material fehlt"];
+ if(t[6]>free())return["person","Bewohner fehlen"];
+ return null}
+const value=(k,n,no,label)=>`<span class="v${no?" no":""}" title="${label}" aria-label="${label}">${k}<span>${n}</span></span>`;
+const costs=(c,need)=>Object.entries(c).map(([r,n])=>value(res(r),n,stock[r]<n,`${n} ${RES[r][0]}`)).join("")+(need?value(res("bew"),need,need>free(),`braucht ${need} Bewohner`):"");
+const gives=t=>{const[k,n]=t[7];return k==="bew"?value(res("bew"),"+"+n,0,`${n} Bewohner`):k==="joy"?value(i("happy"),"+"+n,0,`${n} Freude`):k==="up"?value(i("up"),`${n} %`,0,"mehr Ertrag"):k==="box"?value(i("box"),"+"+n,0,"mehr Lagerplatz"):k==="road"?value(i("road"),"",0,"verbindet"):value(res(k),"+"+n,0,`liefert ${RES[k][0]}`)};
+/* Zeichnen */
+function diamond(x,y,w,h){ctx.beginPath();[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].forEach(([a,b],n)=>{const[p,q]=iso(a,b);n?ctx.lineTo(p,q):ctx.moveTo(p,q)});ctx.closePath()}
+function ground(x,y,w,h,img,color){diamond(x,y,w,h);ctx.fillStyle=color;ctx.fill();if(!img||!img.width)return;ctx.save();ctx.clip();ctx.transform(.5,.25,-.5,.25,0,0);const p=ctx.createPattern(img,"repeat");p.setTransform(new DOMMatrix().scale(192/img.width));ctx.fillStyle=p;ctx.fillRect(x*64,y*64,w*64,h*64);ctx.restore()}
+function prism(x,y,w,h,z){const pts=[[x,y+h],[x+w,y+h],[x+w,y]].map(([a,b])=>iso(a,b));
+ [[0,1,"#2f6f8f"],[1,2,"#24566f"]].forEach(([a,b,c])=>{ctx.beginPath();ctx.moveTo(...pts[a]);ctx.lineTo(...pts[b]);ctx.lineTo(pts[b][0],pts[b][1]-z);ctx.lineTo(pts[a][0],pts[a][1]-z);ctx.fillStyle=c;ctx.fill();
+  ctx.strokeStyle="#cdeefb";ctx.lineWidth=1;for(let f=14;f<z;f+=14){ctx.beginPath();ctx.moveTo(pts[a][0],pts[a][1]-f);ctx.lineTo(pts[b][0],pts[b][1]-f);ctx.stroke()}});
+ ctx.save();ctx.translate(0,-z);diamond(x,y,w,h);ctx.fillStyle="#a8d8ea";ctx.fill();ctx.restore()}
+function sprite(k,x,y,alpha){const t=type(k),w=t[3],h=t[4];ctx.globalAlpha=alpha;
+ if(k==="tower")prism(x+.2,y+.2,w-.4,h-.4,190);
+ else{const img=imgs[k]||imgs.turm;if(img.width){const W=(w+h)*32,H=W*img.height/img.width,[px,py]=iso(x+w,y+h);ctx.drawImage(img,px-W/2,py-H+3,W,H)}}
+ ctx.globalAlpha=1}
+const hash=(x,y)=>(Math.imul(x+101,73856093)^Math.imul(y+211,19349663))>>>0;
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function clutter(){for(let s=-30;s<70;s++)for(let x=-14;x<46;x++){const y=s-x;if(y<-12||y>28)continue;
+ const h=hash(x,y),d=DIST.find(d=>inR(x,y,d));if(h%100>=(d?17:14))continue;
+ if(WATER.some(r=>inR(x,y,[0,...r]))||road(x,y)||at(x,y,S.hold?.id))continue;
+ if(S.ghost){const g=S.ghost,t=type(g.k);if(inR(x,y,[0,g.x,g.y,t[3],t[4]]))continue}
+ const[p,q]=iso(x+.5,y+.5),kind=(h>>>8)%4;ctx.globalAlpha=d&&d[6]?.55:1;
+ if(!d&&kind<2){const img=imgs.baum;if(img.width){const W=42+(h>>>12)%24,H=W*img.height/img.width;ctx.drawImage(img,p-W/2,q-H+W*.25,W,H)}}
+ else if(kind===0){dot(p-7,q,7,"#2f6b34");dot(p+6,q+1,6,"#2f6b34");dot(p,q-5,8,"#43903f")}
+ else if(kind===1){ctx.fillStyle="#8d959a";ctx.beginPath();ctx.ellipse(p-4,q,9,5,0,0,7);ctx.fill();dot(p+8,q+3,4,"#a9b1b6")}
+ else if(kind===2){for(const[u,v,c]of[[-9,0,"#f2b84b"],[0,-5,"#fff3d0"],[8,1,"#e86a6a"],[1,5,"#f2b84b"]]){dot(p+u,q+v,3,c)}}
+ else{ctx.strokeStyle="#35702f";ctx.lineWidth=2;ctx.beginPath();for(const u of[-8,0,8]){ctx.moveTo(p+u,q+3);ctx.lineTo(p+u-3,q-5);ctx.moveTo(p+u,q+3);ctx.lineTo(p+u+3,q-4)}ctx.stroke()}
+ ctx.globalAlpha=1}}
+function fence(x,y,w,h){const pts=[];for(let n=0;n<w;n++)pts.push([x+n,y]);for(let n=0;n<h;n++)pts.push([x+w,y+n]);for(let n=w;n>0;n--)pts.push([x+n,y+h]);for(let n=h;n>0;n--)pts.push([x,y+n]);
+ const c=pts.map(([a,b])=>iso(a,b));ctx.strokeStyle="#c9a86a";ctx.lineWidth=2;ctx.beginPath();c.forEach(([p,q],n)=>n?ctx.lineTo(p,q-7):ctx.moveTo(p,q-7));ctx.closePath();ctx.stroke();ctx.fillStyle="#6b4a2b";for(const[p,q]of c)ctx.fillRect(p-2,q-11,4,13)}
+/* Schild auf der Karte: Symbol, dazu wenige Zeichen */
+function sign(px,py,icon,text,bg="#f7ecd8",fg="#201e1d"){ctx.font="800 14px Figtree,sans-serif";const tw=text?ctx.measureText(text).width+6:0,w=30+tw;
+ ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(px-w/2,py-15,w,30,15);ctx.fill();
+ if(ICON[icon]){const k=icon;if(!paths[k]){paths[k]=new Image();paths[k].onload=()=>draw();paths[k].src="data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">${ICON[k]}</svg>`)}if(paths[k].width)ctx.drawImage(paths[k],px-w/2+6,py-9,18,18)}
+ else{ctx.save();ctx.translate(px-w/2+6,py-9);ctx.scale(.75,.75);ctx.strokeStyle=fg;ctx.lineWidth=2.4;ctx.lineCap="round";ctx.lineJoin="round";for(const d of P[icon].matchAll(/d="([^"]+)"/g))ctx.stroke(new Path2D(d[1]));ctx.restore()}
+ if(text){ctx.fillStyle=fg;ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(text,px-w/2+27,py+1)}}
+function draw(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle="#3f6240";ctx.fillRect(0,0,r.width,r.height);
+ ctx.translate(r.width/2+cam.x,r.height/2+cam.y);ctx.scale(cam.z,cam.z);const[cx,cy]=iso(9,6);ctx.translate(-cx,-cy);
+ ground(-24,-20,84,66,imgs.gras,"#5f7f45");diamond(-24,-20,84,66);ctx.fillStyle="#1d3a2266";ctx.fill();
+ for(const a of WATER){diamond(...a);ctx.strokeStyle="#d8c08a";ctx.lineWidth=12;ctx.stroke()}
+ for(const a of WATER)ground(...a,null,"#1b6470");
+ for(const[,x,y,w,h,g,z]of DIST){ground(x,y,w,h,g==="gras"?imgs.gras:null,g==="sand"?"#d8c08a":"#7d9b5a");
+  if(z){diamond(x,y,w,h);ctx.fillStyle="#56616bd0";ctx.fill()}diamond(x,y,w,h);ctx.strokeStyle="#f7ecd899";ctx.lineWidth=2;ctx.stroke()}
+ for(const a of ROAD)ground(...a,imgs.pflaster,"#cdb48a");
+ if(S.ghost){ctx.strokeStyle="#ffffff44";ctx.lineWidth=1;for(const d of DIST.filter(d=>!d[6]))for(let a=d[1];a<d[1]+d[3];a++)for(let b=d[2];b<d[2]+d[4];b++){diamond(a,b,1,1);ctx.stroke()}}
+ for(const[,x,y,w,h,,z]of DIST)if(z)fence(x,y,w,h);
+ if(!S.flat)clutter();
+ const hall=city.find(o=>o.k==="halle");
+ if(S.aura&&hall){diamond(hall.x-4,hall.y-4,10,10);ctx.fillStyle="#f2b84b40";ctx.fill();ctx.strokeStyle="#f2b84b";ctx.lineWidth=3;ctx.stroke()}
+ const depth=o=>o.x+o.y+(type(o.k)[3]+type(o.k)[4])/2;
+ for(const o of city.filter(o=>o!==S.hold).sort((a,b)=>depth(a)-depth(b))){const t=type(o.k);
+  diamond(o.x,o.y,t[3],t[4]);ctx.fillStyle=o.id===S.sel?"#ffe08acc":S.flat?({house:"#c9745a",work:"#5f86a8",star:"#f2b84b"}[t[2]]||"#6f9b5a"):"#cdb48a99";ctx.fill();
+  if(S.flat){ctx.strokeStyle="#14323a";ctx.lineWidth=2;ctx.stroke()}
+  else sprite(o.k,o.x,o.y,S.ghost&&depth(o)>S.ghost.x+S.ghost.y+1&&Math.abs(o.x-S.ghost.x-(o.y-S.ghost.y))<4?.4:1)}
+ if(S.flat)for(const o of city){const t=type(o.k),[p,q]=iso(o.x+t[3]/2,o.y+t[4]/2);if(t[3]>1)sign(p,q,t[2],"");else{ctx.fillStyle="#f7ecd8";ctx.beginPath();ctx.arc(p,q,5,0,7);ctx.fill()}}
+ {const[p,q]=iso(20,2.5),ru=imgs.ruine;if(ru.width)ctx.drawImage(ru,p-64,q-70,128,128*ru.height/ru.width)}
+ for(const[,x,y,w,h,,z,price]of DIST)if(z){const[p,q]=iso(x+w/2,y+h/2);sign(p,q-18,"lock","");sign(p,q+18,price[0],String(price[1]))}
+ if(S.aura&&hall)for(const o of city.filter(o=>type(o.k)[2]==="work"&&Math.abs(o.x-hall.x)<9)){const[p,q]=iso(o.x+1,o.y+1);sign(p,q-78,"up","10 %","#f2b84b")}
+ if(S.ghost){const{k,x,y}=S.ghost,t=type(k),bad=problem(k,x,y,S.hold?.id);diamond(x,y,t[3],t[4]);ctx.fillStyle=bad?"#e2523fc0":"#5fd35fc0";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();sprite(k,x,y,.7);
+  const color=bad?"#ff5340":"#6dff6d";diamond(x-.15,y-.15,t[3]+.3,t[4]+.3);ctx.strokeStyle=color;ctx.lineWidth=5;ctx.stroke();
+  const[p,q]=iso(x+t[3]/2,y+t[4]/2);for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const[a,b]=iso(x+t[3]/2+dx*(t[3]/2+.75),y+t[4]/2+dy*(t[4]/2+.75)),ux=(dx-dy)*.894,uy=(dx+dy)*.447;ctx.beginPath();ctx.moveTo(a+ux*14,b+uy*14);ctx.lineTo(a-uy*10,b+ux*10);ctx.lineTo(a+uy*10,b-ux*10);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="#14323a";ctx.lineWidth=2;ctx.stroke()}
+  if(bad)sign(p,q+(t[3]+t[4])*8+30,bad[0],bad[1],"#f7ecd8","#b3261e")}
+ anchor()}
+/* Oberfläche */
+/* round = nur Symbol (Schließen, Vorlesen); cap = Wort unter dem Symbol; pill = Wort daneben */
+const btn=(a,icon,word,cls="round",extra="")=>`<button class="${cls}" data-a="${a}" ${cls.startsWith("round")?`aria-label="${word}" title="${word}"`:""} ${extra}>${i(icon)}${cls.startsWith("round")?"":`<span>${word}</span>`}</button>`;
+const about=t=>{if(t[0]==="krone")return"Stärkt jede Werkstatt aus dem Laternenhof.";const k=t[7][0];return{bew:"Hier wohnen deine Leute.",joy:"Macht die Stadt fröhlicher.",up:"Werkstätten in der Nähe liefern mehr.",box:"Mehr Platz für deine Vorräte.",road:"Verbindet Gebäude miteinander."}[k]||`Stellt ${RES[k][0]} her.`};
+const fact=t=>{const[k,n]=t[7];return k==="bew"?value(res("bew"),`+${n} Bewohner`):k==="joy"?value(i("happy"),`+${n} Freude`):k==="up"?value(i("up"),`${n} % mehr Ertrag`):k==="box"?value(i("box"),`+${n} Lagerplatz`):k==="road"?value(i("road"),"Weg"):value(res(k),`+${n} ${RES[k][0]}`)};
+const title=(text,extra="")=>`<div class="line"><h2>${text}</h2>${extra}${btn("close","close","Schließen")}</div>`;
+const tip=(icon,head,text)=>`<div class="tip"><b>${icon?i(icon):""}${head}</b><span>${text}</span></div>`;
+
+/* Kopfleiste: Zustand links, Vorräte rechts, Werkzeuge darunter */
+function head(){const[face,pc,word]=mood();return`<div class="top">${btn("galaxie","planet","Galaxie","cap")}
+ <button class="bar" data-a="lager">${value(res("bew"),free()+" frei",0,"freie Bewohner")}${value(i(face),`${pc} %`,pc<100,word)}</button>
+ <div class="end"><button class="bar" data-a="lager" aria-label="Lager">${["garn","knopf","glas"].map(r=>value(res(r),stock[r],0,RES[r][0])).join("")}</button></div>
+ <div class="end">${btn("umbau","swap","Umbauen","cap")}${btn("abriss","trash","Abreißen","cap")}</div></div>`}
+function bottom(){return`<div class="row"><div class="col">${S.view?btn("flat","flat","Plan","cap",`aria-pressed="${S.flat}"`)+btn("aura","ring","Einfluss","cap",`aria-pressed="${S.aura}"`):""}${btn("view","eye","Ansicht","cap",`aria-pressed="${S.view}"`)}</div>
+ <div class="group">${S.again?btn("again","ok","Noch eins","pill"):""}<span class="has">${btn("inventar","box","Inventar","cap")}${S.tray.length?`<em>${S.tray.length}</em>`:""}</span>${btn("katalog","hammer","Bauen","cap go")}</div></div>`}
+
+/* Baumenü: Reiter und Karten, die Stadt bleibt sichtbar */
+function list(){let a=B.filter(t=>(S.cat==="all"||t[2]===S.cat)&&t[1].toLowerCase().includes(S.q.toLowerCase())&&(S.welt==="Alle"||t[8]===S.welt)&&(!S.only||!state(t)));
+ a.sort((x,y)=>!!state(x)-!!state(y));if(S.many)a=Array.from({length:6},()=>a).flat();return a}
+const picture=k=>IMG[k]?`<img alt="" loading="lazy" src="${IMG[k]}">`:i(type(k)[2]);
+function cards(){return list().map(t=>{const s=state(t),n=city.filter(o=>o.k===t[0]).length;
+ return`<div class="card${s?" off":""}"><button class="main" data-card="${t[0]}"><span class="name">${t[1]}</span><span class="pic">${picture(t[0])}</span><span class="costs">${s&&s[0]==="ok"?"Steht schon":s&&s[0]==="lock"?"Gesperrt":costs(t[5],t[6])||"Geschenkt"}</span></button>${s?`<span class="badge" aria-label="${s[1]}">${i(s[0])}</span>`:n?`<span class="badge">${n}×</span>`:""}<button class="q" data-info="${t[0]}" aria-label="Mehr über ${t[1]}">?</button></div>`}).join("")||`<p>Nichts gefunden.</p>${btn("reset","close","Filter zurücksetzen","pill")}`}
+function buildMenu(){
+ const cats=[["all","Alle"],["house","Wohnen"],["work","Arbeit"],["way","Wege"],["music","Kultur"],["leaf","Natur"],["star","Besonders"]];
+ const worlds={Alle:"planet",Laternenhof:"garn",Möwenhafen:"muschel"};
+ const filter=`<div class="tabs"><input type="search" value="${S.q}" placeholder="Name" aria-label="Gebäude suchen"><button class="cap" data-a="world">${S.welt==="Alle"?i("planet"):res(worlds[S.welt])}<span>${S.welt==="Alle"?"Alle Welten":S.welt}</span></button>${btn("only","hammer","Baubar","cap",`aria-pressed="${S.only}"`)}${btn("filter","back","Zurück zu den Reitern")}</div>`;
+ const tabs=`<div class="tabs"><div class="scroll">${btn("filter","search","Suchen","cap")}${cats.map(([k,l])=>`<button class="cap" data-cat="${k}" aria-pressed="${S.cat===k}">${i(k)}<span>${l}</span></button>`).join("")}</div>${btn("stadt","close","Baumenü schließen","round dockonly")}</div>`;
+ return`<section class="menu" aria-label="Baumenü"><div class="title"><h2>Bauen</h2>${btn("stadt","close","Baumenü schließen")}</div>${S.tools?filter:tabs}<div class="cards" id="grid">${cards()}</div></section>`}
+function info(){const t=type(S.info),s=state(t),price=costs(t[5],t[6]);
+ const inv=S.screen==="inventar";return`<div class="info${inv?" center":""}" role="dialog" aria-label="${t[1]}"><div class="line" style="padding:0"><h2>${t[1]}</h2>${btn("say","sound","Vorlesen")}${btn("noinfo","close","Schließen")}</div><p>${about(t)}</p><div class="line">${fact(t)}</div>
+  <h3>Kosten</h3><div class="line wrap">${price||"Kostet nichts"}</div><h3>Größe</h3><div class="line">${value(i("full"),`${t[3]} × ${t[4]} Felder`)}</div>
+  ${inv?`<button class="pill go" data-take="${t[0]}">${i("hammer")}<span>Hinstellen</span></button>`:btn("errichten",s?s[0]:"hammer",s?s[1]:"Errichten","pill go",s?"disabled":"")}</div>`}
+
+/* Umbau: Ablage mit Speichern und Rückgängig */
+function rebuildMenu(){const groups=S.tray.reduce((m,o)=>(m[o.k]=(m[o.k]||0)+1,m),{});
+ return`<section class="menu" aria-label="Ablage"><div class="title"><h2>Inventar</h2></div><div class="cards">${Object.entries(groups).map(([k,n])=>`<div class="card"><button class="main" data-tray="${k}"><span class="name">${type(k)[1]}</span><span class="pic">${picture(k)}</span><span class="costs">${n}× Hinstellen</span></button></div>`).join("")||`<p>Eingelagerte Gebäude liegen hier.</p>`}</div>
+ <div class="foot">${btn("undo","back","Rückgängig","pill bad")}${btn("keep","ok","Speichern","pill good")}</div></section>`}
+
+/* Leiste am Gebäude */
+function float(){const b=(a,icon,word,cls,extra="")=>btn(a,icon,word,"cap "+cls,extra);
+ if(S.ghost){const bad=problem(S.ghost.k,S.ghost.x,S.ghost.y,S.hold?.id),no=bad?"disabled":"";
+  return`<div class="float" id="float">${b(S.screen==="umbau"?"put":"build","ok",S.screen==="umbau"?"Hinstellen":S.hold?"Hierhin":"Bauen","good",no)}${S.screen==="umbau"?b("totray","box","Einlagern","store"):""}${b("cancel","close","Abbrechen","bad")}</div>`}
+ if(S.screen==="abriss"&&S.sel!==null)return`<div class="float" id="float">${b("doabriss","ok","Abreißen","good")}${b("keepit","close","Behalten","bad")}</div>`;
+ return""}
+function anchor(){const el=$("#float");if(!el)return;const o=S.ghost||city.find(o=>o.id===S.sel);if(!o)return;
+ const t=type(o.k),r=cv.getBoundingClientRect(),[cx,cy]=iso(9,6),img=imgs[o.k],W=(t[3]+t[4])*32,H=o.k==="tower"?240:img&&img.width?W*img.height/img.width:80;
+ const sx=p=>r.width/2+cam.x+(p-cx)*cam.z,sy=q=>r.height/2+cam.y+(q-cy)*cam.z,low=iso(o.x+t[3],o.y+t[4])[1],menu=$(".menu"),side=r.width>r.height;
+ const w=el.offsetWidth,h=el.offsetHeight,left=menu&&side?menu.offsetWidth:0,end=r.height-(menu&&!side?menu.offsetHeight:0);
+ let y=sy(low-H)-h-6;if(y<130)y=sy(low)+44;
+ el.style.left=Math.max(left+w/2+6,Math.min(r.width-w/2-6,sx(iso(o.x+t[3]/2,o.y+t[4]/2)[0])))+"px";el.style.top=Math.max(64,Math.min(end-h-6,y))+"px"}
+
+const STAGES=[["Grundbau",{},5,0],["Der Hof",{garn:50,knopf:6,glas:2},25,2],["Turm und Dächer",{garn:80,knopf:10,glas:4},50,4]];
+const dialog=(name,label,tabs,body,foot)=>`<div class="veil"></div><section class="dialog ${name}" role="dialog" aria-label="${label}"><div class="head"><h2>${label}</h2>${name==="legend"?btn("say","sound","Vorlesen"):""}${btn("stadt","close","Schließen")}</div>${tabs}<div class="body">${body}</div>${foot}</section>`;
+function legend(){const next=STAGES[S.stage+1],all=S.ktab==="info";
+ const need=([k,n])=>`<div class="need">${res(k)}<span class="what">${RES[k][0]}</span><span><small>nötig</small>${n}</span><span class="${stock[k]<n?"lack":"have"}"><small>vorhanden</small>${stock[k]}</span></div>`;
+ const tabs=`<div class="switch"><button data-ktab="ausbau" aria-pressed="${!all}">${i("up")}<span>Ausbau</span></button><button data-ktab="info" aria-pressed="${all}">${i("star")}<span>Alle Stufen</span></button></div>`;
+ const body=all?`<div class="ladder">${STAGES.map(([name,c,pc,sec],n)=>`<div class="step ${n<=S.stage?"done":n===S.stage+1?"next":"later"}"><b>${name}</b><img alt="" src="${IMG.krone}" style="scale:${.65+n*.17}">${value(i("up"),`+${pc} %`,0,"mehr Ertrag")}${sec?value(i("bolt"),`+${sec} s`,0,"Kräfte dauern länger"):""}${n<=S.stage?value(i("ok"),"Gebaut"):value(i("lock"),"Offen")}</div>`).join("")}</div>${btn("move","move","Versetzen","pill")}`
+  :`<div class="show"><img alt="" src="${IMG.krone}"><div class="pips">${STAGES.map((_,n)=>`<i class="${n<=S.stage?"on":""}"></i>`).join("")}</div><b>Stufe ${S.stage+1} von 3</b></div>
+   <div class="needs">${next?`<p>Nächste Stufe: <b>${next[0]}</b></p>${Object.entries(next[1]).map(need).join("")}<div class="need">${i("ok")}<span class="what">Kapitel „${next[0]}“ geschafft</span></div><div class="gain">${value(i("up"),`+${next[2]} % Ertrag`)}${value(i("bolt"),`Kräfte +${next[3]} s`)}</div>`:`<p>Alle Stufen gebaut.</p>`}</div>`;
+ const foot=all?"":`<div class="foot">${btn("stadt","close","Abbrechen","pill bad")}${btn("ausbau","up","Ausbauen","pill good",!next||lacks(next[1])?"disabled":"")}</div>`;
+ return dialog("legend","Lichterkrone",tabs,body,foot)}
+function stockCards(){const groups=S.tray.reduce((m,o)=>(m[o.k]=(m[o.k]||0)+1,m),{});
+ return Object.entries(groups).filter(([k])=>(S.cat==="all"||type(k)[2]===S.cat)&&type(k)[1].toLowerCase().includes(S.q.toLowerCase())).map(([k,n])=>`<article class="owned"><b>${type(k)[1]}</b><span class="pic">${picture(k)}</span><span>Auf Lager: ${n}</span><div><button class="go" data-take="${k}">${i("hammer")}<span>Hinstellen</span></button><button data-info="${k}" aria-label="Mehr über ${type(k)[1]}">?</button></div></article>`).join("")||`<p>Hier liegt nichts. Eingelagerte Gebäude und Belohnungen landen hier.</p>`}
+function inventory(){const cats=[["all","Alle"],["house","Wohnen"],["work","Arbeit"],["music","Kultur"],["leaf","Natur"],["star","Besonders"]];
+ const tabs=`<div class="tabs"><div class="scroll">${cats.map(([k,l])=>`<button class="cap" data-cat="${k}" aria-pressed="${S.cat===k}">${i(k)}<span>${l}</span></button>`).join("")}</div></div><div class="tabs"><input type="search" value="${S.q}" placeholder="Name suchen" aria-label="Im Inventar suchen"></div>`;
+ return dialog("stock","Inventar",tabs,`<div class="ownedgrid" id="owned">${stockCards()}</div>`,"")}
+function note(){const o=city.find(o=>o.id===S.sel);
+ if(S.screen==="viertel"){const d=DIST.find(d=>d[0]===S.dist),sea=d[5]==="sand",price=sea?{muschel:40,tau:8}:{garn:d[7][1]};
+  return`<div class="card-note">${title(d[0])}<p>Neues Bauland für deine Stadt.</p><div class="line wrap">${costs(price,0)}${value(i("ok"),"Kapitel geschafft")}</div><div class="group">${btn("kauf","lock","Öffnen","pill go",lacks(price)?"disabled":"")}${lacks(price)?btn("galaxie","planet","Material holen","pill"):""}</div></div>`}
+ if(!o||S.screen!=="stadt")return"";const t=type(o.k),[face,pc,word]=mood();
+ return`<div class="card-note">${title(t[1],btn("say","sound","Vorlesen"))}<p>${about(t)}</p><div class="line wrap">${fact(t)}${t[6]?value(res("bew"),`${t[6]} arbeiten hier`):""}</div>${t[2]==="work"?`<div class="line wrap">${value(i(face),`${word}: ${pc} %`,pc<100)}${value(i("up"),"+15 % Bonus")}</div>`:""}<div class="group">${btn("move","move","Versetzen","pill")}${btn("store","box","Einlagern","pill")}${btn("gone","trash","Abreißen","pill")}</div></div>`}
+function lager(){const[face]=mood(),p=people();return`<div class="sheet"><div class="head"><h2>Lager und Freude</h2>${btn("stadt","close","Schließen")}</div><div style="overflow:auto;display:flex;flex-direction:column;gap:14px">
+ <p>Je fröhlicher die Stadt, desto mehr liefern die Werkstätten.</p>
+ <div class="faces">${[["sad","Unterversorgt",85,`unter ${p}`],["calm","Zufrieden",100,`ab ${p}`],["happy","Begeistert",120,`ab ${Math.ceil(p*1.25)}`]].map(([f,name,pc,from])=>`<div class="${f===face?"on":""}">${i(f)}<b>${name}</b><span>${pc} % Ertrag</span><small>${from} Freude</small></div>`).join("")}</div>
+ <div class="facts"><span class="bar">${value(i("happy"),`${joy()} Freude`)}</span><span class="bar">${value(res("bew"),`${p} Bewohner`)}${value(i("work"),`${busy()} arbeiten`)}${value(i("ok"),`${free()} frei`)}</span></div>
+ ${Object.keys(RES).map(k=>`<div class="line">${res(k)}<span class="what">${RES[k][0]}</span><span class="meter"><b style="width:${100*stock[k]/cap[k]}%"></b></span><span>${stock[k]}/${cap[k]}</span></div>`).join("")}</div></div>`}
+
+function render(){const p=S.screen,toast=S.toast?`<span class="bar chip" role="status">${S.toast}</span>`:"";let body,extra="",beside=false;
+ if(p==="lager")body="",extra=lager();
+ else if(p==="krone")body="",extra=legend();
+ else if(p==="inventar")body="",extra=inventory()+(S.info?info():"");
+ else if(p==="katalog"){beside=true;body=head()+toast+"<span></span>";extra=buildMenu()+(S.info?info():"")}
+ else if(p==="umbau"){beside=true;body=`<div class="top">${tip("swap","Umbauen",S.ghost?"Ziehe das Gebäude an seinen Platz.":"Tippe ein Gebäude an.")}<div class="end">${btn("flat","flat","Plan","cap",`aria-pressed="${S.flat}"`)}</div></div>${toast}<span></span>`;extra=rebuildMenu()+float()}
+ else if(p==="abriss"){body=`<div class="top">${tip("trash","Abreißen","Tippe ein Gebäude an. Du bekommst das Material zurück.")}<div class="end">${btn("stadt","ok","Fertig","cap")}</div></div>${toast}<span></span>`;extra=float()}
+ else if(S.ghost){const t=type(S.ghost.k);body=`<div class="top" style="justify-content:center">${tip("",`${t[1]} ${S.hold?"":costs(t[5],t[6])}`,"Ziehe das Gebäude auf einen freien Platz.")}</div>${toast}<span></span>`;extra=float()}
+ else{const n=note();body=head()+toast+(n?`<div>${n}</div>`:bottom())}
+ $("#ui").innerHTML=`<div class="hud${beside?" beside":""}">${body}</div>${extra}`;
+ $("#jump").value=p==="stadt"&&S.flat?"plan":p==="katalog"&&S.info?"detail":S.ghost&&p==="stadt"?"platzieren":p;draw()}
+
+function focus(x,y){const[cx,cy]=iso(9,6),[px,py]=iso(x,y);cam.x=(cx-px)*cam.z;cam.y=(cy-py)*cam.z}
+/* Platzierte Stelle mittig halten, neben oder über dem Menü */
+function go(p){if(S.hold&&!city.includes(S.hold))S.tray.push(S.hold);Object.assign(S,{toast:"",ghost:null,hold:null,sel:null,info:null,tools:false,again:false,flat:false,view:false,q:"",cat:"all",ktab:"ausbau",screen:p});
+ if(p==="detail"){S.screen="katalog";S.info="park"}
+ if(p==="platzieren"){S.screen="stadt";S.pick=S.pick||"haus2";S.ghost=spot(S.pick)}
+ if(p==="krone")S.sel=city.find(o=>o.k==="krone")?.id;
+ if(p==="abriss")S.sel=null;
+ if(p==="umbau")S.backup={city:city.map(o=>({...o})),tray:S.tray.map(o=>({...o}))};
+ if(p==="plan"){S.screen="stadt";S.flat=true}
+ cam.x=cam.y=0;if(p==="viertel"){S.dist="Dünen";focus(28,11)}
+ history.replaceState(0,"","#"+p);render()}
+function pay(c){for(const[r,n]of Object.entries(c))stock[r]-=n}
+const done=text=>`${i("ok")}${text}`;
+const spot=k=>{for(let r=0;r<9;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(!problem(k,6+dx,4+dy))return{k,x:6+dx,y:4+dy};return{k,x:6,y:4}};
+function start(k){if(k==="weg"){go("stadt");S.toast=i("road")+"Weg mit dem Finger ziehen";return}go("stadt");S.pick=k;S.ghost=spot(k)}
+function release(){if(S.hold&&!city.includes(S.hold))S.tray.push(S.hold);S.hold=S.ghost=null}
+function raze(){const o=city.find(o=>o.id===S.sel);if(!o)return;if(["hof","krone"].includes(o.k)){S.toast=i("lock")+type(o.k)[1]+" bleibt stehen";S.sel=null;return}city=city.filter(x=>x!==o);pay(Object.fromEntries(Object.entries(type(o.k)[5]).map(([r,n])=>[r,-n])));S.sel=null;S.toast=i("trash")+"Material zurück"}
+const A={galaxie:()=>S.toast=i("planet")+"Zur Galaxie",say:()=>S.toast=i("sound")+"Wird vorgelesen",lager:()=>go("lager"),stadt:()=>go("stadt"),katalog:()=>go("katalog"),close:()=>go("stadt"),noinfo:()=>S.info=null,
+ view:()=>S.view=!S.view,filter:()=>{S.tools=!S.tools;S.q=""},only:()=>S.only=!S.only,world:()=>S.welt={Alle:"Laternenhof",Laternenhof:"Möwenhafen",Möwenhafen:"Alle"}[S.welt],reset:()=>Object.assign(S,{q:"",cat:"all",welt:"Alle",only:false}),
+ flat:()=>S.flat=!S.flat,aura:()=>S.aura=!S.aura,umbau:()=>go("umbau"),abriss:()=>go("abriss"),errichten:()=>start(S.info),
+ cancel:()=>{if(S.screen==="umbau")release();else go("stadt")},
+ build:()=>{const{k,x,y}=S.ghost;if(S.hold){const neu=!city.includes(S.hold);Object.assign(S.hold,{x,y});if(neu)city.push(S.hold);go("stadt");S.toast=done(neu?"Aufgestellt":"Versetzt");return}pay(type(k)[5]);city.push({k,x,y,id:Date.now()});go("stadt");S.pick=k;S.again=!state(type(k));S.toast=done("Gebaut: "+type(k)[1])},
+ again:()=>{const k=S.pick;go("stadt");S.ghost=spot(k)},
+ move:()=>{const o=city.find(o=>o.id===S.sel);go("stadt");S.hold=o;S.ghost={k:o.k,x:o.x,y:o.y}},
+ inventar:()=>go("inventar"),store:()=>{const o=city.find(o=>o.id===S.sel);if(["hof","krone"].includes(o.k)){S.toast=i("lock")+type(o.k)[1]+" bleibt stehen";return}go("stadt");city=city.filter(x=>x!==o);S.tray.push(o);S.toast=i("box")+"Liegt im Inventar"},gone:()=>{const id=S.sel;go("stadt");S.sel=id;raze()},doabriss:raze,keepit:()=>S.sel=null,
+ kauf:()=>go("stadt"),ausbau:()=>{pay(STAGES[S.stage+1][1]);S.stage++},
+ totray:()=>{S.tray.push(S.hold);city=city.filter(o=>o!==S.hold);S.hold=S.ghost=null},
+ put:()=>{const{x,y}=S.ghost;Object.assign(S.hold,{x,y});if(!city.includes(S.hold))city.push(S.hold);S.hold=S.ghost=null},
+ undo:()=>{S.hold=S.ghost=null;city=S.backup.city;S.tray=S.backup.tray;go("stadt")},keep:()=>{release();go("stadt");S.toast=done("Umbau gespeichert")}};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.closest(".tools"))return;const d=b.dataset;
+ if(d.card){if(state(type(d.card)))S.info=d.card;else start(d.card)}
+ else if(d.take){const n=S.tray.findIndex(o=>o.k===d.take),o=S.tray.splice(n,1)[0];go("stadt");S.hold=o;S.ghost=spot(o.k)}
+ else if(d.ktab)S.ktab=d.ktab;
+ else if(d.info)S.info=S.info===d.info?null:d.info;
+ else if(d.cat){S.cat=d.cat;S.info=null}
+ else if(d.tray){release();const n=S.tray.findIndex(o=>o.k===d.tray);S.hold=S.tray.splice(n,1)[0];S.ghost=spot(S.hold.k)}
+ else A[d.a]?.();render()});
+document.addEventListener("input",e=>{if(e.target.type==="search"){S.q=e.target.value;if(S.screen==="inventar")$("#owned").innerHTML=stockCards();else $("#grid").innerHTML=cards()}});
+let drag=null;
+function cell(e){const r=cv.getBoundingClientRect(),[cx,cy]=iso(9,6),px=(e.clientX-r.left-r.width/2-cam.x)/cam.z+cx,py=(e.clientY-r.top-r.height/2-cam.y)/cam.z+cy;return[Math.floor((px/32+py/16)/2),Math.floor((py/16-px/32)/2)]}
+/* Gebäude am Finger ziehen, sonst die Karte schieben */
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,grab:null};
+ if(S.ghost){const[x,y]=cell(e),g=S.ghost,t=type(g.k);if(x>=g.x-1&&y>=g.y-1&&x<=g.x+t[3]&&y<=g.y+t[4])drag.grab=[x-g.x,y-g.y]}};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>8)drag.moved=true;if(!drag.moved)return;
+ if(drag.grab){const[x,y]=cell(e),nx=x-drag.grab[0],ny=y-drag.grab[1];if(nx!==S.ghost.x||ny!==S.ghost.y){S.ghost.x=nx;S.ghost.y=ny;render()}}
+ else{cam.x=drag.cx+dx;cam.y=drag.cy+dy;draw()}};
+cv.onpointerup=e=>{const d=drag;drag=null;if(!d||d.moved)return;const[x,y]=cell(e),o=at(x,y),zone=DIST.find(d=>d[6]&&inR(x,y,d));
+ S.toast="";
+ if(S.ghost){S.ghost.x=x;S.ghost.y=y}
+ else if(S.screen==="umbau"){if(o){S.hold=o;S.ghost={k:o.k,x:o.x,y:o.y}}}
+ else if(S.screen==="abriss")S.sel=o?o.id:null;
+ else if(S.screen==="katalog"){if(S.info)S.info=null;else S.screen="stadt"}
+ else if(o){S.screen=o.k==="krone"?"krone":"stadt";S.sel=o.id}
+ else if(zone){S.screen="viertel";S.dist=zone[0];S.sel=null}
+ else{S.sel=null;S.screen="stadt";S.view=false}
+ render()};
+cv.onwheel=e=>{e.preventDefault();cam.z=Math.max(.35,Math.min(2,cam.z*(e.deltaY<0?1.1:.9)));draw()};
+$("#jump").onchange=e=>go(e.target.value);
+$("#size").onchange=e=>{const[w,h]=e.target.value.split("x");Object.assign($("#game").style,w?{width:w+"px",height:h+"px"}:{width:"",height:""});cam.z=w&&+w<500?.75:1;render()};
+$("#many").onclick=e=>{S.many=!S.many;e.target.setAttribute("aria-pressed",S.many);go("katalog")};
+new ResizeObserver(()=>draw()).observe($("#game"));
+if(innerWidth<900)cam.z=.75;
+go(location.hash.slice(1)||"stadt");
+</script>
+</body>
+</html>
