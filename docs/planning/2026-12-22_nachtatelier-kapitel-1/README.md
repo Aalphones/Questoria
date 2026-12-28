@@ -7,7 +7,7 @@ Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, v
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 1 | [Figuren und Bildstil](phase-1-figuren.md) | standard | complete |
-| 2 | [Romy in Bewegung](phase-2-romy-bewegung.md) | heikel | pending |
+| 2 | [Romy in Bewegung](phase-2-romy-bewegung.md) | heikel | complete |
 | 3 | [Welt, Kapitel und Bilder](phase-3-welt.md) | standard | pending |
 | 4 | [Belmira bauen](phase-4-stadt.md) | heikel | pending |
 | 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | pending |
@@ -117,7 +117,7 @@ Freie Gassen, jede ein Klettern mit null bis zwei Toren, zwei Knöpfen und drei 
 
 ## Unsicherste Stellen
 
-- 🟡 **Romys Lauf.** Zwei Wege hat Sascha am 23.12.2026 verworfen. Phase 2 geht über Blender und fällt auf das wippende Standbild zurück, wenn auch das nicht überzeugt.
+- **Romys Lauf** ist entschieden (Sascha, 28.12.2026): Blender-Figur mit langem Schritt, kein Standbild. Offen ist nur der Blick auf einem echten Gerät.
 - 🟡 **Zieht die Welt beim Kind?** Das zeigt nur das Spielen. Phase 5 gibt Schritt 1 bis 4 als Vorschau frei, bevor der Rest entsteht.
 - 🟡 **Preise der Stadt.** Der Pflichtweg ist nachgerechnet, der Spaß am freien Bauen nicht. Phase 7 spielt die Welt einmal mit einem frischen Spielstand und stellt nach.
 - **Namen** sind per Websuche geprüft. „Tock“ heißt auch eine Figur in „The Phantom Tollbooth“ und bleibt trotzdem (Sascha, 28.12.2026).

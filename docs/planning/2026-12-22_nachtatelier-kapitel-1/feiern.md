@@ -40,3 +40,22 @@ Grundlage ist die [Belohnungstabelle](README.md#belohnungen-und-versteckte-szene
 | 4 | winziger Leitkegel auf dem Dach | Knurps hebt den Kegel; kleinerer Kegel darunter; setzt beide auf; schläft | zwei kleine Leitkegel, Dachkante | Knurps schläft mit zwei Kegeln übereinander |
 
 Die Motive am Kapitelpfad sind die in Spalte 2 genannten Gegenstände allein, ohne Figur, damit sie die Pointe nicht verraten. Die vorhandenen Bilder zeigen Knurps schon mit Leitkegel und Schaum mit der geringelten Socke. Beide Requisiten werden daraus übernommen.
+
+## Romys Bilder
+
+Fertig unter `data/themes/nachtatelier/sprites/romy/jubel/`, je 1024 × 1024, freigestellt, Fußlinie der Schlussbilder bei Zeile 983. Das letzte Bild ist die ruhige Schlusspose, auch bei reduzierter Bewegung. Die Dauer gilt je Bild und stammt aus der Vorführung, die Sascha übernommen hat. Schirm, Fingerhut und Goldfaden sind schon im Bild.
+
+| Folge | Bilder `romy_…` | Dauer in ms |
+|---|---|---|
+| 1 Der gesprungene Fingerhut | `fingerhut_1` bis `_3` | 300 |
+| 2 Waschgang Grau | `waschgang_1` bis `_5` | 170 |
+| 3 Takt im Dunkeln | `takt_1` bis `_4` | 260 |
+| 4 Rückenwind | `rueckenwind_1` bis `_6` | 230 |
+| 5 Vier gegen Grau | `faden_1`, `_2` | 700 |
+| Gasse der Bäcker | `baeckergasse_1` bis `_3` | 420 |
+| Kanalufer | `kanalufer_1` bis `_4` | 650 |
+| Uhrturm | `uhrturm_1` bis `_3` | 420 |
+| neue Bestleistung | `rekord_1` bis `_6` | 280 |
+| Wiederholung | `gruss_1` bis `_3` | 260 |
+
+Der Goldfaden läuft absichtlich aus dem Bild, dort setzt die nächste Figur an. `romy_gleitet_schirm` zeigt Romy unter dem geflickten Schirm und gehört zu keiner Folge.
