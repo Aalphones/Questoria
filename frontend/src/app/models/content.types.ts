@@ -496,6 +496,8 @@ export interface DialogueLine {
 
 /** Die aufgelöste Konfiguration eines `dialog`-Events (Abschnitt 5.1, inline). */
 export interface DialogConfig {
+  /** ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft */
+  background?: string;
   lines: DialogueLine[];
 }
 

@@ -9,6 +9,7 @@
     },
     "dialog": {
       "reference_rules": {
+        "/background": "Asset-ID (background). Ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft.",
         "/lines/*/sprite": "Asset-ID (sprite).",
         "/lines/*/sprite_scale": "Größe der Figur, 0.1 bis 1.5, ohne Angabe 1. Wie die drei folgenden Felder gilt sie auch für spätere Zeilen derselben Figur (gleiche Seite und gleicher name), bis eine Zeile einen neuen Wert nennt.",
         "/lines/*/flip_x": "true spiegelt nur das Bild der Figur, die Seite bleibt. Zurück mit false.",

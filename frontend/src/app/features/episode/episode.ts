@@ -23,6 +23,7 @@ import { resolveData } from './resolve-data';
 
 import {
   Achievement,
+  DialogConfig,
   Episode,
   EpisodeEvent,
   EventType,
@@ -174,12 +175,19 @@ export class EpisodeScreen {
 
     return episode === null || world === null
       ? null
-      : this.content.assetUrl(world, episode.background);
+      : this.content.assetUrl(world, this.backgroundLabel());
   });
 
-  protected readonly backgroundLabel = computed<string>(
-    () => this.loadedEpisode()?.background ?? '',
-  );
+  /** Das Bild der Mission; ein Dialog darf für seine Dauer an einem anderen Ort spielen. */
+  protected readonly backgroundLabel = computed<string>(() => {
+    const missionBackground = this.loadedEpisode()?.background ?? '';
+    const event = this.currentEvent();
+    if (event?.type !== 'dialog') return missionBackground;
+
+    const { background } = event.config as Partial<DialogConfig>;
+
+    return background ?? missionBackground;
+  });
 
   /** Das Event, das gerade läuft — `null`, sobald die Eventliste durch ist. */
   protected readonly currentEvent = computed<EpisodeEvent | null>(

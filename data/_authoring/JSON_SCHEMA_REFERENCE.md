@@ -637,16 +637,7 @@ dort nicht:
 }
 ```
 
-Alles, was die **Aufgabe selbst** ausmacht (Frage, Antworten, Ziele), gehört in
-die ausgelagerte Datei — nie in die Episode. Der Episoden-Hintergrund kommt
-ausschließlich aus dem Episode-Feld `background` oben, für die ganze Episode
-einheitlich — es gibt **keinen** Weg, ihn pro Event zu überschreiben (auch kein
-`music`-Feld für Auftritts-Ton). Beide Felder standen früher als Beispiel hier,
-ohne dass die Engine sie je gelesen hätte — entfernt am 19.08.2026, Fund aus
-dem ersten echten Content-Durchlauf
-([FINDINGS.md](../../docs/archive/2026-08/2026-08-18_erste-echte-welt/FINDINGS.md)).
-Wer Auftritts-Varianten pro Episode braucht, plant das als eigenes
-Engine-Feature statt es hier erneut zu versprechen.
+Alles, was die **Aufgabe selbst** ausmacht (Frage, Antworten, Ziele), gehört in die ausgelagerte Datei — nie in die Episode. Der Hintergrund kommt aus dem Episode-Feld `background` oben. Nur ein `dialog` darf ihn für seine Dauer mit einem eigenen `background` ersetzen (V2, Abschnitt 5.1), etwa für einen Nachspann an einem anderen Ort. Danach steht wieder das Bild der Mission. Ein `music`-Feld je Event gibt es nicht.
 
 **Regeln:**
 - Events werden strikt der Reihe nach abgespielt.
@@ -800,6 +791,7 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
 {
   "type": "dialog",
   "config": {
+    "background": "string (optional, nur schema_version 2) — Hintergrundbild statt dem der Mission, solange dieser Dialog läuft",
     "lines": [
       {
         "position": "enum: left | right",

@@ -116,6 +116,9 @@
             "additionalProperties": false
           },
           "minItems": 1
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
         }
       },
       "required": [
