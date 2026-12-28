@@ -1,9 +1,10 @@
 # Eine gemeinsame Stadt über alle Welten
 
-Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, Rohstoffe und ein legendäres Bauwerk bei. Grundlage ist das Konzept `6e2609a807c71cb03defba71c76b9d05` (Version 7, `get_concept`) und der abgenommene Klick-Entwurf [`artifacts/stadt.html`](artifacts/README.md). Umsetzung erst nach Kapitel 1 des Nachtateliers.
+Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, Rohstoffe und ein legendäres Bauwerk bei. Grundlage ist das Konzept `6e2609a807c71cb03defba71c76b9d05` (Version 7, `get_concept`) und der abgenommene Klick-Entwurf [`artifacts/stadt.html`](artifacts/README.md). Phase 0 darf sofort laufen, alles ab Phase 1 erst nach Kapitel 1 des Nachtateliers.
 
 | Phase | Inhalt | Stufe | Status |
 |---|---|---|---|
+| 0 | [Gebäude nach Grundfläche zeichnen, Pflaster ohne Naht](phase-0-renderer.md) — Entwicklungsauftrag `9580bba7`, unabhängig vom Nachtatelier | standard | pending |
 | 1 | [Stadtstand aus den Weltständen](phase-1-stadtstand.md) | heikel | pending |
 | 2 | [Neue Stadtoberfläche: Karte, Bauen, Platzieren](phase-2-oberflaeche.md) — danach ausliefern und Sascha ansehen lassen | standard | pending |
 | 3 | [Inventar, Umbau, Abreißen, flacher Plan, Kartendeko](phase-3-inventar-umbau.md) | standard | pending |
@@ -57,6 +58,8 @@ interface CityShare {                                // alle Koordinaten sind St
 Nachbarschaft: `WorldRules.neighbourhood?` ist die Summe der `share` aller anderen Welten des Profils, in die Koordinaten der eigenen Welt umgerechnet. Nur das Journal (`SaveJournal.withRules`) und die Stadtansicht bauen sie; die Zugprüfung liest sie ausschließlich aus den Regeln.
 
 Neue Züge: `join_city`, `store_building {id}`, `place_stored {id, x, y}`, `rearrange {moves, store, place}`, `tidy_city`. Bestehende Züge bleiben.
+
+Aus Phase 0 gilt `sprite_base` (Bodenanker und Maßstab je Stadt-Sprite, [Schnittstelle](phase-0-renderer.md#schnittstelle)); Stadtzeichner, Schatten und Rahmen aller späteren Phasen nutzen sie.
 
 Neue Content-Felder, alle optional: je Gebäude `style`, `tall`, `legendary`, `needs_water`; je Gebäudestufe `area {radius, production_percent}`, `world_bonus {production_percent, storage_percent, mission_percent}`; je Viertel `ground`; je Stadt `rocks`. Jede Phase, die ein Feld einführt, zieht Schema, PHP-Prüfung und `data/_authoring/` im selben Commit nach.
 
