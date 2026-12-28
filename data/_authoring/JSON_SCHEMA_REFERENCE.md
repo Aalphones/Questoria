@@ -1262,7 +1262,7 @@ Richtwert sind 60 bis 90 Sekunden Spielzeit, das sind etwa 100 bis 150 Spalten m
 
 | Feld | Bedeutung |
 |---|---|
-| `hero` | `idle` (Standbild), `run` (2 bis 8 Laufbilder), `jump`, je `{ "sprite": … }`. Ein Standbild allein reicht |
+| `hero` | `idle` (Standbild), `run` (2 bis 8 Laufbilder), `jump`, je `{ "sprite": … }`. Ein Standbild allein reicht. `stride` (Zahl von 1 bis 4, ohne Angabe 1.7) sagt, wie viele Kacheln die Figur je Durchgang aller Laufbilder zurücklegt |
 | `companion` | `{ "sprite": … }`. Schwebt neben der Figur und spricht die `lines`. Ohne ihn hängt die Sprechblase an der Figur |
 | `segments` | Abschnitte des Wegs mit `from`, `to` (Spalten ab 0, beide zählen mit), `name` und optional `facade` (`{ "prop": … }`). Sie decken alle Spalten lückenlos ab |
 | `layers` | 1 bis 3 Hintergründe `{ "background": … }`, der hinterste zuerst |

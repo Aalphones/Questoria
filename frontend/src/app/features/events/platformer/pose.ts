@@ -1,7 +1,5 @@
 import { PlatformerState } from './physics';
 
-/** Ein Durchgang aller Laufbilder je so vielen Kacheln: so rutschen die Füße nicht. */
-const STRIDE_TILES = 1.7;
 const RUNNING_SPEED = 0.5;
 const RUN_BOB = 0.09;
 const RUN_LEAN = 0.09;
@@ -14,6 +12,8 @@ const BREATH_DEPTH = 0.016;
 /** Welche Haltungen als Bild da sind. Was fehlt, rechnet die Haltung aus dem Standbild. */
 export interface HeroFrames {
   readonly runCount: number;
+  /** Kacheln je Durchgang aller Laufbilder: passt der Wert zum Bild, rutschen die Füße nicht. */
+  readonly stride: number;
   readonly hasJump: boolean;
 }
 
@@ -34,7 +34,7 @@ const STILL: HeroPose = { frame: 'idle', runIndex: 0, stretch: 1, lift: 0, tilt:
 /** @param x Gelaufene Lage, sie taktet die Schritte. */
 export function heroPose(
   state: PlatformerState,
-  { runCount, hasJump }: HeroFrames,
+  { runCount, stride, hasJump }: HeroFrames,
   x: number,
   seconds: number,
   isMotionReduced: boolean,
@@ -44,7 +44,7 @@ export function heroPose(
   }
 
   if (Math.abs(state.velocityX) > RUNNING_SPEED) {
-    return runPose(state.facing * x, runCount, isMotionReduced);
+    return runPose((state.facing * x) / stride, runCount, isMotionReduced);
   }
 
   if (isMotionReduced) {
@@ -75,10 +75,8 @@ function airPose(
   return { ...pose, tilt: JUMP_LEAN, stretch: hasJump ? 1 : JUMP_STRETCH };
 }
 
-/** @param distance Weg in Blickrichtung, rückwärts gelaufen wird nie. */
-function runPose(distance: number, runCount: number, isMotionReduced: boolean): HeroPose {
-  const strides = distance / STRIDE_TILES;
-
+/** @param strides Durchgänge in Blickrichtung, rückwärts gelaufen wird nie. */
+function runPose(strides: number, runCount: number, isMotionReduced: boolean): HeroPose {
   if (runCount > 0) {
     const share = strides - Math.floor(strides);
 

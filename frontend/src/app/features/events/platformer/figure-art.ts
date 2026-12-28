@@ -7,7 +7,7 @@ import { PlatformerEffects, Point } from './effects';
 import { fillCircle } from './item-art';
 import { LookImages } from './look-images';
 import { FALL_STEPS, PlatformerState } from './physics';
-import { HeroPose, heroPose } from './pose';
+import { HeroFrames, HeroPose, heroPose } from './pose';
 import { isShown } from './powers';
 import { Sprites, paintSprite } from './sprites';
 
@@ -47,9 +47,13 @@ export class FigureArtist {
     }
 
     const standing = this.standingImage();
-    const runCount = this.runImages().length;
-    const hasJump = this.images.image(this.look.hero.jump) !== null;
-    let pose = heroPose(state, { runCount, hasJump }, figure.x, seconds, this.isMotionReduced);
+    const { stride, jump } = this.look.hero;
+    const frames: HeroFrames = {
+      runCount: this.runImages().length,
+      stride,
+      hasJump: this.images.image(jump) !== null,
+    };
+    let pose = heroPose(state, frames, figure.x, seconds, this.isMotionReduced);
 
     if (standing === null) {
       // Die gezeichnete Form bewegt ihre Beine selbst.

@@ -4,6 +4,8 @@ import { PlatformerLook } from '../../../models/content.types';
 export const LAYER_SPEEDS = [0.2, 0.45, 0.7] as const;
 /** So viele Laufbilder wechseln sich höchstens ab. */
 const MAX_RUN_FRAMES = 8;
+/** Schrittlänge ohne eigene Angabe, in Kacheln. */
+const DEFAULT_STRIDE = 1.7;
 
 export type TileImageName = keyof NonNullable<PlatformerLook['tiles']>;
 
@@ -22,6 +24,8 @@ export interface ClimbSegment {
 export interface HeroUrls {
   readonly idle: string | null;
   readonly run: readonly string[];
+  /** Kacheln je Durchgang aller Laufbilder. */
+  readonly stride: number;
   readonly jump: string | null;
 }
 
@@ -55,6 +59,7 @@ export function climbLook(
       run: (hero?.run ?? [])
         .slice(0, MAX_RUN_FRAMES)
         .map(({ sprite }: { readonly sprite: string }) => urlOf(sprite)),
+      stride: hero?.stride ?? DEFAULT_STRIDE,
       jump: optionalUrl(hero?.jump?.sprite),
     },
     companion: optionalUrl(companion?.sprite),

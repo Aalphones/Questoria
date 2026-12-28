@@ -807,6 +807,8 @@ export interface PlatformerLook {
   readonly hero?: {
     readonly idle?: PlatformerSprite;
     readonly run?: readonly PlatformerSprite[];
+    /** Kacheln je Durchgang aller Laufbilder. */
+    readonly stride?: number;
     readonly jump?: PlatformerSprite;
   };
   readonly companion?: PlatformerSprite;

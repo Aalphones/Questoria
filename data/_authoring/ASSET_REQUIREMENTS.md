@@ -385,7 +385,7 @@ Jedes Bild ist freiwillig. Was fehlt, zeichnet das Spiel als einfache Form in de
 **So setzt das Spiel die Bilder ein:**
 
 - **Fassade:** Ihre oberste sichtbare Bildzeile liegt auf der höchsten Kachel des Abschnitts, dort läuft die Figur. Giebel, Schornstein oder Fahnenstange darüber ließen sie schweben. Das Bild füllt Breite und Höhe des Abschnitts unverzerrt, Überstand fällt seitlich und unten weg. Seitenverhältnis deshalb grob nach Spalten zu Zeilen wählen, Wichtiges in die obere Mitte.
-- **Figur:** Leerer Rand ums Bild schadet nicht, der Umriss wird erkannt. Maßstab und Fußlinie gibt das Standbild für alle anderen Bilder vor. Ohne `run` wippt das Standbild, ohne `jump` streckt es sich. Das ist ein vollwertiger Weg. Laufbilder einzeln vom Bildmodell zuckten, sie kommen besser aus einem 3D-Modell.
+- **Figur:** Leerer Rand ums Bild schadet nicht, der Umriss wird erkannt. Maßstab und Fußlinie gibt das Standbild für alle anderen Bilder vor. Ohne `run` wippt das Standbild, ohne `jump` streckt es sich. Das ist ein vollwertiger Weg. Laufbilder einzeln vom Bildmodell zuckten, sie kommen besser aus einem 3D-Modell. Rutschen die Füße, passt die Schrittlänge nicht zum Bild: `hero.stride` ist der Weg je Durchgang in Kacheln, die Figur ist 1,85 Kacheln hoch. Ein langer Schritt (etwa 2.8) läuft ruhiger als der übliche von 1.7.
 - **Ebenen:** Sie wandern mit 20, 45 und 70 Prozent der Kamera und wiederholen sich gespiegelt. Deshalb keine Schrift und nichts, was nur in eine Richtung stimmt.
 - **Farbe:** Mit `segments` beginnt die Welt grau und wird entlang der gesammelten Fäden bunt. Alle Bilder in voller Farbe liefern, das Grau rechnet das Spiel.
 

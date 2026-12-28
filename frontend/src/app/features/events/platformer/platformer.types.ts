@@ -96,12 +96,13 @@ function isLook(value: unknown): value is PlatformerLook {
     return false;
   }
 
-  const { idle, run = [], jump } = hero;
+  const { idle, run = [], stride, jump } = hero;
   const singleSprites = [idle, jump, companion].filter((sprite: unknown) => sprite !== undefined);
 
   return (
     areImages(singleSprites, 'sprite') &&
     areImages(run, 'sprite') &&
+    (stride === undefined || (typeof stride === 'number' && stride > 0)) &&
     areImages(layers, 'background') &&
     areImages(Object.values(tiles), 'prop') &&
     Array.isArray(segments) &&

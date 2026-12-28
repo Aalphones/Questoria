@@ -3890,6 +3890,11 @@
               },
               "minItems": 1
             },
+            "stride": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 4
+            },
             "jump": {
               "type": "object",
               "properties": {
