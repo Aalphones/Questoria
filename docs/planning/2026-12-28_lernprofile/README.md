@@ -1,0 +1,55 @@
+# Lernprofile und angepasste Schwierigkeit (M3e)
+
+Stand 28.12.2026. Baut auf [Persönliche Aufgaben](../2026-12-22_persoenliche-aufgaben/README.md) auf (Lernziele, Ergebnisse je Profil). Grundlage: [ADR-056](../../decisions/056-lernen-als-eigene-ausbaulinie.md), Masterplan § 6.5.
+
+Ziel: Das Spiel wählt ohne KI leichtere oder schwerere Aufgaben und wiederholt schwache Lernziele. Entschieden von Sascha am 28.12.2026: Die Anpassung rechnet das Spiel selbst, ohne Bestätigung.
+
+| Nr. | Phase | Komplexität | Stand |
+|---|---|---|---|
+| 11 | [Stufen und Lernstand speichern](phase-11-grundlage.md) | standard | pending |
+| 12 | [Das Spiel passt an](phase-12-anpassung.md) | heikel (Ziehung, Fortsetzen und Spielstand hängen untrennbar zusammen) | pending |
+| 13 | [Lernprofile sehen und steuern](phase-13-uebersicht.md) | standard | pending |
+| 14 | [Toolkit und Auslieferung](phase-14-auslieferung.md) | standard | pending |
+
+Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`, T = `data/_authoring`.
+
+## Kontrakt
+
+- Pool-Eintrag (Schema v2, optional): `stage` 1 (leicht), 2 (mittel, Vorgabe), 3 (schwer); `help_text` und `help_audio_path`.
+- `GET /api/profiles/{profileId}/learning-state?world_id=…` → `{"objectives": [{"objective_id", "recent": [{"correct", "retries", "mode", "stage", "occurred_at"}], "rule": "auto"|1|2|3}]}`, höchstens 8 Ergebnisse je Lernziel, ohne solche mit `audio_failed`. Das Backend liest nur, es wertet nicht (Critical Rule 8).
+- `learning_results` bekommt `stage`. Neue Tabelle `learning_rules`: PK `(profile_id, objective_id)`, `rule`, `updated_by`, `updated_at`, Cascade am Profil.
+- MCP: `get_learner_profile(profile_id)` (`learning:read`), `set_learning_rule(profile_id, objective_id, rule)` (`learning:write`), Zugriff über `Access::learner`.
+
+## Regeln der Anpassung (im Browser, `services/learning-adapt.ts`, reine Funktionen)
+
+- Startstufe 2. Ausgewertet werden je Lernziel die letzten 5 Ergebnisse der aktuellen Stufe, `mode` `assisted` zählt nicht.
+- Ab 5 Ergebnissen mit mindestens 4 auf Anhieb richtigen: eine Stufe höher. Ab 3 Ergebnissen mit höchstens 1 auf Anhieb richtigen: eine Stufe tiefer.
+- `rule` 1, 2 oder 3 setzt die Stufe fest.
+- Stufe 1 zeigt die Hilfe (`help_text` mit Aufnahme) sofort, sonst nach dem ersten Fehlversuch.
+- Wiederholung: Ein Lernziel, dessen letztes Ergebnis nicht auf Anhieb richtig war, stellt beim nächsten Ziehen aus einem passenden Pool mindestens eine Aufgabe.
+- Gibt es nicht genug Einträge der Stufe, wird aus den nächstgelegenen Stufen aufgefüllt. Die Mission bleibt immer spielbar.
+- Ohne Lernziel, ohne Netz oder in der Vorschau: Verhalten wie heute.
+
+## Finale Abnahmekriterien
+
+- [ ] Ein Profil mit vier von fünf richtigen Antworten bekommt beim nächsten Start schwerere Aufgaben, eines mit Fehlern leichtere samt Hilfe. Ein zweites Profil bleibt unberührt.
+- [ ] Neuladen und Fortsetzen zeigen dieselben Aufgaben.
+- [ ] Der Betreiber sieht je Spieler die Lernziele mit Stufe und kann eine festsetzen.
+- [ ] Welten ohne `stage` und ohne Lernziele verhalten sich wie vorher.
+
+## Von mir gesetzt
+
+- Drei Stufen statt stufenloser Werte: Autoren können sie befüllen, die Regel bleibt erklärbar.
+- Schwellen 4 von 5 und 1 von 3 sind Startwerte und stehen als Konstanten an einer Stelle.
+- Die gewählte Lernstufe im Spielstand bleibt unangetastet.
+- Angepasst wird nur, was aus Pools gezogen wird.
+
+## Summary
+
+## Files touched
+
+## Commits
+
+## Deviations from plan
+
+## Follow-ups

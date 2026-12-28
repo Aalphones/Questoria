@@ -22,6 +22,16 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 
 Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`, T für `data/_authoring/`.
 
+## Abgleich 28.12.2026
+
+Gegen den heutigen Stand gelesen. Wo eine Phasendatei oder der Kontrakt abweicht, gilt dieser Abschnitt.
+
+- ADR-Nummern: Lernprotokoll 061 (statt 043), Weltmedien 062 (statt 044), Betreiber als Besitzer 063 (statt 045). Migrationen ab 050.
+- Kein neues Werkzeug `get_learning_guide` und keine Datei `learning-guide.md`: Der Leitfaden `lernaufgaben` kommt per Migration in den vorhandenen Leitfaden-Speicher (Muster `047_agent_guides.sql`), gelesen über `get_guide`.
+- `platformer` (nur mit Wertungstoren, je Tor ein Ergebnis), `memory` und `light_sequence` sind bewertete Typen und gehören ins Protokoll (Phase 3) und zu den gebundenen Aufnahmen (Phase 5).
+- Ergebnisse tragen zusätzlich `mode` und `audio_failed` (Spalten in `learning_results`, Felder der Route, Phasen 2 und 3). `mode`: `read` im Lesemodus ohne Antippen eines Lautsprechers, `assisted` im Lesemodus nach Antippen, sonst `heard`. `audio_failed`: eine Aufnahme der Aufgabe ließ sich nicht abspielen. Grundlage für [Lernprofile](../2026-12-28_lernprofile/README.md) und [Schwesterwelten](../2026-12-28_schwesterwelten/README.md).
+- Phase 10: Deploy und private Beispielwelt sind mit dem Auftrag vom 28.12.2026 freigegeben, ohne vorherige Sicherung.
+
 ## Kontrakt
 
 ### Wie persönliche Aufgaben ins Spiel kommen
