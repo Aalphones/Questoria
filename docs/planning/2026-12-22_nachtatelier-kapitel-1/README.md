@@ -9,7 +9,7 @@ Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, v
 | 1 | [Figuren und Bildstil](phase-1-figuren.md) | standard | complete |
 | 2 | [Romy in Bewegung](phase-2-romy-bewegung.md) | heikel | complete |
 | 3 | [Welt, Kapitel und Bilder](phase-3-welt.md) | standard | complete |
-| 4 | [Belmira bauen](phase-4-stadt.md) | heikel | pending |
+| 4 | [Belmira bauen](phase-4-stadt.md) | heikel | complete |
 | 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | pending |
 | 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | pending |
 | 7 | [Abnahme und Veröffentlichung](phase-7-abnahme.md) | standard | pending |
