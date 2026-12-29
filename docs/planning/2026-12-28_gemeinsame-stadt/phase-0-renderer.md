@@ -36,13 +36,19 @@ Werte dürfen leicht außerhalb von 0..1 liegen (Grundfläche breiter als das be
 
 ## Checkliste
 
-- [ ] Auftrag übernehmen (`claim_job`); liefert die Warteschlange einen anderen Auftrag, diesen unbearbeitet zurücklegen und nichts daran ändern.
-- [ ] `SpriteBase` in `content.types.ts`, Schema, PHP-Prüfung, `JSON_SCHEMA_REFERENCE.md`; bis ins `CityThing` durchreichen.
-- [ ] Rechteck-Berechnung als reine Funktion neben `city-projection.ts`; `boxOf` nutzt sie.
-- [ ] Untergrund in `city-view.rules.ts` bzw. `city-ground.ts` nach der Nachbarregel.
-- [ ] `city_sprite.py`, Worker-Weg, `CITY.md`, `ASSET_REQUIREMENTS.md`.
-- [ ] Probe mit alten und neuen Bildern, 1×1, 2×2, 4×1, 1×4, drei Zoomstufen, 390×844 und 1366×800.
-- [ ] ADR (nächste freie Nummer, `docs/decisions/`), `docs/code-map.md`.
-- [ ] Ausliefern per `deploy.cmd`, Auftrag abschließen; im Ergebnis die Schnittstelle `sprite_base` und den Probeweg für `a412488d` nennen.
+- [x] Auftrag übernehmen (`claim_job`); liefert die Warteschlange einen anderen Auftrag, diesen unbearbeitet zurücklegen und nichts daran ändern.
+- [x] `SpriteBase` in `content.types.ts`, Schema, PHP-Prüfung, `JSON_SCHEMA_REFERENCE.md`; bis ins `CityThing` durchreichen.
+- [x] Rechteck-Berechnung als reine Funktion neben `city-projection.ts`; `boxOf` nutzt sie.
+- [x] Untergrund in `city-view.rules.ts` bzw. `city-ground.ts` nach der Nachbarregel.
+- [x] `city_sprite.py`, Worker-Weg, `CITY.md`, `ASSET_REQUIREMENTS.md`.
+- [x] Probe mit alten und neuen Bildern, 1×1, 2×2, 4×1, 1×4, drei Zoomstufen, 390×844 und 1366×800.
+- [x] ADR (nächste freie Nummer, `docs/decisions/`), `docs/code-map.md`.
+- [x] Ausliefern per `deploy.cmd`, Auftrag abschließen; im Ergebnis die Schnittstelle `sprite_base` und den Probeweg für `a412488d` nennen.
 
 ## Report-Back
+
+29.12.2026, `03d0528`, auf questoria.info. Ausgeliefert hat das Deploy einer parallel laufenden Session, deren Stand meinen Commit enthielt.
+
+- Die Rechteck-Funktion liegt in `features/base/city/city-sprite-box.ts`, die Punktprüfung in `image-tools/city_base.py`. Entscheidung: [ADR-061](../../decisions/061-bodenanker-und-pflaster-aus-der-strasse.md).
+- Probe lief auf einer Probeseite mit dem echten Zeichner und Testbildern, nicht in der angemeldeten App. Ein Worker-Auftrag mit `footprint` lief noch nicht von Anfang bis Ende.
+- `footprint` gilt nur für `role: sprite`, `paving_asset_id` bleibt gültig und wirkungslos.

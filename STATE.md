@@ -22,7 +22,7 @@ Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätet
 
 **Ausgeplant am 28.12.2026**, eine Umsetzung mit Start nach dem Nachtatelier: [persönliche Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (gegen den heutigen Stand abgeglichen), [Lernprofile](docs/planning/2026-12-28_lernprofile/README.md), [Schwesterwelten](docs/planning/2026-12-28_schwesterwelten/README.md) (je erstes Gebiet).
 
-**Eine gemeinsame Stadt** ([Plan](docs/planning/2026-12-28_gemeinsame-stadt/README.md), acht Phasen, freigegeben am 28.12.2026): Start nach Nachtatelier Kapitel 1.
+**Eine gemeinsame Stadt** ([Plan](docs/planning/2026-12-28_gemeinsame-stadt/README.md), acht Phasen, freigegeben am 28.12.2026): Start nach Nachtatelier Kapitel 1. Phase 0 (Stadtbilder nach Grundfläche, Pflaster ohne Naht) ist seit 29.12.2026 auf questoria.info, am Gerät ungeprüft.
 
 **Grundlagen für den Ausbau:** Verbindlicher Entwurf: [artifacts](docs/archive/2026-12/2026-12-24_spielausbau/artifacts/README.md). Was aus dem Probestück gilt: [Urteil](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md). Dazu gehört seit dem 24.12.2026 der Konzeptvorschlag [Heldensammeln als Team-RPG](docs/planning/2026-12-24_heldensammler/README.md) (nicht freigegeben, nicht begonnen).
 
