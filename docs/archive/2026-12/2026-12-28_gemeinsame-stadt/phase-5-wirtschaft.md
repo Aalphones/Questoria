@@ -29,7 +29,7 @@ Freude in drei Stufen ist eine Entscheidung Saschas: Der bisherige Aufschlag bis
 
 Fertig am 29.12.2026. Nicht ausgeliefert, Oberfläche nicht am Bildschirm geprüft.
 
-- Die Regeln stehen in `services/city-work.rules.ts` ([ADR-066](../../decisions/066-freude-in-stufen.md)).
+- Die Regeln stehen in `services/city-work.rules.ts` ([ADR-066](../../../decisions/066-freude-in-stufen.md)).
 - Von Sascha entschieden: Ein Rezeptdurchgang liefert mindestens 1 Stück. Sonst stünde die Knopfwerkstatt des Laternenhofs (1 Knopf je Durchgang) bei 85 % still.
 - `EconomyCatalog.php` und `MissionYield.php` brauchten keine Änderung. Die Prüfung in `ProgressionValidator.php` rechnet mit 85 %.
 - Im Stadtbeispiel der Autorenschemas wartet der Pflichtweg jetzt zwei Durchgänge auf das erste Brot.

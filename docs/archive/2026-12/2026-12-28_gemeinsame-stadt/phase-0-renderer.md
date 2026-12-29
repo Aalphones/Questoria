@@ -49,6 +49,6 @@ Werte dürfen leicht außerhalb von 0..1 liegen (Grundfläche breiter als das be
 
 29.12.2026, `03d0528`, auf questoria.info. Ausgeliefert hat das Deploy einer parallel laufenden Session, deren Stand meinen Commit enthielt.
 
-- Die Rechteck-Funktion liegt in `features/base/city/city-sprite-box.ts`, die Punktprüfung in `image-tools/city_base.py`. Entscheidung: [ADR-061](../../decisions/061-bodenanker-und-pflaster-aus-der-strasse.md).
+- Die Rechteck-Funktion liegt in `features/base/city/city-sprite-box.ts`, die Punktprüfung in `image-tools/city_base.py`. Entscheidung: [ADR-061](../../../decisions/061-bodenanker-und-pflaster-aus-der-strasse.md).
 - Probe lief auf einer Probeseite mit dem echten Zeichner und Testbildern, nicht in der angemeldeten App. Ein Worker-Auftrag mit `footprint` lief noch nicht von Anfang bis Ende.
 - `footprint` gilt nur für `role: sprite`, `paving_asset_id` bleibt gültig und wirkungslos.

@@ -12,7 +12,7 @@ Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, 
 | 5 | [Freude, Bewohner und Einflussbereiche](phase-5-wirtschaft.md) | standard | complete |
 | 6 | [Legendäre Gebäude](phase-6-legendaer.md) | standard | complete |
 | 7 | [Autorenwerkzeuge und Leitfäden](phase-7-autoren.md) | standard | complete |
-| 8 | [Inhalte, Bilder und Abnahme](phase-8-inhalte.md) | standard | pending |
+| 8 | [Inhalte, Bilder und Abnahme](phase-8-inhalte.md) | standard | complete |
 
 ## Grundentscheidung
 
@@ -58,7 +58,7 @@ interface CityShare {                                // alle Koordinaten sind St
 
 Nachbarschaft: `WorldRules.neighbourhood?: readonly Neighbour[]` nennt je anderer Welt des Profils `{ worldId, share }` in Stadtfeldern; `neighboursOf(world, rules)` aus `city-land.rules.ts` rechnet sie in Felder der eigenen Welt um. `hasUnknownNeighbours` steht, solange der Stand einer anderen Welt nicht lesbar ist: Dann lehnen `join_city` und `tidy_city` ab, alles andere geht weiter. Nur das Journal baut beides (`SaveJournal.inCity`), auch für die Stadtansicht; die Zugprüfung liest sie ausschließlich aus den Regeln. Seit Phase 5 nennt `WorldRules.cityWorldId` zusätzlich die eigene Welt für die Pausenreihenfolge.
 
-Rezeptmenge je Durchgang: `floor(units × Freudestufe × (100 + Weltbonus + Bereich) / 10000)`, mindestens 1 ([ADR-066](../../decisions/066-freude-in-stufen.md)).
+Rezeptmenge je Durchgang: `floor(units × Freudestufe × (100 + Weltbonus + Bereich) / 10000)`, mindestens 1 ([ADR-066](../../../decisions/066-freude-in-stufen.md)).
 
 Neue Züge: `join_city`, `store_building {id}`, `place_stored {id, x, y}`, `rearrange {moves, store, place}`, `tidy_city`. Bestehende Züge bleiben.
 
@@ -108,10 +108,24 @@ Favoriten, „zuletzt verwendet“ und Vorrang einzelner Gebäude bei Arbeitskr�
 
 ## Summary
 
+Jedes Profil hat eine gemeinsame Stadt, zusammengesetzt aus den Weltständen: neue Oberfläche, Inventar und Umbau, mehrere Welten auf einer Karte, Freude in Stufen, legendäre Gebäude, Autorenwerkzeuge. Seit dem 29.12.2026 auf questoria.info, im Laternenhof mit der Lichterkrone. Am Gerät weitgehend ungeprüft, Stand je Kriterium im [Report-Back der Phase 8](phase-8-inhalte.md#report-back).
+
 ## Files touched
+
+`frontend/src/app/features/city/`, `frontend/public/deco/`, `backend/src/Authoring/`, `backend/src/Mcp/`, `backend/migrations/`, `data/_authoring/`, `tools/city/`, `docs/decisions/`.
 
 ## Commits
 
+`03d0528`, `718873f`, `66e7421`, `fdbe4b2`, `6214eb2`, `9377009`, `2b09495`, `d6c1c35`, `f79518c`, `a09e7dc`, `5db5602`, `5b2c68a`.
+
 ## Deviations from plan
 
+- Keine private Probewelt (Saschas Entscheidung).
+- Ein Flitzeschuhe-Kästchen in „knopfkiste“, damit die Kräfte der Lichterkrone wirken.
+- Gesammelte Probe am Gerät nicht gelaufen.
+
 ## Follow-ups
+
+- Nachtatelier braucht ein legendäres Gebäude; sein nächstes Release wird ohne nicht angenommen.
+- Konzept Version 8 (rechteckige Grundrisse in jeder Welt) kam nach der Planung und ist nicht Teil dieses Plans.
+- Abnahme am Gerät: Weltwechsel, Viertelkauf, Umbau, Einlagern, Lichterkrone ausbauen, Deko-Bilder.
