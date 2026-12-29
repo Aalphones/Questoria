@@ -7,8 +7,8 @@ import { Icon } from '../../../ui/icon/icon';
 import type { IconName } from '../../../ui/icon/icon-paths';
 import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { RoundButton } from '../../../ui/round-button/round-button';
-import { Benefits } from '../../base/benefits/benefits';
-import { Price } from '../../base/price/price';
+import { Benefits } from '../benefits/benefits';
+import { Price } from '../price/price';
 
 /** Alles zu einem Gebäude des Baumenüs: Wirkung, Kosten, Größe und warum es gerade nicht geht. */
 @Component({

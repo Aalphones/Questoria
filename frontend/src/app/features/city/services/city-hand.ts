@@ -11,8 +11,8 @@ import {
 import { CitySceneService } from '../../../services/city-scene.service';
 import type { CityGround } from '../../../services/city-view.rules';
 import { nearestPlace, type Cell } from '../../../services/city.rules';
-import type { CityGhost } from '../../base/city/city-canvas.types';
-import { clamp } from '../../base/city/city-projection';
+import type { CityGhost } from '../canvas/city-canvas.types';
+import { clamp } from '../canvas/city-projection';
 import { NOTHING, type CitySelection } from '../city.types';
 import { CityFeedback } from './city-feedback';
 

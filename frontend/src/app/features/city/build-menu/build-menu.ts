@@ -9,7 +9,7 @@ import { Icon } from '../../../ui/icon/icon';
 import type { IconName } from '../../../ui/icon/icon-paths';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { RoundButton } from '../../../ui/round-button/round-button';
-import { Price } from '../../base/price/price';
+import { Price } from '../price/price';
 
 interface MenuCard {
   readonly option: BuildOption;

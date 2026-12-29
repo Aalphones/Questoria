@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { CitySceneService } from '../../../services/city-scene.service';
 import { cellKeys, hasRoad, roadProblem, roadSuggestion, type CityThing } from '../../../services/city-view.rules';
 import { MAX_CELLS_PER_MOVE, type Cell } from '../../../services/city.rules';
-import type { CellMark } from '../../base/city/city-canvas.types';
+import type { CellMark } from '../canvas/city-canvas.types';
 import { CityFeedback } from './city-feedback';
 import { CityHand } from './city-hand';
 

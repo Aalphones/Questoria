@@ -12,7 +12,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { ProgressService } from '../../../services/progress.service';
 import { WorldActions } from '../../../services/world-actions';
-import type { CityCanvas } from '../../base/city/city-canvas';
+import type { CityCanvas } from '../canvas/city-canvas';
 import type { CityMessage } from '../city.types';
 
 const DONE_MESSAGE_MS = 4000;
