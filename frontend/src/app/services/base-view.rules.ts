@@ -567,16 +567,15 @@ export function closedDistrictText(
 }
 
 /**
- * Prüft einen Platz mit der Regel, die auch der Zug anwendet. `movingId` nimmt das alte Rechteck
- * eines verschobenen Gebäudes aus der Rechnung. `null`: der Platz ist gültig.
+ * Warum der Platz nicht passt, als Kennung der Regel, die auch der Zug anwendet. `movingId` nimmt
+ * das alte Rechteck eines verschobenen Gebäudes aus der Rechnung. `null`: der Platz ist gültig.
  */
-export function placementProblem(
-  config: WorldConfig,
+export function placementError(
   rules: WorldRules,
   world: WorldProgress,
   candidate: { readonly buildingId: string; readonly x: number; readonly y: number },
   movingId: string | null,
-): string | null {
+): DispatchError | null {
   const { buildings } = world.base;
   const level = movingId === null ? 1 : (buildings.find((entry) => entry.id === movingId)?.level ?? 1);
   const preview: BuildingInstance = {
@@ -590,15 +589,23 @@ export function placementProblem(
     movingId === null
       ? [...buildings, preview]
       : buildings.map((entry: BuildingInstance) => (entry.id === movingId ? preview : entry));
-  const rejection = canPlace(world, rules, preview) ?? layout(next, rules, world);
-  if (rejection === null) return null;
+  return (canPlace(world, rules, preview) ?? layout(next, rules, world))?.error ?? null;
+}
+
+/** Derselbe Befund als Satz. `null`: der Platz ist gültig. */
+export function placementProblem(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  candidate: { readonly buildingId: string; readonly x: number; readonly y: number },
+  movingId: string | null,
+): string | null {
+  const error = placementError(rules, world, candidate, movingId);
+  if (error === null) return null;
   const rule = rules.buildings[candidate.buildingId];
   const area = { x: candidate.x, y: candidate.y, columns: rule?.width ?? 0, rows: rule?.height ?? 0 };
-  const closed =
-    rejection.error === 'closed_district'
-      ? closedDistrictText(config, rules, world, cellsOf(area))
-      : null;
-  return closed ?? REJECTION_TEXTS[rejection.error];
+  const closed = error === 'closed_district' ? closedDistrictText(config, rules, world, cellsOf(area)) : null;
+  return closed ?? REJECTION_TEXTS[error];
 }
 
 /** Der Schritt in Basis oder Atelier, der die fehlende Bedingung erfüllen würde, samt fehlendem Material. */
