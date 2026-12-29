@@ -1,7 +1,7 @@
 @for (row of rows(); track row.id) {
   <section class="ideas__row" [attr.aria-labelledby]="'ideas-' + row.id">
     <h3 class="ideas__label" [id]="'ideas-' + row.id">{{ row.label }}</h3>
-    <ul class="ideas__rail">
+    <ul class="ideas__rail" [attr.aria-labelledby]="'ideas-' + row.id" tabindex="0">
       @for (card of row.cards; track card.id) {
         <li
           class="ideas__card"

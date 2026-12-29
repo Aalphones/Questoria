@@ -93,7 +93,7 @@
   </div>
 }
 
-<ul class="build-menu__cards">
+<ul class="build-menu__cards" aria-label="Baukatalog" tabindex="0">
   @if (showsRoads()) {
     <li class="build-menu__card">
       <button type="button" class="build-menu__road" (click)="roadChosen.emit('lay')">

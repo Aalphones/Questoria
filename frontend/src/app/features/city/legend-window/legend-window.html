@@ -24,7 +24,7 @@
   }
 
   @if (tab() === 'upgrade') {
-    <div class="legend__body">
+    <div class="legend__body" role="region" aria-label="Ausbaudetails" tabindex="0">
       <div class="legend__side">
         <qst-image-slot class="legend__picture" [src]="imageUrl()" [label]="view().name" fit="contain" aria-hidden="true" />
         <span class="legend__pips" aria-hidden="true">
@@ -43,8 +43,7 @@
               @for (cost of next.costs; track cost.resourceId) {
                 <li class="legend__cost">
                   <qst-price [release]="release()" [costs]="[cost]" />
-                  <strong>{{ cost.name }}</strong>
-                  <span>nötig</span>
+                  <span><strong>{{ cost.name }}</strong> nötig</span>
                   <span [class.legend__lack]="cost.have < cost.amount" [class.legend__enough]="cost.have >= cost.amount">
                     {{ cost.have }} vorhanden
                   </span>
@@ -53,9 +52,9 @@
             </ul>
           }
           @if (next.chapter; as chapter) {
-            <p class="legend__text" [class.legend__enough]="chapter.isDone" [class.legend__lack]="!chapter.isDone">
+            <p class="legend__text legend__chapter" [class.legend__enough]="chapter.isDone" [class.legend__lack]="!chapter.isDone">
               <qst-icon [name]="chapter.isDone ? 'check' : 'close'" />
-              Kapitel „{{ chapter.name }}“ {{ chapter.isDone ? 'geschafft' : 'noch offen' }}
+              <span>Kapitel „{{ chapter.name }}“ {{ chapter.isDone ? 'geschafft' : 'noch offen' }}</span>
             </p>
           }
           @if (next.blocker; as blocker) {
@@ -80,7 +79,7 @@
       </button>
     </footer>
   } @else {
-    <ol class="legend__ladder">
+    <ol class="legend__ladder" aria-label="Ausbaustufen" tabindex="0">
       @for (step of steps(); track step.level) {
         <li class="legend__step" [class.legend__step--next]="step.state === 'next'">
           <qst-image-slot class="legend__thumb" [src]="step.imageUrl" [label]="step.name" fit="contain" aria-hidden="true" />

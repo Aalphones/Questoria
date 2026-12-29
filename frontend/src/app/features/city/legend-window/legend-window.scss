@@ -8,9 +8,11 @@
   box-sizing: border-box;
   inline-size: min(100vw - 1rem, 45rem);
   max-inline-size: 100%;
-  block-size: min(100dvh - 1rem, 37.5rem);
-  max-block-size: 100%;
+  max-block-size: calc(100dvh - 1rem);
   padding: var(--space-2);
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+  --benefit-white-space: normal;
 
   // Nur offen als Spalte, sonst wäre auch der geschlossene Dialog zu sehen.
   &[open] {
@@ -35,6 +37,8 @@
   &__tabs,
   &__foot {
     display: flex;
+    flex: none;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
 
@@ -45,7 +49,7 @@
     flex: 1;
 
     &[aria-pressed='true'],
-    &--primary {
+    &--primary:not(:disabled) {
       @include city.chosen;
     }
   }
@@ -62,13 +66,15 @@
 
   &__body,
   &__ladder {
-    flex: 1;
+    flex: 1 1 auto;
     min-block-size: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   &__body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-2);
   }
@@ -115,8 +121,15 @@
 
   &__cost {
     display: grid;
-    grid-template-columns: auto 1fr auto auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
     align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__chapter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
     gap: var(--space-2);
   }
 
@@ -130,8 +143,9 @@
   }
 
   &__ladder {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-content: start;
     gap: var(--space-2);
   }
 
@@ -160,10 +174,10 @@
   }
 }
 
-@media (orientation: landscape) {
+@media (min-width: 42rem) and (orientation: landscape) {
   .legend {
     &__body {
-      grid-template-columns: 1fr 1.2fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     }
 
     &__picture {

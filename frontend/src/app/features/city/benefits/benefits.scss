@@ -9,7 +9,7 @@
   align-items: center;
   gap: 0.25em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: var(--benefit-white-space, nowrap);
 
   &__image {
     inline-size: auto;

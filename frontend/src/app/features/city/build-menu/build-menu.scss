@@ -97,7 +97,7 @@
     }
   }
 
-  // Im Hochformat rollen die Reiter, Schließen bleibt am Rand stehen.
+  // In der einzeiligen Leiste bleibt Schließen beim Wischen am Rand stehen.
   &__tab--close {
     position: sticky;
     inset-inline-end: 0;
@@ -232,7 +232,15 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-auto-rows: var(--size-city-menu-row);
       align-content: start;
+      overflow: hidden auto;
     }
+  }
+}
+
+@media (orientation: landscape) and (min-height: #{bp.$screen-short}) {
+  .build-menu__tabs {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 }
 
