@@ -2,7 +2,7 @@
 
 **Aktiver Plan:** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen), angepasst an [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
 
-**Nächster Schritt** [Nachtatelier Phase 7](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (Abnahme): Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) auf questoria.info hat Stimmen, Musik und Geräusche, ungehört übernommen ([Report-Back](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Durchspielen macht Sascha im Betrieb.
+**Nächster Schritt** [Nachtatelier Phase 7](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (Abnahme): Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) brachte Stimmen, Musik und Geräusche, ungehört übernommen; aktiv ist inzwischen der Nachfolger `dcbe1bbe943e9ca9eb9aa7d01e8cf9e4` ([Report-Back](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Durchspielen macht Sascha im Betrieb.
 
 **Ausplanen möglich:** Mit Romy ist das erste selbst angepasste 3D-Modell fertig, der Auslöser für die [gemeinsame Asset-Bibliothek](docs/planning/2026-12-23_asset-bibliothek.md).
 
@@ -22,7 +22,7 @@ Die fünf Entwicklungsaufträge vom 27.12. sind auf Saschas Wunsch ohne Gerätet
 
 **Ausgeplant am 28.12.2026**, eine Umsetzung mit Start nach dem Nachtatelier: [persönliche Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (gegen den heutigen Stand abgeglichen), [Lernprofile](docs/planning/2026-12-28_lernprofile/README.md), [Schwesterwelten](docs/planning/2026-12-28_schwesterwelten/README.md) (je erstes Gebiet).
 
-**Eine gemeinsame Stadt** ([Plan](docs/archive/2026-12/2026-12-28_gemeinsame-stadt/README.md), abgeschlossen am 29.12.2026): auf questoria.info, Laternenhof-Release `8a27b04cb6bb23180cee02dd61cad1f0` mit der Lichterkrone. Am Gerät weitgehend ungeprüft. Eingereicht, noch nicht veröffentlicht: Nachtatelier mit legendärem Flickenturm, Reihenhäusern und Stoffhalle (Review `0e4956ed8b0ce7d1d14e758e760a02a3`), Laternenhof mit Laubengang und Tuchhalle (Review `e62cd7808f813dd23a1682dd0081f218`), jeweils Revision 1.
+**Eine gemeinsame Stadt** ([Plan](docs/archive/2026-12/2026-12-28_gemeinsame-stadt/README.md), abgeschlossen am 29.12.2026): auf questoria.info. Aktiv sind Laternenhof-Release `d8effde14fdedbfb72d04f03ac777ad7` (Lichterkrone, Laubengang, Tuchhalle) und Nachtatelier-Release `dcbe1bbe943e9ca9eb9aa7d01e8cf9e4` (legendärer Flickenturm, Reihenhäuser, Stoffhalle). Am Gerät weitgehend ungeprüft.
 
 **Grundlagen für den Ausbau:** Verbindlicher Entwurf: [artifacts](docs/archive/2026-12/2026-12-24_spielausbau/artifacts/README.md). Was aus dem Probestück gilt: [Urteil](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026). Vorlage mit Feedback, Fotos und Befund zu gutem Spieldesign: [Oberfläche neu](docs/planning/2026-12-22_oberflaeche-neu/FEEDBACK.md). Dazu gehört seit dem 24.12.2026 der Konzeptvorschlag [Heldensammeln als Team-RPG](docs/planning/2026-12-24_heldensammler/README.md) (nicht freigegeben, nicht begonnen).
 
