@@ -66,6 +66,8 @@ export interface CityScene {
 }
 
 /** Ein gezeichnetes Bild in Weltpunkten, für Treffer und für alles, was darüber schwebt. */
+type Footprint = Pick<CityThing, 'x' | 'y' | 'width' | 'height'>;
+
 interface Drawn {
   readonly thing: CityThing;
   readonly url: string | null;
@@ -416,17 +418,18 @@ export class CityPainter {
             plan: 'other',
           };
     const standing = things.filter(({ id }: CityThing) => id !== movingId);
-    const sorted = [...standing, ...(ghostThing === null ? [] : [ghostThing])].sort(
-      (one: CityThing, other: CityThing) => depthOf(one) - depthOf(other),
-    );
     const drawn: Drawn[] = [];
     const ghostBox = ghostThing === null ? null : this.boxOf(ghostThing);
-    const boxes = sorted.map((thing) => this.boxOf(thing)).filter((box) => this.isVisible(camera, box));
+    const visible = [...standing, ...(ghostThing === null ? [] : [ghostThing])].filter((thing: CityThing) =>
+      this.isVisible(camera, this.boxOf(thing)),
+    );
+    const boxes = backToFront(visible).map((thing) => this.boxOf(thing));
     const marked = [...marks, ...(cursor === null ? [] : [cursor])].map(({ x, y }) => ({
-      point: centerOf({ x, y, columns: 1, rows: 1 }), depth: 2 * x + 2 * y + 2,
+      point: centerOf({ x, y, columns: 1, rows: 1 }), area: { x, y, width: 1, height: 1 },
     }));
     if (selected !== null) marked.push({
-      point: centerOf(selected), depth: 2 * selected.x + 2 * selected.y + selected.columns + selected.rows,
+      point: centerOf(selected),
+      area: { x: selected.x, y: selected.y, width: selected.columns, height: selected.rows },
     });
     this.ghostTop = ghostBox === null ? null : { x: ghostBox.x + ghostBox.width / 2, y: ghostBox.y };
     this.ghostBottom = ghost === null ? null : toWorld(ghost.x + ghost.width, ghost.y + ghost.height);
@@ -447,7 +450,7 @@ export class CityPainter {
         drawn.push(box);
         const coversGhost = ghostThing !== null && isCovering(box, ghostBox, ghostThing);
         const coversTarget = thing.isTall && (
-          marked.some(({ point, depth }) => depthOf(thing) > depth &&
+          marked.some(({ point, area }) => isInFront(thing, area) &&
             point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height)
           || boxes.some((behind) => isCovering(box, behind, behind.thing))
         );
@@ -911,7 +914,7 @@ function takenCells({ things, ghost, movingId }: CityScene): ReadonlySet<string>
 function isCovering(box: Drawn, ghostBox: Drawn | null, ghost: CityThing): boolean {
   return (
     ghostBox !== null &&
-    depthOf(box.thing) > depthOf(ghost) &&
+    isInFront(box.thing, ghost) &&
     box.x < ghostBox.x + ghostBox.width &&
     box.x + box.width > ghostBox.x &&
     box.y < ghostBox.y + ghostBox.height &&
@@ -919,9 +922,37 @@ function isCovering(box: Drawn, ghostBox: Drawn | null, ghost: CityThing): boole
   );
 }
 
-/** Mitte der Grundfläche. Die vordere Ecke allein ließe große Bauten kleine dahinter verdecken. */
-function depthOf({ x, y, width, height }: CityThing): number {
+/** Mitte der Grundfläche. Entscheidet nur, wo die Flächen selbst keine Reihenfolge vorgeben. */
+function depthOf({ x, y, width, height }: Footprint): number {
   return 2 * x + width + 2 * y + height;
+}
+
+/** Ob `front` allein nach den Grundflächen vor `back` steht. Die Mitte allein irrt bei langen Bauten. */
+function standsBefore(front: Footprint, back: Footprint): boolean {
+  const isBackFurther = back.x + back.width <= front.x || back.y + back.height <= front.y;
+  const isFrontFurther = front.x + front.width <= back.x || front.y + front.height <= back.y;
+
+  return isBackFurther && !isFrontFurther;
+}
+
+function isInFront(front: Footprint, back: Footprint): boolean {
+  return standsBefore(front, back) || (!standsBefore(back, front) && depthOf(front) > depthOf(back));
+}
+
+/** Zeichenreihenfolge: jedes Bauwerk erst nach allem, was hinter ihm steht. */
+function backToFront(things: readonly CityThing[]): CityThing[] {
+  const waiting = [...things]
+    .sort((one: CityThing, other: CityThing) => depthOf(one) - depthOf(other))
+    .map((thing: CityThing) => ({ thing, behind: things.filter((other) => standsBefore(thing, other)).length }));
+  const sorted: CityThing[] = [];
+  while (waiting.length > 0) {
+    const free = waiting.findIndex(({ behind }) => behind === 0);
+    const [next] = waiting.splice(Math.max(free, 0), 1);
+    sorted.push(next.thing);
+    for (const item of waiting) if (standsBefore(item.thing, next.thing)) item.behind--;
+  }
+
+  return sorted;
 }
 
 function bubbleCenter({ x, y, width }: Drawn): Point {

@@ -53,6 +53,8 @@ Werkstätten brauchen ein Zeichen, das man ohne Schrift liest (großes Spinnrad,
 
 Grundflächen: 1×1 für Häuser und Schmuck, 2×2 für Zentrale, Werkstätten und Wahrzeichen. Die Fläche steht nur in den Spieldaten und in den Einstellungen von `city_sprite.py`, nicht im Prompt.
 
+**Rechteckige Grundflächen** (3×1, 4×1, 3×2, 2×3): Jeder Stadtbeitrag bringt welche mit. Hier nennt das Motiv zusätzlich, welche Seite die lange ist und wie viel länger, etwa `The long front faces the lower left and is three times as wide as the short gable end that faces the lower right.` `columns` ist die Seite unten links, `rows` die Seite unten rechts. Die drei Bodenpunkte in `city_sprite.py` meist von Hand setzen (`base`), die Unterkante reicht dem Werkzeug oft nicht.
+
 ## Ruinen
 
 Eine Ruine entsteht **aus dem fertigen Rohbild** mit FLUX.2 klein 9B (Skill `flux2-bilder`, Bild als Referenz), damit Umriss und Merkmale stimmen. Ein neu erzeugtes „ruined tower“ ist ein anderer Turm.
