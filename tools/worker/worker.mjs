@@ -57,7 +57,12 @@ async function render(file, prefix) {
     await run('comfy', ['run', '--workflow', file, '--host', '127.0.0.1', '--port', '8188',
       '--timeout', '720', '--wait', '--no-notify'], options);
   } catch (error) {
-    if (!await outOfMemory(prefix, String(error.stdout) + String(error.stderr))) throw error;
+    const output = String(error.stdout) + String(error.stderr);
+    if (!await outOfMemory(prefix, output)) {
+      // Abgelehnte Abläufe stehen nicht im Comfy-Verlauf, die Ursache gibt es nur hier.
+      console.error('[1/1] ComfyUI: ' + output.trim().slice(-1500));
+      throw error;
+    }
     await comfy('free', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ unload_models: true, free_memory: true }),
@@ -96,11 +101,30 @@ async function image(call, job, dir, profile) {
 
   const tools = join(toolkit, 'image-tools');
   const python = join(tools, '.venv/Scripts/python.exe');
+  const model = graph.name.split(' ')[0];
+  // Ein Stadt-Sprite braucht seinen Bodenanker, ein Figuren-Sprite das feste Format.
+  if (input.footprint) return citySprite(dir, raw, python, tools, input.footprint, model);
   const transparent = join(dir, 'transparent.png');
   if (cutout) await run(python, [join(tools, 'cutout.py'), raw, '--out', transparent], options);
   const target = join(dir, 'image.' + extension);
   await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target], options);
-  return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model: graph.name.split(' ')[0] };
+  return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model };
+}
+
+async function citySprite(dir, raw, python, tools, footprint, model) {
+  const settings = join(dir, 'city.json');
+  await writeFile(settings, JSON.stringify({ raw: footprint }));
+  try {
+    await run(python, [join(tools, 'city_sprite.py'), raw, '--out', dir, '--settings', settings], options);
+  } catch (error) {
+    const rejected = /Fehler raw: (.*)/.exec(String(error.stderr));
+    if (rejected) throw new RenderError('sprite_preflight', rejected[1].trim());
+    throw error;
+  }
+  return {
+    bytes: await readFile(join(dir, 'raw.webp')), role: 'sprite', extension: 'webp', mime: 'image/webp', model,
+    spriteBase: JSON.parse(await readFile(join(dir, 'raw.json'), 'utf8')),
+  };
 }
 
 async function speech(input, dir) {
@@ -113,7 +137,7 @@ async function speech(input, dir) {
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: input.engine };
 }
 
-async function deliver(call, job, { bytes, role, mime, extension, model, result }) {
+async function deliver(call, job, { bytes, role, mime, extension, model, result, spriteBase }) {
   const { draft_id, job_id } = job;
   const upload = await call('prepare_asset_upload', {
     draft_id, role, mime, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -122,6 +146,7 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result 
     asset_id: randomUUID().replaceAll('-', '') + '.' + extension, roles: [role], tags: [],
     origin: 'generated:' + model, license: 'own', prompt_ref: job_id,
   };
+  if (spriteBase) metadata.sprite_base = spriteBase;
   const args = { draft_id, upload_id: upload.upload_id, metadata, idempotency_key: randomUUID() };
   if (bytes.length <= upload.inline_limit) args.content_base64 = bytes.toString('base64');
   else await put(upload.url, bytes, mime);
@@ -148,7 +173,9 @@ async function processNext(call, type, profile) {
     // Speichermangel und Profilverstöße bleiben beim nächsten Versuch gleich, also kein neuer Versuch.
     const retryable = !(error instanceof ToolError || error instanceof RenderError)
       || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
-    const reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
+    let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
+    // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
+    if (code === 'sprite_preflight') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
     await call('fail_job', { job_id: job.job_id, reason, retryable });
   } finally {
