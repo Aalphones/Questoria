@@ -1,5 +1,5 @@
 import type { DataOutput } from './dynamic-data.types';
-import type { CityArea, ExpansionRule, GroundKind, ItemPower, Material, OrderRecipe, Perk, Recipe } from './economy.types';
+import type { CityArea, ExpansionRule, GroundKind, ItemPower, Material, OrderRecipe, Perk, Recipe, WorldBonus } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
@@ -367,6 +367,7 @@ export interface Economy {
       needs_water?: boolean;
       style?: string;
       tall?: boolean;
+      legendary?: boolean;
       width: number;
       height: number;
       /** `null`: beliebig oft. */
@@ -387,6 +388,7 @@ export interface Economy {
         storage_cycles?: number;
         /** Hebt die Herstellung jeder Werkstatt im Umkreis, auch über Weltgrenzen. */
         area?: { radius: number; production_percent: number };
+        world_bonus?: WorldBonus;
         perks?: Perk[];
         sprite_asset_id: string;
         sprite_base?: SpriteBase;

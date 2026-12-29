@@ -126,6 +126,34 @@ qst-game-menu {
     color: var(--night-mark);
   }
 
+  &__gift {
+    @include night.pressable;
+
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-block-start: 0.8em;
+    padding: 0.5em 0.7em;
+    background: var(--night-ink);
+    color: var(--night-white);
+    font-size: max(0.75rem, 2.2dvh);
+    text-decoration: none;
+    text-shadow: none;
+  }
+
+  &__gift-picture {
+    flex: none;
+    inline-size: 4em;
+    block-size: 4em;
+    object-fit: contain;
+  }
+
+  &__gift-text {
+    display: grid;
+    min-inline-size: 0;
+    line-height: 1.2;
+  }
+
   // Der obere Innenabstand gibt dem Fähnchen Platz, das über die Karte ragt.
   &__rail {
     display: flex;

@@ -24,6 +24,7 @@ final class CityRules
         $city = $base['city'] ?? null;
         self::plans($objects);
         self::levels($objects);
+        self::legendary($objects, $base);
         self::spriteBases($objects, $world);
         $warnings = [...self::sameArt($objects), ...self::unused($objects, $city)];
         if ($city === null) {
@@ -71,7 +72,7 @@ final class CityRules
                 'ruin_sprite_asset_id' => $landmark['ruin_sprite_asset_id'] ?? null,
                 'ruin_sprite_base' => $landmark['ruin_sprite_base'] ?? null,
                 'levels' => array_map(static fn (array $level): array => array_intersect_key($level, array_flip(
-                    ['level', 'sprite_asset_id', 'sprite_base', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes', 'area'],
+                    ['level', 'sprite_asset_id', 'sprite_base', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes', 'area', 'world_bonus'],
                 )), $building['levels']),
             ];
         }
@@ -179,6 +180,56 @@ final class CityRules
                     }
                 }
             }
+        }
+    }
+
+    /** Höchstens ein geschenktes Gebäude je Welt: Grundbau ohne Preis, jede weitere Stufe mit Bedingung. */
+    private static function legendary(array $objects, ?array $base): void
+    {
+        $found = null;
+        $fixed = array_column($base['city']['landmarks'] ?? [], 'building_id');
+        if ($base !== null) {
+            $fixed[] = $base['hq_building_id'];
+        }
+        foreach (self::active($objects, 'building') as $id => $building) {
+            $isLegendary = $building['legendary'] ?? false;
+            $storage = 0;
+            foreach ($building['levels'] as $index => $level) {
+                $path = "/building/$id/levels/$index";
+                if (!$isLegendary) {
+                    if (isset($level['world_bonus'])) {
+                        throw new DraftError('bonus_without_legendary', "$path/world_bonus", hint: 'world_bonus wirkt nur am legendären Gebäude. legendary setzen oder world_bonus streichen.');
+                    }
+                    continue;
+                }
+                if (isset($level['recipes']) || isset($level['production'])) {
+                    throw new DraftError('legendary_production', $path, hint: 'Ein legendäres Gebäude stellt nichts her, es stärkt die Welt über world_bonus und perks.');
+                }
+                if ($index === 0 && $level['costs'] !== []) {
+                    throw new DraftError('legendary_price', "$path/costs", hint: 'Der Grundbau ist geschenkt: costs der ersten Stufe leer lassen.');
+                }
+                if ($index > 0 && (!isset($level['requires']) || $level['costs'] === [])) {
+                    throw new DraftError('legendary_step', $path, hint: 'Jede weitere Stufe verlangt ihr Kapitel (requires mit mission_completed) und Rohstoffe (costs).');
+                }
+                $bonus = $level['world_bonus']['storage_percent'] ?? 0;
+                if ($bonus < $storage) {
+                    throw new DraftError('legendary_storage', "$path/world_bonus/storage_percent", hint: 'Die höhere Stufe ersetzt die niedrigere: storage_percent darf nicht sinken.');
+                }
+                $storage = $bonus;
+            }
+            if (!$isLegendary) {
+                continue;
+            }
+            if ($found !== null) {
+                throw new DraftError('duplicate', "/building/$id/legendary", hint: "{$objects['building'][$found]['name']} ist schon das legendäre Gebäude dieser Welt. Je Welt nur eines.");
+            }
+            if ($building['max_count'] !== 1) {
+                throw new DraftError('legendary_count', "/building/$id/max_count", hint: 'Ein legendäres Gebäude gibt es genau einmal: max_count auf 1.');
+            }
+            if (in_array($id, $fixed, false)) {
+                throw new DraftError('legendary_fixed', "/building/$id/legendary", hint: 'Zentrale und Wahrzeichen können nicht legendär sein.');
+            }
+            $found = $id;
         }
     }
 

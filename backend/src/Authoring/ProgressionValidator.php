@@ -819,6 +819,9 @@ final class ProgressionValidator
         if (isset($this->landmarks[$building])) {
             throw new DraftError('invalid_step', "$path/build", hint: "{$this->name($building)} ist ein Wahrzeichen mit festem Platz. Eine Ruine mit restore aufbauen, ein fertiges steht mit seinem Viertel da.");
         }
+        if ($this->objects['building'][$building]['legendary'] ?? false) {
+            throw new DraftError('invalid_step', "$path/build", hint: "{$this->name($building)} ist geschenkt und wird nicht gebaut.");
+        }
         if (isset($this->placed[$instance]) || isset($this->landmarks[$instance])) {
             throw new DraftError('duplicate', "$path/instance", hint: 'Jede Bauinstanz bekommt einen eigenen Namen. Wahrzeichen heißen im Nachweis wie ihr Gebäude.');
         }

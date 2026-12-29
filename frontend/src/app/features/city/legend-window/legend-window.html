@@ -1,0 +1,104 @@
+<dialog #dialog class="legend" aria-labelledby="legend-title" (close)="closed.emit()">
+  <header class="legend__head">
+    <h2 id="legend-title" class="legend__title">{{ view().name }}</h2>
+    <qst-read-aloud-button [text]="spoken()" />
+    <qst-round-button icon="close" label="Schließen" (pressed)="closed.emit()" />
+  </header>
+
+  <div class="legend__tabs">
+    <button type="button" class="legend__tab" [attr.aria-pressed]="tab() === 'upgrade'" (click)="tab.set('upgrade')">
+      <qst-icon name="jump" />
+      Ausbau
+    </button>
+    <button type="button" class="legend__tab" [attr.aria-pressed]="tab() === 'steps'" (click)="tab.set('steps')">
+      <qst-icon name="home" />
+      Alle Stufen
+    </button>
+  </div>
+
+  @if (message(); as text) {
+    <p class="legend__message" role="status">{{ text }}</p>
+  }
+  @if (isCutOff()) {
+    <p class="legend__message">Hier fehlt eine Straße, die Boni ruhen.</p>
+  }
+
+  @if (tab() === 'upgrade') {
+    <div class="legend__body">
+      <div class="legend__side">
+        <qst-image-slot class="legend__picture" [src]="imageUrl()" [label]="view().name" fit="contain" aria-hidden="true" />
+        <span class="legend__pips" aria-hidden="true">
+          @for (step of view().steps; track step.level) {
+            <span class="legend__pip" [class.legend__pip--on]="step.state === 'done'"></span>
+          }
+        </span>
+        <strong>Stufe {{ view().level }} von {{ view().steps.length }}</strong>
+        <qst-benefits [release]="release()" [benefits]="view().bonuses" />
+      </div>
+      <div class="legend__main">
+        @if (view().next; as next) {
+          <p class="legend__text">Nächste Stufe: <strong>{{ next.name }}</strong></p>
+          @if (next.costs.length > 0) {
+            <ul class="legend__costs">
+              @for (cost of next.costs; track cost.resourceId) {
+                <li class="legend__cost">
+                  <qst-price [release]="release()" [costs]="[cost]" />
+                  <strong>{{ cost.name }}</strong>
+                  <span>nötig</span>
+                  <span [class.legend__lack]="cost.have < cost.amount" [class.legend__enough]="cost.have >= cost.amount">
+                    {{ cost.have }} vorhanden
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          @if (next.chapter; as chapter) {
+            <p class="legend__text" [class.legend__enough]="chapter.isDone" [class.legend__lack]="!chapter.isDone">
+              <qst-icon [name]="chapter.isDone ? 'check' : 'close'" />
+              Kapitel „{{ chapter.name }}“ {{ chapter.isDone ? 'geschafft' : 'noch offen' }}
+            </p>
+          }
+          @if (next.blocker; as blocker) {
+            <p class="legend__text">{{ blocker.text }}</p>
+          }
+          <qst-benefits [release]="release()" [benefits]="next.gains" />
+        } @else {
+          <p class="legend__text">Alle Stufen gebaut.</p>
+        }
+      </div>
+    </div>
+    <footer class="legend__foot">
+      <button type="button" class="legend__button" (click)="closed.emit()">Abbrechen</button>
+      <button
+        type="button"
+        class="legend__button legend__button--primary"
+        [disabled]="isBusy() || view().next === null || view().next?.blocker !== null"
+        (click)="improved.emit()"
+      >
+        <qst-icon name="jump" />
+        Ausbauen
+      </button>
+    </footer>
+  } @else {
+    <ol class="legend__ladder">
+      @for (step of steps(); track step.level) {
+        <li class="legend__step" [class.legend__step--next]="step.state === 'next'">
+          <qst-image-slot class="legend__thumb" [src]="step.imageUrl" [label]="step.name" fit="contain" aria-hidden="true" />
+          <strong>{{ step.name }}</strong>
+          <qst-benefits [release]="release()" [benefits]="step.benefits" />
+          <span class="legend__state">{{ step.state === 'done' ? 'Gebaut' : 'Offen' }}</span>
+        </li>
+      }
+    </ol>
+    <footer class="legend__foot">
+      <button type="button" class="legend__button" [disabled]="isBusy()" (click)="moved.emit()">
+        <qst-icon name="move" />
+        Versetzen
+      </button>
+      <button type="button" class="legend__button" [disabled]="isBusy()" (click)="stored.emit()">Einlagern</button>
+      @if (isCutOff()) {
+        <button type="button" class="legend__button" (click)="roadWanted.emit()">Weg bauen</button>
+      }
+    </footer>
+  }
+</dialog>

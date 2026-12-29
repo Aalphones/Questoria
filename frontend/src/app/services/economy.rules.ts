@@ -8,7 +8,8 @@ import type {
   WorldRules,
 } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
-import { canPlace, finishedLandmarks, landmarkOf, relocateLandmarks, staffReason } from './city.rules';
+import { canPlace, finishedLandmarks, landmarkOf, MAX_STORED, relocateLandmarks, staffReason } from './city.rules';
+import { grantLegendary } from './world-bonus.rules';
 import { aggregate, natural } from './material.rules';
 import { changeRecipes, settle, type Settlement } from './production.rules';
 import { meets, ownsItem } from './requirement.rules';
@@ -97,6 +98,7 @@ export function openBase(
     // Steht der Spieler auf dem Platz, wartet das Wahrzeichen, bis das Feld frei ist.
     if (layout(joined, rules, next) === null) next = { ...next, base: { buildings: joined } };
   }
+  next = grantLegendary(next, rules, MAX_STORED);
   return previous ? changeRecipes(previous, next, rules, nowMs) : settle(next, rules, nowMs);
 }
 

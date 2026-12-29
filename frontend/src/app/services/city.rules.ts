@@ -25,6 +25,7 @@ import {
   type District,
 } from './city-land.rules';
 import { meets } from './requirement.rules';
+import { storageCapacity } from './world-bonus.rules';
 
 export { cellKey, cellsOf, contains, parseCell, type Cell, type District } from './city-land.rules';
 
@@ -583,6 +584,10 @@ export function canRemove(
   free: ReadonlyMap<string, number>,
   nowMs: number,
 ): CityRejection | null {
+  // Ein legendäres Gebäude gibt es nur einmal. Es geht ins Inventar, aber nie verloren.
+  if (rules.buildings[building.buildingId]?.legendary === true) {
+    return { error: 'dependent', path: 'base.buildings.' + building.id };
+  }
   return canLeave(world, rules, building, free, nowMs, refundOf(rules, building));
 }
 
@@ -625,13 +630,15 @@ function canLeave(
   const staff = staffReason(world, rules, level, undefined, path);
   if (staff) return staff;
   const needed = new Map<string, number>();
-  const rows = [
-    ...returned,
-    ...(level?.effects.storage ?? []),
-    ...contentsOf(world, building.id),
-  ];
-  for (const { resource_id, amount } of rows) {
+  for (const { resource_id, amount } of [...returned, ...contentsOf(world, building.id)]) {
     needed.set(resource_id, (needed.get(resource_id) ?? 0) + amount);
+  }
+  // Mit dem Gebäude kann das Zentrallager kleiner werden.
+  const left = world.base.buildings.filter(({ id }: BuildingInstance) => id !== building.id);
+  const after = storageCapacity(rules, left);
+  for (const [id, capacity] of storageCapacity(rules, world.base.buildings)) {
+    const lost = capacity - (after.get(id) ?? 0);
+    if (lost > 0) needed.set(id, (needed.get(id) ?? 0) + lost);
   }
   for (const [id, amount] of needed) {
     if (amount > (free.get(id) ?? 0)) return { error: 'storage_full', path: 'resources.' + id };

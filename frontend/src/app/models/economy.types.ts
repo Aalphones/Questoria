@@ -85,7 +85,15 @@ export interface OrderRecipe {
   readonly duration_ms: number;
 }
 
+/** Boni eines legendären Gebäudes für seine eigene Welt, in Prozent (ADR-066). */
+export interface WorldBonus {
+  readonly production_percent?: number;
+  readonly storage_percent?: number;
+  readonly mission_percent?: number;
+}
+
 export interface BuildingLevel {
+  readonly world_bonus?: WorldBonus;
   readonly costs: readonly Material[];
   readonly requires?: Requirement;
   /** Wie viele hier wohnen, wie viele hier arbeiten und wie viel Freude das Gebäude macht. */
@@ -117,6 +125,8 @@ export interface BuildingRule {
   readonly needs_water?: boolean;
   readonly style?: string;
   readonly tall?: boolean;
+  /** Geschenkt, einmalig und nicht abreißbar. */
+  readonly legendary?: boolean;
   readonly levels: readonly BuildingLevel[];
 }
 

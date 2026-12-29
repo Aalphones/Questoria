@@ -128,6 +128,7 @@ export type PlanKind = BuildingGroup | 'star';
 
 function planKind(config: WorldConfig, rules: WorldRules, buildingId: string): PlanKind {
   if (buildingId === rules.base?.hq.building_id || landmarkOf(rules, buildingId) !== undefined) return 'star';
+  if (rules.buildings[buildingId]?.legendary === true) return 'star';
 
   return groupOf(entryOf(config.economy?.building, buildingId)?.category ?? null);
 }
@@ -423,10 +424,14 @@ export function removalOf(
     .join(', ');
   const denial = canRemove(world, rules, instance, settlement.free, nowMs);
   const storeDenial = canStore(world, rules, instance, settlement.free, nowMs);
+  const demolishText =
+    rules.buildings[instance.buildingId]?.legendary === true
+      ? 'Das ist ein Geschenk. Du kannst es versetzen und einlagern, aber nicht abreißen.'
+      : null;
 
   return {
     refundText: refund === '' ? 'Dafür bekommst du nichts zurück.' : `Du bekommst zurück: ${refund}.`,
-    problem: denial === null ? null : leaveText(denial.error),
+    problem: denial === null ? null : (demolishText ?? leaveText(denial.error)),
     storeProblem: storeDenial === null ? null : leaveText(storeDenial.error),
   };
 }

@@ -7997,6 +7997,10 @@
         "tall": {
           "type": "boolean"
         },
+        "legendary": {
+          "type": "boolean",
+          "description": "Geschenktes Gebäude, höchstens eines je Welt: max_count 1, Grundbau ohne Kosten, jede weitere Stufe mit requires und costs, keine Herstellung. Nicht abreißbar."
+        },
         "levels": {
           "type": "array",
           "items": {
@@ -8127,6 +8131,29 @@
                 ],
                 "additionalProperties": false,
                 "description": "Einflussbereich dieser Stufe: Jede Werkstatt, deren Grundfläche höchstens radius Felder entfernt steht, stellt um production_percent Prozent mehr her, auch über Weltgrenzen. Mehrere Bereiche addieren sich nicht."
+              },
+              "world_bonus": {
+                "type": "object",
+                "properties": {
+                  "production_percent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "storage_percent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "mission_percent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "minProperties": 1,
+                "additionalProperties": false,
+                "description": "Nur am legendären Gebäude: Boni dieser Stufe für die eigene Welt in Prozent. Die höhere Stufe ersetzt die niedrigere."
               },
               "perks": {
                 "type": "array",

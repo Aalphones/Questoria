@@ -18,8 +18,10 @@ import { missedGoal, missionResult } from './mission-result';
 import { starsForFinds, starsForRun } from './star.rules';
 import { trophyReceipt, trophyRewardIds } from './trophy.rules';
 import { natural } from './material.rules';
-import { cityPerks } from './perks.rules';
+import { cityPerks, type BonusHelp } from './perks.rules';
 import { settle } from './production.rules';
+import { cutOffBuildings } from './city.rules';
+import { legendaryId, worldBonus } from './world-bonus.rules';
 
 const LABELS = {
   resources: 'Ressource',
@@ -116,6 +118,31 @@ export function credit(
   return { world: next, gains, booked, lost, extras };
 }
 
+/** Der Aufschlag des legendären Gebäudes auf die wiederholbaren Rohstoffe, abgerundet. */
+function legendaryBonus(
+  before: WorldProgress,
+  rules: WorldRules,
+  repeatable: readonly RewardPackage[],
+): readonly BonusHelp[] {
+  const cutOff = cutOffBuildings(before, rules);
+  const percent = worldBonus(rules, before.base.buildings, (id: string) => cutOff.has(id)).mission_percent;
+  const buildingId = legendaryId(rules);
+  if (percent === 0 || buildingId === undefined) return [];
+
+  const totals = new Map<string, number>();
+  for (const { resources } of repeatable) {
+    for (const [id, amount] of Object.entries(resources ?? {})) addTo(totals, id, amount);
+  }
+
+  return [...totals]
+    .map(([resourceId, total]: [string, number]): BonusHelp => ({
+      resourceId,
+      amount: Math.floor((total * percent) / 100),
+      buildingId,
+    }))
+    .filter(({ amount }: BonusHelp) => amount > 0);
+}
+
 /**
  * Die Zugabe der Stadt zum Missionsertrag. Es zählt die Stadt vor dem Abschluss, und das
  * Lager gilt für sie genauso wie für den Ertrag selbst.
@@ -125,6 +152,7 @@ function cityBonus(
   paid: WorldProgress,
   rules: WorldRules,
   free: ReadonlyMap<string, number>,
+  repeatable: readonly RewardPackage[],
 ): {
   world: WorldProgress;
   gains: string[];
@@ -136,8 +164,9 @@ function cityBonus(
   const helpers: Loot['helpers'][number][] = [];
   const lost = new Map<string, number>();
 
-  for (const { resourceId, amount, buildingId } of cityPerks(before, rules).bonuses) {
-    const used = (paid.resources[resourceId] ?? 0) - (before.resources[resourceId] ?? 0);
+  const bonuses = [...cityPerks(before, rules).bonuses, ...legendaryBonus(before, rules, repeatable)];
+  for (const { resourceId, amount, buildingId } of bonuses) {
+    const used = (world.resources[resourceId] ?? 0) - (before.resources[resourceId] ?? 0);
     const room = new Map([[resourceId, Math.max(0, (free.get(resourceId) ?? 0) - used)]]);
     const help = credit(world, [{ resources: { [resourceId]: amount } }], room, rules.labels);
     if (!help) return null;
@@ -375,7 +404,22 @@ export function completeMission(
   const overflow = new Map(payout.lost);
   const helpers: Loot['helpers'][number][] = [];
   if (rules.base) {
-    const bonus = free ? cityBonus(world, payout.world, rules, free) : null;
+    // Erstbelohnungen, Trophäen und einmalige Fundstücke bleiben einfach.
+    const firstFinds = [...climbed.newFinds.values()];
+    const collected = Object.fromEntries(
+      Object.entries(climbed.resources).map(([id, amount]: [string, number]) => [
+        id,
+        amount - firstFinds.filter((found: string) => found === id).length,
+      ]),
+    );
+    const awarded = isFirst
+      ? []
+      : [
+          ...(mission?.repeat_reward_ids ?? []),
+          ...(run.pendingRewards ?? []).filter(({ kind }: PendingReward) => kind !== 'card').map(({ id }: PendingReward) => id),
+        ].flatMap((id: string) => rules.rewards?.[id] ?? []);
+    const repeatable: RewardPackage[] = [{ resources: collected }, ...awarded];
+    const bonus = free ? cityBonus(world, payout.world, rules, free, repeatable) : null;
     if (!bonus) return { error: 'unknown', path: 'perks' };
     payout.world = bonus.world;
     payout.gains.push(...bonus.gains);

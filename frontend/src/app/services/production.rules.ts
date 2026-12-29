@@ -3,6 +3,7 @@ import type { Rejection, WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, OrderState, ProductionState, WorldProgress } from '../models/world-progress.types';
 import { orderUnits, workforce, type Workforce } from './city-work.rules';
 import { aggregate, natural } from './material.rules';
+import { storageCapacity } from './world-bonus.rules';
 
 const DEFAULT_STORAGE_CYCLES = 10;
 /** Kennung der festen Produktion. Rezeptkennungen aus dem Content beginnen nie mit „@“. */
@@ -177,8 +178,7 @@ export function settle(
   nowMs: number,
 ): Settlement | Rejection {
   if (!rules.base || !natural(nowMs)) return { error: 'invalid', path: 'base.time' };
-  const free = new Map(Object.entries(rules.base.capacity));
-  for (const [id, value] of free) {
+  for (const [id, value] of Object.entries(rules.base.capacity)) {
     if (!id || !natural(value)) return { error: 'invalid', path: 'capacity.' + id };
   }
   const levels = new Map<string, BuildingLevel>();
@@ -201,10 +201,11 @@ export function settle(
   }
   const extra = aggregate(bonuses);
   if (!extra) return { error: 'invalid', path: 'storage' };
-  for (const [id, bonus] of extra) {
-    const capacity = (free.get(id) ?? NaN) + bonus;
+  const unknown = [...extra.keys()].find((id: string) => !Object.hasOwn(rules.base?.capacity ?? {}, id));
+  if (unknown !== undefined) return { error: 'invalid', path: 'capacity.' + unknown };
+  const free = new Map(storageCapacity(rules, world.base.buildings));
+  for (const [id, capacity] of free) {
     if (!natural(capacity)) return { error: 'invalid', path: 'capacity.' + id };
-    free.set(id, capacity);
   }
   for (const [id, amount] of Object.entries(world.resources)) {
     const available = free.get(id);

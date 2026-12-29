@@ -16,7 +16,9 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 
 import type { InstalledTheme, MainHub, WorldContext } from '../../models/content.types';
+import { benefitValue, type Benefit, type CostView } from '../../services/base-view.rules';
 import { ContentService } from '../../services/content.service';
+import { legendaryViewOf, type LegendaryNext } from '../../services/legendary-view.rules';
 import { ProgressService } from '../../services/progress.service';
 import { stockItems } from '../../services/stock.rules';
 import { ContentError } from '../../ui/content-error/content-error';
@@ -28,6 +30,15 @@ import { TrophyIcon } from '../../ui/trophy-icon/trophy-icon';
 import { Chapter, chaptersOf } from './chapters.rules';
 
 const ARROW_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1 };
+
+interface LegendaryCard {
+  readonly buildingId: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  readonly level: string;
+  readonly next: string;
+  readonly bonuses: string;
+}
 
 /** Die Kapitel einer Welt als Hochformatkarten mit Trophäenstand, eine je Etappe (ADR-057). */
 @Component({
@@ -122,6 +133,33 @@ export class Chapters {
   protected readonly cityLink = computed<readonly string[] | null>(() =>
     this.rules()?.base === undefined ? null : ['/stadt', this.themeId()],
   );
+
+  protected readonly legendary = computed<LegendaryCard | null>(() => {
+    const world = this.world();
+    const rules = this.rules();
+    if (!world || rules?.base === undefined) return null;
+    const view = legendaryViewOf(world, rules, this.progress.worldProgressOf(this.themeId()));
+    if (view === null) return null;
+    const { next } = view;
+
+    return {
+      buildingId: view.buildingId,
+      name: view.name,
+      imageUrl: view.image === undefined ? null : this.content.assetUrl(world, view.image),
+      level: `Stufe ${view.level} von ${view.steps.length}`,
+      next: next === null ? 'Alle Stufen gebaut.' : this.nextText(next),
+      bonuses: view.bonuses
+        .map((bonus: Benefit) => `${benefitValue(bonus)} ${bonus.label}`.trim())
+        .join(', '),
+    };
+  });
+
+  private nextText({ chapter, costs, blocker }: LegendaryNext): string {
+    const price = costs.map(({ amount, name }: CostView) => `${amount} ${name}`).join(', ');
+    const condition = chapter === null ? blocker?.text : `nach Kapitel „${chapter.name}“`;
+
+    return `Nächste Stufe ${condition ?? ''}: ${price}`;
+  }
 
   protected readonly notice = effect(() => {
     const message = this.world()?.releaseNotice;

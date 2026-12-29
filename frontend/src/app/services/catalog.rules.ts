@@ -101,11 +101,12 @@ function labelsOf(config: WorldConfig, data: Economy): Labels {
 function levelRule(level: Economy['building'][string]['levels'][number]): BuildingLevel {
   const { costs, requires, storage_bonus, production, residents, workers, joy, recipes, perks } =
     level;
-  const { storage_cycles, area } = level;
+  const { storage_cycles, area, world_bonus } = level;
   return {
     costs,
     ...(storage_cycles === undefined ? {} : { storage_cycles }),
     ...(area === undefined ? {} : { area }),
+    ...(world_bonus === undefined ? {} : { world_bonus }),
     ...(requires ? { requires: requirement(requires) } : {}),
     ...(residents ? { residents } : {}),
     ...(workers ? { workers } : {}),
@@ -182,6 +183,7 @@ export function catalogRules(config: WorldConfig): WorldRules {
           ...(row.needs_water ? { needs_water: true } : {}),
           ...(row.style === undefined ? {} : { style: row.style }),
           ...(row.tall ? { tall: true } : {}),
+          ...(row.legendary ? { legendary: true } : {}),
           levels: row.levels.map(levelRule),
         },
       ];
@@ -253,7 +255,9 @@ function keepsBuilding(
     next.width !== previous.width ||
     next.height !== previous.height ||
     (next.max_count !== null && next.max_count < count) ||
-    next.levels.length < builtLevel
+    next.levels.length < builtLevel ||
+    // Am Lagerbonus hängt, wie viel schon im Zentrallager liegen darf.
+    (previous.legendary === true && next.legendary !== true)
   ) {
     return false;
   }
@@ -266,7 +270,8 @@ function keepsBuilding(
       [...totals(level.effects.storage)].every(
         ([id, amount]: [string, number]) => (storage.get(id) ?? 0) >= amount,
       ) &&
-      (recipe === undefined || replacement.effects.production?.resource_id === recipe.resource_id)
+      (recipe === undefined || replacement.effects.production?.resource_id === recipe.resource_id) &&
+      (replacement.world_bonus?.storage_percent ?? 0) >= (level.world_bonus?.storage_percent ?? 0)
     );
   });
 }

@@ -15,6 +15,9 @@ import {
 } from '@angular/core';
 
 import type { WorldContext } from '../../models/content.types';
+import type { BuildingInstance } from '../../models/world-progress.types';
+import { legendaryViewOf, type LegendaryView } from '../../services/legendary-view.rules';
+import { LegendWindow } from './legend-window/legend-window';
 import {
   itemForNextGoal,
   nextGoal,
@@ -83,6 +86,7 @@ import { StoreSheet } from './store-sheet/store-sheet';
     GameMenu,
     IdeaBoard,
     InventorySheet,
+    LegendWindow,
     Price,
     RoundButton,
     StoreSheet,
@@ -352,6 +356,26 @@ export class City {
     return district === undefined ? null : districtNote(world, rules, snapshot, {
       ...translate(district, { x: -loaded.origin.x, y: -loaded.origin.y }), id: localCityId(district.id),
     });
+  });
+  /** Das legendäre Gebäude hat statt des Zettels ein eigenes Fenster. */
+  protected readonly legend = computed<LegendaryView | null>(() => {
+    const selection = this.hand.selection();
+    const loaded = this.selectionWorld();
+    if (loaded === null || selection.kind !== 'building' || this.rebuild.mode() !== 'look') return null;
+    const view = legendaryViewOf(loaded.world, loaded.rules, loaded.snapshot.world);
+
+    return view !== null && view.instanceId === localCityId(selection.id) ? view : null;
+  });
+  /** Ob in der Hand oder zum Setzen ein legendäres Gebäude ist. */
+  protected readonly isPlacingLegendary = computed<boolean>(() => {
+    const selection = this.hand.selection();
+    const loaded = this.selectionWorld();
+    if (loaded === null || (selection.kind !== 'move' && selection.kind !== 'unstore')) return false;
+    const id = localCityId(selection.id);
+    const { base, stored = [] } = loaded.snapshot.world;
+    const building = [...base.buildings, ...stored].find((entry: BuildingInstance) => entry.id === id);
+
+    return building !== undefined && loaded.rules.buildings[building.buildingId]?.legendary === true;
   });
   protected readonly isCutOff = computed<boolean>(() => {
     const selection = this.hand.selection();
@@ -740,10 +764,12 @@ export class City {
     else if (build === 'road' && this.scene.hasRoads()) this.chooseRoad('lay');
     else if (build !== undefined) this.offerBuilding(cityId(this.themeId(), build));
     else if (focus !== undefined) {
-      const placed = this.scene
-        .loaded()
-        ?.snapshot.placed.find(({ instance }: PlacedView) => instance.buildingId === focus);
-      this.pickThing(cityId(this.themeId(), placed?.instance.id ?? focus));
+      const snapshot = this.scene.loaded()?.snapshot;
+      const placed = snapshot?.placed.find(({ instance }: PlacedView) => instance.buildingId === focus);
+      const stored = snapshot?.world.stored?.find((building: BuildingInstance) => building.buildingId === focus);
+      // Was noch im Inventar liegt, kommt gleich zum Aufstellen in die Hand.
+      if (placed === undefined && stored !== undefined) this.placeStored(cityId(this.themeId(), stored.id));
+      else this.pickThing(cityId(this.themeId(), placed?.instance.id ?? focus));
     }
   }
 

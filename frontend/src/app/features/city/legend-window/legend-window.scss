@@ -1,0 +1,173 @@
+@use '../../../../styles/city';
+@use '../../../../styles/frame';
+
+.legend {
+  @include frame.dialog-sheet;
+  @include city.window;
+
+  box-sizing: border-box;
+  inline-size: min(100vw - 1rem, 45rem);
+  max-inline-size: 100%;
+  block-size: min(100dvh - 1rem, 37.5rem);
+  max-block-size: 100%;
+  padding: var(--space-2);
+
+  // Nur offen als Spalte, sonst wäre auch der geschlossene Dialog zu sehen.
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__title {
+    flex: 1;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__tabs,
+  &__foot {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  &__tab,
+  &__button {
+    @include city.pill;
+
+    flex: 1;
+
+    &[aria-pressed='true'],
+    &--primary {
+      @include city.chosen;
+    }
+  }
+
+  &__message,
+  &__text {
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  &__message {
+    font-weight: 700;
+  }
+
+  &__body,
+  &__ladder {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+
+  &__body {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+
+  &__side,
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__side {
+    align-items: center;
+  }
+
+  &__picture {
+    flex: none;
+    inline-size: 100%;
+    block-size: min(24dvh, 13rem);
+  }
+
+  &__pips {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  &__pip {
+    inline-size: 1.5rem;
+    block-size: 0.5rem;
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+
+    &--on {
+      @include city.chosen;
+    }
+  }
+
+  &__costs,
+  &__ladder {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__cost {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  // Die Zeichen davor unterscheiden auch ohne Farbe: Zahl und Häkchen oder Kreuz stehen im Text.
+  &__lack {
+    color: var(--color-status-error);
+  }
+
+  &__enough {
+    font-weight: 700;
+  }
+
+  &__ladder {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+
+    &--next {
+      border-color: var(--look-primary);
+    }
+  }
+
+  &__thumb {
+    inline-size: 100%;
+    block-size: min(16dvh, 9rem);
+  }
+
+  &__state {
+    font-size: var(--font-size-frame-small);
+    font-weight: 700;
+  }
+}
+
+@media (orientation: landscape) {
+  .legend {
+    &__body {
+      grid-template-columns: 1fr 1.2fr;
+    }
+
+    &__picture {
+      block-size: min(40dvh, 15rem);
+    }
+  }
+}

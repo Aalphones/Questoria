@@ -1,5 +1,5 @@
 import type { BuildingCategory, MapEntry, MapNode, SpriteBase, WorldConfig } from '../models/content.types';
-import type { ItemPower, Material, Perk } from '../models/economy.types';
+import type { ItemPower, Material, Perk, WorldBonus } from '../models/economy.types';
 import type {
   ClimbRule,
   DispatchError,
@@ -229,6 +229,19 @@ function perkBenefit(rules: WorldRules, perk: Perk): Benefit {
   }
 }
 
+/** Die Boni eines legendären Gebäudes. Die höhere Stufe ersetzt die niedrigere, deshalb `rate`. */
+function worldBenefits(bonus: WorldBonus | undefined): Benefit[] {
+  const rows = [
+    ['world_production', 'build', bonus?.production_percent, 'Ertrag für alle Werkstätten dieser Welt'],
+    ['world_storage', 'home', bonus?.storage_percent, 'größeres Lager in dieser Welt'],
+    ['world_mission', 'jump', bonus?.mission_percent, 'Rohstoffe aus Missionen dieser Welt'],
+  ] as const;
+
+  return rows.flatMap(([key, sign, amount, label]): Benefit[] =>
+    amount ? [{ key, image: undefined, sign, amount, unit: ' %', label, kind: 'rate' }] : [],
+  );
+}
+
 /**
  * Alles, was ein Gebäude auf dieser Stufe bringt und an Bewohnern braucht. Rezeptmengen tragen den
  * Freudestufe des Stands, mit `at` auch den Bereich an diesem Platz, damit sie dem Gebäudelager nicht
@@ -277,6 +290,7 @@ export function benefitsOf(
     benefits.push({ key: `storage:${resource_id}`, image, sign: null, amount, unit: '', label: `Platz für ${name}`, kind: 'total' });
   }
   benefits.push(...(entry.perks ?? []).map((perk: Perk) => perkBenefit(rules, perk)));
+  benefits.push(...worldBenefits(entry.world_bonus));
   if (entry.workers) {
     benefits.push({ key: 'workers', image: undefined, sign: 'people', amount: entry.workers, unit: '', label: 'Bewohner nötig', kind: 'need' });
   }

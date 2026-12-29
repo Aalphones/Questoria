@@ -48,6 +48,7 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Viertel (`district`) | Teil der Stadt, der mit einer Bedingung aufgeht und erst dann Bauland ist |
 | Kaufviertel, Randstück | Bauland gegen Spielwährung: ein Viertel mit `costs` oder ein aus `city.expansion` erzeugtes Stück jenseits des Rasters ([ADR-059](decisions/059-bauland-und-wachsende-stadt.md)) |
 | Wahrzeichen, Ruine (`landmark`) | Bauwerk mit festem Platz. Mit Kosten steht dort zuerst eine Ruine, die der Spieler einmal aufbaut (`restore_landmark`) |
+| Legendäres Gebäude (`legendary`) | Das eine geschenkte Gebäude einer Welt. Der Grundbau liegt im Inventar, je Kapitel kommt eine Stufe dazu, deren `world_bonus` nur dieser Welt hilft. Nicht abreißbar, nicht zweimal baubar |
 | Bewohner, Arbeitende | Bewohner kommen aus Wohnhäusern, Arbeitende brauchen andere Gebäude. Mehr Arbeitende als Bewohner lässt kein Bau zu |
 | Inventar (`stored`) | Eingelagerte Gebäude samt Stufe. Sie belegen keinen Platz, erzeugen nichts, zählen zur Höchstzahl und lassen sich kostenlos wieder hinstellen. Abgrenzung: Das Lager hält Rohstoffe |
 | Umbau (`rearrange`) | Modus, in dem Gebäude versetzt, eingelagert und hingestellt werden. Gebucht wird erst mit „Speichern“, je Welt als ein Zug; „Rückgängig“ verwirft den Entwurf |

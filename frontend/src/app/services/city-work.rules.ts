@@ -3,6 +3,7 @@ import type { Neighbour, WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, CityEffectArea, WorldProgress } from '../models/world-progress.types';
 import { neighboursOf, overlaps } from './city-land.rules';
 import { cutOffBuildings, footprint, joy, residents, workers } from './city.rules';
+import { worldBonus } from './world-bonus.rules';
 
 /**
  * Freude, Arbeitskräfte und Einflussbereiche der ganzen Stadt, rein und ohne Speicher (ADR-066).
@@ -115,6 +116,8 @@ export interface Workforce {
   readonly percent: number;
   readonly cutOff: ReadonlySet<string>;
   readonly missing: ReadonlyMap<string, number>;
+  /** Ertragsbonus des legendären Gebäudes in Prozent, für alle Werkstätten dieser Welt. */
+  readonly world: number;
   /** Die wirkenden Bereiche dieser Welt, in ihren Feldern. */
   readonly own: readonly CityEffectArea[];
   /** Dazu die der anderen Welten. */
@@ -124,10 +127,18 @@ export interface Workforce {
 export function workforce(world: WorldProgress, rules: WorldRules): Workforce {
   const cutOff = cutOffBuildings(world, rules);
   const missing = missingResidents(world, rules);
-  const own = ownAreas(world, rules, (id: string) => cutOff.has(id) || missing.has(id));
+  const isStill = (id: string): boolean => cutOff.has(id) || missing.has(id);
+  const own = ownAreas(world, rules, isStill);
   const foreign = neighboursOf(world, rules).flatMap(({ share }: Neighbour) => share.areas);
 
-  return { percent: joyPercent(cityTotals(world, rules)), cutOff, missing, own, areas: [...own, ...foreign] };
+  return {
+    percent: joyPercent(cityTotals(world, rules)),
+    cutOff,
+    missing,
+    world: worldBonus(rules, world.base.buildings, isStill).production_percent,
+    own,
+    areas: [...own, ...foreign],
+  };
 }
 
 export function areaBonus(work: Workforce, rules: WorldRules, building: BuildingInstance): number {
@@ -146,5 +157,5 @@ export function orderUnits(
 ): number {
   const bonus = building === undefined ? 0 : areaBonus(work, rules, building);
 
-  return Math.max(Math.min(units, 1), Math.floor((units * work.percent * (100 + bonus)) / 10000));
+  return Math.max(Math.min(units, 1), Math.floor((units * work.percent * (100 + work.world + bonus)) / 10000));
 }

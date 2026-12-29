@@ -60,6 +60,9 @@
             <qst-price [release]="option.world" [costs]="option.costs" />
           }
           <span>Ziehe das Gebäude auf einen freien Platz.</span>
+          @if (isPlacingLegendary()) {
+            <span>Seine Boni gelten allen Gebäuden dieser Welt, egal wo es steht.</span>
+          }
         </div>
       } @else if (modeTip(); as tip) {
         <div class="city__tip">
@@ -97,6 +100,19 @@
               [hasIdeas]="selectionWorld()?.rules?.ideas !== undefined"
               (built)="place(selectedBuildId())"
               (ideaOpened)="openIdeas($event, selectionWorld()?.world?.world_id)"
+              (closed)="cancel()"
+            />
+          } @else if (legend(); as legendView) {
+            <qst-legend-window
+              [release]="selectionWorld()?.world ?? view.world"
+              [view]="legendView"
+              [isBusy]="feedback.isSaving()"
+              [isCutOff]="isCutOff()"
+              [message]="feedback.message()?.text ?? null"
+              (improved)="improve()"
+              (moved)="hand.startMove()"
+              (stored)="storeSelected()"
+              (roadWanted)="proposeRoad()"
               (closed)="cancel()"
             />
           } @else if (note(); as noteView) {

@@ -32,6 +32,19 @@
       <p class="chapters__guide">
         Spiele die Kapitel zu Ende, um <span class="chapters__highlight">Belohnungen zu erhalten</span>.
       </p>
+      @if (legendary(); as gift) {
+        <a class="chapters__gift" [routerLink]="['/stadt', themeId()]" [queryParams]="{ focus: gift.buildingId }">
+          @if (gift.imageUrl; as url) {
+            <img class="chapters__gift-picture" [src]="url" alt="" />
+          }
+          <span class="chapters__gift-text">
+            <strong>{{ gift.name }}</strong>
+            <span>{{ gift.level }}</span>
+            <span>{{ gift.next }}</span>
+            <span>{{ gift.bonuses }}</span>
+          </span>
+        </a>
+      }
     </header>
 
     <ul #rail class="chapters__rail" qstDragScroll aria-label="Kapitel">

@@ -1,4 +1,4 @@
-import type { BuildingSpot, CityCommand, Material } from '../models/economy.types';
+import type { BuildingSpot, CityCommand } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
 import type { Reduction, WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance } from '../models/world-progress.types';
@@ -32,6 +32,7 @@ import {
 import { layout, pay, success } from './economy.rules';
 import { aggregate } from './material.rules';
 import { changeRecipes, settle, type ProductionSource, type Settlement } from './production.rules';
+import { storageCapacity } from './world-bonus.rules';
 import { meets } from './requirement.rules';
 
 /**
@@ -168,8 +169,6 @@ function rearrange(
   const need = (resourceId: string, amount: number): void => {
     needed.set(resourceId, (needed.get(resourceId) ?? 0) + amount);
   };
-  const storageOf = ({ buildingId, level }: BuildingInstance): readonly Material[] =>
-    rules.buildings[buildingId]?.levels[level - 1]?.effects.storage ?? [];
   for (const building of leaving) {
     const { id, buildingId } = building;
     const path = 'base.buildings.' + id;
@@ -183,12 +182,13 @@ function rearrange(
       resources[resourceId] = (resources[resourceId] ?? 0) + amount;
       need(resourceId, amount);
     }
-    for (const { resource_id, amount } of storageOf(building)) need(resource_id, amount);
     delete production[id];
     delete orders[id];
   }
-  for (const building of arriving) {
-    for (const { resource_id, amount } of storageOf(building)) need(resource_id, -amount);
+  // Was das Zentrallager durch die neue Aufstellung an Platz verliert oder gewinnt.
+  const after = storageCapacity(rules, buildings);
+  for (const [resourceId, capacity] of storageCapacity(rules, world.base.buildings)) {
+    need(resourceId, capacity - (after.get(resourceId) ?? 0));
   }
   for (const [resourceId, amount] of needed) {
     if (amount > 0 && amount > (free.get(resourceId) ?? 0)) {
