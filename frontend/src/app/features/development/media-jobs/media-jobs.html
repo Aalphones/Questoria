@@ -1,0 +1,49 @@
+<div role="group" aria-label="Status der Medienaufträge">
+  @for (option of statuses; track option) {
+    <button type="button" [disabled]="loading()" [attr.aria-pressed]="status() === option" (click)="select(option)">
+      {{ labels[option] }}
+    </button>
+  }
+  <button type="button" [disabled]="loading()" (click)="load()">Aktualisieren</button>
+</div>
+
+@if (loading()) {
+  <p role="status">Medienaufträge werden geladen …</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+<ul>
+  @for (job of items(); track job.job_id) {
+    <li>
+      <strong>{{ types[job.type] }} · {{ labels[job.status] }}</strong>
+      <p>Auftrag <code>{{ job.job_id }}</code> · Entwurf <code>{{ job.draft_id }}</code> · Versuche {{ job.attempts }}</p>
+      @if (job.input.prompt) {
+        <details>
+          <summary>Auftragstext</summary>
+          <p>{{ job.input.prompt }}</p>
+        </details>
+      }
+      @if (job.error) {
+        <p>{{ job.error }}</p>
+      }
+      @for (asset of job.asset_ids; track asset) {
+        <p>Medium <code>{{ asset }}</code></p>
+      }
+      @for (action of job.actions; track action) {
+        <button type="button" [disabled]="loading()" (click)="decide(job, action)">
+          {{ action === 'cancel' ? 'Auftrag abbrechen' : 'Erneut anstoßen' }}
+        </button>
+      }
+    </li>
+  } @empty {
+    @if (!loading() && !error()) {
+      <li>Keine Medienaufträge mit diesem Status.</li>
+    }
+  }
+</ul>
+@if (cursor(); as next) {
+  <button type="button" [disabled]="loading()" (click)="load(next)">Weitere Aufträge laden</button>
+}
+<qst-decision-dialog (stale)="load()" />
+<qst-media-duplicate />

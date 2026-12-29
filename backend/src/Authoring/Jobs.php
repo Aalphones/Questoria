@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Authoring;
 
+use App\Auth\Scopes;
 use App\Database\Connection;
 use App\Development\Proposals;
 use App\Scene\Generators;
+use DomainException;
 use PDO;
 use PDOStatement;
 
@@ -33,6 +35,7 @@ final readonly class Jobs
     private Access $access;
     private int $user;
     private string $family;
+    private bool $canReview;
 
     public function __construct(array $grant)
     {
@@ -40,6 +43,15 @@ final readonly class Jobs
         $this->access = Access::mcp($grant);
         $this->user = $this->access->accountId;
         $this->family = $grant['family'];
+        $this->canReview = in_array('development:approve', $grant['scopes'], true) && Scopes::isOperator($this->user);
+    }
+
+    public static function forOperator(int $account): self
+    {
+        if (!Scopes::isOperator($account)) {
+            throw new DraftError('forbidden', '/job_id');
+        }
+        return new self(['user_id' => $account, 'scopes' => ['content:read', 'development:approve'], 'family' => '']);
     }
 
     private function query(string $sql, array $params): PDOStatement
@@ -78,6 +90,7 @@ final readonly class Jobs
         $createsJob = in_array($tool, ['request_asset_generation', 'compile_scene'], true);
         $this->access->requireScope(match (true) {
             $createsJob => 'assets:write',
+            $tool === 'review_job' => 'development:approve',
             in_array($tool, ['get_job_status', 'list_jobs', 'get_scene_build'], true) => 'content:read',
             default => 'jobs:work',
         });
@@ -89,20 +102,8 @@ final readonly class Jobs
             }
             // Dieselbe Kontosperre wie beim Upload serialisiert Quote, Leihe und Ablieferung.
             $this->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$this->user]);
-            // Übernommene Entwicklungsaufträge tragen claimed_by, ihre Leihen beendet Development\Board.
-            $expired = $this->query(
-                "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
-                 error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
-                 lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
-                 WHERE user_id = ? AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
-                [$this->user],
-            );
-            if ($expired->rowCount()) {
-                $this->query(
-                    "UPDATE jobs j JOIN scene_builds b ON b.job_id = j.job_id SET b.status = 'failed'
-                     WHERE j.user_id = ? AND j.status = 'failed' AND b.status = 'pending'",
-                    [$this->user],
-                );
+            if ($tool !== 'review_job') {
+                $this->expireLeases();
             }
             $result = $this->dispatch($tool, $args);
             $this->db->commit();
@@ -114,15 +115,35 @@ final readonly class Jobs
         }
     }
 
+    private function expireLeases(): void
+    {
+        // Übernommene Entwicklungsaufträge tragen claimed_by, ihre Leihen beendet Development\Board.
+        $expired = $this->query(
+            "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
+             error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
+             lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
+             WHERE user_id = ? AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
+            [$this->user],
+        );
+        if ($expired->rowCount()) {
+            $this->query(
+                "UPDATE jobs j JOIN scene_builds b ON b.job_id = j.job_id SET b.status = 'failed'
+                 WHERE j.user_id = ? AND j.status = 'failed' AND b.status = 'pending'",
+                [$this->user],
+            );
+        }
+    }
+
     private function dispatch(string $tool, array $args): array
     {
         return (new JobRequests($this->db, $this->user, $this->family))->once($tool, $args, fn (): array => match ($tool) {
             'request_asset_generation' => $this->request($args),
             'compile_scene' => $this->compile($args),
             'get_scene_build' => $this->build($args['build_id']),
-            'get_job_status' => self::describe($this->get($args['job_id'])),
+            'get_job_status' => $this->describe($this->get($args['job_id'])),
             'list_jobs' => $this->page($args),
             'claim_job' => $this->claim($args),
+            'review_job' => $this->review($args),
             'complete_job', 'fail_job' => $this->finish($tool, $args),
         });
     }
@@ -292,11 +313,11 @@ final readonly class Jobs
 
     private function get(string $id): array
     {
-        return $this->query('SELECT * FROM jobs WHERE user_id = ? AND job_id = ? FOR UPDATE', [$this->user, $id])
+        return $this->query('SELECT * FROM jobs WHERE user_id = ? AND job_id = ? AND ' . self::IS_MEDIA . ' FOR UPDATE', [$this->user, $id])
             ->fetch() ?: throw new DraftError('not_found', '/job_id');
     }
 
-    private static function describe(array $row): array
+    private function describe(array $row): array
     {
         unset($row['user_id'], $row['claimed_family'], $row['claimed_by'], $row['priority']);
         if ($row['proposal_id'] === null) {
@@ -305,6 +326,7 @@ final readonly class Jobs
         $row['asset_ids'] = json_decode($row['result'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
         unset($row['result']);
         $row['input'] = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);
+        $row['actions'] = $this->canReview ? self::decisions($row['status']) : [];
         return $row;
     }
 
@@ -327,9 +349,67 @@ final readonly class Jobs
         }
         $rows = $this->query($sql . ' ORDER BY created_at DESC, job_id DESC LIMIT 51', $params)->fetchAll();
         return [
-            'items' => array_map(self::describe(...), array_slice($rows, 0, 50)),
+            'items' => array_map($this->describe(...), array_slice($rows, 0, 50)),
             'next_cursor' => count($rows) > 50 ? Cursor::encode($binding, $rows[49]['job_id']) : null,
         ];
+    }
+
+    private static function decisions(string $status): array
+    {
+        return match ($status) {
+            'pending' => ['cancel'],
+            'failed', 'cancelled' => ['reopen'],
+            default => [],
+        };
+    }
+
+    private function review(array $args): array
+    {
+        if (!$this->canReview) {
+            throw new DraftError('forbidden', '/job_id');
+        }
+        $job = $this->get($args['job_id']);
+        $action = $args['action'];
+        $note = trim($args['note'] ?? '');
+        if (mb_strlen($note) > Proposals::NOTE_LENGTH) {
+            throw new DraftError('invalid_reason', '/note');
+        }
+        if (!in_array($action, self::decisions($job['status']), true) || $job['lease_until'] !== null) {
+            throw new DraftError('invalid_transition', '/action', hint: 'Dieser Medienauftrag kann in seinem aktuellen Zustand nicht geändert werden.');
+        }
+        $reopen = $action === 'reopen';
+        if ($reopen) {
+            try {
+                $this->access->operatorJobDraft($job['draft_id']);
+            } catch (DomainException $error) {
+                if ($error->getMessage() !== 'not_found') {
+                    throw $error;
+                }
+                throw new DraftError('invalid_transition', '/action', hint: 'Der Entwurf ist geschlossen oder nicht mehr zugänglich.');
+            }
+            $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
+            foreach ($input['references'] ?? $input['params']['materials'] ?? [] as $reference) {
+                if (!$this->asset($job['world_id'], $reference)) {
+                    throw new DraftError('invalid_transition', '/action', hint: 'Eine Bildreferenz oder Textur des Auftrags ist nicht mehr verfügbar.');
+                }
+            }
+        }
+        if ($job['type'] === 'scene_compile') {
+            $build = $this->query('SELECT status FROM scene_builds WHERE job_id = ? FOR UPDATE', [$job['job_id']])->fetchColumn();
+            if ($build !== ($reopen ? 'failed' : 'pending')) {
+                throw new DraftError('invalid_transition', '/action', hint: 'Dieser Szenenbau wurde inzwischen ersetzt oder ist bereits fertig.');
+            }
+            $this->query('UPDATE scene_builds SET status = ? WHERE job_id = ?', [$reopen ? 'pending' : 'failed', $job['job_id']]);
+        }
+        $this->query(
+            'UPDATE jobs SET status = ?, attempts = ?, error = ?, updated_at = UTC_TIMESTAMP(6) WHERE job_id = ?',
+            [$reopen ? 'pending' : 'cancelled', $reopen ? 0 : $job['attempts'], $reopen ? null : $job['error'], $job['job_id']],
+        );
+        $this->query(
+            'INSERT INTO job_events (job_id, user_id, kind, note, created_at) VALUES (?,?,?,?,UTC_TIMESTAMP(6))',
+            [$job['job_id'], $this->user, $action, $note === '' ? null : $note],
+        );
+        return $this->describe($this->get($job['job_id']));
     }
 
     private function claim(array $args): array
@@ -353,7 +433,7 @@ final readonly class Jobs
              lease_until = UTC_TIMESTAMP(6) + INTERVAL 15 MINUTE, updated_at = UTC_TIMESTAMP(6) WHERE job_id = ?",
             [$this->family, $id],
         );
-        return self::describe($this->get($id));
+        return $this->describe($this->get($id));
     }
 
     private function asset(string $world, string $asset, ?string $after = null): array|false
@@ -419,6 +499,6 @@ final readonly class Jobs
                 [$status, $args['asset_ids'][0] ?? null, $manifest ?? null, $job['job_id']],
             );
         }
-        return self::describe($this->get($job['job_id']));
+        return $this->describe($this->get($job['job_id']));
     }
 }

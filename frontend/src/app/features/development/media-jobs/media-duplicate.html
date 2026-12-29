@@ -1,0 +1,38 @@
+<details>
+  <summary>Medien-Duplikat prüfen</summary>
+  <form [formGroup]="form" (ngSubmit)="inspect()">
+    <fieldset [disabled]="busy()" (input)="report.set(null)">
+      <label>
+        Kennung des Löschkandidaten
+        <input type="text" formControlName="asset" required spellcheck="false" />
+      </label>
+      <label>
+        Kennung der Kopie, die bleibt
+        <input type="text" formControlName="keep" required spellcheck="false" />
+      </label>
+      <button type="submit" [disabled]="form.invalid">Referenzen prüfen</button>
+    </fieldset>
+  </form>
+  @if (busy()) {
+    <p role="status">Dateien und Referenzen werden geprüft …</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (report(); as result) {
+    @if (result.is_removed) {
+      <p role="status">Das Duplikat wurde entfernt. Freigegeben wurden {{ result.removed_bytes }} Bytes.</p>
+    } @else if (result.can_remove) {
+      <p role="status">Die Dateien sind identisch und für den Löschkandidaten wurde keine Referenz gefunden.</p>
+      <button type="button" (click)="confirm(result)">Duplikat löschen ({{ result.bytes }} Bytes)</button>
+    } @else {
+      <p role="status">Das Medium bleibt erhalten.</p>
+      <ul>
+        @for (blocker of result.blockers; track blocker) {
+          <li>{{ blocker }}</li>
+        }
+      </ul>
+    }
+  }
+</details>
+<qst-decision-dialog />

@@ -5,6 +5,29 @@ export type JobType = DevelopmentType | 'image' | 'speech' | 'scene_compile';
 
 export type JobStatus = 'pending' | 'claimed' | 'ready' | 'blocked' | 'failed' | 'cancelled';
 export type JobAction = 'release' | 'block' | 'unblock' | 'reopen' | 'cancel';
+export type MediaJobAction = 'reopen' | 'cancel';
+
+export interface MediaJob {
+  readonly job_id: string;
+  readonly draft_id: string;
+  readonly type: Exclude<JobType, DevelopmentType>;
+  readonly status: JobStatus;
+  readonly input: { readonly role: string; readonly prompt?: string };
+  readonly attempts: number;
+  readonly error: string | null;
+  readonly actions: readonly MediaJobAction[];
+  readonly asset_ids: readonly string[];
+}
+
+export interface MediaDuplicateReport {
+  readonly asset_id: string;
+  readonly keep_asset_id: string;
+  readonly bytes: number;
+  readonly blockers: readonly string[];
+  readonly can_remove: boolean;
+  readonly is_removed: boolean;
+  readonly removed_bytes: number;
+}
 export type ProposalStatus = 'submitted' | 'accepted' | 'rejected';
 export type ProposalAction = 'accept' | 'reject';
 

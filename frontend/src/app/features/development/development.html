@@ -7,6 +7,9 @@
       <nav class="development__tabs" aria-label="Ansicht">
         <a routerLink="/development" [attr.aria-current]="view() === 'proposals' ? 'page' : null">Vorschläge</a>
         <a routerLink="/development/jobs" [attr.aria-current]="view() === 'jobs' ? 'page' : null">Aufträge</a>
+        @if (isOperator()) {
+          <a routerLink="/development/media" [attr.aria-current]="view() === 'media' ? 'page' : null">Medienaufträge</a>
+        }
       </nav>
       @if (view() === 'jobs' && isOperator()) {
         <button type="button" (click)="board()?.openCreate()">Neuer Auftrag</button>
@@ -15,6 +18,8 @@
 
     @if (view() === 'jobs') {
       <qst-job-board />
+    } @else if (view() === 'media') {
+      <qst-media-jobs />
     } @else {
       <qst-proposal-list />
     }

@@ -8,6 +8,9 @@ import type {
   JobDetail,
   JobInput,
   JobStatus,
+  MediaDuplicateReport,
+  MediaJob,
+  MediaJobAction,
   Page,
   ProposalAction,
   ProposalPage,
@@ -17,6 +20,7 @@ import type {
 
 const PROPOSALS_URL = '/api/development/proposals';
 const JOBS_URL = '/api/development/jobs';
+const MEDIA_DUPLICATES_URL = '/api/development/media-duplicates';
 
 @Injectable({ providedIn: 'root' })
 export class DevelopmentService {
@@ -55,6 +59,31 @@ export class DevelopmentService {
 
   jobs(): Observable<Job[]> {
     return this.allPages<Job>(JOBS_URL);
+  }
+
+  mediaJobs(status: JobStatus, cursor: string | null): Observable<Page<MediaJob>> {
+    const params: Record<string, string> = { area: 'assets', status };
+    if (cursor !== null) params['cursor'] = cursor;
+
+    return this.http.get<Page<MediaJob>>(JOBS_URL, { params });
+  }
+
+  decideMediaJob(id: string, action: MediaJobAction, note: string): Observable<unknown> {
+    const url = `${JOBS_URL}/${encodeURIComponent(id)}/decision`;
+
+    return this.http.post(url, { action, note }, { params: { area: 'assets' } });
+  }
+
+  inspectMediaDuplicate(asset: string, keep: string): Observable<MediaDuplicateReport> {
+    return this.http.get<MediaDuplicateReport>(MEDIA_DUPLICATES_URL, { params: { asset_id: asset, keep_asset_id: keep } });
+  }
+
+  removeMediaDuplicate(asset: string, keep: string): Observable<MediaDuplicateReport> {
+    return this.http.post<MediaDuplicateReport>(MEDIA_DUPLICATES_URL, {
+      asset_id: asset,
+      keep_asset_id: keep,
+      confirm_asset_id: asset,
+    });
   }
 
   job(id: string): Observable<JobDetail> {

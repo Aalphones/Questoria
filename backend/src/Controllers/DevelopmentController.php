@@ -6,6 +6,8 @@ namespace App\Controllers;
 
 use App\Auth\Scopes;
 use App\Authoring\DraftError;
+use App\Authoring\Jobs;
+use App\Authoring\MediaDuplicates;
 use App\Development\Board;
 use App\Development\Proposals;
 use App\Documents\Documents;
@@ -68,11 +70,19 @@ final readonly class DevelopmentController
 
     public function jobs(): array
     {
-        return self::guard(fn (): array => $this->board->list(
-            self::query('status', Board::STATUSES),
-            self::query('proposal_id'),
-            self::query('cursor'),
-        ));
+        return self::guard(function (): array {
+            if (self::query('area', ['development', 'assets']) === 'assets') {
+                return Jobs::forOperator($this->accountId)->run('list_jobs', [
+                    'cursor' => self::query('cursor'),
+                    'status' => self::query('status', ['pending', 'claimed', 'ready', 'failed', 'cancelled']),
+                ]);
+            }
+            return $this->board->list(
+                self::query('status', Board::STATUSES),
+                self::query('proposal_id'),
+                self::query('cursor'),
+            );
+        });
     }
 
     public function job(string $id): array
@@ -90,6 +100,13 @@ final readonly class DevelopmentController
             if (!is_string($action) || !isset(Board::DECISIONS[$action]) || !($note === null || is_string($note))) {
                 throw new ApiException(422, 'Ungültige Entscheidung');
             }
+            if (self::query('area', ['development', 'assets']) === 'assets') {
+                return ['job' => Jobs::forOperator($this->accountId)->run('review_job', [
+                    'job_id' => $id,
+                    'action' => $action,
+                    'note' => $note,
+                ])];
+            }
             $this->board->decide($id, $action, $note);
             return $this->jobPayload($id);
         });
@@ -102,6 +119,28 @@ final readonly class DevelopmentController
             return ['job' => $this->proposals->submitJob(self::jobInput(RequestBody::json()))];
         });
         JsonResponse::send(201, $job);
+    }
+
+    public function inspectMediaDuplicate(): array
+    {
+        return self::guard(fn (): array => (new MediaDuplicates($this->accountId))->inspect(
+            self::query('asset_id') ?? '',
+            self::query('keep_asset_id') ?? '',
+        ));
+    }
+
+    public function removeMediaDuplicate(): array
+    {
+        return self::guard(function (): array {
+            $duplicates = new MediaDuplicates($this->accountId);
+            $body = RequestBody::json();
+            foreach (['asset_id', 'keep_asset_id', 'confirm_asset_id'] as $name) {
+                if (!is_string($body[$name] ?? null)) {
+                    throw new ApiException(422, 'Gib die beiden Medienkennungen und die Bestätigung an.');
+                }
+            }
+            return $duplicates->remove($body['asset_id'], $body['keep_asset_id'], $body['confirm_asset_id']);
+        });
     }
 
     private function proposalPayload(string $id): array

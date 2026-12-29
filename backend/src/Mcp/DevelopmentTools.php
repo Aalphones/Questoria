@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Authoring\Access;
+use App\Authoring\AssetValidator;
 use App\Authoring\DraftError;
 use App\Authoring\JobRequests;
+use App\Authoring\Jobs;
+use App\Authoring\MediaDuplicates;
 use App\Database\Connection;
 use App\Development\Board;
 use App\Development\Proposals;
@@ -51,7 +54,31 @@ final readonly class DevelopmentTools
             'depends_on' => ['type' => 'array', 'items' => $text, 'description' => 'Vorgänger: Schlüssel aus dieser Liste oder job_id vorhandener Aufträge des Vorschlags'],
         ]);
         $planJob['required'] = ['key', 'type', 'title', 'description', 'acceptance'];
+        $duplicateAsset = $text + ['pattern' => substr(AssetValidator::ID, 1, -2)];
+        $duplicate = ['asset_id' => $duplicateAsset, 'keep_asset_id' => $duplicateAsset];
         return [
+            Tool::define(
+                'inspect_media_duplicate',
+                'Medien-Duplikat prüfen',
+                'Prüft als Betreiber zwei eigene Medien derselben Welt anhand ihrer gespeicherten Signatur, Dateien und Referenzen. '
+                    . 'asset_id ist der Löschkandidat. keep_asset_id bleibt erhalten.',
+                $duplicate,
+                array_keys($duplicate),
+                'development:approve',
+                'R',
+                fn (array $args): array => (new MediaDuplicates((int) $this->grant['user_id']))->inspect($args['asset_id'], $args['keep_asset_id']),
+            ),
+            Tool::define(
+                'remove_media_duplicate',
+                'Unreferenziertes Medien-Duplikat löschen',
+                'Nur mit ausdrücklicher Freigabe und nach inspect_media_duplicate verwenden. Prüft beide Dateien und die Referenzen erneut. '
+                    . 'confirm_asset_id muss genau asset_id entsprechen. Die behaltene Kopie bleibt verfügbar.',
+                $duplicate + ['confirm_asset_id' => $duplicateAsset],
+                ['asset_id', 'keep_asset_id', 'confirm_asset_id'],
+                'development:approve',
+                'WD',
+                fn (array $args): array => (new MediaDuplicates((int) $this->grant['user_id']))->remove($args['asset_id'], $args['keep_asset_id'], $args['confirm_asset_id']),
+            ),
             Tool::define(
                 'submit_proposal',
                 'Vorschlag einreichen',
@@ -156,6 +183,9 @@ final readonly class DevelopmentTools
             'review_job' => 'development:approve',
             default => 'development:work',
         });
+        if ($tool === 'review_job' && !self::isDevelopmentJob($args['job_id'])) {
+            return (new Jobs($this->grant))->run($tool, $args);
+        }
         return match ($tool) {
             'list_jobs' => $this->list($args),
             'get_job_status' => $this->board->get($args['job_id']),

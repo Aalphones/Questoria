@@ -230,6 +230,17 @@ final readonly class Access
     public function assetDraft(string $draft, bool $lock = false): string
     {
         $this->requireScope('assets:write');
+        return $this->openAssetDraft($draft, $lock);
+    }
+
+    public function operatorJobDraft(string $draft): string
+    {
+        $this->requireScope('development:approve');
+        return $this->openAssetDraft($draft, true);
+    }
+
+    private function openAssetDraft(string $draft, bool $lock): string
+    {
         $query = $this->db->prepare(
             "SELECT d.world_id, d.contribution_id FROM drafts d JOIN worlds w ON w.world_id = d.world_id
              WHERE BINARY d.draft_id = ? AND d.created_by = ? AND d.status = 'open' AND w.blocked = 0

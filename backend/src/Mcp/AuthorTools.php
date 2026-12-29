@@ -71,7 +71,7 @@ final readonly class AuthorTools
             'get_job_status', 'claim_job', 'complete_job', 'fail_job' =>
                 'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at '
                     . 'title priority proposal_id claimed_by depends_on actions result events',
-            'heartbeat_job', 'review_job' => 'job_id type input status attempts lease_until error created_at updated_at '
+            'heartbeat_job', 'review_job' => 'job_id world_id draft_id draft_revision type input status attempts lease_until asset_ids error created_at updated_at '
                 . 'title priority proposal_id claimed_by depends_on actions result events',
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
@@ -88,6 +88,7 @@ final readonly class AuthorTools
                 . 'allowed_kinds submission diff objects assets decisions conflicts',
             'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
             'get_asset' => 'asset_id metadata roles preview',
+            'inspect_media_duplicate', 'remove_media_duplicate' => 'asset_id keep_asset_id bytes blockers can_remove is_removed removed_bytes',
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
             'finalize_asset_upload', 'import_asset' => 'asset_id sha256 metadata',
             'get_draft_diff' => 'added removed changed open save_risks story_impact',
@@ -139,7 +140,8 @@ final readonly class AuthorTools
                 'generator_version' => 'integer',
                 'block_reason' => ['string', 'null'],
                 'submission' => ['object', 'null'],
-                'current_version', 'bytes' => 'integer',
+                'current_version', 'bytes', 'removed_bytes' => 'integer',
+                'can_remove', 'is_removed' => 'boolean',
                 'versions', 'files' => 'array',
                 'origin', 'license' => ['string', 'null'],
                 'world_id' => $name === 'get_concept' ? ['string', 'null'] : 'string',
@@ -207,7 +209,8 @@ final readonly class AuthorTools
                 . 'für scene_compile das Manifest in result mitgeben. Entwicklungsauftrag: Ergebnis in result mit summary melden, der Auftrag ist damit fertig, ohne asset_ids.'],
             'fail_job' => ['job_id reason retryable', 'Fehler melden und bei vorübergehender Ursache erneut freigeben'],
             'heartbeat_job' => ['job_id note?', 'Selbst übernommenen Entwicklungsauftrag um 2 Stunden verlängern. note hält einen Zwischenstand im Verlauf fest.'],
-            'review_job' => ['job_id action note? idempotency_key', 'Als Betreiber in einen Entwicklungsauftrag eingreifen: '
+            'review_job' => ['job_id action note? idempotency_key', 'Als Betreiber in einen Auftrag eingreifen. Eigene Medienaufträge: cancel bricht offene ab, '
+                . 'reopen stößt fehlgeschlagene oder abgebrochene erneut an, solange der Entwurf offen ist. Übernommene Medienaufträge sind geschützt. Entwicklungsaufträge: '
                 . 'release legt einen übernommenen Auftrag zurück, block hält ihn mit note an, '
                 . 'unblock setzt ihn fort, reopen öffnet einen gescheiterten neu, cancel bricht endgültig ab. Möglich ist, was actions des Auftrags nennt. '
                 . 'Ein Abbruch hält offene Aufträge an, die darauf warten (blocked). unblock setzt sie ohne den abgebrochenen Vorgänger fort.'
