@@ -214,7 +214,7 @@ Der hessische Sachunterricht ist mehrperspektivisch angelegt. Zentrale Perspekti
 | `he_gs1_su_zeit` | gestern, heute und morgen unterscheiden | Was war vorher? |
 | `he_gs1_su_vergangenheit` | Unterschiede zwischen früher und heute erkennen | Früher oder heute? |
 | `he_gs1_su_umwelt` | Bedeutung von Natur und Umwelt erkennen | Was gehört wohin? |
-| `he_gs1_su_müll` | Abfälle erkennen und einfach sortieren | Welcher Behälter passt? |
+| `he_gs1_su_muell` | Abfälle erkennen und einfach sortieren | Welcher Behälter passt? |
 
 ---
 

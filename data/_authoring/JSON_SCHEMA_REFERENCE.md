@@ -122,7 +122,7 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
   "id": "signale",
   "name": "Signale der Station",
   "entries": [
-    { "id": "nord", "value": "Nord", "label": "Norden", "tags": ["richtung"], "weight": 2, "metadata": { "grad": 0 } },
+    { "id": "nord", "value": "Nord", "label": "Norden", "tags": ["richtung"], "weight": 2, "learning_objective": "he_gs1_su_orientierung", "metadata": { "grad": 0 } },
     { "id": "stern", "value": { "farbe": "gold", "bild": { "$asset": { "role": "answer", "id": "punkt.png" } } } }
   ]
 }
@@ -138,6 +138,7 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 | `entries[].weight` | Größer als 0, höchstens 1000000, Standard 1 |
 | `entries[].image_asset_id`, `audio_asset_id` | Asset-IDs der Rollen `answer` und `voice` |
 | `entries[].metadata` | Objekt mit weiteren Angaben, mindestens ein Feld |
+| `entries[].learning_objective` | Optional. Eine [Lernziel-ID](#501-learning_objectives--was-die-aufgabe-unterrichtet) aus dem Katalog. Der Server schreibt sie ins Lernprotokoll jeder Aufgabe, die aus diesem Element gezogen wird |
 
 **Verweise in `value` und `metadata`** haben genau eine Form: `{"$content": {"kind": "card", "id": "kompass"}}` oder `{"$asset": {"role": "sprite", "id": "…"}}`. Alles andere ist ein gewöhnlicher Wert, auch unter einem Schlüssel wie `card_id` oder `image`. Erlaubte Arten sind `area`, `mission`, `card`, `resource`, `item`, `medal`, `blueprint`, `building` und `reward`, erlaubte Rollen `answer`, `sprite`, `illustration`, `background`, `prop`, `achievement` und `voice`. Bei Neuanlage darf `id` in `$content` ein Alias sein.
 
@@ -777,8 +778,7 @@ Vier Regeln:
   Liste, weil es echte Mischformen gibt.
 - **Am Event, nicht an der Variante.** Die Lernstufen skalieren dieselbe
   Fähigkeit — ein Lernziel gilt für alle drei Varianten.
-- **Nur ausgelagerte Aufgaben.** `dialog` und `reward` unterrichten nichts und
-  tragen das Feld nicht.
+- **Nur ausgelagerte Aufgaben.** `dialog` und `reward` unterrichten nichts und tragen das Feld nicht. Zieht eine Aufgabe aus einem Datenpool, steht das Ziel stattdessen als `learning_objective` am Pool-Element ([Datenpools](#datenpools-und-dynamische-felder)).
 - **IDs sind stabil.** Eine einmal vergebene ID wird nicht umbenannt. Fehlt ein
   passendes Lernziel im Katalog, wird es dort nachgetragen (Abschnitt 14 der
   Katalogdatei) — nicht frei erfunden.

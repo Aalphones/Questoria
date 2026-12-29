@@ -14,6 +14,7 @@ use App\Controllers\DevelopmentController;
 use App\Controllers\DraftPreviewController;
 use App\Controllers\GuideController;
 use App\Controllers\HealthController;
+use App\Controllers\LearningController;
 use App\Controllers\MigrateController;
 use App\Controllers\ProfileController;
 use App\Controllers\ReportController;
@@ -180,6 +181,11 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
         'POST',
         '/api/profiles/{profileId}/statistics/{themeId}',
         [StatisticsController::class, 'addDeltas'],
+    );
+    $routes->addRoute(
+        'POST',
+        '/api/profiles/{profileId}/learning-results',
+        [LearningController::class, 'store'],
     );
     $routes->addRoute('GET', '/api/draft-preview/{token}', [DraftPreviewController::class, 'info']);
     $routes->addRoute('GET', '/api/draft-preview/{token}/themes/{themeId}', [DraftPreviewController::class, 'world']);

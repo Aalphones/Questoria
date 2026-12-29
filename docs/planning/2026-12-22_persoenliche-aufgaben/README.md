@@ -9,7 +9,7 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 1 | [Verbindungen bleiben ohne Zusatzwahl bestehen](phase-1-verbindung.md) | standard | vorgezogen in die [Entwicklungssteuerung](../../archive/2026-12/2026-12-25_entwicklungssteuerung/phase-1-verbindung.md) |
-| 2 | [Lernziele und Ergebnisse speichern](phase-2-protokoll.md) | standard | pending |
+| 2 | [Lernziele und Ergebnisse speichern](phase-2-protokoll.md) | standard | complete |
 | 3 | [Ergebnisse im Spiel erfassen](phase-3-erfassung.md) | heikel | pending |
 | 4 | [Ergebnisse per MCP lesen](phase-4-auswertung.md) | standard | pending |
 | 5 | [Aufnahmen und alle Aufgabentypen dynamisch](phase-5-aufgabentypen.md) | standard | pending |
@@ -26,7 +26,7 @@ Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene
 
 Gegen den heutigen Stand gelesen. Wo eine Phasendatei oder der Kontrakt abweicht, gilt dieser Abschnitt.
 
-- ADR-Nummern: Lernprotokoll 061 (statt 043), Weltmedien 062 (statt 044), Betreiber als Besitzer 063 (statt 045). Migrationen ab 050.
+- ADR-Nummern: Lernprotokoll 067 (statt 043, 061 war beim Bauen belegt), Weltmedien 062 (statt 044), Betreiber als Besitzer 063 (statt 045). Lernprotokoll ist Migration 051, weitere ab 052.
 - Kein neues Werkzeug `get_learning_guide` und keine Datei `learning-guide.md`: Der Leitfaden `lernaufgaben` kommt per Migration in den vorhandenen Leitfaden-Speicher (Muster `047_agent_guides.sql`), gelesen über `get_guide`.
 - `platformer` (nur mit Wertungstoren, je Tor ein Ergebnis), `memory` und `light_sequence` sind bewertete Typen und gehören ins Protokoll (Phase 3) und zu den gebundenen Aufnahmen (Phase 5).
 - Ergebnisse tragen zusätzlich `mode` und `audio_failed` (Spalten in `learning_results`, Felder der Route, Phasen 2 und 3). `mode`: `read` im Lesemodus ohne Antippen eines Lautsprechers, `assisted` im Lesemodus nach Antippen, sonst `heard`. `audio_failed`: eine Aufnahme der Aufgabe ließ sich nicht abspielen. Grundlage für [Lernprofile](../2026-12-28_lernprofile/README.md) und [Schwesterwelten](../2026-12-28_schwesterwelten/README.md).
@@ -55,7 +55,7 @@ Drei Migrationen, Nummern ab der nächsten freien (Stand heute 039). IDs wie im 
 
 - `learning_objectives`: `objective_id` PK, `subject`, `grade` null, `title`, `is_arithmetic`, `created_by` null, `updated_at`.
 - `learning_runs`: PK `(profile_id, run_id)`, `world_id`, `release_id`, `episode_id`, `status` open|completed, `started_at`, `updated_at`. FK Profil mit `ON DELETE CASCADE`.
-- `learning_results`: PK `(profile_id, run_id, step, round)`, `event_type`, `set_id` null, `entries` JSON-Liste aus `{pool_id, entry_id}`, `objectives` JSON-Liste, `question`, `given` null, `expected` null, `correct`, `retries`, `duration_ms`, `occurred_at`. FK auf `learning_runs` mit Cascade.
+- `learning_results`: PK `(profile_id, run_id, step, round, item)` (`step` ist der Platz des Events in der Mission, `item` die Frage innerhalb eines Schritts, etwa das Klettertor, sonst 0), `mode`, `audio_failed`, `event_type`, `set_id` null, `entries` JSON-Liste aus `{pool_id, entry_id}`, `objectives` JSON-Liste, `question`, `given` null, `expected` null, `correct`, `retries`, `duration_ms`, `occurred_at`. FK auf `learning_runs` mit Cascade.
 - `task_sets`: `set_id` PK, `profile_id` (Cascade), `world_id`, `pool_id`, `version`, `entries`, `note`, `status` waiting|ready|rejected, `problem` null, `created_by`, `created_at`, UNIQUE `(profile_id, world_id, pool_id, version)`. Inhalt ist nach `ready` unveränderlich.
 - `task_set_active`: PK `(profile_id, world_id, pool_id)`, `set_id` null, `updated_by`, `updated_at`.
 - `task_set_checks`: PK `(set_id, release_id)`, `passed`, `problem` null, `checked_at`.
@@ -65,7 +65,7 @@ Drei Migrationen, Nummern ab der nächsten freien (Stand heute 039). IDs wie im 
 
 Sitzung und eigenes Profil wie in `StatisticsController::requireOwnProfile`. Es sind Speicher- und Leserouten, keine Spielregeln.
 
-- `POST /api/profiles/{profileId}/learning-results` mit `{run_id, world_id, release_id, episode_id, status, results: [...]}`, höchstens 50 Ergebnisse. Antwort `{"ok": true}`. Wiederholung ist wirkungslos.
+- `POST /api/profiles/{profileId}/learning-results` mit `{run_id, world_id, release_id, episode_id, status, results: [...]}`, höchstens 50 Ergebnisse. Ein Ergebnis ist `{step, round, item?, event_type, set_id?, entries?, question?, given?, expected?, correct, retries, duration_ms, mode, audio_failed?, occurred_at}`, `occurred_at` als ISO-8601 mit Zeitzone (`toISOString()`). Antwort `{"ok": true}`. Wiederholung ist wirkungslos.
 - `GET /api/profiles/{profileId}/task-sets?world_id=…&release_id=…` → `{"sets": [{"pool_id", "set_id"}]}`, nur aktive und zu diesem Release passende.
 - `GET /api/profiles/{profileId}/task-sets/{setId}` → `{"id": <pool_id>, "entries": [...]}` wie eine Pool-Antwort.
 

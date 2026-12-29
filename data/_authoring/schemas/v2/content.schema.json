@@ -9540,6 +9540,9 @@
               "audio_asset_id": {
                 "$ref": "#/$defs/file"
               },
+              "learning_objective": {
+                "$ref": "#/$defs/id"
+              },
               "metadata": {
                 "type": "object",
                 "minProperties": 1,
@@ -9592,6 +9595,7 @@
               "weight": 2,
               "image_asset_id": "karte.png",
               "audio_asset_id": "lob.mp3",
+              "learning_objective": "he_gs1_su_orientierung",
               "metadata": {
                 "grad": 0,
                 "nachbarn": [

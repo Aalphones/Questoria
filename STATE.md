@@ -4,6 +4,8 @@
 
 **Nächster Schritt** [Nachtatelier Phase 7](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (Abnahme): Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) brachte Stimmen, Musik und Geräusche, ungehört übernommen; aktiv ist inzwischen der Nachfolger `dcbe1bbe943e9ca9eb9aa7d01e8cf9e4` ([Report-Back](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Durchspielen macht Sascha im Betrieb.
 
+**Persönliche Aufgaben läuft** ([Plan](docs/planning/2026-12-22_persoenliche-aufgaben/README.md)): Phase 2 (Lernprotokoll speichern) ist seit 29.12.2026 fertig, nicht ausgeliefert. Nächster Schritt: Phase 3 (Ergebnisse im Spiel erfassen).
+
 **Ausplanen möglich:** Mit Romy ist das erste selbst angepasste 3D-Modell fertig, der Auslöser für die [gemeinsame Asset-Bibliothek](docs/planning/2026-12-23_asset-bibliothek.md).
 
 **Laternenhof abgeschlossen (28.12.2026):** [Plan und offene Abnahmen](docs/archive/2026-12/2026-12-26_laternenhof/README.md#follow-ups). Aktiv auf questoria.info ist Release `4608e1187573f22a5f5fca2115b61814` (privat). Offen: vier Hof-Level ohne Belohnung für Trophäe 2 und 3, Prüfung am Gerät, Saschas Durchspielen.
