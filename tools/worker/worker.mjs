@@ -101,14 +101,14 @@ async function image(call, job, dir, profile) {
 
   const tools = join(toolkit, 'image-tools');
   const python = join(tools, '.venv/Scripts/python.exe');
-  const model = graph.name.split(' ')[0];
+  const origin = graph.name.split(' ')[0];
   // Ein Stadt-Sprite braucht seinen Bodenanker, ein Figuren-Sprite das feste Format.
-  if (input.footprint) return citySprite(dir, raw, python, tools, input.footprint, model);
+  if (input.footprint) return citySprite(dir, raw, python, tools, input.footprint, origin);
   const transparent = join(dir, 'transparent.png');
   if (cutout) await run(python, [join(tools, 'cutout.py'), raw, '--out', transparent], options);
   const target = join(dir, 'image.' + extension);
   await run(python, [join(tools, 'format_assets.py'), cutout ? transparent : raw, '--kind', role, '--out', target], options);
-  return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model };
+  return { bytes: await readFile(target), role, extension, mime: 'image/' + extension, model: origin };
 }
 
 async function citySprite(dir, raw, python, tools, footprint, model) {
