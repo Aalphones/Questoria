@@ -37,6 +37,8 @@ Für `scene_compile` genügt Node mit den Abhängigkeiten aus dem Lockfile. Der 
 
 Die Kopie in `out/<build_id>.glb` enthält die eingebetteten Texturen. Sie bleibt auch nach einem fehlgeschlagenen Upload lokal liegen. Ein erfolgreicher Upload hat Rolle `model`, Herkunft `generated:building_modular_v1@1` und Lizenz `own`. Erst `complete_job` verknüpft das Modell und das Manifest mit dem Build. [Lokale Ansicht in Babylon](../m0/scene/README.md#gebäudevorschau).
 
+Mit einem Betreiberkonto übernimmt der Worker Bilder und Sprachaufnahmen für alle Konten. Gebäudeaufträge übernimmt er für sein eigenes Konto. Für jeden Upload verwendet er `job_id` aus der laufenden Leihe. Der Speicher zählt beim Auftraggeber.
+
 ## Betrieb und Fehler
 
 Fortschritt und Fehler stehen im Terminal. `list_jobs` und `get_job_status` zeigen Versuche, Frist (UTC), Fehlergrund und Ergebnis-IDs. Bei `generation_out_of_memory` (Grafikspeicher voll) oder `generation_render_limit` (Ablauf passt nicht zum Profil) endet der Auftrag sofort ohne neuen Versuch: andere GPU-Programme schließen oder `max_pixels` senken, beim zweiten den gespeicherten Ablauf prüfen. Bei `generation_ENOENT` die Python-Umgebungen und den Suchpfad prüfen. Bei `generation_failed` oder einem Prozessfehler die ComfyUI-Konsole, Modellinstallation und GPU prüfen. Bei `delivery_…` die Freigaben, Mediengrenzen und den Entwurf prüfen. Prompts, Upload-Adressen und Tokens gehören in keine Fehlermeldung. ComfyUI behält Rohbilder unter `output/Questoria/` und den Verlauf.

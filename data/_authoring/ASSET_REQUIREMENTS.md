@@ -18,6 +18,8 @@ Geräusche und gesprochene Zeilen getrennt planen, erzeugen und vor Einbau anhö
 
 Für jedes [Sammelziel](README.md#sterne-fortschritt-und-sammelziele) schon im Konzept eine Medienzeile mit Mission, Vergabe, Motiv, Rolle und Zielformat anlegen. Beim Bau das eigene Motiv mit dem wörtlichen `art_style` der Welt erzeugen, die fertige Datei prüfen und die zurückgegebene Asset-ID am Sammelstück eintragen. [Sammelkarten](#5-sammelkarten) erhalten ein fertiges Kartenbild (Rolle `card`, 630 × 880 px), Medaillen und [Erfolge](#6-erfolgs-icons) ein eigenes erkennbares Symbol (Rolle `achievement`, 128 × 128 px). Vor Freigabe jedes Motiv klein in der Sammlung und groß nach dem Öffnen prüfen. Platzhalter, ein bloßer Bildauftrag oder ein Paketbild erfüllen diese Vorgabe nicht.
 
+Mit `request_asset_generation` und `world_id` können Chat-Clients ohne Dateizugriff Bilder oder Sprachaufnahmen für eine spielbare Welt beauftragen. `search_assets` listet Weltmedien und Medien des aktiven Releases. Bei Upload und Import bezeichnet genau eine ID das Ziel. `world_id` speichert für alle mit Spielrecht, `draft_id` für einen eigenen Entwurf und `job_id` für eine aktive Worker-Leihe. Vorbereiten und Abschließen verwenden dieselbe ID. Hochladende und Betreiber können Weltmedien über `remove_shared_asset` sperren.
+
 | Feld | Upload, Import und Prüfung | Auftrag | Motiv |
 |---|---|---|---|
 | `icon_asset_id` | `achievement` | `icon` | Einzelmotiv, mittig, Ziel 128 × 128 |

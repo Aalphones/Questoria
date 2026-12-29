@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Authoring\Access;
+use App\Authoring\Assets;
+use App\Authoring\AssetValidator;
 use App\Authoring\Releases;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
@@ -56,5 +58,30 @@ final class ReleaseSource implements ContentSource
     public function mime(string $file, string $digest): string
     {
         return MediaTypes::of($this->world, $file, $digest);
+    }
+
+    /** @return array{0: string, 1: string} */
+    public function sharedAsset(string $file): array
+    {
+        $this->manifest();
+        if (!preg_match(AssetValidator::ID, $file)) {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
+        $query = Connection::pdo()->prepare(
+            "SELECT asset_id, metadata, LOWER(HEX(sha256)) AS sha256, mime FROM world_assets
+             WHERE world_id = ? AND asset_id = ? AND shared = 1 AND status = 'ready'",
+        );
+        $query->execute([$this->world, $file]);
+        $item = $query->fetch();
+        if (!$item || $item['asset_id'] !== $file) {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
+        $item['metadata'] = json_decode($item['metadata'], true, flags: JSON_THROW_ON_ERROR);
+        try {
+            $data = Assets::bytes($item);
+        } catch (DomainException) {
+            throw new ApiException(404, 'Nicht gefunden');
+        }
+        return [$data, $item['mime'] === 'audio/x-wav' ? 'audio/wav' : $item['mime']];
     }
 }

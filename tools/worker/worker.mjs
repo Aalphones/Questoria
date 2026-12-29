@@ -39,9 +39,9 @@ async function outOfMemory(prefix, output) {
 }
 
 // Nur der Flux-Ablauf hat einen Bildeingang, er nimmt genau eine Vorlage.
-async function reference(call, { job_id, draft_id, input }) {
+async function reference(call, { job_id, input }) {
   const id = input.references[0];
-  const asset = await call('get_asset', { asset_id: id, context: { draft_id }, job_id });
+  const asset = await call('get_asset', { asset_id: id, job_id });
   const form = new FormData();
   form.set('image', new Blob([Buffer.from(asset.preview, 'base64')]), 'questoria-' + id);
   form.set('overwrite', 'true');
@@ -138,16 +138,16 @@ async function speech(input, dir) {
 }
 
 async function deliver(call, job, { bytes, role, mime, extension, model, result, spriteBase }) {
-  const { draft_id, job_id } = job;
+  const { job_id } = job;
   const upload = await call('prepare_asset_upload', {
-    draft_id, role, mime, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
+    job_id, role, mime, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
   });
   const metadata = {
     asset_id: randomUUID().replaceAll('-', '') + '.' + extension, roles: [role], tags: [],
     origin: 'generated:' + model, license: 'own', prompt_ref: job_id,
   };
   if (spriteBase) metadata.sprite_base = spriteBase;
-  const args = { draft_id, upload_id: upload.upload_id, metadata, idempotency_key: randomUUID() };
+  const args = { job_id, upload_id: upload.upload_id, metadata, idempotency_key: randomUUID() };
   if (bytes.length <= upload.inline_limit) args.content_base64 = bytes.toString('base64');
   else await put(upload.url, bytes, mime);
   const asset = await call('finalize_asset_upload', args);

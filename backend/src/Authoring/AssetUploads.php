@@ -89,16 +89,17 @@ final readonly class AssetUploads
             throw new DraftError('invalid_hash', '/sha256');
         }
         try {
-            $world = $this->lock($args['draft_id']);
-            if ($args['bytes'] < 1 || $args['bytes'] > min($max, self::remaining($this->access->accountId))) {
+            $target = $this->target($args);
+            $this->lock($args, $target);
+            if ($args['bytes'] < 1 || $args['bytes'] > min($max, self::remaining($target['owner']))) {
                 throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
             }
             $id = bin2hex(random_bytes(16));
             $key = (new McpAuth($this->db))->issue($this->grant, 'upload', 'assets:write', 600);
             $this->query(
-                "INSERT INTO asset_uploads (upload_id, token_hash, user_id, world_id, draft_id, role, mime, bytes, sha256, status, expires_at, created_at)
-                 VALUES (?,?,?,?,?,?,?,?,UNHEX(?),'prepared',UTC_TIMESTAMP() + INTERVAL 600 SECOND,UTC_TIMESTAMP())",
-                [$id, hash('sha256', $key), $this->access->accountId, $world, $args['draft_id'],
+                "INSERT INTO asset_uploads (upload_id, token_hash, user_id, world_id, draft_id, job_id, role, mime, bytes, sha256, status, expires_at, created_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,UNHEX(?),'prepared',UTC_TIMESTAMP() + INTERVAL 600 SECOND,UTC_TIMESTAMP())",
+                [$id, hash('sha256', $key), $target['owner'], $target['world'], $target['draft'], $target['job'],
                     $args['role'], $args['mime'], $args['bytes'], $args['sha256'] ?? null],
             );
             $this->db->commit();
@@ -156,12 +157,20 @@ final readonly class AssetUploads
         }
     }
 
-    private function lock(string $draft): string
+    private function target(array $args, bool $lock = false): array
+    {
+        return $this->access->assetTarget($args, $this->grant['family'], $lock);
+    }
+
+    private function lock(array $args, array $target): void
     {
         // Alle Reservierungen eines Kontos vor dem ersten konsistenten Lesen serialisieren.
         $this->db->beginTransaction();
-        $this->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$this->access->accountId]);
-        return $this->access->assetDraft($draft, true);
+        $this->query('SELECT id FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE', [$this->access->accountId, $target['owner']]);
+        $owner = $this->query('SELECT id FROM users WHERE id = ? AND blocked_at IS NULL FOR UPDATE', [$target['owner']])->fetchColumn();
+        if (!$owner || $this->target($args, true) !== $target) {
+            throw new DraftError('not_found', '/arguments');
+        }
     }
 
     private function previous(array $key, string $hash): ?array
@@ -179,13 +188,13 @@ final readonly class AssetUploads
         return json_decode($row['response'], true, flags: JSON_THROW_ON_ERROR);
     }
 
-    private function input(array $args): array
+    private function input(array $args, array $target): array
     {
         $inline = isset($args['content_base64']);
         $upload = $this->query(
-            'SELECT * FROM asset_uploads WHERE upload_id = ? AND draft_id = ? AND user_id = ?
+            'SELECT * FROM asset_uploads WHERE upload_id = ? AND world_id = ? AND draft_id <=> ? AND job_id <=> ? AND user_id = ?
              AND expires_at > UTC_TIMESTAMP() AND status = ? FOR UPDATE',
-            [$args['upload_id'], $args['draft_id'], $this->access->accountId, $inline ? 'prepared' : 'received'],
+            [$args['upload_id'], $target['world'], $target['draft'], $target['job'], $target['owner'], $inline ? 'prepared' : 'received'],
         )->fetch();
         if (!$upload || $upload['upload_id'] !== $args['upload_id']) {
             throw new DraftError('invalid_upload', '/upload_id');
@@ -195,8 +204,9 @@ final readonly class AssetUploads
                 throw new DraftError('ASSET_LIMIT_EXCEEDED', '/content_base64');
             }
             $claim = $this->query(
-                "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND kind = 'upload' AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
-                [$upload['token_hash']],
+                "UPDATE mcp_tokens SET revoked = 1 WHERE token_hash = ? AND family = ? AND kind = 'upload'
+                 AND revoked = 0 AND expires_at > UTC_TIMESTAMP()",
+                [$upload['token_hash'], $this->grant['family']],
             );
             if (!$claim->rowCount()) {
                 throw new DraftError('invalid_upload', '/upload_id');
@@ -216,7 +226,6 @@ final readonly class AssetUploads
 
     public function finish(array $args): array
     {
-        $draft = $args['draft_id'];
         $meta = $args['metadata'];
         $id = $meta['asset_id'];
         if (!preg_match(AssetValidator::ID, $id)) {
@@ -230,59 +239,40 @@ final readonly class AssetUploads
         if (trim($args['idempotency_key']) === '' || strlen($args['idempotency_key']) > 255) {
             throw new DraftError('invalid_key', '/idempotency_key');
         }
-        $key = [$this->access->accountId, $draft, $args['idempotency_key']];
+        $target = $this->target($args);
+        $draft = $target['draft'];
+        $key = [$target['owner'], $draft, $args['idempotency_key']];
         $hash = hash('sha256', json_encode(['asset', $args], JSON_THROW_ON_ERROR), true);
-        $this->access->assetDraft($draft);
-        if ($previous = $this->previous($key, $hash)) {
+        if ($draft !== null && ($previous = $this->previous($key, $hash))) {
             return $previous;
         }
         $upload = $args['upload_id'] ?? null;
-        if ($upload === null) {
-            $role = $args['role'];
-            $mime = AssetValidator::sourceMime($id);
-            $bytes = AssetImport::download($args['source_url'], min(self::remaining($this->access->accountId), AssetValidator::limit($role, $mime)));
-        }
         try {
-            $world = $this->lock($draft);
-            if ($previous = $this->previous($key, $hash)) {
-                return $previous;
+            $this->lock($args, $target);
+            if ($draft === null) {
+                $requests = new JobRequests($this->db, $this->access->accountId, $this->grant['family']);
+                $result = $requests->once(
+                    $upload === null ? 'import_asset' : 'finalize_asset_upload',
+                    $args,
+                    function () use ($args, $target, $upload, $meta, &$path, &$written): array {
+                        return $this->save($args, $target, $upload, $meta, $path, $written);
+                    },
+                );
+            } else {
+                if ($previous = $this->previous($key, $hash)) {
+                    return $previous;
+                }
+                $result = $this->save($args, $target, $upload, $meta, $path, $written);
+                $this->query(
+                    'INSERT INTO draft_requests (user_id, draft_id, idempotency_key, request_hash, response) VALUES (?,?,?,?,?)',
+                    [...$key, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
+                );
             }
-            if ($upload !== null) {
-                [$bytes, $mime, $role] = $this->input($args);
-            }
-            if ($mime !== AssetValidator::sourceMime($id)) {
-                throw new DraftError('invalid_extension', '/metadata/asset_id');
-            }
-            if (!in_array($role, $meta['roles'], true)) {
-                throw new DraftError('missing_role', '/metadata/roles');
-            }
-            foreach ($meta['roles'] as $other) {
-                AssetValidator::limit($other, $mime);
-            }
-            $remaining = self::remaining($this->access->accountId, $upload);
-            if (strlen($bytes) > $remaining) {
-                throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
-            }
-            $checked = AssetValidator::check($bytes, $mime, $role);
-            if (strlen($checked['bytes']) > $remaining) {
-                throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
-            }
-            $result = $this->register($world, $draft, $meta, $checked);
-            if ($upload !== null) {
-                $this->query("UPDATE asset_uploads SET status = 'finalized' WHERE upload_id = ?", [$upload]);
-            }
-            $this->query(
-                'INSERT INTO draft_requests (user_id, draft_id, idempotency_key, request_hash, response) VALUES (?,?,?,?,?)',
-                [...$key, $hash, json_encode($result, JSON_THROW_ON_ERROR)],
-            );
-            $path = Assets::ROOT . '/' . $id;
-            self::write($path, $checked['bytes']);
-            $written = true;
             $this->db->commit();
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
-                if (isset($written)) {
+                if ($written ?? false) {
                     @unlink($path);
                 }
             }
@@ -290,8 +280,8 @@ final readonly class AssetUploads
                 && preg_match('/^[a-f0-9]{32}$/D', $upload) && in_array($error->path, ['/bytes', '/sha256', '/mime'], true)) {
                 $rejected = $this->query(
                     "UPDATE asset_uploads SET status = 'rejected' WHERE upload_id = ? AND user_id = ?
-                     AND draft_id = ? AND status = 'received'",
-                    [$upload, $this->access->accountId, $draft],
+                     AND world_id = ? AND draft_id <=> ? AND job_id <=> ? AND status = 'received'",
+                    [$upload, $target['owner'], $target['world'], $draft, $target['job']],
                 );
                 if ($rejected->rowCount()) {
                     @unlink(self::QUARANTINE . $upload);
@@ -309,8 +299,50 @@ final readonly class AssetUploads
         return $result;
     }
 
-    private function register(string $world, string $draft, array $meta, array $checked): array
+    private function save(array $args, array $target, ?string $upload, array $meta, ?string &$path, ?bool &$written): array
     {
+        $id = $meta['asset_id'];
+        if ($upload === null) {
+            $role = $args['role'];
+            $mime = AssetValidator::sourceMime($id);
+            $bytes = AssetImport::download($args['source_url'], min(self::remaining($target['owner']), AssetValidator::limit($role, $mime)));
+        } else {
+            [$bytes, $mime, $role] = $this->input($args, $target);
+        }
+        if ($mime !== AssetValidator::sourceMime($id)) {
+            throw new DraftError('invalid_extension', '/metadata/asset_id');
+        }
+        if (!in_array($role, $meta['roles'], true)) {
+            throw new DraftError('missing_role', '/metadata/roles');
+        }
+        foreach ($meta['roles'] as $other) {
+            AssetValidator::limit($other, $mime);
+        }
+        $remaining = self::remaining($target['owner'], $upload);
+        if (strlen($bytes) > $remaining) {
+            throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
+        }
+        $checked = AssetValidator::check($bytes, $mime, $role);
+        if (strlen($checked['bytes']) > $remaining) {
+            throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
+        }
+        if ($target['job'] !== null) {
+            $meta['prompt_ref'] = $target['job'];
+        }
+        $result = $this->register($target, $meta, $checked);
+        if ($upload !== null) {
+            $this->query("UPDATE asset_uploads SET status = 'finalized' WHERE upload_id = ?", [$upload]);
+        }
+        $path = Assets::ROOT . '/' . $id;
+        self::write($path, $checked['bytes']);
+        $written = true;
+        return $result;
+    }
+
+    private function register(array $target, array $meta, array $checked): array
+    {
+        $world = $target['world'];
+        $draft = $target['draft'];
         $id = $meta['asset_id'];
         $mime = $checked['mime'];
         $size = strlen($checked['bytes']);
@@ -319,12 +351,12 @@ final readonly class AssetUploads
             'mime' => $mime, 'size' => $size, 'usage' => $world, 'draft_id' => $draft,
         ] + array_intersect_key($meta, array_flip(['tags', 'style_id', 'prompt_ref', 'sprite_base']));
         // Medien eines Beitragsentwurfs bleiben beim Mitwirkenden und gehören nur zu diesem Beitrag.
-        $contribution = $this->query('SELECT contribution_id FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
+        $contribution = $draft === null ? null : $this->query('SELECT contribution_id FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         try {
             $this->query(
-                "INSERT INTO world_assets (asset_id, world_id, owner_id, contribution_id, sha256, roles, origin, license, metadata, status, mime, bytes, created_at)
-                 VALUES (?,?,?,?,UNHEX(?),?,?,?,?,'ready',?,?,UTC_TIMESTAMP(6))",
-                [$id, $world, $this->access->accountId, $contribution ?: null, $sha, json_encode($meta['roles'], JSON_THROW_ON_ERROR),
+                "INSERT INTO world_assets (asset_id, world_id, owner_id, contribution_id, shared, sha256, roles, origin, license, metadata, status, mime, bytes, created_at)
+                 VALUES (?,?,?,?,?,UNHEX(?),?,?,?,?,'ready',?,?,UTC_TIMESTAMP(6))",
+                [$id, $world, $target['owner'], $contribution ?: null, (int) ($draft === null), $sha, json_encode($meta['roles'], JSON_THROW_ON_ERROR),
                     $meta['origin'], $meta['license'], json_encode($details, JSON_THROW_ON_ERROR), $mime, $size],
             );
         } catch (PDOException $error) {

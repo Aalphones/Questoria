@@ -114,20 +114,33 @@ final readonly class McpAuth
         if (!$this->claimUpload($hash, 'assets:write')) {
             return null;
         }
-        // Eigener Weltentwurf oder eigener Beitrag zu einer fremden Welt, wie Access::assetDraft.
+        // Der Schlüssel gehört der Verbindung, der Upload dem Auftraggeber.
         $query = $this->pdo->prepare(
-            "SELECT u.upload_id, u.bytes FROM asset_uploads u
+            "SELECT u.upload_id, u.bytes, u.user_id, u.draft_id, w.owner_id, w.visibility,
+               EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = u.user_id
+                       AND g.permission = 'play' AND g.status = 'active') AS can_play
+             FROM asset_uploads u
              JOIN users account ON account.id = u.user_id AND account.blocked_at IS NULL
-             JOIN mcp_tokens t ON t.token_hash = u.token_hash AND t.user_id = u.user_id
-             JOIN drafts d ON d.draft_id = u.draft_id AND d.created_by = u.user_id
+             JOIN mcp_tokens t ON t.token_hash = u.token_hash
+             LEFT JOIN drafts d ON d.draft_id = u.draft_id AND d.created_by = u.user_id
+             LEFT JOIN jobs j ON j.job_id = u.job_id AND j.claimed_family = t.family AND j.status = 'claimed'
+                 AND j.lease_until > UTC_TIMESTAMP(6)
              JOIN worlds w ON w.world_id = u.world_id
              WHERE u.token_hash = ? AND u.status = 'prepared' AND u.expires_at > UTC_TIMESTAMP()
-             AND d.status = 'open' AND w.blocked = 0
-             AND (w.owner_id = u.user_id AND d.contribution_id IS NULL AND w.status IN ('reserved','active')
-                  OR w.owner_id <> u.user_id AND d.contribution_id IS NOT NULL AND w.status = 'active')",
+             AND w.blocked = 0 AND (u.job_id IS NULL AND t.user_id = u.user_id OR j.job_id IS NOT NULL)
+             AND (u.draft_id IS NULL AND w.status = 'active' AND w.active_release_id IS NOT NULL
+                  OR d.status = 'open' AND (
+                    w.owner_id = u.user_id AND d.contribution_id IS NULL AND w.status IN ('reserved','active')
+                    OR w.owner_id <> u.user_id AND d.contribution_id IS NOT NULL AND w.status = 'active'
+                  ))",
         );
         $query->execute([$hash]);
-        return $query->fetch() ?: null;
+        $upload = $query->fetch();
+        if (!$upload || ($upload['draft_id'] === null && $upload['owner_id'] !== $upload['user_id']
+            && $upload['visibility'] !== 'community' && !$upload['can_play'] && !Scopes::isOperator((int) $upload['user_id']))) {
+            return null;
+        }
+        return array_intersect_key($upload, ['upload_id' => true, 'bytes' => true]);
     }
 
     public function consumeConceptUpload(string $key): ?array

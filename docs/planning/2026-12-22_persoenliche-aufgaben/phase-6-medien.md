@@ -28,3 +28,7 @@ Medien und Aufträge hängen heute an einem Entwurf (`Access::assetDraft`), den 
 - [ ] Ein entferntes Medium ist nicht mehr abrufbar. `composer lint` ist grün.
 
 ## Report-Back
+
+Status `complete` für die Umsetzung. [ADR-062](../../decisions/062-weltmedien.md) und Migration 053 dokumentieren bzw. ergänzen den Bestand. Die Änderung umfasst Zielwahl, Besitz und Kontingent, Leihen, Mediensuche, geschützte Auslieferung, Sperren, Worker und Werkzeugbeschreibungen. Der Spieler im Abnahmeszenario benötigt für MCP die Autorenrolle gemäß dem Abgleich vom 25.12. Reine Spielerkonten können berechtigte Weltmedien im Browser abrufen.
+
+PHP-Lint und JavaScript-Syntaxprüfung für den Worker waren erfolgreich. Datenbankmigration, Auslieferung und Durchlauf mit Worker und Browser sind offen. Phase 7 ergänzt die Invalidierung von `task_set_checks` beim Sperren in `Moderation::removeSharedAsset`.

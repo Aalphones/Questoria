@@ -184,8 +184,8 @@ final readonly class AuthorTools
             'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
-            'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
-            'get_asset' => ['asset_id context job_id? preview?', 'Medieninformationen lesen. preview true zeigt ein eigenes Medium ohne Auftrag: Bilder verkleinert '
+            'search_assets' => ['world_id role? tags? query? cursor?', 'Weltmedien und Medien des aktiven Releases einer spielbaren Welt suchen. Besitzer sehen zusätzlich ihr Medienarchiv.'],
+            'get_asset' => ['asset_id world_id? context? job_id? preview?', 'Mit world_id Weltmedien und Medien des aktiven Releases lesen. Mit context einen Entwurf oder Release wählen. preview true zeigt Bilder verkleinert '
                 . '(längste Seite 768) direkt in der Antwort mit width und height des Originals, dazu url als Leseadresse auf die Originaldatei (auch Ton), '
                 . '600 Sekunden gültig und vertraulich zu behandeln. Mit job_id nur Texturen oder Bildreferenzen des selbst übernommenen Auftrags als Base64-Vorschau.'],
             'list_scene_generators' => ['category? cursor?', 'Geprüfte Generatoren mit Parametergrenzen und Budget auflisten'],
@@ -200,7 +200,7 @@ final readonly class AuthorTools
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
-            'request_asset_generation' => ['draft_id type role prompt voice? references? footprint? proposal_id? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen. '
+            'request_asset_generation' => ['world_id? draft_id? type role prompt voice? references? footprint? proposal_id? idempotency_key', 'Erzeugt Bilder oder Sprachaufnahmen ohne lokalen Dateizugriff. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
                 . 'Für ein Stadtbild (Rolle sprite, weißer Hintergrund) footprint mit columns und rows des Gebäudes angeben, bei schmaler Deko share (0.2 bis 1): '
                 . 'Das Medium trägt dann sprite_base in seinen Angaben, der Wert gehört neben sprite_asset_id in den Content. '
                 . 'proposal_id ordnet den Auftrag einem angenommenen Vorschlag zu.'],
@@ -233,10 +233,11 @@ final readonly class AuthorTools
             'leave_shared_world' => ['world_id', 'Eine mit dir geteilte Welt aus der eigenen Galaxie entfernen'],
             'set_world_visibility' => ['world_id expected_policy_revision visibility confirm_title', 'Eigene veröffentlichte Welt für alle angemeldeten Konten zeigen (community) oder wieder privat stellen. confirm_title ist der Welttitel des aktiven Release.'],
         ];
-        $writes['prepare_asset_upload'] = ['draft_id role mime bytes sha256?', 'Einmaligen Medien-Upload für 600 Sekunden vorbereiten. PUT-Adresse vertraulich behandeln.'];
-        $writes['finalize_asset_upload'] = ['draft_id upload_id metadata idempotency_key content_base64?', 'PUT abschließen oder kleine Datei direkt als Base64 prüfen und speichern'];
+        $writes['prepare_asset_upload'] = ['draft_id? world_id? job_id? role mime bytes sha256?', 'Medien-Upload für genau ein Ziel vorbereiten. job_id ist für übernommene Aufträge. PUT-Adresse bleibt 600 Sekunden gültig und vertraulich.'];
+        $writes['finalize_asset_upload'] = ['draft_id? world_id? job_id? upload_id metadata idempotency_key content_base64?', 'Datei mit derselben Ziel-ID wie beim Vorbereiten des Uploads speichern. Kleine Dateien lassen sich direkt als Base64 übergeben.'];
+        $writes['remove_shared_asset'] = ['asset_id reason', 'Weltmedium als Hochladender oder Betreiber mit Begründung sperren'];
         if (AssetImport::hosts()) {
-            $writes['import_asset'] = ['draft_id source_url role metadata idempotency_key', 'Medium synchron von einem freigegebenen HTTPS-Host importieren'];
+            $writes['import_asset'] = ['draft_id? world_id? job_id? source_url role metadata idempotency_key', 'Medium von einem freigegebenen HTTPS-Host für genau eine Ziel-ID importieren'];
         }
         $writeScopes = [
             'compile_scene' => 'assets:write',
@@ -249,6 +250,7 @@ final readonly class AuthorTools
             'prepare_asset_upload' => 'assets:write',
             'finalize_asset_upload' => 'assets:write',
             'import_asset' => 'assets:write',
+            'remove_shared_asset' => 'assets:write',
             'submit_for_review' => 'release:submit',
             'publish_release' => 'release:publish',
             'rollback_release' => 'release:rollback',
@@ -452,7 +454,7 @@ final readonly class AuthorTools
         $context = $a['context'] ?? [];
         $world = $a['world_id'] ?? null;
         // Nur die Zuordnung zur Welt; ob der Account den Kontext lesen darf, prüft danach Access.
-        if ($context && $world === null) {
+        if ($context && $world === null && !($name === 'get_asset' && isset($a['job_id']))) {
             if (isset($context['draft_id'])) {
                 $query = Connection::pdo()->prepare('SELECT world_id FROM drafts WHERE draft_id = ? AND created_by = ?');
                 $query->execute([reset($context), $access->accountId]);
@@ -483,6 +485,7 @@ final readonly class AuthorTools
             'get_identity' => $this->identity($access),
             'prepare_asset_upload' => (new AssetUploads($this->grant))->prepare($a),
             'finalize_asset_upload', 'import_asset' => (new AssetUploads($this->grant))->finish($a),
+            'remove_shared_asset' => (new Moderation($access))->removeSharedAsset($a['asset_id'], $a['reason']),
             'list_worlds' => $reader->worlds($a['filter'], $query, $cursor, $tags),
             'get_city_overview' => $reader->cityContributions($cursor),
             'get_world' => $reader->world($world, $context),
@@ -491,6 +494,7 @@ final readonly class AuthorTools
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
             'get_asset' => match (true) {
                 isset($a['job_id']) => (new Assets($access))->jobInput($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family']),
+                $world === null => throw new DraftError('invalid_target', '/arguments', hint: 'world_id oder context angeben.'),
                 $a['preview'] ?? false => (new Assets($access))->look($world, $context, $a['asset_id']),
                 default => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
             },

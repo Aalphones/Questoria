@@ -53,6 +53,28 @@ final readonly class Moderation
         return trim($reason);
     }
 
+    public function removeSharedAsset(string $asset, string $reason): array
+    {
+        $this->access->requireScope('assets:write');
+        $reason = self::reason($reason);
+        $account = $this->access->accountId;
+        if (!preg_match(AssetValidator::ID, $asset)) {
+            throw new DomainException('not_found');
+        }
+        return $this->transaction(function () use ($asset, $reason, $account): array {
+            $update = $this->query(
+                "UPDATE world_assets SET status = 'blocked' WHERE asset_id = ? AND shared = 1 AND status = 'ready'
+                 AND (owner_id = ? OR ? = 1)",
+                [$asset, $account, (int) Scopes::isOperator($account)],
+            );
+            if (!$update->rowCount()) {
+                throw new DomainException('not_found');
+            }
+            (new Audit($this->db))->record($account, 'remove_shared_asset', $asset, $reason);
+            return ['asset_id' => $asset, 'status' => 'blocked'];
+        });
+    }
+
     public function usedToday(): int
     {
         return (int) $this->query(

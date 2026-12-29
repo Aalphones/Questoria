@@ -24,25 +24,54 @@ final readonly class Assets
     }
 
     /**
-     * Ohne Entwurfskontext und im Owner-Entwurf das eigene Archiv der Welt. Medien aus Beiträgen zählen erst dazu,
-     * wenn der Owner den Beitrag übernommen hat (`world_use`).
+     * Das eigene Archiv bleibt dem Owner vorbehalten. Mitspielende sehen den veröffentlichten Bestand und Weltmedien.
      */
-    private function inventory(string $world, ?string $id = null, array $context = []): array
+    private function inventory(string $world, ?string $id = null, array $context = [], bool $forRequest = false, bool $releaseOnly = false): array
     {
-        $scope = isset($context['draft_id']) ? $this->access->draftAssets($world, $context['draft_id']) : null;
-        $params = [$world, $this->access->accountId];
-        if ($scope === null) {
-            $this->access->ownWorld($world);
-            $owned = 'owner_id = ? AND contribution_id IS NULL OR world_use = 1';
+        $params = [$world];
+        $released = [];
+        if (isset($context['draft_id'])) {
+            $this->access->draft($world, $context['draft_id']);
+            $scope = $this->access->draftAssets($world, $context['draft_id']);
+            $owned = $scope === null ? 'owner_id = ? AND contribution_id IS NULL OR world_use = 1' : 'owner_id = ? AND contribution_id = ?';
+            $params[] = $this->access->accountId;
+            if ($scope !== null) {
+                $params[] = $scope['contribution_id'];
+                $released = $scope['release_assets'];
+            }
         } else {
-            $released = $scope['release_assets'];
-            $owned = '(owner_id = ? AND contribution_id = ?'
-                . ($released ? ') OR asset_id IN (' . implode(',', array_fill(0, count($released), '?')) . ')' : ')');
-            array_push($params, $scope['contribution_id'], ...$released);
+            $owned = '0';
+            if (!$releaseOnly) {
+                try {
+                    if (isset($context['release_id'])) {
+                        $this->access->sourceRelease($world, $context['release_id']);
+                    } else {
+                        $this->access->ownWorld($world);
+                    }
+                    $owned = 'owner_id = ? AND contribution_id IS NULL OR world_use = 1';
+                    $params[] = $this->access->accountId;
+                } catch (DomainException $error) {
+                    if ($error->getMessage() !== 'not_found') {
+                        throw $error;
+                    }
+                }
+            }
+            if ($owned === '0') {
+                $release = $this->access->assetRelease($world, read: !$forRequest, release: $releaseOnly ? $context['release_id'] : null);
+                if (isset($context['release_id']) && $context['release_id'] !== $release['release_id']) {
+                    throw new DomainException('not_found');
+                }
+                $manifest = json_decode($release['manifest'], true, flags: JSON_THROW_ON_ERROR);
+                $released = array_map('strval', array_keys($manifest['asset_hashes'] ?? []));
+            }
+        }
+        if ($released) {
+            $owned .= ' OR asset_id IN (' . implode(',', array_fill(0, count($released), '?')) . ')';
+            array_push($params, ...$released);
         }
         $query = Connection::pdo()->prepare(
             "SELECT asset_id, roles, origin, license, metadata, status, LOWER(HEX(sha256)) AS sha256
-             FROM world_assets WHERE world_id = ? AND ($owned) AND status = 'ready'"
+             FROM world_assets WHERE world_id = ? AND ($owned OR shared = 1) AND status = 'ready'"
              . ($id === null ? '' : ' AND asset_id = ?') . ' ORDER BY asset_id',
         );
         if ($id !== null) {
@@ -77,7 +106,6 @@ final readonly class Assets
 
     public function get(string $world, array $context, string $id, bool $preview = false): array
     {
-        (new DraftReader($this->access))->authorize($world, $context);
         $item = $this->inventory($world, $id, $context)[0] ?? throw new DomainException('not_found');
         if ($preview) {
             $this->access->requireScope('preview:read');
@@ -143,30 +171,37 @@ final readonly class Assets
         return ['type' => 'image', 'data' => base64_encode((string) ob_get_clean()), 'mimeType' => $mime];
     }
 
-    /** Bytes nur für die Eingaben eines selbst übernommenen Auftrags: Szenentexturen und Bildreferenzen. */
-    public function jobInput(string $world, array $context, string $id, string $job, string $family): array
+    public function worldReference(string $world, string $release, string $id, bool $forRequest = false): array
     {
-        $this->access->requireScope('jobs:work');
-        $query = Connection::pdo()->prepare(
-            "SELECT type, input FROM jobs WHERE job_id = ? AND user_id = ? AND claimed_family = ?
-             AND world_id = ? AND draft_id = ? AND type IN ('image','scene_compile') AND status = 'claimed'
-             AND lease_until > UTC_TIMESTAMP(6)",
-        );
-        $query->execute([$job, $this->access->accountId, $family, $world, $context['draft_id'] ?? null]);
-        $row = $query->fetch() ?: throw new DomainException('not_found');
+        return $this->inventory($world, $id, ['release_id' => $release], $forRequest, releaseOnly: true)[0]
+            ?? throw new DomainException('not_found');
+    }
+
+    /** Bytes nur für die Eingaben eines selbst übernommenen Auftrags: Szenentexturen und Bildreferenzen. */
+    public function jobInput(?string $world, array $context, string $id, string $job, string $family): array
+    {
+        $row = $this->access->leasedMediaJob($job, $family);
         $input = json_decode($row['input'], true, flags: JSON_THROW_ON_ERROR);
+        if (($world !== null && $world !== $row['world_id'])
+            || ($context && $context !== (isset($row['draft_id']) ? ['draft_id' => $row['draft_id']] : ['release_id' => $input['release_id'] ?? null]))
+            || !in_array($row['type'], ['image', 'scene_compile'], true)) {
+            throw new DomainException('not_found');
+        }
         $isTexture = $row['type'] === 'scene_compile';
         if (!in_array($id, $isTexture ? $input['params']['materials'] ?? [] : $input['references'] ?? [], true)) {
             throw new DomainException('not_found');
         }
-        $item = $this->get($world, $context, $id);
+        $assets = new self($this->access->jobRequester((int) $row['user_id']));
+        $item = $row['draft_id'] === null
+            ? $assets->worldReference($row['world_id'], $input['release_id'], $id)
+            : $assets->get($row['world_id'], ['draft_id' => $row['draft_id']], $id);
         if ($isTexture && !in_array('texture', $item['roles'], true)) {
             throw new DomainException('not_found');
         }
         return $item + ['preview' => base64_encode(self::bytes($item))];
     }
 
-    private static function bytes(array $item): string
+    public static function bytes(array $item): string
     {
         $id = $item['asset_id'];
         if (!preg_match(AssetValidator::ID, $id)) {

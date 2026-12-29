@@ -42,7 +42,12 @@ final readonly class ContentReader
     /** @return array{0: string, 1: string} Inhalt und Medientyp */
     public function asset(string $file): array
     {
-        $digest = $this->source->manifest()['asset_hashes'][$file] ?? throw new ApiException(404, 'Nicht gefunden');
+        $digest = $this->source->manifest()['asset_hashes'][$file] ?? null;
+        if ($digest === null) {
+            return $this->source instanceof ReleaseSource
+                ? $this->source->sharedAsset($file)
+                : throw new ApiException(404, 'Nicht gefunden');
+        }
         $mime = $this->source->mime($file, $digest);
 
         return [$this->source->read($file, $digest), $mime === 'audio/x-wav' ? 'audio/wav' : $mime];

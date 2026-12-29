@@ -36,6 +36,7 @@ final readonly class Jobs
     private int $user;
     private string $family;
     private bool $canReview;
+    private bool $operator;
 
     public function __construct(array $grant)
     {
@@ -43,7 +44,8 @@ final readonly class Jobs
         $this->access = Access::mcp($grant);
         $this->user = $this->access->accountId;
         $this->family = $grant['family'];
-        $this->canReview = in_array('development:approve', $grant['scopes'], true) && Scopes::isOperator($this->user);
+        $this->operator = Scopes::isOperator($this->user);
+        $this->canReview = in_array('development:approve', $grant['scopes'], true) && $this->operator;
     }
 
     public static function forOperator(int $account): self
@@ -93,7 +95,7 @@ final readonly class Jobs
             // Dieselbe Kontosperre wie beim Upload serialisiert Quote, Leihe und Ablieferung.
             $this->query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$this->user]);
             if ($tool !== 'review_job') {
-                $this->expireLeases();
+                $this->expireLeases($this->operator && in_array($tool, ['claim_job', 'complete_job', 'fail_job'], true));
             }
             $result = $this->dispatch($tool, $args);
             $this->db->commit();
@@ -105,15 +107,16 @@ final readonly class Jobs
         }
     }
 
-    private function expireLeases(): void
+    private function expireLeases(bool $allMediaOwners): void
     {
         // Übernommene Entwicklungsaufträge tragen claimed_by, ihre Leihen beendet Development\Board.
         $expired = $this->query(
             "UPDATE jobs SET status = IF(attempts >= 3, 'failed', 'pending'),
              error = IF(attempts >= 3, 'lease_expired', error), claimed_family = NULL,
              lease_until = NULL, updated_at = UTC_TIMESTAMP(6)
-             WHERE user_id = ? AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
-            [$this->user],
+             WHERE (user_id = ? OR ? = 1 AND type IN ('image','speech'))
+             AND status = 'claimed' AND claimed_by IS NULL AND lease_until <= UTC_TIMESTAMP(6)",
+            [$this->user, (int) $allMediaOwners],
         );
         if ($expired->rowCount()) {
             $this->query(
@@ -236,16 +239,32 @@ final readonly class Jobs
 
     private function request(array $args): array
     {
-        $draft = $args['draft_id'];
-        $world = $this->access->assetDraft($draft, true);
+        $target = $this->access->assetTarget($args, $this->family, true);
+        $draft = $target['draft'];
+        $world = $target['world'];
         $proposal = $this->proposal($args);
-        $revision = $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
+        $revision = $draft === null ? null : (int) $this->query('SELECT revision FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         $input = ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
+        if ($draft === null) {
+            $input['release_id'] = $this->access->assetRelease($world, false)['release_id'];
+        }
         if (trim($args['prompt']) === '' || str_contains($args['prompt'], "\0")) {
             throw new DraftError('invalid_prompt', '/prompt');
         }
         foreach ($input['references'] as $asset) {
-            if (!$this->asset($world, $asset)) {
+            try {
+                if ($draft === null) {
+                    $reference = (new Assets($this->access))->worldReference($world, $input['release_id'], $asset, forRequest: true);
+                    if (!str_starts_with($reference['metadata']['mime'], 'image/')) {
+                        throw new DomainException('not_found');
+                    }
+                } elseif (!$this->asset($world, $asset)) {
+                    throw new DomainException('not_found');
+                }
+            } catch (DomainException $error) {
+                if ($error->getMessage() !== 'not_found') {
+                    throw $error;
+                }
                 throw new DraftError('not_found', '/references');
             }
         }
@@ -253,7 +272,10 @@ final readonly class Jobs
             if (!in_array($args['role'], self::IMAGE_ROLES, true)) {
                 throw new DraftError('invalid_role', '/role');
             }
-            $definition = $this->query(
+            $definition = $draft === null ? $this->query(
+                "SELECT definition FROM release_objects WHERE world_id = ? AND release_id = ? AND kind = 'world'",
+                [$world, $input['release_id']],
+            )->fetchColumn() : $this->query(
                 "SELECT definition FROM draft_objects WHERE draft_id = ? AND kind = 'world'",
                 [$draft],
             )->fetchColumn();
@@ -282,10 +304,10 @@ final readonly class Jobs
             }
             $input['voice'] = $voice;
         }
-        return $this->enqueue($world, $draft, (int) $revision, $args['type'], $input, $proposal);
+        return $this->enqueue($world, $draft, $revision, $args['type'], $input, $proposal);
     }
 
-    private function enqueue(string $world, string $draft, int $revision, string $type, array $input, ?string $proposal): array
+    private function enqueue(string $world, ?string $draft, ?int $revision, string $type, array $input, ?string $proposal): array
     {
         $id = bin2hex(random_bytes(16));
         $now = $this->query('SELECT UTC_TIMESTAMP(6)', [])->fetchColumn();
@@ -366,18 +388,24 @@ final readonly class Jobs
         $reopen = $action === 'reopen';
         if ($reopen) {
             try {
-                $this->access->operatorJobDraft($job['draft_id']);
+                $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
+                if ($job['draft_id'] === null) {
+                    $this->access->readerFor('development:approve')->assetRelease($job['world_id']);
+                } else {
+                    $this->access->operatorJobDraft($job['draft_id']);
+                }
+                foreach ($input['references'] ?? $input['params']['materials'] ?? [] as $reference) {
+                    if ($job['draft_id'] === null) {
+                        (new Assets($this->access))->worldReference($job['world_id'], $input['release_id'], $reference);
+                    } elseif (!$this->asset($job['world_id'], $reference)) {
+                        throw new DomainException('not_found');
+                    }
+                }
             } catch (DomainException $error) {
                 if ($error->getMessage() !== 'not_found') {
                     throw $error;
                 }
-                throw new DraftError('invalid_transition', '/action', hint: 'Der Entwurf ist geschlossen oder nicht mehr zugänglich.');
-            }
-            $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
-            foreach ($input['references'] ?? $input['params']['materials'] ?? [] as $reference) {
-                if (!$this->asset($job['world_id'], $reference)) {
-                    throw new DraftError('invalid_transition', '/action', hint: 'Eine Bildreferenz oder Textur des Auftrags ist nicht mehr verfügbar.');
-                }
+                throw new DraftError('invalid_transition', '/action', hint: 'Das Ziel oder eine Referenz des Auftrags ist nicht mehr verfügbar.');
             }
         }
         if ($job['type'] === 'scene_compile') {
@@ -405,11 +433,15 @@ final readonly class Jobs
         $filter = ($args['without_references'] ?? false) ? " AND JSON_LENGTH(input, '$.references') = 0" : '';
         // Der Index der Entwicklungsaufträge gilt über alle Konten und würde hier fremde Zeilen mitsperren.
         $id = $this->query(
-            "SELECT j.job_id FROM jobs j IGNORE INDEX (development_queue) JOIN drafts d ON d.draft_id = j.draft_id JOIN worlds w ON w.world_id = j.world_id
-             WHERE j.user_id = ? AND j.status = 'pending' AND j.type IN ($slots) AND d.status = 'open'
+            "SELECT j.job_id FROM jobs j IGNORE INDEX (development_queue)
+             LEFT JOIN drafts d ON d.draft_id = j.draft_id JOIN worlds w ON w.world_id = j.world_id
+             JOIN users u ON u.id = j.user_id AND u.blocked_at IS NULL
+             WHERE (j.user_id = ? OR ? = 1 AND j.type IN ('image','speech'))
+             AND j.status = 'pending' AND j.type IN ($slots)
+             AND (d.status = 'open' OR j.draft_id IS NULL AND w.status = 'active' AND w.active_release_id IS NOT NULL)
              AND w.blocked = 0 AND w.status IN ('reserved','active') $filter
              ORDER BY j.created_at, j.job_id LIMIT 1 FOR UPDATE",
-            [$this->user, ...$types],
+            [$this->user, (int) $this->operator, ...$types],
         )->fetchColumn();
         if (!$id) {
             return ['job_id' => null];
@@ -419,16 +451,16 @@ final readonly class Jobs
              lease_until = UTC_TIMESTAMP(6) + INTERVAL 15 MINUTE, updated_at = UTC_TIMESTAMP(6) WHERE job_id = ?",
             [$this->family, $id],
         );
-        return $this->describe($this->get($id));
+        return $this->describe($this->access->leasedMediaJob($id, $this->family, true));
     }
 
-    private function asset(string $world, string $asset, ?string $after = null): array|false
+    private function asset(string $world, string $asset, ?string $after = null, ?int $owner = null): array|false
     {
         return $this->query(
             "SELECT metadata, roles, contribution_id, mime, LOWER(HEX(sha256)) AS sha256, origin, license
              FROM world_assets WHERE world_id = ? AND owner_id = ? AND asset_id = ?
              AND status = 'ready' AND created_at > ? FOR UPDATE",
-            [$world, $this->user, $asset, $after ?? '1000-01-01'],
+            [$world, $owner ?? $this->user, $asset, $after ?? '1000-01-01'],
         )->fetch();
     }
 
@@ -438,17 +470,14 @@ final readonly class Jobs
         if ($isCompleted && !isset($args['asset_ids'])) {
             throw new DraftError('INVALID_ARGUMENT', '/arguments/asset_ids', hint: 'Medienaufträge brauchen asset_ids.');
         }
-        $job = $this->get($args['job_id']);
-        if ($job['status'] !== 'claimed' || $job['claimed_family'] !== $this->family) {
-            throw new DraftError('not_found', '/job_id');
-        }
+        $job = $this->access->leasedMediaJob($args['job_id'], $this->family, true);
         $result = null;
         $error = null;
         if ($isCompleted) {
             $input = json_decode($job['input'], true, flags: JSON_THROW_ON_ERROR);
             $role = ['answer_image' => 'answer', 'icon' => 'achievement'][$input['role']] ?? $input['role'];
             foreach ($args['asset_ids'] as $id) {
-                $row = $this->asset($job['world_id'], $id, $job['updated_at']);
+                $row = $this->asset($job['world_id'], $id, $job['updated_at'], (int) $job['user_id']);
                 $meta = json_decode($row['metadata'] ?? '{}', true, flags: JSON_THROW_ON_ERROR);
                 if (($meta['draft_id'] ?? null) !== $job['draft_id'] || ($meta['prompt_ref'] ?? null) !== $job['job_id']
                     || !in_array($role, json_decode($row['roles'], true, flags: JSON_THROW_ON_ERROR), true)) {
@@ -485,6 +514,6 @@ final readonly class Jobs
                 [$status, $args['asset_ids'][0] ?? null, $manifest ?? null, $job['job_id']],
             );
         }
-        return $this->describe($this->get($job['job_id']));
+        return $this->describe($this->query('SELECT * FROM jobs WHERE job_id = ?', [$job['job_id']])->fetch());
     }
 }

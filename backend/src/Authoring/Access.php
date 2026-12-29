@@ -251,6 +251,66 @@ final readonly class Access
         return $this->openAssetDraft($draft, $lock);
     }
 
+    /** @return array{world: string, draft: ?string, owner: int, job: ?string} */
+    public function assetTarget(array $args, string $family, bool $lock = false): array
+    {
+        $this->requireScope('assets:write');
+        $draft = $args['draft_id'] ?? null;
+        $world = $args['world_id'] ?? null;
+        $job = $args['job_id'] ?? null;
+        if (count(array_filter([$draft, $world, $job], static fn ($id) => $id !== null)) !== 1) {
+            throw new DraftError('invalid_target', '/arguments', hint: 'Genau eine Ziel-ID angeben: draft_id, world_id oder job_id.');
+        }
+        $owner = $this;
+        if ($job !== null) {
+            $this->requireScope('jobs:work');
+            $request = $this->leasedMediaJob($job, $family, $lock);
+            $draft = $request['draft_id'];
+            $world = $request['world_id'];
+            $owner = $this->jobRequester((int) $request['user_id']);
+        }
+        if ($draft !== null) {
+            $world = $owner->assetDraft($draft, $lock);
+        } else {
+            $owner->assetRelease($world, false, $lock);
+        }
+        return ['world' => $world, 'draft' => $draft, 'owner' => $owner->accountId, 'job' => $job];
+    }
+
+    public function leasedMediaJob(string $job, string $family, bool $lock = false): array
+    {
+        $this->requireScope('jobs:work');
+        $operator = (int) Scopes::isOperator($this->accountId);
+        return $this->check(
+            "SELECT j.* FROM jobs j JOIN users u ON u.id = j.user_id AND u.blocked_at IS NULL
+             WHERE j.job_id = ? AND j.claimed_family = ? AND j.claimed_by IS NULL
+             AND j.status = 'claimed' AND j.lease_until > UTC_TIMESTAMP(6)
+             AND (j.user_id = ? AND j.type IN ('image','speech','scene_compile') OR ? = 1 AND j.type IN ('image','speech'))"
+            . ($lock ? ' FOR UPDATE' : ''),
+            [$job, $family, $this->accountId, $operator],
+        );
+    }
+
+    /** Die Auftragsdaten bestimmen die Lesesicht und das Kontingent für diesen Vorgang. */
+    public function jobRequester(int $owner): self
+    {
+        $this->requireScope('jobs:work');
+        if ($owner !== $this->accountId && !Scopes::isOperator($this->accountId)) {
+            throw new DomainException('not_found');
+        }
+        return new self($this->db, $owner, [Scopes::READ, 'assets:write'], false, true);
+    }
+
+    public function assetRelease(string $world, bool $read = true, bool $lock = false, ?string $release = null): array
+    {
+        $this->requireScope($read ? Scopes::READ : 'assets:write');
+        $row = $this->visibleRelease($world, $release, allowOperator: true, lock: $lock, assetWrite: !$read);
+        if ($row['blocked']) {
+            throw new DomainException('not_found');
+        }
+        return $row;
+    }
+
     public function operatorJobDraft(string $draft): string
     {
         $this->requireScope('development:approve');
@@ -354,20 +414,21 @@ final readonly class Access
     }
 
     /** Beiträge und Meldungen brauchen immer das reguläre Spielrecht. */
-    private function visibleRelease(string $world, ?string $release, bool $allowOperator = false): array
+    private function visibleRelease(string $world, ?string $release, bool $allowOperator = false, bool $lock = false, bool $assetWrite = false): array
     {
         $row = $this->check(
-            "SELECT w.owner_id, w.visibility, w.blocked, EXISTS (
+            "SELECT w.owner_id, w.visibility, w.blocked, r.release_id, r.manifest, EXISTS (
                 SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
                 AND g.permission = 'play' AND g.status = 'active'
              ) AS shared FROM worlds w JOIN world_releases r ON r.world_id = w.world_id
              WHERE w.world_id = ? AND r.release_id = COALESCE(?, w.active_release_id)
-             AND w.status = 'active' AND w.active_release_id IS NOT NULL",
+             AND w.status = 'active' AND w.active_release_id IS NOT NULL" . ($lock ? ' FOR UPDATE' : ''),
             [$this->accountId, $world, $release],
         );
         $regular = !$row['blocked'] && ((int) $row['owner_id'] === $this->accountId
             || $row['visibility'] === 'community' || $row['shared']);
-        if (!$regular && !($allowOperator && $this->canReadAllReleases())) {
+        $operator = $assetWrite ? Scopes::isOperator($this->accountId) : $this->canReadAllReleases();
+        if (!$regular && !($allowOperator && $operator)) {
             throw new DomainException('not_found');
         }
         return $row;
