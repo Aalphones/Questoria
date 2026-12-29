@@ -184,6 +184,7 @@ final readonly class Registry
             'string' => is_string($value),
             'boolean' => is_bool($value),
             'integer' => is_int($value) && $value >= ($rule['minimum'] ?? PHP_INT_MIN) && $value <= ($rule['maximum'] ?? PHP_INT_MAX),
+            'number' => (is_int($value) || is_float($value)) && $value >= ($rule['minimum'] ?? -INF) && $value <= ($rule['maximum'] ?? INF),
         };
     }
 }
