@@ -1,3 +1,4 @@
+import type { SpriteBase } from '../../../models/content.types';
 import type { Cell } from '../../../services/city.rules';
 
 /** Der Umriss eines Bauwerks, das gerade gesetzt oder versetzt wird. */
@@ -6,6 +7,7 @@ export interface CityGhost extends Cell {
   readonly height: number;
   readonly name: string;
   readonly image: string | undefined;
+  readonly spriteBase: SpriteBase | undefined;
   /** Warum es hier nicht geht. `null`: Der Platz passt. */
   readonly problem: string | null;
 }

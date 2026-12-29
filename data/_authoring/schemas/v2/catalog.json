@@ -304,6 +304,7 @@
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
         "/levels/*/level": "Ab 1 lückenlos nummerieren.",
         "/levels/*/sprite_asset_id": "Gebäudebild mit Rolle sprite wählen, je Stufe ein eigenes (Warnung same_level_art).",
+        "/levels/*/sprite_base": "Wo die Grundfläche im Bild liegt: left, right als Anteil der Breite, front als Anteil der Höhe. Steht in metadata.sprite_base des Mediums oder in <name>.json von city_sprite.py. Ohne füllt das Bild die Breite der Grundfläche.",
         "/levels/*/costs/*/resource_id": "Wie bei Lagerbonus und Produktion eine Ressource der Welt wählen.",
         "/max_count": "Höchstzahl in der Basis, ganze Zahl ab 1. null heißt beliebig oft, jedes Exemplar kostet neu und hat eigene Stufe und Bewohner, etwa für Wohnhäuser. Zentrale und Wahrzeichen haben 1.",
         "/opens": "atelier macht das fertige Gebäude zum Eingang des Ateliers. Dort hängen alle Dinge mit costs.",
@@ -335,7 +336,7 @@
         "/city/landmarks/*/costs/*/resource_id": "Ressource der Welt wählen. Fundstücke, die es nur einmal gibt, müssen für alle Ruinen zusammen reichen.",
         "/city/ground_asset_id": "Boden der Stadt, Asset-ID (texture).",
         "/city/road_asset_id": "Straßenbelag, Asset-ID (texture).",
-        "/city/paving_asset_id": "Pflaster unter Gebäuden und Wahrzeichen, Asset-ID (texture). Am besten dieselbe Datei wie road_asset_id.",
+        "/city/paving_asset_id": "Wird nicht mehr gezeichnet: Unter Gebäuden an einer Straße läuft deren Belag weiter. Weglassen.",
         "/city/water_asset_id": "Kachelbare Wasserfläche, Asset-ID (texture).",
         "/city/shore_asset_id": "Ufermauer von vorn, waagerecht nahtlos, Asset-ID (texture). Ecken und Brücken setzt das Spiel.",
         "/city/water_details": "Bis zu 8 kleine Dinge auf offenem Wasser, das Spiel verteilt sie selbst.",
@@ -347,7 +348,8 @@
         "/city/districts": "Viertel und Wasser bilden zusammen eine Fläche ohne Loch, liegen im Raster und überlappen sich nicht. Mindestens ein Viertel hat requires true. Verlangt ein Gebäude needs_road, liegt an jedem offenen Viertel eine Straße.",
         "/city/roads/*": "Rechtecke in Rasterfeldern, zusammen höchstens 4096 Felder. Straßen dürfen sich kreuzen, aber nicht über Wasser, Zentrale oder Wahrzeichen laufen. Nur auf sie zählt der Nachweis, Straßen des Spielers setzt er nie voraus.",
         "/city/landmarks/*": "Liegt ganz in einem Viertel. Ohne costs und ruin_sprite_asset_id steht das Wahrzeichen fertig da, sobald sein Viertel offen ist. Mit beiden ist es zuerst eine Ruine. Boni des Gebäudes (perks, storage_bonus, Produktion) wirken erst, wenn es steht. Hat ein Spieler den Platz schon bebaut, weicht die neue Ruine auf einen freien Platz aus.",
-        "/city/landmarks/*/ruin_sprite_asset_id": "Bild der Ruine, Asset-ID (sprite). Nur zusammen mit costs."
+        "/city/landmarks/*/ruin_sprite_asset_id": "Bild der Ruine, Asset-ID (sprite). Nur zusammen mit costs.",
+        "/city/landmarks/*/ruin_sprite_base": "Wo die Grundfläche im Ruinenbild liegt, wie sprite_base der Gebäudestufen: left, right als Anteil der Breite, front als Anteil der Höhe."
       }
     },
     "progression": {

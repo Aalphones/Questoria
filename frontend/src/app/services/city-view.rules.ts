@@ -1,10 +1,11 @@
-import type { WorldConfig } from '../models/content.types';
+import type { SpriteBase, WorldConfig } from '../models/content.types';
 import type { CityArea, LandmarkRule } from '../models/economy.types';
 import type { WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import {
   buildingImage,
   buildingName,
+  buildingSpriteBase,
   closedDistrictText,
   costViews,
   entryOf,
@@ -58,11 +59,10 @@ export interface CityGround {
   readonly rows: number;
   readonly groundImage: string | undefined;
   readonly roadImage: string | undefined;
-  readonly pavingImage: string | undefined;
   readonly waterImage: string | undefined;
   readonly shoreImage: string | undefined;
   readonly waterDetails: readonly WaterDetail[];
-  /** Grundflächen aller Bauwerke, für das Pflaster darunter. */
+  /** Grundflächen neben einer Straße. Unter ihnen läuft deren Belag weiter. */
   readonly paved: readonly CityArea[];
   readonly districts: readonly DistrictView[];
   readonly water: readonly CityArea[];
@@ -88,6 +88,8 @@ export interface CityThing {
   readonly isLandmark: boolean;
   readonly name: string;
   readonly image: string | undefined;
+  /** Wo die Grundfläche im Bild liegt. Ohne Angabe füllt das Bild die Breite der Grundfläche. */
+  readonly spriteBase: SpriteBase | undefined;
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -165,7 +167,6 @@ export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldP
     rows: layout.rows,
     groundImage: city?.ground_asset_id,
     roadImage: city?.road_asset_id,
-    pavingImage: city?.paving_asset_id,
     waterImage: city?.water_asset_id,
     shoreImage: city?.shore_asset_id,
     waterDetails: (city?.water_details ?? []).map(({ detail_asset_id, cells, every, motion }) => ({
@@ -174,7 +175,7 @@ export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldP
       every,
       motion: motion ?? 'still',
     })),
-    paved: footprints(rules, world),
+    paved: footprints(rules, world).filter((area: CityArea) => touchesRoad(area, layout.roads)),
     districts: layout.districts.map(({ id, x, y, columns, rows, isOpen, price, name }: District) => ({
       id,
       name: name ?? city?.districts.find((entry) => entry.id === id)?.name ?? '',
@@ -215,6 +216,17 @@ function footprints(rules: WorldRules, world: WorldProgress): CityArea[] {
   }));
 }
 
+/** Ob ein Feld der Grundfläche Kante an Kante mit einer Straße liegt. */
+function touchesRoad({ x, y, columns, rows }: CityArea, roads: ReadonlySet<string>): boolean {
+  const alongX = Array.from({ length: columns }, (_: unknown, index: number) => x + index);
+  const alongY = Array.from({ length: rows }, (_: unknown, index: number) => y + index);
+
+  return (
+    alongX.some((column: number) => roads.has(cellKey(column, y - 1)) || roads.has(cellKey(column, y + rows))) ||
+    alongY.some((row: number) => roads.has(cellKey(x - 1, row)) || roads.has(cellKey(x + columns, row)))
+  );
+}
+
 export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: BaseSnapshot): CityThing[] {
   const layout = layoutOf(rules, snapshot.world);
   if (layout === null) return [];
@@ -227,6 +239,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         isLandmark: false,
         name,
         image,
+        spriteBase: buildingSpriteBase(config, instance.buildingId, instance.level),
         x: instance.x,
         y: instance.y,
         width,
@@ -239,14 +252,16 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
       }),
     ),
     ...waitingLandmarks(rules, snapshot.world).map(({ building_id, x, y, costs }: LandmarkRule): CityThing => {
-      const ruin = landmarks?.find((entry) => entry.building_id === building_id)?.ruin_sprite_asset_id;
+      const entry = landmarks?.find((item) => item.building_id === building_id);
+      const ruin = costs === undefined ? undefined : entry?.ruin_sprite_asset_id;
       const rule = rules.buildings[building_id];
 
       return {
         id: landmarkThingId(building_id),
         isLandmark: true,
         name: buildingName(config, building_id),
-        image: (costs === undefined ? undefined : ruin) ?? buildingImage(config, building_id, 1),
+        image: ruin ?? buildingImage(config, building_id, 1),
+        spriteBase: ruin === undefined ? buildingSpriteBase(config, building_id, 1) : entry?.ruin_sprite_base,
         x,
         y,
         width: rule?.width ?? 1,

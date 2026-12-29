@@ -24,6 +24,7 @@ final class CityRules
         $city = $base['city'] ?? null;
         self::plans($objects);
         self::levels($objects);
+        self::spriteBases($objects, $world);
         $warnings = [...self::sameArt($objects), ...self::unused($objects, $city)];
         if ($city === null) {
             foreach (self::active($objects, 'building') as $id => $building) {
@@ -68,8 +69,9 @@ final class CityRules
                 'ruin_costs' => $landmark['costs'] ?? null,
                 'requires' => $landmark['requires'] ?? null,
                 'ruin_sprite_asset_id' => $landmark['ruin_sprite_asset_id'] ?? null,
+                'ruin_sprite_base' => $landmark['ruin_sprite_base'] ?? null,
                 'levels' => array_map(static fn (array $level): array => array_intersect_key($level, array_flip(
-                    ['level', 'sprite_asset_id', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes'],
+                    ['level', 'sprite_asset_id', 'sprite_base', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes'],
                 )), $building['levels']),
             ];
         }
@@ -141,6 +143,25 @@ final class CityRules
                 throw new DraftError('duplicate', "/blueprint/$id/building_id", hint: "Stufe $number von {$building['name']} hat schon Bauplan {$objects['blueprint'][$planned[$key]]['name']}. Je Gebäude und Stufe nur einen Plan anlegen.");
             }
             $planned[$key] = $id;
+        }
+    }
+
+    /** Die rechte Ecke einer Grundfläche liegt im Bild rechts von der linken. Das kann das Schema nicht ausdrücken. */
+    private static function spriteBases(array $objects, string $world): void
+    {
+        $bases = [];
+        foreach (self::active($objects, 'building') as $id => $building) {
+            foreach ($building['levels'] as $index => $level) {
+                $bases["/building/$id/levels/$index/sprite_base"] = $level['sprite_base'] ?? null;
+            }
+        }
+        foreach ($objects['base'][$world]['city']['landmarks'] ?? [] as $index => $landmark) {
+            $bases["/base/$world/city/landmarks/$index/ruin_sprite_base"] = $landmark['ruin_sprite_base'] ?? null;
+        }
+        foreach (array_filter($bases) as $path => $base) {
+            if ($base['right'] <= $base['left']) {
+                throw new DraftError('sprite_base', $path, hint: 'right muss größer als left sein: left und right sind die x-Werte der linken und rechten Ecke der Grundfläche als Anteil der Bildbreite.');
+            }
         }
     }
 

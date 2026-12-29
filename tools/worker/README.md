@@ -12,6 +12,8 @@ Abweichungen stehen in `tools/worker/render-profile.json` (nicht in Git), jeder 
 { "paused": false, "max_pixels": 1500000, "sizes": { "card": [896, 1248] } }
 ```
 
+Trägt ein Bildauftrag `footprint` (Stadtbild, Rolle `sprite`), läuft statt Freistellen und Figurenformat [`city_sprite.py`](../../data/_authoring/image-tools/city_sprite.py): Das Medium ist ein WebP mit `sprite_base` in seinen Angaben. Besteht das Rohbild die Vorprüfung nicht, scheitert der Auftrag ohne neuen Versuch mit dem Grund im Fehlertext.
+
 `paused: true` hält neue Aufträge an, der laufende wird fertig. `max_pixels` lässt sich nur senken, größere Wunschgrößen verkleinert der Worker passend. Sizes heißen wie die Rollen im Auftrag: `background`, `map`, `card`, `answer_image`, `icon`, `sprite`. Bei einer ungültigen Datei holt der Worker keine Aufträge.
 
 ## Einrichtung unter Windows

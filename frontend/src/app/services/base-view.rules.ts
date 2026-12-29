@@ -1,4 +1,4 @@
-import type { BuildingCategory, MapEntry, MapNode, WorldConfig } from '../models/content.types';
+import type { BuildingCategory, MapEntry, MapNode, SpriteBase, WorldConfig } from '../models/content.types';
 import type { ItemPower, Material, Perk } from '../models/economy.types';
 import type {
   ClimbRule,
@@ -170,6 +170,11 @@ export function buildingImage(config: WorldConfig, buildingId: string, level: nu
   const entry = buildingEntry(config, buildingId);
   const sprite = entry?.levels[level - 1]?.sprite_asset_id;
   return sprite ?? entry?.icon_asset_id;
+}
+
+/** Bodenanker zum Sprite dieser Stufe. */
+export function buildingSpriteBase(config: WorldConfig, buildingId: string, level: number): SpriteBase | undefined {
+  return buildingEntry(config, buildingId)?.levels[level - 1]?.sprite_base;
 }
 
 /** `30 s`, `2 min`, `1 h`: ganze Einheiten, auf die nächste ganze Zahl gerundet. */

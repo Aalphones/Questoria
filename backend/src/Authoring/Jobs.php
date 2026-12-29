@@ -251,6 +251,12 @@ final readonly class Jobs
                 throw new DraftError('STYLE_REQUIRED', '/art_style');
             }
             $input['style_sentence'] = $style;
+            if (isset($args['footprint'])) {
+                if ($args['role'] !== 'sprite') {
+                    throw new DraftError('invalid_footprint', '/footprint', hint: 'footprint gibt es nur für Stadtbilder mit role sprite.');
+                }
+                $input['footprint'] = $args['footprint'];
+            }
         } else {
             if ($args['role'] !== 'voice') {
                 throw new DraftError('invalid_role', '/role');

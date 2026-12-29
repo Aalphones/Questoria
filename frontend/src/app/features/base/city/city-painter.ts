@@ -16,6 +16,7 @@ import {
   type Point,
   type Size,
 } from './city-projection';
+import { spriteBox } from './city-sprite-box';
 import { CitySprites } from './city-sprites';
 import { CityWaterLife } from './city-water-life';
 
@@ -233,15 +234,14 @@ export class CityPainter {
     const urls = [
       ground.groundImage,
       ground.roadImage,
-      ground.pavingImage,
       ground.waterImage,
       ground.shoreImage,
     ].map((assetId: string | undefined) => this.imageUrl(assetId));
     const images = urls.map((url: string | null) => (url === null ? null : this.sprites.imageOf(url)));
     const key = urls.map((url: string | null, index: number) => (images[index] ? url : '')).join('|');
     if (this.painter === null || this.painterKey !== key) {
-      const [grass = null, road = null, paving = null, water = null, shore = null] = images;
-      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, paving, water, shore });
+      const [grass = null, road = null, water = null, shore = null] = images;
+      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, water, shore });
       this.painterKey = key;
       this.layer = null;
     }
@@ -368,27 +368,22 @@ export class CityPainter {
     this.drawn = drawn;
   }
 
-  /** So breit wie die Grundfläche, untere Kante an der vorderen Ecke. */
   private boxOf(thing: CityThing): Drawn {
     const url = this.imageUrl(thing.image);
     const image = url === null ? null : this.sprites.imageOf(url);
-    const width = ((thing.width + thing.height) * TILE_WIDTH) / 2;
-    const height = image ? (width * image.naturalHeight) / image.naturalWidth : width / 2;
-    const center = centerOf({ x: thing.x, y: thing.y, columns: thing.width, rows: thing.height });
-    const front = toWorld(thing.x + thing.width, thing.y + thing.height);
+    const isMirrored =
+      Math.max(thing.width, thing.height) < MIRROR_BELOW_CELLS &&
+      thing.width === thing.height &&
+      (thing.x * 7 + thing.y * 3) % 4 > 1;
+    const box = spriteBox(
+      { x: thing.x, y: thing.y, columns: thing.width, rows: thing.height },
+      // Ohne fertiges Bild fehlt das Seitenverhältnis, zu dem der Anker gehört.
+      image ? thing.spriteBase : undefined,
+      image ? image.naturalHeight / image.naturalWidth : 0.5,
+      isMirrored,
+    );
 
-    return {
-      thing,
-      url: image ? url : null,
-      x: center.x - width / 2,
-      y: front.y + 1 - height,
-      width,
-      height,
-      isMirrored:
-        Math.max(thing.width, thing.height) < MIRROR_BELOW_CELLS &&
-        thing.width === thing.height &&
-        (thing.x * 7 + thing.y * 3) % 4 > 1,
-    };
+    return { thing, url: image ? url : null, ...box, isMirrored };
   }
 
   private isVisible(camera: Camera, { x, y, width, height }: Drawn): boolean {

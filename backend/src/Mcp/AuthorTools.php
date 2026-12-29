@@ -194,7 +194,9 @@ final readonly class AuthorTools
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
-            'request_asset_generation' => ['draft_id type role prompt voice? references? proposal_id? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen. '
+            'request_asset_generation' => ['draft_id type role prompt voice? references? footprint? proposal_id? idempotency_key', 'Bild oder Sprachzeile (Rolle voice mit Stimme) im eigenen Entwurf beauftragen. '
+                . 'Für ein Stadtbild (Rolle sprite, weißer Hintergrund) footprint mit columns und rows des Gebäudes angeben, bei schmaler Deko share (0.2 bis 1): '
+                . 'Das Medium trägt dann sprite_base in seinen Angaben, der Wert gehört neben sprite_asset_id in den Content. '
                 . 'proposal_id ordnet den Auftrag einem angenommenen Vorschlag zu.'],
             'claim_job' => ['types idempotency_key without_references?', 'Ältesten passenden Auftrag für 15 Minuten übernehmen. job_id ist null bei leerer Queue. '
                 . 'Die Entwicklungsarten plan, implement, content und asset (Handarbeit) gehen nach Priorität, gelten 2 Stunden (heartbeat_job verlängert) '
@@ -333,9 +335,16 @@ final readonly class AuthorTools
                 'roles' => ['type' => 'array', 'minItems' => 1, 'items' => $string],
                 'tags' => ['type' => 'array', 'items' => $string],
                 'origin' => $string, 'license' => $string, 'style_id' => $string, 'prompt_ref' => $string,
+                'sprite_base' => Schema::object(array_fill_keys(['left', 'right', 'front'], ['type' => 'number', 'minimum' => -2, 'maximum' => 3])),
             ]);
             $metadata['required'] = ['asset_id', 'roles', 'tags', 'origin', 'license'];
             return $metadata;
+        }
+        if ($key === 'footprint') {
+            $cells = ['type' => 'integer', 'minimum' => 1, 'maximum' => 8];
+            $footprint = Schema::object(['columns' => $cells, 'rows' => $cells, 'share' => ['type' => 'number', 'minimum' => 0.2, 'maximum' => 1]]);
+            $footprint['required'] = ['columns', 'rows'];
+            return $footprint;
         }
         if ($name === 'list_reports' && $key === 'status') {
             return $string + ['enum' => Moderation::STATUSES];

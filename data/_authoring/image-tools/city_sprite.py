@@ -1,10 +1,10 @@
 """Macht aus Rohbildern der Bildmaschine fertige Stadt-Sprites und ein Sichtblatt.
 
-Ein Gebäude steht im Spiel so breit wie seine Grundfläche, die untere Mitte des
-Bildes liegt auf der vorderen Ecke. Dafür nimmt das Werkzeug den weißen Grund weg,
-auch in Durchblicken, schneidet den Sockel unter dem Grundstück ab, bringt das Bild
-auf die Breite der Grundfläche und legt es als WebP bis 60 Kilobyte ab. Boden- und
-Straßentexturen werden nahtlos gemacht.
+Ein Gebäude steht im Spiel mit den Ecken seiner Grundfläche auf den Ecken der
+Kacheln. Dafür nimmt das Werkzeug den weißen Grund weg, auch in Durchblicken (ein
+vorhandener Alphakanal bleibt), bestimmt die drei vorderen Bodenpunkte, prüft sie,
+legt das Bild als WebP bis 60 Kilobyte ab und daneben `<name>.json` mit dem
+`sprite_base` für den Content. Boden- und Straßentexturen werden nahtlos gemacht.
 
 Beispiele:
     python city_sprite.py roh --out fertig --sheet sichtblatt.png
@@ -12,7 +12,13 @@ Beispiele:
     python city_sprite.py roh --out fertig --settings stadtbilder.json
 
 Die Einstellungsdatei nennt je Bildname nur, was abweicht:
-    {"turm": {"cells": 2, "plinth": 30}, "park": {"hole": 12}, "boden": {"texture": true}}
+    {"turm": {"cells": 2},
+     "halle": {"columns": 4, "rows": 1, "base": {"left": [80, 1210], "front": [760, 1550], "right": [930, 1465]}},
+     "laterne": {"share": 0.4}, "alt_mit_sockel": {"plinth": 14}, "boden": {"texture": true}}
+
+`base` sind die linke, vordere und rechte Bodenecke in Pixeln des Rohbilds; ohne
+Angabe schlägt das Werkzeug sie aus der Unterkante vor. `share` (0.2 bis 1) sagt,
+welchen Anteil der Grundfläche ein schmales Motiv füllt.
 """
 
 from __future__ import annotations
@@ -29,12 +35,20 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
+from city_base import Corners, check_corners, propose_corners, sprite_base, widen
+
 # Windows-Python schreibt sonst nach cp1252 und bricht beim ersten Umlaut ab.
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
-# Ausgabebreite je Kantenlänge der quadratischen Grundfläche in Rasterfeldern.
-WIDTH_BY_CELLS = {1: 256, 2: 384, 3: 512}
+# Weltmaße der Stadt, wie in frontend/src/app/features/base/city/city-projection.ts.
+TILE_WIDTH = 64
+TILE_HEIGHT = 32
+# Zielbreite der Grundfläche in Bildpunkten: je Feld der Umfangseite eine Kachelbreite, plus Reserve.
+PIXELS_PER_CELL = 64
+PIXELS_RESERVE = 128
+MAX_WIDTH = 1024
+MAX_CELLS = 8
 TEXTURE_SIZE = 512
 MAX_BYTES = 60 * 1024
 QUALITIES = (86, 80, 74, 68, 60)
@@ -48,6 +62,10 @@ GROUND_CHROMA = 12
 HOLE_MINIMUM = 243
 # So viele Pixel weit weicht der Sockelschnitt am Rand aus, damit keine Treppe entsteht.
 PLINTH_RAMP = 8
+# Ab hier zählt ein Pixel zum Motiv.
+SOLID_ALPHA = 128
+# Weniger durchsichtige Fläche als das heißt: Der Grund wurde nicht entfernt.
+MINIMUM_CLEAR_SHARE = 0.01
 
 # Streifen der Kachel (Anteil der Kante, von jedem Rand aus), in dem der Schnitt
 # für die Nahtlosigkeit laufen darf, und wie weich seine Kante ist.
@@ -58,18 +76,42 @@ SHEET_COLUMNS = 6
 SHEET_CELL = (360, 400)
 SHEET_GROUND = (86, 122, 112)
 SHEET_GUIDE = (255, 255, 255)
+SHEET_DOOR = (255, 214, 90)
+# Gemeinsame Vergleichshöhe einer Tür über der vorderen Ecke, in Weltpunkten.
+DOOR_HEIGHT = 20
 
 
 @dataclass(frozen=True)
 class Settings:
+    # Kurzform für eine quadratische Grundfläche; columns und rows gehen vor.
     cells: int = 1
-    # Höhe des Sockels unter dem Grundstück, in Pixeln des Rohbilds.
-    plinth: int = 14
+    columns: int | None = None
+    rows: int | None = None
+    base: dict[str, list[float]] | None = None
+    share: float = 1.0
+    # Höhe eines mitgemalten Sockels unter dem Grundstück, in Pixeln des Rohbilds.
+    plinth: int = 0
     # Ab dieser Größe gilt eine eingeschlossene weiße Fläche als Durchblick.
     hole: int = 150
     # Durchblicke nur unterhalb dieses Anteils der Bildhöhe suchen.
     holes_below: float = 0.0
     texture: bool = False
+
+    def footprint(self) -> tuple[int, int]:
+        columns = self.columns or self.cells
+        rows = self.rows or self.cells
+        if not (1 <= columns <= MAX_CELLS and 1 <= rows <= MAX_CELLS):
+            raise ValueError(f"Grundfläche {columns}×{rows} liegt nicht zwischen 1 und {MAX_CELLS} Feldern je Seite")
+        return columns, rows
+
+
+@dataclass(frozen=True)
+class Result:
+    name: str
+    image: Image.Image
+    settings: Settings
+    # Fehlt bei Texturen.
+    base: dict[str, float] | None
 
 
 def sprite_name(path: Path) -> str:
@@ -134,24 +176,57 @@ def largest_part(foreground: np.ndarray) -> np.ndarray:
     return labels == int(np.argmax(sizes)) + 1
 
 
-def cut_plinth(foreground: np.ndarray, plinth: int) -> np.ndarray:
-    alpha = foreground.astype(float)
-    if plinth <= 0:
-        return alpha
-    height = alpha.shape[0]
+def plinth_factor(foreground: np.ndarray, plinth: int) -> np.ndarray:
+    """Womit das Alpha malgenommen wird, damit unten ein Sockel der Höhe `plinth` verschwindet."""
+    height = foreground.shape[0]
     rows = np.arange(height)[:, None]
     lowest = np.where(foreground.any(axis=0), height - 1 - np.argmax(foreground[::-1], axis=0), -1)
-    return alpha * np.clip((lowest[None, :] - plinth - rows) / PLINTH_RAMP, 0, 1)
+    return np.clip((lowest[None, :] - plinth - rows) / PLINTH_RAMP, 0, 1)
 
 
-def cut_out(image: Image.Image, settings: Settings) -> Image.Image:
-    pixels = np.asarray(image).astype(int)
+def alpha_of(source: Image.Image, settings: Settings) -> np.ndarray:
+    """Das Alpha des Motivs von 0 bis 255: aus dem Bild selbst, sonst durch Entfernen des weißen Grunds."""
+    given = np.asarray(source.convert("RGBA"))[..., 3].astype(float)
+    if (given < SOLID_ALPHA).mean() >= MINIMUM_CLEAR_SHARE:
+        near = ndimage.binary_dilation(largest_part(given >= SOLID_ALPHA), iterations=4)
+        return given * near
+    pixels = np.asarray(source.convert("RGB")).astype(int)
     background = ndimage.binary_dilation(background_mask(pixels, settings), iterations=2)
-    alpha = cut_plinth(largest_part(~background), settings.plinth)
-    mask = Image.fromarray((alpha * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(0.8))
-    result = image.copy()
+    if background.mean() < MINIMUM_CLEAR_SHARE:
+        raise ValueError("Kein Alpha: weder durchsichtiger noch weißer Grund")
+    return largest_part(~background) * 255.0
+
+
+def cut_out(source: Image.Image, settings: Settings) -> tuple[Image.Image, tuple[int, int, int, int], np.ndarray]:
+    """Freigestelltes Bild in Rohgröße, sein sichtbarer Ausschnitt und die Fläche des Motivs."""
+    alpha = alpha_of(source, settings)
+    solid = alpha >= SOLID_ALPHA
+    if solid[0].any() or solid[-1].any() or solid[:, 0].any() or solid[:, -1].any():
+        raise ValueError("Motiv ist am Bildrand abgeschnitten")
+    if settings.plinth > 0:
+        alpha = alpha * plinth_factor(solid, settings.plinth)
+    mask = Image.fromarray(alpha.astype("uint8"))
+    if source.mode != "RGBA":
+        mask = mask.filter(ImageFilter.GaussianBlur(0.8))
+    result = source.convert("RGB")
     result.putalpha(mask)
-    return result.crop(mask.point(lambda value: 255 if value > 30 else 0).getbbox())
+    box = mask.point(lambda value: 255 if value > 30 else 0).getbbox()
+    return result, box, np.asarray(mask) >= SOLID_ALPHA
+
+
+def ground_corners(motif: np.ndarray, settings: Settings) -> Corners:
+    columns, rows = settings.footprint()
+    if not 0.2 <= settings.share <= 1:
+        raise ValueError("share muss zwischen 0.2 und 1 liegen")
+    if settings.base is None:
+        corners = propose_corners(motif)
+    else:
+        missing = {"left", "front", "right"} - set(settings.base)
+        if missing:
+            raise ValueError(f"base fehlt {', '.join(sorted(missing))}")
+        corners = tuple((float(settings.base[key][0]), float(settings.base[key][1])) for key in ("left", "front", "right"))
+    check_corners(corners, columns, rows)
+    return widen(corners, settings.share)
 
 
 def cheapest_closed_path(cost: np.ndarray) -> np.ndarray:
@@ -214,50 +289,87 @@ def encode_within_limit(image: Image.Image) -> tuple[bytes, Image.Image]:
         current = current.resize(smaller, Image.Resampling.LANCZOS)
 
 
-def build(source: Path, settings: Settings) -> tuple[bytes, Image.Image]:
-    image = Image.open(source).convert("RGB")
+def build(source: Path, settings: Settings) -> tuple[bytes, Image.Image, dict[str, float] | None]:
+    image = Image.open(source)
     if settings.texture:
-        return encode_within_limit(make_seamless(image))
-    if settings.cells not in WIDTH_BY_CELLS:
-        raise ValueError(f"cells muss {', '.join(str(cells) for cells in WIDTH_BY_CELLS)} sein")
-    sprite = cut_out(image, settings)
-    width = WIDTH_BY_CELLS[settings.cells]
+        data, texture = encode_within_limit(make_seamless(image.convert("RGB")))
+        return data, texture, None
+    columns, rows = settings.footprint()
+    cut, box, motif = cut_out(image, settings)
+    base = sprite_base(ground_corners(motif, settings), box)
+    sprite = cut.crop(box)
+    diamond = PIXELS_PER_CELL * (columns + rows) + PIXELS_RESERVE
+    width = min(MAX_WIDTH, round(diamond / (base["right"] - base["left"])))
     height = round(sprite.height * width / sprite.width)
-    return encode_within_limit(sprite.resize((width, height), Image.Resampling.LANCZOS))
+    data, encoded = encode_within_limit(sprite.resize((width, height), Image.Resampling.LANCZOS))
+    return data, encoded, base
 
 
-def draw_sheet(results: list[tuple[str, Image.Image, Settings]], target: Path) -> None:
-    """Alle Bilder auf gemeinsamer Grundlinie, darunter die Raute, auf der sie stehen sollten."""
+def placed_in_world(result: Result) -> tuple[float, float, float, float]:
+    """Kasten des Bilds in Weltpunkten, die vordere Ecke der Grundfläche liegt bei 0,0."""
+    columns, rows = result.settings.footprint()
+    base = result.base
+    width = (columns + rows) * TILE_WIDTH / 2 / (base["right"] - base["left"])
+    height = width * result.image.height / result.image.width
+    return -columns * TILE_WIDTH / 2 - base["left"] * width, -base["front"] * height, width, height
+
+
+def draw_sheet(results: list[Result], target: Path) -> None:
+    """Alle Bilder im selben Maßstab wie im Spiel, mit Zielraute und gemeinsamer Türhöhe."""
     cell_width, cell_height = SHEET_CELL
-    rows = (len(results) + SHEET_COLUMNS - 1) // SHEET_COLUMNS
-    sheet = Image.new("RGB", (cell_width * SHEET_COLUMNS, cell_height * rows), SHEET_GROUND)
+    lines = (len(results) + SHEET_COLUMNS - 1) // SHEET_COLUMNS
+    sheet = Image.new("RGB", (cell_width * SHEET_COLUMNS, cell_height * lines), SHEET_GROUND)
     draw = ImageDraw.Draw(sheet)
-    for index, (name, image, settings) in enumerate(results):
+    room = (cell_width - 24, cell_height - 40)
+
+    # Ein Maßstab für alle, sonst ließen sich Größen nicht vergleichen.
+    scale = 4.0
+    bounds: dict[str, tuple[float, float, float, float]] = {}
+    for result in (entry for entry in results if entry.base is not None):
+        columns, rows = result.settings.footprint()
+        x, y, width, height = placed_in_world(result)
+        low_x = min(x, -columns * TILE_WIDTH / 2)
+        high_x = max(x + width, rows * TILE_WIDTH / 2)
+        low_y = min(y, -(columns + rows) * TILE_HEIGHT / 2)
+        high_y = max(y + height, 0)
+        bounds[result.name] = (low_x, low_y, high_x, high_y)
+        scale = min(scale, room[0] / (high_x - low_x), room[1] / (high_y - low_y))
+
+    for index, result in enumerate(results):
         left = (index % SHEET_COLUMNS) * cell_width
         top = (index // SHEET_COLUMNS) * cell_height
-        room = (cell_width - 24, cell_height - 40)
-        if settings.texture:
+        label = f"{result.name}  {result.image.width}x{result.image.height}"
+        if result.base is None:
             # Zweimal nebeneinander und übereinander: eine Naht fiele in der Mitte auf.
+            image = result.image
             tiled = Image.new("RGB", (image.width * 2, image.height * 2))
             for offset in ((0, 0), (image.width, 0), (0, image.height), (image.width, image.height)):
                 tiled.paste(image, offset)
             tiled.thumbnail(room)
             sheet.paste(tiled, (left + 12, top + 8))
         else:
-            shown = image.copy()
-            shown.thumbnail(room)
-            x = left + (cell_width - shown.width) // 2
-            bottom = top + cell_height - 30
-            quarter = shown.width // 4
-            diamond = [
-                (x + shown.width // 2, bottom),
-                (x, bottom - quarter),
-                (x + shown.width // 2, bottom - 2 * quarter),
-                (x + shown.width, bottom - quarter),
+            columns, rows = result.settings.footprint()
+            low_x, _, high_x, high_y = bounds[result.name]
+            origin_x = left + cell_width / 2 - (low_x + high_x) / 2 * scale
+            origin_y = top + cell_height - 30 - high_y * scale
+
+            def on_sheet(x: float, y: float) -> tuple[int, int]:
+                return round(origin_x + x * scale), round(origin_y + y * scale)
+
+            x, y, width, height = placed_in_world(result)
+            shown = result.image.resize((max(1, round(width * scale)), max(1, round(height * scale))), Image.Resampling.LANCZOS)
+            sheet.paste(shown, on_sheet(x, y), shown)
+            corners = [
+                (0, 0),
+                (-columns * TILE_WIDTH / 2, -columns * TILE_HEIGHT / 2),
+                ((rows - columns) * TILE_WIDTH / 2, -(columns + rows) * TILE_HEIGHT / 2),
+                (rows * TILE_WIDTH / 2, -rows * TILE_HEIGHT / 2),
             ]
-            draw.polygon(diamond, outline=SHEET_GUIDE)
-            sheet.paste(shown, (x, bottom - shown.height), shown)
-        draw.text((left + 12, top + cell_height - 22), f"{name}  {image.width}x{image.height}", fill=SHEET_GUIDE)
+            draw.polygon([on_sheet(*corner) for corner in corners], outline=SHEET_GUIDE)
+            draw.line([on_sheet(-20, -DOOR_HEIGHT), on_sheet(20, -DOOR_HEIGHT)], fill=SHEET_DOOR, width=2)
+            # Die Standardschrift von Pillow kennt kein Malzeichen.
+            label += f"  {columns}x{rows}"
+        draw.text((left + 12, top + cell_height - 22), label, fill=SHEET_GUIDE)
     target.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(target)
 
@@ -267,27 +379,29 @@ def main() -> int:
     parser.add_argument("inputs", nargs="+", type=Path, help="PNG-Dateien oder Ordner")
     parser.add_argument("--out", required=True, type=Path, help="Zielordner für die WebP-Dateien")
     parser.add_argument("--settings", type=Path, help="JSON mit Abweichungen je Bildname")
-    parser.add_argument("--cells", type=int, default=1, choices=sorted(WIDTH_BY_CELLS), help="Grundfläche ohne eigene Angabe")
+    parser.add_argument("--cells", type=int, default=1, help="Quadratische Grundfläche ohne eigene Angabe")
     parser.add_argument("--sheet", type=Path, help="Sichtblatt aller Bilder als PNG")
     arguments = parser.parse_args()
 
     sources = collect_sources(arguments.inputs)
     overrides = load_settings(arguments.settings)
     arguments.out.mkdir(parents=True, exist_ok=True)
-    results: list[tuple[str, Image.Image, Settings]] = []
+    results: list[Result] = []
     failures = 0
     for index, (name, source) in enumerate(sources.items()):
         print(f"[{index}/{len(sources)}] {name}", flush=True)
         settings = Settings(**{"cells": arguments.cells, **overrides.get(name, {})})
         try:
-            data, image = build(source, settings)
+            data, image, base = build(source, settings)
         except ValueError as error:
-            print(f"  Fehler: {error}", file=sys.stderr)
+            print(f"  Fehler {name}: {error}", file=sys.stderr, flush=True)
             failures += 1
             continue
         (arguments.out / f"{name}.webp").write_bytes(data)
-        print(f"  {image.width}×{image.height}, {len(data) // 1024} KB")
-        results.append((name, image, settings))
+        if base is not None:
+            (arguments.out / f"{name}.json").write_text(json.dumps(base) + "\n", encoding="utf-8")
+        print(f"  {image.width}×{image.height}, {len(data) // 1024} KB{'' if base is None else f', sprite_base {json.dumps(base)}'}")
+        results.append(Result(name, image, settings, base))
     print(f"[{len(sources)}/{len(sources)}] fertig", flush=True)
 
     if arguments.sheet and results:

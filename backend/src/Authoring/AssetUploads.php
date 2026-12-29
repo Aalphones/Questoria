@@ -318,7 +318,7 @@ final readonly class AssetUploads
         $sha = hash('sha256', $checked['bytes']);
         $details = $checked['metadata'] + [
             'mime' => $mime, 'size' => $size, 'usage' => $world, 'draft_id' => $draft,
-        ] + array_intersect_key($meta, array_flip(['tags', 'style_id', 'prompt_ref']));
+        ] + array_intersect_key($meta, array_flip(['tags', 'style_id', 'prompt_ref', 'sprite_base']));
         // Medien eines Beitragsentwurfs bleiben beim Mitwirkenden und gehören nur zu diesem Beitrag.
         $contribution = $this->query('SELECT contribution_id FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         try {

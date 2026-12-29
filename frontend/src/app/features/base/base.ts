@@ -21,6 +21,7 @@ import { AchievementService } from '../../services/achievement.service';
 import {
   baseSnapshot,
   buildOptions,
+  buildingSpriteBase,
   feedbackText,
   itemForNextGoal,
   nextGoal,
@@ -352,6 +353,7 @@ export class Base {
       height: look.height,
       name: look.name,
       image: look.image,
+      spriteBase: buildingSpriteBase(loaded.world, buildingId, placed?.instance.level ?? 1),
       problem: placementProblem(
         loaded.world,
         loaded.rules,

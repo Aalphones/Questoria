@@ -37,8 +37,6 @@ const NEIGHBORS: readonly Cell[] = [
 interface Brushes extends WaterBrushes {
   readonly ground: CanvasPattern | string;
   readonly road: CanvasPattern | string;
-  /** Grund unter Bauwerken. `null`: Die Welt hat keinen, die Gebäude stehen auf dem Boden. */
-  readonly paving: CanvasPattern | null;
   readonly roadEdge: string;
   readonly bridge: string;
 }
@@ -56,7 +54,6 @@ interface Outside {
 export interface GroundImages {
   readonly ground: HTMLImageElement | null;
   readonly road: HTMLImageElement | null;
-  readonly paving: HTMLImageElement | null;
   readonly water: HTMLImageElement | null;
   readonly shore: HTMLImageElement | null;
 }
@@ -101,7 +98,7 @@ function tilePattern(
 }
 
 /**
- * Malt alles, was unter den Gebäuden liegt: Umland, Viertel, Pflaster, Straßen und Wasser. Der Bereich
+ * Malt alles, was unter den Gebäuden liegt: Umland, Viertel, Straßen und Wasser. Der Bereich
  * des Rasters kommt aus einem Zwischenspeicher, das Umland zeichnet jedes Bild selbst.
  */
 export class CityGroundPainter {
@@ -194,22 +191,20 @@ export class CityGroundPainter {
     this.paintBridges(layer, ground, roads.filter(isWater), bright, isWater);
   }
 
-  /** Erst alle Kanten, dann alle Beläge: So wachsen Plätze, Kurven und Kreuzungen von allein zusammen. */
+  /**
+   * Erst alle Kanten, dann alle Beläge: So wachsen Plätze, Kurven und Kreuzungen von allein zusammen. Grundflächen
+   * neben einer Straße bekommen denselben Belag ohne eigene Kante.
+   */
   private paintHardGround(
     layer: CanvasRenderingContext2D,
     paved: readonly (Cell & { readonly brushes: Brushes })[],
     roads: readonly (Cell & { readonly brushes: Brushes })[],
   ): void {
-    const hard = this.open.paving === null ? [] : paved;
-    for (const { x, y, brushes } of [...hard, ...roads]) {
+    for (const { x, y, brushes } of roads) {
       layer.fillStyle = brushes.roadEdge;
       layer.fillRect(x - ROAD_EDGE, y - ROAD_EDGE, 1 + 2 * ROAD_EDGE, 1 + 2 * ROAD_EDGE);
     }
-    for (const { x, y, brushes } of hard) {
-      layer.fillStyle = brushes.paving ?? brushes.road;
-      layer.fillRect(x, y, 1 + OVERLAP, 1 + OVERLAP);
-    }
-    for (const { x, y, brushes } of roads) {
+    for (const { x, y, brushes } of [...paved, ...roads]) {
       layer.fillStyle = brushes.road;
       layer.fillRect(x, y, 1 + OVERLAP, 1 + OVERLAP);
     }
@@ -264,7 +259,6 @@ function brushesOf(palette: CityPalette, images: GroundImages, isClosed: boolean
   return {
     ground: tile(images.ground, GROUND_TILE_CELLS, undefined, palette.groundTone) ?? color(palette.ground),
     road: tile(images.road, ROAD_TILE_CELLS) ?? color(palette.road),
-    paving: tile(images.paving, ROAD_TILE_CELLS),
     roadEdge: color(palette.roadEdge),
     water: tile(images.water, WATER_TILE_CELLS) ?? color(palette.water),
     wall: tile(images.shore, SHORE_FACE_CELLS, SHORE_DEPTH) ?? color(palette.shore),

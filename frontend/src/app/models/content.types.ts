@@ -272,10 +272,23 @@ export type Condition =
 export type BuildingCategory = 'home' | 'workshop' | 'culture' | 'decor' | 'landmark';
 
 /** Boden, Viertel, Wasser, Straßen und feste Bauwerke einer Stadt. */
+/**
+ * Wo die Grundfläche im Bild eines Stadt-Sprites liegt, als Anteile der Bildmaße. Werte dürfen außerhalb von 0..1
+ * liegen, etwa wenn die Grundfläche einer schmalen Deko breiter ist als das beschnittene Bild.
+ */
+export interface SpriteBase {
+  /** x der linken Ecke der Grundfläche. */
+  readonly left: number;
+  /** x der rechten Ecke, größer als `left`. */
+  readonly right: number;
+  /** y der vorderen Ecke. */
+  readonly front: number;
+}
+
 export interface City {
   readonly ground_asset_id?: string;
   readonly road_asset_id?: string;
-  /** Pflaster unter allen Bauwerken. */
+  /** Wird nicht mehr gezeichnet: Unter Bauwerken läuft der Belag der angrenzenden Straße weiter. */
   readonly paving_asset_id?: string;
   readonly water_asset_id?: string;
   /** Ufermauer, von vorn gesehen und waagerecht kachelbar. */
@@ -295,6 +308,7 @@ export interface City {
     x: number;
     y: number;
     ruin_sprite_asset_id?: string;
+    ruin_sprite_base?: SpriteBase;
     ruin_text?: string;
     costs?: Material[];
     requires?: Condition;
@@ -362,6 +376,7 @@ export interface Economy {
         storage_cycles?: number;
         perks?: Perk[];
         sprite_asset_id: string;
+        sprite_base?: SpriteBase;
       }[];
     }
   >;

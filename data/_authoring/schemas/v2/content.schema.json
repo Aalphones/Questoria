@@ -11,6 +11,32 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$"
     },
+    "sprite_base": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 3
+        },
+        "right": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 3
+        },
+        "front": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "front"
+      ],
+      "additionalProperties": false
+    },
     "relativeMedia": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g|gif|avif|svg|mp3|ogg|wav|m4a|glb)$"
@@ -8137,6 +8163,9 @@
               },
               "sprite_asset_id": {
                 "$ref": "#/$defs/file"
+              },
+              "sprite_base": {
+                "$ref": "#/$defs/sprite_base"
               }
             },
             "required": [
@@ -8476,6 +8505,9 @@
               "ruin_sprite_asset_id": {
                 "$ref": "#/$defs/file"
               },
+              "ruin_sprite_base": {
+                "$ref": "#/$defs/sprite_base"
+              },
               "ruin_text": {
                 "type": "string",
                 "pattern": "\\S"
@@ -8499,6 +8531,9 @@
             "dependentRequired": {
               "ruin_text": [
                 "costs"
+              ],
+              "ruin_sprite_base": [
+                "ruin_sprite_asset_id"
               ]
             },
             "additionalProperties": false

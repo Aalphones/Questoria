@@ -85,19 +85,22 @@ Das Werkzeug meldet, wie viel Prozent des Bildes am Ende Figur sind. Unter 5 % o
 .venv\Scripts\python.exe city_sprite.py roh\ --out fertig\ --settings stadtbilder.json --sheet sichtblatt.png
 ```
 
-Die Rohbilder entstehen nach [../image-prompts/CITY.md](../image-prompts/CITY.md). Aus jedem Bild wird ein WebP bis 60 Kilobyte: weißer Grund weg, auch in Durchblicken, Sockel unter dem Grundstück abgeschnitten, Breite nach der Grundfläche (1 Feld 256, 2 Felder 384, 3 Felder 512 Pixel). Gleichnamige Läufe von ComfyUI (`turm_00001_.png`, `turm_00002_.png`) zählen als ein Bild, das neueste gewinnt. `rembg` braucht es dafür nicht.
+Die Rohbilder entstehen nach [../image-prompts/CITY.md](../image-prompts/CITY.md). Aus jedem Bild wird ein WebP bis 60 Kilobyte und daneben `<name>.json` mit dem `sprite_base` für den Content (Anteile des fertigen Bilds, [ADR-061](../../../docs/decisions/061-bodenanker-und-pflaster-aus-der-strasse.md)): weißer Grund weg, auch in Durchblicken (ein vorhandener Alphakanal bleibt), drei Bodenpunkte bestimmt und geprüft. Die Vorprüfung bricht das Bild mit Grund ab, wenn die Kanten mehr als 3° von der 2:1-Projektion abweichen, das Seitenverhältnis nicht zu Spalten mal Zeilen passt, der Grund nicht durchsichtig oder weiß ist oder das Motiv den Bildrand berührt. Gleichnamige Läufe von ComfyUI (`turm_00001_.png`, `turm_00002_.png`) zählen als ein Bild, das neueste gewinnt. `rembg` braucht es dafür nicht.
 
 Die Einstellungsdatei nennt je Bildname nur, was abweicht:
 
 | Schlüssel | Wirkung | Vorgabe |
 |---|---|---|
-| `cells` | Kantenlänge der Grundfläche in Rasterfeldern, 1 bis 3 | `--cells`, sonst 1 |
-| `plinth` | Höhe des Sockels in Pixeln des Rohbilds, 0 schneidet nicht | 14 |
+| `cells` | Kantenlänge einer quadratischen Grundfläche, 1 bis 8 | `--cells`, sonst 1 |
+| `columns`, `rows` | Grundfläche in Feldern wie `width` und `height` des Gebäudes | `cells` |
+| `base` | `{"left": [x, y], "front": [x, y], "right": [x, y]}`: die drei vorderen Bodenecken in Pixeln des Rohbilds, für Motive, deren Unterkante sie nicht zeigt (Baum, Laterne) | Vorschlag aus der Unterkante |
+| `share` | Anteil der Grundfläche, den ein schmales Motiv füllt, 0.2 bis 1 | 1 |
+| `plinth` | Höhe eines mitgemalten Sockels in Pixeln des Rohbilds, 0 schneidet nicht. Ältere Rohbilder mit Grundstück brauchen 14 | 0 |
 | `hole` | Ab dieser Pixelzahl gilt eine weiße Fläche im Inneren als Durchblick. Bei Laub und Geländern kleiner, bei weißen Wänden größer | 150 |
 | `holes_below` | Durchblicke nur unterhalb dieses Höhenanteils suchen, etwa 0.4 unter weißer Wäsche oder Schnee | 0 |
 | `texture` | Boden oder Straßenbelag: nicht freistellen, sondern auf 512 Pixel nahtlos machen | `false` |
 
-Das Sichtblatt zeigt alle Bilder auf einer Grundlinie, darunter die Raute der Grundfläche, und Texturen zweimal nebeneinander. Jedes Bild ansehen: Weiße Reste, angefressene Flächen, ein Sockelrand oder ein abweichender Blickwinkel fallen dort auf.
+Das Sichtblatt zeigt alle Bilder im selben Maßstab wie im Spiel, darüber die Zielraute und eine gemeinsame Türhöhe, und Texturen zweimal nebeneinander. Jedes Bild ansehen: Weiße Reste, angefressene Flächen, eine Raute neben dem Fundament oder eine Tür in anderer Größe fallen dort auf.
 
 ## Die übliche Reihenfolge
 
