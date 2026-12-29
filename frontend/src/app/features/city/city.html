@@ -16,7 +16,12 @@
       [isBusy]="feedback.isSaving()"
       [openings]="openings()"
       [attr.inert]="isBrowsingIdeas() ? '' : null"
-      [confirmLabel]="movingId() === null ? 'Bauen' : 'Hierhin'"
+      [confirmLabel]="confirmLabel()"
+      [cancelLabel]="rebuild.mode() === 'demolish' ? 'Behalten' : 'Abbrechen'"
+      [secondLabel]="secondLabel()"
+      [toolbarId]="toolbarId()"
+      [isPlan]="isPlan()"
+      (secondChosen)="storeHeld()"
       (pressed)="press($event)"
       (ghostMoved)="hand.moveGhost($event)"
       (strokeMoved)="road.extend($event)"
@@ -37,7 +42,14 @@
           <h2 class="city__title">Ideen</h2>
         </header>
       } @else {
-        <qst-city-header [people]="scene.people()" [stock]="stock()" (storeOpened)="storeSheet.open()" />
+        <qst-city-header
+          [people]="scene.people()"
+          [stock]="stock()"
+          [isEditing]="rebuild.mode() !== 'look'"
+          (storeOpened)="storeSheet.open()"
+          (rebuildStarted)="startMode('rebuild')"
+          (demolishStarted)="startMode('demolish')"
+        />
       }
 
       @if (placing(); as held) {
@@ -47,6 +59,11 @@
             <qst-price [release]="view.world" [costs]="option.costs" />
           }
           <span>Ziehe das Gebäude auf einen freien Platz.</span>
+        </div>
+      } @else if (modeTip(); as tip) {
+        <div class="city__tip">
+          <strong>{{ tip.title }}</strong>
+          <span>{{ tip.text }}</span>
         </div>
       }
       <p
@@ -93,6 +110,7 @@
                 (improved)="improve()"
                 (moved)="hand.startMove()"
                 (removed)="remove()"
+                (stored)="storeSelected()"
                 (roadWanted)="proposeRoad()"
                 (ideaOpened)="openIdeas($event)"
                 (chosen)="chooseProduction($event)"
@@ -109,7 +127,13 @@
               [isBusy]="feedback.isSaving()"
               (buildOpened)="openMenu()"
               (againChosen)="place(hand.again()?.buildingId ?? '')"
-              (finished)="cancel()"
+              [storedCount]="storedCount()"
+              [isPlan]="isPlan()"
+              (inventoryOpened)="inventorySheet.open()"
+              (planToggled)="isPlan.set(!isPlan())"
+              (undone)="leaveMode()"
+              (saved)="saveRebuild()"
+              (finished)="finish()"
               (proposalBuilt)="road.buildProposal()"
               (cancelled)="cancel()"
               (listOpened)="openList()"
@@ -145,6 +169,7 @@
       [goal]="goal()"
       [needsAtelier]="needsAtelier()"
     />
+    <qst-inventory-sheet #inventorySheet [world]="view.world" [entries]="inventory()" (chosen)="placeStored($event)" />
     <qst-building-list [release]="view.world" [placed]="view.snapshot.placed" [things]="scene.things()" (chosen)="pickFromList($event)" />
     <qst-game-menu [world]="view.world" [hasTrigger]="false" [(isOpen)]="isGameMenuOpen" />
   }

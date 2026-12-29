@@ -12,6 +12,7 @@ import {
   type CityThing,
   type PeopleView,
 } from './city-view.rules';
+import { draftedWorld, type CityDraft } from './city-draft.rules';
 import { ContentService } from './content.service';
 import { hasIdeas } from './idea.rules';
 import { ProgressService } from './progress.service';
@@ -48,6 +49,8 @@ export class CitySceneService {
 
   private readonly source = signal<CitySource | null>(null);
   private readonly now = signal(this.actions.nowMs());
+  /** Ein laufender Umbau liegt über dem Stand. */
+  readonly draft = signal<CityDraft>(new Map());
 
   private readonly clock = effect((onCleanup: (cleanup: () => void) => void) => {
     const timer = this.window?.setInterval(() => this.refresh(), CLOCK_INTERVAL_MS);
@@ -62,7 +65,7 @@ export class CitySceneService {
     const own = this.content.rulesFor(world.world_id, world.release_id);
     const rules = own === undefined || scope === null ? own : this.journal.inCity(scope, world.world_id, own);
     if (rules?.base === undefined) return null;
-    const progress = this.progress.worldProgressOf(source.themeId());
+    const progress = draftedWorld(this.progress.worldProgressOf(source.themeId()), this.draft());
     const snapshot = baseSnapshot(world, rules, progress, this.now());
 
     return snapshot === null ? null : { world, rules, snapshot };

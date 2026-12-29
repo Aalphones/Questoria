@@ -258,6 +258,24 @@
   --color-city-confirm-blocked: #8b3a33;
   --color-city-cancel: #3d474d;
   --color-city-confirm-sign: #ffffff;
+  // Gezeichneter Bewuchs und Zäune, bis die Welten eigene Bilder mitbringen.
+  --color-city-leaf: #43903f;
+  --color-city-leaf-dark: #2f6b34;
+  --color-city-trunk: #6b4a2b;
+  --color-city-stone: #8d959a;
+  --color-city-stone-light: #a9b1b6;
+  --color-city-petal-gold: #f2b84b;
+  --color-city-petal-pale: #fff3d0;
+  --color-city-petal-red: #e86a6a;
+  --color-city-fence-post: #6b4a2b;
+  --color-city-fence-rail: #c9a86a;
+  // Flacher Plan.
+  --color-city-plan-home: #c9745a;
+  --color-city-plan-work: #5f86a8;
+  --color-city-plan-star: #f2b84b;
+  --color-city-plan-other: #6f9b5a;
+  --color-city-plan-line: #14323a;
+  --color-city-plan-sign: #f7ecd8;
   --size-city-confirm: calc(3.75rem * var(--scale-frame));
   --size-city-shelf-image: calc(4.25rem * var(--scale-frame));
   --size-city-shelf-card: calc(4.5rem * var(--scale-frame));

@@ -70,7 +70,8 @@
     background: var(--color-city-confirm);
     color: var(--color-city-confirm-sign);
 
-    &--cancel {
+    &--cancel,
+    &--remove {
       background: var(--color-city-cancel);
     }
 

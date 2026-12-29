@@ -15,10 +15,22 @@ Lesen: README (Kontrakt), `artifacts/stadt.html` (Funktionen `inventory`, `stock
 
 ## Checkliste
 
-- [ ] Züge `store_building`, `place_stored`, `rearrange` in `world-actions.ts` und `economy.rules.ts`; Prüfungen wie `canRemove`, Produktionseintrag und Alt-Auftrag des Gebäudes entfernen. `rearrange` prüft Land, Wasser und eigene Gebäude am Endstand, nicht die Belegung durch andere Welten (die prüft der Entwurf in der Ansicht). Alle drei in `SUBSTANTIVE`.
-- [ ] Komponenten Inventar, Umbau-Leiste, Abreiß-Modus; flacher Plan im Zeichner.
-- [ ] Deko in `features/base/city/city-ground.ts`: stabile Streuung aus den Stadtkoordinaten (Funktion `hash` des Entwurfs), eigene Bilder ab Phase 8, bis dahin gezeichnete Formen.
-- [ ] `features/base/` entfernen, sobald nichts mehr darauf verweist (Zeichenmodule nach `features/city/` verschieben), eigener Commit.
-- [ ] `docs/code-map.md`, `docs/glossary.md` (Inventar) nachziehen.
+- [x] Züge `store_building`, `place_stored`, `rearrange` in `world-actions.ts` und `economy.rules.ts`; Prüfungen wie `canRemove`, Produktionseintrag und Alt-Auftrag des Gebäudes entfernen. `rearrange` prüft Land, Wasser und eigene Gebäude am Endstand, nicht die Belegung durch andere Welten (die prüft der Entwurf in der Ansicht). Alle drei in `SUBSTANTIVE`.
+- [x] Komponenten Inventar, Umbau-Leiste, Abreiß-Modus; flacher Plan im Zeichner.
+- [x] Deko: stabile Streuung aus den Stadtkoordinaten (Funktion `hash` des Entwurfs), eigene Bilder ab Phase 8, bis dahin gezeichnete Formen.
+- [x] `features/base/` entfernen, sobald nichts mehr darauf verweist (Zeichenmodule nach `features/city/` verschieben), eigener Commit.
+- [x] `docs/code-map.md`, `docs/glossary.md` (Inventar) nachziehen.
 
 ## Report-Back
+
+29.12.2026. Typprüfung, Lint und Build grün. Durchgeklickt im Browser mit nachgebildeter Schnittstelle (390×844, 844×390, 1366×800): „Rückgängig“ bucht nichts, „Speichern“ und „Abreißen“ buchen je einmal, „Behalten“ nichts. Nicht ausgeliefert, am Gerät ungeprüft. Ziehen per Finger und der Tausch zweier Plätze sind nicht durchgeklickt.
+
+Abweichungen:
+
+- Der Umbau nutzt das Inventar-Fenster; eine dauerhafte Seitenliste wie im Entwurf gibt es nicht.
+- „Plan“ und die Umbau-Knöpfe sitzen unten, der Entwurf hatte „Plan“ zusätzlich in der oberen Umbau-Leiste.
+- Der Kartenknopf heißt „Info“ statt „?“ und klappt die Beschreibung in der Karte auf.
+- Die Züge stehen in `city-moves.rules.ts`, die Deko in einem eigenen Modul `canvas/city-deco.ts`.
+- Zentrale, Wahrzeichen, letztes vom Weg verlangtes Gebäude und laufende Aufträge werden schon im Entwurf abgewiesen, die übrigen Regeln erst beim Speichern.
+
+Nebenbei: `tools/city/rules.cjs` zeigte nach dem Verschieben noch auf den alten Ordner und ist nachgezogen.

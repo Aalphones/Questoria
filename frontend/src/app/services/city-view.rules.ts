@@ -9,6 +9,7 @@ import {
   closedDistrictText,
   costViews,
   entryOf,
+  groupOf,
   labelOf,
   rejectionText,
   shortfallText,
@@ -17,6 +18,7 @@ import {
   type BaseSnapshot,
   type Benefit,
   type Blocker,
+  type BuildingGroup,
   type CostView,
   type PlacedView,
   type Shortfall,
@@ -26,6 +28,7 @@ import {
   canRemove,
   canRemoveRoad,
   canRestore,
+  canStore,
   cellKey,
   cityLayout,
   cityOf,
@@ -103,6 +106,17 @@ export interface CityThing {
   readonly isFull: boolean;
   /** Die verlangte Straße fehlt, das Haus steht still. */
   readonly isCutOff: boolean;
+  /** Farbe und Zeichen im flachen Plan. */
+  readonly plan: PlanKind;
+}
+
+/** `star`: Zentrale und Wahrzeichen. */
+export type PlanKind = BuildingGroup | 'star';
+
+function planKind(config: WorldConfig, rules: WorldRules, buildingId: string): PlanKind {
+  if (buildingId === rules.base?.hq.building_id || landmarkOf(rules, buildingId) !== undefined) return 'star';
+
+  return groupOf(entryOf(config.economy?.building, buildingId)?.category ?? null);
 }
 
 /** Ab diesem Aufschlag lächelt das Gesicht, ab dem zweiten lacht es. */
@@ -144,6 +158,8 @@ export interface LandmarkView {
 export interface RemovalView {
   readonly refundText: string;
   readonly problem: string | null;
+  /** Warum das Gebäude nicht ins Inventar darf. */
+  readonly storeProblem: string | null;
 }
 
 export type RoadTool = 'lay' | 'remove';
@@ -257,6 +273,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         height,
         isGrey: false,
         isCutOff,
+        plan: planKind(config, rules, instance.buildingId),
         readyImage:
           readyResourceId === null ? undefined : labelOf(rules, 'resources', readyResourceId).image,
         ready,
@@ -283,6 +300,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         ready: 0,
         isFull: false,
         isCutOff: false,
+        plan: 'star',
       };
     }),
   ];
@@ -373,21 +391,24 @@ export function removalOf(
     .map(([id, amount]: [string, number]) => `${amount} ${labelOf(rules, 'resources', id).name}`)
     .join(', ');
   const denial = canRemove(world, rules, instance, settlement.free, nowMs);
+  const storeDenial = canStore(world, rules, instance, settlement.free, nowMs);
 
   return {
     refundText: refund === '' ? 'Dafür bekommst du nichts zurück.' : `Du bekommst zurück: ${refund}.`,
-    problem: denial === null ? null : removalText(denial.error),
+    problem: denial === null ? null : leaveText(denial.error),
+    storeProblem: storeDenial === null ? null : leaveText(storeDenial.error),
   };
 }
 
-function removalText(error: Parameters<typeof rejectionText>[0]): string {
+/** Warum ein Gebäude die Karte nicht verlassen kann. */
+export function leaveText(error: Parameters<typeof rejectionText>[0]): string {
   switch (error) {
     case 'occupied':
       return 'Hier wird noch etwas fertig. Warte, bis es im Lager liegt.';
     case 'needs_residents':
       return 'Deine Werkstätten brauchen diese Bewohner. Baue zuerst ein anderes Wohnhaus.';
     case 'storage_full':
-      return 'Dein Lager fasst nicht, was du zurückbekommst. Gib zuerst etwas davon aus.';
+      return 'Dein Lager ist dafür zu voll. Gib zuerst etwas davon aus.';
     default:
       return rejectionText(error);
   }

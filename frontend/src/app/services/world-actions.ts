@@ -68,6 +68,9 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'start_order',
   'buy_idea',
   'buy_parcel',
+  'store_building',
+  'place_stored',
+  'rearrange',
   'legacy_state',
 ]);
 
@@ -79,6 +82,8 @@ const ALREADY_DONE: Partial<Record<WorldActionType, RejectReason>> = {
   buy_parcel: 'already_owned',
   restore_landmark: 'already_restored',
   remove_building: 'unknown',
+  store_building: 'unknown',
+  place_stored: 'unknown',
 };
 
 function isAlreadyDone({ input }: WorldAction, reason: RejectReason): boolean {
@@ -346,6 +351,9 @@ function applyAction(
     case 'buy_parcel':
     case 'join_city':
     case 'tidy_city':
+    case 'store_building':
+    case 'place_stored':
+    case 'rearrange':
       if (!rules || !settled || action.releaseId !== worldProgress.releaseId) {
         return reject('release', 'worldProgress.releaseId');
       }
@@ -406,6 +414,8 @@ function subjectOf({ input, id }: WorldAction): string | null {
     case 'move_building':
     case 'collect':
     case 'remove_building':
+    case 'store_building':
+    case 'place_stored':
     case 'start_order':
       return `building:${input.id}`;
     default:

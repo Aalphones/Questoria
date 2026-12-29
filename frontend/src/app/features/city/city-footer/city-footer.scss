@@ -32,10 +32,32 @@
 
   &__cap {
     @include city.cap;
+
+    &[aria-pressed='true'] {
+      @include city.chosen;
+    }
   }
 
   &__pill {
     @include city.pill;
+
+    &--bad {
+      background: var(--color-city-cancel);
+      color: var(--color-city-confirm-sign);
+    }
+
+    &--good {
+      background: var(--color-city-confirm);
+      color: var(--color-city-confirm-sign);
+    }
+  }
+
+  &__count {
+    min-inline-size: 1.6em;
+    border-radius: 1em;
+    background: var(--look-primary);
+    color: var(--look-on-primary);
+    text-align: center;
   }
 
   &__go {

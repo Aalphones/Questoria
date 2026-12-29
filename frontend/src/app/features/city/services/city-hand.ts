@@ -1,7 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import type { DispatchError } from '../../../models/world-actions.types';
+import type { BuildingInstance } from '../../../models/world-progress.types';
 import {
+  buildingImage,
+  buildingName,
   buildingSpriteBase,
   placementError,
   placementProblem,
@@ -15,6 +18,7 @@ import type { CityGhost } from '../canvas/city-canvas.types';
 import { clamp } from '../canvas/city-projection';
 import { NOTHING, type CitySelection } from '../city.types';
 import { CityFeedback } from './city-feedback';
+import { CityRebuild } from './city-rebuild';
 
 /** Der Grund am Rahmen, in höchstens zwei Wörtern. */
 function shortReason(error: DispatchError, isOnRoad: boolean): string {
@@ -43,11 +47,19 @@ function coversRoad(ground: CityGround | null, x: number, y: number, width: numb
   });
 }
 
+type HeldSelection = Extract<CitySelection, { kind: 'place' | 'move' | 'unstore' }>;
+
+/** Ob ein Gebäude am Finger hängt. */
+export function isHeld(selection: CitySelection): selection is HeldSelection {
+  return selection.kind === 'place' || selection.kind === 'move' || selection.kind === 'unstore';
+}
+
 /** Was gewählt ist und was am Finger hängt: Setzen, Versetzen und das Errichten selbst. */
 @Injectable()
 export class CityHand {
   private readonly scene = inject(CitySceneService);
   private readonly feedback = inject(CityFeedback);
+  private readonly rebuild = inject(CityRebuild);
 
   readonly selection = signal<CitySelection>(NOTHING);
   /** Gebäude, das nach dem Bauen gleich noch einmal angeboten wird. */
@@ -66,17 +78,36 @@ export class CityHand {
   readonly ghost = computed<CityGhost | null>(() => {
     const selection = this.selection();
     const loaded = this.scene.loaded();
-    if (loaded === null || (selection.kind !== 'place' && selection.kind !== 'move')) return null;
+    if (loaded === null || !isHeld(selection)) return null;
+    const { rules, snapshot } = loaded;
     const placed = selection.kind === 'move' ? this.placedOf(selection.id) : null;
-    const buildingId = selection.kind === 'place' ? selection.buildingId : placed?.instance.buildingId;
+    const entry = selection.kind === 'unstore' ? this.storedOf(selection.id) : null;
+    const buildingId =
+      selection.kind === 'place' ? selection.buildingId : (entry?.buildingId ?? placed?.instance.buildingId);
+    if (buildingId === undefined) return null;
+    const level = entry?.level ?? placed?.instance.level ?? 1;
+    const rule = rules.buildings[buildingId];
     const look =
-      placed ?? this.scene.options().find((option: BuildOption) => option.buildingId === buildingId);
-    if (look === undefined || buildingId === undefined) return null;
+      placed ??
+      (entry === null
+        ? this.scene.options().find((option: BuildOption) => option.buildingId === buildingId)
+        : {
+            width: rule?.width ?? 1,
+            height: rule?.height ?? 1,
+            name: buildingName(loaded.world, buildingId),
+            image: buildingImage(loaded.world, buildingId, level),
+          });
+    if (look === undefined) return null;
     const { x, y } = selection;
     const { width, height, name, image } = look;
     const candidate = { buildingId, x, y };
     const movingId = placed?.instance.id ?? null;
-    const error = placementError(loaded.rules, loaded.snapshot.world, candidate, movingId);
+    // Was aufgestellt wird, verlässt das Inventar und darf dort nicht gegen die Höchstzahl zählen.
+    const world =
+      entry === null
+        ? snapshot.world
+        : { ...snapshot.world, stored: snapshot.world.stored?.filter(({ id }) => id !== entry.id) };
+    const error = placementError(rules, world, candidate, movingId);
 
     return {
       x,
@@ -85,17 +116,36 @@ export class CityHand {
       height,
       name,
       image,
-      spriteBase: buildingSpriteBase(loaded.world, buildingId, placed?.instance.level ?? 1),
-      problem:
-        error === null
-          ? null
-          : placementProblem(loaded.world, loaded.rules, loaded.snapshot.world, candidate, movingId),
+      spriteBase: buildingSpriteBase(loaded.world, buildingId, level),
+      problem: error === null ? null : placementProblem(loaded.world, rules, world, candidate, movingId),
       reason: error === null ? null : shortReason(error, coversRoad(this.scene.ground(), x, y, width, height)),
     };
   });
 
   placedOf(id: string): PlacedView | null {
     return this.scene.loaded()?.snapshot.placed.find(({ instance }: PlacedView) => instance.id === id) ?? null;
+  }
+
+  storedOf(id: string): BuildingInstance | null {
+    return this.scene.loaded()?.snapshot.world.stored?.find((entry) => entry.id === id) ?? null;
+  }
+
+  /** Nimmt ein Gebäude aus dem Inventar in die Hand. */
+  takeStored(id: string, near: Cell): void {
+    const loaded = this.scene.loaded();
+    const entry = this.storedOf(id);
+    if (loaded === null || entry === null) return;
+    const cell = nearestPlace(loaded.snapshot.world, loaded.rules, entry, near);
+    this.feedback.clear();
+    if (cell === null) {
+      this.put();
+      this.feedback.fail('Dafür ist gerade kein Platz frei.');
+
+      return;
+    }
+    this.put({ kind: 'unstore', id, ...cell });
+    const { width = 1, height = 1 } = loaded.rules.buildings[entry.buildingId] ?? {};
+    this.feedback.canvas()?.reveal({ ...cell, columns: width, rows: height });
   }
 
   put(selection: CitySelection = NOTHING): void {
@@ -144,7 +194,7 @@ export class CityHand {
     const ghost = this.ghost();
     const ground = this.scene.ground();
     if (ghost === null || ground === null || this.feedback.isSaving()) return;
-    if (selection.kind !== 'place' && selection.kind !== 'move') return;
+    if (!isHeld(selection)) return;
     const next = {
       x: clamp(x, 0, ground.columns - ghost.width),
       y: clamp(y, 0, ground.rows - ghost.height),
@@ -159,7 +209,13 @@ export class CityHand {
     const selection = this.selection();
     const ghost = this.ghost();
     if (this.feedback.isSaving() || ghost === null || ghost.problem !== null) return;
-    if (selection.kind === 'move') {
+    if (this.rebuild.mode() === 'rebuild' && (selection.kind === 'move' || selection.kind === 'unstore')) {
+      this.rebuild.put(selection.id, selection);
+      this.put();
+    } else if (selection.kind === 'unstore') {
+      const { id, x, y } = selection;
+      if ((await this.feedback.run({ type: 'place_stored', id, x, y })) !== null) this.put();
+    } else if (selection.kind === 'move') {
       const { id, x, y } = selection;
       if ((await this.feedback.run({ type: 'move_building', id, x, y })) !== null) {
         this.put({ kind: 'building', id });

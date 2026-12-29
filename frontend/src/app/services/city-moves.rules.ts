@@ -1,4 +1,4 @@
-import type { CityCommand } from '../models/economy.types';
+import type { BuildingSpot, CityCommand, Material } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
 import type { Reduction, WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance } from '../models/world-progress.types';
@@ -9,17 +9,23 @@ import {
   MAX_STORED,
   canBuyParcel,
   canLayRoad,
+  canPlace,
   canRemove,
   canRemoveRoad,
   canRestore,
+  canStore,
   cityLayout,
   contentRoads,
   contentsOf,
+  freeResidents,
+  groundProblem,
+  isNeeded,
   landmarkInstance,
   landmarkOf,
   parseCell,
   refundOf,
   siteOf,
+  staffReason,
   type Cell,
 } from './city.rules';
 import { layout, pay, success } from './economy.rules';
@@ -57,7 +63,155 @@ export function applyCityCommand(
       return join(save, worldId, nowMs, rules, settled);
     case 'tidy_city':
       return tidy(save, worldId, nowMs, rules, settled);
+    case 'store_building':
+      return store(save, input.id, nowMs, rules, settled);
+    case 'place_stored':
+      return placeStored(save, input, nowMs, rules, settled);
+    case 'rearrange':
+      return rearrange(save, input, nowMs, rules, settled);
   }
+}
+
+function store(
+  save: WorldSave,
+  instanceId: string,
+  nowMs: number,
+  rules: WorldRules,
+  settled: Settlement,
+): Reduction {
+  const { world, free } = settled;
+  const path = 'base.buildings.' + instanceId;
+  const building = world.base.buildings.find(({ id }) => id === instanceId);
+  if (!building) return { error: 'unknown', path };
+  const denial = canStore(world, rules, building, free, nowMs);
+  if (denial) return denial;
+  const next = storeBuilding(settled, building, nowMs, rules);
+  return next === null
+    ? { error: 'limit', path: 'stored' }
+    : success(save, next.world, { type: 'building_stored', instanceId });
+}
+
+/** Aufstellen kostet nichts, das Gebäude ist schon bezahlt. */
+function placeStored(
+  save: WorldSave,
+  { id, x, y }: BuildingSpot,
+  nowMs: number,
+  rules: WorldRules,
+  settled: Settlement,
+): Reduction {
+  const { world } = settled;
+  const path = 'stored.' + id;
+  const entry = world.stored?.find((building) => building.id === id);
+  if (!entry) return { error: 'unknown', path };
+  const building = { ...entry, x, y };
+  const buildings = [...world.base.buildings, building];
+  const stored = (world.stored ?? []).filter((other) => other !== entry);
+  const level = rules.buildings[entry.buildingId]?.levels[entry.level - 1];
+  const denial =
+    canPlace(world, rules, building) ??
+    layout(buildings, rules, { city: world.city, stored }) ??
+    staffReason(world, rules, undefined, level, path);
+  if (denial) return denial;
+  const next = changeRecipes(settled, { ...world, base: { buildings }, stored }, rules, nowMs);
+  return 'error' in next ? next : success(save, next.world, { type: 'building_placed', instanceId: id });
+}
+
+/**
+ * Beurteilt nur den Endstand, deshalb dürfen auch zwei Gebäude die Plätze tauschen. Gilt ganz oder gar
+ * nicht.
+ */
+function rearrange(
+  save: WorldSave,
+  { moves, store: departing, place }: Extract<CityCommand, { type: 'rearrange' }>,
+  nowMs: number,
+  rules: WorldRules,
+  settled: Settlement,
+): Reduction {
+  const { world, free } = settled;
+  const ids = [...moves.map(({ id }) => id), ...departing, ...place.map(({ id }) => id)];
+  if (ids.length === 0) return { state: save, effects: [] };
+  const onMap = new Map(world.base.buildings.map((building) => [building.id, building]));
+  const inStock = new Map((world.stored ?? []).map((building) => [building.id, building]));
+  if (new Set(ids).size !== ids.length) return { error: 'invalid', path: 'rearrange' };
+
+  const changed: BuildingInstance[] = [];
+  for (const { id, x, y } of moves) {
+    const building = onMap.get(id);
+    if (!building) return { error: 'unknown', path: 'base.buildings.' + id };
+    onMap.set(id, { ...building, x, y });
+    changed.push({ ...building, x, y });
+  }
+  const leaving: BuildingInstance[] = [];
+  for (const id of departing) {
+    const building = onMap.get(id);
+    if (!building) return { error: 'unknown', path: 'base.buildings.' + id };
+    onMap.delete(id);
+    leaving.push(building);
+  }
+  const arriving: BuildingInstance[] = [];
+  for (const { id, x, y } of place) {
+    const building = inStock.get(id);
+    if (!building) return { error: 'unknown', path: 'stored.' + id };
+    inStock.delete(id);
+    onMap.set(id, { ...building, x, y });
+    arriving.push({ ...building, x, y });
+  }
+
+  const buildings = [...onMap.values()];
+  const stored = [...inStock.values(), ...leaving];
+  if (stored.length > MAX_STORED) return { error: 'limit', path: 'stored' };
+  const production = { ...world.production };
+  const orders = { ...world.orders };
+  const resources = { ...world.resources };
+  const needed = new Map<string, number>();
+  const need = (resourceId: string, amount: number): void => {
+    needed.set(resourceId, (needed.get(resourceId) ?? 0) + amount);
+  };
+  const storageOf = ({ buildingId, level }: BuildingInstance): readonly Material[] =>
+    rules.buildings[buildingId]?.levels[level - 1]?.effects.storage ?? [];
+  for (const building of leaving) {
+    const { id, buildingId } = building;
+    const path = 'base.buildings.' + id;
+    const remaining = buildings.filter((entry) => entry.buildingId === buildingId).length;
+    if (isNeeded(rules, buildingId, remaining)) return { error: 'dependent', path };
+    const order = Object.hasOwn(orders, id) ? orders[id] : undefined;
+    if (order && order.readyAtMs > nowMs) return { error: 'occupied', path: 'orders.' + id };
+    const contents = aggregate(contentsOf(world, id));
+    if (!contents) return { error: 'invalid', path };
+    for (const [resourceId, amount] of contents) {
+      resources[resourceId] = (resources[resourceId] ?? 0) + amount;
+      need(resourceId, amount);
+    }
+    for (const { resource_id, amount } of storageOf(building)) need(resource_id, amount);
+    delete production[id];
+    delete orders[id];
+  }
+  for (const building of arriving) {
+    for (const { resource_id, amount } of storageOf(building)) need(resource_id, -amount);
+  }
+  for (const [resourceId, amount] of needed) {
+    if (amount > 0 && amount > (free.get(resourceId) ?? 0)) {
+      return { error: 'storage_full', path: 'resources.' + resourceId };
+    }
+  }
+
+  const rearranged = { ...world, base: { buildings }, stored, production, orders, resources };
+  // Wie beim einzelnen Zug: Was die Lage nicht verschlechtert, geht auch mit fehlenden Bewohnern.
+  if (freeResidents(rearranged, rules) < Math.min(0, freeResidents(world, rules))) {
+    return { error: 'needs_residents', path: 'base.buildings' };
+  }
+  const denial =
+    groundProblem(rearranged, rules, [...changed, ...arriving]) ??
+    layout(buildings, rules, { city: world.city, stored });
+  if (denial) return denial;
+  const next = changeRecipes(settled, rearranged, rules, nowMs);
+  if ('error' in next) return next;
+  return success(save, next.world, {
+    type: 'city_rearranged',
+    moved: moves.map(({ id }) => id),
+    stored: departing,
+    placed: place.map(({ id }) => id),
+  });
 }
 
 /** Ohne vollständige Nachbarschaft könnte ein Platz schon vergeben oder ein Haus zu Unrecht heimatlos sein. */

@@ -7,6 +7,8 @@ export type CitySelection =
   | { readonly kind: 'building' | 'landmark' | 'district'; readonly id: string }
   | ({ readonly kind: 'place'; readonly buildingId: string } & Cell)
   | ({ readonly kind: 'move'; readonly id: string } & Cell)
+  /** Ein Gebäude aus dem Inventar in der Hand. */
+  | ({ readonly kind: 'unstore'; readonly id: string } & Cell)
   | { readonly kind: 'road'; readonly tool: RoadTool }
   /** Das Info-Fenster zu einem Gebäude des Baumenüs. */
   | { readonly kind: 'info'; readonly buildingId: string }

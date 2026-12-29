@@ -304,6 +304,31 @@ export function canPlace(
   return error === null ? null : { error, path: 'base.buildings.' + building.id };
 }
 
+/**
+ * Prüft nur Land, Wasser, Ruinen und eigene Wege unter den neu gesetzten Gebäuden eines Umbaus. Was andere
+ * Welten inzwischen belegt haben, prüft allein der Entwurf: Ein Umbau soll nicht an einem fremden Haus
+ * scheitern, `tidy_city` räumt das später auf.
+ */
+export function groundProblem(
+  world: WorldProgress,
+  rules: WorldRules,
+  buildings: readonly BuildingInstance[],
+): CityRejection | null {
+  const { base } = rules;
+  if (!base || (!base.city && !world.city)) return null;
+  const layout = cityLayout(cityOf(base), world, rules);
+  for (const building of buildings) {
+    for (const cell of cellsOf(footprint(rules, building.buildingId, building))) {
+      const key = cellKey(cell.x, cell.y);
+      const error =
+        groundReason(layout, cell) ??
+        (layout.ruins.has(key) || layout.ownRoads.has(key) ? ('occupied' as const) : null);
+      if (error) return { error, path: 'base.buildings.' + building.id };
+    }
+  }
+  return null;
+}
+
 /** Fertige Wahrzeichen, deren Viertel offen ist und die noch nicht im Spielstand stehen. */
 export function finishedLandmarks(world: WorldProgress, rules: WorldRules): BuildingInstance[] {
   const city = rules.base?.city;
@@ -539,8 +564,8 @@ export function contentsOf(world: WorldProgress, instanceId: string): Material[]
 }
 
 /**
- * Darf das Gebäude weg? `free` ist der freie Lagerplatz aus der Abrechnung zur Zeit `nowMs`. Er muss
- * Erstattung und Gebäudeinhalt fassen, auch ohne den Lagerbonus des Gebäudes.
+ * Darf das Gebäude abgerissen werden? `free` ist der freie Lagerplatz aus der Abrechnung zur Zeit `nowMs`. Er
+ * muss Erstattung und Gebäudeinhalt fassen, auch ohne den Lagerbonus des Gebäudes.
  */
 export function canRemove(
   world: WorldProgress,
@@ -549,15 +574,42 @@ export function canRemove(
   free: ReadonlyMap<string, number>,
   nowMs: number,
 ): CityRejection | null {
-  const path = 'base.buildings.' + building.id;
-  const { buildingId } = building;
-  const base = rules.base;
-  const count = world.base.buildings.filter((entry) => entry.buildingId === buildingId).length;
-  const required = base?.requiredBuildings;
+  return canLeave(world, rules, building, free, nowMs, refundOf(rules, building));
+}
+
+/** Darf das Gebäude ins Inventar? Wie beim Abreißen, nur ohne Erstattung. */
+export function canStore(
+  world: WorldProgress,
+  rules: WorldRules,
+  building: BuildingInstance,
+  free: ReadonlyMap<string, number>,
+  nowMs: number,
+): CityRejection | null {
+  return canLeave(world, rules, building, free, nowMs, []);
+}
+
+/** Zentrale, Wahrzeichen und was der Weg durch die Welt verlangt, verlassen die Karte nicht. */
+export function isNeeded(rules: WorldRules, buildingId: string, remaining: number): boolean {
+  const required = rules.base?.requiredBuildings;
   const minimum = required && Object.hasOwn(required, buildingId) ? required[buildingId] : 0;
-  if (buildingId === base?.hq.building_id || landmarkOf(rules, buildingId) || count <= minimum) {
-    return { error: 'dependent', path };
-  }
+  return (
+    buildingId === rules.base?.hq.building_id ||
+    landmarkOf(rules, buildingId) !== undefined ||
+    remaining < minimum
+  );
+}
+
+function canLeave(
+  world: WorldProgress,
+  rules: WorldRules,
+  building: BuildingInstance,
+  free: ReadonlyMap<string, number>,
+  nowMs: number,
+  returned: readonly Material[],
+): CityRejection | null {
+  const path = 'base.buildings.' + building.id;
+  const count = world.base.buildings.filter((entry) => entry.buildingId === building.buildingId).length;
+  if (isNeeded(rules, building.buildingId, count - 1)) return { error: 'dependent', path };
   const order = Object.hasOwn(world.orders, building.id) ? world.orders[building.id] : undefined;
   if (order && order.readyAtMs > nowMs) return { error: 'occupied', path: 'orders.' + building.id };
   const level = levelOf(rules, building);
@@ -565,7 +617,7 @@ export function canRemove(
   if (staff) return staff;
   const needed = new Map<string, number>();
   const rows = [
-    ...refundOf(rules, building),
+    ...returned,
     ...(level?.effects.storage ?? []),
     ...contentsOf(world, building.id),
   ];

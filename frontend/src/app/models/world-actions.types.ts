@@ -289,6 +289,8 @@ export type WorldEffect =
         | 'building_upgraded'
         | 'building_moved'
         | 'building_removed'
+        | 'building_stored'
+        | 'building_placed'
         | 'landmark_restored';
       readonly instanceId: string;
     }
@@ -297,6 +299,12 @@ export type WorldEffect =
   | { readonly type: 'idea_bought'; readonly blueprintId: string }
   | { readonly type: 'parcel_bought'; readonly parcelId: string }
   | { readonly type: 'buildings_stored'; readonly instanceIds: readonly string[] }
+  | {
+      readonly type: 'city_rearranged';
+      readonly moved: readonly string[];
+      readonly stored: readonly string[];
+      readonly placed: readonly string[];
+    }
   | {
       readonly type: 'collected';
       readonly instanceId: string;

@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Icon } from '../../../ui/icon/icon';
 
 /** Womit die untere Leiste gerade beschäftigt ist. */
-export type FooterMode = 'idle' | 'road' | 'proposal';
+export type FooterMode = 'idle' | 'road' | 'proposal' | 'rebuild' | 'demolish';
 
 /** Unten links die Ansicht mit Liste, Karte und Menü, unten rechts Bauen. */
 @Component({
@@ -22,7 +22,14 @@ export class CityFooter {
   /** Nur gesetzt, wenn im Atelier etwas auf den Spieler wartet oder die Welt eines hat. */
   readonly atelierLink = input<readonly string[] | null>(null);
   readonly isBusy = input(false);
+  /** Wie viele Gebäude im Inventar liegen. */
+  readonly storedCount = input(0);
+  readonly isPlan = input(false);
 
+  readonly inventoryOpened = output<void>();
+  readonly planToggled = output<void>();
+  readonly undone = output<void>();
+  readonly saved = output<void>();
   readonly buildOpened = output<void>();
   readonly againChosen = output<void>();
   readonly finished = output<void>();

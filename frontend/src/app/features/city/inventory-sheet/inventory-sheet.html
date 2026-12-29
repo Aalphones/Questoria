@@ -1,0 +1,58 @@
+<dialog #dialog class="inventory-sheet" aria-labelledby="inventory-sheet-title">
+  <header class="inventory-sheet__head">
+    <h2 id="inventory-sheet-title" class="inventory-sheet__title">Inventar</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
+  </header>
+
+  @if (entries().length > 0) {
+    <nav class="inventory-sheet__tabs" aria-label="Art der Bauwerke">
+      @for (entry of tabs(); track entry.id) {
+        <button type="button" class="inventory-sheet__tab" [attr.aria-pressed]="tab() === entry.id" (click)="tab.set(entry.id)">
+          <qst-icon [name]="entry.icon" />
+          {{ entry.label }}
+        </button>
+      }
+    </nav>
+    <input
+      type="search"
+      class="inventory-sheet__input"
+      aria-label="Gebäude nach Name suchen"
+      placeholder="Name suchen"
+      [value]="query()"
+      (input)="type($event)"
+    />
+  }
+
+  <ul class="inventory-sheet__cards">
+    @for (card of shown(); track card.key) {
+      <li class="inventory-sheet__card">
+        <strong class="inventory-sheet__name">{{ card.name }}{{ card.level > 1 ? ' · Stufe ' + card.level : '' }}</strong>
+        <qst-image-slot class="inventory-sheet__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" aria-hidden="true" />
+        <span>Auf Lager: {{ card.instanceIds.length }}</span>
+        @if (explained() === card.key) {
+          <p class="inventory-sheet__text">{{ card.text ?? 'Dazu gibt es noch keine Erklärung.' }}</p>
+        }
+        <div class="inventory-sheet__actions">
+          <button type="button" class="inventory-sheet__place" (click)="place(card)">
+            <qst-icon name="hammer" />
+            Hinstellen
+          </button>
+          <button
+            type="button"
+            class="inventory-sheet__tab"
+            [attr.aria-expanded]="explained() === card.key"
+            [attr.aria-label]="'Info zu ' + card.name"
+            (click)="explain(card.key)"
+          >
+            <qst-icon name="info" />
+            Info
+          </button>
+        </div>
+      </li>
+    } @empty {
+      <li class="inventory-sheet__empty">
+        {{ entries().length === 0 ? 'Hier liegt nichts. Eingelagerte Gebäude und Belohnungen landen hier.' : 'Nichts gefunden.' }}
+      </li>
+    }
+  </ul>
+</dialog>

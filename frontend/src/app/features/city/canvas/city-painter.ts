@@ -1,8 +1,9 @@
 import type { CityArea } from '../../../models/economy.types';
-import type { CityGround, CityThing, DistrictView } from '../../../services/city-view.rules';
-import type { Cell } from '../../../services/city.rules';
+import type { CityGround, CityThing, DistrictView, PlanKind } from '../../../services/city-view.rules';
+import { cellKey, type Cell } from '../../../services/city.rules';
 import { ICON_PATHS } from '../../../ui/icon/icon-paths';
 import type { CellMark, CityGhost } from './city-canvas.types';
+import { CityDeco, type DecoView } from './city-deco';
 import { CityGroundPainter, type GroundLayer } from './city-ground';
 import type { CityPalette } from './city-palette';
 import {
@@ -55,6 +56,8 @@ export interface CityScene {
   /** Blasen, die ein Finger schon mitgenommen hat. */
   readonly swept: ReadonlySet<string>;
   readonly showsBubbles: boolean;
+  /** Flacher Plan: farbige Grundflächen mit Zeichen statt Bilder und Bewuchs. */
+  readonly showsPlan: boolean;
 }
 
 /** Ein gezeichnetes Bild in Weltpunkten, für Treffer und für alles, was darüber schwebt. */
@@ -103,6 +106,7 @@ export class CityPainter {
   private ghostBottom: Point | null = null;
   private readonly life: CityWaterLife;
   private hasLife = false;
+  private readonly deco: CityDeco;
 
   constructor(
     private readonly context: CanvasRenderingContext2D,
@@ -112,6 +116,7 @@ export class CityPainter {
     onChange: () => void,
   ) {
     this.sprites = new CitySprites(onChange);
+    this.deco = new CityDeco(palette);
     this.life = new CityWaterLife(palette.waterGlint, (assetId: string) => {
       const url = this.imageUrl(assetId);
       return url === null ? null : (this.sprites.imageOf(url) ?? null);
@@ -159,6 +164,18 @@ export class CityPainter {
     return this.ghostBottom === null ? null : toScreen(camera, this.view, this.ghostBottom);
   }
 
+  /** Obere Mitte und Fuß eines gezeichneten Bauwerks auf der Zeichenfläche. */
+  thingAnchor(camera: Camera, id: string): { readonly top: Point; readonly foot: Point } | null {
+    const drawn = this.drawn.find(({ thing }: Drawn) => thing.id === id);
+    if (drawn === undefined) return null;
+    const { x, y, width, thing } = drawn;
+
+    return {
+      top: toScreen(camera, this.view, { x: x + width / 2, y }),
+      foot: toScreen(camera, this.view, toWorld(thing.x + thing.width, thing.y + thing.height)),
+    };
+  }
+
   bubbleAt(camera: Camera, point: Point): string | null {
     for (const drawn of [...this.drawn].reverse()) {
       if (!this.bubbles.has(drawn.thing.id)) continue;
@@ -201,7 +218,12 @@ export class CityPainter {
     this.drawCells(scene);
 
     this.useWorld(camera);
-    this.drawThings(camera, scene, shrinking, now);
+    this.deco.drawFences(context, scene.ground);
+    if (scene.showsPlan) this.drawPlan(camera, scene);
+    else {
+      this.deco.draw(context, scene.ground, takenCells(scene), this.visibleWorld(camera));
+      this.drawThings(camera, scene, shrinking, now);
+    }
     this.drawMarkOutlines(camera, scene.marks);
     this.drawCutOff(camera, scene);
     this.drawGhostFrame(camera, scene.ghost);
@@ -366,6 +388,7 @@ export class CityPainter {
             ready: 0,
             isFull: false,
             isCutOff: false,
+            plan: 'other',
           };
     const standing = things.filter(({ id }: CityThing) => id !== movingId);
     const sorted = [...standing, ...(ghostThing === null ? [] : [ghostThing])].sort(
@@ -397,6 +420,75 @@ export class CityPainter {
       this.context.globalAlpha = 1;
     }
     this.drawn = drawn;
+  }
+
+  private visibleWorld({ x, y, zoom }: Camera): DecoView {
+    const halfWidth = this.view.width / 2 / zoom;
+    const halfHeight = this.view.height / 2 / zoom;
+
+    return { left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight };
+  }
+
+  /** Grundflächen mit Zeichen. Den Umriss selbst färbt schon `drawCells`. */
+  private drawPlan(camera: Camera, { things, ghost, movingId }: CityScene): void {
+    const { context, palette } = this;
+    const fills: Readonly<Record<PlanKind, string>> = {
+      home: palette.planHome,
+      workshop: palette.planWork,
+      star: palette.planStar,
+      culture: palette.planOther,
+      decor: palette.planOther,
+      other: palette.planOther,
+    };
+    const standing = things.filter(({ id }: CityThing) => id !== movingId);
+    this.useCells(camera);
+    context.lineWidth = 0.08;
+    context.strokeStyle = palette.planLine;
+    for (const { x, y, width, height, plan } of standing) {
+      context.fillStyle = fills[plan];
+      context.fillRect(x, y, width, height);
+      context.strokeRect(x, y, width, height);
+    }
+    this.useWorld(camera);
+    this.drawn = standing.map((thing: CityThing): Drawn => {
+      const { x, y, width, height } = thing;
+      const top = toWorld(x, y);
+      const bottom = toWorld(x + width, y + height);
+      const left = toWorld(x, y + height);
+      const right = toWorld(x + width, y);
+      const center = centerOf({ x, y, columns: width, rows: height });
+      if (width > 1) this.drawPlanSign(center, PLAN_SIGNS[thing.plan]);
+      else {
+        context.fillStyle = palette.planSign;
+        context.beginPath();
+        context.arc(center.x, center.y, 4, 0, 2 * Math.PI);
+        context.fill();
+      }
+
+      return {
+        thing,
+        url: null,
+        x: left.x,
+        y: top.y,
+        width: right.x - left.x,
+        height: bottom.y - top.y,
+        isMirrored: false,
+      };
+    });
+    this.ghostTop = ghost === null ? null : toWorld(ghost.x, ghost.y);
+    this.ghostBottom = ghost === null ? null : toWorld(ghost.x + ghost.width, ghost.y + ghost.height);
+  }
+
+  private drawPlanSign({ x, y }: Point, icon: Path2D): void {
+    const { context, palette } = this;
+    context.save();
+    context.translate(x - 12, y - 12);
+    context.strokeStyle = palette.planSign;
+    context.lineWidth = 2.4;
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+    context.stroke(icon);
+    context.restore();
   }
 
   private boxOf(thing: CityThing): Drawn {
@@ -723,6 +815,28 @@ const REASON_SIGNS: Readonly<Record<string, Path2D>> = {
   'Weg fehlt': ROAD,
   Zu: LOCK,
 };
+
+const PLAN_SIGNS: Readonly<Record<PlanKind, Path2D>> = {
+  home: new Path2D(ICON_PATHS.home),
+  workshop: new Path2D(ICON_PATHS.hammer),
+  culture: new Path2D(ICON_PATHS.joy),
+  decor: new Path2D(ICON_PATHS.eye),
+  other: new Path2D(ICON_PATHS.city),
+  star: new Path2D(ICON_PATHS.city),
+};
+
+/** Felder unter Bauwerken, Ruinen und dem Umriss. Das gehaltene Haus gibt seinen alten Platz frei. */
+function takenCells({ things, ghost, movingId }: CityScene): ReadonlySet<string> {
+  const areas = [...things.filter(({ id }: CityThing) => id !== movingId), ...(ghost === null ? [] : [ghost])];
+  const taken = new Set<string>();
+  for (const { x, y, width, height } of areas) {
+    for (let column = x; column < x + width; column++) {
+      for (let row = y; row < y + height; row++) taken.add(cellKey(column, row));
+    }
+  }
+
+  return taken;
+}
 
 /** Ob ein Bauwerk vor dem Umriss steht und ihn verdeckt. */
 function isCovering(box: Drawn, ghostBox: Drawn | null, ghost: CityThing): boolean {

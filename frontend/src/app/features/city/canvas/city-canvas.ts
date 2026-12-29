@@ -60,7 +60,7 @@ const FREE_AREA = { left: 0.12, right: 0.88, top: 0.24, bottom: 0.56 } as const;
 
 /** Die Leiste am Umriss bleibt mit diesem Abstand im Bild und steht darüber, oben am Rand darunter. */
 const CONFIRM_INSET_INLINE = 110;
-const CONFIRM_FLIP_TOP = 130;
+const CONFIRM_FLIP_TOP = 340;
 const CONFIRM_GAP = 40;
 /** Unter dem Umriss steht noch das Schild mit dem Grund. */
 const CONFIRM_GAP_BELOW = 70;
@@ -113,6 +113,13 @@ export class CityCanvas {
   /** Viertel, die seit dem letzten Besuch aufgegangen sind. */
   readonly openings = input<readonly string[]>([]);
   readonly confirmLabel = input('Hier bauen');
+  readonly cancelLabel = input('Abbrechen');
+  /** Dritter Knopf am Umriss, etwa „Einlagern“. */
+  readonly secondLabel = input<string | null>(null);
+  /** Bauwerk, an dem die Leiste ohne Umriss steht, etwa beim Abreißen. */
+  readonly toolbarId = input<string | null>(null);
+  /** Flacher Plan: Grundflächen statt Bilder. */
+  readonly isPlan = input(false);
 
   readonly pressed = output<CityHit>();
   readonly ghostMoved = output<Cell>();
@@ -122,6 +129,7 @@ export class CityCanvas {
   readonly bubbleSwept = output<string>();
   readonly sweepEnded = output<void>();
   readonly confirmed = output<void>();
+  readonly secondChosen = output<void>();
   readonly cancelled = output<void>();
   readonly cursorStepped = output<Cell>();
   readonly cursorPressed = output<void>();
@@ -174,6 +182,7 @@ export class CityCanvas {
       showsGrid: this.isBuilding(),
       swept: this.swept(),
       showsBubbles: !this.isBuilding(),
+      showsPlan: this.isPlan(),
     };
   });
 
@@ -181,6 +190,7 @@ export class CityCanvas {
     afterNextRender(() => this.start());
     effect(() => {
       this.scene();
+      this.toolbarId();
       if (this.isReady()) untracked(() => this.requestDraw());
     });
     effect(() => {
@@ -502,13 +512,17 @@ export class CityCanvas {
 
   /** Bewusst am Element statt über ein Signal: Der Platz ändert sich mit jedem Bild. */
   private placeConfirm(painter: CityPainter): void {
-    const anchor = painter.ghostAnchor(this.camera);
+    const toolbarId = untracked(this.toolbarId);
+    const held = toolbarId === null ? null : painter.thingAnchor(this.camera, toolbarId);
+    const anchor = painter.ghostAnchor(this.camera) ?? held?.top ?? null;
     if (anchor === null) return;
     const { width, height } = this.view;
     const { style } = this.confirmRef().nativeElement;
-    style.setProperty('--confirm-x', `${clamp(anchor.x, CONFIRM_INSET_INLINE, width - CONFIRM_INSET_INLINE)}px`);
-    const foot = painter.ghostFoot(this.camera) ?? anchor;
-    const y = anchor.y < CONFIRM_FLIP_TOP ? foot.y + CONFIRM_GAP_BELOW : anchor.y - CONFIRM_GAP;
+    // Mit drittem Knopf ist die Leiste um dessen Hälfte breiter.
+    const inset = untracked(this.secondLabel) === null ? CONFIRM_INSET_INLINE : CONFIRM_INSET_INLINE * 1.5;
+    style.setProperty('--confirm-x', `${clamp(anchor.x, inset, width - inset)}px`);
+    const foot = painter.ghostFoot(this.camera) ?? held?.foot ?? anchor;
+    const y = anchor.y < Math.min(CONFIRM_FLIP_TOP, height * 0.45) ? foot.y + CONFIRM_GAP_BELOW : anchor.y - CONFIRM_GAP;
     style.setProperty('--confirm-y', `${clamp(y, CONFIRM_GAP, height - CONFIRM_GAP)}px`);
   }
 }

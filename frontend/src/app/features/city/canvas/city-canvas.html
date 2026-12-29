@@ -10,22 +10,25 @@
   (keydown)="onKey($event)"
 ></canvas>
 
-<div #confirm class="city-canvas__confirm" [hidden]="ghost() === null">
+<div #confirm class="city-canvas__confirm" [hidden]="ghost() === null && toolbarId() === null">
   <button
     type="button"
     class="city-canvas__sign"
-    [disabled]="ghost()?.problem !== null || isBusy()"
+    [class.city-canvas__sign--remove]="ghost() === null"
+    [disabled]="(ghost() !== null && ghost()?.problem !== null) || isBusy()"
     (click)="confirmed.emit()"
   >
-    <qst-icon name="check" />
+    <qst-icon [name]="ghost() === null ? 'erase' : 'check'" />
     {{ confirmLabel() }}
   </button>
-  <button
-    type="button"
-    class="city-canvas__sign city-canvas__sign--cancel"
-    (click)="cancelled.emit()"
-  >
+  @if (secondLabel(); as second) {
+    <button type="button" class="city-canvas__sign city-canvas__sign--cancel" [disabled]="isBusy()" (click)="secondChosen.emit()">
+      <qst-icon name="box" />
+      {{ second }}
+    </button>
+  }
+  <button type="button" class="city-canvas__sign city-canvas__sign--cancel" (click)="cancelled.emit()">
     <qst-icon name="close" />
-    Abbrechen
+    {{ cancelLabel() }}
   </button>
 </div>

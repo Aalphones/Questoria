@@ -787,13 +787,14 @@ export function feedbackText(
     case 'building_constructed':
     case 'building_upgraded':
     case 'building_moved':
+    case 'building_placed':
     case 'landmark_restored': {
       const instance = instanceIn(after, effect.instanceId);
       if (instance === undefined) return null;
       const name = `„${buildingName(config, instance.buildingId)}“`;
       if (effect.type === 'building_constructed') return `${name} ist gebaut.`;
       if (effect.type === 'building_upgraded') return `${name} ist jetzt Stufe ${instance.level}.`;
-      if (effect.type === 'building_moved') return `${name} steht jetzt hier.`;
+      if (effect.type === 'building_moved' || effect.type === 'building_placed') return `${name} steht jetzt hier.`;
       const brings = benefitsSentence(benefitsOf(config, rules, after, instance.buildingId, instance.level));
       return brings === null ? `${name} steht wieder!` : `${name} steht wieder! Das bringt: ${brings}.`;
     }
@@ -804,6 +805,14 @@ export function feedbackText(
       const state = `„${buildingName(config, instance.buildingId)}“ ist abgerissen.`;
       return gains === '' ? state : `${state} Du bekommst zurück: ${gains}.`;
     }
+    case 'building_stored': {
+      const instance = instanceIn(before, effect.instanceId);
+      return instance === undefined
+        ? null
+        : `„${buildingName(config, instance.buildingId)}“ liegt jetzt im Inventar.`;
+    }
+    case 'city_rearranged':
+      return 'Umbau gespeichert.';
     case 'roads_laid':
       return `${fieldCount(effect.cells.length)} gelegt.`;
     case 'roads_removed':

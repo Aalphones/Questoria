@@ -17,3 +17,9 @@
 <button type="button" class="city-header__stock" aria-haspopup="dialog" aria-label="Lager und Freude" (click)="storeOpened.emit()">
   <qst-stock-bar [items]="stock()" />
 </button>
+@if (!isEditing()) {
+  <div class="city-header__tools">
+    <button type="button" class="city-header__tool" (click)="rebuildStarted.emit()"><qst-icon name="move" />Umbauen</button>
+    <button type="button" class="city-header__tool" (click)="demolishStarted.emit()"><qst-icon name="erase" />Abreißen</button>
+  </div>
+}

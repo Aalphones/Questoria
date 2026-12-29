@@ -50,6 +50,7 @@ export class CityNote {
   readonly improved = output<void>();
   readonly moved = output<void>();
   readonly removed = output<void>();
+  readonly stored = output<void>();
   readonly ideaOpened = output<string>();
   readonly chosen = output<string>();
   readonly collected = output<void>();

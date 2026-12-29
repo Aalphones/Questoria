@@ -49,6 +49,8 @@ Die Hierarchie ist Galaxie → Welt → Gebiet → Mission → Event. Im Code he
 | Kaufviertel, Randstück | Bauland gegen Spielwährung: ein Viertel mit `costs` oder ein aus `city.expansion` erzeugtes Stück jenseits des Rasters ([ADR-059](decisions/059-bauland-und-wachsende-stadt.md)) |
 | Wahrzeichen, Ruine (`landmark`) | Bauwerk mit festem Platz. Mit Kosten steht dort zuerst eine Ruine, die der Spieler einmal aufbaut (`restore_landmark`) |
 | Bewohner, Arbeitende | Bewohner kommen aus Wohnhäusern, Arbeitende brauchen andere Gebäude. Mehr Arbeitende als Bewohner lässt kein Bau zu |
+| Inventar (`stored`) | Eingelagerte Gebäude samt Stufe. Sie belegen keinen Platz, erzeugen nichts, zählen zur Höchstzahl und lassen sich kostenlos wieder hinstellen. Abgrenzung: Das Lager hält Rohstoffe |
+| Umbau (`rearrange`) | Modus, in dem Gebäude versetzt, eingelagert und hingestellt werden. Gebucht wird erst mit „Speichern“, je Welt als ein Zug; „Rückgängig“ verwirft den Entwurf |
 | Freude (`joy`) | Wert der Gebäude, der Rezeptdurchgänge um höchstens die Hälfte ergiebiger macht |
 | Gebäudelager | Ware, die ein Gebäude von selbst herstellt und die bis zum Abholen dort bleibt, `storage_cycles` Durchgänge, ohne Angabe 10 ([ADR-058](decisions/058-dauerproduktion-mit-gebaeudelager.md)). `order` heißt im Pflichtweg und im Zug `start_order` die Wahl des Rezepts. Nicht zu verwechseln mit Medien- und Entwicklungsaufträgen (`jobs`) |
 | Medienauftrag | Auftrag an den Desktop-Worker: Bild, Sprachzeile oder Gebäude für einen Entwurf (`image`, `speech`, `scene_compile`) |

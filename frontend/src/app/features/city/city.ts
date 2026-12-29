@@ -29,6 +29,7 @@ import {
   closedDistrictAt,
   landmarkBuildingId,
   landmarkThingId,
+  removalOf,
   thingAt,
   type CityThing,
   type DistrictView,
@@ -38,6 +39,7 @@ import type { Cell } from '../../services/city.rules';
 import { ContentService } from '../../services/content.service';
 import { GameSound } from '../../services/game-sound.service';
 import { ideaRows, type IdeaAction, type IdeaRow } from '../../services/idea.rules';
+import { inventoryEntries, type InventoryEntry } from '../../services/inventory.rules';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { RoundButton } from '../../ui/round-button/round-button';
@@ -57,7 +59,9 @@ import { CityFooter, type FooterMode } from './city-footer/city-footer';
 import { CityHeader } from './city-header/city-header';
 import { NOTHING, type CityMessage } from './city.types';
 import { CityFeedback } from './services/city-feedback';
-import { CityHand } from './services/city-hand';
+import { CityHand, isHeld } from './services/city-hand';
+import { CityRebuild } from './services/city-rebuild';
+import { InventorySheet } from './inventory-sheet/inventory-sheet';
 import { CityRoad } from './services/city-road';
 import { StoreSheet } from './store-sheet/store-sheet';
 
@@ -78,11 +82,12 @@ import { StoreSheet } from './store-sheet/store-sheet';
     ContentError,
     GameMenu,
     IdeaBoard,
+    InventorySheet,
     Price,
     RoundButton,
     StoreSheet,
   ],
-  providers: [CitySceneService, CityFeedback, CityHand, CityRoad],
+  providers: [CitySceneService, CityFeedback, CityRebuild, CityHand, CityRoad],
   templateUrl: './city.html',
   styleUrl: './city.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,6 +101,7 @@ export class City {
   protected readonly feedback = inject(CityFeedback);
   protected readonly hand = inject(CityHand);
   protected readonly road = inject(CityRoad);
+  protected readonly rebuild = inject(CityRebuild);
   private readonly content = inject(ContentService);
   private readonly sound = inject(GameSound);
   private readonly injector = inject(Injector);
@@ -118,6 +124,7 @@ export class City {
 
   protected readonly isMenuOpen = signal(false);
   protected readonly isGameMenuOpen = signal(false);
+  protected readonly isPlan = signal(false);
   protected readonly isBrowsingIdeas = signal(false);
   protected readonly ideaFocus = signal<string | null>(null);
   protected readonly cursor = signal<Cell | null>(null);
@@ -167,11 +174,44 @@ export class City {
     const { kind } = this.hand.selection();
     if (kind === 'road') return 'road';
 
-    return kind === 'place' || kind === 'move' ? 'place' : 'look';
+    return isHeld(this.hand.selection()) ? 'place' : 'look';
   });
   protected readonly isBuilding = computed<boolean>(
-    () => this.isMenuOpen() || ['place', 'move', 'road', 'proposal'].includes(this.hand.selection().kind),
+    () =>
+      this.isMenuOpen() ||
+      this.rebuild.mode() !== 'look' ||
+      ['place', 'move', 'unstore', 'road', 'proposal'].includes(this.hand.selection().kind),
   );
+  protected readonly confirmLabel = computed<string>(() => {
+    if (this.rebuild.mode() === 'demolish') return 'Abreißen';
+    const { kind } = this.hand.selection();
+    if (kind === 'unstore' || this.rebuild.mode() === 'rebuild') return 'Hinstellen';
+
+    return kind === 'move' ? 'Hierhin' : 'Bauen';
+  });
+  protected readonly secondLabel = computed<string | null>(() => {
+    const { kind } = this.hand.selection();
+
+    return this.rebuild.mode() === 'rebuild' && (kind === 'move' || kind === 'unstore') ? 'Einlagern' : null;
+  });
+  protected readonly toolbarId = computed<string | null>(() =>
+    this.rebuild.mode() === 'demolish' ? this.selectedId() : null,
+  );
+  protected readonly inventory = computed<readonly InventoryEntry[]>(() => {
+    const loaded = this.scene.loaded();
+
+    return loaded === null ? [] : inventoryEntries(loaded.world, loaded.snapshot.world);
+  });
+  protected readonly storedCount = computed<number>(() => this.scene.loaded()?.snapshot.world.stored?.length ?? 0);
+  /** Was in Umbau und Abriss oben steht, solange nichts in der Hand ist. */
+  protected readonly modeTip = computed<{ readonly title: string; readonly text: string } | null>(() => {
+    const mode = this.rebuild.mode();
+    if (mode === 'rebuild') return { title: 'Umbauen', text: 'Tippe ein Gebäude an.' };
+
+    return mode === 'demolish'
+      ? { title: 'Abreißen', text: 'Tippe ein Gebäude an. Du bekommst das Material zurück.' }
+      : null;
+  });
   protected readonly movingId = computed<string | null>(() => {
     const selection = this.hand.selection();
 
@@ -193,7 +233,10 @@ export class City {
   protected readonly footerMode = computed<FooterMode>(() => {
     const { kind } = this.hand.selection();
 
-    return kind === 'road' || kind === 'proposal' ? kind : 'idle';
+    if (kind === 'road' || kind === 'proposal') return kind;
+    const mode = this.rebuild.mode();
+
+    return mode === 'look' ? 'idle' : mode;
   });
 
   protected readonly stock = computed<readonly StockItem[]>(() => {
@@ -246,7 +289,7 @@ export class City {
   protected readonly note = computed<CityNoteView | null>(() => {
     const selection = this.hand.selection();
     const loaded = this.scene.loaded();
-    if (loaded === null) return null;
+    if (loaded === null || this.rebuild.mode() !== 'look') return null;
     const { world, rules, snapshot } = loaded;
     if (selection.kind === 'building') {
       const placed = this.hand.placedOf(selection.id);
@@ -312,7 +355,7 @@ export class City {
       return;
     }
     const ground = this.scene.ground();
-    const district = ground === null ? null : closedDistrictAt(ground, cell);
+    const district = ground === null || this.rebuild.mode() !== 'look' ? null : closedDistrictAt(ground, cell);
     if (district !== null) this.isMenuOpen.set(false);
     this.hand.put(district === null ? NOTHING : { kind: 'district', id: district.id });
   }
@@ -322,6 +365,11 @@ export class City {
     const thing = this.scene.things().find((entry: CityThing) => entry.id === id);
     if (thing === undefined) return;
     this.isMenuOpen.set(false);
+    if (this.rebuild.mode() !== 'look') {
+      this.pickInMode(thing);
+
+      return;
+    }
     this.hand.put({ kind: thing.isLandmark ? 'landmark' : 'building', id });
     this.revealAboveWindow(thing);
     if (thing.ready > 0) void this.feedback.collect([id]);
@@ -454,7 +502,8 @@ export class City {
   }
 
   protected async confirm(): Promise<void> {
-    await this.hand.confirm();
+    if (this.rebuild.mode() === 'demolish') await this.remove();
+    else await this.hand.confirm();
     this.canvas()?.focus();
   }
 
@@ -469,11 +518,14 @@ export class City {
     this.feedback.clear();
     this.road.drop();
     if (selection.kind === 'none') {
+      const mode = this.rebuild.mode();
       if (this.isMenuOpen()) this.closeMenu();
+      // Ein Umbau mit Änderungen endet nur über „Rückgängig“ oder „Speichern“.
+      else if (mode === 'demolish' || (mode === 'rebuild' && this.scene.draft().size === 0)) this.leaveMode();
 
       return;
     }
-    if (selection.kind === 'move') this.hand.put({ kind: 'building', id: selection.id });
+    if (selection.kind === 'move' && this.rebuild.mode() === 'look') this.hand.put({ kind: 'building', id: selection.id });
     else if (selection.kind === 'proposal') this.hand.put({ kind: 'building', id: selection.fromId });
     else this.hand.put();
     this.canvas()?.focus();
@@ -525,15 +577,91 @@ export class City {
     }
   }
 
+  protected startMode(mode: 'rebuild' | 'demolish'): void {
+    this.feedback.clear();
+    this.road.drop();
+    this.hand.put();
+    this.hand.forgetLast();
+    this.isMenuOpen.set(false);
+    this.rebuild.start(mode);
+    this.canvas()?.focus();
+  }
+
+  /** Verlässt Umbau oder Abriss. Was nicht gespeichert ist, ist damit verworfen. */
+  protected leaveMode(): void {
+    this.feedback.clear();
+    this.hand.put();
+    this.rebuild.leave();
+    this.canvas()?.focus();
+  }
+
+  protected finish(): void {
+    if (this.rebuild.mode() === 'demolish') this.leaveMode();
+    else this.cancel();
+  }
+
+  protected async saveRebuild(): Promise<void> {
+    this.feedback.clear();
+    this.hand.put();
+    await this.rebuild.save(this.themeId());
+    this.canvas()?.focus();
+  }
+
+  protected placeStored(id: string): void {
+    this.hand.takeStored(id, this.canvas()?.middleCell() ?? { x: 0, y: 0 });
+    this.canvas()?.focus();
+  }
+
+  /** Der zweite Knopf am Umriss beim Umbau. Aus dem Inventar Genommenes wandert einfach zurück. */
+  protected storeHeld(): void {
+    const selection = this.hand.selection();
+    this.feedback.clear();
+    if (selection.kind === 'move' && !this.rebuild.store(selection.id)) return;
+    this.hand.put();
+    this.canvas()?.focus();
+  }
+
+  protected async storeSelected(): Promise<void> {
+    const selection = this.hand.selection();
+    if (this.feedback.isSaving() || selection.kind !== 'building') return;
+    const problem = this.note()?.removal?.storeProblem ?? null;
+    if (problem !== null) {
+      this.feedback.fail(problem);
+
+      return;
+    }
+    if ((await this.feedback.run({ type: 'store_building', id: selection.id })) === null) return;
+    this.hand.put();
+    this.canvas()?.focus();
+  }
+
   private async enter(worldId: string): Promise<void> {
     const stored = await this.scene.enter(worldId);
     if (stored === 0) return;
     const subject = stored === 1 ? 'Ein Gebäude hatte' : `${stored} Gebäude hatten`;
-    this.feedback.report(
-      `${subject} keinen Platz mehr und liegt sicher im Lager. Bald holst du es im Inventar zurück.`,
-      false,
-      'moment',
-    );
+    this.feedback.report(`${subject} keinen Platz mehr und liegt sicher im Inventar.`, false, 'moment');
+  }
+
+  /** Beim Umbau kommt das Haus in die Hand, beim Abreißen erscheint die Frage direkt an ihm. */
+  private pickInMode(thing: CityThing): void {
+    this.hand.put();
+    if (thing.isLandmark) {
+      this.feedback.fail('Das bleibt stehen.');
+    } else if (this.rebuild.mode() === 'rebuild') {
+      this.hand.put({ kind: 'move', id: thing.id, x: thing.x, y: thing.y });
+    } else {
+      const loaded = this.scene.loaded();
+      const placed = this.hand.placedOf(thing.id);
+      if (loaded === null || placed === null) return;
+      const { problem, refundText } = removalOf(loaded.rules, loaded.snapshot, placed.instance);
+      if (problem !== null) {
+        this.feedback.fail(problem);
+
+        return;
+      }
+      this.hand.put({ kind: 'building', id: thing.id });
+      this.feedback.report(refundText);
+    }
   }
 
   private openWanted(): void {

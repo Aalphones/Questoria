@@ -7,6 +7,7 @@ import type { WorldEffect } from '../../../models/world-actions.types';
 import { AchievementService } from '../../../services/achievement.service';
 import { feedbackText, rejectionText } from '../../../services/base-view.rules';
 import { CitySceneService } from '../../../services/city-scene.service';
+import { leaveText } from '../../../services/city-view.rules';
 import { contentsOf } from '../../../services/city.rules';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -122,7 +123,8 @@ export class CityFeedback {
     this.isSaving.set(false);
     this.scene.refresh();
     if (!result.ok) {
-      this.fail(rejectionText(result.error));
+      const isLeaving = commands.some(({ type }) => ['remove_building', 'store_building', 'rearrange'].includes(type));
+      this.fail(isLeaving ? leaveText(result.error) : rejectionText(result.error));
 
       return null;
     }
@@ -165,6 +167,7 @@ export class CityFeedback {
           this.sound.play('collect');
           break;
         case 'parcel_bought':
+        case 'building_placed':
         case 'roads_laid':
           this.sound.play('build');
           break;

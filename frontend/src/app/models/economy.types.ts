@@ -14,7 +14,24 @@ export type CityCommand =
   /** Gibt der Welt ihren Platz in der gemeinsamen Stadt oder löst eine Überschneidung auf. */
   | { readonly type: 'join_city' }
   /** Lagert Gebäude ein, die in der gemeinsamen Stadt keinen Platz mehr haben. */
-  | { readonly type: 'tidy_city' };
+  | { readonly type: 'tidy_city' }
+  /** Legt ein Gebäude ins Inventar. */
+  | { readonly type: 'store_building'; readonly id: string }
+  /** Stellt ein Gebäude aus dem Inventar auf die Karte, ohne Kosten. */
+  | { readonly type: 'place_stored'; readonly id: string; readonly x: number; readonly y: number }
+  /** Ein ganzer Umbau auf einmal: versetzen, einlagern und aus dem Inventar hinstellen. */
+  | {
+      readonly type: 'rearrange';
+      readonly moves: readonly BuildingSpot[];
+      readonly store: readonly string[];
+      readonly place: readonly BuildingSpot[];
+    };
+
+export interface BuildingSpot {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+}
 
 export type Requirement =
   | { readonly type: 'mission_completed'; readonly episode_id: string }

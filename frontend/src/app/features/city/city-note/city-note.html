@@ -47,6 +47,9 @@
           <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="moved.emit()">
             <qst-icon name="move" />Versetzen
           </button>
+          <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="stored.emit()">
+            <qst-icon name="box" />Einlagern
+          </button>
           <button type="button" class="city-note__action" (click)="ask(true)"><qst-icon name="erase" />Abreißen</button>
         }
       </div>

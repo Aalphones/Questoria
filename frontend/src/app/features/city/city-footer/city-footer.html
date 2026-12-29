@@ -7,16 +7,46 @@
     }
     <button type="button" class="city-footer__cap" (click)="choose('menu')"><qst-icon name="menu" />Menü</button>
   }
-  <button type="button" class="city-footer__cap" [attr.aria-expanded]="isViewOpen()" (click)="toggleView()">
-    <qst-icon name="eye" />
-    Ansicht
-  </button>
+  @if (isViewOpen() || mode() === 'rebuild') {
+    <button type="button" class="city-footer__cap" [attr.aria-pressed]="isPlan()" (click)="planToggled.emit()">
+      <qst-icon name="city" />
+      Plan
+    </button>
+  }
+  @if (mode() !== 'rebuild' && mode() !== 'demolish') {
+    <button type="button" class="city-footer__cap" [attr.aria-expanded]="isViewOpen()" (click)="toggleView()">
+      <qst-icon name="eye" />
+      Ansicht
+    </button>
+  }
 </div>
 
 <div class="city-footer__actions">
+  @if (mode() === 'idle' || mode() === 'rebuild') {
+    <button type="button" class="city-footer__pill" aria-haspopup="dialog" (click)="inventoryOpened.emit()">
+      <qst-icon name="box" />
+      Inventar
+      @if (storedCount() > 0) {
+        <span class="city-footer__count">{{ storedCount() }}</span>
+      }
+    </button>
+  }
   @switch (mode()) {
     @case ('road') {
       <button type="button" class="city-footer__go" (click)="finished.emit()"><qst-icon name="check" />Fertig</button>
+    }
+    @case ('demolish') {
+      <button type="button" class="city-footer__go" (click)="finished.emit()"><qst-icon name="check" />Fertig</button>
+    }
+    @case ('rebuild') {
+      <button type="button" class="city-footer__pill city-footer__pill--bad" (click)="undone.emit()">
+        <qst-icon name="back" />
+        Rückgängig
+      </button>
+      <button type="button" class="city-footer__pill city-footer__pill--good" [disabled]="isBusy()" (click)="saved.emit()">
+        <qst-icon name="check" />
+        Speichern
+      </button>
     }
     @case ('proposal') {
       <button type="button" class="city-footer__pill" [disabled]="isBusy()" (click)="proposalBuilt.emit()">

@@ -41,7 +41,7 @@ from city_base import Corners, check_corners, propose_corners, sprite_base, wide
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
-# Weltmaße der Stadt, wie in frontend/src/app/features/base/city/city-projection.ts.
+# Weltmaße der Stadt, wie in frontend/src/app/features/city/canvas/city-projection.ts.
 TILE_WIDTH = 64
 TILE_HEIGHT = 32
 # Zielbreite der Grundfläche in Bildpunkten: je Feld der Umfangseite eine Kachelbreite, plus Reserve.

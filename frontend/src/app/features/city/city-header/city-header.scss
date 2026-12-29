@@ -33,6 +33,16 @@
     white-space: nowrap;
   }
 
+  &__tools {
+    display: flex;
+    gap: var(--size-frame-gap);
+    margin-inline-start: auto;
+  }
+
+  &__tool {
+    @include city.cap;
+  }
+
   &__stock {
     @include frame.control;
 
