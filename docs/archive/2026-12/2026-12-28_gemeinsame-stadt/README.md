@@ -104,11 +104,11 @@ Favoriten, „zuletzt verwendet“ und Vorrang einzelner Gebäude bei Arbeitskr�
 
 - 🟡 **Speichergrenze:** Ein Weltstand darf 256 KiB groß sein, `share` kommt hinzu. Check in Phase 1: `encodedBytes` des größten vorhandenen Stands vor und nach `join_city` messen; über 200 KiB werden Straßen und Belegung in `share` als Rechtecke zusammengefasst.
 - 🟡 **Wirtschaft über Welten:** Produktion wird erst beim nächsten Zug abgerechnet. Jeder Stadtzug rechnet deshalb zuerst alle Welten mit Stadt ab (`settle`). Check in Phase 5: Park in Welt B bauen, Lagerstand einer Werkstatt in Welt A davor und danach.
-- 🟡 **Zweite Welt zum Proben:** Vorhanden ist sie erst, wenn eine weitere Welt eine Stadt hat. Für die Abnahme in Phase 8 wird eine private Probewelt nur mit Saschas Zustimmung aktiviert.
+- 🟡 **Abnahme mit zwei Welten:** Laternenhof und Nachtatelier sind veröffentlicht. Der Weltwechsel und der Viertelkauf in der angemeldeten App stehen als Probe aus.
 
 ## Summary
 
-Jedes Profil hat eine gemeinsame Stadt, zusammengesetzt aus den Weltständen: neue Oberfläche, Inventar und Umbau, mehrere Welten auf einer Karte, Freude in Stufen, legendäre Gebäude, Autorenwerkzeuge. Seit dem 29.12.2026 auf questoria.info, im Laternenhof mit der Lichterkrone. Am Gerät weitgehend ungeprüft, Stand je Kriterium im [Report-Back der Phase 8](phase-8-inhalte.md#report-back).
+Jedes Profil hat eine gemeinsame Stadt aus den Weltständen mit neuer Oberfläche, Inventar, Umbau, Freude in Stufen, legendären Gebäuden und Autorenwerkzeugen. Seit dem 29.12.2026 sind die Stadt-App und die Releases mit der Lichterkrone im Laternenhof und dem Flickenturm im Nachtatelier auf questoria.info veröffentlicht. Die Abnahme in der angemeldeten App und die Hörprobe stehen aus. Den Stand je Kriterium dokumentiert [Phase 8](phase-8-inhalte.md#report-back).
 
 ## Files touched
 
@@ -126,6 +126,5 @@ Jedes Profil hat eine gemeinsame Stadt, zusammengesetzt aus den Weltständen: ne
 
 ## Follow-ups
 
-- Nachtatelier braucht ein legendäres Gebäude; sein nächstes Release wird ohne nicht angenommen.
 - Konzept Version 8 (rechteckige Grundrisse in jeder Welt) kam nach der Planung und ist nicht Teil dieses Plans.
-- Abnahme am Gerät: Weltwechsel, Viertelkauf, Umbau, Einlagern, Lichterkrone ausbauen, Deko-Bilder.
+- Am Gerät Weltwechsel, Viertelkauf, Umbau, Einlagern, Ausbau legendärer Gebäude, Deko und Zeichenreihenfolge langer Gebäude prüfen. Neue Sprachaufnahmen anhören.
