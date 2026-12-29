@@ -15,17 +15,17 @@
     type="button"
     class="city-canvas__sign"
     [disabled]="ghost()?.problem !== null || isBusy()"
-    [attr.aria-label]="confirmLabel()"
     (click)="confirmed.emit()"
   >
     <qst-icon name="check" />
+    {{ confirmLabel() }}
   </button>
   <button
     type="button"
     class="city-canvas__sign city-canvas__sign--cancel"
-    aria-label="Doch nicht"
     (click)="cancelled.emit()"
   >
     <qst-icon name="close" />
+    Abbrechen
   </button>
 </div>

@@ -1,0 +1,193 @@
+@use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/city';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-frame-gap);
+  box-sizing: border-box;
+  min-block-size: 0;
+  padding: var(--space-2);
+  border-block-start: var(--border-width-frame) solid var(--look-primary);
+  background: var(--look-ground);
+  color: var(--look-text);
+}
+
+.build-menu {
+  &__head {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__tabs,
+  &__search {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
+  }
+
+  &__tabs {
+    overflow-x: auto;
+    overscroll-behavior: contain;
+  }
+
+  &__tab {
+    @include city.cap;
+
+    min-block-size: var(--size-frame-touch);
+
+    &[aria-pressed='true'] {
+      @include city.chosen;
+    }
+  }
+
+  // Im Hochformat rollen die Reiter, Schließen bleibt am Rand stehen.
+  &__tab--close {
+    position: sticky;
+    inset-inline-end: 0;
+  }
+
+  &__input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0 var(--space-2);
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-text);
+  }
+
+  &__cards {
+    display: flex;
+    flex: 1;
+    gap: var(--space-2);
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  &__card {
+    position: relative;
+    display: flex;
+    flex: 0 0 var(--size-city-menu-card);
+    border: var(--border-width-frame) solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-surface);
+    color: var(--look-on-surface);
+
+    &--off .build-menu__image {
+      filter: grayscale(1);
+      opacity: 0.6;
+    }
+  }
+
+  &__pick,
+  &__road {
+    @include city.pill;
+
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: var(--space-1);
+    border: 0;
+    background: none;
+  }
+
+  &__road {
+    justify-content: center;
+  }
+
+  &__name {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__image {
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 0;
+  }
+
+  &__costs {
+    align-self: start;
+    justify-content: start;
+    min-block-size: var(--size-frame-touch);
+    max-inline-size: calc(100% - var(--size-frame-touch));
+    font-size: var(--font-size-frame-small);
+  }
+
+  &__info {
+    @include city.cap;
+
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    gap: 0;
+    min-inline-size: var(--size-frame-touch);
+    min-block-size: var(--size-frame-touch);
+    padding: 0;
+  }
+
+  &__state {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-1);
+    padding: var(--space-1);
+    border-radius: 50%;
+    background: var(--look-paper);
+    color: var(--look-on-paper);
+    pointer-events: none;
+  }
+
+  &__empty {
+    align-self: center;
+  }
+}
+
+// Querformat: Spalte links mit zwei Karten nebeneinander.
+@media (orientation: landscape) {
+  :host {
+    border-block-start: 0;
+    border-inline-end: var(--border-width-frame) solid var(--look-primary);
+  }
+
+  .build-menu {
+    &__head {
+      display: flex;
+    }
+
+    &__tab--close {
+      display: none;
+    }
+
+    &__cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: var(--size-city-menu-row);
+      align-content: start;
+    }
+  }
+}
+
+@media (orientation: landscape) and (max-height: #{bp.$screen-low}) {
+  .build-menu__cards {
+    grid-auto-rows: var(--size-city-menu-row-low);
+  }
+}

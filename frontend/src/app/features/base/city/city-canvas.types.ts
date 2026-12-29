@@ -10,6 +10,8 @@ export interface CityGhost extends Cell {
   readonly spriteBase: SpriteBase | undefined;
   /** Warum es hier nicht geht. `null`: Der Platz passt. */
   readonly problem: string | null;
+  /** Derselbe Grund in höchstens zwei Wörtern, für das Schild am Rahmen. */
+  readonly reason: string | null;
 }
 
 /** Ein Feld des laufenden Straßenstrichs. */

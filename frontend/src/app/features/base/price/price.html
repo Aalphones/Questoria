@@ -1,5 +1,5 @@
 @for (entry of entries(); track entry.resourceId) {
-  <span class="price">
+  <span class="price" [class.price--lacking]="entry.have < entry.amount">
     @if (entry.imageUrl; as url) {
       <img class="price__image" [src]="url" [alt]="entry.name" />
       {{ entry.label }}

@@ -1,11 +1,17 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes, type RedirectFunction } from '@angular/router';
 
 import { adminGuard } from './routing/admin.guard';
 import { authGuard } from './routing/auth.guard';
 import { authorGuard } from './routing/author.guard';
+import { cityEntryGuard } from './routing/city-entry.guard';
 import { profileLoadedGuard } from './routing/profile-loaded.guard';
 import { unsavedChangesGuard } from './routing/unsaved-changes.guard';
 import { worldConfigResolver } from './routing/world-config.resolver';
+
+/** Alte Verweise auf die Basis einer Welt führen in die Stadt, samt Query-Parametern. */
+const toCity: RedirectFunction = ({ params, queryParams }) =>
+  inject(Router).createUrlTree(['/stadt', params['themeId']], { queryParams });
 
 export const routes: Routes = [
   {
@@ -151,10 +157,21 @@ export const routes: Routes = [
   },
   {
     path: 'theme/:themeId/base',
-    data: { checkRelease: true, isBase: true },
+    pathMatch: 'full',
+    redirectTo: toCity,
+  },
+  {
+    // Ohne Welt: in die zuletzt gespielte, die eine Stadt hat.
+    path: 'stadt',
+    canActivate: [authGuard, profileLoadedGuard],
+    children: [{ path: '', pathMatch: 'full', canActivate: [cityEntryGuard], children: [] }],
+  },
+  {
+    path: 'stadt/:themeId',
+    data: { checkRelease: true, isBase: true, neutralLook: true },
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },
-    loadComponent: () => import('./features/base/base').then((module) => module.Base),
+    loadComponent: () => import('./features/city/city').then((module) => module.City),
   },
   {
     path: 'theme/:themeId/atelier',

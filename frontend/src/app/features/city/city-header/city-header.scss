@@ -1,0 +1,47 @@
+@use '../../../../styles/city';
+@use '../../../../styles/frame';
+
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--size-frame-gap);
+  padding: var(--size-frame-block-start) var(--size-frame-inline) 0;
+}
+
+:host > * {
+  pointer-events: auto;
+}
+
+.city-header {
+  &__galaxy {
+    @include city.cap;
+  }
+
+  &__people {
+    @include city.pill;
+
+    gap: 0.8em;
+    min-block-size: var(--size-city-cap);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__value {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    white-space: nowrap;
+  }
+
+  &__stock {
+    @include frame.control;
+
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--look-radius);
+    background: none;
+    color: inherit;
+    font-family: var(--font-body);
+  }
+}

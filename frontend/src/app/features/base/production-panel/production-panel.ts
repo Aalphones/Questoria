@@ -3,12 +3,13 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import type { WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
 import type { ProductionView } from '../../../services/production-view.rules';
+import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 
 /** Was ein Haus herstellt: Lagerstand, Zustand, Abholen und bei mehreren Arten die Wahl. */
 @Component({
   selector: 'qst-production-panel',
-  imports: [ImageSlot],
+  imports: [Icon, ImageSlot],
   templateUrl: './production-panel.html',
   styleUrl: './production-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

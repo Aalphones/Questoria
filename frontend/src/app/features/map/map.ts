@@ -185,7 +185,7 @@ export class MapScreen {
     return world ? stockItems(world, this.worldProgress().resources, this.assetUrl) : [];
   });
   protected readonly cityLink = computed<readonly string[] | null>(() =>
-    this.rules()?.base === undefined ? null : ['/theme', this.themeId(), 'base'],
+    this.rules()?.base === undefined ? null : ['/stadt', this.themeId()],
   );
   protected readonly cityParams = computed<Readonly<Record<string, string>>>(() => ({ from: this.mapId() }));
 
@@ -252,7 +252,7 @@ export class MapScreen {
   }
 
   protected follow(step: NextStep): void {
-    const toCity = step.link.at(-1) === 'base';
+    const toCity = step.link[0] === '/stadt';
     void this.router.navigate([...step.link], {
       // Führt der Weg in die Stadt, merkt sie sich wie der Stadt-Knopf das Gebiet.
       queryParams: toCity ? { ...step.params, ...this.cityParams() } : null,

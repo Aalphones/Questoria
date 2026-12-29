@@ -37,6 +37,7 @@ werden daraus Routen/Features (siehe [code-map.md](../code-map.md)):
 | `result` | `features/result/` | Sterne, Statistiken, Erfolg, Banner für die neue Sammelkarte |
 | `cards` | `features/cards/` | Trophäenhalle: Gruppen, Filter, Kartendetail, Druckauswahl |
 | `print` | `features/cards/print/` | A4-Druckbogen, 3×3-Raster, Schnittmarken |
+| *(kein Prototyp-Screen)* | `features/city/` | „Stadt“, Vorlage [stadt.html](../planning/2026-12-28_gemeinsame-stadt/artifacts/stadt.html): Karte im Vollbild; oben links Galaxie und Bewohner mit Freude, in der Mitte die Rohstoffe; unten links „Ansicht“, unten rechts „Bauen“. Baumenü hochkant unten, quer links. Platzieren mit Schatten, Pfeilrahmen und „Bauen/Abbrechen“. Gebäude ohne Weg rot markiert |
 
 Die globale Kopfleiste (HUD) des Prototyps gibt es in der App nicht mehr; jeder Screen setzt seinen Rahmen aus `ui/game-menu/`, `ui/round-button/` und `ui/stock-bar/` zusammen ([ADR-049](../decisions/049-rahmen-und-weltkleid.md)).
 

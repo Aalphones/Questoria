@@ -1,0 +1,155 @@
+@if (scene.loaded(); as view) {
+  @if (scene.ground(); as ground) {
+    <h1 class="visually-hidden">Deine Stadt</h1>
+    <qst-city-canvas
+      [release]="view.world"
+      [ground]="ground"
+      [things]="scene.things()"
+      [tool]="tool()"
+      [ghost]="hand.ghost()"
+      [movingId]="movingId()"
+      [selectedId]="selectedId()"
+      [marks]="marks()"
+      [cursor]="cursor()"
+      [swept]="swept()"
+      [isBuilding]="isBuilding()"
+      [isBusy]="feedback.isSaving()"
+      [openings]="openings()"
+      [attr.inert]="isBrowsingIdeas() ? '' : null"
+      [confirmLabel]="movingId() === null ? 'Bauen' : 'Hierhin'"
+      (pressed)="press($event)"
+      (ghostMoved)="hand.moveGhost($event)"
+      (strokeMoved)="road.extend($event)"
+      (strokeEnded)="road.finish()"
+      (strokeAborted)="road.drop()"
+      (bubbleSwept)="sweep($event)"
+      (sweepEnded)="collectSwept()"
+      (confirmed)="confirm()"
+      (cancelled)="cancel()"
+      (cursorStepped)="stepCursor($event)"
+      (cursorPressed)="pressCursor()"
+    />
+
+    <div class="city" [class.city--menu]="isMenuOpen()" [class.city--ideas]="isBrowsingIdeas()">
+      @if (isBrowsingIdeas()) {
+        <header class="city__ideas-head">
+          <qst-round-button icon="back" label="Zurück" (pressed)="closeIdeas()" />
+          <h2 class="city__title">Ideen</h2>
+        </header>
+      } @else {
+        <qst-city-header [people]="scene.people()" [stock]="stock()" (storeOpened)="storeSheet.open()" />
+      }
+
+      @if (placing(); as held) {
+        <div class="city__tip">
+          <strong>{{ held.name }}</strong>
+          @if (held.option; as option) {
+            <qst-price [release]="view.world" [costs]="option.costs" />
+          }
+          <span>Ziehe das Gebäude auf einen freien Platz.</span>
+        </div>
+      }
+      <p
+        class="city__hint"
+        role="status"
+        [class.city__hint--problem]="hint()?.kind === 'error'"
+        [class.city__hint--moment]="hint()?.kind === 'moment'"
+        [hidden]="hint() === null"
+      >
+        {{ hint()?.text }}
+      </p>
+
+      @if (isBrowsingIdeas()) {
+        <qst-idea-board
+          class="city__ideas"
+          [release]="view.world"
+          [rows]="ideas()"
+          [focusId]="ideaFocus()"
+          [isBusy]="feedback.isSaving()"
+          (acted)="actOnIdea($event)"
+        />
+      } @else {
+        <div class="city__lower">
+          @if (info(); as details) {
+            <qst-build-info
+              #window
+              class="city__window"
+              [release]="view.world"
+              [info]="details"
+              [hasIdeas]="scene.offersIdeas()"
+              (built)="place($event)"
+              (ideaOpened)="openIdeas($event)"
+              (closed)="cancel()"
+            />
+          } @else if (note(); as noteView) {
+            <div #window class="city__window city__window--thing">
+              <qst-round-button icon="close" label="Schließen" (pressed)="cancel()" />
+              <qst-city-note
+                class="city__note"
+                [release]="view.world"
+                [note]="noteView"
+                [isBusy]="feedback.isSaving()"
+                [offersRoad]="isCutOff()"
+                (improved)="improve()"
+                (moved)="hand.startMove()"
+                (removed)="remove()"
+                (roadWanted)="proposeRoad()"
+                (ideaOpened)="openIdeas($event)"
+                (chosen)="chooseProduction($event)"
+                (collected)="collectSelected()"
+              />
+            </div>
+          }
+          @if (!isMenuOpen() && placing() === null) {
+            <qst-city-footer
+              [mode]="footerMode()"
+              [again]="hand.again()?.name ?? null"
+              [mapLink]="mapLink()"
+              [atelierLink]="atelierLink()"
+              [isBusy]="feedback.isSaving()"
+              (buildOpened)="openMenu()"
+              (againChosen)="place(hand.again()?.buildingId ?? '')"
+              (finished)="cancel()"
+              (proposalBuilt)="road.buildProposal()"
+              (cancelled)="cancel()"
+              (listOpened)="openList()"
+              (menuOpened)="isGameMenuOpen.set(true)"
+            />
+          }
+        </div>
+      }
+    </div>
+
+    @if (isMenuOpen() && !isBrowsingIdeas()) {
+      <qst-build-menu
+        class="city__menu"
+        [release]="view.world"
+        [worldName]="view.world.title"
+        [options]="scene.options()"
+        [hasRoads]="scene.hasRoads()"
+        [hasIdeas]="scene.offersIdeas()"
+        (chosen)="place($event.buildingId)"
+        (asked)="showInfo($event)"
+        (roadChosen)="chooseRoad($event)"
+        (ideasOpened)="openIdeas()"
+        (closed)="closeMenu()"
+      />
+    }
+
+    <p class="visually-hidden" aria-live="polite">{{ feedback.announcement() }}</p>
+    <qst-store-sheet
+      #storeSheet
+      [world]="view.world"
+      [resources]="view.snapshot.resources"
+      [people]="scene.people()"
+      [goal]="goal()"
+      [needsAtelier]="needsAtelier()"
+    />
+    <qst-building-list [release]="view.world" [placed]="view.snapshot.placed" [things]="scene.things()" (chosen)="pickFromList($event)" />
+    <qst-game-menu [world]="view.world" [hasTrigger]="false" [(isOpen)]="isGameMenuOpen" />
+  }
+} @else if (world() !== null) {
+  <qst-content-error message="Die Stadt lässt sich mit den Regeln dieser Weltversion nicht anzeigen." />
+} @else {
+  <qst-content-error message="Diese Welt konnte nicht geladen werden." />
+}

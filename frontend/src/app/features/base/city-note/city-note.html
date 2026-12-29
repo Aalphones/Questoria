@@ -5,9 +5,9 @@
   <qst-note [heading]="view.heading + ' abreißen?'" [text]="removal.problem ?? removal.refundText" [wraps]="true">
     <div class="city-note__actions">
       @if (removal.problem === null) {
-        <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="removed.emit()">Ja, abreißen</button>
+        <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="removed.emit()"><qst-icon name="erase" />Ja, abreißen</button>
       }
-      <button type="button" class="city-note__action" (click)="ask(false)">Stehen lassen</button>
+      <button type="button" class="city-note__action" (click)="ask(false)"><qst-icon name="check" />Stehen lassen</button>
     </div>
   </qst-note>
 } @else {
@@ -28,17 +28,26 @@
         (chosen)="chosen.emit($event)"
       />
     }
-    @if (removal !== null || view.mission !== null || view.opensAtelier) {
+    @if (removal !== null || view.mission !== null || view.opensAtelier || offersRoad()) {
       <div class="city-note__actions">
+        @if (offersRoad()) {
+          <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="roadWanted.emit()">
+            <qst-icon name="road" />Weg legen
+          </button>
+        }
         @if (view.opensAtelier) {
-          <a class="city-note__action" [routerLink]="root().concat('atelier')">Ins Atelier</a>
+          <a class="city-note__action" [routerLink]="root().concat('atelier')"><qst-icon name="door" />Ins Atelier</a>
         }
         @if (view.mission; as mission) {
-          <a class="city-note__action" [routerLink]="root().concat('episode', mission.episodeId)">Zu „{{ mission.name }}“</a>
+          <a class="city-note__action" [routerLink]="root().concat('episode', mission.episodeId)">
+            <qst-icon name="next" />Zu „{{ mission.name }}“
+          </a>
         }
         @if (removal !== null) {
-          <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="moved.emit()">Versetzen</button>
-          <button type="button" class="city-note__action" (click)="ask(true)">Abreißen</button>
+          <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="moved.emit()">
+            <qst-icon name="move" />Versetzen
+          </button>
+          <button type="button" class="city-note__action" (click)="ask(true)"><qst-icon name="erase" />Abreißen</button>
         }
       </div>
     }
@@ -61,7 +70,10 @@
           </span>
         }
         <span class="city-note__copy">
-          <span>{{ card.action }}</span>
+          <span class="city-note__verb">
+            <qst-icon [name]="card.ideaId !== null ? 'bulb' : card.isReady ? 'hammer' : 'lock'" />
+            {{ card.action }}
+          </span>
           <strong class="city-note__name">{{ card.name }}</strong>
           @if (card.gains.length > 0) {
             <qst-benefits class="city-note__gains" [release]="release()" [benefits]="card.gains" />

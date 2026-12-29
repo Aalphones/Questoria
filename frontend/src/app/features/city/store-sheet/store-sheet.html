@@ -1,0 +1,71 @@
+<dialog #dialog class="store-sheet" aria-labelledby="store-sheet-title">
+  <header class="store-sheet__head">
+    <h2 id="store-sheet-title" class="store-sheet__title">Lager und Freude</h2>
+    <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
+  </header>
+
+  @if (people(); as count) {
+    <p class="store-sheet__text">Je fröhlicher die Stadt, desto mehr liefern die Werkstätten.</p>
+    <ul class="store-sheet__moods">
+      @for (mood of moods; track mood.id) {
+        <li class="store-sheet__mood" [class.store-sheet__mood--now]="mood.id === count.mood" [attr.aria-current]="mood.id === count.mood">
+          <qst-icon [name]="mood.id" />
+          {{ mood.label }}
+        </li>
+      }
+    </ul>
+    <p class="store-sheet__text">
+      {{ count.joy }} Freude · {{ count.residents }} Bewohner · {{ count.busy }} arbeiten · {{ count.free }} frei
+    </p>
+  }
+
+  <ul class="store-sheet__list">
+    @for (resource of resources(); track resource.id) {
+      <li class="store-sheet__row">
+        <qst-image-slot class="store-sheet__image" [src]="imageUrl(resource.image)" [label]="resource.name" fit="contain" aria-hidden="true" />
+        <strong>{{ resource.name }}</strong>
+        <meter class="store-sheet__meter" min="0" [max]="resource.limit" [value]="resource.stock" [attr.aria-label]="resource.name"></meter>
+        <span class="store-sheet__amount">{{ resource.stock }}/{{ resource.limit }}</span>
+        @if (resource.ready > 0) {
+          <span class="store-sheet__state">{{ resource.ready }} warten in deinen Häusern</span>
+        }
+        @if (isFull(resource)) {
+          <span class="store-sheet__state">Voll. Gib etwas aus, dann geht es weiter.</span>
+        }
+      </li>
+    } @empty {
+      <li>Hier liegt noch nichts.</li>
+    }
+  </ul>
+
+  @if (goal(); as next) {
+    <section aria-labelledby="store-sheet-goal">
+      <h3 id="store-sheet-goal" class="store-sheet__title">Dein nächstes Ziel</h3>
+      @switch (next.kind) {
+        @case ('mission') {
+          <p class="store-sheet__text">Spiele „{{ next.name }}“.</p>
+          <a class="store-sheet__link" [routerLink]="root().concat('episode', next.episodeId)">
+            <qst-icon name="next" />
+            Los geht’s
+          </a>
+        }
+        @case ('blocked') {
+          <p class="store-sheet__text">Als Nächstes wartet „{{ next.name }}“. {{ next.blocker.text }}</p>
+          @if (needsAtelier()) {
+            <a class="store-sheet__link" [routerLink]="root().concat('atelier')">
+              <qst-icon name="door" />
+              Ins Atelier
+            </a>
+          }
+        }
+        @case ('done') {
+          <p class="store-sheet__text">Du hast alle Missionen dieser Welt geschafft.</p>
+        }
+      }
+    </section>
+  }
+
+  @if (world().releaseNotice; as notice) {
+    <p class="store-sheet__text">{{ notice }}</p>
+  }
+</dialog>

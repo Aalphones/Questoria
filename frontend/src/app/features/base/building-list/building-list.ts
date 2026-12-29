@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output
 import type { WorldRelease } from '../../../models/content.types';
 import type { Benefit, PlacedView } from '../../../services/base-view.rules';
 import type { CityThing } from '../../../services/city-view.rules';
+import { Icon } from '../../../ui/icon/icon';
 import { RoundButton } from '../../../ui/round-button/round-button';
 import { Benefits } from '../benefits/benefits';
 
@@ -25,7 +26,7 @@ function placedState({ instance, ready, isFull, isCutOff }: PlacedView): string 
 /** Alle Bauwerke als Liste, für alle, die nicht auf der Zeichenfläche suchen wollen oder können. */
 @Component({
   selector: 'qst-building-list',
-  imports: [Benefits, RoundButton],
+  imports: [Benefits, Icon, RoundButton],
   templateUrl: './building-list.html',
   styleUrl: './building-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -8,7 +8,7 @@
     @for (entry of entries(); track entry.id) {
       <li>
         <button type="button" class="building-list__entry" (click)="choose(entry.id)">
-          <strong>{{ entry.name }}</strong>
+          <strong><qst-icon name="home" />{{ entry.name }}</strong>
           <span class="building-list__state">{{ entry.state }}</span>
           <qst-benefits class="building-list__benefits" [release]="release()" [benefits]="entry.benefits" />
         </button>

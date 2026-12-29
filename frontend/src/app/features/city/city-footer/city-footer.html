@@ -1,0 +1,38 @@
+<div class="city-footer__view">
+  @if (isViewOpen()) {
+    <button type="button" class="city-footer__cap" (click)="choose('list')"><qst-icon name="list" />Gebäude</button>
+    <a class="city-footer__cap" [routerLink]="mapLink()"><qst-icon name="map" />Karte</a>
+    @if (atelierLink(); as link) {
+      <a class="city-footer__cap" [routerLink]="link"><qst-icon name="door" />Atelier</a>
+    }
+    <button type="button" class="city-footer__cap" (click)="choose('menu')"><qst-icon name="menu" />Menü</button>
+  }
+  <button type="button" class="city-footer__cap" [attr.aria-expanded]="isViewOpen()" (click)="toggleView()">
+    <qst-icon name="eye" />
+    Ansicht
+  </button>
+</div>
+
+<div class="city-footer__actions">
+  @switch (mode()) {
+    @case ('road') {
+      <button type="button" class="city-footer__go" (click)="finished.emit()"><qst-icon name="check" />Fertig</button>
+    }
+    @case ('proposal') {
+      <button type="button" class="city-footer__pill" [disabled]="isBusy()" (click)="proposalBuilt.emit()">
+        <qst-icon name="road" />
+        Weg bauen
+      </button>
+      <button type="button" class="city-footer__pill" (click)="cancelled.emit()"><qst-icon name="close" />Abbrechen</button>
+    }
+    @default {
+      @if (again(); as name) {
+        <button type="button" class="city-footer__pill" [attr.aria-label]="'Noch eins: ' + name" (click)="againChosen.emit()">
+          <qst-icon name="check" />
+          Noch eins
+        </button>
+      }
+      <button type="button" class="city-footer__go" (click)="buildOpened.emit()"><qst-icon name="hammer" />Bauen</button>
+    }
+  }
+</div>

@@ -1,0 +1,584 @@
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+
+import type { WorldContext } from '../../models/content.types';
+import {
+  itemForNextGoal,
+  nextGoal,
+  type BuildOption,
+  type NextGoal,
+  type PlacedView,
+} from '../../services/base-view.rules';
+import { buildInfo, type BuildInfo as BuildInfoView } from '../../services/build-menu.rules';
+import { CitySceneService } from '../../services/city-scene.service';
+import {
+  cellText,
+  closedDistrictAt,
+  landmarkBuildingId,
+  landmarkThingId,
+  thingAt,
+  type CityThing,
+  type DistrictView,
+  type RoadTool,
+} from '../../services/city-view.rules';
+import type { Cell } from '../../services/city.rules';
+import { ContentService } from '../../services/content.service';
+import { GameSound } from '../../services/game-sound.service';
+import { ideaRows, type IdeaAction, type IdeaRow } from '../../services/idea.rules';
+import { ContentError } from '../../ui/content-error/content-error';
+import { GameMenu } from '../../ui/game-menu/game-menu';
+import { RoundButton } from '../../ui/round-button/round-button';
+import type { StockItem } from '../../ui/stock-bar/stock-bar';
+import { BuildingList } from '../base/building-list/building-list';
+import { CityNote } from '../base/city-note/city-note';
+import { buildingNote, districtNote, landmarkNote, type CityNoteView } from '../base/city-note/city-note.views';
+import { CityCanvas } from '../base/city/city-canvas';
+import type { CellMark, CityHit, CityTool } from '../base/city/city-canvas.types';
+import { clamp } from '../base/city/city-projection';
+import { newlyOpened } from '../base/city/district-memory';
+import { IdeaBoard } from '../base/idea-board/idea-board';
+import { Price } from '../base/price/price';
+import { BuildInfo } from './build-info/build-info';
+import { BuildMenu } from './build-menu/build-menu';
+import { CityFooter, type FooterMode } from './city-footer/city-footer';
+import { CityHeader } from './city-header/city-header';
+import { NOTHING, type CityMessage } from './city.types';
+import { CityFeedback } from './services/city-feedback';
+import { CityHand } from './services/city-hand';
+import { CityRoad } from './services/city-road';
+import { StoreSheet } from './store-sheet/store-sheet';
+
+/**
+ * Die Stadt unter `stadt/:themeId` (ADR-053). Hier laufen Karte, Leisten und Fenster zusammen.
+ * Was gewählt und in der Hand ist, halten `CityHand` und `CityRoad`, Züge führt `CityFeedback` aus.
+ */
+@Component({
+  selector: 'qst-city',
+  imports: [
+    BuildInfo,
+    BuildMenu,
+    BuildingList,
+    CityCanvas,
+    CityFooter,
+    CityHeader,
+    CityNote,
+    ContentError,
+    GameMenu,
+    IdeaBoard,
+    Price,
+    RoundButton,
+    StoreSheet,
+  ],
+  providers: [CitySceneService, CityFeedback, CityHand, CityRoad],
+  templateUrl: './city.html',
+  styleUrl: './city.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:offline)': 'feedback.showOffline()',
+    '(document:keydown.escape)': 'onEscape($event)',
+  },
+})
+export class City {
+  protected readonly scene = inject(CitySceneService);
+  protected readonly feedback = inject(CityFeedback);
+  protected readonly hand = inject(CityHand);
+  protected readonly road = inject(CityRoad);
+  private readonly content = inject(ContentService);
+  private readonly sound = inject(GameSound);
+  private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
+
+  private readonly canvas = viewChild(CityCanvas);
+  private readonly windowElement = viewChild<ElementRef<HTMLElement>>('window');
+  private readonly buildingList = viewChild(BuildingList);
+
+  readonly themeId = input.required<string>();
+  readonly world = input<WorldContext | null>(null);
+  /** Query-Parameter `from`: das Gebiet, von dem aus die Stadt geöffnet wurde. */
+  readonly from = input<string | undefined>(undefined);
+  /** Query-Parameter `build`: ein Gebäude oder `road`, das gleich in die Hand kommt. */
+  readonly build = input<string | undefined>(undefined);
+  /** Query-Parameter `focus`: Gebäude oder Instanz, deren Fenster offen sein soll. */
+  readonly focus = input<string | undefined>(undefined);
+  /** Query-Parameter `idea`: die Ideen-Ansicht mit dieser Karte. */
+  readonly idea = input<string | undefined>(undefined);
+
+  protected readonly isMenuOpen = signal(false);
+  protected readonly isGameMenuOpen = signal(false);
+  protected readonly isBrowsingIdeas = signal(false);
+  protected readonly ideaFocus = signal<string | null>(null);
+  protected readonly cursor = signal<Cell | null>(null);
+  protected readonly swept = signal<ReadonlySet<string>>(new Set<string>());
+  protected readonly openings = signal<readonly string[]>([]);
+  private hasFollowedLink = false;
+  private enteredWorld: string | null = null;
+
+  private readonly enterCity = effect(() => {
+    const worldId = this.scene.loaded()?.world.world_id;
+    if (worldId === undefined || worldId === this.enteredWorld) return;
+    this.enteredWorld = worldId;
+    untracked(() => void this.enter(worldId));
+  });
+
+  /** Häuser, die hier leer zu sehen waren. Was schon gefüllt ankommt, meldet sich nicht. */
+  private readonly emptyHouses = new Set<string>();
+  private readonly chimeWhenStocked = effect(() => {
+    const placed = this.scene.loaded()?.snapshot.placed ?? [];
+
+    untracked(() => {
+      let isNewlyStocked = false;
+      for (const { instance, ready } of placed) {
+        if (ready === 0) this.emptyHouses.add(instance.id);
+        else if (this.emptyHouses.delete(instance.id)) isNewlyStocked = true;
+      }
+      if (isNewlyStocked) this.sound.play('order_ready');
+    });
+  });
+
+  private readonly noteNewDistricts = effect(() => {
+    const ground = this.scene.ground();
+    if (ground === null) return;
+    const open = ground.districts.filter(({ isOpen }: DistrictView) => isOpen).map(({ id }: DistrictView) => id);
+    const opened = newlyOpened(this.document.defaultView?.localStorage, untracked(this.themeId), open);
+    if (opened.length > 0) this.openings.set(opened);
+  });
+
+  /** Ein Verweis von außen wird einmal befolgt, sobald Stadt und Leinwand stehen. */
+  private readonly followLink = effect(() => {
+    if (this.hasFollowedLink || this.scene.loaded() === null || this.canvas()?.isReady() !== true) return;
+    this.hasFollowedLink = true;
+    untracked(() => this.openWanted());
+  });
+
+  protected readonly tool = computed<CityTool>(() => {
+    const { kind } = this.hand.selection();
+    if (kind === 'road') return 'road';
+
+    return kind === 'place' || kind === 'move' ? 'place' : 'look';
+  });
+  protected readonly isBuilding = computed<boolean>(
+    () => this.isMenuOpen() || ['place', 'move', 'road', 'proposal'].includes(this.hand.selection().kind),
+  );
+  protected readonly movingId = computed<string | null>(() => {
+    const selection = this.hand.selection();
+
+    return selection.kind === 'move' ? selection.id : null;
+  });
+  protected readonly selectedId = computed<string | null>(() => {
+    const selection = this.hand.selection();
+    if (selection.kind === 'proposal') return selection.fromId;
+
+    return selection.kind === 'building' || selection.kind === 'landmark' ? selection.id : null;
+  });
+  protected readonly marks = computed<readonly CellMark[]>(() => {
+    const selection = this.hand.selection();
+
+    return selection.kind === 'proposal'
+      ? selection.cells.map((cell: Cell): CellMark => ({ ...cell, isOk: true }))
+      : this.road.stroke();
+  });
+  protected readonly footerMode = computed<FooterMode>(() => {
+    const { kind } = this.hand.selection();
+
+    return kind === 'road' || kind === 'proposal' ? kind : 'idle';
+  });
+
+  protected readonly stock = computed<readonly StockItem[]>(() => {
+    const loaded = this.scene.loaded();
+
+    return (loaded?.snapshot.resources ?? []).map(({ id, name, image, stock }) => ({
+      id,
+      name,
+      amount: stock,
+      imageUrl: loaded === null || image === undefined ? null : this.content.assetUrl(loaded.world, image),
+    }));
+  });
+  protected readonly goal = computed<NextGoal | null>(() => {
+    const loaded = this.scene.loaded();
+
+    return loaded === null ? null : nextGoal(loaded.world, loaded.rules, loaded.snapshot);
+  });
+  /** Dem nächsten Ziel fehlt ein Ding, das im Atelier geflickt wird. */
+  protected readonly needsAtelier = computed<boolean>(() => {
+    const loaded = this.scene.loaded();
+
+    return loaded !== null && itemForNextGoal(loaded.world, loaded.rules, loaded.snapshot) !== null;
+  });
+  protected readonly mapLink = computed<readonly string[]>(() => {
+    const origin = this.from();
+    const root = ['/theme', this.themeId()];
+
+    return origin !== undefined && this.world()?.maps.some((map) => map.id === origin)
+      ? [...root, 'map', origin]
+      : [...root, 'timeline'];
+  });
+  protected readonly atelierLink = computed<readonly string[] | null>(() =>
+    this.needsAtelier() ? ['/theme', this.themeId(), 'atelier'] : null,
+  );
+  protected readonly ideas = computed<readonly IdeaRow[]>(() => {
+    const loaded = this.scene.loaded();
+
+    return loaded === null || !this.isBrowsingIdeas() ? [] : ideaRows(loaded.world, loaded.rules, loaded.snapshot);
+  });
+
+  protected readonly info = computed<BuildInfoView | null>(() => {
+    const selection = this.hand.selection();
+    const loaded = this.scene.loaded();
+    if (loaded === null || selection.kind !== 'info') return null;
+    const option = this.optionOf(selection.buildingId);
+
+    return option === undefined ? null : buildInfo(loaded.world, loaded.rules, loaded.snapshot.world, option);
+  });
+
+  protected readonly note = computed<CityNoteView | null>(() => {
+    const selection = this.hand.selection();
+    const loaded = this.scene.loaded();
+    if (loaded === null) return null;
+    const { world, rules, snapshot } = loaded;
+    if (selection.kind === 'building') {
+      const placed = this.hand.placedOf(selection.id);
+      if (placed === null) return null;
+      const note = buildingNote(world, rules, snapshot, placed);
+      const bonus = this.scene.people()?.bonus ?? 0;
+
+      return note.production === null || bonus === 0
+        ? note
+        : { ...note, facts: `${note.facts} · Freude bringt ${bonus} % mehr` };
+    }
+    if (selection.kind === 'landmark') return landmarkNote(world, rules, snapshot, selection.id);
+    if (selection.kind !== 'district') return null;
+    const district = this.scene.ground()?.districts.find(({ id }: DistrictView) => id === selection.id);
+
+    return district === undefined ? null : districtNote(world, rules, snapshot, district);
+  });
+  protected readonly isCutOff = computed<boolean>(() => {
+    const selection = this.hand.selection();
+
+    return selection.kind === 'building' && (this.hand.placedOf(selection.id)?.isCutOff ?? false);
+  });
+
+  /** Beim Setzen steht oben, was gerade in der Hand ist. Beim Versetzen kostet es nichts. */
+  protected readonly placing = computed<{ readonly name: string; readonly option: BuildOption | null } | null>(() => {
+    const selection = this.hand.selection();
+    const name = this.hand.ghost()?.name;
+    if (name === undefined) return null;
+
+    return { name, option: selection.kind === 'place' ? (this.optionOf(selection.buildingId) ?? null) : null };
+  });
+
+  /** Die eine Zeile oben: erst was gerade geschah oder nicht ging, sonst was zu tun ist. */
+  protected readonly hint = computed<CityMessage | null>(() => {
+    const message = this.feedback.message();
+    if (message !== null) return message;
+    const problem = this.road.problem();
+    if (problem !== null) return { kind: 'error', text: problem };
+    const selection = this.hand.selection();
+    if (selection.kind === 'road') {
+      const text = selection.tool === 'lay' ? 'Weg mit dem Finger ziehen.' : 'Wege mit dem Finger wegwischen.';
+
+      return { kind: 'done', text };
+    }
+    const isStart = selection.kind === 'none' && !this.isMenuOpen();
+
+    return isStart && (this.scene.loaded()?.snapshot.placed.length ?? 0) <= 1
+      ? { kind: 'done', text: 'Hier ist noch viel Platz. Tippe auf „Bauen“.' }
+      : null;
+  });
+
+  constructor() {
+    this.scene.bind(this.themeId, this.world);
+    this.feedback.canvas = () => this.canvas();
+  }
+
+  protected press({ cell, thingId }: CityHit): void {
+    this.cursor.set(null);
+    this.feedback.clear();
+    if (thingId !== null) {
+      this.pickThing(thingId);
+
+      return;
+    }
+    const ground = this.scene.ground();
+    const district = ground === null ? null : closedDistrictAt(ground, cell);
+    if (district !== null) this.isMenuOpen.set(false);
+    this.hand.put(district === null ? NOTHING : { kind: 'district', id: district.id });
+  }
+
+  /** Öffnet das Fenster. Was im Haus bereitliegt, kommt gleich mit. */
+  protected pickThing(id: string): void {
+    const thing = this.scene.things().find((entry: CityThing) => entry.id === id);
+    if (thing === undefined) return;
+    this.isMenuOpen.set(false);
+    this.hand.put({ kind: thing.isLandmark ? 'landmark' : 'building', id });
+    this.revealAboveWindow(thing);
+    if (thing.ready > 0) void this.feedback.collect([id]);
+  }
+
+  protected pickFromList(id: string): void {
+    this.feedback.clear();
+    this.pickThing(id);
+    this.canvas()?.focus();
+  }
+
+  protected openList(): void {
+    this.buildingList()?.open();
+  }
+
+  protected sweep(id: string): void {
+    this.swept.update((ids: ReadonlySet<string>) => new Set([...ids, id]));
+  }
+
+  protected async collectSwept(): Promise<void> {
+    const ids = [...this.swept()];
+    if (ids.length > 0) await this.feedback.collect(ids);
+    this.swept.update((swept: ReadonlySet<string>) => new Set([...swept].filter((id: string) => !ids.includes(id))));
+  }
+
+  protected openMenu(): void {
+    this.feedback.clear();
+    this.hand.put();
+    this.hand.forgetLast();
+    this.isMenuOpen.set(true);
+  }
+
+  protected closeMenu(): void {
+    this.feedback.clear();
+    this.hand.put();
+    this.isMenuOpen.set(false);
+    this.canvas()?.focus();
+  }
+
+  protected place(buildingId: string): void {
+    this.isMenuOpen.set(false);
+    this.hand.take(buildingId, this.canvas()?.middleCell() ?? { x: 0, y: 0 });
+    this.canvas()?.focus();
+  }
+
+  protected showInfo({ buildingId }: BuildOption): void {
+    this.feedback.clear();
+    this.hand.put({ kind: 'info', buildingId });
+  }
+
+  protected chooseRoad(tool: RoadTool): void {
+    this.feedback.clear();
+    this.isMenuOpen.set(false);
+    this.hand.put({ kind: 'road', tool });
+    this.canvas()?.focus();
+  }
+
+  protected proposeRoad(): void {
+    const id = this.selectedId();
+    const thing = this.scene.things().find((entry: CityThing) => entry.id === id);
+    if (thing !== undefined) this.road.propose(thing);
+  }
+
+  protected openIdeas(focusId: string | null = null): void {
+    this.feedback.clear();
+    this.hand.put();
+    this.ideaFocus.set(focusId);
+    this.isBrowsingIdeas.set(true);
+  }
+
+  protected closeIdeas(): void {
+    this.feedback.clear();
+    this.isBrowsingIdeas.set(false);
+    afterNextRender(() => this.canvas()?.focus(), { injector: this.injector });
+  }
+
+  protected async actOnIdea(action: IdeaAction): Promise<void> {
+    switch (action.kind) {
+      case 'buy':
+        await this.feedback.run({ type: 'buy_idea', blueprintId: action.blueprintId });
+        break;
+      case 'shelf':
+        this.isBrowsingIdeas.set(false);
+        this.offerBuilding(action.buildingId);
+        break;
+      case 'building':
+        this.isBrowsingIdeas.set(false);
+        this.pickThing(action.instanceId);
+        break;
+    }
+  }
+
+  protected async chooseProduction(recipeId: string): Promise<void> {
+    const selection = this.hand.selection();
+    if (this.feedback.isSaving() || selection.kind !== 'building') return;
+    await this.feedback.run({ type: 'start_order', id: selection.id, recipeId });
+    this.canvas()?.focus();
+  }
+
+  protected async collectSelected(): Promise<void> {
+    const selection = this.hand.selection();
+    if (this.feedback.isSaving() || selection.kind !== 'building') return;
+    await this.feedback.collect([selection.id]);
+    this.canvas()?.focus();
+  }
+
+  protected async improve(): Promise<void> {
+    const selection = this.hand.selection();
+    if (this.feedback.isSaving()) return;
+    if (selection.kind === 'building') await this.feedback.run({ type: 'upgrade', id: selection.id });
+    if (selection.kind === 'district') {
+      if ((await this.feedback.run({ type: 'buy_parcel', parcelId: selection.id })) !== null) this.hand.put();
+    }
+    if (selection.kind === 'landmark') {
+      const buildingId = landmarkBuildingId(selection.id);
+      for (const effect of (await this.feedback.run({ type: 'restore_landmark', buildingId })) ?? []) {
+        if (effect.type === 'landmark_restored') this.hand.put({ kind: 'building', id: effect.instanceId });
+      }
+    }
+    // Der gedrückte Knopf ist während des Speicherns gesperrt und verliert dabei den Fokus.
+    this.canvas()?.focus();
+  }
+
+  protected async remove(): Promise<void> {
+    const selection = this.hand.selection();
+    if (this.feedback.isSaving() || selection.kind !== 'building') return;
+    if ((await this.feedback.run({ type: 'remove_building', id: selection.id })) === null) return;
+    this.hand.put();
+    this.canvas()?.focus();
+  }
+
+  protected async confirm(): Promise<void> {
+    await this.hand.confirm();
+    this.canvas()?.focus();
+  }
+
+  /** Legt weg, was in der Hand ist, sonst das Fenster und zuletzt das Baumenü. */
+  protected cancel(): void {
+    if (this.isBrowsingIdeas()) {
+      this.closeIdeas();
+
+      return;
+    }
+    const selection = this.hand.selection();
+    this.feedback.clear();
+    this.road.drop();
+    if (selection.kind === 'none') {
+      if (this.isMenuOpen()) this.closeMenu();
+
+      return;
+    }
+    if (selection.kind === 'move') this.hand.put({ kind: 'building', id: selection.id });
+    else if (selection.kind === 'proposal') this.hand.put({ kind: 'building', id: selection.fromId });
+    else this.hand.put();
+    this.canvas()?.focus();
+  }
+
+  /** Ein offener Dialog behält den Vorrang. */
+  protected onEscape(event: Event): void {
+    if (event.defaultPrevented || this.document.querySelector('dialog[open]') !== null) return;
+    if (this.hand.selection().kind === 'none' && !this.isMenuOpen()) this.cursor.set(null);
+    this.cancel();
+  }
+
+  protected stepCursor(step: Cell): void {
+    const ghost = this.hand.ghost();
+    const ground = this.scene.ground();
+    const canvas = this.canvas();
+    if (ground === null || canvas === undefined) return;
+    if (ghost !== null) {
+      this.hand.moveGhost({ x: ghost.x + step.x, y: ghost.y + step.y });
+      canvas.reveal({ x: ghost.x + step.x, y: ghost.y + step.y, columns: ghost.width, rows: ghost.height });
+
+      return;
+    }
+    const from = this.cursor();
+    const cell =
+      from === null
+        ? canvas.middleCell()
+        : { x: clamp(from.x + step.x, 0, ground.columns - 1), y: clamp(from.y + step.y, 0, ground.rows - 1) };
+    this.cursor.set(cell);
+    canvas.reveal({ ...cell, columns: 1, rows: 1 });
+    const placed = this.scene.loaded()?.snapshot.placed ?? [];
+    this.feedback.announcement.set(cellText(ground, this.scene.things(), placed, cell));
+  }
+
+  protected async pressCursor(): Promise<void> {
+    if (this.hand.ghost() !== null) {
+      await this.confirm();
+
+      return;
+    }
+    const cell = this.cursor();
+    if (cell === null) this.stepCursor({ x: 0, y: 0 });
+    else if (this.hand.selection().kind === 'road') {
+      this.road.extend([cell]);
+      await this.road.finish();
+    } else {
+      this.press({ cell, thingId: thingAt(this.scene.things(), cell)?.id ?? null });
+      this.cursor.set(cell);
+    }
+  }
+
+  private async enter(worldId: string): Promise<void> {
+    const stored = await this.scene.enter(worldId);
+    if (stored === 0) return;
+    const subject = stored === 1 ? 'Ein Gebäude hatte' : `${stored} Gebäude hatten`;
+    this.feedback.report(
+      `${subject} keinen Platz mehr und liegt sicher im Lager. Bald holst du es im Inventar zurück.`,
+      false,
+      'moment',
+    );
+  }
+
+  private openWanted(): void {
+    const idea = this.idea();
+    const build = this.build();
+    const focus = this.focus();
+    if (idea !== undefined && this.scene.offersIdeas()) this.openIdeas(idea);
+    else if (build === 'road' && this.scene.hasRoads()) this.chooseRoad('lay');
+    else if (build !== undefined) this.offerBuilding(build);
+    else if (focus !== undefined) {
+      const placed = this.scene
+        .loaded()
+        ?.snapshot.placed.find(({ instance }: PlacedView) => instance.buildingId === focus);
+      this.pickThing(placed?.instance.id ?? focus);
+    }
+  }
+
+  /** Nimmt das Haus in die Hand, oder sagt im Info-Fenster, was noch fehlt. */
+  private offerBuilding(buildingId: string): void {
+    const option = this.optionOf(buildingId);
+    if (option === undefined) {
+      // Ein Wahrzeichen steht nicht im Menü, sondern als Ruine an seinem Platz.
+      this.pickThing(landmarkThingId(buildingId));
+
+      return;
+    }
+    if (option.blocker === null) this.place(buildingId);
+    else {
+      this.openMenu();
+      this.showInfo(option);
+    }
+  }
+
+  private optionOf(buildingId: string): BuildOption | undefined {
+    return this.scene.options().find((option: BuildOption) => option.buildingId === buildingId);
+  }
+
+  /** Erst wenn das Fenster steht, ist bekannt, wie viel Stadt es verdeckt. */
+  private revealAboveWindow({ x, y, width, height }: CityThing): void {
+    afterNextRender(
+      () => {
+        const top = this.windowElement()?.nativeElement.getBoundingClientRect().top;
+        this.canvas()?.reveal({ x, y, columns: width, rows: height }, top);
+      },
+      { injector: this.injector },
+    );
+  }
+}

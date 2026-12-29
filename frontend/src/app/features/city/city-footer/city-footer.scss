@@ -1,0 +1,56 @@
+@use '../../../../styles/breakpoints' as bp;
+@use '../../../../styles/city';
+
+:host {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--size-frame-gap);
+  padding: 0 var(--size-frame-inline) var(--size-frame-block-end);
+}
+
+.city-footer {
+  &__view {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--size-frame-gap);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: end;
+    gap: var(--size-frame-gap);
+  }
+
+  &__view > *,
+  &__actions > * {
+    pointer-events: auto;
+  }
+
+  &__cap {
+    @include city.cap;
+  }
+
+  &__pill {
+    @include city.pill;
+  }
+
+  &__go {
+    @include city.cap;
+    @include city.chosen;
+
+    inline-size: var(--size-city-go);
+    block-size: var(--size-city-go);
+    border-radius: 50%;
+  }
+}
+
+@media (max-height: #{bp.$screen-low}) {
+  .city-footer__go {
+    inline-size: var(--size-city-go-low);
+    block-size: var(--size-city-go-low);
+  }
+}

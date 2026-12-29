@@ -120,7 +120,7 @@ export class Chapters {
       : [];
   });
   protected readonly cityLink = computed<readonly string[] | null>(() =>
-    this.rules()?.base === undefined ? null : ['/theme', this.themeId(), 'base'],
+    this.rules()?.base === undefined ? null : ['/stadt', this.themeId()],
   );
 
   protected readonly notice = effect(() => {

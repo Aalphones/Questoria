@@ -361,6 +361,7 @@ export class Base {
         { buildingId, x, y },
         placed?.instance.id ?? null,
       ),
+      reason: null,
     };
   });
 

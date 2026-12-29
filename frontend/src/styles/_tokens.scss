@@ -263,6 +263,17 @@
   --size-city-shelf-card: calc(4.5rem * var(--scale-frame));
   --size-city-note-inline: min(31rem * var(--scale-frame), 62vw);
   --size-city-cost-image: calc(1.125rem * var(--scale-frame));
+  --size-city-dock: calc(13.375rem * var(--scale-frame));
+  --size-city-menu-inline: min(18.75rem * var(--scale-frame), 40vw);
+  --size-city-menu-card: calc(7.25rem * var(--scale-frame));
+  --size-city-menu-row: calc(8.5rem * var(--scale-frame));
+  --size-city-menu-row-low: calc(6.75rem * var(--scale-frame));
+  --size-city-go: calc(5rem * var(--scale-frame));
+  --size-city-go-low: calc(4.25rem * var(--scale-frame));
+  --size-city-cap: calc(3.75rem * var(--scale-frame));
+  --size-city-window-inline: calc(21.25rem * var(--scale-frame));
+  --size-city-sheet-inline: min(28.75rem, 56vw);
+  --size-city-sheet-block: 70dvh;
 
   // ── Lichterfolge ─────────────────────────────────────────────────────────
   // Fünf feste Signalfarben. Jedes Signal trägt zusätzlich Form und Beschriftung.

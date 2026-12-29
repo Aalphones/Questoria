@@ -25,13 +25,26 @@ Der Entwurf zeigt Aufbau und Abläufe. Zeichenketten als HTML, globale Zustände
 
 ## Checkliste
 
-- [ ] Neue Komponente `features/city/` neben `features/base/` anlegen; die Zeichenmodule aus `features/base/city/` weiterverwenden.
-- [ ] Ein Dienst `services/city-scene.service.ts` setzt die Szene zusammen: aktive Welt(en), Regeln je Welt (`content.openWorld`/`loadRules`), Stände, `neighbourhoodFor`. In dieser Phase reicht eine Welt.
-- [ ] Beim Öffnen je Welt mit `base`: `join_city`, `settle`, `tidy_city`.
-- [ ] HUD, Baumenü, Info, Platzieren, Werkzeugleiste, Gebäude-, Viertel- und Lagerfenster als eigene Komponenten nach den Funktionen des Entwurfs.
-- [ ] Routen und Verweise umstellen; `features/base/` bleibt bis Phase 3 liegen.
-- [ ] `docs/design/` um den Bildschirm „Stadt“ ergänzen, `docs/code-map.md` nachziehen.
-- [ ] Sichtprobe mit `tools/browser/shot.cjs` bei 390×844, 844×390 und 1366×800.
+- [x] Neue Komponente `features/city/` neben `features/base/` anlegen; die Zeichenmodule aus `features/base/city/` weiterverwenden.
+- [x] Ein Dienst `services/city-scene.service.ts` setzt die Szene zusammen: aktive Welt(en), Regeln je Welt (`content.openWorld`/`loadRules`), Stände, `neighbourhoodFor`. In dieser Phase reicht eine Welt.
+- [x] Beim Öffnen je Welt mit `base`: `join_city`, `settle`, `tidy_city`.
+- [x] HUD, Baumenü, Info, Platzieren, Werkzeugleiste, Gebäude-, Viertel- und Lagerfenster als eigene Komponenten nach den Funktionen des Entwurfs.
+- [x] Routen und Verweise umstellen; `features/base/` bleibt bis Phase 3 liegen.
+- [x] `docs/design/` um den Bildschirm „Stadt“ ergänzen, `docs/code-map.md` nachziehen.
+- [x] Sichtprobe mit `tools/browser/shot.cjs` bei 390×844, 844×390 und 1366×800.
 - [ ] Ausliefern ist Saschas Schritt; danach sein Blick auf Telefon und Desktop, bevor Phase 3 beginnt.
 
 ## Report-Back
+
+Umgesetzt am 29.12.2026, noch nicht ausgeliefert. Build und Lint grün; Sichtprobe in drei Größen mit nachgebildeter API, Probestadt und Platzhalterbildern, ohne Konsolenfehler.
+
+Abweichungen vom Plan:
+
+- Die Stadt einer Welt liegt unter `/stadt/<id>`; `/stadt` allein führt in die zuletzt gespielte Welt mit Stadt.
+- „Ansicht“ klappt Gebäude, Karte, Atelier und Menü auf.
+- Umbauen, Abreißen-Werkzeug und Inventar fehlen bis Phase 3. Eingelagerte Gebäude meldet ein Hinweis.
+- Das Gebäudefenster ist der bisherige Zettel (`city-note/`), kein neues Fenster.
+- Beim Platzieren schließt das Baumenü.
+- Mit geändert, auch für die alten Bausteine: fehlende Kosten rot, Zeichen an den Knöpfen.
+
+Ungeprüft: echte Gebäudebilder auf der neuen Oberfläche, Einstieg über `/stadt` und die Weiterleitung von der alten Adresse.

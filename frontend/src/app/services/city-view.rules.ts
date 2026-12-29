@@ -35,8 +35,10 @@ import {
   joyBonus,
   landmarkOf,
   refundOf,
+  residents,
   shownLandmarks,
   siteOf,
+  workers,
   type Cell,
   type CityLayout,
   type District,
@@ -99,14 +101,24 @@ export interface CityThing {
   readonly ready: number;
   /** Das Gebäudelager ist voll, die Herstellung wartet. */
   readonly isFull: boolean;
+  /** Die verlangte Straße fehlt, das Haus steht still. */
+  readonly isCutOff: boolean;
 }
 
 /** Ab diesem Aufschlag lächelt das Gesicht, ab dem zweiten lacht es. */
-const GOOD_MOOD_BONUS = 17;
-const GREAT_MOOD_BONUS = 34;
+export const GOOD_MOOD_BONUS = 17;
+export const GREAT_MOOD_BONUS = 34;
+
+/** Längere Vorschläge wären auf dem Bildschirm nicht mehr zu überblicken. */
+const MAX_SUGGESTED_CELLS = 24;
 
 export interface PeopleView {
   readonly free: number;
+  readonly residents: number;
+  /** Wie viele Bewohner gerade arbeiten. */
+  readonly busy: number;
+  /** Aufschlag der Werkstätten durch Freude, in Prozent. */
+  readonly bonus: number;
   readonly joy: number;
   /** Danach richtet sich das Gesicht in der Kopfzeile. */
   readonly mood: 'joyLow' | 'joy' | 'joyHigh';
@@ -233,7 +245,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
 
   return [
     ...snapshot.placed.map(
-      ({ instance, name, image, width, height, ready, readyResourceId, isFull }: PlacedView): CityThing => ({
+      ({ instance, name, image, width, height, ready, readyResourceId, isFull, isCutOff }: PlacedView): CityThing => ({
         id: instance.id,
         isLandmark: false,
         name,
@@ -244,6 +256,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         width,
         height,
         isGrey: false,
+        isCutOff,
         readyImage:
           readyResourceId === null ? undefined : labelOf(rules, 'resources', readyResourceId).image,
         ready,
@@ -269,6 +282,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         readyImage: undefined,
         ready: 0,
         isFull: false,
+        isCutOff: false,
       };
     }),
   ];
@@ -304,6 +318,9 @@ export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | 
 
   return {
     free,
+    residents: residents(world, rules),
+    busy: workers(world, rules),
+    bonus,
     joy: joy(world, rules),
     mood,
     sentence: `${freeText(free)}, und die Stimmung ist ${moodText}${effect}.`,
@@ -447,4 +464,53 @@ export function sourceText(shortfalls: readonly Shortfall[]): string | null {
 /** Felder eines Strichs als Eingabe des Zuges. */
 export function cellKeys(cells: readonly Cell[]): string[] {
   return cells.map(({ x, y }: Cell) => cellKey(x, y));
+}
+
+/** Die vier Nachbarn eines Feldes. */
+function besides({ x, y }: Cell): Cell[] {
+  return [{ x: x - 1, y }, { x: x + 1, y }, { x, y: y - 1 }, { x, y: y + 1 }];
+}
+
+/**
+ * Die kürzesten Felder, die ein Bauwerk an eine Straße bringen. Ist keine erreichbar, bleibt ein Feld
+ * daneben, von dem aus der Spieler selbst weiterzieht.
+ */
+export function roadSuggestion(
+  config: WorldConfig,
+  rules: WorldRules,
+  world: WorldProgress,
+  ground: CityGround,
+  { x, y, width, height }: CityThing,
+): readonly Cell[] {
+  const area = { x, y, columns: width, rows: height };
+  const roads = new Set(ground.roads);
+  const isFree = (cell: Cell): boolean =>
+    cell.x >= 0 &&
+    cell.y >= 0 &&
+    cell.x < ground.columns &&
+    cell.y < ground.rows &&
+    !contains(area, cell) &&
+    roadProblem(config, rules, world, 'lay', cell) === null;
+
+  const starts: Cell[] = [];
+  for (let column = x; column < x + width; column++) starts.push({ x: column, y: y - 1 }, { x: column, y: y + height });
+  for (let row = y; row < y + height; row++) starts.push({ x: x - 1, y: row }, { x: x + width, y: row });
+
+  const paths: (readonly Cell[])[] = starts.filter(isFree).map((cell: Cell) => [cell]);
+  const seen = new Set(paths.flatMap((path) => path.map((cell: Cell) => cellKey(cell.x, cell.y))));
+  const nearest = paths[0] ?? [];
+
+  // Die Liste wächst beim Durchlaufen, so entsteht die Breitensuche.
+  for (const path of paths) {
+    const last = path.at(-1);
+    if (last === undefined || path.length > MAX_SUGGESTED_CELLS) continue;
+    if (besides(last).some((cell: Cell) => roads.has(cellKey(cell.x, cell.y)))) return path;
+    for (const cell of besides(last)) {
+      const key = cellKey(cell.x, cell.y);
+      if (seen.has(key) || !isFree(cell)) continue;
+      seen.add(key);
+      paths.push([...path, cell]);
+    }
+  }
+  return nearest;
 }

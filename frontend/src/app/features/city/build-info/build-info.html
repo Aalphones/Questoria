@@ -1,0 +1,36 @@
+@let view = info();
+
+<header class="build-info__head">
+  <h2 class="build-info__title">{{ view.option.name }}</h2>
+  <qst-read-aloud-button [text]="spoken()" [audioUrl]="audioUrl()" />
+  <qst-round-button icon="close" label="Schließen" (pressed)="closed.emit()" />
+</header>
+
+@if (view.text; as text) {
+  <p class="build-info__text">{{ text }}</p>
+}
+<qst-benefits [release]="release()" [benefits]="view.option.benefits" />
+<p class="build-info__facts">
+  {{ view.levels > 1 ? view.levels + ' Stufen' : 'Eine Stufe' }} · Vorhanden: {{ view.count }}
+</p>
+
+<h3 class="build-info__label">Kosten</h3>
+<qst-price [release]="release()" [costs]="view.option.costs" [showsProgress]="true" />
+<h3 class="build-info__label">Größe</h3>
+<p class="build-info__facts">{{ view.option.width }} × {{ view.option.height }} Felder</p>
+
+@if (view.reason; as reason) {
+  <p class="build-info__reason">{{ reason }}</p>
+}
+<div class="build-info__actions">
+  <button type="button" class="build-info__button" [disabled]="view.reason !== null" (click)="built.emit(view.option.buildingId)">
+    <qst-icon [name]="view.reason === null ? 'hammer' : blockedIcon()" />
+    Errichten
+  </button>
+  @if (planId(); as plan) {
+    <button type="button" class="build-info__button" (click)="ideaOpened.emit(plan)">
+      <qst-icon name="bulb" />
+      Zur Idee
+    </button>
+  }
+</div>

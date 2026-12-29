@@ -25,7 +25,13 @@ const GAIN_MS = 900;
 const OPENING_MS = 1600;
 const POP_MS = 260;
 
-const GHOST_ALPHA = 0.75;
+const GHOST_ALPHA = 0.7;
+/** Gebäude vor dem Umriss geben den Blick darauf frei. */
+const COVERING_ALPHA = 0.4;
+/** So weit steht der Rahmen um die Grundfläche über, in Feldern. */
+const FRAME_OUTSET = 0.15;
+const ARROW_SIZE = 9;
+const SIGN_FONT_PX = 15;
 /** Gebäude kleiner als das stehen mal so, mal gespiegelt, damit Reihen lebendig wirken. */
 const MIRROR_BELOW_CELLS = 3;
 const BUBBLE_RADIUS = 15;
@@ -94,6 +100,7 @@ export class CityPainter {
   private gains: Gain[] = [];
   private drawn: readonly Drawn[] = [];
   private ghostTop: Point | null = null;
+  private ghostBottom: Point | null = null;
   private readonly life: CityWaterLife;
   private hasLife = false;
 
@@ -147,6 +154,11 @@ export class CityPainter {
     return this.ghostTop === null ? null : toScreen(camera, this.view, this.ghostTop);
   }
 
+  /** Untere Ecke der Grundfläche des Umrisses auf der Zeichenfläche. */
+  ghostFoot(camera: Camera): Point | null {
+    return this.ghostBottom === null ? null : toScreen(camera, this.view, this.ghostBottom);
+  }
+
   bubbleAt(camera: Camera, point: Point): string | null {
     for (const drawn of [...this.drawn].reverse()) {
       if (!this.bubbles.has(drawn.thing.id)) continue;
@@ -190,6 +202,9 @@ export class CityPainter {
 
     this.useWorld(camera);
     this.drawThings(camera, scene, shrinking, now);
+    this.drawMarkOutlines(camera, scene.marks);
+    this.drawCutOff(camera, scene);
+    this.drawGhostFrame(camera, scene.ghost);
     this.drawClosedLabels(camera, scene.ground);
     this.drawBubbles(camera, scene, now);
     this.drawGains(camera, now);
@@ -319,6 +334,9 @@ export class CityPainter {
     if (ghost !== null) {
       context.fillStyle = ghost.problem === null ? palette.valid : palette.invalid;
       context.fillRect(ghost.x, ghost.y, ghost.width, ghost.height);
+      context.strokeStyle = palette.cursorInner;
+      context.lineWidth = 0.06;
+      context.strokeRect(ghost.x, ghost.y, ghost.width, ghost.height);
     }
     if (cursor !== null) {
       context.strokeStyle = palette.cursorOuter;
@@ -339,17 +357,27 @@ export class CityPainter {
     const ghostThing: CityThing | null =
       ghost === null
         ? null
-        : { ...ghost, id: '', isLandmark: false, isGrey: false, readyImage: undefined, ready: 0, isFull: false };
+        : {
+            ...ghost,
+            id: '',
+            isLandmark: false,
+            isGrey: false,
+            readyImage: undefined,
+            ready: 0,
+            isFull: false,
+            isCutOff: false,
+          };
     const standing = things.filter(({ id }: CityThing) => id !== movingId);
     const sorted = [...standing, ...(ghostThing === null ? [] : [ghostThing])].sort(
       (one: CityThing, other: CityThing) => depthOf(one) - depthOf(other),
     );
     const drawn: Drawn[] = [];
-    this.ghostTop = null;
+    const ghostBox = ghostThing === null ? null : this.boxOf(ghostThing);
+    this.ghostTop = ghostBox === null ? null : { x: ghostBox.x + ghostBox.width / 2, y: ghostBox.y };
+    this.ghostBottom = ghost === null ? null : toWorld(ghost.x + ghost.width, ghost.y + ghost.height);
 
     for (const thing of sorted) {
       const box = this.boxOf(thing);
-      if (thing === ghostThing) this.ghostTop = { x: box.x + box.width / 2, y: box.y };
       if (!this.isVisible(camera, box)) continue;
       const isGrey =
         thing.isGrey ||
@@ -361,7 +389,10 @@ export class CityPainter {
             thing.y + thing.height / 2 < y + rows,
         );
       if (thing === ghostThing) this.context.globalAlpha = GHOST_ALPHA;
-      else drawn.push(box);
+      else {
+        drawn.push(box);
+        if (ghostThing !== null && isCovering(box, ghostBox, ghostThing)) this.context.globalAlpha = COVERING_ALPHA;
+      }
       this.drawThing(camera, box, isGrey, now);
       this.context.globalAlpha = 1;
     }
@@ -488,6 +519,107 @@ export class CityPainter {
     context.globalAlpha = 1;
   }
 
+  /** Gewählte Wegfelder bekommen ihren Umriss auch über den Häusern, sonst verschwinden sie dahinter. */
+  private drawMarkOutlines(camera: Camera, marks: readonly CellMark[]): void {
+    const { context, palette } = this;
+    if (marks.length === 0) return;
+    this.useCells(camera);
+    context.lineWidth = 0.08;
+    for (const { x, y, isOk } of marks) {
+      context.strokeStyle = isOk ? palette.valid : palette.invalid;
+      context.strokeRect(x, y, 1, 1);
+    }
+  }
+
+  /** Rote Grundfläche, rote Kontur und ein Schild über allem, dem sein Weg fehlt. */
+  private drawCutOff(camera: Camera, { things, movingId }: CityScene): void {
+    const { context, palette } = this;
+    for (const { id, x, y, width, height, isCutOff } of things) {
+      if (!isCutOff || id === movingId) continue;
+      this.useCells(camera);
+      context.fillStyle = palette.invalid;
+      context.globalAlpha = 0.5;
+      context.fillRect(x, y, width, height);
+      context.globalAlpha = 1;
+      context.strokeStyle = palette.invalid;
+      context.lineWidth = 0.14;
+      context.strokeRect(x, y, width, height);
+      const center = centerOf({ x, y, columns: width, rows: height });
+      this.drawSign(toScreen(camera, this.view, center), 'Weg fehlt', ROAD);
+    }
+  }
+
+  /** Breiter Rahmen mit vier Pfeilen: Das Haus lässt sich schieben. Darunter steht, warum es nicht geht. */
+  private drawGhostFrame(camera: Camera, ghost: CityGhost | null): void {
+    if (ghost === null) return;
+    const { context, palette } = this;
+    const left = ghost.x - FRAME_OUTSET;
+    const top = ghost.y - FRAME_OUTSET;
+    const width = ghost.width + 2 * FRAME_OUTSET;
+    const height = ghost.height + 2 * FRAME_OUTSET;
+    const color = ghost.problem === null ? palette.valid : palette.invalid;
+    this.useCells(camera);
+    context.strokeStyle = color;
+    context.lineWidth = 0.16;
+    context.strokeRect(left, top, width, height);
+
+    const middle = { x: ghost.x + ghost.width / 2, y: ghost.y + ghost.height / 2 };
+    const sides = [
+      { x: left, y: middle.y },
+      { x: left + width, y: middle.y },
+      { x: middle.x, y: top },
+      { x: middle.x, y: top + height },
+    ];
+    const center = toScreen(camera, this.view, toWorld(middle.x, middle.y));
+    this.useScreen();
+    context.fillStyle = color;
+    context.strokeStyle = palette.cursorInner;
+    context.lineWidth = 2;
+    for (const side of sides) {
+      const at = toScreen(camera, this.view, toWorld(side.x, side.y));
+      context.save();
+      context.translate(at.x, at.y);
+      context.rotate(Math.atan2(at.y - center.y, at.x - center.x));
+      context.beginPath();
+      context.moveTo(2 * ARROW_SIZE, 0);
+      context.lineTo(ARROW_SIZE / 2, -ARROW_SIZE);
+      context.lineTo(ARROW_SIZE / 2, ARROW_SIZE);
+      context.closePath();
+      context.stroke();
+      context.fill();
+      context.restore();
+    }
+    const foot = this.ghostFoot(camera);
+    if (ghost.reason !== null && foot !== null) {
+      this.drawSign({ x: foot.x, y: foot.y + 28 }, ghost.reason, REASON_SIGNS[ghost.reason] ?? BLOCKED);
+    }
+  }
+
+  /** Schild mit Zeichen und Wort in fester Größe. */
+  private drawSign({ x, y }: Point, text: string, icon: Path2D): void {
+    const { context, palette } = this;
+    this.useScreen();
+    context.font = `700 ${SIGN_FONT_PX}px ${palette.fontFamily}`;
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    const width = context.measureText(text).width + 46;
+    context.fillStyle = palette.labelGround;
+    context.beginPath();
+    context.roundRect(x - width / 2, y - 16, width, 32, 16);
+    context.fill();
+    context.fillStyle = palette.labelText;
+    context.fillText(text, x - width / 2 + 34, y + 1);
+    context.save();
+    context.translate(x - width / 2 + 10, y - 10);
+    context.scale(20 / 24, 20 / 24);
+    context.strokeStyle = palette.labelText;
+    context.lineWidth = 2.4;
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+    context.stroke(icon);
+    context.restore();
+  }
+
   /** Schloss und Name in der Mitte jedes geschlossenen Viertels, in fester Größe. */
   private drawClosedLabels(camera: Camera, { districts }: CityGround): void {
     const { context, palette } = this;
@@ -582,6 +714,27 @@ export class CityPainter {
 }
 
 const LOCK = new Path2D(ICON_PATHS.lock);
+const ROAD = new Path2D(ICON_PATHS.road);
+const BLOCKED = new Path2D(ICON_PATHS.close);
+/** Zeichen zum kurzen Grund. Alles andere bekommt das Kreuz. */
+const REASON_SIGNS: Readonly<Record<string, Path2D>> = {
+  Wasser: new Path2D(ICON_PATHS.water),
+  Weg: ROAD,
+  'Weg fehlt': ROAD,
+  Zu: LOCK,
+};
+
+/** Ob ein Bauwerk vor dem Umriss steht und ihn verdeckt. */
+function isCovering(box: Drawn, ghostBox: Drawn | null, ghost: CityThing): boolean {
+  return (
+    ghostBox !== null &&
+    depthOf(box.thing) > depthOf(ghost) &&
+    box.x < ghostBox.x + ghostBox.width &&
+    box.x + box.width > ghostBox.x &&
+    box.y < ghostBox.y + ghostBox.height &&
+    box.y + box.height > ghostBox.y
+  );
+}
 
 /** Mitte der Grundfläche. Die vordere Ecke allein ließe große Bauten kleine dahinter verdecken. */
 function depthOf({ x, y, width, height }: CityThing): number {

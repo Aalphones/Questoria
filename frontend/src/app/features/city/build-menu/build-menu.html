@@ -1,0 +1,88 @@
+<header class="build-menu__head">
+  <h2 class="build-menu__title">Bauen</h2>
+  <qst-round-button icon="close" label="Schließen" (pressed)="closed.emit()" />
+</header>
+
+<nav class="build-menu__tabs" aria-label="Art der Bauwerke">
+  <button type="button" class="build-menu__tab" [attr.aria-expanded]="isSearching()" (click)="toggleSearch()">
+    <qst-icon name="search" />
+    Suchen
+  </button>
+  @for (entry of tabs(); track entry.id) {
+    <button type="button" class="build-menu__tab" [attr.aria-pressed]="tab() === entry.id" (click)="tab.set(entry.id)">
+      <qst-icon [name]="entry.icon" />
+      {{ entry.label }}
+    </button>
+  }
+  @if (hasIdeas()) {
+    <button type="button" class="build-menu__tab" (click)="ideasOpened.emit()">
+      <qst-icon name="bulb" />
+      Ideen
+    </button>
+  }
+  <button type="button" class="build-menu__tab build-menu__tab--close" (click)="closed.emit()">
+    <qst-icon name="close" />
+    Schließen
+  </button>
+</nav>
+
+@if (isSearching()) {
+  <div class="build-menu__search">
+    <input
+      type="search"
+      class="build-menu__input"
+      aria-label="Gebäude nach Name oder Welt suchen"
+      placeholder="Name oder Welt"
+      [value]="query()"
+      (input)="type($event)"
+    />
+    <button type="button" class="build-menu__tab" [attr.aria-pressed]="isOnlyBuildable()" (click)="toggleBuildable()">
+      <qst-icon name="hammer" />
+      Baubar
+    </button>
+  </div>
+}
+
+<ul class="build-menu__cards">
+  @if (showsRoads()) {
+    <li class="build-menu__card">
+      <button type="button" class="build-menu__road" (click)="roadChosen.emit('lay')">
+        <qst-icon name="road" />
+        Weg legen
+      </button>
+    </li>
+    <li class="build-menu__card">
+      <button type="button" class="build-menu__road" (click)="roadChosen.emit('remove')">
+        <qst-icon name="erase" />
+        Weg entfernen
+      </button>
+    </li>
+  }
+  @for (card of cards(); track card.option.buildingId) {
+    <li class="build-menu__card" [class.build-menu__card--off]="card.option.blocker !== null">
+      <button type="button" class="build-menu__pick" (click)="pick(card.option)">
+        <span class="build-menu__name">{{ card.option.name }}</span>
+        <qst-image-slot class="build-menu__image" [src]="card.imageUrl" [label]="card.option.name" fit="contain" aria-hidden="true" />
+        @if (card.note; as note) {
+          <span class="build-menu__costs">{{ note }}</span>
+        } @else {
+          <qst-price class="build-menu__costs" [release]="release()" [costs]="card.option.costs" />
+        }
+        @if (card.option.blocker; as blocker) {
+          <span class="visually-hidden">{{ blocker.text }}</span>
+        }
+      </button>
+      <button type="button" class="build-menu__info" [attr.aria-label]="'Info zu ' + card.option.name" (click)="asked.emit(card.option)">
+        <qst-icon name="info" />
+        Info
+      </button>
+      @if (card.state; as state) {
+        <span class="build-menu__state" aria-hidden="true"><qst-icon [name]="state" /></span>
+      }
+    </li>
+  } @empty {
+    @if (!showsRoads()) {
+      <li class="build-menu__empty">Nichts gefunden.</li>
+    }
+  }
+</ul>

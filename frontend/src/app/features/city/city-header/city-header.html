@@ -1,0 +1,19 @@
+<a class="city-header__galaxy" routerLink="/">
+  <qst-icon name="galaxy" />
+  Galaxie
+</a>
+@if (people(); as count) {
+  <button
+    type="button"
+    class="city-header__people"
+    aria-haspopup="dialog"
+    [attr.aria-label]="count.sentence + ' Lager und Freude öffnen'"
+    (click)="storeOpened.emit()"
+  >
+    <span class="city-header__value"><qst-icon name="people" />{{ count.free }} frei</span>
+    <span class="city-header__value"><qst-icon [name]="count.mood" />{{ 100 + count.bonus }} %</span>
+  </button>
+}
+<button type="button" class="city-header__stock" aria-haspopup="dialog" aria-label="Lager und Freude" (click)="storeOpened.emit()">
+  <qst-stock-bar [items]="stock()" />
+</button>

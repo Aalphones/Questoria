@@ -136,7 +136,7 @@ export class GameMenu {
     const root = ['/theme', world.world_id];
     const ways: Way[] = [{ label: 'Karte', icon: 'map', link: [...root, 'timeline'] }];
     if (this.content.rulesFor(world.world_id, world.release_id)?.base !== undefined) {
-      ways.push({ label: 'Stadt', icon: 'city', link: [...root, 'base'] });
+      ways.push({ label: 'Stadt', icon: 'city', link: ['/stadt', world.world_id] });
     }
     if (world.cards?.cards?.length || Object.keys(world.economy?.medal ?? {}).length || world.achievements?.length) {
       ways.push({ label: 'Sammlung', icon: 'collection', link: [...root, 'collection'] });

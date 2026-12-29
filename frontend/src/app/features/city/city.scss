@@ -1,0 +1,143 @@
+:host {
+  display: block;
+  position: relative;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--look-ground);
+  color: var(--look-text);
+}
+
+// Liegt über der Stadt. Nur was darauf steht, fängt Finger ab.
+.city {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-frame-gap);
+  pointer-events: none;
+
+  &--menu {
+    inset-block-end: var(--size-city-dock);
+  }
+
+  &--ideas {
+    background: var(--look-ground);
+    pointer-events: auto;
+  }
+
+  &__ideas-head {
+    display: flex;
+    align-items: center;
+    gap: var(--size-frame-gap);
+    padding: var(--size-frame-block-start) var(--size-frame-inline) 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: var(--font-size-frame-note-title);
+  }
+
+  &__ideas {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  &__tip,
+  &__hint {
+    align-self: center;
+    max-inline-size: min(36em, 100% - 2 * var(--size-frame-inline));
+    margin: 0;
+    padding: 0.5em 1em;
+    border-radius: var(--look-radius);
+    background: var(--look-ground);
+    font-size: var(--font-size-frame-text);
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  &__tip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 0.8em;
+  }
+
+  &__hint {
+    &--problem {
+      background: var(--look-paper);
+      color: var(--look-on-paper);
+    }
+
+    &--moment {
+      border: var(--border-width-frame) solid var(--look-primary);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__lower {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: end;
+    gap: var(--size-frame-gap);
+    min-block-size: 0;
+  }
+
+  &__window {
+    align-self: start;
+    min-block-size: 0;
+    inline-size: min(var(--size-city-window-inline), 100% - 2 * var(--space-2));
+    margin-inline-start: var(--space-2);
+    pointer-events: auto;
+
+    &:last-child {
+      margin-block-end: var(--space-2);
+    }
+
+    // Wird der Zettel höher als der Platz, rollt er, statt Wege abzuschneiden.
+    &--thing {
+      // Der Zettel trägt rechts die Ausbaukarte und braucht dafür mehr Breite als die anderen Fenster.
+      inline-size: min(max(var(--size-city-window-inline), var(--size-city-note-inline)), 100% - 2 * var(--space-2));
+      display: flex;
+      flex-direction: column;
+      align-items: end;
+      gap: var(--space-1);
+    }
+  }
+
+  &__note {
+    align-self: stretch;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--look-radius);
+  }
+
+  &__menu {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: var(--size-city-dock);
+  }
+}
+
+@media (orientation: landscape) {
+  .city {
+    &--menu {
+      inset-block-end: 0;
+      inset-inline-start: var(--size-city-menu-inline);
+    }
+
+    &__menu {
+      inset-block: 0;
+      inset-inline: 0 auto;
+      inline-size: var(--size-city-menu-inline);
+      block-size: auto;
+    }
+  }
+}

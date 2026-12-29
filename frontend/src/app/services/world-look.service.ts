@@ -11,7 +11,10 @@ import { lookVariables } from './world-look.rules';
 export class WorldLookService {
   private readonly scene = inject(RouteSceneService);
 
-  readonly variables = computed<Readonly<Record<string, string>>>(() =>
-    lookVariables(this.scene.world()?.look ?? null),
-  );
+  readonly variables = computed<Readonly<Record<string, string>>>(() => {
+    // Die Stadt trägt Rahmenfarben und -schrift, auch wenn sie in einer Welt steht (ADR-049).
+    const isNeutral = this.scene.leaf()?.data['neutralLook'] === true;
+
+    return lookVariables(isNeutral ? null : (this.scene.world()?.look ?? null));
+  });
 }

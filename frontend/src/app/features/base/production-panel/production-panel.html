@@ -10,7 +10,7 @@
   <p class="production__status" [class.production__status--full]="view.isFull">{{ status }}</p>
 }
 @if (view.canCollect) {
-  <button type="button" class="production__button" [disabled]="isBusy()" (click)="collected.emit()">Abholen</button>
+  <button type="button" class="production__button" [disabled]="isBusy()" (click)="collected.emit()"><qst-icon name="box" />Abholen</button>
 }
 @if (view.choices.length > 0) {
   <ul class="production__choices" aria-label="Was hier entsteht">

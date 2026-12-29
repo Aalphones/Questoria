@@ -45,7 +45,7 @@ function play({ config }: Way, id: string, name: string, text: string): NextStep
 }
 
 function inCity({ config }: Way, text: string, linkLabel: string, params?: Readonly<Record<string, string>>): NextStep {
-  return { text, link: ['/theme', config.world_id, 'base'], linkLabel, ...(params ? { params } : {}) };
+  return { text, link: ['/stadt', config.world_id], linkLabel, ...(params ? { params } : {}) };
 }
 
 function makes(level: BuildingLevel | undefined, resourceId: string): boolean {

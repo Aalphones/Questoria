@@ -54,13 +54,19 @@
   &__sign {
     @include frame.control;
 
-    display: grid;
-    place-items: center;
-    inline-size: var(--size-city-confirm);
-    block-size: var(--size-city-confirm);
-    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1em;
+    min-inline-size: var(--size-city-confirm);
+    min-block-size: var(--size-city-confirm);
+    padding: 0.3em 0.6em;
     border: var(--border-width-tile) solid var(--color-city-bubble);
-    border-radius: 50%;
+    border-radius: var(--look-radius);
+    font-family: var(--font-body);
+    font-size: var(--font-size-frame-small);
+    font-weight: 700;
     background: var(--color-city-confirm);
     color: var(--color-city-confirm-sign);
 

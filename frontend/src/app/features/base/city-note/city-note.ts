@@ -43,7 +43,10 @@ export class CityNote {
   readonly release = input.required<WorldRelease>();
   readonly note = input.required<CityNoteView>();
   readonly isBusy = input(false);
+  /** Dem Haus fehlt sein Weg, das Fenster bietet ihn an. */
+  readonly offersRoad = input(false);
 
+  readonly roadWanted = output<void>();
   readonly improved = output<void>();
   readonly moved = output<void>();
   readonly removed = output<void>();

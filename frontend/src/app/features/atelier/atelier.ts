@@ -170,7 +170,7 @@ export class Atelier {
     if (mission) return this.play(mission);
     const isProduced = item.shortfalls.some(({ sources }) => sources.some(({ kind }) => kind === 'production'));
 
-    return isProduced ? { text: 'Zur Stadt', detail: 'Weiter', link: this.path('base') } : this.moveOn();
+    return isProduced ? { text: 'Zur Stadt', detail: 'Weiter', link: ['/stadt', this.themeId()] } : this.moveOn();
   });
 
   protected imageUrl(assetId: string | undefined): string | null {

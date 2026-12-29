@@ -1,0 +1,69 @@
+// Gemeinsame Formen der Stadtoberfläche: Zeichen mit Wort, breite Pille und das Fenster darüber.
+
+@use 'frame';
+
+// Knopf mit Zeichen über Wort.
+@mixin cap {
+  @include frame.control;
+  @include frame.surface;
+
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  min-inline-size: var(--size-city-cap);
+  min-block-size: var(--size-city-cap);
+  margin: 0;
+  padding: 0.35em 0.5em;
+  border-radius: var(--look-radius);
+  font-family: var(--font-body);
+  font-size: var(--font-size-frame-small);
+  font-weight: 700;
+  line-height: 1.1;
+  text-decoration: none;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+@mixin chosen {
+  border-color: var(--look-primary);
+  background: var(--look-primary);
+  color: var(--look-on-primary);
+}
+
+// Knopf mit Zeichen neben Wort.
+@mixin pill {
+  @include frame.control;
+  @include frame.surface;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-block-size: var(--size-frame-touch);
+  margin: 0;
+  padding: 0.3em 0.9em;
+  border-radius: var(--look-radius);
+  font-family: var(--font-body);
+  font-size: var(--font-size-frame-text);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+@mixin window {
+  border: var(--border-width-frame) solid var(--look-primary);
+  border-radius: var(--look-radius);
+  background: var(--look-paper);
+  color: var(--look-on-paper);
+}

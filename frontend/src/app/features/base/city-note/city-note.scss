@@ -32,6 +32,7 @@
 
     display: inline-flex;
     align-items: center;
+    gap: 0.3em;
     min-block-size: var(--size-frame-touch);
     padding: 0;
     border: 0;
@@ -95,6 +96,12 @@
     display: grid;
     justify-items: center;
     font-size: var(--font-size-frame-small);
+  }
+
+  &__verb {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
   }
 
   &__name {

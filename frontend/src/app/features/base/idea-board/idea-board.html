@@ -21,6 +21,7 @@
           }
           @if (card.mission; as mission) {
             <a class="ideas__link" [routerLink]="['/theme', release().world_id, 'episode', mission.episodeId]">
+              <qst-icon name="next" />
               Zu „{{ mission.name }}“
             </a>
           }
@@ -33,6 +34,7 @@
               [disabled]="!action.isReady"
               (click)="act(action)"
             >
+              <qst-icon name="bulb" />
               {{ action.label }}
             </button>
           }

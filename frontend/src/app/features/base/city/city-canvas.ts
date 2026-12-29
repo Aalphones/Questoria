@@ -58,10 +58,12 @@ const FIT_SHARE = 0.8;
 const FOCUS: Point = { x: 0.5, y: 0.42 };
 const FREE_AREA = { left: 0.12, right: 0.88, top: 0.24, bottom: 0.56 } as const;
 
-/** Haken und Kreuz bleiben mit diesem Abstand im Bild und stehen über dem Umriss. */
-const CONFIRM_INSET_INLINE = 80;
-const CONFIRM_INSET_TOP = 110;
-const CONFIRM_GAP = 34;
+/** Die Leiste am Umriss bleibt mit diesem Abstand im Bild und steht darüber, oben am Rand darunter. */
+const CONFIRM_INSET_INLINE = 110;
+const CONFIRM_FLIP_TOP = 130;
+const CONFIRM_GAP = 40;
+/** Unter dem Umriss steht noch das Schild mit dem Grund. */
+const CONFIRM_GAP_BELOW = 70;
 
 const ARROW_STEPS: Readonly<Record<string, Cell>> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -505,6 +507,8 @@ export class CityCanvas {
     const { width, height } = this.view;
     const { style } = this.confirmRef().nativeElement;
     style.setProperty('--confirm-x', `${clamp(anchor.x, CONFIRM_INSET_INLINE, width - CONFIRM_INSET_INLINE)}px`);
-    style.setProperty('--confirm-y', `${clamp(anchor.y - CONFIRM_GAP, CONFIRM_INSET_TOP, height)}px`);
+    const foot = painter.ghostFoot(this.camera) ?? anchor;
+    const y = anchor.y < CONFIRM_FLIP_TOP ? foot.y + CONFIRM_GAP_BELOW : anchor.y - CONFIRM_GAP;
+    style.setProperty('--confirm-y', `${clamp(y, CONFIRM_GAP, height - CONFIRM_GAP)}px`);
   }
 }
