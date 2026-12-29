@@ -5,14 +5,9 @@ import { TILE_WIDTH, centerOf, toWorld, type Point, type Size } from './city-pro
 /**
  * Wohin ein Gebäudebild in Weltpunkten gehört. `aspect` ist Höhe durch Breite des Bildes. Mit `base` liegen die
  * Ecken der Grundfläche aus dem Bild auf denen der Kacheln; ohne füllt das Bild die Breite der Grundfläche und
- * seine Unterkante liegt auf der vorderen Ecke. Gespiegelt wird nur, was quadratisch ist.
+ * seine Unterkante liegt auf der vorderen Ecke.
  */
-export function spriteBox(
-  area: CityArea,
-  base: SpriteBase | undefined,
-  aspect: number,
-  isMirrored: boolean,
-): Point & Size {
+export function spriteBox(area: CityArea, base: SpriteBase | undefined, aspect: number): Point & Size {
   const { x, y, columns, rows } = area;
   const diamondWidth = ((columns + rows) * TILE_WIDTH) / 2;
   const front = toWorld(x + columns, y + rows);
@@ -22,8 +17,7 @@ export function spriteBox(
     // Ein Weltpunkt tiefer, damit unter dem Bild kein Spalt zum Boden bleibt.
     return { x: centerOf(area).x - diamondWidth / 2, y: front.y + 1 - height, width: diamondWidth, height };
   }
-  let { left, right } = base;
-  if (isMirrored) [left, right] = [1 - base.right, 1 - base.left];
+  const { left, right } = base;
   const width = diamondWidth / (right - left);
   const height = width * aspect;
 

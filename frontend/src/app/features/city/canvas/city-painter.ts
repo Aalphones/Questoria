@@ -36,8 +36,6 @@ const COVERING_ALPHA = 0.4;
 const FRAME_OUTSET = 0.15;
 const ARROW_SIZE = 9;
 const SIGN_FONT_PX = 15;
-/** Gebäude kleiner als das stehen mal so, mal gespiegelt, damit Reihen lebendig wirken. */
-const MIRROR_BELOW_CELLS = 3;
 const BUBBLE_RADIUS = 15;
 /** Trefferfläche einer Blase in Bildpunkten, größer als ihr Bild. */
 const BUBBLE_REACH = 26;
@@ -75,7 +73,6 @@ interface Drawn {
   readonly y: number;
   readonly width: number;
   readonly height: number;
-  readonly isMirrored: boolean;
 }
 
 interface Gain {
@@ -203,7 +200,7 @@ export class CityPainter {
       const v = (y - drawn.y) / drawn.height;
       if (u < 0 || u >= 1 || v < 0 || v >= 1 || drawn.url === null) return false;
 
-      return this.sprites.isOpaque(drawn.url, drawn.isMirrored ? 1 - u : u, v);
+      return this.sprites.isOpaque(drawn.url, u, v);
     });
 
     return hit?.thing.id ?? null;
@@ -512,7 +509,6 @@ export class CityPainter {
         y: top.y,
         width: right.x - left.x,
         height: bottom.y - top.y,
-        isMirrored: false,
       };
     });
     this.ghostTop = ghost === null ? null : toWorld(ghost.x, ghost.y);
@@ -534,19 +530,14 @@ export class CityPainter {
   private boxOf(thing: CityThing): Drawn {
     const url = this.imageUrl(thing.image);
     const image = url === null ? null : this.sprites.imageOf(url);
-    const isMirrored =
-      Math.max(thing.width, thing.height) < MIRROR_BELOW_CELLS &&
-      thing.width === thing.height &&
-      (thing.x * 7 + thing.y * 3) % 4 > 1;
     const box = spriteBox(
       { x: thing.x, y: thing.y, columns: thing.width, rows: thing.height },
       // Ohne fertiges Bild fehlt das Seitenverhältnis, zu dem der Anker gehört.
       image ? thing.spriteBase : undefined,
       image ? image.naturalHeight / image.naturalWidth : 0.5,
-      isMirrored,
     );
 
-    return { thing, url: image ? url : null, ...box, isMirrored };
+    return { thing, url: image ? url : null, ...box };
   }
 
   private isVisible(camera: Camera, { x, y, width, height }: Drawn): boolean {
@@ -583,10 +574,6 @@ export class CityPainter {
       context.beginPath();
       context.rect(x, y + height * (1 - grown), width, height * grown);
       context.clip();
-    }
-    if (drawn.isMirrored) {
-      context.translate(2 * x + width, 0);
-      context.scale(-1, 1);
     }
     context.drawImage(image, x, y, width, height);
     context.restore();
