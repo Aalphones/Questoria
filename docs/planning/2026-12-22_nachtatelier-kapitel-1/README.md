@@ -11,7 +11,7 @@ Ziel: Das erste Kapitel einer eigenen Superheldenwelt, vollständig bebildert, v
 | 3 | [Welt, Kapitel und Bilder](phase-3-welt.md) | standard | complete |
 | 4 | [Belmira bauen](phase-4-stadt.md) | heikel | complete |
 | 5 | [Missionen, Aufgaben und Level](phase-5-missionen.md) | heikel | complete |
-| 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | pending |
+| 6 | [Stimmen, Musik und Geräusche](phase-6-klang.md) | standard | wartet auf Hörprobe |
 | 7 | [Abnahme und Veröffentlichung](phase-7-abnahme.md) | standard | pending |
 
 Jede Phase liest diese Datei, die eigene Phase, [Figuren](figuren.md), [Drehbuch](drehbuch.md), ab Phase 2 [Feiern und Easter Eggs](feiern.md), und offene [Befunde](FINDINGS.md). T steht für `data/_authoring/`. Was am Probestück gefiel und was nicht, steht im [Urteil](../2026-12-22_oberflaeche-neu/FEEDBACK.md#urteil-über-das-probestück-ausbauen-24122026).

@@ -24,3 +24,18 @@
 - [ ] Jede Musik läuft drei Minuten ohne hörbare Naht und liegt unter jeder Stimme.
 
 ## Report-Back
+
+**Stand 29.12.2026: erzeugt, wartet auf Saschas Hörprobe. Noch nichts hochgeladen, die Welt ist unverändert.**
+
+- 217 Aufnahmen (Dialoge, Zurufe, Fragen, Gegenstände, Gebäude, Jubel- und Entdeckungsszenen, eine Namensprobe) unter `data/themes/nachtatelier/audio/voices/`, Dateiname `<figur>_<hash aus Figur und Text>.mp3`. Besetzung nach [figuren.md](figuren.md#stimmen), `voices.json` erst nach der Freigabe.
+- Zwei Musiksätze zu je vier Stücken (die drei Abwandlungen entstehen aus dem Thema des Satzes, damit sie die Melodie teilen) und 18 Geräusche in je zwei Varianten: die elf Ereignisse, zwei Jubel, eine gemeinsame Missionsfeier, vier Entdeckungen.
+- Spracherkennung: 18 Aufnahmen bleiben nach drei Nachversuchen unter der Schwelle 0,9. Am schwächsten: Zwirn „Hallo!“, Elian „Dann schreibe ich zurück.“, „Was reimt sich auf Tisch?“.
+- Volle Genauigkeit des Sprachmodells nehmen; der Sparmodus (`load_4bit`) liefert deutlich mehr verstümmelte Aufnahmen. Dafür muss ComfyUI den Grafikspeicher freigeben.
+
+**Lücken gegenüber dem Auftrag**
+
+- Sternbedingungen, Sammelziele, Fundorte und Gewinne setzt das Spiel zur Laufzeit zusammen und liest sie mit der Gerätestimme. Dafür gibt es kein Aufnahmefeld; eigene Aufnahmen brauchen eine Änderung am Frontend.
+- Ruinentexte der Stadt und Baupläne haben ebenfalls kein Aufnahmefeld.
+- Wo eine Zeile oder Frage eine einfache Fassung hat, ist nur diese aufgenommen (ein Feld je Zeile). Im Lesemodus spielt der Vorlese-Knopf dann die einfache Fassung zum ausführlichen Text.
+
+**Nach der Freigabe:** `voices.json` eintragen, hochladen, neuer Entwurf aus Release `1abfae5840f8b34876c3b95081d49c44`, Verweise setzen, Vollprüfung. Hörproben: Artefakt `nachtatelier-hoerprobe.html`.
