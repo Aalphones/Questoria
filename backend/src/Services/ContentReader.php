@@ -73,7 +73,7 @@ final readonly class ContentReader
             'item' => ['description', 'description_audio_path', 'power', 'costs'],
             'medal' => ['rarity'],
             'blueprint' => ['building_id', 'level', 'description', 'costs', 'requires'],
-            'building' => ['category', 'description', 'description_audio_path', 'needs_road', 'width', 'height', 'max_count', 'levels', 'opens'],
+            'building' => ['category', 'description', 'description_audio_path', 'needs_road', 'needs_water', 'style', 'tall', 'width', 'height', 'max_count', 'levels', 'opens'],
             'base' => ['columns', 'rows', 'hq_building_id', 'hq_x', 'hq_y', 'starting_resources', 'starting_blueprint_ids', 'atelier_asset_id', 'city'],
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],

@@ -15,6 +15,7 @@ import {
   canRestore,
   canStore,
   cityLayout,
+  cityOf,
   contentRoads,
   contentsOf,
   freeResidents,
@@ -314,8 +315,9 @@ function changeRoads(
   settled: Settlement,
 ): Reduction {
   const { world } = settled;
-  const city = rules.base?.city;
-  if (!city) return { error: 'unknown', path: 'base.city' };
+  const { base } = rules;
+  if (!base || (base.city === undefined && world.city === undefined)) return { error: 'unknown', path: 'base.city' };
+  const city = cityOf(base);
   if (keys.length === 0) return { error: 'invalid', path: 'cells' };
   if (keys.length > MAX_CELLS_PER_MOVE) return { error: 'limit', path: 'cells' };
   const cells: Cell[] = [];

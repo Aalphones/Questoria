@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output } from '@angular/core';
 
-import type { WorldRelease } from '../../../models/content.types';
-import { groupOf, type BuildOption } from '../../../services/base-view.rules';
-import { MENU_TABS, menuOptions, stateIcon, type MenuTab, type MenuTabView } from '../../../services/build-menu.rules';
+import { groupOf } from '../../../services/base-view.rules';
+import { MENU_TABS, stateIcon, type MenuTab, type MenuTabView } from '../../../services/build-menu.rules';
+import { cityId, DEFAULT_CATALOG_FILTERS, filterCatalog, type CatalogEntry, type CatalogFilters } from '../../../services/city-catalog.rules';
 import type { RoadTool } from '../../../services/city-view.rules';
 import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
@@ -12,7 +12,7 @@ import { RoundButton } from '../../../ui/round-button/round-button';
 import { Price } from '../price/price';
 
 interface MenuCard {
-  readonly option: BuildOption;
+  readonly option: CatalogEntry;
   readonly imageUrl: string | null;
   readonly state: IconName | null;
   /** Was statt der Kosten dasteht, wenn die keine Rolle spielen. */
@@ -30,62 +30,63 @@ interface MenuCard {
 export class BuildMenu {
   private readonly content = inject(ContentService);
 
-  readonly release = input.required<WorldRelease>();
-  readonly worldName = input.required<string>();
-  readonly options = input.required<readonly BuildOption[]>();
+  readonly options = input.required<readonly CatalogEntry[]>();
+  readonly unlockedAt = input.required<ReadonlyMap<string, number>>();
+  readonly filters = model<CatalogFilters>(DEFAULT_CATALOG_FILTERS);
+  readonly tab = model<MenuTab>('all');
+  readonly isSearching = model(false);
   readonly hasRoads = input(false);
   readonly hasIdeas = input(false);
 
-  readonly chosen = output<BuildOption>();
-  readonly asked = output<BuildOption>();
+  readonly chosen = output<CatalogEntry>();
+  readonly asked = output<CatalogEntry>();
   readonly roadChosen = output<RoadTool>();
   readonly ideasOpened = output<void>();
   readonly closed = output<void>();
 
-  protected readonly tab = signal<MenuTab>('all');
-  protected readonly isSearching = signal(false);
-  protected readonly query = signal('');
-  protected readonly isOnlyBuildable = signal(false);
-
   /** Nur Reiter, hinter denen etwas liegt. */
   protected readonly tabs = computed<readonly MenuTabView[]>(() => {
-    const groups = new Set(this.options().map(({ category }: BuildOption) => groupOf(category)));
+    const groups = new Set(this.options().map(({ category }) => groupOf(category)));
 
     return MENU_TABS.filter(
       ({ id }: MenuTabView) => id === 'all' || (id === 'road' ? this.hasRoads() : groups.has(id)),
     );
   });
   protected readonly showsRoads = computed<boolean>(
-    () => this.hasRoads() && (this.tab() === 'road' || (this.tab() === 'all' && this.query() === '')),
+    () => this.hasRoads() && (this.tab() === 'road' || (this.tab() === 'all' && !this.isSearching())),
   );
+  protected readonly worlds = computed(() => [...new Map(this.options().map(({ world }) =>
+    [world.world_id, world.title],
+  ))].sort((one, other) => one[1].localeCompare(other[1], 'de')));
+  protected readonly styles = computed(() => [...new Set(this.options().map(({ style }) => style).filter(Boolean))]
+    .sort((one, other) => one.localeCompare(other, 'de')));
+  protected readonly resources = computed(() => [...new Map(this.options().flatMap(({ costs, world }) =>
+    costs.map(({ resourceId, name }): [string, string] => [cityId(world.world_id, resourceId), `${name} · ${world.title}`]),
+  ))].sort((one, other) => one[1].localeCompare(other[1], 'de')));
   protected readonly cards = computed<readonly MenuCard[]>(() => {
-    const found = menuOptions(this.options(), this.tab(), this.query(), this.isOnlyBuildable(), this.worldName());
+    const tab = this.tab();
+    const entries = this.options().filter(({ category }) => tab === 'all' || groupOf(category) === tab);
+    const found = filterCatalog(entries, this.filters(), this.unlockedAt());
 
-    return [...found]
-      .sort((one: BuildOption, other: BuildOption) => Number(one.blocker !== null) - Number(other.blocker !== null))
-      .map((option: BuildOption): MenuCard => ({
+    return found
+      .map((option): MenuCard => ({
         option,
-        imageUrl: option.image === undefined ? null : this.content.assetUrl(this.release(), option.image),
+        imageUrl: option.image === undefined ? null : this.content.assetUrl(option.world, option.image),
         state: stateIcon(option),
         note: option.blocker?.label === 'Steht schon' ? 'Steht schon' : null,
       }));
   });
 
-  protected toggleSearch(): void {
-    this.isSearching.update((isSearching: boolean) => !isSearching);
-    this.query.set('');
-    this.isOnlyBuildable.set(false);
+  protected update<K extends keyof CatalogFilters>(key: K, value: CatalogFilters[K]): void {
+    this.filters.update((filters) => ({ ...filters, [key]: value }));
   }
 
-  protected type(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  protected reset(): void {
+    this.filters.set(DEFAULT_CATALOG_FILTERS);
+    this.tab.set('all');
   }
 
-  protected toggleBuildable(): void {
-    this.isOnlyBuildable.update((isOnly: boolean) => !isOnly);
-  }
-
-  protected pick(option: BuildOption): void {
+  protected pick(option: CatalogEntry): void {
     if (option.blocker === null) this.chosen.emit(option);
     else this.asked.emit(option);
   }

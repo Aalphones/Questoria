@@ -78,9 +78,10 @@ final class CityRules
 
         return [
             'districts' => array_map(static fn (array $district): array => array_intersect_key($district, array_flip(
-                ['id', 'name', 'x', 'y', 'columns', 'rows', 'requires', 'costs'],
+                ['id', 'name', 'x', 'y', 'columns', 'rows', 'requires', 'costs', 'ground'],
             )), $city['districts']),
             'expansion' => $city['expansion'] ?? null,
+            'rocks' => $city['rocks'] ?? [],
             'landmarks' => $landmarks,
             'unlimited_building_ids' => array_map(strval(...), array_keys(array_filter($buildings, static fn (array $building): bool => $building['max_count'] === null))),
         ];
@@ -207,7 +208,7 @@ final class CityRules
         $grid = ['x' => 0, 'y' => 0, 'columns' => $base['columns'], 'rows' => $base['rows']];
         $size = "{$base['columns']}×{$base['rows']}";
         VariantRules::unique($city['districts'], 'id', "$path/districts");
-        foreach (['districts' => 'Das Viertel', 'water' => 'Das Wasser', 'roads' => 'Die Straße'] as $list => $label) {
+        foreach (['districts' => 'Das Viertel', 'water' => 'Das Wasser', 'roads' => 'Die Straße', 'rocks' => 'Die Felsen'] as $list => $label) {
             foreach ($city[$list] ?? [] as $index => $area) {
                 if (!CityGrid::contains($grid, $area)) {
                     throw new DraftError('outside', "$path/$list/$index", hint: "$label " . self::span($area) . " ragt über das Raster $size hinaus. Fläche verkleinern oder columns und rows der Basis erhöhen.");
@@ -221,12 +222,11 @@ final class CityRules
                 }
             }
         }
-        foreach ($city['water'] ?? [] as $index => $water) {
-            foreach (['districts' => 'dem Viertel', 'roads' => 'der Straße'] as $list => $label) {
-                $wet = array_find($city[$list] ?? [], static fn (array $area): bool => CityGrid::overlaps($area, $water));
-                if ($wet !== null) {
-                    throw new DraftError('overlap', "$path/water/$index", hint: 'Das Wasser ' . self::span($water) . " liegt auf $label " . self::span($wet) . '. Eine der beiden Flächen verkleinern.');
-                }
+        $districts = array_map(static fn (array $district): array => ['isOpen' => true] + $district, $city['districts']);
+        foreach ($city['roads'] ?? [] as $index => $road) {
+            self::bridge($road, $city['water'] ?? [], $districts, "$path/water");
+            if (array_any($city['rocks'] ?? [], static fn (array $rock): bool => CityGrid::overlaps($road, $rock))) {
+                throw new DraftError('rock', "$path/roads/$index", hint: 'Diese Straße liegt auf Felsen. Felsen oder Straße versetzen.');
             }
         }
         $gap = CityGrid::gap([...$city['districts'], ...$city['water'] ?? []]);
@@ -238,6 +238,34 @@ final class CityRules
         }
         if (!array_any($city['districts'], self::isFree(...))) {
             throw new DraftError('no_open_district', "$path/districts", hint: 'Kein Viertel ist von Anfang an offen, der Spieler könnte nirgends bauen. Beim ersten Viertel requires auf true setzen.');
+        }
+    }
+
+    private static function bridge(array $road, array $water, array $districts, string $path): void
+    {
+        foreach ($water as $index => $area) {
+            if (!CityGrid::overlaps($road, $area)) {
+                continue;
+            }
+            $x = max($road['x'], $area['x']);
+            $y = max($road['y'], $area['y']);
+            $crossing = [
+                'x' => $x,
+                'y' => $y,
+                'columns' => min($road['x'] + $road['columns'], $area['x'] + $area['columns']) - $x,
+                'rows' => min($road['y'] + $road['rows'], $area['y'] + $area['rows']) - $y,
+            ];
+            if (CityGrid::ground($crossing, [], $districts) !== null) {
+                throw new DraftError('overlap', "$path/$index", hint: 'Eine Straße auf Wasser muss innerhalb eines Viertels liegen.');
+            }
+        }
+    }
+
+    public static function waterAccess(array $building, array $area, array $water, string $path): void
+    {
+        if (($building['needs_water'] ?? false)
+            && !array_any($water, static fn (array $other): bool => CityGrid::touches($area, $other))) {
+            throw new DraftError('needs_water', $path, hint: "{$building['name']} braucht Wasser an mindestens einer Kante. Das Gebäude ans Ufer setzen.");
         }
     }
 
@@ -306,7 +334,8 @@ final class CityRules
                 throw new DraftError('ruin_incomplete', $at, hint: "{$building['name']}: ruin_sprite_asset_id und costs nur zusammen angeben. Ohne beide steht das Wahrzeichen fertig da.");
             }
             $area = self::footprint($building, $landmark['x'], $landmark['y']);
-            $others = [self::centreArea($base, $objects), ...$seen, ...$city['water'] ?? [], ...$city['roads'] ?? []];
+            $others = [self::centreArea($base, $objects), ...$seen, ...$city['water'] ?? [], ...$city['roads'] ?? [], ...$city['rocks'] ?? []];
+            self::waterAccess($building, $area, $city['water'] ?? [], "$path/landmarks/$index");
             $blocked = array_find($others, static fn (array $other): bool => CityGrid::overlaps($area, $other));
             if ($blocked !== null) {
                 throw new DraftError('overlap', $at, hint: "{$building['name']} (" . self::span($area) . ') liegt auf Wasser, einer Straße oder einem anderen Bauwerk bei ' . self::span($blocked) . '. Freie Stelle wählen.');
@@ -323,7 +352,7 @@ final class CityRules
     {
         $area = self::centreArea($base, $objects);
         $districts = array_map(static fn (array $district): array => ['isOpen' => self::isFree($district)] + $district, $base['city']['districts']);
-        $ground = CityGrid::ground($area, $base['city']['water'] ?? [], $districts);
+        $ground = CityGrid::ground($area, $base['city']['water'] ?? [], $districts, $base['city']['rocks'] ?? []);
         if ($ground !== null) {
             throw new DraftError($ground['reason'], "/base/$world/hq_x", hint: 'Die Zentrale (' . self::span($area) . ') ' . self::reason($ground) . '. Sie braucht ein Viertel mit requires true.');
         }
@@ -447,6 +476,7 @@ final class CityRules
     {
         return "steht bei Spalte {$ground['x']}, Zeile {$ground['y']} " . match ($ground['reason']) {
             'water' => 'im Wasser',
+            'rock' => 'auf Felsen',
             'outside' => 'außerhalb aller Viertel',
             default => "im Viertel {$ground['district']}, das noch geschlossen ist",
         };

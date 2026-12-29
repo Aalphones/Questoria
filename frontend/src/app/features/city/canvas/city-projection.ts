@@ -70,10 +70,13 @@ export function startZoom({ width, height }: Size): number {
 }
 
 /** Hält die Bildmitte über dem Raster, damit niemand die Stadt aus dem Blick schiebt. */
-export function clampCamera(camera: Camera, columns: number, rows: number): Camera {
+export function clampCamera(
+  camera: Camera,
+  { columns, rows, minX = 0, minY = 0 }: { columns: number; rows: number; minX?: number; minY?: number },
+): Camera {
   const cell = {
-    column: clamp(camera.x / TILE_WIDTH + camera.y / TILE_HEIGHT, 0, columns),
-    row: clamp(camera.y / TILE_HEIGHT - camera.x / TILE_WIDTH, 0, rows),
+    column: clamp(camera.x / TILE_WIDTH + camera.y / TILE_HEIGHT, minX, columns),
+    row: clamp(camera.y / TILE_HEIGHT - camera.x / TILE_WIDTH, minY, rows),
   };
 
   return { ...toWorld(cell.column, cell.row), zoom: clamp(camera.zoom, MIN_ZOOM, MAX_ZOOM) };

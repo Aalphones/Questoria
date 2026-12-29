@@ -1,6 +1,6 @@
 <div class="city-footer__view">
   @if (isViewOpen()) {
-    <button type="button" class="city-footer__cap" (click)="choose('list')"><qst-icon name="list" />Gebäude</button>
+    <button type="button" class="city-footer__cap" (click)="choose('list')"><qst-icon name="list" />Viertel und Gebäude</button>
     <a class="city-footer__cap" [routerLink]="mapLink()"><qst-icon name="map" />Karte</a>
     @if (atelierLink(); as link) {
       <a class="city-footer__cap" [routerLink]="link"><qst-icon name="door" />Atelier</a>

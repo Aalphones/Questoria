@@ -119,9 +119,9 @@ function levelRule(level: Economy['building'][string]['levels'][number]): Buildi
   };
 }
 
-function cityRule({ districts, water, roads, landmarks, expansion }: City): CityRule {
+function cityRule({ districts, water, roads, rocks, landmarks, expansion }: City): CityRule {
   return {
-    districts: districts.map(({ id, x, y, columns, rows, requires, costs }) => ({
+    districts: districts.map(({ id, x, y, columns, rows, requires, costs, ground }) => ({
       id,
       x,
       y,
@@ -129,8 +129,10 @@ function cityRule({ districts, water, roads, landmarks, expansion }: City): City
       rows,
       requires: gate(requires),
       ...(costs ? { costs } : {}),
+      ...(ground === undefined ? {} : { ground }),
     })),
     water: water ?? [],
+    ...(rocks === undefined ? {} : { rocks }),
     roads: roads ?? [],
     landmarks: (landmarks ?? []).map(({ building_id, x, y, costs, requires }) => ({
       building_id,
@@ -176,6 +178,9 @@ export function catalogRules(config: WorldConfig): WorldRules {
           max_count: row.max_count,
           ...(buildingPlans ? { plans: buildingPlans } : {}),
           ...(row.needs_road ? { needs_road: true } : {}),
+          ...(row.needs_water ? { needs_water: true } : {}),
+          ...(row.style === undefined ? {} : { style: row.style }),
+          ...(row.tall ? { tall: true } : {}),
           levels: row.levels.map(levelRule),
         },
       ];

@@ -1024,7 +1024,7 @@ final class ProgressionValidator
         // Land kauft der Nachweis nie: Der Pflichtweg darf von keinem Kauf abhängen.
         $districts = array_map(fn (array $district): array => ['isOpen' => !isset($district['costs']) && $this->meets($district['requires'])] + $district, $this->city['districts']);
 
-        return CityGrid::ground($area, $this->city['water'] ?? [], $districts);
+        return CityGrid::ground($area, $this->city['water'] ?? [], $districts, $this->city['rocks'] ?? []);
     }
 
     /**
@@ -1117,6 +1117,7 @@ final class ProgressionValidator
         if (!$this->isConnected(['building' => $building, 'x' => $x, 'y' => $y])) {
             throw new DraftError('needs_road', "$path/x", hint: "{$rule['name']} $where grenzt an keine Straße der Welt, eine Ecke genügt nicht. Näher an eine Straße aus city.roads bauen oder dort eine ergänzen. Straßen des Spielers zählen im Nachweis nicht.");
         }
+        CityRules::waterAccess($rule, $area, $this->city['water'] ?? [], "$path/x");
         if ($rule['max_count'] !== null && $count > $rule['max_count']) {
             throw new DraftError('limit', "$path/build", hint: "Von {$rule['name']} sind höchstens {$rule['max_count']} erlaubt.");
         }

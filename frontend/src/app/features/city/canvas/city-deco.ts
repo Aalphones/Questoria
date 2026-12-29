@@ -155,6 +155,7 @@ function plan(ground: CityGround): Deco[] {
       // Am Rand des Rasters laufen Wasser und Straßen der Welt ins Umland weiter.
       const edge = { x: clamped(x, columns), y: clamped(y, rows) };
       if (ground.water.some((area: CityArea) => contains(area, edge))) continue;
+      if (ground.rocks?.some((area) => contains(area, cell))) continue;
       const key = cellKey(x, y);
       if (roads.has(key) || (isOutsideGrid && fixed.has(cellKey(edge.x, edge.y)))) continue;
       const kind = (hash >>> 8) % 4;

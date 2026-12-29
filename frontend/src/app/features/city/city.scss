@@ -126,6 +126,16 @@
   }
 }
 
+@media (orientation: portrait) {
+  .city--searching {
+    inset-block-end: min(57dvh, 29rem);
+  }
+
+  .city__menu--searching {
+    block-size: min(57dvh, 29rem);
+  }
+}
+
 @media (orientation: landscape) {
   .city {
     &--menu {

@@ -3,8 +3,9 @@
   <qst-round-button icon="close" label="Schließen" (pressed)="closed.emit()" />
 </header>
 
+@if (!isSearching()) {
 <nav class="build-menu__tabs" aria-label="Art der Bauwerke">
-  <button type="button" class="build-menu__tab" [attr.aria-expanded]="isSearching()" (click)="toggleSearch()">
+  <button type="button" class="build-menu__tab" [attr.aria-expanded]="isSearching()" (click)="isSearching.set(!isSearching())">
     <qst-icon name="search" />
     Suchen
   </button>
@@ -25,21 +26,70 @@
     Schließen
   </button>
 </nav>
+}
 
 @if (isSearching()) {
-  <div class="build-menu__search">
-    <input
-      type="search"
-      class="build-menu__input"
-      aria-label="Gebäude nach Name oder Welt suchen"
-      placeholder="Name oder Welt"
-      [value]="query()"
-      (input)="type($event)"
-    />
-    <button type="button" class="build-menu__tab" [attr.aria-pressed]="isOnlyBuildable()" (click)="toggleBuildable()">
-      <qst-icon name="hammer" />
-      Baubar
-    </button>
+  <div class="build-menu__filters" aria-label="Baukatalog filtern" role="group">
+    <div class="build-menu__search">
+      <qst-round-button icon="back" label="Filter ausblenden" (pressed)="isSearching.set(false)" />
+      <input #query type="search" class="build-menu__input" aria-label="Gebäude suchen"
+        placeholder="Name, Beschreibung, Art, Rohstoff" [value]="filters().text" (input)="update('text', query.value)" />
+      <qst-round-button class="build-menu__tab--close" icon="close" label="Schließen" (pressed)="closed.emit()" />
+    </div>
+    <div class="build-menu__fields">
+      <label>Welt
+        <select #world [value]="filters().world" (change)="update('world', world.value)">
+          <option value="">Alle Welten</option>
+          @for (entry of worlds(); track entry[0]) { <option [value]="entry[0]">{{ entry[1] }}</option> }
+        </select>
+      </label>
+      <label>Stil
+        <select #style [value]="filters().style" (change)="update('style', style.value)">
+          <option value="">Alle Stile</option>
+          @for (entry of styles(); track entry) { <option [value]="entry">{{ entry }}</option> }
+        </select>
+      </label>
+      <label>Größe
+        <select #size [value]="filters().size" (change)="update('size', size.value)">
+          <option value="">Alle Größen</option>
+          <option value="1">1 × 1</option>
+          <option value="2">Bis 2 × 2</option>
+          <option value="large">Größer</option>
+        </select>
+      </label>
+      <label>Höhe
+        <select #height [value]="filters().height" (change)="update('height', height.value)">
+          <option value="">Alle Höhen</option>
+          <option value="flat">Flach</option>
+          <option value="tall">Hoch</option>
+        </select>
+      </label>
+      <label>Sortieren nach
+        <select #order [value]="filters().order" (change)="update('order', order.value)">
+          <option value="name">Name</option>
+          <option value="size">Größe</option>
+          <option value="kind">Art</option>
+          <option value="price">Preis</option>
+          <option value="unlocked">Zuletzt freigeschaltet</option>
+        </select>
+      </label>
+      @if (filters().order === 'price') {
+        <label>Rohstoff
+          <select #resource [value]="filters().resource" (change)="update('resource', resource.value)">
+            <option value="">Rohstoff wählen</option>
+            @for (entry of resources(); track entry[0]) { <option [value]="entry[0]">{{ entry[1] }}</option> }
+          </select>
+        </label>
+      }
+      <label><input #unlocked type="checkbox" [checked]="filters().unlocked" (change)="update('unlocked', unlocked.checked)" /> Freigeschaltet</label>
+      <label><input #buildable type="checkbox" [checked]="filters().buildable" (change)="update('buildable', buildable.checked)" /> Nur baubar</label>
+      <label><input #affordable type="checkbox" [checked]="filters().affordable" (change)="update('affordable', affordable.checked)" /> Nur bezahlbar</label>
+      <label><input #built type="checkbox" [checked]="filters().built" (change)="update('built', built.checked)" /> Schon gebaut</label>
+    </div>
+  </div>
+  <div class="build-menu__results">
+    <p class="build-menu__count" role="status">{{ cards().length }} Treffer</p>
+    <button type="button" class="build-menu__tab" (click)="reset()">Zurücksetzen</button>
   </div>
 }
 
@@ -58,15 +108,16 @@
       </button>
     </li>
   }
-  @for (card of cards(); track card.option.buildingId) {
+  @for (card of cards(); track card.option.id) {
     <li class="build-menu__card" [class.build-menu__card--off]="card.option.blocker !== null">
       <button type="button" class="build-menu__pick" (click)="pick(card.option)">
         <span class="build-menu__name">{{ card.option.name }}</span>
+        <span class="build-menu__world">{{ card.option.world.title }}</span>
         <qst-image-slot class="build-menu__image" [src]="card.imageUrl" [label]="card.option.name" fit="contain" aria-hidden="true" />
         @if (card.note; as note) {
           <span class="build-menu__costs">{{ note }}</span>
         } @else {
-          <qst-price class="build-menu__costs" [release]="release()" [costs]="card.option.costs" />
+          <qst-price class="build-menu__costs" [release]="card.option.world" [costs]="card.option.costs" />
         }
         @if (card.option.blocker; as blocker) {
           <span class="visually-hidden">{{ blocker.text }}</span>

@@ -8,7 +8,7 @@ Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, 
 | 1 | [Stadtstand aus den Weltständen](phase-1-stadtstand.md) | heikel | complete |
 | 2 | [Neue Stadtoberfläche: Karte, Bauen, Platzieren](phase-2-oberflaeche.md) — danach ausliefern und Sascha ansehen lassen | standard | complete |
 | 3 | [Inventar, Umbau, Abreißen, flacher Plan, Kartendeko](phase-3-inventar-umbau.md) | standard | complete |
-| 4 | [Mehrere Welten in einer Stadt, Baukatalog, Gelände](phase-4-welten.md) | standard | pending |
+| 4 | [Mehrere Welten in einer Stadt, Baukatalog, Gelände](phase-4-welten.md) | standard | complete |
 | 5 | [Freude, Bewohner und Einflussbereiche](phase-5-wirtschaft.md) | standard | pending |
 | 6 | [Legendäre Gebäude](phase-6-legendaer.md) | standard | pending |
 | 7 | [Autorenwerkzeuge und Leitfäden](phase-7-autoren.md) | standard | pending |
@@ -44,6 +44,7 @@ interface CityShare {                                // alle Koordinaten sind St
   readonly land: readonly CityArea[];                // offene Viertel und gekaufte Randstücke
   readonly closed: readonly CityArea[];              // verschlossene Viertel, reserviert
   readonly water: readonly CityArea[];
+  readonly rocks?: readonly CityArea[];
   readonly roads: readonly string[];
   readonly occupied: readonly CityArea[];            // Gebäude und Ruinen
   readonly residents: number;

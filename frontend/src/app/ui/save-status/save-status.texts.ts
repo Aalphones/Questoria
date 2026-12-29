@@ -49,6 +49,8 @@ const REASON_TEXTS: Readonly<Record<RejectReason, string>> = {
   outside: 'Dort lässt sich nicht bauen.',
   closed_district: 'Das Viertel ist noch geschlossen.',
   water: 'Auf Wasser lässt sich nicht bauen.',
+  rock: 'Auf Felsen lässt sich nicht bauen.',
+  needs_water: 'Dem Gebäude fehlt Wasser am Rand.',
   needs_road: 'Dort fehlt die Straße.',
   needs_residents: 'Dafür wohnen zu wenige in der Stadt.',
   storage_full: 'Im Lager ist kein Platz mehr.',

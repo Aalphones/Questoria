@@ -32,6 +32,8 @@ final readonly class ContentService
         $user = $this->access->accountId;
         $query = Connection::pdo()->prepare(
             "SELECT w.world_id, w.active_release_id AS release_id, w.galaxy_slot, w.visibility, w.blocked, u.username AS owner_name,
+             EXISTS (SELECT 1 FROM release_objects b WHERE b.world_id = w.world_id
+             AND b.release_id = w.active_release_id AND b.kind = 'base') AS has_base,
              w.owner_id = ? AS is_own, EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
              AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active') AS is_shared,
              COALESCE(o.definition, JSON_OBJECT('id', w.world_id, 'title', JSON_EXTRACT(root.definition, '$.title'))) AS definition
@@ -73,6 +75,7 @@ final readonly class ContentService
                 'galaxy_slot' => $row['galaxy_slot'] === null ? null : (int) $row['galaxy_slot'],
                 'visibility' => $row['visibility'], 'owner_name' => $row['owner_name'], 'relation' => $relation,
                 'blocked' => (bool) $row['blocked'],
+                'has_base' => (bool) $row['has_base'],
             ] + $definition;
         }
         try {

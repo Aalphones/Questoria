@@ -110,6 +110,7 @@ export function movedCity(city: CityRule, shifts: Readonly<Record<string, string
     ...city,
     districts: city.districts.map((entry) => placed(entry, ({ id }: DistrictRule) => id === entry.id)),
     water: city.water.flatMap(split),
+    ...(city.rocks === undefined ? {} : { rocks: city.rocks.flatMap(split) }),
     roads: city.roads.flatMap(split),
     landmarks: city.landmarks.map((landmark) =>
       placed(landmark, (district: DistrictRule) => contains(district, landmark)),
@@ -125,6 +126,7 @@ export function movedShare(share: CityShare, by: Cell): CityShare {
     land: all(share.land),
     closed: all(share.closed),
     water: all(share.water),
+    ...(share.rocks === undefined ? {} : { rocks: all(share.rocks) }),
     roads: share.roads.flatMap((road: string) => {
       const cell = parseCell(road);
       return cell === null ? [] : [cellKey(cell.x + by.x, cell.y + by.y)];

@@ -56,6 +56,7 @@ export const profileLoadedGuard: CanActivateFn = (route, state) => {
           if (selected) savegameService.restore(selected);
           if (
             world &&
+            route.data['isCity'] !== true &&
             !gameState.activeDifficultyLevel() &&
             !route.routeConfig?.path?.endsWith('/level')
           )

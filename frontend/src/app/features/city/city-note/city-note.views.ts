@@ -1,6 +1,7 @@
 import type { WorldConfig } from '../../../models/content.types';
 import type { WorldRules } from '../../../models/world-actions.types';
 import type { WorldProgress } from '../../../models/world-progress.types';
+import type { GroundKind } from '../../../models/economy.types';
 import {
   buildingName,
   closedDistrictText,
@@ -62,6 +63,7 @@ export interface CityNoteView {
   /** Offenes Level, in dem das fehlende Material liegt. */
   readonly mission: { readonly episodeId: string; readonly name: string } | null;
   readonly opensAtelier: boolean;
+  readonly offersMaterials?: boolean;
   /** `null`, wenn sich hier nichts versetzen oder abreißen lässt. */
   readonly removal: RemovalView | null;
 }
@@ -77,6 +79,10 @@ const PLAIN_NOTE = {
   opensAtelier: false,
   removal: null,
 } as const;
+
+const GROUND_NAMES: Record<GroundKind, string> = {
+  grass: 'Wiese', paved: 'Pflaster', forest: 'Waldboden', sand: 'Sand', snow: 'Schnee', rock: 'Felsboden',
+};
 
 function blockerText(blocker: Blocker): string {
   return [blocker.text, sourceText(blocker.shortfalls)].filter((part) => part !== null).join(' ');
@@ -180,12 +186,13 @@ export function landmarkNote(
 function landText(config: WorldConfig, rules: WorldRules, world: WorldProgress, area: DistrictView): string {
   const city = rules.base?.city;
   const ruins = (city === undefined ? [] : shownLandmarks(city, world, rules))
-    .filter((landmark) => contains(area, landmark))
+    .filter((landmark) => contains(area, landmark) &&
+      !world.base.buildings.some(({ buildingId }) => buildingId === landmark.building_id))
     .map((landmark) => `„${buildingName(config, landmark.building_id)}“`);
   const isAtWater = city !== undefined && cityLayout(city, world, rules).water.some((water) => overlaps(water, area));
 
   return [
-    `Freies Bauland, ${area.columns} mal ${area.rows} Felder.`,
+    `${area.columns} mal ${area.rows} Felder.`,
     isAtWater ? 'Es liegt am Wasser.' : '',
     ruins.length > 0 ? `Hier wartet: ${ruins.join(', ')}.` : '',
   ]
@@ -213,6 +220,7 @@ function saleNote(
     id: district.id,
     heading,
     text: landText(config, rules, world, district),
+    facts: `${config.title} · ${GROUND_NAMES[district.ground ?? 'grass']}`,
     outlook: blocker === null ? null : blockerText(blocker),
     card: {
       action: blocker?.label ?? 'Kaufen',
@@ -227,6 +235,7 @@ function saleNote(
       isLand: true,
     },
     mission: missionOf(blocker),
+    offersMaterials: shortfalls.length > 0,
   };
 }
 
@@ -243,6 +252,8 @@ export function districtNote(
     ...PLAIN_NOTE,
     id: district.id,
     heading,
-    text: closedDistrictText(config, rules, world, [district]) ?? 'Dieses Viertel ist offen.',
+    facts: `${config.title} · ${GROUND_NAMES[district.ground ?? 'grass']}`,
+    text: landText(config, rules, world, district),
+    outlook: district.isOpen ? null : closedDistrictText(config, rules, world, [district]),
   };
 }

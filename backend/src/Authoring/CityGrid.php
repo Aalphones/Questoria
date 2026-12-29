@@ -38,8 +38,12 @@ final class CityGrid
      * @param list<array> $districts Viertel, `isOpen` ergänzt
      * @return array{reason: string, x: int, y: int, district: ?string}|null
      */
-    public static function ground(array $area, array $water, array $districts): ?array
+    public static function ground(array $area, array $water, array $districts, array $rocks = []): ?array
     {
+        $rock = array_find($rocks, static fn (array $rock): bool => self::overlaps($area, $rock));
+        if ($rock !== null) {
+            return ['reason' => 'rock', 'x' => max($area['x'], $rock['x']), 'y' => max($area['y'], $rock['y']), 'district' => null];
+        }
         $near = static fn (array $other): bool => self::overlaps($area, $other);
         $water = array_filter($water, $near);
         $districts = array_filter($districts, $near);

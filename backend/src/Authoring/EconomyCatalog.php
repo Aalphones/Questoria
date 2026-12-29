@@ -99,6 +99,7 @@ final class EconomyCatalog
             if ($base['hq_x'] + $hq['width'] > $base['columns'] || $base['hq_y'] + $hq['height'] > $base['rows']) {
                 throw new DraftError('invalid_position', "/base/$world/hq_building_id", hint: 'HQ vollständig im Raster platzieren.');
             }
+            CityRules::waterAccess($hq, CityRules::footprint($hq, $base['hq_x'], $base['hq_y']), $base['city']['water'] ?? [], "/base/$world/hq_x");
         }
 
         return CityRules::check($objects, $world);

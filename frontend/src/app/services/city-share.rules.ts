@@ -67,12 +67,14 @@ function shareOf(world: WorldProgress, rules: WorldRules): CityShare | null {
       .filter(({ building_id }) => !world.base.buildings.some(({ buildingId }) => buildingId === building_id))
       .map((landmark) => footprint(rules, landmark.building_id, landmark)),
   ];
+  const rocks = layout.rocks.flatMap((area) => districts.flatMap((district) => intersection(area, district) ?? []));
   const share: CityShare = {
     land: districts.filter(({ isOpen }: District) => isOpen).map(areaOf),
     closed: districts.filter(({ isOpen }: District) => !isOpen).map(areaOf),
     water: layout.water.flatMap((area: CityArea) =>
       districts.flatMap((district: District) => intersection(area, district) ?? []),
     ),
+    ...(rocks.length === 0 ? {} : { rocks }),
     roads: [...layout.ownRoads]
       .filter((road: string) => {
         const cell = parseCell(road);
@@ -89,13 +91,14 @@ function shareOf(world: WorldProgress, rules: WorldRules): CityShare | null {
 }
 
 /** Vergleicht Werte statt Text: Die Datenbank ordnet Schlüssel um. */
-function shareKey({ land, closed, water, roads, occupied, areas, ...sums }: CityShare): string {
+function shareKey({ land, closed, water, rocks, roads, occupied, areas, ...sums }: CityShare): string {
   const keys = (list: readonly CityArea[]): number[][] =>
     list.map(({ x, y, columns, rows }: CityArea) => [x, y, columns, rows]);
   return JSON.stringify([
     keys(land),
     keys(closed),
     keys(water),
+    keys(rocks ?? []),
     roads,
     keys(occupied),
     [sums.residents, sums.jobs, sums.joy],

@@ -1,5 +1,5 @@
 import type { SpriteBase, WorldConfig } from '../models/content.types';
-import type { CityArea, LandmarkRule } from '../models/economy.types';
+import type { CityArea, GroundKind, LandmarkRule } from '../models/economy.types';
 import type { WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import {
@@ -55,12 +55,21 @@ export interface DistrictView extends CityArea {
   readonly isOpen: boolean;
   /** Bauland, das der Spieler noch kaufen kann. */
   readonly isForSale: boolean;
+  readonly ground?: GroundKind;
+  readonly worldId?: string;
+  readonly isUnavailable?: boolean;
+  readonly groundImage?: string;
+  readonly roadImage?: string;
 }
 
 /** Alles, was unter den Gebäuden liegt. Ändert sich selten und wird deshalb getrennt gezeichnet. */
 export interface CityGround {
   readonly columns: number;
   readonly rows: number;
+  readonly minX?: number;
+  readonly minY?: number;
+  readonly rocks?: readonly CityArea[];
+  readonly links?: readonly CityArea[];
   readonly groundImage: string | undefined;
   readonly roadImage: string | undefined;
   readonly waterImage: string | undefined;
@@ -108,6 +117,7 @@ export interface CityThing {
   readonly isCutOff: boolean;
   /** Farbe und Zeichen im flachen Plan. */
   readonly plan: PlanKind;
+  readonly isTall?: boolean;
 }
 
 /** `star`: Zentrale und Wahrzeichen. */
@@ -203,18 +213,20 @@ export function cityGround(config: WorldConfig, rules: WorldRules, world: WorldP
       motion: motion ?? 'still',
     })),
     paved: footprints(rules, world).filter((area: CityArea) => touchesRoad(area, layout.roads)),
-    districts: layout.districts.map(({ id, x, y, columns, rows, isOpen, price, name }: District) => ({
+    districts: layout.districts.map(({ id, x, y, columns, rows, isOpen, price, name, ground }: District) => ({
       id,
-      name: name ?? city?.districts.find((entry) => entry.id === id)?.name ?? '',
+      name: name ?? city?.districts.find((entry) => entry.id === id)?.name ?? config.title,
       x,
       y,
       columns,
       rows,
       isOpen,
       isForSale: price !== undefined,
+      ground,
     })),
-    water: layout.water,
-    roads: [...layout.roads],
+    water: layout.ownWater,
+    rocks: layout.ownRocks,
+    roads: [...layout.ownRoads],
     fixedRoads: [...layout.fixedRoads],
   };
 }
@@ -274,6 +286,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         isGrey: false,
         isCutOff,
         plan: planKind(config, rules, instance.buildingId),
+        isTall: rules.buildings[instance.buildingId]?.tall,
         readyImage:
           readyResourceId === null ? undefined : labelOf(rules, 'resources', readyResourceId).image,
         ready,
@@ -301,6 +314,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         isFull: false,
         isCutOff: false,
         plan: 'star',
+        isTall: rule?.tall,
       };
     }),
   ];
@@ -466,6 +480,7 @@ export function cellText(
   }
   if (hasRoad(ground, cell)) return `${place}Straße`;
   if (ground.water.some((area: CityArea) => contains(area, cell))) return `${place}Wasser`;
+  if (ground.rocks?.some((area) => contains(area, cell))) return `${place}Felsen`;
   const closed = closedDistrictAt(ground, cell);
   if (closed !== null) return `${place}${closed.name}, ${closed.isForSale ? 'zu kaufen' : 'noch zu'}`;
   return ground.districts.some((area: DistrictView) => contains(area, cell)) ? `${place}frei` : `${place}Umland`;
@@ -497,21 +512,19 @@ function besides({ x, y }: Cell): Cell[] {
  * daneben, von dem aus der Spieler selbst weiterzieht.
  */
 export function roadSuggestion(
-  config: WorldConfig,
-  rules: WorldRules,
-  world: WorldProgress,
   ground: CityGround,
   { x, y, width, height }: CityThing,
+  canLay: (cell: Cell) => boolean,
 ): readonly Cell[] {
   const area = { x, y, columns: width, rows: height };
   const roads = new Set(ground.roads);
   const isFree = (cell: Cell): boolean =>
-    cell.x >= 0 &&
-    cell.y >= 0 &&
+    cell.x >= (ground.minX ?? 0) &&
+    cell.y >= (ground.minY ?? 0) &&
     cell.x < ground.columns &&
     cell.y < ground.rows &&
     !contains(area, cell) &&
-    roadProblem(config, rules, world, 'lay', cell) === null;
+    canLay(cell);
 
   const starts: Cell[] = [];
   for (let column = x; column < x + width; column++) starts.push({ x: column, y: y - 1 }, { x: column, y: y + height });

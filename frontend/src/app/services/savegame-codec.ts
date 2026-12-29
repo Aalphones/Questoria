@@ -311,13 +311,14 @@ function readArea(value: unknown): CityArea {
 }
 
 function readShare(value: unknown): CityShare {
-  const { land, closed, water, roads, occupied, areas, ...sums } = record(value, [
-    'land', 'closed', 'water', 'roads', 'occupied', 'residents', 'jobs', 'joy', 'areas',
+  const { land, closed, water, rocks, roads, occupied, areas, ...sums } = record(value, [
+    'land', 'closed', 'water', 'rocks', 'roads', 'occupied', 'residents', 'jobs', 'joy', 'areas',
   ]);
   return {
     land: listOf(land, MAX_AREAS, readArea),
     closed: listOf(closed, MAX_AREAS, readArea),
     water: listOf(water, MAX_AREAS, readArea),
+    ...(rocks === undefined ? {} : { rocks: listOf(rocks, MAX_AREAS, readArea) }),
     roads: listOf(roads, MAX_ROADS, cell),
     occupied: listOf(occupied, MAX_AREAS, readArea),
     residents: count(sums['residents']),

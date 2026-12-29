@@ -112,6 +112,9 @@ export interface BuildingRule {
   readonly plans?: Readonly<Record<number, string>>;
   /** Steht nur am Straßenrand und arbeitet nur mit Anschluss. */
   readonly needs_road?: boolean;
+  readonly needs_water?: boolean;
+  readonly style?: string;
+  readonly tall?: boolean;
   readonly levels: readonly BuildingLevel[];
 }
 
@@ -123,11 +126,14 @@ export interface CityArea {
   readonly rows: number;
 }
 
+export type GroundKind = 'grass' | 'paved' | 'forest' | 'sand' | 'snow' | 'rock';
+
 export interface DistrictRule extends CityArea {
   readonly id: string;
   readonly requires: true | Requirement;
   /** Mit Preis ist das Viertel Bauland, das der Spieler kauft. */
   readonly costs?: readonly Material[];
+  readonly ground?: GroundKind;
 }
 
 /** Ein Bauwerk mit festem Platz. Mit `costs` steht dort zuerst eine Ruine. */
@@ -160,6 +166,7 @@ export interface ExpansionRule {
 export interface CityRule {
   readonly districts: readonly DistrictRule[];
   readonly water: readonly CityArea[];
+  readonly rocks?: readonly CityArea[];
   readonly roads: readonly CityArea[];
   readonly landmarks: readonly LandmarkRule[];
   readonly expansion?: ExpansionRule;

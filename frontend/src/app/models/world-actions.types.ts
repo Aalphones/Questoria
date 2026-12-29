@@ -318,6 +318,8 @@ export type CityReason =
   | 'outside'
   | 'closed_district'
   | 'water'
+  | 'rock'
+  | 'needs_water'
   | 'needs_road'
   | 'needs_residents'
   | 'not_enough'

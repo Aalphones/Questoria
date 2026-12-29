@@ -157,6 +157,7 @@ export class CityCanvas {
 
     return (assetId: string | undefined): string | null => {
       if (assetId === undefined) return null;
+      if (assetId.startsWith('/') || assetId.startsWith('http:') || assetId.startsWith('https:') || assetId.startsWith('blob:')) return assetId;
       const url = urls.get(assetId) ?? this.content.assetUrl(release, assetId);
       urls.set(assetId, url);
 
@@ -208,9 +209,13 @@ export class CityCanvas {
   /** Das Feld in der Mitte des freien Ausschnitts. */
   middleCell(): Cell {
     const { x, y } = cellAt(fromScreen(this.camera, this.view, this.focusPoint()));
-    const { columns, rows } = this.ground();
+    const { columns, rows, minX = 0, minY = 0 } = this.ground();
 
-    return { x: clamp(x, 0, columns - 1), y: clamp(y, 0, rows - 1) };
+    return { x: clamp(x, minX, columns - 1), y: clamp(y, minY, rows - 1) };
+  }
+
+  center(area: CityArea): void {
+    this.glideTo(centerOf(area));
   }
 
   /**
@@ -323,7 +328,7 @@ export class CityCanvas {
     );
     const zoom = clamp(fit, startZoom(this.view), Math.max(FIT_ZOOM_MAX, startZoom(this.view)));
     const center = fit >= zoom ? centerOf(area) : (this.centerOfBuildings() ?? centerOf(area));
-    this.camera = clampCamera({ ...center, zoom }, columns, rows);
+    this.camera = clampCamera({ ...center, zoom }, this.ground());
     this.hasStarted = true;
   }
 
@@ -429,9 +434,8 @@ export class CityCanvas {
   }
 
   private moveCamera(camera: Camera): void {
-    const { columns, rows } = this.ground();
     this.glide = null;
-    this.camera = clampCamera(camera, columns, rows);
+    this.camera = clampCamera(camera, this.ground());
     this.requestDraw();
   }
 
@@ -446,7 +450,6 @@ export class CityCanvas {
 
   /** Fährt so, dass `world` im freien Ausschnitt auf Höhe `focusY` steht. */
   private glideTo(world: Point, focusY = this.view.height * FOCUS.y): void {
-    const { columns, rows } = this.ground();
     const focus = { x: this.view.width * FOCUS.x, y: focusY };
     const to = clampCamera(
       {
@@ -454,8 +457,7 @@ export class CityCanvas {
         y: world.y - (focus.y - this.view.height / 2) / this.camera.zoom,
         zoom: this.camera.zoom,
       },
-      columns,
-      rows,
+      this.ground(),
     );
     this.velocity = { x: 0, y: 0 };
     if (this.isMotionReduced) this.camera = to;
@@ -496,9 +498,8 @@ export class CityCanvas {
       };
       if (share === 1) this.glide = null;
     } else if (this.isCoasting()) {
-      const { columns, rows } = this.ground();
       const { x, y } = this.velocity;
-      this.camera = clampCamera(panned(this.camera, x * elapsed, y * elapsed), columns, rows);
+      this.camera = clampCamera(panned(this.camera, x * elapsed, y * elapsed), this.ground());
       const rest = COAST_PER_MS ** elapsed;
       this.velocity = { x: x * rest, y: y * rest };
     }

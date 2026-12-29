@@ -1,14 +1,15 @@
 import type { CityArea } from '../../../models/economy.types';
 import type { CityGround, CityThing, DistrictView, PlanKind } from '../../../services/city-view.rules';
-import { cellKey, type Cell } from '../../../services/city.rules';
+import { cellKey, contains, type Cell } from '../../../services/city.rules';
 import { ICON_PATHS } from '../../../ui/icon/icon-paths';
 import type { CellMark, CityGhost } from './city-canvas.types';
 import { CityDeco, type DecoView } from './city-deco';
-import { CityGroundPainter, type GroundLayer } from './city-ground';
+import { CityGroundPainter, districtTextures, type GroundImages, type GroundLayer } from './city-ground';
 import type { CityPalette } from './city-palette';
 import {
   TILE_HEIGHT,
   TILE_WIDTH,
+  cellAt,
   centerOf,
   clamp,
   toScreen,
@@ -188,7 +189,10 @@ export class CityPainter {
 
   /** Das vorderste Bauwerk, dessen Bild am Weltpunkt nicht durchsichtig ist. */
   thingAt({ x, y }: Point): string | null {
+    const cell = cellAt({ x, y });
     const hit = [...this.drawn].reverse().find((drawn: Drawn) => {
+      const { thing } = drawn;
+      if (thing.isTall && !contains({ ...thing, columns: thing.width, rows: thing.height }, cell)) return false;
       const u = (x - drawn.x) / drawn.width;
       const v = (y - drawn.y) / drawn.height;
       if (u < 0 || u >= 1 || v < 0 || v >= 1 || drawn.url === null) return false;
@@ -275,10 +279,23 @@ export class CityPainter {
       ground.shoreImage,
     ].map((assetId: string | undefined) => this.imageUrl(assetId));
     const images = urls.map((url: string | null) => (url === null ? null : this.sprites.imageOf(url)));
-    const key = urls.map((url: string | null, index: number) => (images[index] ? url : '')).join('|');
+    const districtImages = new Map<string, Pick<GroundImages, 'ground' | 'road'>>();
+    for (const district of ground.districts) {
+      const key = districtTextures(district);
+      if (districtImages.has(key)) continue;
+      const load = (id: string | undefined) => {
+        const url = this.imageUrl(id);
+        return url === null ? null : this.sprites.imageOf(url) ?? null;
+      };
+      districtImages.set(key, { ground: load(district.groundImage), road: load(district.roadImage) });
+    }
+    const key = JSON.stringify([
+      urls.map((url, index) => (images[index] ? url : null)),
+      [...districtImages].map(([key, { ground, road }]) => [key, ground?.src, road?.src]),
+    ]);
     if (this.painter === null || this.painterKey !== key) {
       const [grass = null, road = null, water = null, shore = null] = images;
-      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, water, shore });
+      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, water, shore }, districtImages);
       this.painterKey = key;
       this.layer = null;
     }
@@ -372,7 +389,7 @@ export class CityPainter {
 
   private drawThings(
     camera: Camera,
-    { things, ghost, movingId }: CityScene,
+    { things, ghost, movingId, selected, cursor, marks }: CityScene,
     stillGrey: readonly CityArea[],
     now: number,
   ): void {
@@ -396,12 +413,18 @@ export class CityPainter {
     );
     const drawn: Drawn[] = [];
     const ghostBox = ghostThing === null ? null : this.boxOf(ghostThing);
+    const boxes = sorted.map((thing) => this.boxOf(thing)).filter((box) => this.isVisible(camera, box));
+    const marked = [...marks, ...(cursor === null ? [] : [cursor])].map(({ x, y }) => ({
+      point: centerOf({ x, y, columns: 1, rows: 1 }), depth: 2 * x + 2 * y + 2,
+    }));
+    if (selected !== null) marked.push({
+      point: centerOf(selected), depth: 2 * selected.x + 2 * selected.y + selected.columns + selected.rows,
+    });
     this.ghostTop = ghostBox === null ? null : { x: ghostBox.x + ghostBox.width / 2, y: ghostBox.y };
     this.ghostBottom = ghost === null ? null : toWorld(ghost.x + ghost.width, ghost.y + ghost.height);
 
-    for (const thing of sorted) {
-      const box = this.boxOf(thing);
-      if (!this.isVisible(camera, box)) continue;
+    for (const box of boxes) {
+      const { thing } = box;
       const isGrey =
         thing.isGrey ||
         stillGrey.some(
@@ -414,7 +437,13 @@ export class CityPainter {
       if (thing === ghostThing) this.context.globalAlpha = GHOST_ALPHA;
       else {
         drawn.push(box);
-        if (ghostThing !== null && isCovering(box, ghostBox, ghostThing)) this.context.globalAlpha = COVERING_ALPHA;
+        const coversGhost = ghostThing !== null && isCovering(box, ghostBox, ghostThing);
+        const coversTarget = thing.isTall && (
+          marked.some(({ point, depth }) => depthOf(thing) > depth &&
+            point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height)
+          || boxes.some((behind) => isCovering(box, behind, behind.thing))
+        );
+        if (coversGhost || coversTarget) this.context.globalAlpha = COVERING_ALPHA;
       }
       this.drawThing(camera, box, isGrey, now);
       this.context.globalAlpha = 1;

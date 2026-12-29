@@ -1,18 +1,18 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
 import type { Achievement } from '../../../models/content.types';
 import type { BaseCommand, CityCommand } from '../../../models/economy.types';
 import type { WorldEffect } from '../../../models/world-actions.types';
 import { AchievementService } from '../../../services/achievement.service';
 import { feedbackText, rejectionText } from '../../../services/base-view.rules';
+import { cityId, cityOwner, localCityId } from '../../../services/city-catalog.rules';
 import { CitySceneService } from '../../../services/city-scene.service';
 import { leaveText } from '../../../services/city-view.rules';
 import { contentsOf } from '../../../services/city.rules';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { ProgressService } from '../../../services/progress.service';
-import { WorldActions } from '../../../services/world-actions';
 import type { CityCanvas } from '../canvas/city-canvas';
 import type { CityMessage } from '../city.types';
 
@@ -43,7 +43,6 @@ function mergeCollected(effects: readonly WorldEffect[]): WorldEffect[] {
 @Injectable()
 export class CityFeedback {
   private readonly scene = inject(CitySceneService);
-  private readonly actions = inject(WorldActions);
   private readonly achievements = inject(AchievementService);
   private readonly progress = inject(ProgressService);
   private readonly narration = inject(NarrationService);
@@ -58,7 +57,8 @@ export class CityFeedback {
   );
   /** Nur für Vorleseprogramme: was unter dem Feldzeiger liegt und was eingesammelt wurde. */
   readonly announcement = signal('');
-  readonly isSaving = signal(false);
+  private readonly saving = signal(false);
+  readonly isSaving = computed(() => this.saving() || this.scene.loading());
 
   /** Was gelungen ist, verschwindet von selbst. Eine Absage bleibt bis zum nächsten Handgriff. */
   private readonly messageExpiry = effect((onCleanup: (cleanup: () => void) => void) => {
@@ -93,7 +93,13 @@ export class CityFeedback {
    * deshalb draußen, solange wenigstens eines etwas abgeben kann. Sonst erklärt die Absage den Grund.
    */
   async collect(ids: readonly string[]): Promise<void> {
-    const settlement = this.scene.loaded()?.snapshot.settlement;
+    for (const owner of new Set(ids.map(cityOwner))) {
+      await this.collectFrom(owner, ids.filter((id) => cityOwner(id) === owner).map(localCityId));
+    }
+  }
+
+  private async collectFrom(worldId: string, ids: readonly string[]): Promise<void> {
+    const settlement = this.scene.worldOf(worldId)?.snapshot.settlement;
     const room = new Map(settlement?.free);
     const fitting = ids.filter((id: string) => {
       let isFitting = false;
@@ -106,22 +112,23 @@ export class CityFeedback {
       return isFitting;
     });
     const chosen = fitting.length > 0 ? fitting : ids.slice(0, 1);
-    await this.run(...chosen.map((id: string): BaseCommand => ({ type: 'collect', id })));
+    await this.runFor(worldId, ...chosen.map((id: string): BaseCommand => ({ type: 'collect', id })));
   }
 
   /**
    * Vom Antippen bis zur bestätigten Ablage. Mehrere Züge gelten alle oder keiner. Rückgabe: die
    * Wirkungen, `null` nach einer Absage.
    */
-  async run(...commands: readonly (BaseCommand | CityCommand)[]): Promise<readonly WorldEffect[] | null> {
-    const before = this.scene.loaded();
-    if (before === null) return null;
+  async runFor(worldId: string, ...commands: readonly (BaseCommand | CityCommand)[]): Promise<readonly WorldEffect[] | null> {
+    const before = this.scene.worldOf(worldId);
+    if (before === null || this.isSaving() || commands.length === 0) return null;
     const { world, rules, snapshot } = before;
-    const worldId = world.world_id;
-    this.isSaving.set(true);
-    const result = await this.actions.dispatch(worldId, ...commands);
-    this.isSaving.set(false);
-    this.scene.refresh();
+    this.saving.set(true);
+    const result = await this.scene.dispatch(worldId, ...commands).finally(() => {
+      this.saving.set(false);
+      this.scene.refresh();
+    });
+    if (result === null) return null;
     if (!result.ok) {
       const isLeaving = commands.some(({ type }) => ['remove_building', 'store_building', 'rearrange'].includes(type));
       this.fail(isLeaving ? leaveText(result.error) : rejectionText(result.error));
@@ -143,7 +150,7 @@ export class CityFeedback {
     ]
       .filter((line: string | null) => line !== null)
       .join(' ');
-    this.show(effects);
+    this.show(worldId, effects);
     const isMoment = earned.length > 0 || effects.some(({ type }: WorldEffect) => type === 'landmark_restored');
     if (text !== '') {
       const isOnlyCollected = earned.length === 0 && effects.every(({ type }: WorldEffect) => type === 'collected');
@@ -153,17 +160,17 @@ export class CityFeedback {
     return effects;
   }
 
-  private show(effects: readonly WorldEffect[]): void {
+  private show(worldId: string, effects: readonly WorldEffect[]): void {
     for (const entry of effects) {
       switch (entry.type) {
         case 'building_constructed':
         case 'building_upgraded':
         case 'landmark_restored':
-          this.canvas()?.startSite(entry.instanceId);
+          this.canvas()?.startSite(cityId(worldId, entry.instanceId));
           this.sound.play(entry.type === 'building_constructed' ? 'build' : 'upgrade');
           break;
         case 'collected':
-          this.canvas()?.showGain(entry.instanceId, `+${entry.amount}`);
+          this.canvas()?.showGain(cityId(worldId, entry.instanceId), `+${entry.amount}`);
           this.sound.play('collect');
           break;
         case 'parcel_bought':

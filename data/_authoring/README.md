@@ -59,7 +59,7 @@ Ein Profil wechselt erst auf einen neuen aktiven Release (oder nach einem Rückr
 
 ### Die Basis im Spiel
 
-Eine v2-Welt mit `base_id` bekommt unter „Basis“ einen eigenen Bildschirm, erreichbar von der Kopfzeile jeder Weltansicht. Welten ohne Basis zeigen den Zugang nicht. Das Spiel liest alles aus dem Content: Raster, Gebäude, Kosten und Raten, Ressourcen, Gegenstände, Baupläne, Medaillen und Karten samt Namen und Bildern.
+Eine v2-Welt mit `base_id` bringt Land, Bauten und Rohstoffe in die gemeinsame Stadt. „Stadt“ in der Welt und „Meine Stadt“ in der Galaxie führen auf dieselbe Karte. Gebäude werden aus den Rohstoffen ihrer Herkunftswelt bezahlt. Straßen und Viertel gehören der Welt des Baugrunds. Raster, Gelände, Gebäude, Kosten und Erträge kommen aus dem Content.
 
 - **Beispiel-Sprites:** Jede Gebäudestufe kann ein freigestelltes Bild `levels[].sprite_asset_id` (Rolle `sprite`, Ziel 512 × 512) haben, Ressourcen, Gegenstände, Baupläne und Medaillen ein `icon_asset_id` (Rolle `achievement`, Ziel 128 × 128). Ohne Bild zeigt das Spiel Rahmen, Namen und Stufe, bedienbar bleibt alles. Gebäude erscheinen auf dem Raster mit Rahmen und Namensschild, nie nur durch ihre Farbe. Das Belohnungsbild `package.image_asset_id` eines Pakets zeigt das Spiel noch nicht an, auch nicht in der Ergebnisansicht.
 - **Tonrollen:** Gesprochenes hat immer die Rolle `voice`. `package.feedback_asset_id` eines Belohnungspakets spielt das Spiel nach dem Abschluss einer Mission, die dieses Paket tatsächlich vergeben hat. Nichts davon läuft, wenn der Spieler „Lesen“ oder Ton aus gewählt hat. Rückmeldungen der Basis (Bau, Ausbau, Einsammeln, Verschieben) sind Text und werden im Vorlesemodus mit der Computerstimme gesprochen. Dafür gibt es keine eigene Aufnahme.

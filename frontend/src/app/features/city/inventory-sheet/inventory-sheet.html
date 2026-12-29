@@ -27,7 +27,7 @@
     @for (card of shown(); track card.key) {
       <li class="inventory-sheet__card">
         <strong class="inventory-sheet__name">{{ card.name }}{{ card.level > 1 ? ' · Stufe ' + card.level : '' }}</strong>
-        <qst-image-slot class="inventory-sheet__image" [src]="imageUrl(card.image)" [label]="card.name" fit="contain" aria-hidden="true" />
+        <qst-image-slot class="inventory-sheet__image" [src]="card.image ?? null" [label]="card.name" fit="contain" aria-hidden="true" />
         <span>Auf Lager: {{ card.instanceIds.length }}</span>
         @if (explained() === card.key) {
           <p class="inventory-sheet__text">{{ card.text ?? 'Dazu gibt es noch keine Erklärung.' }}</p>

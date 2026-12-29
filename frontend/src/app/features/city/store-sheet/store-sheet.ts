@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import type { WorldContext } from '../../../models/content.types';
 import type { NextGoal, ResourceView } from '../../../services/base-view.rules';
+import type { LoadedCity } from '../../../services/city-scene.service';
 import { GOOD_MOOD_BONUS, GREAT_MOOD_BONUS, type PeopleView } from '../../../services/city-view.rules';
 import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
@@ -34,7 +35,7 @@ export class StoreSheet {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly world = input.required<WorldContext>();
-  readonly resources = input.required<readonly ResourceView[]>();
+  readonly worlds = input.required<readonly LoadedCity[]>();
   readonly people = input<PeopleView | null>(null);
   readonly goal = input<NextGoal | null>(null);
   /** Dem nächsten Ziel fehlt ein Ding, das im Atelier geflickt wird. */
@@ -55,7 +56,7 @@ export class StoreSheet {
     return limit > 0 && stock >= limit;
   }
 
-  protected imageUrl(assetId: string | undefined): string | null {
-    return assetId === undefined ? null : this.content.assetUrl(this.world(), assetId);
+  protected imageUrl(world: WorldContext, assetId: string | undefined): string | null {
+    return assetId === undefined ? null : this.content.assetUrl(world, assetId);
   }
 }

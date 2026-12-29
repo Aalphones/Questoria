@@ -4,7 +4,8 @@
 
 <h1 class="visually-hidden">Deine Welten</h1>
 
-<qst-night-bar title="Galaxie" homeLabel="Zurück zur Heimatwelt" (menuPressed)="isMenuOpen.set(true)" (homePressed)="showHome()" />
+<qst-night-bar title="Galaxie" cityLabel="Meine Stadt" [cityLink]="cityLink()"
+  homeLabel="Zurück zur Heimatwelt" (menuPressed)="isMenuOpen.set(true)" (homePressed)="showHome()" />
 <qst-game-menu [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
 
 <div class="main-hub__stage">

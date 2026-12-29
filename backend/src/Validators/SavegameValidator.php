@@ -146,6 +146,7 @@ final class SavegameValidator
                 static fn (string $key): bool => self::isListOf($share[$key] ?? null, self::MAXIMUM_AREAS, self::isArea(...)),
             )
             && self::isListOf($share['roads'] ?? null, self::MAXIMUM_ROADS, self::isCell(...))
+            && self::isListOf($share['rocks'] ?? [], self::MAXIMUM_AREAS, self::isArea(...))
             && array_all(['residents', 'jobs', 'joy'], static fn (string $key): bool => self::isCount($share[$key] ?? null))
             && self::isListOf($share['areas'] ?? null, self::MAXIMUM_AREAS, self::isEffectArea(...));
     }

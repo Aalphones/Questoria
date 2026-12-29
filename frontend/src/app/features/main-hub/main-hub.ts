@@ -58,6 +58,8 @@ export class MainHub {
 
     return hub.status === 'loaded' ? hub.data.installed_themes : [];
   });
+  protected readonly cityLink = computed(() => this.installedThemes().some(({ has_base }) => has_base !== false)
+    ? ['/stadt'] : null);
 
   private readonly allWorlds = toSignal(
     toObservable(this.installedThemes).pipe(switchMap((themes) => this.loadWorlds(themes))),

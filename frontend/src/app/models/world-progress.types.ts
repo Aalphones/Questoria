@@ -42,6 +42,7 @@ export interface CityShare {
   /** Viertel, die noch verschlossen sind. */
   readonly closed: readonly CityArea[];
   readonly water: readonly CityArea[];
+  readonly rocks?: readonly CityArea[];
   readonly roads: readonly string[];
   /** Grundflächen von Gebäuden und Ruinen. */
   readonly occupied: readonly CityArea[];

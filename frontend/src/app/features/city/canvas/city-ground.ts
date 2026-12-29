@@ -1,4 +1,4 @@
-import type { CityArea } from '../../../models/economy.types';
+import type { CityArea, GroundKind } from '../../../models/economy.types';
 import type { CityGround, DistrictView } from '../../../services/city-view.rules';
 import { cellKey, contains, parseCell, type Cell } from '../../../services/city.rules';
 import type { CityPalette } from './city-palette';
@@ -25,6 +25,10 @@ const MAX_WAY_OUT_WIDTH = 2;
 const ROAD_EDGE = 0.06;
 /** Benachbarte Felder überlappen, sonst blitzt zwischen ihnen der Untergrund durch. */
 const OVERLAP = 0.01;
+const TRANSITION = 0.32;
+const GROUND_COLORS: Record<GroundKind, string> = {
+  grass: '#8fa864', paved: '#a69d88', forest: '#5e794d', sand: '#cfb783', snow: '#dee7ee', rock: '#8b9093',
+};
 
 const NEIGHBORS: readonly Cell[] = [
   { x: -1, y: 0 },
@@ -56,6 +60,10 @@ export interface GroundImages {
   readonly road: HTMLImageElement | null;
   readonly water: HTMLImageElement | null;
   readonly shore: HTMLImageElement | null;
+}
+
+export function districtTextures({ groundImage, roadImage }: DistrictView): string {
+  return JSON.stringify([groundImage, roadImage]);
 }
 
 /** Fertig gemalter Boden. `box` ist sein Platz in Weltpunkten. */
@@ -105,19 +113,31 @@ export class CityGroundPainter {
   private readonly open: Brushes;
   private readonly closed: Brushes;
   private outside: Outside | null = null;
+  private readonly terrains = new Map<string, { open: Brushes; closed: Brushes }>();
 
-  constructor(palette: CityPalette, images: GroundImages) {
+  constructor(
+    palette: CityPalette,
+    images: GroundImages,
+    districtImages: ReadonlyMap<string, Pick<GroundImages, 'ground' | 'road'>>,
+  ) {
     this.open = brushesOf(palette, images, false);
     this.closed = brushesOf(palette, images, true);
+    for (const [key, textures] of districtImages) {
+      const localImages = { ...images, ...textures };
+      this.terrains.set(key, {
+        open: brushesOf(palette, localImages, false),
+        closed: brushesOf(palette, localImages, true),
+      });
+    }
   }
 
   /** `closedAgain` malt ein offenes Viertel noch einmal grau, als Ausgangsbild fürs Öffnen. */
   paint(ground: CityGround, closedAgain: readonly string[] = []): GroundLayer {
-    const { columns, rows } = ground;
-    const reach = columns + rows + 4 * MARGIN_CELLS;
+    const { columns, rows, minX = 0, minY = 0 } = ground;
+    const reach = columns - minX + rows - minY + 4 * MARGIN_CELLS;
     const box = {
-      x: (-(rows + 2 * MARGIN_CELLS) * TILE_WIDTH) / 2,
-      y: -MARGIN_CELLS * TILE_HEIGHT,
+      x: ((minX - rows - 2 * MARGIN_CELLS) * TILE_WIDTH) / 2,
+      y: ((minX + minY) * TILE_HEIGHT) / 2 - MARGIN_CELLS * TILE_HEIGHT,
       width: (reach * TILE_WIDTH) / 2,
       height: (reach * TILE_HEIGHT) / 2,
     };
@@ -143,13 +163,13 @@ export class CityGroundPainter {
 
   /** Umland in Feldmaßen: graues Land bis zum Bildrand, darin Wasser und Straßen der Welt. */
   paintOutside(context: CanvasRenderingContext2D, ground: CityGround): void {
-    const { columns, rows } = ground;
+    const { columns, rows, minX = 0, minY = 0 } = ground;
     context.fillStyle = this.closed.ground;
     context.fillRect(
-      -OUTSIDE_CELLS,
-      -OUTSIDE_CELLS,
-      columns + 2 * OUTSIDE_CELLS,
-      rows + 2 * OUTSIDE_CELLS,
+      minX - OUTSIDE_CELLS,
+      minY - OUTSIDE_CELLS,
+      columns - minX + 2 * OUTSIDE_CELLS,
+      rows - minY + 2 * OUTSIDE_CELLS,
     );
     const { water, ways } = this.outsideOf(ground);
     paintWater(context, { areas: water, all: [...ground.water, ...water], brushesAt: () => this.closed });
@@ -169,18 +189,30 @@ export class CityGroundPainter {
 
   private paintInside(layer: CanvasRenderingContext2D, ground: CityGround): void {
     const isWater = (cell: Cell): boolean => ground.water.some((area: CityArea) => contains(area, cell));
-    const isOpenLand = (cell: Cell): boolean =>
-      ground.districts.some((district: DistrictView) => district.isOpen && contains(district, cell));
+    const byLayer = [...ground.districts].reverse();
+    const districtAt = (cell: Cell) => byLayer.find((district) => contains(district, cell));
+    const looks = (district: DistrictView | undefined): Brushes => {
+      if (district === undefined) return this.closed;
+      const styles = this.terrains.get(districtTextures(district));
+      return district.isOpen ? styles?.open ?? this.open : styles?.closed ?? this.closed;
+    };
 
-    for (const { x, y, columns, rows, isOpen } of ground.districts) {
-      layer.fillStyle = isOpen ? this.open.ground : this.closed.ground;
+    for (const district of ground.districts) {
+      const { x, y, columns, rows, ground: kind, isOpen } = district;
+      layer.fillStyle = isOpen && kind !== undefined ? GROUND_COLORS[kind] : looks(district).ground;
       layer.fillRect(x, y, columns + OVERLAP, rows + OVERLAP);
     }
+    this.paintTransitions(layer, ground.districts);
 
     const roads = ground.roads.map((key: string): Cell => parseCell(key) ?? { x: 0, y: 0 });
-    const onLand = (cells: readonly Cell[]) =>
-      cells.map((cell: Cell) => ({ ...cell, brushes: isOpenLand(cell) ? this.open : this.closed }));
-    this.paintHardGround(layer, onLand(pavedCells(ground)), onLand(roads.filter((cell: Cell) => !isWater(cell))));
+    const way = new Set(ground.roads);
+    const street = (cell: Cell) => ({ ...cell, brushes: looks(districtAt(cell)) });
+    const underBuilding = (cell: Cell) => {
+      const neighbour = NEIGHBORS.map(({ x, y }) => ({ x: cell.x + x, y: cell.y + y }))
+        .find(({ x, y }) => way.has(cellKey(x, y)));
+      return { ...cell, brushes: looks(districtAt(neighbour ?? cell)) };
+    };
+    this.paintHardGround(layer, pavedCells(ground).map(underBuilding), roads.filter((cell) => !isWater(cell)).map(street));
 
     const bright = brightWater(ground);
     paintWater(layer, {
@@ -188,7 +220,49 @@ export class CityGroundPainter {
       all: [...ground.water, ...outsideWater(ground)],
       brushesAt: ({ x, y }: Cell) => (bright.has(cellKey(x, y)) ? this.open : this.closed),
     });
-    this.paintBridges(layer, ground, roads.filter(isWater), bright, isWater);
+    this.paintBridges(layer, ground, roads.filter(isWater), (cell) => looks(districtAt(cell)));
+    for (const { x, y, columns, rows } of ground.links ?? []) {
+      layer.fillStyle = this.closed.roadEdge;
+      layer.fillRect(x, y - ROAD_EDGE, columns, rows + 2 * ROAD_EDGE);
+      layer.fillStyle = this.closed.road;
+      layer.fillRect(x, y, columns, rows);
+    }
+    for (const { x, y, columns, rows } of ground.rocks ?? []) {
+      layer.fillStyle = districtAt({ x, y })?.isOpen ? '#697070' : '#686b6b';
+      layer.fillRect(x + 0.08, y + 0.08, columns - 0.16, rows - 0.16);
+      layer.fillStyle = '#aaa9a1';
+      layer.fillRect(x + 0.14, y + 0.14, columns - 0.28, 0.13);
+    }
+  }
+
+  private paintTransitions(layer: CanvasRenderingContext2D, districts: readonly DistrictView[]): void {
+    const open = districts.filter(({ isOpen }) => isOpen);
+    for (const one of open) {
+      for (const other of open) {
+        if (one.ground === other.ground) continue;
+        const from = GROUND_COLORS[one.ground ?? 'grass'];
+        const to = GROUND_COLORS[other.ground ?? 'grass'];
+        const right = one.x + one.columns;
+        const bottom = one.y + one.rows;
+        const y = Math.max(one.y, other.y);
+        const x = Math.max(one.x, other.x);
+        const rows = Math.min(bottom, other.y + other.rows) - y;
+        const columns = Math.min(right, other.x + other.columns) - x;
+        if (right === other.x && rows > 0) {
+          const gradient = layer.createLinearGradient(right - TRANSITION, y, right + TRANSITION, y);
+          gradient.addColorStop(0, from);
+          gradient.addColorStop(1, to);
+          layer.fillStyle = gradient;
+          layer.fillRect(right - TRANSITION, y, 2 * TRANSITION, rows);
+        } else if (bottom === other.y && columns > 0) {
+          const gradient = layer.createLinearGradient(x, bottom - TRANSITION, x, bottom + TRANSITION);
+          gradient.addColorStop(0, from);
+          gradient.addColorStop(1, to);
+          layer.fillStyle = gradient;
+          layer.fillRect(x, bottom - TRANSITION, columns, 2 * TRANSITION);
+        }
+      }
+    }
   }
 
   /**
@@ -215,20 +289,18 @@ export class CityGroundPainter {
     layer: CanvasRenderingContext2D,
     ground: CityGround,
     bridges: readonly Cell[],
-    bright: ReadonlySet<string>,
-    isWater: (cell: Cell) => boolean,
+    brushesAt: (cell: Cell) => Brushes,
   ): void {
     const roads = new Set(ground.roads);
-    const isOpenWater = (x: number, y: number): boolean => isWater({ x, y }) && !roads.has(cellKey(x, y));
     const fill = (brush: CanvasPattern | string, x: number, y: number, width: number, height: number): void => {
       layer.fillStyle = brush;
       layer.fillRect(x, y, width, height);
     };
     for (const { x, y } of bridges) {
-      const brushes = bright.has(cellKey(x, y)) ? this.open : this.closed;
+      const brushes = brushesAt({ x, y });
       fill(brushes.road, x, y, 1 + OVERLAP, 1 + OVERLAP);
       for (const step of NEIGHBORS) {
-        if (!isOpenWater(x + step.x, y + step.y)) continue;
+        if (roads.has(cellKey(x + step.x, y + step.y))) continue;
         if (step.x + step.y > 0) paintBridgeFace(layer, { x, y }, step.x > 0, brushes);
         if (step.x === 0) fill(brushes.bridge, x, step.y < 0 ? y - 0.02 : y + 0.9, 1 + OVERLAP, 0.12);
         else fill(brushes.bridge, step.x < 0 ? x - 0.02 : x + 0.9, y, 0.12, 1 + OVERLAP);
@@ -289,7 +361,9 @@ export function brightWater(ground: CityGround): ReadonlySet<string> {
         x += step.x;
         y += step.y;
       }
-      return ground.districts.some((district: DistrictView) => district.isOpen && contains(district, { x, y }));
+      return ground.districts.some((district: DistrictView) =>
+        district.isOpen && (contains(district, cell) || contains(district, { x, y })),
+      );
     });
   const bright = new Set<string>();
   for (const { x, y, columns, rows } of ground.water) {

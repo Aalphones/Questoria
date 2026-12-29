@@ -168,7 +168,7 @@ final readonly class DraftValidator
                 'animation_too_long' => 'Diese Bilderfolge dauert zu lange.',
                 'overlap', 'outside', 'city_gap', 'no_open_district', 'district_without_road' => 'Der Stadtplan geht nicht auf.',
                 'ruin_incomplete', 'ruin_unaffordable' => 'Diese Ruine lässt sich nicht aufbauen.',
-                'water', 'closed_district', 'needs_road', 'occupied' => 'An dieser Stelle lässt sich nicht bauen.',
+                'water', 'rock', 'needs_water', 'closed_district', 'needs_road', 'occupied' => 'An dieser Stelle lässt sich nicht bauen.',
                 'needs_residents' => 'Dafür wohnen zu wenige Leute in der Stadt.',
                 'insufficient_funds', 'exceeds_capacity', 'no_repeatable_source' => 'Das lässt sich an dieser Stelle nicht bezahlen.',
                 'storage_full' => 'Das Lager ist voll.',

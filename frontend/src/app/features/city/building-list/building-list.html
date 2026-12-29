@@ -1,16 +1,30 @@
 <dialog #dialog class="building-list" aria-labelledby="building-list-title">
   <header class="dialog-header">
-    <h2 id="building-list-title" class="building-list__title">Gebäude</h2>
+    <h2 id="building-list-title" class="building-list__title">Stadtansicht</h2>
     <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
   </header>
 
+  @for (group of districtGroups(); track group.id) {
+    <h3 class="building-list__title">{{ group.name }}</h3>
+    <ul class="building-list__entries">
+      @for (district of group.districts; track district.id) {
+        <li>
+          <button type="button" class="building-list__entry" (click)="center(district.id)">
+            <strong><qst-icon name="map" />{{ district.name }}</strong>
+            <span class="building-list__state">{{ district.isUnavailable ? 'Nicht geladen' : district.isOpen ? 'Offen' : 'Geschlossen' }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <h3 class="building-list__title">Gebäude</h3>
   <ul class="building-list__entries">
     @for (entry of entries(); track entry.id) {
       <li>
         <button type="button" class="building-list__entry" (click)="choose(entry.id)">
           <strong><qst-icon name="home" />{{ entry.name }}</strong>
           <span class="building-list__state">{{ entry.state }}</span>
-          <qst-benefits class="building-list__benefits" [release]="release()" [benefits]="entry.benefits" />
+          <qst-benefits class="building-list__benefits" [release]="entry.release" [benefits]="entry.benefits" />
         </button>
       </li>
     } @empty {

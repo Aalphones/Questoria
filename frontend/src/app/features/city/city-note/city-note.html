@@ -28,7 +28,7 @@
         (chosen)="chosen.emit($event)"
       />
     }
-    @if (removal !== null || view.mission !== null || view.opensAtelier || offersRoad()) {
+    @if (removal !== null || view.mission !== null || view.opensAtelier || view.offersMaterials || offersRoad()) {
       <div class="city-note__actions">
         @if (offersRoad()) {
           <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="roadWanted.emit()">
@@ -40,7 +40,11 @@
         }
         @if (view.mission; as mission) {
           <a class="city-note__action" [routerLink]="root().concat('episode', mission.episodeId)">
-            <qst-icon name="next" />Zu „{{ mission.name }}“
+            <qst-icon name="next" />{{ view.offersMaterials ? 'Material holen' : 'Zu „' + mission.name + '“' }}
+          </a>
+        } @else if (view.offersMaterials) {
+          <a class="city-note__action" [routerLink]="root().concat('timeline')">
+            <qst-icon name="next" />Material holen
           </a>
         }
         @if (removal !== null) {

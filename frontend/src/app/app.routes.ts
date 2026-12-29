@@ -168,7 +168,7 @@ export const routes: Routes = [
   },
   {
     path: 'stadt/:themeId',
-    data: { checkRelease: true, isBase: true, neutralLook: true },
+    data: { checkRelease: true, isBase: true, isCity: true, neutralLook: true },
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/city/city').then((module) => module.City),

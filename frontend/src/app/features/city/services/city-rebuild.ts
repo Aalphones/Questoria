@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { leaveText } from '../../../services/city-view.rules';
+import { cityOwner } from '../../../services/city-catalog.rules';
 import { CitySceneService } from '../../../services/city-scene.service';
 import { draftMoves, type CityDraft } from '../../../services/city-draft.rules';
 import { isNeeded, type Cell } from '../../../services/city.rules';
@@ -35,8 +36,8 @@ export class CityRebuild {
 
   /** Legt im Entwurf ins Inventar, was die Karte verlassen darf. Alles Weitere prüft das Speichern. */
   store(id: string): boolean {
-    const loaded = this.scene.loaded();
-    const building = loaded?.snapshot.world.base.buildings.find((entry) => entry.id === id);
+    const loaded = this.scene.worldOf(cityOwner(id));
+    const building = this.scene.placedOf(id)?.instance;
     if (loaded === null || building === undefined) return false;
     const { world } = loaded.snapshot;
     const count = world.base.buildings.filter(({ buildingId }) => buildingId === building.buildingId).length;
@@ -45,7 +46,7 @@ export class CityRebuild {
 
       return false;
     }
-    const order = Object.hasOwn(world.orders, id) ? world.orders[id] : undefined;
+    const order = Object.hasOwn(world.orders, building.id) ? world.orders[building.id] : undefined;
     if (order !== undefined && order.readyAtMs > loaded.snapshot.nowMs) {
       this.feedback.fail(leaveText('occupied'));
 
@@ -56,20 +57,24 @@ export class CityRebuild {
     return true;
   }
 
-  async save(themeId: string): Promise<void> {
+  async save(): Promise<void> {
     if (this.feedback.isSaving()) return;
-    const actual = this.progress.worldProgressOf(themeId);
-    const { moves, store, place } = draftMoves(actual, this.scene.draft());
-    if (moves.length + store.length + place.length === 0) {
-      this.leave();
-
-      return;
-    }
-    // Der Zug wird auf dem Stand ohne Entwurf geprüft, sonst rechneten Anzeige und Meldung doppelt.
     const draft = this.scene.draft();
-    this.scene.draft.set(new Map());
-    if ((await this.feedback.run({ type: 'rearrange', moves, store, place })) === null) this.scene.draft.set(draft);
-    else this.mode.set('look');
+    const pending = new Map(draft);
+    for (const worldId of new Set([...draft.keys()].map(cityOwner))) {
+      const actual = this.progress.worldProgressOf(worldId);
+      const { moves, store, place } = draftMoves(actual, this.scene.draftFor(worldId, draft));
+      this.scene.draft.set(new Map([...pending].filter(([id]) => cityOwner(id) !== worldId)));
+      if (moves.length + store.length + place.length > 0) {
+        const applied = await this.feedback.runFor(worldId, { type: 'rearrange', moves, store, place });
+        if (applied === null) {
+          this.scene.draft.set(pending);
+          return;
+        }
+      }
+      for (const id of pending.keys()) if (cityOwner(id) === worldId) pending.delete(id);
+    }
+    this.leave();
   }
 
   private change(id: string, spot: Cell | null): void {

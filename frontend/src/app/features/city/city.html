@@ -35,7 +35,7 @@
       (cursorPressed)="pressCursor()"
     />
 
-    <div class="city" [class.city--menu]="isMenuOpen()" [class.city--ideas]="isBrowsingIdeas()">
+    <div class="city" [class.city--menu]="isMenuOpen()" [class.city--searching]="isMenuOpen() && catalogSearch()" [class.city--ideas]="isBrowsingIdeas()">
       @if (isBrowsingIdeas()) {
         <header class="city__ideas-head">
           <qst-round-button icon="back" label="Zurück" (pressed)="closeIdeas()" />
@@ -56,7 +56,7 @@
         <div class="city__tip">
           <strong>{{ held.name }}</strong>
           @if (held.option; as option) {
-            <qst-price [release]="view.world" [costs]="option.costs" />
+            <qst-price [release]="option.world" [costs]="option.costs" />
           }
           <span>Ziehe das Gebäude auf einen freien Platz.</span>
         </div>
@@ -79,7 +79,7 @@
       @if (isBrowsingIdeas()) {
         <qst-idea-board
           class="city__ideas"
-          [release]="view.world"
+          [release]="ideaView()?.world ?? view.world"
           [rows]="ideas()"
           [focusId]="ideaFocus()"
           [isBusy]="feedback.isSaving()"
@@ -91,11 +91,11 @@
             <qst-build-info
               #window
               class="city__window"
-              [release]="view.world"
+              [release]="selectionWorld()?.world ?? view.world"
               [info]="details"
-              [hasIdeas]="scene.offersIdeas()"
-              (built)="place($event)"
-              (ideaOpened)="openIdeas($event)"
+              [hasIdeas]="selectionWorld()?.rules?.ideas !== undefined"
+              (built)="place(selectedBuildId())"
+              (ideaOpened)="openIdeas($event, selectionWorld()?.world?.world_id)"
               (closed)="cancel()"
             />
           } @else if (note(); as noteView) {
@@ -103,7 +103,7 @@
               <qst-round-button icon="close" label="Schließen" (pressed)="cancel()" />
               <qst-city-note
                 class="city__note"
-                [release]="view.world"
+                [release]="selectionWorld()?.world ?? view.world"
                 [note]="noteView"
                 [isBusy]="feedback.isSaving()"
                 [offersRoad]="isCutOff()"
@@ -112,7 +112,7 @@
                 (removed)="remove()"
                 (stored)="storeSelected()"
                 (roadWanted)="proposeRoad()"
-                (ideaOpened)="openIdeas($event)"
+                (ideaOpened)="openIdeas($event, selectionWorld()?.world?.world_id)"
                 (chosen)="chooseProduction($event)"
                 (collected)="collectSelected()"
               />
@@ -126,7 +126,7 @@
               [atelierLink]="atelierLink()"
               [isBusy]="feedback.isSaving()"
               (buildOpened)="openMenu()"
-              (againChosen)="place(hand.again()?.buildingId ?? '')"
+              (againChosen)="place(hand.again()?.id ?? '')"
               [storedCount]="storedCount()"
               [isPlan]="isPlan()"
               (inventoryOpened)="inventorySheet.open()"
@@ -147,12 +147,15 @@
     @if (isMenuOpen() && !isBrowsingIdeas()) {
       <qst-build-menu
         class="city__menu"
-        [release]="view.world"
-        [worldName]="view.world.title"
+        [class.city__menu--searching]="catalogSearch()"
+        [(filters)]="catalogFilters"
+        [(tab)]="catalogTab"
+        [(isSearching)]="catalogSearch"
+        [unlockedAt]="scene.unlockedAt()"
         [options]="scene.options()"
         [hasRoads]="scene.hasRoads()"
         [hasIdeas]="scene.offersIdeas()"
-        (chosen)="place($event.buildingId)"
+        (chosen)="place($event.id)"
         (asked)="showInfo($event)"
         (roadChosen)="chooseRoad($event)"
         (ideasOpened)="openIdeas()"
@@ -164,15 +167,24 @@
     <qst-store-sheet
       #storeSheet
       [world]="view.world"
-      [resources]="view.snapshot.resources"
+      [worlds]="scene.worlds()"
       [people]="scene.people()"
       [goal]="goal()"
       [needsAtelier]="needsAtelier()"
     />
-    <qst-inventory-sheet #inventorySheet [world]="view.world" [entries]="inventory()" (chosen)="placeStored($event)" />
-    <qst-building-list [release]="view.world" [placed]="view.snapshot.placed" [things]="scene.things()" (chosen)="pickFromList($event)" />
+    <qst-inventory-sheet #inventorySheet [entries]="inventory()" (chosen)="placeStored($event)" />
+    <qst-building-list
+      [release]="view.world"
+      [placed]="allPlaced()"
+      [things]="scene.things()"
+      [districtGroups]="districtGroups()"
+      (chosen)="pickFromList($event)"
+      (districtChosen)="centerDistrict($event)"
+    />
     <qst-game-menu [world]="view.world" [hasTrigger]="false" [(isOpen)]="isGameMenuOpen" />
   }
+} @else if (scene.loading()) {
+  <p role="status">Die Stadt wird geladen.</p>
 } @else if (world() !== null) {
   <qst-content-error message="Die Stadt lässt sich mit den Regeln dieser Weltversion nicht anzeigen." />
 } @else {

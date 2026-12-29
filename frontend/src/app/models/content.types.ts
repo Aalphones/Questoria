@@ -1,5 +1,5 @@
 import type { DataOutput } from './dynamic-data.types';
-import type { CityArea, ExpansionRule, ItemPower, Material, OrderRecipe, Perk, Recipe } from './economy.types';
+import type { CityArea, ExpansionRule, GroundKind, ItemPower, Material, OrderRecipe, Perk, Recipe } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
 
 /**
@@ -37,6 +37,7 @@ export type WorldRelation = 'own' | 'shared' | 'community' | 'operator';
 
 export interface InstalledTheme extends WorldRelease {
   title: string;
+  has_base?: boolean;
   cover?: string;
   /** Weltlogo für Galaxie und Kapitelauswahl; ohne Logo steht dort der Name. */
   logo?: string;
@@ -300,8 +301,15 @@ export interface City {
     motion?: 'float' | 'swim' | 'still';
   }[];
   readonly music_asset_id?: string;
-  readonly districts: (CityArea & { id: string; name: string; requires: true | Condition; costs?: Material[] })[];
+  readonly districts: (CityArea & {
+    id: string;
+    name: string;
+    requires: true | Condition;
+    costs?: Material[];
+    ground?: GroundKind;
+  })[];
   readonly water?: CityArea[];
+  readonly rocks?: CityArea[];
   readonly roads?: CityArea[];
   readonly landmarks?: {
     building_id: string;
@@ -356,6 +364,9 @@ export interface Economy {
       description?: string;
       description_audio_path?: string;
       needs_road?: boolean;
+      needs_water?: boolean;
+      style?: string;
+      tall?: boolean;
       width: number;
       height: number;
       /** `null`: beliebig oft. */

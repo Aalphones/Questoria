@@ -1,8 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 
-import type { WorldContext } from '../../../models/content.types';
 import { MENU_TABS, type MenuTab, type MenuTabView } from '../../../services/build-menu.rules';
-import { ContentService } from '../../../services/content.service';
 import type { InventoryEntry } from '../../../services/inventory.rules';
 import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
@@ -17,10 +15,8 @@ import { RoundButton } from '../../../ui/round-button/round-button';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventorySheet {
-  private readonly content = inject(ContentService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  readonly world = input.required<WorldContext>();
   readonly entries = input.required<readonly InventoryEntry[]>();
 
   /** Die Kennung des Gebäudes, das hingestellt werden soll. */
@@ -73,7 +69,4 @@ export class InventorySheet {
     this.chosen.emit(first);
   }
 
-  protected imageUrl(assetId: string | undefined): string | null {
-    return assetId === undefined ? null : this.content.assetUrl(this.world(), assetId);
-  }
 }

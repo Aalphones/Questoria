@@ -842,6 +842,8 @@ const REJECTION_TEXTS: Readonly<Record<DispatchError, string>> = {
   outside: 'Hier kannst du nicht bauen. Wähle ein Feld in deinem Viertel.',
   closed_district: 'Dieses Viertel ist noch zu. Tippe es an, dann siehst du, was es öffnet.',
   water: 'Auf Wasser kannst du nicht bauen. Wähle ein Feld an Land.',
+  rock: 'Hier stehen Felsen.',
+  needs_water: 'Wasser fehlt. Wähle einen Platz am Ufer.',
   needs_road: 'Hier fehlt eine Straße. Rücke das Haus an eine Straße oder ziehe eine hierher.',
   needs_residents: 'Dafür fehlen Bewohner. Baue zuerst ein Wohnhaus.',
   storage_full: 'Dein Lager ist zu voll. Gib zuerst etwas davon aus.',

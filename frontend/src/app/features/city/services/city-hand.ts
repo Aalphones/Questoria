@@ -8,9 +8,9 @@ import {
   buildingSpriteBase,
   placementError,
   placementProblem,
-  type BuildOption,
-  type PlacedView,
 } from '../../../services/base-view.rules';
+import { cityOwner, localCityId } from '../../../services/city-catalog.rules';
+import { translate } from '../../../services/city-land.rules';
 import { CitySceneService } from '../../../services/city-scene.service';
 import type { CityGround } from '../../../services/city-view.rules';
 import { nearestPlace, type Cell } from '../../../services/city.rules';
@@ -25,6 +25,10 @@ function shortReason(error: DispatchError, isOnRoad: boolean): string {
   switch (error) {
     case 'water':
       return 'Wasser';
+    case 'rock':
+      return 'Felsen';
+    case 'needs_water':
+      return 'Wasser fehlt';
     case 'closed_district':
       return 'Zu';
     case 'outside':
@@ -65,32 +69,34 @@ export class CityHand {
   /** Gebäude, das nach dem Bauen gleich noch einmal angeboten wird. */
   private readonly lastBuilt = signal<string | null>(null);
 
-  readonly again = computed<BuildOption | null>(() => {
+  readonly again = computed(() => {
     const id = this.lastBuilt();
 
     return (
       this.scene
         .options()
-        .find(({ buildingId, blocker }: BuildOption) => buildingId === id && blocker === null) ?? null
+        .find((entry) => entry.id === id && entry.blocker === null) ?? null
     );
   });
 
   readonly ghost = computed<CityGhost | null>(() => {
     const selection = this.selection();
-    const loaded = this.scene.loaded();
-    if (loaded === null || !isHeld(selection)) return null;
+    if (!isHeld(selection)) return null;
+    const ref = selection.kind === 'place' ? selection.buildingId : selection.id;
+    const loaded = this.scene.worldOf(cityOwner(ref));
+    if (loaded === null) return null;
     const { rules, snapshot } = loaded;
     const placed = selection.kind === 'move' ? this.placedOf(selection.id) : null;
     const entry = selection.kind === 'unstore' ? this.storedOf(selection.id) : null;
     const buildingId =
-      selection.kind === 'place' ? selection.buildingId : (entry?.buildingId ?? placed?.instance.buildingId);
+      selection.kind === 'place' ? localCityId(selection.buildingId) : (entry?.buildingId ?? placed?.instance.buildingId);
     if (buildingId === undefined) return null;
     const level = entry?.level ?? placed?.instance.level ?? 1;
     const rule = rules.buildings[buildingId];
     const look =
       placed ??
       (entry === null
-        ? this.scene.options().find((option: BuildOption) => option.buildingId === buildingId)
+        ? this.scene.options().find((option) => option.id === ref)
         : {
             width: rule?.width ?? 1,
             height: rule?.height ?? 1,
@@ -100,7 +106,7 @@ export class CityHand {
     if (look === undefined) return null;
     const { x, y } = selection;
     const { width, height, name, image } = look;
-    const candidate = { buildingId, x, y };
+    const candidate = { buildingId, ...this.scene.local(loaded, selection) };
     const movingId = placed?.instance.id ?? null;
     // Was aufgestellt wird, verlässt das Inventar und darf dort nicht gegen die Höchstzahl zählen.
     const world =
@@ -115,34 +121,30 @@ export class CityHand {
       width,
       height,
       name,
-      image,
+      image: this.scene.asset(loaded.world, image),
       spriteBase: buildingSpriteBase(loaded.world, buildingId, level),
       problem: error === null ? null : placementProblem(loaded.world, rules, world, candidate, movingId),
       reason: error === null ? null : shortReason(error, coversRoad(this.scene.ground(), x, y, width, height)),
     };
   });
 
-  placedOf(id: string): PlacedView | null {
-    return this.scene.loaded()?.snapshot.placed.find(({ instance }: PlacedView) => instance.id === id) ?? null;
-  }
-
-  storedOf(id: string): BuildingInstance | null {
-    return this.scene.loaded()?.snapshot.world.stored?.find((entry) => entry.id === id) ?? null;
-  }
+  placedOf = (id: string) => this.scene.placedOf(id);
+  storedOf = (id: string): BuildingInstance | null => this.scene.storedOf(id);
 
   /** Nimmt ein Gebäude aus dem Inventar in die Hand. */
   takeStored(id: string, near: Cell): void {
-    const loaded = this.scene.loaded();
+    const loaded = this.scene.worldOf(cityOwner(id));
     const entry = this.storedOf(id);
     if (loaded === null || entry === null) return;
-    const cell = nearestPlace(loaded.snapshot.world, loaded.rules, entry, near);
+    const local = nearestPlace(loaded.snapshot.world, loaded.rules, entry, this.scene.local(loaded, near));
     this.feedback.clear();
-    if (cell === null) {
+    if (local === null) {
       this.put();
       this.feedback.fail('Dafür ist gerade kein Platz frei.');
 
       return;
     }
+    const cell = translate(local, loaded.origin);
     this.put({ kind: 'unstore', id, ...cell });
     const { width = 1, height = 1 } = loaded.rules.buildings[entry.buildingId] ?? {};
     this.feedback.canvas()?.reveal({ ...cell, columns: width, rows: height });
@@ -157,15 +159,16 @@ export class CityHand {
   }
 
   /** Legt den Umriss auf den freien Platz, der `near` am nächsten ist. */
-  take(buildingId: string, near: Cell): void {
-    const loaded = this.scene.loaded();
+  take(id: string, near: Cell): void {
+    const loaded = this.scene.worldOf(cityOwner(id));
     if (loaded === null) return;
     const { rules, snapshot } = loaded;
+    const buildingId = localCityId(id);
     const probe = { id: '', buildingId, level: 1, x: 0, y: 0 };
-    const cell = nearestPlace(snapshot.world, rules, probe, near);
+    const local = nearestPlace(snapshot.world, rules, probe, this.scene.local(loaded, near));
     this.lastBuilt.set(null);
     this.feedback.clear();
-    if (cell === null) {
+    if (local === null) {
       this.put();
       this.feedback.fail(
         this.scene.hasRoads()
@@ -175,16 +178,17 @@ export class CityHand {
 
       return;
     }
-    this.put({ kind: 'place', buildingId, ...cell });
+    const cell = translate(local, loaded.origin);
+    this.put({ kind: 'place', buildingId: id, ...cell });
     const { width = 1, height = 1 } = rules.buildings[buildingId] ?? {};
     this.feedback.canvas()?.reveal({ ...cell, columns: width, rows: height });
   }
 
   startMove(): void {
     const selection = this.selection();
-    const placed = selection.kind === 'building' ? this.placedOf(selection.id) : null;
-    if (placed === null) return;
-    const { id, x, y } = placed.instance;
+    const thing = selection.kind === 'building' ? this.scene.things().find(({ id }) => id === selection.id) : undefined;
+    if (thing === undefined) return;
+    const { id, x, y } = thing;
     this.feedback.clear();
     this.put({ kind: 'move', id, x, y });
   }
@@ -196,8 +200,8 @@ export class CityHand {
     if (ghost === null || ground === null || this.feedback.isSaving()) return;
     if (!isHeld(selection)) return;
     const next = {
-      x: clamp(x, 0, ground.columns - ghost.width),
-      y: clamp(y, 0, ground.rows - ghost.height),
+      x: clamp(x, ground.minX ?? 0, ground.columns - ghost.width),
+      y: clamp(y, ground.minY ?? 0, ground.rows - ghost.height),
     };
     if (next.x === selection.x && next.y === selection.y) return;
     this.feedback.clear();
@@ -208,23 +212,25 @@ export class CityHand {
   async confirm(): Promise<void> {
     const selection = this.selection();
     const ghost = this.ghost();
-    if (this.feedback.isSaving() || ghost === null || ghost.problem !== null) return;
+    if (this.feedback.isSaving() || ghost === null || ghost.problem !== null || !isHeld(selection)) return;
+    const ref = selection.kind === 'place' ? selection.buildingId : selection.id;
+    const worldId = cityOwner(ref);
+    const loaded = this.scene.worldOf(worldId);
+    if (loaded === null) return;
+    const { x, y } = this.scene.local(loaded, selection);
     if (this.rebuild.mode() === 'rebuild' && (selection.kind === 'move' || selection.kind === 'unstore')) {
-      this.rebuild.put(selection.id, selection);
+      this.rebuild.put(selection.id, { x, y });
       this.put();
     } else if (selection.kind === 'unstore') {
-      const { id, x, y } = selection;
-      if ((await this.feedback.run({ type: 'place_stored', id, x, y })) !== null) this.put();
+      if ((await this.feedback.runFor(worldId, { type: 'place_stored', id: localCityId(ref), x, y })) !== null) this.put();
     } else if (selection.kind === 'move') {
-      const { id, x, y } = selection;
-      if ((await this.feedback.run({ type: 'move_building', id, x, y })) !== null) {
-        this.put({ kind: 'building', id });
+      if ((await this.feedback.runFor(worldId, { type: 'move_building', id: localCityId(ref), x, y })) !== null) {
+        this.put({ kind: 'building', id: ref });
       }
     } else if (selection.kind === 'place') {
-      const { buildingId, x, y } = selection;
-      if ((await this.feedback.run({ type: 'build', buildingId, x, y })) === null) return;
+      if ((await this.feedback.runFor(worldId, { type: 'build', buildingId: localCityId(ref), x, y })) === null) return;
       this.put();
-      this.lastBuilt.set(buildingId);
+      this.lastBuilt.set(ref);
     }
   }
 }

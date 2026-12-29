@@ -2,7 +2,7 @@ import type { IconName } from '../ui/icon/icon-paths';
 import type { WorldConfig } from '../models/content.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import type { WorldRules } from '../models/world-actions.types';
-import { entryOf, groupOf, type BuildOption, type BuildingGroup } from './base-view.rules';
+import { entryOf, type BuildOption, type BuildingGroup } from './base-view.rules';
 import { sourceText } from './city-view.rules';
 
 export type MenuTab = 'all' | 'road' | BuildingGroup;
@@ -46,22 +46,6 @@ export function stateIcon({ blocker }: BuildOption): IconName | null {
   if (blocker.label === undefined) return 'box';
   if (blocker.label === 'Steht schon') return 'check';
   return blocker.label === 'Bewohner fehlen' ? 'person' : 'lock';
-}
-
-export function menuOptions(
-  options: readonly BuildOption[],
-  tab: MenuTab,
-  query: string,
-  isOnlyBuildable: boolean,
-  worldName: string,
-): readonly BuildOption[] {
-  const needle = query.trim().toLocaleLowerCase('de');
-  return options.filter(
-    (option: BuildOption) =>
-      (tab === 'all' || groupOf(option.category) === tab) &&
-      (!isOnlyBuildable || option.blocker === null) &&
-      `${option.name} ${worldName}`.toLocaleLowerCase('de').includes(needle),
-  );
 }
 
 export function buildInfo(

@@ -19,10 +19,12 @@
     </p>
   }
 
-  <ul class="store-sheet__list">
-    @for (resource of resources(); track resource.id) {
+  @for (view of worlds(); track view.world.world_id) {
+    <h3 class="store-sheet__title">{{ view.world.title }}</h3>
+    <ul class="store-sheet__list">
+    @for (resource of view.snapshot.resources; track resource.id) {
       <li class="store-sheet__row">
-        <qst-image-slot class="store-sheet__image" [src]="imageUrl(resource.image)" [label]="resource.name" fit="contain" aria-hidden="true" />
+        <qst-image-slot class="store-sheet__image" [src]="imageUrl(view.world, resource.image)" [label]="resource.name" fit="contain" aria-hidden="true" />
         <strong>{{ resource.name }}</strong>
         <meter class="store-sheet__meter" min="0" [max]="resource.limit" [value]="resource.stock" [attr.aria-label]="resource.name"></meter>
         <span class="store-sheet__amount">{{ resource.stock }}/{{ resource.limit }}</span>
@@ -36,7 +38,8 @@
     } @empty {
       <li>Hier liegt noch nichts.</li>
     }
-  </ul>
+    </ul>
+  }
 
   @if (goal(); as next) {
     <section aria-labelledby="store-sheet-goal">

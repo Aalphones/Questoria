@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { CitySceneService } from '../../../services/city-scene.service';
-import { cellKeys, hasRoad, roadProblem, roadSuggestion, type CityThing } from '../../../services/city-view.rules';
+import { cellKeys, hasRoad, roadProblem, roadSuggestion, type CityThing, type RoadTool } from '../../../services/city-view.rules';
 import { MAX_CELLS_PER_MOVE, type Cell } from '../../../services/city.rules';
 import type { CellMark } from '../canvas/city-canvas.types';
 import { CityFeedback } from './city-feedback';
@@ -20,9 +20,8 @@ export class CityRoad {
   /** Nimmt auf, was geht. Was nicht geht, wird rot und bleibt beim Ablegen außen vor. */
   extend(cells: readonly Cell[]): void {
     const selection = this.hand.selection();
-    const loaded = this.scene.loaded();
     const ground = this.scene.ground();
-    if (selection.kind !== 'road' || loaded === null || ground === null || this.feedback.isSaving()) return;
+    if (selection.kind !== 'road' || ground === null || this.feedback.isSaving()) return;
     const { tool } = selection;
     if (this.stroke().length === 0) {
       this.feedback.clear();
@@ -36,7 +35,7 @@ export class CityRoad {
         this.problem.set('Länger geht ein Weg nicht auf einmal. Lass los und ziehe dann weiter.');
         break;
       }
-      const problem = roadProblem(loaded.world, loaded.rules, loaded.snapshot.world, tool, cell);
+      const problem = this.problemAt(tool, cell);
       if (problem !== null) this.problem.set(problem);
       marks.push({ ...cell, isOk: problem === null });
     }
@@ -53,8 +52,7 @@ export class CityRoad {
 
       return;
     }
-    const type = selection.tool === 'lay' ? 'lay_roads' : 'remove_roads';
-    await this.feedback.run({ type, cells: cellKeys(cells) });
+    await this.apply(selection.tool, cells);
     this.drop();
   }
 
@@ -65,10 +63,9 @@ export class CityRoad {
 
   /** Zeigt die Felder, die das Haus anschließen würden. Gebaut wird erst nach der Bestätigung. */
   propose(thing: CityThing): void {
-    const loaded = this.scene.loaded();
     const ground = this.scene.ground();
-    if (loaded === null || ground === null) return;
-    const cells = roadSuggestion(loaded.world, loaded.rules, loaded.snapshot.world, ground, thing);
+    if (ground === null) return;
+    const cells = roadSuggestion(ground, thing, (cell) => this.problemAt('lay', cell) === null);
     this.feedback.clear();
     if (cells.length === 0) {
       this.feedback.fail('Rund um das Haus ist kein Feld für einen Weg frei. Versetze es.');
@@ -82,8 +79,33 @@ export class CityRoad {
     const selection = this.hand.selection();
     if (selection.kind !== 'proposal' || this.feedback.isSaving()) return;
     const { cells, fromId } = selection;
-    if ((await this.feedback.run({ type: 'lay_roads', cells: cellKeys(cells) })) !== null) {
+    if (await this.apply('lay', cells)) {
       this.hand.put({ kind: 'building', id: fromId });
     }
+  }
+
+  private problemAt(tool: RoadTool, cell: Cell): string | null {
+    const district = this.scene.districtAt(cell);
+    if (district?.isUnavailable) return 'Die Regeln dieser Welt fehlen gerade.';
+    const loaded = this.scene.worldOf(district?.worldId ?? '');
+    if (loaded === null) return 'Hier liegt kein Bauland.';
+    return roadProblem(loaded.world, loaded.rules, loaded.snapshot.world, tool, this.scene.local(loaded, cell));
+  }
+
+  private async apply(tool: RoadTool, cells: readonly Cell[]): Promise<boolean> {
+    const byWorld = new Map<string, Cell[]>();
+    for (const cell of cells) {
+      const district = this.scene.districtAt(cell);
+      const loaded = this.scene.worldOf(district?.worldId ?? '');
+      if (loaded === null) continue;
+      const id = loaded.world.world_id;
+      const local = this.scene.local(loaded, cell);
+      byWorld.set(id, [...byWorld.get(id) ?? [], local]);
+    }
+    const type = tool === 'lay' ? 'lay_roads' : 'remove_roads';
+    for (const [id, positions] of byWorld) {
+      if ((await this.feedback.runFor(id, { type, cells: cellKeys(positions) })) === null) return false;
+    }
+    return byWorld.size > 0;
   }
 }

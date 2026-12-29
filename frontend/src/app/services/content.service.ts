@@ -43,6 +43,7 @@ const MAX_CATALOG_PAGES = 10;
 export interface WorldOpening {
   /** Karten prüfen das aktive Release, Missionen bleiben beim gebundenen. */
   readonly atMap: boolean;
+  readonly inCity?: boolean;
   readonly hasPendingActions: boolean;
   readonly savedRelease: string | null;
   /** Was das Profil besitzt und gebaut hat. Daran misst sich, ob ein Katalog verträglich ist. */
@@ -63,6 +64,8 @@ export class ContentService {
   private readonly preview = inject(DraftPreviewService);
   private readonly bindings = new Map<string, WorldContext>();
   private readonly rules = new Map<string, WorldRules>();
+  private readonly contexts = new Map<string, WorldContext>();
+  private cityCatalog: MainHub = { installed_themes: [] };
   private readonly pools = new Map<string, Observable<DataPool>>();
   private session = Symbol();
 
@@ -71,6 +74,8 @@ export class ContentService {
       this.session = Symbol();
       this.bindings.clear();
       this.rules.clear();
+      this.contexts.clear();
+      this.cityCatalog = { installed_themes: [] };
       this.pools.clear();
     });
   }
@@ -85,6 +90,17 @@ export class ContentService {
     return this.inSession(
       this.catalogFrom(null, 1).pipe(
         map((themes: InstalledTheme[]): MainHub => ({ installed_themes: themes })),
+        tap((catalog) => { this.cityCatalog = catalog; }),
+      ),
+    );
+  }
+
+  getCityThemes(): Observable<MainHub> {
+    return this.getInstalledThemes().pipe(
+      catchError((error: unknown) =>
+        error instanceof HttpErrorResponse && error.status === 0
+          ? of(this.cityCatalog)
+          : throwError(() => error),
       ),
     );
   }
@@ -129,14 +145,29 @@ export class ContentService {
           throw new Error('Diese Welt benötigt eine andere Spielversion.');
         }
 
-        this.rules.set(JSON.stringify([world_id, release_id]), catalogRules(config));
-        return { ...config, world_id, release_id };
+        const key = JSON.stringify([world_id, release_id]);
+        const world = { ...config, world_id, release_id };
+        this.rules.set(key, catalogRules(config));
+        this.contexts.set(key, world);
+        return world;
       }),
     );
   }
 
   rulesFor(world: string, release: string): WorldRules | undefined {
     return this.rules.get(JSON.stringify([world, release]));
+  }
+
+  /** Die Stadt öffnet Nebenschauplätze in ihrer gespielten Fassung, ohne den Besuchsort zu ändern. */
+  cityWorld(release: WorldRelease): Observable<WorldContext> {
+    return this.getWorldConfig(release).pipe(
+      catchError((error: unknown) => {
+        const cached = this.contexts.get(JSON.stringify([release.world_id, release.release_id]));
+        return cached !== undefined && error instanceof HttpErrorResponse && error.status === 0
+          ? of(cached)
+          : throwError(() => error);
+      }),
+    );
   }
 
   async loadRules(world: string, release: string): Promise<WorldRules | null> {
@@ -173,24 +204,25 @@ export class ContentService {
 
     const key = JSON.stringify([profileId, worldId]);
     const bound = this.bindings.get(key);
+    const open = (release: WorldRelease) => opening.inCity ? this.cityWorld(release) : this.getWorldConfig(release);
     const { savedRelease } = opening;
     // Nach einem Abgleich kann der Spielstand an ein anderes Release gebunden sein als dieser Tab.
     if (savedRelease && bound?.release_id !== savedRelease) {
-      return this.boundConfig({ world_id: worldId, release_id: savedRelease }).pipe(
+      return this.boundConfig({ world_id: worldId, release_id: savedRelease }, opening.inCity).pipe(
         tap((world) => this.bindings.set(key, world)),
         switchMap(() => this.openWorld(worldId, profileId, { ...opening, savedRelease: null })),
       );
     }
 
     if (bound !== undefined && !opening.atMap) {
-      return this.boundConfig(bound);
+      return this.boundConfig(bound, opening.inCity);
     }
 
-    return this.getInstalledThemes().pipe(
+    return (opening.inCity ? this.getCityThemes() : this.getInstalledThemes()).pipe(
       switchMap((catalog) => {
         const entry = catalog.installed_themes.find((item) => item.world_id === worldId);
 
-        return entry === undefined ? of(null) : this.getWorldConfig(entry);
+        return entry === undefined ? of(null) : open(entry);
       }),
       switchMap((candidate) => {
         if (candidate === null || bound === undefined || bound.release_id === candidate.release_id) {
@@ -201,7 +233,7 @@ export class ContentService {
           return of(candidate);
         }
 
-        return this.boundConfig(bound).pipe(
+        return this.boundConfig(bound, opening.inCity).pipe(
           map((world): WorldContext => ({ ...world, releaseNotice: notice })),
         );
       }),
@@ -254,8 +286,8 @@ export class ContentService {
   }
 
   /** Das gebundene Release. Ohne Zugriff darauf bleibt der Spielstand unberührt liegen. */
-  private boundConfig(release: WorldRelease): Observable<WorldContext> {
-    return this.getWorldConfig(release).pipe(
+  private boundConfig(release: WorldRelease, inCity = false): Observable<WorldContext> {
+    return (inCity ? this.cityWorld(release) : this.getWorldConfig(release)).pipe(
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && (error.status === 403 || error.status === 404)) {
           return throwError(() => new ReleaseUnavailable());
