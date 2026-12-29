@@ -64,8 +64,7 @@ final readonly class AssetUploads
         return [
             'asset_roles' => AssetValidator::limits(), 'inline_limit' => AssetValidator::INLINE,
             'quota_asset_bytes' => self::quota(), 'remaining_asset_bytes' => max(0, self::quota() - $used),
-            'used_asset_bytes' => $used, 'quota_jobs_per_day' => Jobs::quota(),
-            'quota_jobs_global_per_day' => Jobs::globalQuota(),
+            'used_asset_bytes' => $used,
         ];
     }
 

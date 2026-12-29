@@ -91,7 +91,7 @@ Pro Verbindung und UTC-Kalenderminute sind 120 authentifizierte MCP-Anfragen erl
 
 Im Weltpanel öffnet „Melden“ die Auswahl der betroffenen Welt. `POST /api/reports` erwartet mit Spielersitzung `world_id`, `release_id`, `category` und `reason` als JSON und liefert bei Erfolg HTTP 201 mit `report_id` und `status`. Die fünf Meldungen je Konto und UTC-Tag gelten zusammen mit `report_world`. Bei fehlendem Spielrecht folgt HTTP 404, bei ausgeschöpftem Kontingent HTTP 429 mit `RATE_LIMITED`. [Moderation und Entsperren](../docs/operations/moderation.md) laufen über MCP.
 
-`get_identity.quotas` zeigt Speicher inklusive laufender Reservierungen, Aufträge je Konto und insgesamt, Meldungen sowie MCP-Aufrufe der Verbindung. `deploy.cmd` übernimmt `QUOTA_JOBS_PER_DAY` (50) und `QUOTA_JOBS_GLOBAL_PER_DAY` (300) aus `deploy.env`. Beide Grenzen gelten pro UTC-Tag. Alle Auftragszustände zählen. Ein erneuter Abruf mit identischem Wiederholungsschlüssel verbraucht keinen weiteren Auftrag.
+`get_identity.quotas` zeigt Speicher inklusive laufender Reservierungen, heutige Aufträge je Konto und insgesamt, Meldungen sowie MCP-Aufrufe der Verbindung. Die Anzahl der Medienaufträge ist nicht begrenzt; die Tageszahlen sind reine Anzeige. Ein erneuter Abruf mit identischem Wiederholungsschlüssel legt keinen weiteren Auftrag an.
 
 ## Weltmedien ab Migration 029
 

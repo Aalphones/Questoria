@@ -61,16 +61,6 @@ final readonly class Jobs
         return $query;
     }
 
-    public static function quota(): int
-    {
-        return max(0, (int) ($_ENV['QUOTA_JOBS_PER_DAY'] ?? 50));
-    }
-
-    public static function globalQuota(): int
-    {
-        return max(0, (int) ($_ENV['QUOTA_JOBS_GLOBAL_PER_DAY'] ?? 300));
-    }
-
     public function usage(): array
     {
         $row = $this->query(
@@ -297,12 +287,8 @@ final readonly class Jobs
 
     private function enqueue(string $world, string $draft, int $revision, string $type, array $input, ?string $proposal): array
     {
-        $usage = $this->usage();
-        if ($usage['used_jobs_today'] >= self::quota() || $usage['used_jobs_global_today'] >= self::globalQuota()) {
-            throw new DraftError('BUDGET_EXCEEDED', '/draft_id');
-        }
         $id = bin2hex(random_bytes(16));
-        $now = $usage['measured_at'];
+        $now = $this->query('SELECT UTC_TIMESTAMP(6)', [])->fetchColumn();
         $this->query(
             'INSERT INTO jobs (job_id,user_id,world_id,draft_id,draft_revision,type,input,proposal_id,created_at,updated_at)
              VALUES (?,?,?,?,?,?,?,?,?,?)',
