@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Authoring;
 
 use App\Database\Connection;
+use App\Exceptions\ApiException;
+use App\Middleware\JwtAuthMiddleware;
+use App\Services\ContentFileService;
 use DomainException;
 use finfo;
 use RuntimeException;
@@ -12,6 +15,9 @@ use RuntimeException;
 final readonly class Assets
 {
     public const ROOT = __DIR__ . '/../../storage/drafts';
+    public const ADDRESS_SECONDS = 600;
+    private const PREVIEW_EDGE = 768;
+    private const TOKEN_PURPOSE = 'asset-preview';
 
     public function __construct(private Access $access)
     {
@@ -81,6 +87,60 @@ final readonly class Assets
             $item['preview'] = base64_encode(self::bytes($item));
         }
         return $item;
+    }
+
+    /** Sichtprüfung eigener Medien ohne Auftrag: verkleinertes Bild in der Antwort und Leseadresse auf das Original. */
+    public function look(string $world, array $context, string $id): array
+    {
+        $this->access->requireScope('preview:read');
+        $item = $this->get($world, $context, $id);
+        $data = self::bytes($item);
+        $item['url'] = rtrim($_ENV['MCP_ISSUER'], '/') . '/asset-previews/' . JwtAuthMiddleware::fromEnvironment()->issue([
+            'purpose' => self::TOKEN_PURPOSE, 'account' => $this->access->accountId, 'world' => $world,
+            'context' => $context, 'asset' => $id, 'exp' => time() + self::ADDRESS_SECONDS,
+        ]);
+        $item['expires_in'] = self::ADDRESS_SECONDS;
+        if (str_starts_with($item['metadata']['mime'], 'image/')) {
+            [$item['width'], $item['height']] = getimagesizefromstring($data) ?: throw new DomainException('not_found');
+            $item['_content'] = [self::thumbnail($data)];
+        }
+        return $item;
+    }
+
+    /** Löst eine Leseadresse auf und liefert das Original aus. */
+    public static function open(string $token): never
+    {
+        try {
+            $claims = JwtAuthMiddleware::fromEnvironment()->verify($token);
+        } catch (ApiException $error) {
+            throw $error->statusCode() === 401 ? new DomainException('not_found') : $error;
+        }
+        // Mit demselben Schlüssel sind auch Sitzungen signiert.
+        if (($claims['purpose'] ?? null) !== self::TOKEN_PURPOSE) {
+            throw new DomainException('not_found');
+        }
+        $access = Access::ticket($claims['account']);
+        $access->requireScope('preview:read');
+        $item = (new self($access))->get($claims['world'], (array) $claims['context'], $claims['asset']);
+        $data = self::bytes($item);
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        (new ContentFileService())->deliver($item['asset_id'], $data, self::mime($item));
+    }
+
+    private static function thumbnail(string $data): array
+    {
+        $source = imagecreatefromstring($data) ?: throw new DomainException('not_found');
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $scale = min(1, self::PREVIEW_EDGE / max($width, $height));
+        $image = imagecreatetruecolor(max(1, (int) ($width * $scale)), max(1, (int) ($height * $scale)));
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagecopyresampled($image, $source, 0, 0, 0, 0, imagesx($image), imagesy($image), $width, $height);
+        $mime = function_exists('imagewebp') ? 'image/webp' : 'image/png';
+        ob_start();
+        $mime === 'image/webp' ? imagewebp($image, null, 85) : imagepng($image);
+        return ['type' => 'image', 'data' => base64_encode((string) ob_get_clean()), 'mimeType' => $mime];
     }
 
     /** Bytes nur für die Eingaben eines selbst übernommenen Auftrags: Szenentexturen und Bildreferenzen. */

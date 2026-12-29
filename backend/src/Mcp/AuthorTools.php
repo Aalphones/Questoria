@@ -88,7 +88,7 @@ final readonly class AuthorTools
             'get_contribution' => 'contribution_id world_id status role contributor base_release_id active_release_id revision '
                 . 'allowed_kinds submission diff objects assets decisions conflicts',
             'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
-            'get_asset' => 'asset_id metadata roles preview',
+            'get_asset' => 'asset_id metadata roles preview width height url expires_in',
             'inspect_media_duplicate', 'remove_media_duplicate' => 'asset_id keep_asset_id bytes blockers can_remove is_removed removed_bytes',
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in',
             'finalize_asset_upload', 'import_asset' => 'asset_id sha256 metadata',
@@ -128,7 +128,7 @@ final readonly class AuthorTools
         foreach (array_filter(explode(' ', $fields)) as $field) {
             $properties[$field] = ['type' => match ($field) {
                 'version', 'schema_version', 'revision', 'max_bytes', 'inline_limit', 'expires_in', 'policy_revision', 'share_count',
-                'minimum_engine_version' => 'integer',
+                'minimum_engine_version', 'width', 'height' => 'integer',
                 'asset_hashes' => 'object',
                 'preview_ref', 'city' => ['object', 'null'],
                 'steps' => 'array',
@@ -185,7 +185,9 @@ final readonly class AuthorTools
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
             'search_assets' => ['world_id role? tags? query? cursor?', 'Medien der eigenen Welt suchen'],
-            'get_asset' => ['asset_id context job_id?', 'Medieninformationen lesen. Mit job_id nur Texturen oder Bildreferenzen des selbst übernommenen Auftrags als Base64-Vorschau.'],
+            'get_asset' => ['asset_id context job_id? preview?', 'Medieninformationen lesen. preview true zeigt ein eigenes Medium ohne Auftrag: Bilder verkleinert '
+                . '(längste Seite 768) direkt in der Antwort mit width und height des Originals, dazu url als Leseadresse auf die Originaldatei (auch Ton), '
+                . '600 Sekunden gültig und vertraulich zu behandeln. Mit job_id nur Texturen oder Bildreferenzen des selbst übernommenen Auftrags als Base64-Vorschau.'],
             'list_scene_generators' => ['category? cursor?', 'Geprüfte Generatoren mit Parametergrenzen und Budget auflisten'],
             'get_generator_schema' => ['generator_id version', 'Parameterschema und Beispiel für einen Generator lesen'],
             'get_scene_build' => ['build_id', 'Eigenen Build mit Revision, Hashes und Manifest lesen. stale zeigt spätere Änderungen am Entwurf.'],
@@ -223,7 +225,7 @@ final readonly class AuthorTools
             'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
             'upsert_content' => [$changes . 'kind definition', 'Inhalt anlegen oder ersetzen'],
             'apply_changes' => [$changes . 'operations', 'Änderungen atomar anwenden. local_id mit @ für lokale Verweise verwenden. '
-                . 'upgrade_world hebt eine bestehende Welt gezielt auf eine höhere schema_version und setzt base_id und progression_id, das Weltkleid look, die Musik music_asset_id, die Geräusche sounds oder die Erfolge achievements, sonst ändert es nichts'],
+                . 'upgrade_world hebt eine bestehende Welt gezielt auf eine höhere schema_version und setzt base_id und progression_id, das Weltkleid look, den Bildstil art_style (englischer Satz, gilt für danach angelegte Bildaufträge), die Musik music_asset_id, die Geräusche sounds oder die Erfolge achievements, sonst ändert es nichts'],
             'deprecate_content' => [$changes . 'kind id replacement_id?', 'Objekt des Entwurfs als ersetzt markieren. Verweise darauf blockieren die Vollprüfung. Die ID bleibt reserviert.'],
             'set_contribution_policy' => ['world_id expected_policy_revision enabled allowed_kinds', 'Beiträge zur eigenen Welt an- oder ausschalten und erlaubte Arten festlegen. Jeder Beitrag geht weiter durch die Prüfung des Owners.'],
             'share_world' => ['world_id username idempotency_key', 'Eigene Welt per Benutzername mit einem Konto zum Spielen teilen'],
@@ -376,7 +378,7 @@ final readonly class AuthorTools
             ]],
             'types' => ['type' => 'array', 'minItems' => 1, 'items' => $string + ['enum' => ['image', 'speech', 'scene_compile', ...Board::TYPES]]],
             'references', 'asset_ids' => ['type' => 'array', 'items' => $string, 'minItems' => $key === 'asset_ids' ? 1 : 0],
-            'retryable', 'without_references', 'enabled' => ['type' => 'boolean'],
+            'retryable', 'without_references', 'enabled', 'preview' => ['type' => 'boolean'],
             'allowed_kinds' => ['type' => 'array', 'items' => $string],
             'role' => $name === 'request_asset_generation'
                 ? $string + ['enum' => [...Jobs::IMAGE_ROLES, 'voice']] : $string,
@@ -487,9 +489,11 @@ final readonly class AuthorTools
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor),
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
             'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
-            'get_asset' => isset($a['job_id'])
-                ? (new Assets($access))->jobInput($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family'])
-                : (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
+            'get_asset' => match (true) {
+                isset($a['job_id']) => (new Assets($access))->jobInput($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family']),
+                $a['preview'] ?? false => (new Assets($access))->look($world, $context, $a['asset_id']),
+                default => (new Assets($access))->get($world, $context, $a['asset_id'], Scopes::local() && in_array('preview:read', $this->grant['scopes'], true)),
+            },
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level']),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
             'preview_draft' => (new DraftPreview($access))->create($draft, $a['contribution_id'] ?? null, $a['revision'], $a['mission_id'] ?? null),

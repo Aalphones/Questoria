@@ -30,6 +30,12 @@ final readonly class Access
         return new self(Connection::pdo(), (int) $token['user_id'], $token['scopes'], false, true);
     }
 
+    /** Abruf über eine kurzlebige Leseadresse: nur lesen, die Rechte gelten zum Zeitpunkt des Abrufs. */
+    public static function ticket(int $accountId): self
+    {
+        return new self(Connection::pdo(), $accountId, Scopes::allowed($accountId, [Scopes::READ, 'preview:read']), false);
+    }
+
     public static function cli(string $email, string $password): self
     {
         if (PHP_SAPI !== 'cli') {

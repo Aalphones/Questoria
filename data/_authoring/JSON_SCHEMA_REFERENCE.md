@@ -404,6 +404,8 @@ Die Stufenauswahl zeigt je Stufe eine farbige Karte mit Namen, Punkten
 
 ### `art_style` — der Bildstil der Welt
 
+Eine bestehende Welt ändert ihn im Entwurf mit `{"op": "upgrade_world", "definition": {"art_style": "…"}}`. Bildaufträge, die danach angelegt werden, übernehmen den neuen Satz. Schon angelegte Aufträge behalten den alten, fertige Bilder und veröffentlichte Releases bleiben unverändert.
+
 **Pflichtfeld, und zwar bevor das erste Bild erzeugt wird.** Eine Welt braucht zwischen 30 und 60 Bilddateien. Ohne einen festgeschriebenen Stilsatz entstehen ebenso viele verschiedene Handschriften — und das fällt erst auf, wenn schon vierzig Dateien da sind und das Neuerzeugen richtig weh tut.
 
 Der Satz wird **wörtlich in jeden Bild-Prompt kopiert**, an die Stelle, an der die Vorlagen in `image-prompts/` den Platzhalter `{ART_STYLE}` führen. Nicht umformulieren, nicht kürzen, nicht „sinngemäß" — dieselbe Zeichenfolge bei allen Bildern.

@@ -19,10 +19,13 @@ final class ToolResult
         return self::error('NOT_AUTHORIZED', 'Zugriff verweigert.', 'Mit den benötigten Rechten neu verbinden.');
     }
 
+    /** `_content` trägt zusätzliche MCP-Blöcke (etwa ein Bild) und gehört nicht in die strukturierte Antwort. */
     public static function wrap(array $data): array
     {
+        $blocks = $data['_content'] ?? [];
+        unset($data['_content']);
         return [
-            'content' => [['type' => 'text', 'text' => json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)]],
+            'content' => [['type' => 'text', 'text' => json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)], ...$blocks],
             'structuredContent' => $data, 'isError' => !$data['ok'],
         ];
     }

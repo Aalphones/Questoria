@@ -175,7 +175,7 @@
     },
     "world": {
       "reference_rules": {
-        "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen.",
+        "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen. Bestehende Welten ändern ihn mit upgrade_world.",
         "/look": "Weltkleid des Spielrahmens, freiwillig. Bestehende Welten setzen oder ändern es mit upgrade_world, immer mit allen sieben Feldern.",
         "/look/ground": "Auf ground, surface, primary und paper muss dunkle (#14202c) oder helle Schrift (#fbf4e6) den Kontrast 4,5 erreichen, sonst meldet die Prüfung low_contrast mit Pfad und erreichtem Wert.",
         "/music_asset_id": "Musik der Welt, Asset-ID (music). Gilt, wo Gebiet, Mission oder Stadt keine eigene nennen. Bestehende Welten setzen sie mit upgrade_world.",

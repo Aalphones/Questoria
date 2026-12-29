@@ -42,6 +42,10 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Leitfäden ändern, ausblenden und Vorschläge entscheiden (`save_guide`, `archive_guide`, `decide_guide_proposal`) | `guide:manage`, nur für Betreiber |
 | Eigenes Profil und eigene Verbindungen verwalten (`update_profile`, `list_connections`, `set_connection_permission`, `disconnect_connection`) | `content:read`, fremde Konten nur mit `users:manage` |
 
+## Eigene Medien ansehen und anhören
+
+`get_asset` mit `preview: true` (Recht `preview:read`) zeigt ein Medium der eigenen Welt ohne Auftrag und ohne etwas zu ändern: `{"asset_id": "….png", "context": {"draft_id": "…"}, "preview": true}`. Bilder kommen verkleinert (längste Seite 768, Transparenz bleibt) direkt in der Antwort, `width` und `height` nennen das Original. `url` führt 600 Sekunden lang auf die Originaldatei, auch für Ton. Wer die Adresse kennt, kann die Datei in dieser Zeit laden.
+
 ## Vom Telefon entscheiden, am Rechner bauen
 
 Beide Seiten arbeiten mit demselben Server und demselben Betreiberkonto ([ADR-055](../../docs/decisions/055-eine-auftragswarteschlange.md)).

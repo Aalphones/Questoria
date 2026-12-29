@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\OAuth;
 
 use App\Auth\McpAuth;
+use App\Authoring\Assets;
 use App\Authoring\AssetUploads;
 use App\Authoring\DraftError;
 use App\Database\Connection;
@@ -34,6 +35,7 @@ final class AuthorEndpoint
         $routes->addRoute('PUT', '/upload/{key:[a-f0-9]{64}}', [self::class, 'upload']);
         $routes->addRoute('PUT', '/upload/concept/{key:[a-f0-9]{64}}', [self::class, 'conceptUpload']);
         $routes->addRoute('GET', '/concept-files/{token:[A-Za-z0-9_.-]+}', [self::class, 'conceptFile']);
+        $routes->addRoute('GET', '/asset-previews/{token:[A-Za-z0-9_.-]+}', [self::class, 'assetPreview']);
     }
 
     public static function handle(string $action, array $params): never
@@ -63,6 +65,13 @@ final class AuthorEndpoint
                     JsonResponse::error(404, 'Nicht gefunden');
                 }
                 ConceptFiles::send($file, $bytes);
+            }
+            if ($action === 'assetPreview') {
+                try {
+                    Assets::open($params['token']);
+                } catch (DomainException) {
+                    JsonResponse::error(404, 'Nicht gefunden');
+                }
             }
             if ($action === 'upload' || $action === 'conceptUpload') {
                 $isConcept = $action === 'conceptUpload';
