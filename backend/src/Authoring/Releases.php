@@ -161,6 +161,10 @@ final class Releases
             if ($snapshot['report']['blockers'] || ($hash !== null && !hash_equals($snapshot['report']['hash'], $hash))) {
                 throw new DraftError('validation_failed', $local ? '/hash' : '/validation_hash');
             }
+            // Schon beim Einreichen ablehnen, was sich nicht veröffentlichen ließe. Vorschauen bleiben frei.
+            if (!$local && $hash !== null) {
+                ProgressionValidator::release($snapshot['objects'], $world);
+            }
             return $this->store($snapshot, $base, $draft, $revision, $hash ?? $snapshot['report']['hash'], $owner);
         });
     }
@@ -303,6 +307,9 @@ final class Releases
                 self::read("$source/manifest.json", $row['manifest_hash']);
             }
             $content = self::read("$source/content.json", $manifest['content_hash']);
+            if (!$reset) {
+                ProgressionValidator::release(json_decode($content, true, flags: JSON_THROW_ON_ERROR), $world);
+            }
             if (CommunityGate::isCommunity($world)) {
                 CommunityGate::admit($world, $release, json_decode($content, true, flags: JSON_THROW_ON_ERROR));
             }

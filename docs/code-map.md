@@ -58,7 +58,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | Nutzerverwaltung | `features/users/`, `services/user-admin.service.ts` | Betreiber legen Konten an, bearbeiten sie, wählen Rolle und Rechte (`user-scopes/`, Beschriftungen in `models/scopes.ts`), setzen Passwörter neu, sperren, entsperren und löschen über `/api/admin/users`. Der Zugang steht in „Mein Profil“. |
 | Spielkonzepte | `features/concepts/`, `services/concept.service.ts` | Liste und Konzeptseite mit Lesen/Bearbeiten, Konflikt bei fremder Änderung (409), `concept-files/` (Bilder, Ton, 3D-Modelle) und `concept-history/` (Verlauf, Wiederherstellen) |
 | Leitfäden („Designregeln“) | `features/guides/`, `services/guide.service.ts` | Lesen mit Verlauf; Betreiber bearbeiten (`guide/guide-editor/`), archivieren und entscheiden Vorschläge. `proposals/proposal/` zeigt alt und neu nebeneinander, `line-diff.ts` vergleicht zeilenweise |
-| Auftragszentrale („Entwicklung“) | `features/development/`, `services/development.service.ts`, `models/development.types.ts`, `Controllers/DevelopmentController.php` | Vorschläge (`proposal-list/`, `proposal-detail/`), Auftragstafel (`job-board/`) und Auftragsseite (`job-detail/`). Die Knöpfe kommen aus `actions` der Antwort, jede Entscheidung läuft über `decision-dialog/`. Routen unter `/api/development` rufen `Board` und `Proposals` wie die MCP-Werkzeuge |
+| Auftragszentrale („Entwicklung“) | `features/development/`, `services/development.service.ts`, `models/development.types.ts`, `Controllers/DevelopmentController.php` | Stadtbeiträge je Welt (`city-overview/`, aus den Weltdaten der Stadt, MCP: `get_city_overview`). Vorschläge (`proposal-list/`, `proposal-detail/`), Auftragstafel (`job-board/`) und Auftragsseite (`job-detail/`). Die Knöpfe kommen aus `actions` der Antwort, jede Entscheidung läuft über `decision-dialog/`. Routen unter `/api/development` rufen `Board` und `Proposals` wie die MCP-Werkzeuge |
 | Markdown und Rückfrage | `ui/markdown-view/`, `ui/confirm-dialog/`, `routing/unsaved-changes.guard.ts` | `render-markdown.ts` zeigt eingebettetes HTML als Text und Bilder als Links, damit Nutzertext nichts ausführt und nichts nachlädt. Ja/Nein-Dialog und Wächter gegen Weggehen mit ungespeichertem Text |
 | Bildfläche | `ui/image-slot/` | Bild mit beschriftetem Platzhalter, wenn die Datei fehlt |
 | Trophäenreihe | `ui/trophy-row/` | Trophäenplätze mit gesprochener Angabe, in Laufleiste und Ergebnis |
@@ -87,7 +87,7 @@ im Frontend-Ordnernamen, PascalCase in PHP-Klassen):
 | `concepts`, `concepts/:id` | Spielkonzepte; `concepts/new` ist ein noch nicht gespeichertes Konzept |
 | `guides`, `guides/:slug` | Leitfäden |
 | `guide-proposals`, `guide-proposals/:proposalId` | Offene Vorschläge, `adminGuard` |
-| `development`, `development/jobs`, `development/proposals/:id`, `development/jobs/:id` | Auftragszentrale, `authorGuard`; entscheiden kann nur der Betreiber |
+| `development`, `development/jobs`, `development/city`, `development/proposals/:id`, `development/jobs/:id` | Auftragszentrale, `authorGuard`; entscheiden kann nur der Betreiber |
 | `profiles` | Alte Adresse, leitet in die Galaxie um |
 | `account` | Alte Adresse, leitet auf `/profile` um |
 | `spielstand-fehler` | Ladefehler mit neuem Versuch und Abmeldung (`features/profile/profile-load-error.ts`), nur `authGuard` |

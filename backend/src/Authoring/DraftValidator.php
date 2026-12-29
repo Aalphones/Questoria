@@ -80,6 +80,14 @@ final readonly class DraftValidator
                 $warnings = DraftGraph::check($definitions, $world, $full, $this->legacyMissions($world, $row['base_release_id']));
                 StoryCanon::deprecatedReferences($objects);
                 $steps['references'] = 'passed';
+                if ($full) {
+                    try {
+                        ProgressionValidator::release($objects, $world);
+                    } catch (DraftError $error) {
+                        // Nur ein Hinweis: Vorschau und Beiträge gehen auch ohne Stadtbeitrag.
+                        $warnings[] = self::issue($error->getMessage(), $error->path, "Veröffentlichen scheitert: {$error->hint}");
+                    }
+                }
                 if (isset($definitions['world'][$world]['base_id'])) {
                     $steps['progression'] = 'passed';
                     $steps['required_path'] = $full ? 'passed' : 'skipped';
@@ -172,6 +180,7 @@ final readonly class DraftValidator
                 'needs_residents' => 'Dafür wohnen zu wenige Leute in der Stadt.',
                 'insufficient_funds', 'exceeds_capacity', 'no_repeatable_source' => 'Das lässt sich an dieser Stelle nicht bezahlen.',
                 'storage_full' => 'Das Lager ist voll.',
+                'missing_city', 'missing_legendary', 'legendary_chapter' => 'Der Beitrag zur gemeinsamen Stadt ist unvollständig.',
                 default => 'Ungültige Definition oder Referenz.',
             },
             'hint' => $hint ?? 'Feld am angegebenen Pfad mit Schema und Weltinhalt abgleichen.',

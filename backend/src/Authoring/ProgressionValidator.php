@@ -140,19 +140,11 @@ final class ProgressionValidator
      */
     public static function contract(array $snapshot, string $world): void
     {
-        $definitions = [];
-        foreach ($snapshot as $object) {
-            $definitions[$object['kind']][$object['id']] = $object['definition'];
-        }
+        [$definitions, $maps, $overview] = self::parts($snapshot, $world);
         $root = $definitions['world'][$world] ?? [];
         if (($root['schema_version'] ?? 1) < 2 || !isset($root['base_id'], $definitions['base'][$world], $definitions['progression'][$world])) {
             throw new DraftError('missing_base_contract', '/package_id', hint: 'Community-Welten brauchen ab jetzt eine Basis mit nachgewiesenem Fortschritt. Welt mit upgrade_world, base und progression ergänzen oder privat lassen.');
         }
-        $maps = array_column($root['maps'] ?? [], null, 'id');
-        foreach ($definitions['area'] ?? [] as $id => $map) {
-            $maps[$id] = $map;
-        }
-        $overview = $definitions['arc_overview'][$world] ?? $root['arc_overview'] ?? [];
         try {
             self::check($definitions, $world, $maps, $overview, true);
         } catch (DraftError $error) {
@@ -161,6 +153,106 @@ final class ProgressionValidator
             // Pakete aus der Zeit vor dieser Prüfung haben ihre Bezüge nie gegen den Nachweis geprüft.
             throw new DraftError('missing_base_contract', '/package_id', hint: 'Das Paket lässt sich nicht nachrechnen. Neu prüfen und veröffentlichen.');
         }
+    }
+
+    /**
+     * Was jedes neue Release zur gemeinsamen Stadt beitragen muss: eine Stadt mit legendärem Gebäude, dessen
+     * Ausbaustufen die Kapitel der Welt eins zu eins abbilden. Gehört bewusst nicht in `check()` oder
+     * `contract()`: Schon veröffentlichte Releases bleiben spielbar.
+     *
+     * @param array<string, array{kind: string, id: string, definition: array}> $snapshot
+     */
+    public static function release(array $snapshot, string $world): void
+    {
+        [$definitions, $maps, $overview] = self::parts($snapshot, $world);
+        if (!isset($definitions['world'][$world]['base_id'], $definitions['base'][$world]['city'])) {
+            throw new DraftError('missing_city', "/base/$world/city", hint: 'Jedes neue Release gehört zur gemeinsamen Stadt: eine Basis mit city anlegen (Viertel, Straßen, Ruinen).');
+        }
+        $legendary = array_filter(
+            $definitions['building'] ?? [],
+            static fn (array $building): bool => !isset($building[StoryCanon::DEPRECATED]) && ($building['legendary'] ?? false),
+        );
+        if ($legendary === []) {
+            throw new DraftError('missing_legendary', "/base/$world", hint: 'Jedes neue Release braucht genau ein legendäres Gebäude: ein Gebäude mit legendary, max_count 1 und geschenktem Grundbau.');
+        }
+        $id = array_key_first($legendary);
+        $building = $legendary[$id];
+
+        // Letzte Hauptmission je Kapitel → Name des Kapitels, in Kapitelreihenfolge.
+        $open = [];
+        foreach ($overview['stages'] ?? [] as $stage) {
+            $map = $maps[$stage['map_id']] ?? [StoryCanon::DEPRECATED => true];
+            if (isset($map[StoryCanon::DEPRECATED])) {
+                continue;
+            }
+            $last = null;
+            foreach ($map['nodes'] ?? [] as $node) {
+                $mission = $definitions['mission'][$node['episode_ref'] ?? ''] ?? null;
+                if ($mission !== null && !isset($mission[StoryCanon::DEPRECATED]) && !($mission['optional'] ?? false)) {
+                    $last = $node['episode_ref'];
+                }
+            }
+            if ($last !== null) {
+                $open[$last] = $stage['name'] ?? $map['name'] ?? $stage['map_id'];
+            }
+        }
+        // Ohne Kapitel gibt es keinen Takt für die Stufen, der Grundbau genügt.
+        if ($open === []) {
+            return;
+        }
+        foreach (array_slice($building['levels'], 1, preserve_keys: true) as $index => $level) {
+            $mission = self::completedMission($level['requires'] ?? null);
+            if ($mission === null || !isset($open[$mission])) {
+                throw new DraftError('legendary_chapter', "/building/$id/levels/$index/requires", hint: 'Je Kapitel genau eine Ausbaustufe: requires nennt mit mission_completed die letzte Hauptmission eines Kapitels, das noch keine Stufe hat. Offen: ' . self::chapters($open));
+            }
+            unset($open[$mission]);
+        }
+        if ($open !== []) {
+            throw new DraftError('legendary_chapter', "/building/$id/levels", hint: "{$building['name']} braucht für jedes Kapitel eine Ausbaustufe. Es fehlen: " . self::chapters($open));
+        }
+    }
+
+    /** @param array<string, string> $chapters Mission → Kapitelname */
+    private static function chapters(array $chapters): string
+    {
+        $lines = [];
+        foreach ($chapters as $mission => $name) {
+            $lines[] = "$name (mission_completed $mission)";
+        }
+        return implode(', ', $lines) . '.';
+    }
+
+    /** Wie `completedMissionOf` im Browser: die erste verlangte Mission, auch innerhalb von `all`. */
+    private static function completedMission(mixed $requires): ?string
+    {
+        if (!is_array($requires)) {
+            return null;
+        }
+        if (isset($requires['mission_completed'])) {
+            return (string) $requires['mission_completed'];
+        }
+        foreach ($requires['all'] ?? [] as $part) {
+            $mission = self::completedMission($part);
+            if ($mission !== null) {
+                return $mission;
+            }
+        }
+        return null;
+    }
+
+    /** @return array{0: array<string, array<string, array>>, 1: array<string, array>, 2: array} Definitionen, Karten, Kapitel */
+    private static function parts(array $snapshot, string $world): array
+    {
+        $definitions = [];
+        foreach ($snapshot as $object) {
+            $definitions[$object['kind']][$object['id']] = $object['definition'];
+        }
+        $root = $definitions['world'][$world] ?? [];
+        $maps = array_column($root['maps'] ?? [], null, 'id');
+        foreach ($definitions['area'] ?? [] as $id => $map) {
+            $maps[$id] = $map;
+        }
+        return [$definitions, $maps, $definitions['arc_overview'][$world] ?? $root['arc_overview'] ?? []];
     }
 
     /** Jedes Gebiet und jede Mission genau einmal, Stufen in Bedingungen müssen existieren. */

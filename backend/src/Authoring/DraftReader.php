@@ -69,6 +69,45 @@ final readonly class DraftReader
         return $this->page($visible, [$filter, $query, $tags], $cursor);
     }
 
+    /** Was jede spielbare Welt mit ihrem aktiven Release zur gemeinsamen Stadt beiträgt. */
+    public function cityContributions(?string $cursor = null): array
+    {
+        $page = $this->worlds('playable', '', $cursor);
+        $page['items'] = array_map(function (array $row): array {
+            $objects = $this->releaseObjects($row['world_id'], $row['active_release_id']);
+            $definitions = [];
+            foreach ($objects as $object) {
+                if (!isset($object['definition'][StoryCanon::DEPRECATED])) {
+                    $definitions[$object['kind']][$object['id']] = $object['definition'];
+                }
+            }
+            $named = static fn (string $kind): array => array_map(
+                static fn (string|int $id, array $definition): array => ['id' => (string) $id, 'name' => $definition['name'] ?? (string) $id],
+                array_keys($definitions[$kind] ?? []),
+                array_values($definitions[$kind] ?? []),
+            );
+            $legendary = null;
+            foreach ($definitions['building'] ?? [] as $id => $building) {
+                if ($building['legendary'] ?? false) {
+                    $legendary = ['id' => (string) $id, 'name' => $building['name'], 'levels' => count($building['levels'])];
+                }
+            }
+            return [
+                'world_id' => $row['world_id'],
+                'title' => $definitions['world'][$row['world_id']]['title'] ?? $row['slug'],
+                'release_id' => $row['active_release_id'],
+                'districts' => array_map(
+                    static fn (array $district): array => ['id' => $district['id'], 'name' => $district['name']],
+                    $definitions['base'][$row['world_id']]['city']['districts'] ?? [],
+                ),
+                'resources' => $named('resource'),
+                'buildings' => $named('building'),
+                'legendary' => $legendary,
+            ];
+        }, $page['items']);
+        return $page;
+    }
+
     public function page(array $items, array $context, ?string $cursor): array
     {
         $binding = json_encode([$this->access->accountId, $context], JSON_THROW_ON_ERROR);

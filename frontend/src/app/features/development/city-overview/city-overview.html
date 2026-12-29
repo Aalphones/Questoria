@@ -1,0 +1,27 @@
+@if (loading()) {
+  <p role="status">Welten werden geladen …</p>
+} @else if (error()) {
+  <p role="alert">{{ error() }}</p>
+  <button type="button" (click)="load()">Erneut laden</button>
+} @else {
+  @if (missing().length > 0) {
+    <p role="alert">Nicht geladen: {{ missing().join(', ') }}</p>
+    <button type="button" (click)="load()">Erneut laden</button>
+  }
+  @if (rows().length === 0 && missing().length === 0) {
+    <p>Noch ist keine Welt zugänglich.</p>
+  }
+  <ul>
+    @for (row of rows(); track row.id) {
+      <li>
+        <h2><bdi>{{ row.title }}</bdi></h2>
+        <dl>
+          @for (group of row.groups; track group.label) {
+            <dt>{{ group.label }}</dt>
+            <dd>{{ group.names }}</dd>
+          }
+        </dl>
+      </li>
+    }
+  </ul>
+}

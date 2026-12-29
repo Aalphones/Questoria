@@ -6,14 +6,15 @@ import { AuthService } from '../../services/auth.service';
 import { DevelopmentService } from '../../services/development.service';
 import { InfoHint } from '../../ui/info-hint/info-hint';
 import { PageFrame } from '../../ui/page-frame/page-frame';
+import { CityOverview } from './city-overview/city-overview';
 import { JobBoard } from './job-board/job-board';
 import { MediaJobs } from './media-jobs/media-jobs';
 import { ProposalList } from './proposal-list/proposal-list';
 
-/** Auftragszentrale: Vorschläge und Auftragstafel, je eine eigene Adresse. */
+/** Auftragszentrale: Vorschläge, Auftragstafel und Stadtbeiträge, je eine eigene Adresse. */
 @Component({
   selector: 'qst-development',
-  imports: [InfoHint, JobBoard, MediaJobs, PageFrame, ProposalList, RouterLink],
+  imports: [CityOverview, InfoHint, JobBoard, MediaJobs, PageFrame, ProposalList, RouterLink],
   templateUrl: './development.html',
   styleUrl: './development.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,7 +24,7 @@ export class Development implements OnInit {
   private readonly auth = inject(AuthService);
 
   /** Kommt aus den Daten der Route. */
-  readonly view = input<'proposals' | 'jobs' | 'media'>('proposals');
+  readonly view = input<'proposals' | 'jobs' | 'media' | 'city'>('proposals');
 
   protected readonly board = viewChild(JobBoard);
   protected readonly isOperator = computed(() => this.auth.currentUser()?.is_admin === true);

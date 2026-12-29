@@ -1,0 +1,36 @@
+@use '../../../../styles/page';
+
+:host {
+  display: block;
+}
+
+@include page.controls;
+
+ul {
+  @include page.list;
+}
+
+li {
+  @include page.card;
+}
+
+h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-card-title);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+dt {
+  color: var(--color-text-secondary);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

@@ -23,6 +23,7 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Aufgabe | Rechte |
 |---|---|
 | Welten, Schemata, Medien, Auftragsstatus und Leitfäden lesen | `content:read` |
+| Beiträge aller spielbaren Welten zur gemeinsamen Stadt lesen (`get_city_overview`) | `content:read` |
 | Eigene Entwürfe erstellen und ändern | zusätzlich `draft:write` |
 | Medien hochladen, importieren oder beauftragen | zusätzlich `assets:write` |
 | Entwürfe im Spiel ansehen und Vorschau-Berichte lesen | zusätzlich `preview:read` |

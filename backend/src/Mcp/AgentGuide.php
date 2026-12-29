@@ -26,7 +26,7 @@ final readonly class AgentGuide
     private const WORKFLOWS = [
         ['Spielkonzept schreiben', 'save_concept', ['list_concepts', 'get_concept', 'save_concept', 'add_concept_file']],
         ['Vorschlag einreichen', 'submit_proposal', ['save_concept', 'submit_proposal', 'list_proposals', 'get_concept']],
-        ['Welt bauen', 'begin_draft', ['get_capabilities', 'begin_draft', 'get_schema', 'apply_changes', 'validate_draft', 'preview_draft']],
+        ['Welt bauen', 'begin_draft', ['get_capabilities', 'get_city_overview', 'begin_draft', 'get_schema','apply_changes', 'validate_draft', 'preview_draft']],
         ['Bilder und Stimmen beschaffen', 'request_asset_generation', ['search_assets', 'request_asset_generation', 'get_job_status']],
         ['Welt einreichen und veröffentlichen', 'submit_for_review',['validate_draft', 'submit_for_review', 'publish_release', 'rollback_release']],
         ['Welt teilen', 'share_world', ['get_world_access', 'share_world', 'list_world_shares', 'revoke_world_share', 'set_world_visibility']],

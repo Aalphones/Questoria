@@ -148,6 +148,8 @@ Die Vorschau speichert weder Spielstand noch Erfolge oder Statistik, ein Banner 
 
 ## Auf dem Server veröffentlichen
 
+Jedes neue Release braucht eine Stadt (`base.city`) und genau ein legendäres Gebäude mit je Kapitel genau einer weiteren Stufe, deren `requires` mit `mission_completed` die letzte Hauptmission des Kapitels nennt. Welten ohne Kapitel dürfen den Grundbau allein führen. Sonst lehnen `submit_for_review` und `publish_release` mit `missing_city`, `missing_legendary` oder `legendary_chapter` ab; `validate_draft(level="full")` warnt vorab. Aktive Releases bleiben spielbar, auch ein Zurückrollen prüft das nicht. Was die anderen Welten beitragen, liefert `get_city_overview(cursor?)` mit `content:read`: je spielbarer Welt Viertel, Rohstoffe, Gebäude und legendäres Gebäude des aktiven Release.
+
 1. Als Eigentümer mit `content:read` den Stand über `get_draft_diff` prüfen und `validate_draft(draft_id, revision, level="full")` aufrufen. Erst ohne Blocker fortfahren.
 2. Mit `release:submit` den zurückgegebenen `hash` als `validation_hash` an `submit_for_review(draft_id, revision, validation_hash, summary)` übergeben. Die Antwort enthält `review_id` und Manifest. Die Revision für die Freigabe aufbewahren. Jede Änderung entwertet die Einreichung.
 3. Mit ausdrücklich erteiltem `release:publish` über `publish_release(review_id, approved_revision, idempotency_key)` genau diese Revision aktivieren. Der Entwurf wird geschlossen. Bei `REVISION_CONFLICT` den aktuellen Stand prüfen und neu einreichen. Bei geänderter Basis einen neuen Entwurf auf der aktiven Version beginnen.
