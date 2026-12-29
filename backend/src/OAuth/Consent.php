@@ -118,6 +118,8 @@ final readonly class Consent
                 'development:approve' => 'Vorhaben zur Weiterentwicklung freigeben, ablehnen und abnehmen',
                 'users:manage' => 'Nutzer anlegen, ändern, sperren und löschen',
                 'guide:manage' => 'Leitfäden ändern und über Vorschläge dazu entscheiden',
+                Scopes::LEARNING_READ => 'Lernergebnisse und Aufgabensätze lesen',
+                Scopes::LEARNING_WRITE => 'Aufgabensätze und Lernziele ändern',
             };
             $fields .= "<li>$label</li>";
         }

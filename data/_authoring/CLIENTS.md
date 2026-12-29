@@ -24,6 +24,8 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 |---|---|
 | Welten, Schemata, Medien, Auftragsstatus und Leitfäden lesen | `content:read` |
 | Beiträge aller spielbaren Welten zur gemeinsamen Stadt lesen (`get_city_overview`) | `content:read` |
+| Profile, Lernergebnisse und den Lernzielkatalog lesen | `learning:read` |
+| Lernziele anlegen und eigene ändern | `learning:write`, fremde und mitgelieferte Lernziele darf der Betreiber ändern |
 | Eigene Entwürfe erstellen und ändern | zusätzlich `draft:write` |
 | Medien hochladen, importieren oder beauftragen | zusätzlich `assets:write` |
 | Entwürfe im Spiel ansehen und Vorschau-Berichte lesen | zusätzlich `preview:read` |
@@ -41,6 +43,12 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Konten anlegen, ändern, löschen und das Protokoll lesen (`list_users`, `get_user`, `create_user`, `update_user`, `delete_user`, `list_audit_events`) | `users:manage`, nur für Betreiber |
 | Leitfäden ändern, ausblenden und Vorschläge entscheiden (`save_guide`, `archive_guide`, `decide_guide_proposal`) | `guide:manage`, nur für Betreiber |
 | Eigenes Profil und eigene Verbindungen verwalten (`update_profile`, `list_connections`, `set_connection_permission`, `disconnect_connection`) | `content:read`, fremde Konten nur mit `users:manage` |
+
+## Lernergebnisse auswerten
+
+Ein Autor sieht sein eigenes Profil, der Betreiber sieht alle Profile. `list_learners` nennt Profil- und Kontonummern. `get_learning_results` liefert eine Zusammenfassung oder einzelne Antworten mit Aufgabenherkunft, Modus und Audiofehlern. Die Laufzahlen beziehen sich auf alle in der gewählten Welt und Zeitspanne begonnenen Läufe. Der Schritt eines offenen Laufs ist der letzte protokollierte bewertete Schritt.
+
+Beispielauftrag für den vollständigen Ablauf: „Werte Profil 7 aus und passe die Matheaufgaben an.“ Die Anleitung steht in `get_guide` unter `lernaufgaben` und braucht `content:read`. Für das Hinterlegen angepasster Aufgaben müssen die Aufgabensatz-Werkzeuge verfügbar sein. Bestehende Verbindungen erhalten neue Rechte über eine erneute OAuth-Zustimmung.
 
 ## Eigene Medien ansehen und anhören
 

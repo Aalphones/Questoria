@@ -4,7 +4,7 @@
 
 **Nächster Schritt** [Nachtatelier Phase 7](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (Abnahme): Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) brachte Stimmen, Musik und Geräusche, ungehört übernommen; aktiv ist inzwischen der Nachfolger `dcbe1bbe943e9ca9eb9aa7d01e8cf9e4` ([Report-Back](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Durchspielen macht Sascha im Betrieb.
 
-**Persönliche Aufgaben läuft** ([Plan](docs/planning/2026-12-22_persoenliche-aufgaben/README.md)): Phase 2 (Lernprotokoll speichern) und Phase 3 (Ergebnisse im Spiel erfassen) sind seit 29.12.2026 fertig, nicht ausgeliefert. Nächster Schritt: Phase 4 (Ergebnisse per MCP lesen).
+**Persönliche Aufgaben läuft** ([Plan](docs/planning/2026-12-22_persoenliche-aufgaben/README.md)): Phasen 2 bis 4 speichern Lernergebnisse, erfassen sie im Spiel und machen sie per MCP lesbar. Die MCP-Auswertung ist seit 29.12.2026 lokal geprüft. Auslieferung und externer OAuth-Lauf folgen in Phase 10. Nächster Schritt ist [Phase 5](docs/planning/2026-12-22_persoenliche-aufgaben/phase-5-aufgabentypen.md) für dynamische Aufnahmen und alle Aufgabentypen.
 
 **Ausplanen möglich:** Mit Romy ist das erste selbst angepasste 3D-Modell fertig, der Auslöser für die [gemeinsame Asset-Bibliothek](docs/planning/2026-12-23_asset-bibliothek.md).
 

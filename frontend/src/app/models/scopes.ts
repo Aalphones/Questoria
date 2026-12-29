@@ -86,6 +86,14 @@ const SCOPE_TEXTS: Readonly<Record<string, ScopeText | undefined>> = {
     label: 'Weiterentwicklung mitlesen',
     hint: 'Zeigt, woran an Questoria gerade gearbeitet wird und was geplant ist.',
   },
+  'learning:read': {
+    label: 'Lernergebnisse und Aufgabensätze lesen',
+    hint: 'Zeigt Ergebnisse des eigenen Profils. Der Betreiber kann Ergebnisse aller Profile lesen.',
+  },
+  'learning:write': {
+    label: 'Aufgabensätze und Lernziele ändern',
+    hint: 'Erlaubt der App, Lernziele anzulegen und berechtigte Lernziele zu ändern.',
+  },
   'development:propose': {
     label: 'Weiterentwicklung vorschlagen',
     hint: 'Schlägt neue Funktionen für Questoria vor. Umgesetzt werden sie erst nach Freigabe durch den Betreiber.',

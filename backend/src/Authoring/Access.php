@@ -106,6 +106,18 @@ final readonly class Access
         $this->check('SELECT 1 FROM player_profiles WHERE id = ? AND user_id = ?', [$profileId, $this->accountId]);
     }
 
+    /** @return array{id: int, user_id: int} */
+    public function learner(int $profile, bool $write = false): array
+    {
+        $this->requireScope($write ? Scopes::LEARNING_WRITE : Scopes::LEARNING_READ);
+        $operator = Scopes::isOperator($this->accountId);
+
+        return $this->check(
+            'SELECT id, user_id FROM player_profiles WHERE id = ?' . ($operator ? '' : ' AND user_id = ?'),
+            $operator ? [$profile] : [$profile, $this->accountId],
+        );
+    }
+
     public function ownWorld(string $world, bool $write = false): void
     {
         $this->requireScope($write ? 'draft:write' : Scopes::READ);

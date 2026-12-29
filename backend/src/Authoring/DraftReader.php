@@ -110,20 +110,30 @@ final readonly class DraftReader
 
     public function page(array $items, array $context, ?string $cursor): array
     {
+        return $this->pageWith(
+            count($items),
+            $context,
+            $cursor,
+            static fn (int $offset, int $limit): array => array_slice($items, $offset, $limit),
+        );
+    }
+
+    public function pageWith(int $count, array $context, ?string $cursor, callable $slice): array
+    {
         $binding = json_encode([$this->access->accountId, $context], JSON_THROW_ON_ERROR);
         $token = static fn (int $offset) => hash('sha256', $binding . ':' . $offset);
         $offset = 0;
         if ($cursor !== null) {
             do {
                 $offset += 50;
-                if ($offset >= count($items)) {
+                if ($offset >= $count) {
                     throw new DraftError('invalid_cursor', '/cursor');
                 }
             } while (!hash_equals($token($offset), $cursor));
         }
         return [
-            'items' => array_slice($items, $offset, 50),
-            'next_cursor' => count($items) > $offset + 50 ? $token($offset + 50) : null,
+            'items' => $slice($offset, 50),
+            'next_cursor' => $count > $offset + 50 ? $token($offset + 50) : null,
         ];
     }
 

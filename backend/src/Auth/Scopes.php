@@ -13,11 +13,14 @@ use App\Database\Connection;
 final class Scopes
 {
     public const READ = 'content:read';
+    public const LEARNING_READ = 'learning:read';
+    public const LEARNING_WRITE = 'learning:write';
     public const ALL = [
         self::READ, 'draft:write', 'assets:write', 'preview:read', 'release:submit', 'release:publish', 'release:rollback',
         'jobs:work', 'world:share', 'world:share:revoke', 'community:publish', 'contribution:create', 'contribution:submit',
         'contribution:review', 'contribution:merge', 'world:report', 'moderation:decide', 'concept:read', 'concept:write', 'guide:propose',
         'development:read', 'development:propose', 'development:work', 'development:approve', 'users:manage', 'guide:manage',
+        self::LEARNING_READ, self::LEARNING_WRITE,
     ];
 
     public const OPERATOR = 'betreiber';
@@ -42,7 +45,8 @@ final class Scopes
     {
         $scopes = self::local()
             ? [self::READ, 'draft:write', 'assets:write', 'preview:read', 'jobs:work', 'concept:read', 'concept:write', 'guide:propose',
-                'development:read', 'development:propose', 'development:work', 'development:approve', 'users:manage', 'guide:manage']
+                'development:read', 'development:propose', 'development:work', 'development:approve', 'users:manage', 'guide:manage',
+                self::LEARNING_READ, self::LEARNING_WRITE]
             : self::ALL;
 
         return empty($_ENV['OPERATOR_USER_IDS']) ? array_values(array_diff($scopes, self::OPERATOR_ONLY)) : $scopes;
