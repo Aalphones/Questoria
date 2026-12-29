@@ -2,7 +2,7 @@
 
 **Aktiver Plan:** [Nachtatelier, Kapitel 1](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (M3c, sieben Phasen), angepasst an [Galaxie, Kapitelauswahl und Kapitelpfad](docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md).
 
-**Nächster Schritt** [Nachtatelier Phase 6](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md): Alle Klangdateien sind erzeugt (29.12.2026), Sascha hört die Proben; danach hochladen und verweisen ([Report-Back](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Phase 5 ist seit 28.12.2026 fertig: Das ganze Kapitel mit fünf Missionen, drei Gassen und Truhe ist auf questoria.info veröffentlicht (Release `1abfae5840f8b34876c3b95081d49c44`, privat), noch ohne Aufnahmen. Durchspielen macht Sascha im Betrieb.
+**Nächster Schritt** [Nachtatelier Phase 7](docs/planning/2026-12-22_nachtatelier-kapitel-1/README.md) (Abnahme): Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) auf questoria.info hat Stimmen, Musik und Geräusche, ungehört übernommen ([Report-Back](docs/planning/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Durchspielen macht Sascha im Betrieb.
 
 **Ausplanen möglich:** Mit Romy ist das erste selbst angepasste 3D-Modell fertig, der Auslöser für die [gemeinsame Asset-Bibliothek](docs/planning/2026-12-23_asset-bibliothek.md).
 

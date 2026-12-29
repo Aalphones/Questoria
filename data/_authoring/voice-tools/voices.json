@@ -94,6 +94,62 @@
     "speed": 1.0
   },
 
+  "//20": "Welt nachtatelier, besetzt am 29.12.2026 (ungehoert uebernommen).",
+
+  "romy": {
+    "engine": "orpheus",
+    "voice": "Mia",
+    "speed": 1.0
+  },
+
+  "tilda": {
+    "engine": "orpheus",
+    "voice": "Marie",
+    "speed": 1.0
+  },
+
+  "elian": {
+    "engine": "orpheus",
+    "voice": "Jonas",
+    "speed": 1.0
+  },
+
+  "jaro": {
+    "engine": "orpheus",
+    "voice": "Ben",
+    "speed": 1.0
+  },
+
+  "opa_august": {
+    "engine": "orpheus",
+    "voice": "Alexander",
+    "speed": 1.0
+  },
+
+  "zwirn": {
+    "engine": "orpheus",
+    "voice": "Felix",
+    "speed": 1.0
+  },
+
+  "tock": {
+    "engine": "orpheus",
+    "voice": "Anton",
+    "speed": 1.0
+  },
+
+  "knurps": {
+    "engine": "orpheus",
+    "voice": "Jan",
+    "speed": 1.0
+  },
+
+  "schaum": {
+    "engine": "orpheus",
+    "voice": "Lina",
+    "speed": 1.0
+  },
+
   "//13": "Beispiel fuer die schnelle Rohfassung ueber einen lokalen Kokoro-Server:",
   "//14": "python generate_kokoro.py --backend http --endpoint http://localhost:8880",
   "platzhalter": {

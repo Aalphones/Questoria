@@ -12,9 +12,9 @@
 - [ ] Aussprache prüfen: Romy, Elian, Jaro, Tilda, Knurps, Belmira. Klingt ein Name falsch, lautschriftlich an das Werkzeug geben, der angezeigte Text bleibt.
 - [ ] Alle Dialogzeilen samt `text_simple`, Zurufe im Klettern, Zettel in Atelier und Stadt, Aufgabenfragen und Torfragen erzeugen. Wörter auf Lesekarten bleiben stumm.
 - [ ] Jede Aufnahme anhören. Verschluckte Anfänge, falsche Betonung und Fremdlaute neu erzeugen, nach drei Versuchen die Zeile umformulieren und im Drehbuch nachtragen.
-- [ ] Vier Musikstücke mit ACE-Step, ohne Gesang: Karte und Dialoge, Klettern, Stadt bei Abend, Fadengasse. Sie teilen eine Melodie. Dazu die elf Geräusche aus dem Kontrakt des Spielausbaus mit Stoff, Nadel und Knopf als Klangwelt.
+- [x] Vier Musikstücke mit ACE-Step, ohne Gesang: Karte und Dialoge, Klettern, Stadt bei Abend, Fadengasse. Sie teilen eine Melodie. Dazu die elf Geräusche aus dem Kontrakt des Spielausbaus mit Stoff, Nadel und Knopf als Klangwelt.
 - [ ] Sascha hört Besetzung, Musik und Geräusche gesammelt, bevor sie in die Welt kommen.
-- [ ] Hochladen, Verweise setzen, Vollprüfung wiederholen.
+- [x] Hochladen, Verweise setzen, Vollprüfung wiederholen.
 
 ## Abnahmekriterien
 
@@ -25,17 +25,16 @@
 
 ## Report-Back
 
-**Stand 29.12.2026: erzeugt, wartet auf Saschas Hörprobe. Noch nichts hochgeladen, die Welt ist unverändert.**
+**Abgeschlossen am 29.12.2026.** Release `53a588fecc91d3a5df4da761e82fae1d` (privat) auf questoria.info: 275 Verweise auf Aufnahmen, vier Musikstücke, Geräusche und Jubelklänge. Vollprüfung ohne Blocker und Warnungen. Sascha hat Besetzung, Musik und Geräusche auf eigenen Wunsch **ungehört** übernommen; die offenen Kästchen oben betreffen das Anhören und die Lücken unten.
 
-- 217 Aufnahmen (Dialoge, Zurufe, Fragen, Gegenstände, Gebäude, Jubel- und Entdeckungsszenen, eine Namensprobe) unter `data/themes/nachtatelier/audio/voices/`, Dateiname `<figur>_<hash aus Figur und Text>.mp3`. Besetzung nach [figuren.md](figuren.md#stimmen), `voices.json` erst nach der Freigabe.
-- Zwei Musiksätze zu je vier Stücken (die drei Abwandlungen entstehen aus dem Thema des Satzes, damit sie die Melodie teilen) und 18 Geräusche in je zwei Varianten: die elf Ereignisse, zwei Jubel, eine gemeinsame Missionsfeier, vier Entdeckungen.
+- 217 Aufnahmen unter `data/themes/nachtatelier/audio/voices/`, Dateiname `<figur>_<hash aus Figur und Text>.mp3` (eine davon ist eine Namensprobe und nicht hochgeladen). Besetzung nach [figuren.md](figuren.md#stimmen), eingetragen in `voices.json`.
+- Musik Satz A und Geräusche Variante 1: Welt spielt „Karte und Dialoge“, die drei Gassen „Klettern“, Mission 4 „Fadengasse“, die Stadt „Stadt bei Abend“. Die kletternden Hauptmissionen 1–4 ohne eigene Zuordnung spielen die Weltmusik.
 - Spracherkennung: 18 Aufnahmen bleiben nach drei Nachversuchen unter der Schwelle 0,9. Am schwächsten: Zwirn „Hallo!“, Elian „Dann schreibe ich zurück.“, „Was reimt sich auf Tisch?“.
-- Volle Genauigkeit des Sprachmodells nehmen; der Sparmodus (`load_4bit`) liefert deutlich mehr verstümmelte Aufnahmen. Dafür muss ComfyUI den Grafikspeicher freigeben.
+- Volle Genauigkeit des Sprachmodells nehmen; der Sparmodus (`load_4bit`) liefert deutlich mehr verstümmelte Aufnahmen.
+- Die Desktop-Worker-Anmeldung darf nur lesen, Medien hochladen und Aufträge bearbeiten. Für die Verweise lief eine einmalige Anmeldung „Nachtatelier Vertonung (einmalig)“; ihr Token ist gelöscht, der Eintrag unter „Verbundene Apps“ kann getrennt werden.
 
 **Lücken gegenüber dem Auftrag**
 
 - Sternbedingungen, Sammelziele, Fundorte und Gewinne setzt das Spiel zur Laufzeit zusammen und liest sie mit der Gerätestimme. Dafür gibt es kein Aufnahmefeld; eigene Aufnahmen brauchen eine Änderung am Frontend.
 - Ruinentexte der Stadt und Baupläne haben ebenfalls kein Aufnahmefeld.
 - Wo eine Zeile oder Frage eine einfache Fassung hat, ist nur diese aufgenommen (ein Feld je Zeile). Im Lesemodus spielt der Vorlese-Knopf dann die einfache Fassung zum ausführlichen Text.
-
-**Nach der Freigabe:** `voices.json` eintragen, hochladen, neuer Entwurf aus Release `1abfae5840f8b34876c3b95081d49c44`, Verweise setzen, Vollprüfung. Hörproben: Artefakt `nachtatelier-hoerprobe.html`.
