@@ -121,7 +121,7 @@ export class CityPainter {
     onChange: () => void,
   ) {
     this.sprites = new CitySprites(onChange);
-    this.deco = new CityDeco(palette);
+    this.deco = new CityDeco(palette, this.sprites);
     this.life = new CityWaterLife(palette.waterGlint, (assetId: string) => {
       const url = this.imageUrl(assetId);
       return url === null ? null : (this.sprites.imageOf(url) ?? null);

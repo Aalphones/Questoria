@@ -1,27 +1,72 @@
-import type { CityArea } from '../../../models/economy.types';
+import type { CityArea, GroundKind } from '../../../models/economy.types';
 import type { CityGround, DistrictView } from '../../../services/city-view.rules';
 import { cellKey, contains, type Cell } from '../../../services/city.rules';
 import type { CityPalette } from './city-palette';
 import { TILE_HEIGHT, TILE_WIDTH, toWorld, type Point } from './city-projection';
+import type { CitySprites } from './city-sprites';
 
 /** So weit ist das Umland bewachsen. */
 const OUTSIDE_REACH = 14;
 /** Wie viele von hundert Feldern etwas tragen. */
 const SHARE_INSIDE = 14;
 const SHARE_OUTSIDE = 17;
+/** So viele von hundert Gewächsen im Umland sind das erste Bild der Wiese, der Baum. */
+const OUTSIDE_TREES = 50;
 const CLOSED_ALPHA = 0.55;
+/** So weit unter der Feldmitte steht der Fuß eines Bildes. */
+const FOOT = 6;
 const POST_HEIGHT = 13;
 const POST_WIDTH = 4;
 const RAIL_HEIGHT = 7;
 
-type DecoKind = 'bush' | 'stones' | 'flowers' | 'grass' | 'tree';
+interface DecoImage {
+  readonly name: string;
+  /** Breite in Weltpunkten; eine Kachel ist 64 breit. */
+  readonly width: number;
+}
+
+/** Je Bodenart die Bilder unter `public/deco/`. */
+const DECO_IMAGES: Readonly<Record<GroundKind, readonly DecoImage[]>> = {
+  grass: [
+    { name: 'grass-tree', width: 46 },
+    { name: 'grass-bush', width: 26 },
+    { name: 'grass-flowers', width: 22 },
+    { name: 'grass-tuft', width: 18 },
+    { name: 'grass-stones', width: 22 },
+  ],
+  paved: [
+    { name: 'paved-planter', width: 20 },
+    { name: 'paved-crates', width: 24 },
+    { name: 'paved-barrel', width: 17 },
+  ],
+  forest: [
+    { name: 'forest-fir', width: 40 },
+    { name: 'forest-fern', width: 28 },
+    { name: 'forest-mushrooms', width: 18 },
+    { name: 'forest-stump', width: 24 },
+  ],
+  sand: [
+    { name: 'sand-grass', width: 22 },
+    { name: 'sand-shells', width: 20 },
+    { name: 'sand-driftwood', width: 30 },
+  ],
+  snow: [
+    { name: 'snow-fir', width: 40 },
+    { name: 'snow-bush', width: 26 },
+    { name: 'snow-stones', width: 24 },
+  ],
+  rock: [
+    { name: 'rock-boulder', width: 34 },
+    { name: 'rock-shrub', width: 24 },
+    { name: 'rock-pebbles', width: 22 },
+  ],
+};
 
 interface Deco {
   readonly key: string;
-  readonly kind: DecoKind;
+  readonly image: DecoImage;
   readonly at: Point;
   readonly alpha: number;
-  readonly hash: number;
 }
 
 /** Sichtbarer Ausschnitt in Weltpunkten. */
@@ -37,18 +82,14 @@ function hashOf({ x, y }: Cell): number {
   return (Math.imul(x + 101, 73856093) ^ Math.imul(y + 211, 19349663)) >>> 0;
 }
 
-function dot(context: CanvasRenderingContext2D, color: string, x: number, y: number, radius: number): void {
-  context.fillStyle = color;
-  context.beginPath();
-  context.arc(x, y, radius, 0, 2 * Math.PI);
-  context.fill();
-}
-
-/** Büsche, Steine, Blumen, Gras, Bäume und die Zäune verschlossener Viertel. Gezeichnete Formen. */
+/** Büsche, Steine, Blumen, Bäume und die Zäune verschlossener Viertel. */
 export class CityDeco {
   private planned: { readonly of: CityGround; readonly items: readonly Deco[] } | null = null;
 
-  constructor(private readonly palette: CityPalette) {}
+  constructor(
+    private readonly palette: CityPalette,
+    private readonly sprites: CitySprites,
+  ) {}
 
   /** `taken` sind die Felder unter Gebäuden, Ruinen und dem Umriss. Dort verschwindet der Bewuchs. */
   draw(context: CanvasRenderingContext2D, ground: CityGround, taken: ReadonlySet<string>, view: DecoView): void {
@@ -91,42 +132,12 @@ export class CityDeco {
     }
   }
 
-  private drawItem(context: CanvasRenderingContext2D, { kind, at: { x, y }, hash }: Deco): void {
-    const { palette } = this;
-    switch (kind) {
-      case 'bush':
-        dot(context, palette.leafDark, x - 6, y - 3, 6);
-        dot(context, palette.leafDark, x + 6, y - 3, 6);
-        dot(context, palette.leaf, x, y - 7, 7);
-        break;
-      case 'stones':
-        dot(context, palette.stone, x - 4, y - 2, 6);
-        dot(context, palette.stoneLight, x + 6, y, 4);
-        break;
-      case 'flowers':
-        dot(context, palette.petalGold, x - 7, y - 2, 2.5);
-        dot(context, palette.petalPale, x + 2, y - 5, 2.5);
-        dot(context, palette.petalRed, x + 8, y + 2, 2.5);
-        break;
-      case 'grass':
-        context.strokeStyle = palette.leafDark;
-        context.lineWidth = 1.5;
-        context.beginPath();
-        for (const lean of [-5, 0, 5]) {
-          context.moveTo(x + lean * 0.5, y);
-          context.lineTo(x + lean, y - 8);
-        }
-        context.stroke();
-        break;
-      case 'tree': {
-        const size = 12 + ((hash >>> 12) % 7);
-        context.fillStyle = palette.trunk;
-        context.fillRect(x - 2.5, y - size, 5, size);
-        dot(context, palette.leafDark, x, y - size - 6, size * 0.75);
-        dot(context, palette.leaf, x - 3, y - size - 9, size * 0.55);
-        break;
-      }
-    }
+  /** Solange ein Bild lädt, bleibt das Feld leer. */
+  private drawItem(context: CanvasRenderingContext2D, { image: { name, width }, at: { x, y } }: Deco): void {
+    const image = this.sprites.imageOf(`deco/${name}.webp`);
+    if (!image) return;
+    const height = (width * image.naturalHeight) / image.naturalWidth;
+    context.drawImage(image, x - width / 2, y + FOOT - height, width, height);
   }
 
   private itemsOf(ground: CityGround): readonly Deco[] {
@@ -155,16 +166,19 @@ function plan(ground: CityGround): Deco[] {
       // Am Rand des Rasters laufen Wasser und Straßen der Welt ins Umland weiter.
       const edge = { x: clamped(x, columns), y: clamped(y, rows) };
       if (ground.water.some((area: CityArea) => contains(area, edge))) continue;
-      if (ground.rocks?.some((area) => contains(area, cell))) continue;
+      if (ground.rocks?.some((area: CityArea) => contains(area, cell))) continue;
       const key = cellKey(x, y);
       if (roads.has(key) || (isOutsideGrid && fixed.has(cellKey(edge.x, edge.y)))) continue;
-      const kind = (hash >>> 8) % 4;
+      const images = DECO_IMAGES[district?.ground ?? 'grass'];
+      const pick = hash >>> 8;
+      const isTree = district === undefined && pick % 100 < OUTSIDE_TREES;
+      const image = images[isTree ? 0 : pick % images.length];
+      if (image === undefined) continue;
       items.push({
         key,
-        kind: district === undefined && kind < 2 ? 'tree' : (['bush', 'stones', 'flowers', 'grass'] as const)[kind] ?? 'grass',
+        image,
         at: toWorld(x + 0.5, y + 0.5),
         alpha: district !== undefined && !district.isOpen ? CLOSED_ALPHA : 1,
-        hash,
       });
     }
   }

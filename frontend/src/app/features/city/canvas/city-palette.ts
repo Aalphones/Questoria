@@ -26,14 +26,6 @@ export interface CityPalette {
   readonly bubbleEdge: string;
   readonly labelGround: string;
   readonly labelText: string;
-  readonly leaf: string;
-  readonly leafDark: string;
-  readonly trunk: string;
-  readonly stone: string;
-  readonly stoneLight: string;
-  readonly petalGold: string;
-  readonly petalPale: string;
-  readonly petalRed: string;
   readonly fencePost: string;
   readonly fenceRail: string;
   readonly planHome: string;
@@ -70,14 +62,6 @@ const TOKEN_BY_FIELD: Readonly<Record<Exclude<keyof CityPalette, 'fontFamily'>, 
   bubbleEdge: '--color-city-bubble-edge',
   labelGround: '--look-ground',
   labelText: '--look-text',
-  leaf: '--color-city-leaf',
-  leafDark: '--color-city-leaf-dark',
-  trunk: '--color-city-trunk',
-  stone: '--color-city-stone',
-  stoneLight: '--color-city-stone-light',
-  petalGold: '--color-city-petal-gold',
-  petalPale: '--color-city-petal-pale',
-  petalRed: '--color-city-petal-red',
   fencePost: '--color-city-fence-post',
   fenceRail: '--color-city-fence-rail',
   planHome: '--color-city-plan-home',
