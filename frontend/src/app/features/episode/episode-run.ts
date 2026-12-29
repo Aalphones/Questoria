@@ -12,9 +12,12 @@ import type { RoundSection } from '../../models/content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from '../../models/dynamic-data.types';
 import type { EventOutcome } from '../../models/event-runtime.types';
 import type { StepResult, StepState, StoredRun } from '../../models/game-state.types';
+import type { Hearing } from '../../models/learning.types';
 import type { AwardChoice, DispatchResult, RunToken, WorldRules } from '../../models/world-actions.types';
 import { eligibleAwards, pickAward } from '../../services/award.rules';
+import type { ScoredOutcome } from '../../services/learning-record';
 import { recordOutcome } from '../../services/mission-result';
+import { NarrationService } from '../../services/narration.service';
 import { RunStoreService } from '../../services/run-store.service';
 import { deriveEventSeed } from '../../services/variation';
 import { tokenOf } from '../../services/world-actions';
@@ -23,10 +26,28 @@ import { playing, repeat } from './rounds';
 
 /** Nur für die Statistik gilt die bisherige Obergrenze je Abstand. */
 const MAX_GAP_MS = 5 * 60 * 1000;
+/** Höchste Dauer, die das Lernprotokoll je Aufgabe annimmt. */
+const MAX_STEP_MS = 10 * 60 * 1000;
+
+/** Ein bewerteter, bereits gesicherter Schritt. */
+export interface StepOutcome extends Hearing {
+  readonly runId: string;
+  readonly slot: string;
+  readonly step: number;
+  readonly round: number;
+  readonly outcome: ScoredOutcome;
+  readonly durationMs: number;
+  readonly occurredAt: string;
+}
 
 @Service()
 export class EpisodeRun {
   private readonly runStore = inject(RunStoreService);
+  private readonly narration = inject(NarrationService);
+  /** Gemeldet wird erst, wenn der Schritt gesichert ist, auch nach einem zweiten Versuch. */
+  private unreported: StepOutcome | null = null;
+  private readonly reported = signal<StepOutcome | null>(null);
+  readonly lastOutcome = this.reported.asReadonly();
   private readonly current = signal<StoredRun | null>(null);
   private generation = 0;
   private saving = false;
@@ -96,6 +117,8 @@ export class EpisodeRun {
     this.saving = false;
     this.retry = null;
     this.variant = null;
+    this.unreported = null;
+    this.reported.set(null);
     this.saveFailed.set(false);
     this.isDisplaced.set(false);
   }
@@ -255,6 +278,18 @@ export class EpisodeRun {
         : { elapsedMs: step.elapsedMs + Math.round(now - this.startedAt) }),
     };
     const variant = this.variant;
+    if (outcome.kind === 'scored') {
+      this.unreported = {
+        runId: step.runId,
+        slot: this.slot(),
+        step: step.eventIndex,
+        round: this.round(),
+        outcome,
+        durationMs: Math.min(Math.round(now - this.startedAt), MAX_STEP_MS),
+        occurredAt: new Date().toISOString(),
+        ...this.narration.taskHearing(),
+      };
+    }
     this.write(step.themeId, () => this.runStore.save(next, tokenOf(step), variant));
   }
 
@@ -301,7 +336,12 @@ export class EpisodeRun {
       } else {
         this.variant = null;
         this.startedAt = performance.now();
+        this.narration.startTask();
         this.current.set({ themeId, ...saved });
+        if (this.unreported) {
+          this.reported.set(this.unreported);
+          this.unreported = null;
+        }
       }
     });
   }

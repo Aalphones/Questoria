@@ -117,7 +117,10 @@ export class Memory {
 
     const seen = this.seen();
     if (!seen.includes(card.id)) this.seen.set([...seen, card.id]);
-    if (this.config().speak_cards && card.text) this.narration.speak(card.text);
+    if (this.config().speak_cards && card.text) {
+      this.narration.markAssisted();
+      this.narration.speak(card.text);
+    }
 
     if (first === undefined) {
       this.open.set([card]);

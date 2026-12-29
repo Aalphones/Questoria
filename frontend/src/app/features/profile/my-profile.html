@@ -36,7 +36,13 @@
         <span>Anmeldename <bdi>{{ user()?.username }}</bdi></span>
         <qst-info-hint topic="Anmeldename" text="Damit meldest du dich an. Ändern kann ihn nur der Admin." />
       </div>
-      <!-- Persönliche Aufgaben: Hier die Nummer des Spielprofils mit Info-Hinweis ergänzen. -->
+      @if (profile(); as player) {
+        <div class="my-profile__username">
+          <span>Nr. {{ player.id }}</span>
+          <qst-info-hint topic="Profilnummer"
+            text="Diese Nummer nennst du Claude oder ChatGPT, wenn Aufgaben für diesen Nutzer angepasst werden sollen." />
+        </div>
+      }
     </section>
 
     <section class="my-profile__card my-profile__credentials" aria-labelledby="profile-credentials">

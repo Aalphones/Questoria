@@ -441,6 +441,7 @@ export class Platformer {
         correctFirstTry: save.mistakes === 0,
         retries: save.mistakes,
         answer: save.firstAnswers,
+        gateRetries: level.gates.map((gate: Gate) => save.gateMistakes?.[gate.index] ?? 0),
         ...finds,
       };
     }

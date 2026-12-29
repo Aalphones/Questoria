@@ -53,6 +53,7 @@ export class ReadAloudButton {
     } else if (!this.replay() && this.isSpeaking()) {
       this.narration.stop();
     } else {
+      this.narration.markAssisted();
       this.narration.speak(this.text(), this.audioUrl());
     }
   }

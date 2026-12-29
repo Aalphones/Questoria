@@ -6,6 +6,7 @@ import { AchievementService } from '../services/achievement.service';
 import { AuthService } from '../services/auth.service';
 import { DraftPreviewService, PREVIEW_PROFILE_ID } from '../services/draft-preview.service';
 import { GameStateService } from '../services/game-state.service';
+import { LearningLogService } from '../services/learning-log.service';
 import { ProfileService } from '../services/profile.service';
 import { SavegameService } from '../services/savegame.service';
 import { StatisticsService } from '../services/statistics.service';
@@ -17,6 +18,7 @@ export const profileLoadedGuard: CanActivateFn = (route, state) => {
   const achievementService = inject(AchievementService);
   const statisticsService = inject(StatisticsService);
   const gameState = inject(GameStateService);
+  const learningLog = inject(LearningLogService);
   const preview = inject(DraftPreviewService);
   const router = inject(Router);
 
@@ -42,6 +44,8 @@ export const profileLoadedGuard: CanActivateFn = (route, state) => {
   return auth.restoreSession().pipe(
     switchMap((user) => (user ? profileService.ensureLoaded() : EMPTY)),
     switchMap(({ id }) => {
+      learningLog.flush();
+
       if (route.data['profileOnly']) return of(true);
 
       return forkJoin([

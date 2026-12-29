@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Service, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import type { Hearing, HearingMode } from '../models/learning.types';
 import { AuthService } from './auth.service';
 import { DraftPreviewService } from './draft-preview.service';
 
@@ -50,6 +51,11 @@ export class NarrationService {
   private pendingAudioUrl: string | undefined;
   private unlockListenerAttached = false;
 
+  /** Was seit Beginn der laufenden Aufgabe zu hören war, für das Lernprotokoll. */
+  private wasReadAloud = false;
+  private wasAssisted = false;
+  private hasAudioFailed = false;
+
   constructor() {
     // Chrome lädt die Stimmenliste erst nach der ersten Abfrage.
     this.window?.speechSynthesis?.getVoices();
@@ -60,7 +66,34 @@ export class NarrationService {
       });
   }
 
+  startTask(): void {
+    this.wasReadAloud = this.mode() === 'listen';
+    this.wasAssisted = false;
+    this.hasAudioFailed = false;
+  }
+
+  /** Jemand lässt sich etwas vorlesen, das im Lesemodus sonst still bliebe. */
+  markAssisted(): void {
+    this.wasAssisted = true;
+  }
+
+  taskHearing(): Hearing {
+    let mode: HearingMode = 'read';
+
+    if (this.wasReadAloud) {
+      mode = 'heard';
+    } else if (this.wasAssisted) {
+      mode = 'assisted';
+    }
+
+    return { mode, audioFailed: this.hasAudioFailed };
+  }
+
   setMode(mode: ReadingMode): void {
+    if (mode === 'listen') {
+      this.wasReadAloud = true;
+    }
+
     this.mode.set(mode);
     this.persist();
   }
@@ -147,6 +180,7 @@ export class NarrationService {
     audio.addEventListener('error', () => {
       if (this.currentAudio === audio) {
         this.currentLine.set(null);
+        this.hasAudioFailed = true;
         this.preview.report('media_missing', this.preview.assetOf(audioUrl));
       }
     });

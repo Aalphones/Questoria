@@ -1,0 +1,103 @@
+import type {
+  EventType,
+  MultipleChoiceConfig,
+  NumberLineConfig,
+  PlatformerConfig,
+  PlatformerGate,
+  TextInputConfig,
+} from '../models/content.types';
+import type { EventOutcome } from '../models/event-runtime.types';
+
+export type ScoredOutcome = Extract<EventOutcome, { readonly kind: 'scored' }>;
+
+/** Was eine Aufgabe gefragt hat und was geantwortet wurde, je Frage eine Zeile. */
+export interface LearningRecord {
+  /** Die Frage innerhalb des Schritts, etwa das Klettertor. */
+  readonly item: number;
+  readonly question: string | null;
+  readonly given: string | null;
+  readonly expected: string | null;
+  readonly correct: boolean;
+  readonly retries: number;
+}
+
+type Recorder = (config: unknown, outcome: ScoredOutcome) => readonly LearningRecord[];
+
+interface Answers {
+  readonly given: string | null;
+  readonly expected: string | null;
+}
+
+/** Eine Zeile je Aufgabe. `answersOf` fehlt bei Typen ohne eine einzelne Antwort. */
+function single(answersOf?: (config: unknown, outcome: ScoredOutcome) => Answers): Recorder {
+  return (config: unknown, outcome: ScoredOutcome): readonly LearningRecord[] => {
+    const answers = answersOf?.(config, outcome) ?? { given: null, expected: null };
+
+    return [
+      {
+        item: 0,
+        question: (config as { readonly question?: string }).question ?? null,
+        ...answers,
+        correct: outcome.correctFirstTry,
+        retries: outcome.retries ?? Number(!outcome.correctFirstTry),
+      },
+    ];
+  };
+}
+
+function multipleChoice(config: unknown, outcome: ScoredOutcome): Answers {
+  const { options, correct_index: correctIndex } = config as MultipleChoiceConfig;
+  const given = typeof outcome.answer === 'number' ? options[outcome.answer]?.label : undefined;
+
+  return { given: given ?? null, expected: options[correctIndex]?.label ?? null };
+}
+
+function textInput(config: unknown, outcome: ScoredOutcome): Answers {
+  return {
+    given: typeof outcome.answer === 'string' ? outcome.answer : null,
+    expected: (config as TextInputConfig).accepted_answers[0] ?? null,
+  };
+}
+
+function numberLine(config: unknown): Answers {
+  return { given: null, expected: String((config as NumberLineConfig).target) };
+}
+
+function climb(config: unknown, outcome: ScoredOutcome): readonly LearningRecord[] {
+  const firstAnswers = Array.isArray(outcome.answer) ? (outcome.answer as readonly unknown[]) : [];
+
+  return ((config as PlatformerConfig).gates ?? []).map((gate: PlatformerGate, item: number) => {
+    const first = firstAnswers[item];
+    const correct = first === gate.correct_index;
+
+    return {
+      item,
+      question: gate.question,
+      given: typeof first === 'number' ? (gate.answers[first]?.label ?? null) : null,
+      expected: gate.answers[gate.correct_index]?.label ?? null,
+      correct,
+      retries: outcome.gateRetries?.[item] ?? Number(!correct),
+    };
+  });
+}
+
+const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
+  multiple_choice: single(multipleChoice),
+  text_input: single(textInput),
+  number_line: single(numberLine),
+  image_search: single(),
+  sorting: single(),
+  word_match: single(),
+  memory: single(),
+  light_sequence: single(),
+  platformer: climb,
+};
+
+/** Leer bei Typen, die das Protokoll nicht kennt. */
+export function recordsOf(
+  type: EventType,
+  config: unknown,
+  outcome: ScoredOutcome,
+): readonly LearningRecord[] {
+  return RECORDERS[type]?.(config, outcome) ?? [];
+}

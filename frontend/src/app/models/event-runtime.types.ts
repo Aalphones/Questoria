@@ -17,6 +17,8 @@ export type EventOutcome = (
 ) & {
   readonly data?: MissionData;
   readonly answer?: DataValue;
+  /** Fehlversuche je Klettertor, in der Reihenfolge der Tore. */
+  readonly gateRetries?: readonly number[];
   readonly round?: number;
   /** Rohstoffe aus dem Level, auch die an schon früher gefundenen Stellen. */
   readonly collected?: Readonly<Record<string, number>>;

@@ -38,7 +38,13 @@
               <option value="autor">{{ roleLabels.autor }}</option>
             </select>
           }
-          <!-- Persönliche Aufgaben: Hier profile_id mit Info-Hinweis ergänzen, sobald die Nummer gebraucht wird. -->
+          @if (account.profile_id !== null) {
+            <div class="edit-user-dialog__role">
+              <span>Nr. {{ account.profile_id }}</span>
+              <qst-info-hint topic="Profilnummer"
+                text="Diese Nummer nennst du Claude oder ChatGPT, wenn Aufgaben für diesen Nutzer angepasst werden sollen." />
+            </div>
+          }
           <div class="edit-user-dialog__actions">
             <button type="submit" class="edit-user-dialog__primary" [disabled]="busy()">Speichern</button>
             <button type="button" [disabled]="busy()" (click)="dialog.close()">Schließen</button>

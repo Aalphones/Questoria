@@ -15,6 +15,8 @@ export interface ClimbSave extends DataObject {
   /** Erste Wahl je Tor, in der Reihenfolge der Tore. */
   readonly firstAnswers: readonly number[];
   readonly mistakes: number;
+  /** Fehlversuche je Tor. */
+  readonly gateMistakes: readonly number[];
   readonly threads: readonly string[];
   /** Ohne die Stellen aus früheren Läufen. */
   readonly buttons: readonly string[];
@@ -27,6 +29,7 @@ export const NEW_CLIMB: ClimbSave = {
   openGates: [],
   firstAnswers: [],
   mistakes: 0,
+  gateMistakes: [],
   threads: [],
   buttons: [],
   treasures: [],
@@ -89,8 +92,16 @@ export function withAnswer(
 ): ClimbSave {
   const isFirst = save.firstAnswers.length === gate.index;
 
+  // Ein vor dem Lernprotokoll gesicherter Stand kennt das Feld nicht.
+  const gateMistakes = Array.from(
+    { length: Math.max(gate.index + 1, save.gateMistakes?.length ?? 0) },
+    (_unused: unknown, index: number) => save.gateMistakes?.[index] ?? 0,
+  );
+  if (!isCorrect) gateMistakes[gate.index] = (gateMistakes[gate.index] ?? 0) + 1;
+
   return {
     ...save,
+    gateMistakes,
     firstAnswers: isFirst ? [...save.firstAnswers, answer] : save.firstAnswers,
     mistakes: isCorrect ? save.mistakes : save.mistakes + 1,
   };

@@ -58,6 +58,7 @@ import { GameMenu } from '../../ui/game-menu/game-menu';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result, type TrophyView } from '../result/result';
 import { EpisodeRun } from './episode-run';
+import { LearningTracker } from './learning-tracker';
 import { assertPlayableConfig, loadEventComponent } from './event-type-map';
 import { checkSection, scoredTotal } from './rounds';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
@@ -91,7 +92,7 @@ import { StagePause } from './stage-pause';
   templateUrl: './episode.html',
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [EpisodeRun, StagePause],
+  providers: [EpisodeRun, LearningTracker, StagePause],
 })
 export class EpisodeScreen {
   private readonly content = inject(ContentService);
@@ -108,6 +109,7 @@ export class EpisodeScreen {
   private readonly narration = inject(NarrationService);
   private readonly journal = inject(SaveJournal);
   private readonly run = inject(EpisodeRun);
+  private readonly learning = inject(LearningTracker);
   protected readonly pause = inject(StagePause);
 
   readonly themeId = input.required<string>();
@@ -267,6 +269,36 @@ export class EpisodeScreen {
     const usedPoolItemId = state.data.usedPoolItemId;
 
     untracked(() => this.run.rememberVariant(eventId, usedPoolItemId));
+  });
+
+  private readonly rememberTask = effect(() => {
+    const state = this.resolvedEventState();
+
+    if (state.status !== 'loaded') return;
+
+    untracked(() => {
+      const type = this.currentEvent()?.type;
+      const episode = this.loadedEpisode();
+      if (type && episode) this.learning.remember({ type, episode, ...state.data });
+    });
+  });
+
+  private readonly runId = computed<string>(() => this.run.runId);
+
+  /** Ein begonnener Lauf steht auch dann im Lernprotokoll, wenn keine Aufgabe gelöst wird. */
+  private readonly reportStart = effect(() => {
+    const runId = this.runId();
+
+    untracked(() => this.reportRun(runId, 'open'));
+  });
+
+  private readonly reportOutcome = effect(() => {
+    const finished = this.run.lastOutcome();
+
+    untracked(() => {
+      const world = this.world();
+      if (world && finished) this.learning.reportOutcome(world, this.episodeId(), finished);
+    });
   });
 
   /** Ein Wechsel des Events erzeugt eine neue Bühne — sonst spielt die alte Komponente mit neuen Daten weiter. */
@@ -563,6 +595,22 @@ export class EpisodeScreen {
     }
     this.reportStatistics(themeId);
     this.completion.set('saved');
+    this.reportRun(runId, 'completed');
+  }
+
+  private reportRun(runId: string, status: 'open' | 'completed'): void {
+    const world = this.world();
+    if (!world || runId === '') return;
+
+    this.learning.report(
+      {
+        run_id: runId,
+        world_id: world.world_id,
+        release_id: world.release_id,
+        episode_id: this.episodeId(),
+      },
+      status,
+    );
   }
 
   private trophyViews(world: WorldContext | null, wins: readonly TrophyWin[]): readonly TrophyView[] {
@@ -631,7 +679,16 @@ export class EpisodeScreen {
     const event = request.event;
 
     if (event === null || request.world === null) {
-      return of({ status: 'loaded', data: { config: null, usedPoolItemId: null, eventId: null } });
+      const data: ResolvedEventState = {
+        config: null,
+        raw: null,
+        pools: [],
+        data: undefined,
+        usedPoolItemId: null,
+        eventId: null,
+      };
+
+      return of({ status: 'loaded', data });
     }
 
     if (request.eventSeed === null) {
@@ -671,6 +728,9 @@ export class EpisodeScreen {
           assertPlayableConfig(event.type, config);
           return {
             config,
+            raw: variant.config,
+            pools,
+            data: request.data,
             usedPoolItemId: variant.usedPoolItemId,
             eventId: file?.event_id ?? null,
           };
@@ -727,6 +787,10 @@ interface EventConfigRequest {
  */
 interface ResolvedEventState {
   readonly config: unknown;
+  /** Vor dem Einsetzen der Daten, samt Pools und Kontext: daraus liest das Lernprotokoll die Herkunft. */
+  readonly raw: unknown;
+  readonly pools: readonly DataPool[];
+  readonly data: MissionData | undefined;
   readonly usedPoolItemId: string | null;
   readonly eventId: string | null;
 }
