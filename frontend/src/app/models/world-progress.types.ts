@@ -1,3 +1,6 @@
+import type { CityArea } from './economy.types';
+
+/** `x` und `y` zählen ab dem Ursprung der eigenen Welt. Auf dem Land einer anderen Welt sind sie auch negativ. */
 export interface BuildingInstance {
   readonly id: string;
   readonly buildingId: string;
@@ -26,8 +29,39 @@ export interface OrderState {
   readonly readyAtMs: number;
 }
 
+/** Ein Gebäude, das in seinem Umkreis die Herstellung hebt. */
+export interface CityEffectArea {
+  readonly rect: CityArea;
+  readonly radius: number;
+  readonly percent: number;
+}
+
+/** Was die anderen Welten von dieser wissen müssen, in Stadtfeldern (ADR-065). */
+export interface CityShare {
+  readonly land: readonly CityArea[];
+  /** Viertel, die noch verschlossen sind. */
+  readonly closed: readonly CityArea[];
+  readonly water: readonly CityArea[];
+  readonly roads: readonly string[];
+  /** Grundflächen von Gebäuden und Ruinen. */
+  readonly occupied: readonly CityArea[];
+  readonly residents: number;
+  readonly jobs: number;
+  readonly joy: number;
+  readonly areas: readonly CityEffectArea[];
+}
+
+/** Der Platz dieser Welt in der gemeinsamen Stadt. */
+export interface CityMembership {
+  /** Stadtfeld, auf dem Feld 0,0 der Welt liegt. */
+  readonly origin: string;
+  /** Verlegte Viertel → Versatz in Feldern als „x,y“. */
+  readonly shifts?: Readonly<Record<string, string>>;
+  readonly share: CityShare;
+}
+
 export interface WorldProgress {
-  readonly version: 3;
+  readonly version: 4;
   readonly releaseId: string | null;
   readonly base: { readonly buildings: readonly BuildingInstance[] };
   readonly resources: Readonly<Record<string, number>>;
@@ -54,4 +88,10 @@ export interface WorldProgress {
   readonly parcels?: readonly string[];
   /** Wahrzeichen, das seinen Platz räumen musste → sein Feld als „x,y“. */
   readonly sites?: Readonly<Record<string, string>>;
+  /** Eingelagerte Gebäude. Sie zählen zur Höchstzahl, wirken aber nicht. */
+  readonly stored?: readonly BuildingInstance[];
+  /** Straßenfelder aus dem Content, die der Spieler entfernt hat. */
+  readonly removedRoads?: readonly string[];
+  /** Fehlt, bis die Welt mit `join_city` ihren Platz in der Stadt bekommt. */
+  readonly city?: CityMembership;
 }

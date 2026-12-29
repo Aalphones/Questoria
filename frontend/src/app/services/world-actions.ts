@@ -27,6 +27,7 @@ import { followsContent } from './award.rules';
 import { completeMission, openChest } from './reward.rules';
 import { keepsEconomy } from './catalog.rules';
 import { applyCityCommand } from './city-moves.rules';
+import { withShare } from './city-share.rules';
 import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
@@ -35,8 +36,13 @@ import { deriveRunSeed } from './variation';
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
 const RECENT_LIMIT = 3;
 
-/** Auch ohne Historie sicher. Eine erneute Abrechnung nutzt den gespeicherten Zeitanker. */
+/**
+ * Auch ohne Historie sicher. Eine erneute Abrechnung nutzt den gespeicherten Zeitanker, die Stadtzüge
+ * rechnen jedes Mal aus dem jetzigen Stand und der jetzigen Nachbarschaft.
+ */
 const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
+  'join_city',
+  'tidy_city',
   'visited',
   'level_chosen',
   'tiles_revealed',
@@ -113,25 +119,27 @@ export function reduce(
   if ('error' in outcome) return outcome;
   const { input } = action;
   return input.type === 'visited'
-    ? withUnlocks(outcome, destination, input.releaseId)
-    : withUnlocks(outcome, rules, action.releaseId);
+    ? withDerived(outcome, destination, input.releaseId)
+    : withDerived(outcome, rules, action.releaseId);
 }
 
-/** Jeder erfolgreiche Zug sichert die Zugänge, die er neu erfüllt, im selben Stand. */
-function withUnlocks(
+/**
+ * Jeder erfolgreiche Zug sichert im selben Stand die Zugänge, die er neu erfüllt, und die
+ * Zusammenfassung für die anderen Welten der Stadt.
+ */
+function withDerived(
   outcome: Exclude<Reduction, Rejection>,
   rules: WorldRules | null,
   releaseId: string | null,
 ): Reduction {
   const world = outcome.state.state.worldProgress;
   // Ein übernommener Altstand kann an einem anderen Release hängen als die Regeln.
-  if (!rules?.progression || world.releaseId === null || world.releaseId !== releaseId) {
-    return outcome;
-  }
-  const unlocked = deriveUnlocks(world, rules);
-  if (unlocked === world) return outcome;
+  if (!rules || world.releaseId === null || world.releaseId !== releaseId) return outcome;
+  // Erst die Zugänge: Ein neu geöffnetes Viertel gehört schon in die Zusammenfassung.
+  const worldProgress = withShare(rules.progression ? deriveUnlocks(world, rules) : world, rules);
+  if (worldProgress === world) return outcome;
   const { state } = outcome;
-  return { ...outcome, state: { ...state, state: { ...state.state, worldProgress: unlocked } } };
+  return { ...outcome, state: { ...state, state: { ...state.state, worldProgress } } };
 }
 
 function applyAction(
@@ -336,10 +344,12 @@ function applyAction(
     case 'start_order':
     case 'buy_idea':
     case 'buy_parcel':
+    case 'join_city':
+    case 'tidy_city':
       if (!rules || !settled || action.releaseId !== worldProgress.releaseId) {
         return reject('release', 'worldProgress.releaseId');
       }
-      return applyCityCommand(save, input, action.atMs, rules, settled);
+      return applyCityCommand(save, input, action.worldId, action.atMs, rules, settled);
     case 'legacy_state':
       if (input.save === null) return reject('unreadable', 'state');
       // Die Paketbelege gehören immer zum Serverstand, nie zum alten Puffer.

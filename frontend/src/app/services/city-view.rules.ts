@@ -30,14 +30,13 @@ import {
   cityLayout,
   cityOf,
   contains,
+  freeResidents,
   joy,
   joyBonus,
   landmarkOf,
   refundOf,
-  residents,
   shownLandmarks,
   siteOf,
-  workers,
   type Cell,
   type CityLayout,
   type District,
@@ -287,7 +286,7 @@ export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | 
   const levels = Object.values(rules.buildings).flatMap((building) => building.levels);
   if (!levels.some((level) => level.residents || level.workers || level.joy)) return null;
 
-  const free = residents(world, rules) - workers(world, rules);
+  const free = freeResidents(world, rules);
   const bonus = joyBonus(world, rules);
   let mood: PeopleView['mood'] = 'joyHigh';
   let moodText = 'bestens';
@@ -338,7 +337,7 @@ export function landmarkView(
     finishedImage: buildingImage(config, buildingId, 1),
     benefits: benefitsOf(config, rules, world, buildingId, 1),
     costs: costViews(rules, world, costs),
-    closedText: closedDistrictText(config, rules, world, [siteOf(world, landmark)]),
+    closedText: closedDistrictText(config, rules, world, [siteOf(world, rules, landmark)]),
     blocker: denial === null ? lack : { text: rejectionText(denial.error), label: 'Geht noch nicht', shortfalls: [] },
   };
 }
@@ -377,13 +376,12 @@ function removalText(error: Parameters<typeof rejectionText>[0]): string {
   }
 }
 
-/** Warum das nächste Feld nicht mehr zu diesem Strich gehört. `null`: Es zählt mit. */
+/** Warum das nächste Feld nicht zu diesem Strich gehört. `null`: Es zählt mit. */
 export function roadProblem(
   config: WorldConfig,
   rules: WorldRules,
   world: WorldProgress,
   tool: RoadTool,
-  stroke: readonly Cell[],
   next: Cell,
 ): string | null {
   if (tool === 'lay') {
@@ -391,13 +389,9 @@ export function roadProblem(
     if (denial === null) return null;
     return closedDistrictText(config, rules, world, [next]) ?? rejectionText(denial.error);
   }
-  const denial = canRemoveRoad(world, rules, [...stroke, next]);
-  if (denial === null) return null;
-  const instance = world.base.buildings.find(({ id }) => denial.path === `base.buildings.${id}`);
-
-  return instance === undefined
-    ? 'Diese Straße gehört zur Stadt und bleibt liegen. Radiere eine, die du selbst gelegt hast.'
-    : `„${buildingName(config, instance.buildingId)}“ braucht diese Straße. Ziehe zuerst eine andere dorthin.`;
+  return canRemoveRoad(world, rules, [next]) === null
+    ? null
+    : 'Diese Straße gehört zu einer anderen Welt. Radiere sie dort.';
 }
 
 export function hasRoad(ground: CityGround, { x, y }: Cell): boolean {

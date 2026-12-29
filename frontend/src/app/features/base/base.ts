@@ -635,12 +635,11 @@ export class Base {
     for (const cell of cells) {
       const isKnown = marks.some(({ x, y }: CellMark) => x === cell.x && y === cell.y);
       if (isKnown || hasRoad(ground, cell) === (tool === 'lay')) continue;
-      const taken = marks.filter(({ isOk }: CellMark) => isOk);
-      if (taken.length >= MAX_CELLS_PER_MOVE) {
+      if (marks.filter(({ isOk }: CellMark) => isOk).length >= MAX_CELLS_PER_MOVE) {
         this.strokeProblem.set('Länger geht ein Weg nicht auf einmal. Lass los und ziehe dann weiter.');
         break;
       }
-      const problem = roadProblem(loaded.world, loaded.rules, loaded.snapshot.world, tool, taken, cell);
+      const problem = roadProblem(loaded.world, loaded.rules, loaded.snapshot.world, tool, cell);
       if (problem !== null) this.strokeProblem.set(problem);
       marks.push({ ...cell, isOk: problem === null });
     }

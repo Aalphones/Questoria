@@ -5,7 +5,7 @@ Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, 
 | Phase | Inhalt | Stufe | Status |
 |---|---|---|---|
 | 0 | [Gebäude nach Grundfläche zeichnen, Pflaster ohne Naht](phase-0-renderer.md) — Entwicklungsauftrag `9580bba7`, unabhängig vom Nachtatelier | standard | complete |
-| 1 | [Stadtstand aus den Weltständen](phase-1-stadtstand.md) | heikel | pending |
+| 1 | [Stadtstand aus den Weltständen](phase-1-stadtstand.md) | heikel | complete |
 | 2 | [Neue Stadtoberfläche: Karte, Bauen, Platzieren](phase-2-oberflaeche.md) — danach ausliefern und Sascha ansehen lassen | standard | pending |
 | 3 | [Inventar, Umbau, Abreißen, flacher Plan, Kartendeko](phase-3-inventar-umbau.md) | standard | pending |
 | 4 | [Mehrere Welten in einer Stadt, Baukatalog, Gelände](phase-4-welten.md) | standard | pending |
@@ -55,7 +55,7 @@ interface CityShare {                                // alle Koordinaten sind St
 
 `SavegameState.version` wird 5. `SavegameValidator.php` nimmt 5 an, weist die Rückstufung von 5 auf 4 ab (vorhandene Regel) und lässt Felder `x,y` mit negativem Vorzeichen zu.
 
-Nachbarschaft: `WorldRules.neighbourhood?` ist die Summe der `share` aller anderen Welten des Profils, in die Koordinaten der eigenen Welt umgerechnet. Nur das Journal (`SaveJournal.withRules`) und die Stadtansicht bauen sie; die Zugprüfung liest sie ausschließlich aus den Regeln.
+Nachbarschaft: `WorldRules.neighbourhood?: readonly Neighbour[]` nennt je anderer Welt des Profils `{ worldId, share }` in Stadtfeldern; `neighboursOf(world, rules)` aus `city-land.rules.ts` rechnet sie in Felder der eigenen Welt um. `hasUnknownNeighbours` steht, solange der Stand einer anderen Welt nicht lesbar ist: Dann lehnen `join_city` und `tidy_city` ab, alles andere geht weiter. Nur das Journal baut beides (`SaveJournal.inCity`), auch für die Stadtansicht; die Zugprüfung liest sie ausschließlich aus den Regeln.
 
 Neue Züge: `join_city`, `store_building {id}`, `place_stored {id, x, y}`, `rearrange {moves, store, place}`, `tidy_city`. Bestehende Züge bleiben.
 

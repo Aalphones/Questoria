@@ -11,15 +11,17 @@ use stdClass;
 
 final class SavegameValidator
 {
-    public const SUPPORTED_VERSIONS = [2, 3, 4];
+    public const SUPPORTED_VERSIONS = [2, 3, 4, 5];
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
-    /** Obergrenzen und Feldform wie in `city.rules.ts`. */
+    /** Obergrenzen und Feldform wie in `city.rules.ts` und `savegame-codec.ts`. */
     private const MAXIMUM_ROADS = 4096;
     private const MAXIMUM_ORDERS = 512;
     private const MAXIMUM_PARCELS = 256;
-    private const CELL_PATTERN = '/^(0|[1-9]\d{0,5}),(0|[1-9]\d{0,5})$/D';
+    private const MAXIMUM_STORED = 512;
+    private const MAXIMUM_AREAS = 4096;
+    private const CELL_PATTERN = '/^(0|-?[1-9]\d{0,5}),(0|-?[1-9]\d{0,5})$/D';
 
     /**
      * 256 KB. Deckel gegen einen kaputten Client, der die Tabelle sonst mit
@@ -80,6 +82,9 @@ final class SavegameValidator
             $this->city($progress['roads'] ?? [], $progress['orders'] ?? []);
             $this->land($progress['parcels'] ?? [], $progress['sites'] ?? []);
         }
+        if ($progressVersion >= 4) {
+            $this->sharedCity($progress['stored'] ?? [], $progress['removedRoads'] ?? [], $progress['city'] ?? null);
+        }
 
         return $release;
     }
@@ -87,8 +92,7 @@ final class SavegameValidator
     /** Nur Form und Menge. Ob Straße und Auftrag zur Welt passen, prüft der Browser. */
     private function city(mixed $roads, mixed $orders): void
     {
-        $areRoadsValid = is_array($roads) && array_is_list($roads) && count($roads) <= self::MAXIMUM_ROADS
-            && array_all($roads, static fn (mixed $cell): bool => is_string($cell) && preg_match(self::CELL_PATTERN, $cell) === 1);
+        $areRoadsValid = self::isListOf($roads, self::MAXIMUM_ROADS, self::isCell(...));
         // Ein leeres Objekt kommt hier als leere Liste an.
         $areOrdersValid = is_array($orders) && ($orders === [] || !array_is_list($orders))
             && count($orders) <= self::MAXIMUM_ORDERS
@@ -106,11 +110,82 @@ final class SavegameValidator
             && array_all($parcels, static fn (mixed $id): bool => is_string($id) && $id !== '' && strlen($id) <= self::MAXIMUM_POSITION_LENGTH);
         $areSitesValid = is_array($sites) && ($sites === [] || !array_is_list($sites))
             && count($sites) <= self::MAXIMUM_PARCELS
-            && array_all($sites, static fn (mixed $cell): bool => is_string($cell) && preg_match(self::CELL_PATTERN, $cell) === 1);
+            && array_all($sites, self::isCell(...));
 
         if (!$areParcelsValid || !$areSitesValid) {
             throw new ApiException(422, 'Gekauftes Land oder Ruinenplätze des Spielstands sind ungültig');
         }
+    }
+
+    /** Eingelagerte Gebäude, entfernte Straßen und der Platz in der gemeinsamen Stadt, nur Form und Menge. */
+    private function sharedCity(mixed $stored, mixed $removedRoads, mixed $city): void
+    {
+        $isValid = self::isListOf($stored, self::MAXIMUM_STORED, self::isBuilding(...))
+            && self::isListOf($removedRoads, self::MAXIMUM_ROADS, self::isCell(...))
+            && ($city === null || self::isMembership($city));
+
+        if (!$isValid) {
+            throw new ApiException(422, 'Der Platz des Spielstands in der gemeinsamen Stadt ist ungültig');
+        }
+    }
+
+    private static function isMembership(mixed $city): bool
+    {
+        $shifts = $city['shifts'] ?? [];
+
+        return is_array($city) && self::isCell($city['origin'] ?? null)
+            && is_array($shifts) && count($shifts) <= self::MAXIMUM_AREAS && array_all($shifts, self::isCell(...))
+            && self::isShare($city['share'] ?? null);
+    }
+
+    private static function isShare(mixed $share): bool
+    {
+        return is_array($share)
+            && array_all(
+                ['land', 'closed', 'water', 'occupied'],
+                static fn (string $key): bool => self::isListOf($share[$key] ?? null, self::MAXIMUM_AREAS, self::isArea(...)),
+            )
+            && self::isListOf($share['roads'] ?? null, self::MAXIMUM_ROADS, self::isCell(...))
+            && array_all(['residents', 'jobs', 'joy'], static fn (string $key): bool => self::isCount($share[$key] ?? null))
+            && self::isListOf($share['areas'] ?? null, self::MAXIMUM_AREAS, self::isEffectArea(...));
+    }
+
+    /** @param callable(mixed): bool $isEntry */
+    private static function isListOf(mixed $list, int $limit, callable $isEntry): bool
+    {
+        return is_array($list) && array_is_list($list) && count($list) <= $limit
+            && array_all($list, static fn (mixed $entry): bool => $isEntry($entry));
+    }
+
+    private static function isCell(mixed $cell): bool
+    {
+        return is_string($cell) && preg_match(self::CELL_PATTERN, $cell) === 1;
+    }
+
+    private static function isCount(mixed $value): bool
+    {
+        return is_int($value) && $value >= 0;
+    }
+
+    private static function isArea(mixed $area): bool
+    {
+        return is_array($area) && is_int($area['x'] ?? null) && is_int($area['y'] ?? null)
+            && self::isCount($area['columns'] ?? null) && self::isCount($area['rows'] ?? null);
+    }
+
+    private static function isEffectArea(mixed $area): bool
+    {
+        return is_array($area) && self::isArea($area['rect'] ?? null)
+            && self::isCount($area['radius'] ?? null) && self::isCount($area['percent'] ?? null);
+    }
+
+    private static function isBuilding(mixed $building): bool
+    {
+        return is_array($building)
+            && is_string($building['id'] ?? null) && $building['id'] !== ''
+            && is_string($building['buildingId'] ?? null) && $building['buildingId'] !== ''
+            && self::isCount($building['level'] ?? null)
+            && is_int($building['x'] ?? null) && is_int($building['y'] ?? null);
     }
 
     private static function isOrder(mixed $order): bool

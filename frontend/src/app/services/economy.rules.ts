@@ -25,11 +25,23 @@ export function ownedPowers(world: WorldProgress, rules: WorldRules): readonly I
  * Prüft das fertige Raster. Beim Verschieben ist das alte Rechteck bereits ersetzt. Auch die
  * Vorschau der Basisansicht fragt hier, damit sie genau so ablehnt wie der Zug.
  */
-export function layout(buildings: readonly BuildingInstance[], rules: WorldRules): Rejection | null {
+export function layout(
+  buildings: readonly BuildingInstance[],
+  rules: WorldRules,
+  { city: membership, stored = [] }: Pick<WorldProgress, 'city' | 'stored'>,
+): Rejection | null {
   const base = rules.base;
   if (!base || !natural(base.width) || !natural(base.height))
     return { error: 'invalid', path: 'base' };
+  // In der Stadt prüft `canPlace` das Land. Ein Haus auf fremdem Land bleibt hier gültig, auch wenn die
+  // andere Welt gerade fehlt, sonst wäre der ganze Spielstand gesperrt.
+  const isInCity = base.city !== undefined || membership !== undefined;
+  const isInside = (x: number, y: number, width: number, height: number): boolean =>
+    isInCity
+      ? Number.isSafeInteger(x) && Number.isSafeInteger(y)
+      : natural(x) && natural(y) && x <= base.width - width && y <= base.height - height;
   const counts = new Map<string, number>();
+  for (const { buildingId } of stored) counts.set(buildingId, (counts.get(buildingId) ?? 0) + 1);
   const placed = new Map<string, { x: number; y: number; right: number; bottom: number }>();
   for (const { id, buildingId, x, y } of buildings) {
     const rule = rules.buildings[buildingId];
@@ -41,17 +53,9 @@ export function layout(buildings: readonly BuildingInstance[], rules: WorldRules
     }
     counts.set(buildingId, count);
     const { width, height } = rule;
-    if (
-      !natural(x) ||
-      !natural(y) ||
-      !natural(width) ||
-      !width ||
-      !natural(height) ||
-      !height ||
-      // Mit Randstücken hat die Stadt kein festes Ende, dort prüft `canPlace` das Land.
-      (base.city?.expansion === undefined && (x > base.width - width || y > base.height - height))
-    )
+    if (!natural(width) || !width || !natural(height) || !height || !isInside(x, y, width, height)) {
       return { error: 'bounds', path };
+    }
     const right = x + width;
     const bottom = y + height;
     for (const other of placed.values()) {
@@ -76,7 +80,7 @@ export function openBase(
   const buildings = world.base.buildings.length
     ? world.base.buildings
     : [{ id: 'hq', buildingId: building_id, x, y, level: 1 }];
-  const error = layout(buildings, rules);
+  const error = layout(buildings, rules, world);
   if (error) return error;
   let next: WorldProgress =
     buildings === world.base.buildings
@@ -91,7 +95,7 @@ export function openBase(
   for (const landmark of finishedLandmarks(next, rules)) {
     const joined = [...next.base.buildings, landmark];
     // Steht der Spieler auf dem Platz, wartet das Wahrzeichen, bis das Feld frei ist.
-    if (layout(joined, rules) === null) next = { ...next, base: { buildings: joined } };
+    if (layout(joined, rules, next) === null) next = { ...next, base: { buildings: joined } };
   }
   return previous ? changeRecipes(previous, next, rules, nowMs) : settle(next, rules, nowMs);
 }
@@ -206,7 +210,7 @@ export function applyBaseCommand(
     const target = moved.find((b) => b.id === input.id);
     return (
       (target ? canPlace(world, rules, target) : null) ??
-      layout(moved, rules) ??
+      layout(moved, rules, world) ??
       success(
         save,
         { ...world, base: { buildings: moved } },
@@ -241,7 +245,7 @@ export function applyBaseCommand(
   // Ausgebaut wird auch, wo ein neues Release heute keinen Neubau mehr erlauben würde.
   const error =
     (old ? null : canPlace(world, rules, target)) ??
-    layout(updated, rules) ??
+    layout(updated, rules, world) ??
     staffReason(world, rules, old ? rule.levels[old.level - 1] : undefined, level, path);
   if (error) return error;
   const paid = pay(settled, level.costs, hasCity ? 'not_enough' : 'funds', path);

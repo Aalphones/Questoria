@@ -9,7 +9,7 @@ import type {
 } from './economy.types';
 import type { EventType } from './content.types';
 import { SavegameRun, WorldSave } from './savegame.types';
-import type { WorldProgress } from './world-progress.types';
+import type { CityShare, WorldProgress } from './world-progress.types';
 
 /** Genau dieser Speicherschritt eines Laufs. Ein anderer Stand gehört einem anderen Gerät oder Tab. */
 export interface RunToken {
@@ -211,8 +211,18 @@ export interface ProgressionRule {
   readonly transitions: readonly TransitionRule[];
 }
 
+/** Eine andere Welt desselben Profils auf der gemeinsamen Karte, in Stadtfeldern. */
+export interface Neighbour {
+  readonly worldId: string;
+  readonly share: CityShare;
+}
+
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
+  /** Die anderen Welten der Stadt. Fehlt, wo niemand nach ihnen gesehen hat. */
+  readonly neighbourhood?: readonly Neighbour[];
+  /** Der Stand einer anderen Welt ist nicht lesbar. Dann vergibt und räumt niemand Plätze. */
+  readonly hasUnknownNeighbours?: boolean;
   readonly missions?: Readonly<Record<string, MissionRule>>;
   readonly rewards?: Readonly<Record<string, RewardPackage>>;
   readonly labels?: Labels;
@@ -286,6 +296,7 @@ export type WorldEffect =
   | { readonly type: 'production_chosen'; readonly instanceId: string; readonly resourceId: string }
   | { readonly type: 'idea_bought'; readonly blueprintId: string }
   | { readonly type: 'parcel_bought'; readonly parcelId: string }
+  | { readonly type: 'buildings_stored'; readonly instanceIds: readonly string[] }
   | {
       readonly type: 'collected';
       readonly instanceId: string;
@@ -303,13 +314,14 @@ export type CityReason =
   | 'needs_residents'
   | 'not_enough'
   | 'storage_full'
-  | 'road_in_use'
   | 'not_unlocked'
   | 'not_adjacent'
   | 'already_restored';
 
 export type RejectReason =
   | CityReason
+  /** Kommt nur noch in abgelegten Konflikten aus älteren App-Versionen vor. */
+  | 'road_in_use'
   | 'generation'
   | 'history'
   | 'release'

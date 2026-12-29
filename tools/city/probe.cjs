@@ -6,6 +6,7 @@ const { isDeepStrictEqual } = require('node:util');
 
 const { playCases } = require('./cases.cjs');
 const { loadRules } = require('./rules.cjs');
+const { growing, playShared } = require('./shared.cjs');
 const { townConfig, city, HOUR } = require('./town.cjs');
 
 const START = Date.UTC(2026, 11, 25, 18);
@@ -40,6 +41,7 @@ async function main() {
     basis: rules.catalogRules(townConfig({ city: null })),
     // Folgerelease ohne Straße der Welt.
     umbau: rules.catalogRules(townConfig({ city: { ...city, roads: [] } })),
+    anbau: rules.catalogRules(growing),
   };
   const rulesFor = (releaseId) => releases[releaseId] ?? null;
 
@@ -49,22 +51,35 @@ async function main() {
     const state = { ...empty, worldProgress: { ...empty.worldProgress, releaseId, ...world } };
     return { state, episodeId: null, nodeId: null, revision: 0, updatedAt: '' };
   };
-  const journal = (base) => ({
-    format: 1, account: 1, profile: 1, world: 'stadt', base, actions: [],
+  const journal = (base, world) => ({
+    format: 1, account: 1, profile: 1, world, base, actions: [],
     local: { state: base.state, episodeId: null, nodeId: null }, packet: null, conflicts: [], touchedAt: '',
   });
 
   /** Ein Spieler mit eigenem Journal. Jeder Zug läuft wie im Spiel, `do` verlangt Erfolg, `deny` einen Grund. */
   class Player {
-    constructor(base = confirmed(), now = START) {
-      this.entry = journal(base);
+    constructor(base = confirmed(), now = START, world = 'stadt') {
+      this.entry = journal(base, world);
       this.now = now;
+      this.peers = [];
+      this.knowsPeers = false;
+      this.rulesFor = (releaseId) => {
+        const found = rulesFor(releaseId);
+        if (found === null || !this.knowsPeers) return found;
+        return { ...found, neighbourhood: rules.neighbourhoodFor(world, this.peers.map(({ entry }) => entry)) };
+      };
+    }
+    /** Die anderen Welten desselben Profils. Vorher kennt die Welt keine Nachbarschaft. */
+    beside(...peers) {
+      this.peers = peers;
+      this.knowsPeers = true;
+      return this;
     }
     get world() {
       return this.entry.local.state.worldProgress;
     }
     try(input) {
-      const { entry, result } = rules.append(this.entry, [input], rulesFor, this.now);
+      const { entry, result } = rules.append(this.entry, [input], this.rulesFor, this.now);
       this.entry = entry;
       return result;
     }
@@ -93,7 +108,7 @@ async function main() {
     }
     /** Stand für die Anzeige, ohne ihn abzulegen. */
     view() {
-      return rules.baseSnapshot(config, rulesFor(this.world.releaseId), this.world, this.now);
+      return rules.baseSnapshot(config, this.rulesFor(this.world.releaseId), this.world, this.now);
     }
   }
 
@@ -135,10 +150,8 @@ async function main() {
     player.do(lay('3,6', '3,7'));
     player.build('haus', 1, 7);
     same(player.world.roads, ['3,6', '3,7'], 'Straße nach Süden gelegt, Haus daran gebaut');
-    player.deny(unlay('3,7'), 'road_in_use', 'Einzige Straße am Haus entfernen');
     player.do(lay('0,8')).do(unlay('3,7'));
-    same(player.world.roads, ['3,6', '0,8'], 'Mit zweiter Straße am Haus geht es');
-    player.deny(unlay('3,5'), 'road_in_use', 'Straße der Welt entfernen');
+    same(player.world.roads, ['3,6', '0,8'], 'Eigene Straße am Haus entfernt');
     player.deny(lay('4,6', '1,7'), 'occupied', 'Straße unter das Haus, der ganze Zug fällt aus');
     player.deny(lay('9,5'), 'closed_district', 'Straße ins geschlossene Viertel');
     player.deny(lay('16,5'), 'water', 'Straße ins Wasser');
@@ -489,6 +502,8 @@ async function main() {
     reject({ roads: cells(rules.MAX_ROADS + 1) }, 'Ein Straßenfeld zu viel wird abgelehnt');
     reject({ roads: ['1;2'] }, 'Straßenfeld in falscher Form wird abgelehnt');
   }
+
+  playShared({ rules, releases, Player, confirmed, same, report });
 
   console.log('— Gemeinsame Fälle mit dem Server');
   playCases(rules, same);

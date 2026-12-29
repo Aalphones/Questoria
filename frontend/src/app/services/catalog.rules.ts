@@ -294,7 +294,7 @@ export function keepsEconomy(
     return false;
   }
   const built = new Map<string, { count: number; level: number }>();
-  for (const { buildingId, level } of world.base.buildings) {
+  for (const { buildingId, level } of [...world.base.buildings, ...(world.stored ?? [])]) {
     const known = built.get(buildingId) ?? { count: 0, level: 0 };
     built.set(buildingId, { count: known.count + 1, level: Math.max(known.level, level) });
   }

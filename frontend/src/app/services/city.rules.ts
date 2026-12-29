@@ -6,12 +6,27 @@ import type {
   LandmarkRule,
   Material,
 } from '../models/economy.types';
-import type { CityReason, Rejection, WorldRules } from '../models/world-actions.types';
+import type { CityReason, Neighbour, Rejection, WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
-import { MAX_PARCELS, cityParcels, parseLot, overlaps, touches, type District } from './city-land.rules';
+import {
+  MAX_PARCELS,
+  cellKey,
+  cellsOf,
+  cityParcels,
+  contains,
+  intersection,
+  movedCity,
+  neighboursOf,
+  overlaps,
+  parseCell,
+  parseLot,
+  touches,
+  type Cell,
+  type District,
+} from './city-land.rules';
 import { meets } from './requirement.rules';
 
-export type { District } from './city-land.rules';
+export { cellKey, cellsOf, contains, parseCell, type Cell, type District } from './city-land.rules';
 
 /**
  * Regeln der Stadt, rein und ohne Speicher (ADR-052). Anzeige und Zug fragen dieselben Funktionen.
@@ -23,9 +38,12 @@ export const MAX_CELLS_PER_MOVE = 64;
 /** Obergrenzen im Spielstand, auch in `SavegameValidator.php`. */
 export const MAX_ROADS = 4096;
 export const MAX_ORDERS = 512;
+/** Eingelagerte Gebäude. */
+export const MAX_STORED = 512;
 
 const MAX_JOY_BONUS = 50;
-const CELL_PATTERN = /^(0|[1-9]\d{0,5}),(0|[1-9]\d{0,5})$/;
+/** Gebäude einer anderen Welt stehen als `other:<n>` in der Karte. */
+const FOREIGN_PREFIX = 'other:';
 
 /** `dependent`: Der Weg durch die Welt setzt das Gebäude voraus. */
 export interface CityRejection extends Rejection {
@@ -37,10 +55,14 @@ export interface CityLayout {
   readonly columns: number;
   readonly rows: number;
   readonly districts: readonly District[];
+  /** Land und verschlossene Viertel der anderen Welten. */
+  readonly foreign: readonly District[];
   readonly water: readonly CityArea[];
   /** Alle Straßenfelder. Unter einem Gebäude oder einer Ruine liegt keine Straße. */
   readonly roads: ReadonlySet<string>;
-  /** Straßen der Welt. Sie bleiben liegen. */
+  /** Die davon, die zu dieser Welt gehören. Nur sie lassen sich entfernen. */
+  readonly ownRoads: ReadonlySet<string>;
+  /** Straßen aus dem Content, die der Spieler nicht entfernt hat. */
   readonly fixedRoads: ReadonlySet<string>;
   /** Feld → Instanz, die darauf steht. */
   readonly buildings: ReadonlyMap<string, string>;
@@ -48,33 +70,7 @@ export interface CityLayout {
   readonly ruins: ReadonlyMap<string, string>;
 }
 
-export interface Cell {
-  readonly x: number;
-  readonly y: number;
-}
-
-export function cellKey(x: number, y: number): string {
-  return `${x},${y}`;
-}
-
-export function parseCell(cell: string): Cell | null {
-  const match = CELL_PATTERN.exec(cell);
-  return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
-}
-
-export function contains(area: CityArea, { x, y }: Cell): boolean {
-  return x >= area.x && x < area.x + area.columns && y >= area.y && y < area.y + area.rows;
-}
-
-export function cellsOf(area: CityArea): Cell[] {
-  const cells: Cell[] = [];
-  for (let y = area.y; y < area.y + area.rows; y++) {
-    for (let x = area.x; x < area.x + area.columns; x++) cells.push({ x, y });
-  }
-  return cells;
-}
-
-function footprint(rules: WorldRules, buildingId: string, { x, y }: Cell): CityArea {
+export function footprint(rules: WorldRules, buildingId: string, { x, y }: Cell): CityArea {
   const rule = rules.buildings[buildingId];
   return { x, y, columns: rule?.width ?? 0, rows: rule?.height ?? 0 };
 }
@@ -108,11 +104,15 @@ export function landmarkInstance({ building_id, x, y }: LandmarkRule): BuildingI
   return { id: `landmark:${building_id}`, buildingId: building_id, level: 1, x, y };
 }
 
-/** Das Wahrzeichen dort, wo es für dieses Profil liegt. */
-export function siteOf(world: WorldProgress, landmark: LandmarkRule): LandmarkRule {
+/** Das Wahrzeichen dort, wo es für dieses Profil liegt. Ein eigener Ausweichplatz geht vor. */
+export function siteOf(world: WorldProgress, rules: WorldRules, landmark: LandmarkRule): LandmarkRule {
   const site = world.sites && Object.hasOwn(world.sites, landmark.building_id) ? world.sites[landmark.building_id] : undefined;
   const cell = site === undefined ? null : parseCell(site);
-  return cell === null ? landmark : { ...landmark, ...cell };
+  if (cell !== null) return { ...landmark, ...cell };
+  const shifts = world.city?.shifts;
+  const city = rules.base?.city;
+  if (shifts === undefined || city === undefined) return landmark;
+  return movedCity(city, shifts).landmarks.find(({ building_id }) => building_id === landmark.building_id) ?? landmark;
 }
 
 function isDiscovered(world: WorldProgress, rules: WorldRules, { requires }: LandmarkRule): boolean {
@@ -123,11 +123,51 @@ function isDiscovered(world: WorldProgress, rules: WorldRules, { requires }: Lan
 export function shownLandmarks(city: CityRule, world: WorldProgress, rules: WorldRules): LandmarkRule[] {
   return city.landmarks
     .filter((landmark) => isStanding(world, landmark) || isDiscovered(world, rules, landmark))
-    .map((landmark) => siteOf(world, landmark));
+    .map((landmark) => siteOf(world, rules, landmark));
+}
+
+/** Straßenfelder aus dem Content, auch die vom Spieler entfernten. */
+export function contentRoads(city: CityRule, world: WorldProgress): ReadonlySet<string> {
+  return new Set(
+    movedCity(city, world.city?.shifts).roads.flatMap((area) => cellsOf(area).map(({ x, y }) => cellKey(x, y))),
+  );
+}
+
+/** Liegt offenes Land beider Welten übereinander? Dann weicht eine beim nächsten `join_city` aus. */
+export function isRival({ share }: Neighbour, land: readonly CityArea[]): boolean {
+  return share.land.some((area) => land.some((own) => overlaps(own, area)));
 }
 
 export function cityLayout(city: CityRule, world: WorldProgress, rules: WorldRules): CityLayout {
+  const all = neighboursOf(world, rules);
+  const grid = { width: rules.base?.width ?? 0, height: rules.base?.height ?? 0 };
+  const { districts, water } = cityParcels(
+    movedCity(city, world.city?.shifts),
+    grid,
+    world.parcels ?? [],
+    (requires) => meets(world, rules, requires),
+    all.flatMap(({ share }) => [...share.land, ...share.closed]),
+  );
+  const land = districts.filter((district) => district.isOpen);
+  // Bis zum Ausweichen zählt die andere Welt nicht mit, sonst rückten Ruinen vor einer weg, die selbst umzieht.
+  const shares = all.filter((neighbour) => !isRival(neighbour, land)).map(({ share }) => share);
+  const foreignDistrict = (area: CityArea, isOpen: boolean): District => ({
+    ...area,
+    id: FOREIGN_PREFIX,
+    requires: true,
+    isOpen,
+  });
+  const foreign = shares.flatMap((share) => [
+    ...share.land.map((area) => foreignDistrict(area, true)),
+    ...share.closed.map((area) => foreignDistrict(area, false)),
+  ]);
+
   const buildings = new Map<string, string>();
+  shares
+    .flatMap(({ occupied }) => occupied)
+    .forEach((area, index) => {
+      for (const { x, y } of cellsOf(area)) buildings.set(cellKey(x, y), FOREIGN_PREFIX + index);
+    });
   for (const building of world.base.buildings) {
     for (const { x, y } of cellsOf(footprint(rules, building.buildingId, building))) {
       buildings.set(cellKey(x, y), building.id);
@@ -140,20 +180,24 @@ export function cityLayout(city: CityRule, world: WorldProgress, rules: WorldRul
       ruins.set(cellKey(x, y), landmark.building_id);
     }
   }
-  const fixedRoads = new Set(
-    city.roads.flatMap((area) => cellsOf(area).map(({ x, y }) => cellKey(x, y))),
+  const removed = new Set(world.removedRoads);
+  const fixedRoads = new Set([...contentRoads(city, world)].filter((cell) => !removed.has(cell)));
+  const isBare = (cell: string): boolean => !buildings.has(cell) && !ruins.has(cell);
+  const ownRoads = new Set([...fixedRoads, ...world.roads].filter(isBare));
+  // Content-Wasser neben den eigenen Vierteln ist nur Kulisse und sperrt kein fremdes Land.
+  const ownWater = water.flatMap((area) =>
+    foreign.some((other) => overlaps(other, area))
+      ? districts.flatMap((district) => intersection(area, district) ?? [])
+      : [area],
   );
-  const roads = new Set(
-    [...fixedRoads, ...world.roads].filter((cell) => !buildings.has(cell) && !ruins.has(cell)),
-  );
-  const grid = { width: rules.base?.width ?? 0, height: rules.base?.height ?? 0 };
-  const { districts, water } = cityParcels(city, grid, world.parcels ?? [], (requires) => meets(world, rules, requires));
   return {
     columns: Math.max(grid.width, ...districts.map((district) => district.x + district.columns)),
     rows: Math.max(grid.height, ...districts.map((district) => district.y + district.rows)),
     districts,
-    water,
-    roads,
+    foreign,
+    water: [...ownWater, ...shares.flatMap((share) => share.water)],
+    roads: new Set([...ownRoads, ...shares.flatMap((share) => share.roads).filter(isBare)]),
+    ownRoads,
     fixedRoads,
     buildings,
     ruins,
@@ -193,10 +237,13 @@ export function cutOffBuildings(world: WorldProgress, rules: WorldRules): Readon
 }
 
 /** Warum auf diesem Feld gar nichts entstehen darf. */
-function groundReason(layout: CityLayout, cell: Cell): CityReason | null {
-  if (cell.x < 0 || cell.y < 0) return 'outside';
+function groundReason(
+  layout: CityLayout,
+  cell: Cell,
+  land: readonly District[] = [...layout.districts, ...layout.foreign],
+): CityReason | null {
   if (layout.water.some((area) => contains(area, cell))) return 'water';
-  const districts = layout.districts.filter((area) => contains(area, cell));
+  const districts = land.filter((area) => contains(area, cell));
   if (districts.length === 0) return 'outside';
   return districts.some((district) => district.isOpen) ? null : 'closed_district';
 }
@@ -248,10 +295,11 @@ export function canPlace(
   rules: WorldRules,
   building: BuildingInstance,
 ): CityRejection | null {
-  const city = rules.base?.city;
-  if (!city) return null;
+  const { base } = rules;
+  // Auf der gemeinsamen Karte hat auch eine Basis ohne Viertel Nachbarn.
+  if (!base || (!base.city && !world.city)) return null;
   const buildings = world.base.buildings.filter(({ id }) => id !== building.id);
-  const layout = cityLayout(city, { ...world, base: { buildings } }, rules);
+  const layout = cityLayout(cityOf(base), { ...world, base: { buildings } }, rules);
   const error = placeReason(layout, rules, building);
   return error === null ? null : { error, path: 'base.buildings.' + building.id };
 }
@@ -285,7 +333,7 @@ export function canRestore(
   if (isStanding(world, landmark)) return { error: 'already_restored', path };
   if (!isDiscovered(world, rules, landmark)) return { error: 'not_unlocked', path };
   const layout = cityLayout(city, world, rules);
-  const cells = cellsOf(footprint(rules, landmark.building_id, siteOf(world, landmark)));
+  const cells = cellsOf(footprint(rules, landmark.building_id, siteOf(world, rules, landmark)));
   for (const cell of cells) {
     const error = groundReason(layout, cell);
     if (error) return { error, path };
@@ -336,9 +384,13 @@ export function relocateLandmarks(world: WorldProgress, rules: WorldRules): Worl
     const landmark = shownLandmarks(city, next, rules).find((entry) => entry.building_id === building_id);
     if (landmark === undefined || isStanding(next, landmark)) continue;
     const layout = cityLayout(city, next, rules);
-    const isTaken = cellsOf(footprint(rules, building_id, landmark)).some(
-      ({ x, y }) => layout.buildings.has(cellKey(x, y)) || next.roads.includes(cellKey(x, y)),
-    );
+    const isTaken = cellsOf(footprint(rules, building_id, landmark)).some((cell) => {
+      const key = cellKey(cell.x, cell.y);
+      const isOwnLand = layout.districts.some((district) => district.isOpen && contains(district, cell));
+      // Ein verschlossenes Viertel auf fremdem Land verlegt `join_city` samt Ruine, sie weicht nicht allein aus.
+      const isForeign = layout.buildings.get(key)?.startsWith(FOREIGN_PREFIX) === true;
+      return next.roads.includes(key) || (layout.buildings.has(key) && (!isForeign || isOwnLand));
+    });
     const site = isTaken ? freeSite(layout, rules, next, landmark) : null;
     if (site !== null) next = { ...next, sites: { ...next.sites, [building_id]: cellKey(site.x, site.y) } };
   }
@@ -379,8 +431,9 @@ export function canLayRoad(
   const layout = cityLayout(city, world, rules);
   for (const cell of cells) {
     const key = cellKey(cell.x, cell.y);
-    if (layout.roads.has(key)) continue;
-    const ground = groundReason(layout, cell);
+    if (layout.ownRoads.has(key)) continue;
+    // Straßen gehören der Welt, auf deren Land sie liegen.
+    const ground = groundReason(layout, cell, layout.districts);
     if (ground) return { error: ground, path: 'roads.' + key };
     if (layout.buildings.has(key) || layout.ruins.has(key)) {
       return { error: 'occupied', path: 'roads.' + key };
@@ -389,7 +442,7 @@ export function canLayRoad(
   return null;
 }
 
-/** Straßen der Welt bleiben. Ein Gebäude, das heute angeschlossen ist, muss es danach noch sein. */
+/** Jede eigene Straße darf weg. Ein Gebäude ohne Anschluss steht danach still (ADR-065). */
 export function canRemoveRoad(
   world: WorldProgress,
   rules: WorldRules,
@@ -397,18 +450,11 @@ export function canRemoveRoad(
 ): CityRejection | null {
   const city = rules.base?.city;
   if (!city) return null;
-  const layout = cityLayout(city, world, rules);
-  const removed = new Set(cells.map(({ x, y }) => cellKey(x, y)));
-  for (const key of removed) {
-    if (layout.fixedRoads.has(key)) return { error: 'road_in_use', path: 'roads.' + key };
-  }
-  const roads = new Set([...layout.roads].filter((key) => !removed.has(key)));
-  for (const building of world.base.buildings) {
-    if (hasAccess(layout, rules, building) && !hasAccess({ ...layout, roads }, rules, building)) {
-      return { error: 'road_in_use', path: 'base.buildings.' + building.id };
-    }
-  }
-  return null;
+  const { roads, ownRoads } = cityLayout(city, world, rules);
+  const foreign = cells
+    .map(({ x, y }) => cellKey(x, y))
+    .find((key) => roads.has(key) && !ownRoads.has(key));
+  return foreign === undefined ? null : { error: 'outside', path: 'roads.' + foreign };
 }
 
 function sumLevels(
@@ -435,6 +481,15 @@ export function joy(world: WorldProgress, rules: WorldRules): number {
   return sumLevels(world, rules, 'joy');
 }
 
+/** Bewohner ohne Arbeit in der ganzen Stadt. Unter null fehlen welche. */
+export function freeResidents(world: WorldProgress, rules: WorldRules): number {
+  const others = world.city === undefined ? [] : (rules.neighbourhood ?? []);
+  return others.reduce(
+    (sum, { share }) => sum + share.residents - share.jobs,
+    residents(world, rules) - workers(world, rules),
+  );
+}
+
 /** Aufschlag auf Rezepte in Prozent, 0 bis 50. */
 export function joyBonus(world: WorldProgress, rules: WorldRules): number {
   return Math.min(MAX_JOY_BONUS, Math.floor((100 * joy(world, rules)) / Math.max(1, residents(world, rules))));
@@ -459,7 +514,7 @@ export function staffReason(
   const spare = (level: BuildingLevel | undefined): number =>
     (level?.residents ?? 0) - (level?.workers ?? 0);
   const change = spare(after) - spare(before);
-  const isEnough = change >= 0 || residents(world, rules) - workers(world, rules) + change >= 0;
+  const isEnough = change >= 0 || freeResidents(world, rules) + change >= 0;
   return isEnough ? null : { error: 'needs_residents', path };
 }
 

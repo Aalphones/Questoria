@@ -5,12 +5,22 @@ import {
   SavegameSync,
 } from '../models/savegame.types';
 import type { DataObject, DataValue } from '../models/dynamic-data.types';
-import type { OrderState, ProductionState, WorldProgress } from '../models/world-progress.types';
+import type { CityArea } from '../models/economy.types';
+import type {
+  BuildingInstance,
+  CityMembership,
+  CityShare,
+  OrderState,
+  ProductionState,
+  WorldProgress,
+} from '../models/world-progress.types';
 import { MAX_PARCELS } from './city-land.rules';
-import { MAX_ORDERS, MAX_ROADS, parseCell } from './city.rules';
+import { MAX_ORDERS, MAX_ROADS, MAX_STORED, parseCell } from './city.rules';
 import { readValues } from './data-context';
 
 const MAX_BYTES = 262144;
+/** Rechtecke je Liste in der Zusammenfassung für andere Welten, auch in `SavegameValidator.php`. */
+const MAX_AREAS = 4096;
 /** Ungefährer Platz eines Belegs. Zu wenig gekürzt heißt nur eine weitere Runde. */
 const PACKAGE_BYTES = 45;
 
@@ -273,6 +283,62 @@ function readProduction(value: unknown): ProductionState {
   };
 }
 
+function integer(value: unknown): number {
+  check(typeof value === 'number' && Number.isSafeInteger(value));
+  return value;
+}
+
+function listOf<T>(value: unknown, limit: number, read: (entry: unknown) => T): T[] {
+  check(Array.isArray(value) && value.length <= limit);
+  return value.map(read);
+}
+
+/** Vor der gemeinsamen Stadt gab es keine Felder links oder über dem Ursprung. */
+function readBuilding(value: unknown, coordinate: (entry: unknown) => number): BuildingInstance {
+  const building = record(value, ['id', 'buildingId', 'level', 'x', 'y']);
+  return {
+    id: id(building['id']),
+    buildingId: id(building['buildingId']),
+    level: count(building['level']),
+    x: coordinate(building['x']),
+    y: coordinate(building['y']),
+  };
+}
+
+function readArea(value: unknown): CityArea {
+  const { x, y, columns, rows } = record(value, ['x', 'y', 'columns', 'rows']);
+  return { x: integer(x), y: integer(y), columns: count(columns), rows: count(rows) };
+}
+
+function readShare(value: unknown): CityShare {
+  const { land, closed, water, roads, occupied, areas, ...sums } = record(value, [
+    'land', 'closed', 'water', 'roads', 'occupied', 'residents', 'jobs', 'joy', 'areas',
+  ]);
+  return {
+    land: listOf(land, MAX_AREAS, readArea),
+    closed: listOf(closed, MAX_AREAS, readArea),
+    water: listOf(water, MAX_AREAS, readArea),
+    roads: listOf(roads, MAX_ROADS, cell),
+    occupied: listOf(occupied, MAX_AREAS, readArea),
+    residents: count(sums['residents']),
+    jobs: count(sums['jobs']),
+    joy: count(sums['joy']),
+    areas: listOf(areas, MAX_AREAS, (entry: unknown) => {
+      const { rect, radius, percent } = record(entry, ['rect', 'radius', 'percent']);
+      return { rect: readArea(rect), radius: count(radius), percent: count(percent) };
+    }),
+  };
+}
+
+function readCity(value: unknown): CityMembership {
+  const { origin, shifts, share } = record(value, ['origin', 'shifts', 'share']);
+  return {
+    origin: cell(origin),
+    ...(shifts === undefined ? {} : { shifts: dictionary(shifts, cell) }),
+    share: readShare(share),
+  };
+}
+
 function readWorld(value: unknown, version: number): WorldProgress {
   const world = record(version === 1 && value === undefined ? { version } : value, [
     'version',
@@ -291,30 +357,30 @@ function readWorld(value: unknown, version: number): WorldProgress {
     ...(version < 3
       ? []
       : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
+    ...(version < 4 ? [] : ['stored', 'removedRoads', 'city']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
   const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
+  const { stored, removedRoads, city } = world;
   const { buildings = [] } = record(base, ['buildings']);
-  check(Array.isArray(buildings));
-  const instances = buildings.map((entry: unknown) => {
-    const b = record(entry, ['id', 'buildingId', 'level', 'x', 'y']);
-    return {
-      id: id(b['id']),
-      buildingId: id(b['buildingId']),
-      level: count(b['level']),
-      x: count(b['x']),
-      y: count(b['y']),
-    };
-  });
-  check(new Set(instances.map((building) => building.id)).size === instances.length);
+  const instances = listOf(buildings, Infinity, (entry: unknown) =>
+    readBuilding(entry, version < 4 ? count : integer),
+  );
+  const storage =
+    stored === undefined
+      ? undefined
+      : listOf(stored, MAX_STORED, (entry: unknown) => readBuilding(entry, integer));
+  // Eine Kennung gibt es nur einmal, auf der Karte oder im Lager.
+  const instanceIds = [...instances, ...(storage ?? [])].map((building) => building.id);
+  check(new Set(instanceIds).size === instanceIds.length);
   const roads = ids(world['roads']);
   check(roads.length <= MAX_ROADS && roads.every((cell) => parseCell(cell) !== null));
   check(Object.keys(record(orders)).length <= MAX_ORDERS);
   const land = parcels === undefined ? undefined : ids(parcels);
   check(land === undefined || land.length <= MAX_PARCELS);
   return {
-    version: 3,
+    version: 4,
     releaseId: releaseId == null ? null : id(releaseId),
     base: { buildings: instances },
     resources: dictionary(resources, count),
@@ -337,13 +403,18 @@ function readWorld(value: unknown, version: number): WorldProgress {
     ...(fullThreadMissions === undefined ? {} : { fullThreadMissions: ids(fullThreadMissions) }),
     ...(land === undefined ? {} : { parcels: land }),
     ...(sites === undefined ? {} : { sites: dictionary(sites, cell) }),
+    ...(storage === undefined ? {} : { stored: storage }),
+    ...(removedRoads === undefined
+      ? {}
+      : { removedRoads: [...new Set(listOf(removedRoads, MAX_ROADS, cell))] }),
+    ...(city === undefined ? {} : { city: readCity(city) }),
   };
 }
 
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */
 export function isReleaseBound(state: unknown): boolean {
   const version = (state as { readonly version?: unknown } | null | undefined)?.version;
-  return version === 3 || version === 4;
+  return version === 3 || version === 4 || version === 5;
 }
 
 /**
@@ -363,7 +434,7 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
     'revealedTiles',
   ]);
   const { version, attempts = {}, recentVariants = {}, revealedTiles = {} } = state;
-  check(version === 2 || version === 3 || version === 4);
+  check(version === 2 || version === 3 || version === 4 || version === 5);
   // Der Weltfortschritt zählt seine Fassungen eine Nummer tiefer.
   const worldProgress = readWorld(state['worldProgress'], version - 1);
   const run = readRun(state['run']);
@@ -371,7 +442,7 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
   check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);
   return {
-    version: 4,
+    version: 5,
     worldProgress,
     sync: readSync(state['sync']),
     progress: dictionary(state['progress'], (entry) => {

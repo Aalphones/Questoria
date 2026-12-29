@@ -503,7 +503,8 @@ export function buildOptions(
         buildingId !== rules.base?.hq.building_id && !landmarkOf(rules, buildingId),
     )
     .map(([buildingId, rule]): BuildOption => {
-      const count = world.base.buildings.filter((entry) => entry.buildingId === buildingId).length;
+      const owned = [...world.base.buildings, ...(world.stored ?? [])];
+      const count = owned.filter((entry: BuildingInstance) => entry.buildingId === buildingId).length;
       const first = rule.levels[0];
       const blocker: Blocker | null =
         rule.max_count !== null && count >= rule.max_count
@@ -589,7 +590,7 @@ export function placementProblem(
     movingId === null
       ? [...buildings, preview]
       : buildings.map((entry: BuildingInstance) => (entry.id === movingId ? preview : entry));
-  const rejection = canPlace(world, rules, preview) ?? layout(next, rules);
+  const rejection = canPlace(world, rules, preview) ?? layout(next, rules, world);
   if (rejection === null) return null;
   const rule = rules.buildings[candidate.buildingId];
   const area = { x: candidate.x, y: candidate.y, columns: rule?.width ?? 0, rows: rule?.height ?? 0 };

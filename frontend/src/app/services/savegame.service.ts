@@ -141,8 +141,10 @@ export class SavegameService {
     const entry = this.journal.current()[world] ?? (scope === null ? null : newEntry(scope, world));
     const fallback = this.stateFor(world).worldProgress;
     if (entry === null) return fallback;
-    const rules: RulesFor = (id: string | null) =>
-      id === null ? null : (this.content.rulesFor(world, id) ?? null);
+    const rules: RulesFor = (id: string | null) => {
+      const found = id === null ? null : (this.content.rulesFor(world, id) ?? null);
+      return scope === null ? found : this.journal.inCity(scope, world, found);
+    };
     return previewVisit(entry, releaseId, rules, this.actions.nowMs())?.state.worldProgress ?? fallback;
   }
 

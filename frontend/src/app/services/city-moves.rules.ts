@@ -1,15 +1,19 @@
 import type { CityCommand } from '../models/economy.types';
 import type { WorldSave } from '../models/savegame.types';
 import type { Reduction, WorldRules } from '../models/world-actions.types';
+import type { BuildingInstance } from '../models/world-progress.types';
+import { homelessBuildings, joinCity } from './city-share.rules';
 import {
   MAX_CELLS_PER_MOVE,
   MAX_ROADS,
+  MAX_STORED,
   canBuyParcel,
   canLayRoad,
   canRemove,
   canRemoveRoad,
   canRestore,
   cityLayout,
+  contentRoads,
   contentsOf,
   landmarkInstance,
   landmarkOf,
@@ -24,12 +28,13 @@ import { changeRecipes, settle, type ProductionSource, type Settlement } from '.
 import { meets } from './requirement.rules';
 
 /**
- * Züge der Stadt (ADR-052). Ein zweiter gleicher Zug, etwa aus einem anderen Tab, ändert nichts:
+ * Züge der Stadt (ADR-052, ADR-065). Ein zweiter gleicher Zug, etwa aus einem anderen Tab, ändert nichts:
  * Er findet das Ergebnis vor und wird abgewiesen oder bleibt ohne Wirkung.
  */
 export function applyCityCommand(
   save: WorldSave,
   input: CityCommand,
+  worldId: string,
   nowMs: number,
   rules: WorldRules,
   settled: Settlement,
@@ -48,7 +53,84 @@ export function applyCityCommand(
       return buyIdea(save, input.blueprintId, rules, settled);
     case 'buy_parcel':
       return buyParcel(save, input.parcelId, rules, settled);
+    case 'join_city':
+      return join(save, worldId, nowMs, rules, settled);
+    case 'tidy_city':
+      return tidy(save, worldId, nowMs, rules, settled);
   }
+}
+
+/** Ohne vollständige Nachbarschaft könnte ein Platz schon vergeben oder ein Haus zu Unrecht heimatlos sein. */
+function isNeighbourhoodKnown({ neighbourhood, hasUnknownNeighbours }: WorldRules): boolean {
+  return neighbourhood !== undefined && hasUnknownNeighbours !== true;
+}
+
+function join(
+  save: WorldSave,
+  worldId: string,
+  nowMs: number,
+  rules: WorldRules,
+  { world }: Settlement,
+): Reduction {
+  if (!isNeighbourhoodKnown(rules)) return { error: 'unknown', path: 'neighbourhood' };
+  const joined = joinCity(world, rules, worldId);
+  if (joined === world) return { state: save, effects: [] };
+  // Fremde Straßen können ab jetzt Gebäude anschließen, die Zeit davor ist schon abgerechnet.
+  const next = settle(joined, rules, nowMs);
+  return 'error' in next ? next : success(save, next.world);
+}
+
+/** Lagert Gebäude ohne Platz einzeln ein. Was sich nicht einlagern lässt, bleibt stehen. */
+function tidy(
+  save: WorldSave,
+  worldId: string,
+  nowMs: number,
+  rules: WorldRules,
+  settled: Settlement,
+): Reduction {
+  if (!isNeighbourhoodKnown(rules)) return { error: 'unknown', path: 'neighbourhood' };
+  let current = settled;
+  const instanceIds: string[] = [];
+  for (const building of homelessBuildings(settled.world, rules, worldId)) {
+    const next = storeBuilding(current, building, nowMs, rules);
+    if (next === null) continue;
+    current = next;
+    instanceIds.push(building.id);
+  }
+  return instanceIds.length === 0
+    ? { state: save, effects: [] }
+    : success(save, current.world, { type: 'buildings_stored', instanceIds });
+}
+
+/**
+ * Nimmt ein Gebäude von der Karte ins Lager der Stadt, mit Stufe und Kennung. Sein Vorrat kommt ins
+ * Zentrallager. `null`, wenn dort kein Platz ist oder noch ein alter Auftrag läuft.
+ */
+function storeBuilding(
+  { world }: Settlement,
+  building: BuildingInstance,
+  nowMs: number,
+  rules: WorldRules,
+): Settlement | null {
+  const { id: instanceId } = building;
+  const stored = world.stored ?? [];
+  const order = Object.hasOwn(world.orders, instanceId) ? world.orders[instanceId] : undefined;
+  if (stored.length >= MAX_STORED || (order !== undefined && order.readyAtMs > nowMs)) return null;
+  const contents = aggregate(contentsOf(world, instanceId));
+  if (!contents) return null;
+  const resources = { ...world.resources };
+  for (const [id, amount] of contents) resources[id] = (resources[id] ?? 0) + amount;
+  const production = { ...world.production };
+  delete production[instanceId];
+  const orders = { ...world.orders };
+  delete orders[instanceId];
+  const buildings = world.base.buildings.filter(({ id }: BuildingInstance) => id !== instanceId);
+  const next = settle(
+    { ...world, base: { buildings }, resources, production, orders, stored: [...stored, building] },
+    rules,
+    nowMs,
+  );
+  return 'error' in next ? null : next;
 }
 
 /** Zahlen und Freischalten sind ein Stand: Ein zweiter gleicher Zug findet das Land gekauft vor. */
@@ -92,15 +174,22 @@ function changeRoads(
   const isLaying = type === 'lay_roads';
   const denial = isLaying ? canLayRoad(world, rules, cells) : canRemoveRoad(world, rules, cells);
   if (denial) return denial;
-  const present = cityLayout(city, world, rules).roads;
+  const present = cityLayout(city, world, rules).ownRoads;
   const changed = [...new Set(keys)].filter((key) => present.has(key) !== isLaying);
   if (changed.length === 0) return { state: save, effects: [] };
+  const configured = contentRoads(city, world);
+  const { removedRoads: earlier = [], ...rest } = world;
+  // Eine Straße der Welt kommt zurück, indem ihr Eintrag entfällt. Nur eigene stehen in `roads`.
   const roads = isLaying
-    ? [...world.roads, ...changed]
+    ? [...world.roads, ...changed.filter((key) => !configured.has(key))]
     : world.roads.filter((key) => !changed.includes(key));
-  if (roads.length > MAX_ROADS) return { error: 'limit', path: 'roads' };
-  // Ein neu angeschlossenes Gebäude zählt ab jetzt, die stille Zeit davor ist schon abgerechnet.
-  const next = settle({ ...world, roads }, rules, nowMs);
+  const removedRoads = isLaying
+    ? earlier.filter((key) => !changed.includes(key))
+    : [...earlier, ...changed.filter((key) => configured.has(key))];
+  const total = isLaying ? present.size + changed.length : 0;
+  if (Math.max(total, roads.length, removedRoads.length) > MAX_ROADS) return { error: 'limit', path: 'roads' };
+  // Anschluss gilt ab jetzt, die Zeit davor ist schon abgerechnet.
+  const next = settle({ ...rest, roads, ...(removedRoads.length === 0 ? {} : { removedRoads }) }, rules, nowMs);
   if ('error' in next) return next;
   return success(save, next.world, {
     type: isLaying ? 'roads_laid' : 'roads_removed',
@@ -149,9 +238,9 @@ function restoreLandmark(
   if (!landmark?.costs) return { error: 'unknown', path };
   const denial = canRestore(world, rules, landmark);
   if (denial) return denial;
-  const instance = landmarkInstance(siteOf(world, landmark));
+  const instance = landmarkInstance(siteOf(world, rules, landmark));
   const buildings = [...world.base.buildings, instance];
-  const error = layout(buildings, rules);
+  const error = layout(buildings, rules, world);
   if (error) return error;
   const paid = pay(settled, landmark.costs, 'not_enough', path);
   if ('error' in paid) return paid;

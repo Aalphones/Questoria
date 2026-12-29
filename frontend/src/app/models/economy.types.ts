@@ -10,7 +10,11 @@ export type CityCommand =
   | { readonly type: 'restore_landmark'; readonly buildingId: string }
   | { readonly type: 'start_order'; readonly id: string; readonly recipeId: string }
   | { readonly type: 'buy_idea'; readonly blueprintId: string }
-  | { readonly type: 'buy_parcel'; readonly parcelId: string };
+  | { readonly type: 'buy_parcel'; readonly parcelId: string }
+  /** Gibt der Welt ihren Platz in der gemeinsamen Stadt oder löst eine Überschneidung auf. */
+  | { readonly type: 'join_city' }
+  /** Lagert Gebäude ein, die in der gemeinsamen Stadt keinen Platz mehr haben. */
+  | { readonly type: 'tidy_city' };
 
 export type Requirement =
   | { readonly type: 'mission_completed'; readonly episode_id: string }

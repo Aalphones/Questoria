@@ -12,6 +12,7 @@ import {
 import { EMPTY_SAVEGAME_STATE, WorldSave } from '../models/savegame.types';
 import type { RulesFor, WorldRules } from '../models/world-actions.types';
 import { AuthService } from './auth.service';
+import { neighbourhoodFor } from './city-share.rules';
 import { ContentService } from './content.service';
 import { DraftPreviewService } from './draft-preview.service';
 import { GameStateService } from './game-state.service';
@@ -181,6 +182,24 @@ export class SaveJournal {
     return next;
   }
 
+  /** Ergänzt die Regeln einer Basiswelt um die anderen Welten desselben Profils (ADR-065). */
+  inCity<Rules extends WorldRules | null>(scope: SaveScope, world: string, rules: Rules): Rules {
+    const entries = this.entriesOf(scope);
+    if (!rules?.base || entries === undefined) return rules;
+    const prefix = scopeKey(scope);
+    const hasUnknownNeighbours = Object.entries(this.blocks()).some(
+      ([key, reason]: [string, BlockReason]) => {
+        const [owner, other] = JSON.parse(key) as [string, string];
+        return reason === 'update_required' && owner === prefix && other !== world;
+      },
+    );
+    return {
+      ...rules,
+      neighbourhood: neighbourhoodFor(world, Object.values(entries)),
+      hasUnknownNeighbours,
+    };
+  }
+
   /** Vor Replay alle beteiligten Releases laden. Bei einem Tabwechsel währenddessen
    * bricht die Transaktion vor dem Schreiben ab und liest mit den neuen Regeln erneut. */
   async withRules(
@@ -200,10 +219,10 @@ export class SaveJournal {
     };
     const rules: RulesFor = (id) => {
       if (id === null) return null;
-      if (known.has(id)) return known.get(id) ?? null;
+      if (known.has(id)) return this.inCity(scope, world, known.get(id) ?? null);
       const cached = this.content.rulesFor(world, id);
       if (!cached) throw new NeedsRules(id);
-      return cached;
+      return this.inCity(scope, world, cached);
     };
     const pending = this.entriesOf(scope)?.[world]?.actions ?? [];
     if (pending.length && server) {
