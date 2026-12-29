@@ -125,6 +125,7 @@ final readonly class Assets
         $data = self::bytes($item);
         $item['url'] = rtrim($_ENV['MCP_ISSUER'], '/') . '/asset-previews/' . JwtAuthMiddleware::fromEnvironment()->issue([
             'purpose' => self::TOKEN_PURPOSE, 'account' => $this->access->accountId, 'world' => $world,
+            'actor' => $this->access->actorId,
             'context' => $context, 'asset' => $id, 'exp' => time() + self::ADDRESS_SECONDS,
         ]);
         $item['expires_in'] = self::ADDRESS_SECONDS;
@@ -147,7 +148,7 @@ final readonly class Assets
         if (($claims['purpose'] ?? null) !== self::TOKEN_PURPOSE) {
             throw new DomainException('not_found');
         }
-        $access = Access::ticket($claims['account']);
+        $access = Access::ticket($claims['account'], $claims['actor'] ?? null);
         $access->requireScope('preview:read');
         $item = (new self($access))->get($claims['world'], (array) $claims['context'], $claims['asset']);
         $data = self::bytes($item);

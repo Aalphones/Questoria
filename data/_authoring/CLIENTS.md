@@ -44,6 +44,10 @@ Verbindungen verlängern sich von selbst und enden erst nach 60 Tagen ohne Nutzu
 | Leitfäden ändern, ausblenden und Vorschläge entscheiden (`save_guide`, `archive_guide`, `decide_guide_proposal`) | `guide:manage`, nur für Betreiber |
 | Eigenes Profil und eigene Verbindungen verwalten (`update_profile`, `list_connections`, `set_connection_permission`, `disconnect_connection`) | `content:read`, fremde Konten nur mit `users:manage` |
 
+## Fremde Welten als Betreiber bearbeiten
+
+`list_worlds` mit `filter: "all"` liefert `world_id`, `owner_account_id`, `active_release_id` und `blocked`. Für einen neuen Entwurf die `world_id` und den gewünschten Release als `base_release` an `begin_draft` übergeben. Für einen bestehenden Entwurf dessen `draft_id` und aktuelle Revision verwenden. Änderungen und Veröffentlichungen gehören dem Besitzer der Welt. Die Vorschau öffnet sich im Browser mit dem Betreiberkonto. Gesperrte Welten lassen sich nach der Entsperrung über `decide_report` bearbeiten. Alle Werkzeuge erfordern die jeweiligen OAuth-Rechte der Verbindung.
+
 ## Lernergebnisse auswerten
 
 Ein Autor sieht sein eigenes Profil, der Betreiber sieht alle Profile. `list_learners` nennt Profil- und Kontonummern. `get_learning_results` liefert eine Zusammenfassung oder einzelne Antworten mit Aufgabenherkunft, Modus und Audiofehlern. Die Laufzahlen beziehen sich auf alle in der gewählten Welt und Zeitspanne begonnenen Läufe. Der Schritt eines offenen Laufs ist der letzte protokollierte bewertete Schritt.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Authoring;
 
+use App\Auth\Audit;
 use App\Database\Connection;
 use App\Exceptions\ApiException;
 use DomainException;
@@ -53,7 +54,7 @@ final readonly class DraftPreview
         if ($mission !== null && ($mission === '' || rtrim($mission) !== $mission)) {
             throw new DraftError('not_found', '/mission_id');
         }
-        $owner = $this->access->accountId;
+        $actor = $this->access->actorId;
         self::purge();
         $releases = new Releases($this->access);
         if ($contribution === null) {
@@ -67,12 +68,12 @@ final readonly class DraftPreview
             $packager = static fn () => $releases->packageContribution($row, $view, $revision);
         }
 
-        return $releases->transaction(function () use ($packager, $revision, $mission, $owner) {
+        return $releases->transaction(function () use ($packager, $revision, $mission, $actor) {
             // Gleiche Kontosperre für Quote und Anlage, damit zwei Aufrufe das Limit nicht gemeinsam überschreiten.
-            self::query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$owner]);
+            self::query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$actor]);
             $active = (int) self::query(
                 'SELECT COUNT(*) FROM preview_links WHERE user_id = ? AND expires_at > UTC_TIMESTAMP()',
-                [$owner],
+                [$actor],
             )->fetchColumn();
             if ($active >= self::ACTIVE_LIMIT) {
                 throw new DraftError('quota_exceeded', '/draft_id');
@@ -88,10 +89,13 @@ final readonly class DraftPreview
                 'INSERT INTO preview_links (token_hash, user_id, world_id, draft_id, revision, package_id, mission_id, validation, expires_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ' . self::MINUTES . ' MINUTE)',
                 [
-                    $hash, $owner, $manifest['world_id'], $manifest['draft_id'], $revision, $package['package_id'], $mission,
+                    $hash, $actor, $manifest['world_id'], $manifest['draft_id'], $revision, $package['package_id'], $mission,
                     json_encode($package['report'], JSON_THROW_ON_ERROR),
                 ],
             );
+            if ($actor !== $this->access->accountId) {
+                (new Audit(Connection::pdo()))->record($actor, 'draft.preview', $manifest['draft_id'], "revision $revision");
+            }
 
             return [
                 'preview_id' => substr($hash, 0, 16),

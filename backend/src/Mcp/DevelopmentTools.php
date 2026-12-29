@@ -184,7 +184,7 @@ final readonly class DevelopmentTools
             default => 'development:work',
         });
         if ($tool === 'review_job' && !self::isDevelopmentJob($args['job_id'])) {
-            return (new Jobs($this->grant))->run($tool, $args);
+            return (new Jobs($this->grant, Access::operate($this->grant, $args)))->run($tool, $args);
         }
         return match ($tool) {
             'list_jobs' => $this->list($args),

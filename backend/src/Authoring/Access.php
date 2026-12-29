@@ -21,8 +21,12 @@ final readonly class Access
         private array $scopes,
         private bool $player,
         private bool $mcp = false,
+        ?int $actorId = null,
     ) {
+        $this->actorId = $actorId ?? $accountId;
     }
+
+    public int $actorId;
 
     /** Bereits vom MCP-Controller geprüft und gezählt. */
     public static function mcp(array $token): self
@@ -30,10 +34,52 @@ final readonly class Access
         return new self(Connection::pdo(), (int) $token['user_id'], $token['scopes'], false, true);
     }
 
-    /** Abruf über eine kurzlebige Leseadresse: nur lesen, die Rechte gelten zum Zeitpunkt des Abrufs. */
-    public static function ticket(int $accountId): self
+    /** Bestimmt den Besitzkontext. Die Fachoperation prüft danach Rechte, Status und Objektbeziehungen. */
+    public static function operate(array $token, array $args): self
     {
-        return new self(Connection::pdo(), $accountId, Scopes::allowed($accountId, [Scopes::READ, 'preview:read']), false);
+        $access = self::mcp($token);
+        $actor = $access->accountId;
+        if (!Scopes::isOperator($actor)) {
+            return $access;
+        }
+
+        $context = $args['context'] ?? [];
+        $targets = [
+            [$args['draft_id'] ?? $context['draft_id'] ?? null, 'drafts', 'draft_id', 'created_by'],
+            [$args['review_id'] ?? null, 'release_reviews', 'review_id', 'created_by'],
+            [$args['contribution_id'] ?? null, 'contributions', 'contribution_id', 'contributor_id'],
+            [$args['job_id'] ?? null, 'jobs', 'job_id', 'user_id'],
+            [$args['upload_id'] ?? null, 'asset_uploads', 'upload_id', 'user_id'],
+            [$args['release_id'] ?? $context['release_id'] ?? null, 'world_releases', 'release_id', null],
+            [$args['world_id'] ?? null, 'worlds', 'world_id', 'owner_id'],
+            [$args['build_id'] ?? null, 'scene_builds', 'build_id', 'user_id'],
+        ];
+        foreach ($targets as [$id, $table, $key, $creator]) {
+            if ($id === null) {
+                continue;
+            }
+            $createdBy = $creator === null ? 'NULL' : "target.$creator";
+            $row = $access->fetch(
+                "SELECT w.owner_id, $createdBy AS created_by FROM $table target
+                 JOIN worlds w ON w.world_id = target.world_id WHERE target.$key = ?",
+                [$id],
+            );
+            if ($row && $actor !== (int) $row['created_by'] && $actor !== (int) $row['owner_id']) {
+                return new self($access->db, (int) $row['owner_id'], $token['scopes'], false, true, $actor);
+            }
+            break;
+        }
+        return $access;
+    }
+
+    /** Abruf über eine kurzlebige Leseadresse: nur lesen, die Rechte gelten zum Zeitpunkt des Abrufs. */
+    public static function ticket(int $accountId, ?int $actorId = null): self
+    {
+        $actorId ??= $accountId;
+        if ($actorId !== $accountId && !Scopes::isOperator($actorId)) {
+            throw new DomainException('not_found');
+        }
+        return new self(Connection::pdo(), $accountId, Scopes::allowed($actorId, [Scopes::READ, 'preview:read']), false, actorId: $actorId);
     }
 
     public static function cli(string $email, string $password): self
@@ -78,14 +124,14 @@ final readonly class Access
     public function readerFor(string $scope): self
     {
         $this->requireScope($scope);
-        return new self($this->db, $this->accountId, [Scopes::READ], false);
+        return new self($this->db, $this->accountId, [Scopes::READ], false, actorId: $this->actorId);
     }
 
     /** Schreibzugriff auf eigene Entwürfe nur innerhalb eines Vorgangs mit anderem Recht (Übernahme eines Beitrags). */
     public function writerFor(string $scope): self
     {
         $this->requireScope($scope);
-        return new self($this->db, $this->accountId, [Scopes::READ, 'draft:write'], false);
+        return new self($this->db, $this->accountId, [Scopes::READ, 'draft:write'], false, actorId: $this->actorId);
     }
 
     /**
@@ -97,7 +143,7 @@ final readonly class Access
     public function reviewerView(string $id): array
     {
         $row = $this->reviewContribution($id);
-        return [$row, new self($this->db, (int) $row['contributor_id'], [Scopes::READ], false)];
+        return [$row, new self($this->db, (int) $row['contributor_id'], [Scopes::READ], false, actorId: $this->actorId)];
     }
 
     public function profile(int $profileId): void
@@ -298,7 +344,7 @@ final readonly class Access
         if ($owner !== $this->accountId && !Scopes::isOperator($this->accountId)) {
             throw new DomainException('not_found');
         }
-        return new self($this->db, $owner, [Scopes::READ, 'assets:write'], false, true);
+        return new self($this->db, $owner, [Scopes::READ, 'assets:write'], false, true, $this->actorId);
     }
 
     public function assetRelease(string $world, bool $read = true, bool $lock = false, ?string $release = null): array

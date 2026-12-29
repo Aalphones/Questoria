@@ -112,7 +112,7 @@ final readonly class Contributions
                 [$revision, $diffHash, $hash, $summary, $storyImpact, json_encode($granted, JSON_THROW_ON_ERROR),
                     json_encode($snapshot['report'], JSON_THROW_ON_ERROR), $id],
             );
-            (new Audit($this->db))->record($this->access->accountId, 'contribution.submit', $id, "revision $revision");
+            (new Audit($this->db))->record($this->access->actorId, 'contribution.submit', $id, "revision $revision");
             return $response + ['diff_hash' => $diffHash];
         });
     }
@@ -367,7 +367,7 @@ final readonly class Contributions
                  validation_hash = NULL, updated_at = UTC_TIMESTAMP() WHERE contribution_id = ?",
                 [$release, $id],
             );
-            (new Audit($this->db))->record($this->access->accountId, 'contribution.rebase', $id, "base $release");
+            (new Audit($this->db))->record($this->access->actorId, 'contribution.rebase', $id, "base $release");
             return ['contribution_id' => $id, 'status' => 'draft', 'base_release_id' => $release, 'revision' => $revision + 1];
         });
     }
@@ -395,7 +395,7 @@ final readonly class Contributions
                 [$id],
             );
             $this->query("UPDATE drafts SET status = 'closed' WHERE draft_id = ?", [$row['draft_id']]);
-            (new Audit($this->db))->record($this->access->accountId, 'contribution.withdraw', $id);
+            (new Audit($this->db))->record($this->access->actorId, 'contribution.withdraw', $id);
             return ['contribution_id' => $id, 'status' => 'withdrawn', 'revision' => $revision];
         });
     }

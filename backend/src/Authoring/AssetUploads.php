@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Authoring;
 
+use App\Auth\Audit;
 use App\Auth\McpAuth;
 use App\Database\Connection;
 use App\Documents\ConceptFiles;
@@ -17,12 +18,9 @@ final readonly class AssetUploads
 {
     private const QUARANTINE = __DIR__ . '/../../storage/quarantine/';
     private PDO $db;
-    private Access $access;
-
-    public function __construct(private array $grant)
+    public function __construct(private array $grant, private Access $access)
     {
         $this->db = Connection::pdo();
-        $this->access = Access::mcp($grant);
     }
 
     private function query(string $sql, array $params): PDOStatement
@@ -336,6 +334,9 @@ final readonly class AssetUploads
         $path = Assets::ROOT . '/' . $id;
         self::write($path, $checked['bytes']);
         $written = true;
+        if ($this->access->actorId !== $target['owner']) {
+            (new Audit($this->db))->record($this->access->actorId, 'asset.save', $id, $target['world']);
+        }
         return $result;
     }
 

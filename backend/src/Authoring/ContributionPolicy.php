@@ -51,7 +51,7 @@ final readonly class ContributionPolicy
                 'UPDATE worlds SET contribution_policy = ?, policy_revision = policy_revision + 1 WHERE world_id = ?',
             )->execute([json_encode($policy, JSON_THROW_ON_ERROR), $world]);
             (new Audit($this->db))->record(
-                $this->access->accountId,
+                $this->access->actorId,
                 'world.contribution_policy',
                 $world,
                 $enabled ? 'on: ' . implode(',', $kinds) : 'off',

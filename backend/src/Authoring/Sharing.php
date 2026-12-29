@@ -77,7 +77,7 @@ final readonly class Sharing
 
     private function audit(string $action, string $target, ?string $reason = null): void
     {
-        (new Audit($this->db))->record($this->access->accountId, $action, $target, $reason);
+        (new Audit($this->db))->record($this->access->actorId, $action, $target, $reason);
     }
 
     public function describe(string $world): array

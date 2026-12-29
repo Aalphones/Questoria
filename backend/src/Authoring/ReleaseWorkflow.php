@@ -46,6 +46,9 @@ final readonly class ReleaseWorkflow
                 [$review, $manifest['world_id'], $draft, $revision, $hash, $package['package_id'], $summary, $this->access->accountId],
             );
             unset($manifest['draft_id'], $manifest['revision'], $manifest['validation_hash']);
+            if ($this->access->actorId !== $this->access->accountId) {
+                (new Audit(Connection::pdo()))->record($this->access->actorId, 'release.submit', $review);
+            }
             return ['review_id' => $review, 'manifest' => $manifest];
         });
     }
@@ -89,7 +92,7 @@ final readonly class ReleaseWorkflow
                 );
                 $this->query("UPDATE drafts SET status = 'closed' WHERE draft_id = ?", [$draft]);
                 $this->query("UPDATE release_reviews SET status = 'invalid' WHERE draft_id = ? AND status = 'pending'", [$draft]);
-                (new Audit(Connection::pdo()))->record($owner, 'release.publish', $result['release_id']);
+                (new Audit(Connection::pdo()))->record($this->access->actorId, 'release.publish', $result['release_id']);
                 return $result;
             });
         });
@@ -119,7 +122,7 @@ final readonly class ReleaseWorkflow
                 }
                 $this->query('UPDATE worlds SET active_release_id = ? WHERE world_id = ?', [$release, $world]);
                 CommunityGate::record($world);
-                (new Audit(Connection::pdo()))->record($this->access->accountId, 'release.rollback', $release, $reason);
+                (new Audit(Connection::pdo()))->record($this->access->actorId, 'release.rollback', $release, $reason);
                 return ['world_id' => $world, 'release_id' => $release];
             });
         });

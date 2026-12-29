@@ -38,13 +38,13 @@ final readonly class Jobs
     private bool $canReview;
     private bool $operator;
 
-    public function __construct(array $grant)
+    public function __construct(array $grant, ?Access $access = null)
     {
         $this->db = Connection::pdo();
-        $this->access = Access::mcp($grant);
+        $this->access = $access ?? Access::mcp($grant);
         $this->user = $this->access->accountId;
         $this->family = $grant['family'];
-        $this->operator = Scopes::isOperator($this->user);
+        $this->operator = Scopes::isOperator($this->access->actorId);
         $this->canReview = in_array('development:approve', $grant['scopes'], true) && $this->operator;
     }
 
@@ -144,7 +144,7 @@ final readonly class Jobs
     /** Medien zählen nur bei angenommenen Vorschlägen mit, bei eigenen oder als Betreiber bei allen. */
     private function proposal(array $args): ?string
     {
-        return isset($args['proposal_id']) ? (new Proposals($this->user))->accepted($args['proposal_id'])['document_id'] : null;
+        return isset($args['proposal_id']) ? (new Proposals($this->access->actorId))->accepted($args['proposal_id'])['document_id'] : null;
     }
 
     private function compile(array $args): array
@@ -421,7 +421,7 @@ final readonly class Jobs
         );
         $this->query(
             'INSERT INTO job_events (job_id, user_id, kind, note, created_at) VALUES (?,?,?,?,UTC_TIMESTAMP(6))',
-            [$job['job_id'], $this->user, $action, $note === '' ? null : $note],
+            [$job['job_id'], $this->access->actorId, $action, $note === '' ? null : $note],
         );
         return $this->describe($this->get($job['job_id']));
     }

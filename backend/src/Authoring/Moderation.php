@@ -70,7 +70,7 @@ final readonly class Moderation
             if (!$update->rowCount()) {
                 throw new DomainException('not_found');
             }
-            (new Audit($this->db))->record($account, 'remove_shared_asset', $asset, $reason);
+            (new Audit($this->db))->record($this->access->actorId, 'remove_shared_asset', $asset, $reason);
             return ['asset_id' => $asset, 'status' => 'blocked'];
         });
     }
@@ -188,7 +188,7 @@ final readonly class Moderation
                 [$operator, $id, $action, $world, $asset, $reason],
             );
             $this->query('UPDATE reports SET status = ? WHERE report_id = ?', [$status, $id]);
-            (new Audit($this->db))->record($operator, $action, $id, $reason);
+            (new Audit($this->db))->record($this->access->actorId, $action, $id, $reason);
             return ['report_id' => $id, 'status' => $status, 'action' => $action];
         });
     }

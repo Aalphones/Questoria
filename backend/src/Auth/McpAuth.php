@@ -116,7 +116,7 @@ final readonly class McpAuth
         }
         // Der Schlüssel gehört der Verbindung, der Upload dem Auftraggeber.
         $query = $this->pdo->prepare(
-            "SELECT u.upload_id, u.bytes, u.user_id, u.draft_id, w.owner_id, w.visibility,
+            "SELECT u.upload_id, u.bytes, u.user_id, u.draft_id, w.owner_id, w.visibility, t.user_id AS actor_id,
                EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = u.user_id
                        AND g.permission = 'play' AND g.status = 'active') AS can_play
              FROM asset_uploads u
@@ -127,7 +127,7 @@ final readonly class McpAuth
                  AND j.lease_until > UTC_TIMESTAMP(6)
              JOIN worlds w ON w.world_id = u.world_id
              WHERE u.token_hash = ? AND u.status = 'prepared' AND u.expires_at > UTC_TIMESTAMP()
-             AND w.blocked = 0 AND (u.job_id IS NULL AND t.user_id = u.user_id OR j.job_id IS NOT NULL)
+             AND w.blocked = 0 AND (u.job_id IS NULL OR j.job_id IS NOT NULL)
              AND (u.draft_id IS NULL AND w.status = 'active' AND w.active_release_id IS NOT NULL
                   OR d.status = 'open' AND (
                     w.owner_id = u.user_id AND d.contribution_id IS NULL AND w.status IN ('reserved','active')
@@ -136,7 +136,8 @@ final readonly class McpAuth
         );
         $query->execute([$hash]);
         $upload = $query->fetch();
-        if (!$upload || ($upload['draft_id'] === null && $upload['owner_id'] !== $upload['user_id']
+        if (!$upload || ($upload['actor_id'] !== $upload['user_id'] && !Scopes::isOperator((int) $upload['actor_id']))
+            || ($upload['draft_id'] === null && $upload['owner_id'] !== $upload['user_id']
             && $upload['visibility'] !== 'community' && !$upload['can_play'] && !Scopes::isOperator((int) $upload['user_id']))) {
             return null;
         }

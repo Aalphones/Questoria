@@ -26,6 +26,22 @@ final readonly class DraftReader
     {
         $this->access->requireScope(Scopes::READ);
         $user = $this->access->accountId;
+        if ($filter === 'all') {
+            if (!Scopes::isOperator($this->access->actorId)) {
+                throw new DomainException('forbidden');
+            }
+            $items = $tags ? [] : $this->rows(
+                "SELECT world_id, slug, status, active_release_id, visibility, owner_id AS owner_account_id, blocked
+                 FROM worlds WHERE LOCATE(?, COALESCE(slug, '')) > 0 ORDER BY world_id",
+                [$query],
+            );
+            foreach ($items as &$item) {
+                $item['owner_account_id'] = (string) $item['owner_account_id'];
+                $item['blocked'] = (bool) $item['blocked'];
+            }
+            unset($item);
+            return $this->page($items, [$filter, $query, $tags], $cursor);
+        }
         $rows = $this->rows(
             "SELECT w.world_id, w.slug, w.status, w.active_release_id, w.visibility, w.owner_id = ? AS is_own,
              EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?

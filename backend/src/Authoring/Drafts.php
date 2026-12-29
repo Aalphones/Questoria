@@ -62,7 +62,11 @@ final readonly class Drafts
             } else {
                 throw new DraftError('invalid_base', '/base_release');
             }
-            return $this->open($world, $release, $purpose, null);
+            $result = $this->open($world, $release, $purpose, null);
+            if ($this->access->actorId !== $this->access->accountId) {
+                (new Audit($this->db))->record($this->access->actorId, 'operator.edit', $world, $result['draft_id']);
+            }
+            return $result;
         });
     }
 
@@ -83,7 +87,7 @@ final readonly class Drafts
                 [$contribution, $world, $this->access->accountId, $release, $result['draft_id'],
                     json_encode($policy['allowed_kinds'], JSON_THROW_ON_ERROR)],
             );
-            (new Audit($this->db))->record($this->access->accountId, 'contribution.begin', $contribution);
+            (new Audit($this->db))->record($this->access->actorId, 'contribution.begin', $contribution);
             return ['contribution_id' => $contribution, 'status' => 'draft', 'allowed_kinds' => $policy['allowed_kinds']] + $result;
         }, 'contribution:create');
     }
@@ -346,6 +350,9 @@ final readonly class Drafts
                 [$draft],
             );
             $result = ['world_id' => $world, 'draft_id' => $draft, 'revision' => $expected + 1] + $changes;
+            if ($this->access->actorId !== $this->access->accountId) {
+                (new Audit($this->db))->record($this->access->actorId, 'draft.edit', $draft, 'revision ' . $result['revision']);
+            }
             $this->query(
                 'INSERT INTO draft_requests (user_id, draft_id, idempotency_key, request_hash, response) VALUES (?,?,?,?,?)',
                 [...$identity, $hash, json_encode($result, JSON_THROW_ON_ERROR)],

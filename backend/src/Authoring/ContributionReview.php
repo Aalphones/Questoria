@@ -111,7 +111,7 @@ final readonly class ContributionReview
             if ($status === 'rejected') {
                 $this->query("UPDATE drafts SET status = 'closed' WHERE draft_id = ?", [$row['draft_id']]);
             }
-            (new Audit($this->db))->record($this->access->accountId, "contribution.$decision", $id, "revision $expected");
+            (new Audit($this->db))->record($this->access->actorId, "contribution.$decision", $id, "revision $expected");
             return $response;
         });
     }
@@ -200,7 +200,7 @@ final readonly class ContributionReview
                     [$id],
                 );
                 $this->query("UPDATE drafts SET status = 'closed' WHERE draft_id = ?", [$row['draft_id']]);
-                (new Audit($this->db))->record($this->access->accountId, 'contribution.merge', $id, "draft $target revision $merged");
+                (new Audit($this->db))->record($this->access->actorId, 'contribution.merge', $id, "draft $target revision $merged");
                 return ['contribution_id' => $id, 'status' => 'merged', 'world_id' => $world, 'draft_id' => $target, 'revision' => $merged];
             });
         });

@@ -43,14 +43,14 @@ Bisher gibt es genau eine Rechte-Ebene: Wer angemeldet ist, sieht alles. Mit eig
 | Community-Release spielen | ja | ja | ja | ja (als Spieler) |
 | Eigenen Spielstand bearbeiten | ja | ja | ja | nur eigenen |
 | Veröffentlichten Stand als Beitragsbasis lesen | veröffentlichte Infos | erlaubte Autorendefinitionen | ja | nur zweckgebunden |
-| Isolierten Beitragsentwurf bearbeiten/einreichen | nein | eigenen | eigenen; eingereichte Vorschau lesen | nein |
-| Beitrag genehmigen/übernehmen | nein | nein | nur eigene Welt | nein, kein Ersatz für den Owner |
-| Release veröffentlichen | nein | nein für fremde Welt | eigene Welt | nur technisch bzw. protokollierte Moderation |
+| Isolierten Beitragsentwurf bearbeiten/einreichen | nein | eigenen | eigenen, eingereichte Vorschau lesen | eigenen |
+| Beitrag genehmigen/übernehmen | nein | nein | nur eigene Welt | im Besitzkontext der Welt gemäß [ADR-063](063-betreiber-handelt-als-besitzer.md) |
+| Release veröffentlichen | nein | nein für fremde Welt | eigene Welt | im Besitzkontext der Welt gemäß [ADR-063](063-betreiber-handelt-als-besitzer.md) |
 | Welt sperren / Rechtefall | melden | melden | eigene Welt zurückziehen | protokollierte Moderation |
 
 **Rechte kommen aus dem Objekt, nie aus dem Aufruf.** Jeder Zugriff wird serverseitig aus Objektbesitz bzw. Grant entschieden, zusätzlich zu den Scopes des Tokens. Ein vom Agenten geliefertes `owner_id`, ein Pfad oder Anzeigename entscheidet nie etwas. Fremde Objekte antworten wie nicht vorhandene, damit geratene IDs nichts verraten.
 
-**Beiträge** sind isolierte Änderungsvorschläge auf einem unveränderlichen veröffentlichten Release, mit eigenem Entwurf. Nur der Owner genehmigt die Übernahme, und zwar eine exakte Revision; jede spätere Änderung macht die Zustimmung ungültig. Eine technische Prüfung oder ein Agenten-Urteil ist nie Owner-Zustimmung. Übernahme erzeugt einen neuen Owner-Entwurf, noch kein Release. Der Contributor wird genannt, erhält aber kein Eigentum an der Welt, keinen Zugriff auf private Entwürfe des Owners und keinen auf fremde Spielstände. Kein Owner sieht je Spielstände anderer Accounts.
+**Beiträge** sind isolierte Änderungsvorschläge auf einem unveränderlichen veröffentlichten Release, mit eigenem Entwurf. Die Übernahme erfordert die Zustimmung des Owners oder des Betreibers im Besitzkontext zu einer exakten Revision. Jede spätere Änderung macht die Zustimmung ungültig. Eine technische Prüfung oder ein Agenten-Urteil ist nie Owner-Zustimmung. Übernahme erzeugt einen neuen Owner-Entwurf, noch kein Release. Der Contributor wird genannt, erhält aber kein Eigentum an der Welt, keinen Zugriff auf private Entwürfe des Owners und keinen auf fremde Spielstände. Kein Owner sieht je Spielstände anderer Accounts.
 
 **Testmodell — verbindliche Abnahme-Fixture ab M1:**
 

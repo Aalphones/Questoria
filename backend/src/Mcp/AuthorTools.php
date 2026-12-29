@@ -33,6 +33,11 @@ use DomainException;
 final readonly class AuthorTools
 {
     private const LIMITS = ['request_bytes' => 524288, 'page_size' => 50, 'key_bytes' => 255, 'purpose_bytes' => 65535];
+    private const ACTOR_TOOLS = [
+        'get_identity', 'list_worlds', 'report_world', 'list_reports', 'decide_report', 'begin_contribution',
+        'submit_contribution', 'withdraw_contribution', 'rebase_contribution', 'leave_shared_world',
+        'get_preview_report', 'claim_job', 'complete_job', 'fail_job', 'remove_shared_asset',
+    ];
     /** Werkzeuge, die `tools` nur in manchen Umgebungen anlegt. Leitfäden dürfen sie auch dort nicht nennen, wo sie fehlen. */
     public const ENVIRONMENT_TOOLS = [
         'import_asset', 'export_draft', 'report_world', 'list_reports', 'decide_report', 'list_releases', 'get_preview_report',
@@ -179,7 +184,7 @@ final readonly class AuthorTools
             'list_jobs' => ['area? world_id? status? proposal_id? cursor?', 'Eigene Medienaufträge nach Welt und Status auflisten. area development zeigt '
                 . 'Entwicklungsaufträge, als Betreiber alle, sonst die aus eigenen Vorschlägen.' . DevelopmentTools::CONTENT_HINT],
             'get_identity' => ['', 'Konto und erteilte Rechte lesen'],
-            'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen'],
+            'list_worlds' => ['filter query? tags? cursor?', 'Eigene oder spielbare Welten suchen. Nur Betreiber: all zeigt alle Welten mit owner_account_id und blocked.'],
             'get_city_overview' => ['cursor?', 'Gemeinsame Stadt: je spielbarer Welt Viertel, Rohstoffe, Gebäude und legendäres Gebäude ihres aktiven Releases lesen'],
             'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
             'list_content' => ['context kind filter? cursor?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten'],
@@ -219,7 +224,7 @@ final readonly class AuthorTools
                 . 'unblock setzt ihn fort, reopen öffnet einen gescheiterten neu, cancel bricht endgültig ab. Möglich ist, was actions des Auftrags nennt. '
                 . 'Ein Abbruch hält offene Aufträge an, die darauf warten (blocked). unblock setzt sie ohne den abgebrochenen Vorgänger fort.'
                 . DevelopmentTools::CONTENT_HINT],
-            'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder eigenes Release kopieren'],
+            'begin_draft' => ['purpose world_id? base_release?', 'Neue Welt reservieren oder ein Release kopieren. Betreiber können mit world_id aus list_worlds (all) auch fremde Welten bearbeiten. Entwürfe und Änderungen gehören dem Besitzer.'],
             'create_world' => [$changes . 'definition', 'Reservierte Welt einmalig füllen'],
             'upsert_area' => [$changes . 'definition', 'Gebiet anlegen oder ersetzen'],
             'upsert_mission' => [$changes . 'definition', 'Mission anlegen oder ersetzen'],
@@ -390,7 +395,7 @@ final readonly class AuthorTools
             'decision' => $string + ['enum' => array_keys(ContributionReview::DECISIONS)],
             'level' => $string + ['enum' => ['fast', 'full']],
             'visibility' => $string + ['enum' => ['private', 'community']],
-            'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable', 'shared', 'community']] : $string,
+            'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable', 'shared', 'community', 'all']] : $string,
             'tags' => ['type' => 'array', 'items' => $string],
             'context' => ['type' => 'object', 'oneOf' => [
                 Schema::object(['draft_id' => $string]), Schema::object(['release_id' => $string]),
@@ -423,7 +428,7 @@ final readonly class AuthorTools
         }
         return [
             'ok' => true, 'engine_version' => $isDynamic ? '2.0.0-m3' : '2.0.0-m1',
-            'limits' => self::LIMITS + (new AssetUploads($this->grant))->limits() + ($isDynamic ? DataPools::LIMITS : []),
+            'limits' => self::LIMITS + (new AssetUploads($this->grant, Access::mcp($this->grant)))->limits() + ($isDynamic ? DataPools::LIMITS : []),
             'authoring_write_tools' => in_array('draft:write', $this->grant['scopes'], true),
         ] + $info;
     }
@@ -434,7 +439,7 @@ final readonly class AuthorTools
             'account_id' => (string) $access->accountId,
             'roles' => [Scopes::roleOf($access->accountId)],
             'scopes' => $this->grant['scopes'],
-            'quotas' => self::LIMITS + (new AssetUploads($this->grant))->limits() + (new Jobs($this->grant))->usage() + [
+            'quotas' => self::LIMITS + (new AssetUploads($this->grant, $access))->limits() + (new Jobs($this->grant, $access))->usage() + [
                 'quota_reports_per_day' => Moderation::DAILY_LIMIT,
                 'used_reports_today' => (new Moderation($access))->usedToday(),
                 'quota_mcp_per_minute' => McpAuth::CALLS_PER_MINUTE,
@@ -449,7 +454,13 @@ final readonly class AuthorTools
         if ($development->handles($name, $a)) {
             return ['ok' => true] + $development->run($name, $a);
         }
-        $access = Access::mcp($this->grant);
+        // Beim Arbeiten an einem übernommenen Auftrag gilt die Leihe der tatsächlichen Verbindung.
+        $worker = isset($a['job_id']) && in_array($name, [
+            'get_asset', 'prepare_asset_upload', 'finalize_asset_upload', 'import_asset',
+        ], true);
+        $access = $worker || in_array($name, self::ACTOR_TOOLS, true)
+            ? Access::mcp($this->grant)
+            : Access::operate($this->grant, $a);
         $reader = new DraftReader($access);
         $context = $a['context'] ?? [];
         $world = $a['world_id'] ?? null;
@@ -457,7 +468,7 @@ final readonly class AuthorTools
         if ($context && $world === null && !($name === 'get_asset' && isset($a['job_id']))) {
             if (isset($context['draft_id'])) {
                 $query = Connection::pdo()->prepare('SELECT world_id FROM drafts WHERE draft_id = ? AND created_by = ?');
-                $query->execute([reset($context), $access->accountId]);
+                $query->execute([$context['draft_id'], $access->accountId]);
             } else {
                 $query = Connection::pdo()->prepare('SELECT world_id FROM world_releases WHERE release_id = ?');
                 $query->execute([reset($context)]);
@@ -473,7 +484,7 @@ final readonly class AuthorTools
             'get_generator_schema' => Generators::describe($a['generator_id'], $a['version']),
             'compile_scene', 'get_scene_build',
             'request_asset_generation', 'get_job_status', 'list_jobs', 'claim_job', 'complete_job', 'fail_job' =>
-                (new Jobs($this->grant))->run($name, $a),
+                (new Jobs($this->grant, $access))->run($name, $a),
             'report_world' => (new Moderation($access))->report($world, $a['release_id'] ?? null, $a['category'], $a['reason']),
             'list_reports' => (new Moderation($access))->list($a['status'] ?? 'open', $cursor),
             'decide_report' => (new Moderation($access))->decide(
@@ -483,8 +494,8 @@ final readonly class AuthorTools
                 $a['asset_id'] ?? null,
             ),
             'get_identity' => $this->identity($access),
-            'prepare_asset_upload' => (new AssetUploads($this->grant))->prepare($a),
-            'finalize_asset_upload', 'import_asset' => (new AssetUploads($this->grant))->finish($a),
+            'prepare_asset_upload' => (new AssetUploads($this->grant, $access))->prepare($a),
+            'finalize_asset_upload', 'import_asset' => (new AssetUploads($this->grant, $access))->finish($a),
             'remove_shared_asset' => (new Moderation($access))->removeSharedAsset($a['asset_id'], $a['reason']),
             'list_worlds' => $reader->worlds($a['filter'], $query, $cursor, $tags),
             'get_city_overview' => $reader->cityContributions($cursor),
