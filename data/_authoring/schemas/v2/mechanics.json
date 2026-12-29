@@ -565,14 +565,14 @@
     },
     "image_search": {
       "since": 1,
-      "placement": "ref",
+      "placement": "inline|ref",
       "summary": "Der Spieler tippt Ziele in einem Bild an.",
       "combines": [
         "In Runden wiederholbar, wechselnde Fassungen über variants.*.pool.",
         "Löst reveal mit successful_interaction aus."
       ],
       "notes": [
-        "Keine dynamischen Felder und keine Ausgaben."
+        "Ab Version 2 auch inline: Frage, Aufnahme, Bild, Ziele und Trefferzahl aus einem Datenpool einsetzbar. Keine Ausgaben."
       ],
       "defaults": {
         "/find_count": "alle Ziele bei find_all, sonst 1"
@@ -1550,14 +1550,14 @@
     },
     "number_line": {
       "since": 1,
-      "placement": "ref",
+      "placement": "inline|ref",
       "summary": "Eine Zahl auf einem Zahlenstrahl treffen.",
       "combines": [
         "In Runden wiederholbar, wechselnde Zahlen über variants.*.generated.",
         "Löst reveal mit successful_interaction aus."
       ],
       "notes": [
-        "Keine dynamischen Felder und keine Ausgaben.",
+        "Ab Version 2 auch inline: Frage, Aufnahme und Zahlen aus einem Datenpool einsetzbar. Keine Ausgaben.",
         "target liegt auf einem Teilstrich, höchstens 20 Schritte."
       ],
       "defaults": {

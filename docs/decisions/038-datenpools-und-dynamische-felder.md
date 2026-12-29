@@ -35,3 +35,7 @@ Die Pools kommen über `GET /api/content/themes/{welt}/data-pools/{pool}?release
 ## Folgen
 
 Ein neues dynamisches Feld braucht den Eintrag in Schema und `DataFlow::FIELDS`, ein neuer erzeugender Eventtyp den in `DataFlow::PRODUCERS` samt Komponente. Regeln für Schlüssel, Pfade und Tiefe stehen in PHP und TypeScript und müssen gemeinsam geändert werden.
+
+## Nachtrag 29.12.2026: Aufnahmen und alle Aufgabentypen
+
+`question_audio_path` ist bei allen bewerteten Typen bindbar, im Kletterlevel je Tor. Gebunden wird eine Medienreferenz der Rolle `voice`, Browser und Flussprüfung setzen daraus die Medien-ID ein. `dynamic_audio` gilt nur noch für eine feste Aufnahme neben dynamischer Frage. `number_line` (`min`, `max`, `target`, `step`, `label_every`) und `image_search` (`image`, `targets`, `find_all`, `find_count`) stehen in Version 2 auch inline und lassen sich aus einem Pool speisen. Ihre Wertregeln prüft die Flussprüfung mit den eingesetzten Werten. Ergebnisausgaben erhalten beide nicht.

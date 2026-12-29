@@ -40,7 +40,7 @@ final class VariantRules
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
         }
-        if (isset($c['find_count']) && $c['find_count'] > count($c['targets'])) {
+        if (isset($c['find_count']) && !is_array($c['find_count']) && !isset($c['targets']['$bind']) && $c['find_count'] > count($c['targets'])) {
             throw new DraftError('out_of_bounds', "$path/find_count");
         }
         if ($kind === 'memory' && !isset($c['pairs']['$bind'])) {
@@ -77,7 +77,8 @@ final class VariantRules
         if (isset($c['level'])) {
             ClimbRules::config($c, $path);
         }
-        if (isset($c['target'])) {
+        // Gebundene Zahlen prüft die Flussprüfung erst mit eingesetzten Werten.
+        if (isset($c['target']) && !self::dynamic([$c['min'], $c['max'], $c['target'], $c['step'] ?? 1])) {
             $step = $c['step'] ?? 1;
             if ($c['max'] <= $c['min'] || floor(($c['max'] - $c['min']) / $step) > 20) {
                 throw new DraftError('out_of_bounds', "$path/max");

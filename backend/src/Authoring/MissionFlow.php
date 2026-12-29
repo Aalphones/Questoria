@@ -375,11 +375,18 @@ final class MissionFlow
             }
         }
         if (is_array($config['question_image'] ?? null)) {
-            $asset = $config['question_image']['$asset'] ?? null;
-            if (($asset['role'] ?? null) !== 'illustration' || !is_string($asset['id'] ?? null)) {
-                throw new DraftError('type_mismatch', "$path/question_image", hint: 'Illustration verwenden.');
+            $config['question_image'] = self::assetId($config['question_image'], 'illustration', "$path/question_image", 'Illustration verwenden.');
+        }
+        if (is_array($config['question_audio_path'] ?? null)) {
+            $config['question_audio_path'] = self::assetId($config['question_audio_path'], 'voice', "$path/question_audio_path", 'Aufnahme verwenden.');
+        }
+        foreach ($config['gates'] ?? [] as $index => $gate) {
+            if (is_array($gate['question_audio_path'] ?? null)) {
+                $config['gates'][$index]['question_audio_path'] = self::assetId($gate['question_audio_path'], 'voice', "$path/gates/$index/question_audio_path", 'Aufnahme verwenden.');
             }
-            $config['question_image'] = $asset['id'];
+        }
+        if ($type === 'image_search' && is_array($config['image'])) {
+            $config['image'] = self::assetId($config['image'], 'background', "$path/image", 'Hintergrundbild verwenden.');
         }
         foreach (['options', 'pairs', 'categories', 'items'] as $list) {
             foreach ($config[$list] ?? [] as $index => $item) {
@@ -394,11 +401,7 @@ final class MissionFlow
                     if (!isset($pair[$field]) || is_string($authored['pairs'][$index][$field] ?? null)) {
                         continue;
                     }
-                    $asset = $pair[$field]['$asset'] ?? null;
-                    if (($asset['role'] ?? null) !== 'answer' || !is_string($asset['id'] ?? null)) {
-                        throw new DraftError('type_mismatch', "$path/pairs/$index/$field", hint: 'Antwortbild verwenden.');
-                    }
-                    $config['pairs'][$index][$field] = $asset['id'];
+                    $config['pairs'][$index][$field] = self::assetId($pair[$field], 'answer', "$path/pairs/$index/$field", 'Antwortbild verwenden.');
                 }
             }
         }
@@ -435,6 +438,17 @@ final class MissionFlow
         $this->checked[$signature] = true;
 
         return $config;
+    }
+
+    /** Medien-ID aus einem eingesetzten `$asset`-Wert der verlangten Rolle. */
+    private static function assetId(mixed $value, string $role, string $path, string $hint): string
+    {
+        $asset = is_array($value) ? ($value['$asset'] ?? null) : null;
+        if (($asset['role'] ?? null) !== $role || !is_string($asset['id'] ?? null)) {
+            throw new DraftError('type_mismatch', $path, hint: $hint);
+        }
+
+        return $asset['id'];
     }
 
     /** Ergebnisfelder wie `interactionData` im Browser, mit je einem richtigen und falschen Verlauf. */

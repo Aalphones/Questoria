@@ -148,7 +148,26 @@ Nur in Version 2. Ein `data_pool` sammelt Elemente einer Welt, aus denen Mission
 
 **Ausgaben eines Schritts** stehen neben `type` und `config`: `"outputs": [{"scope": "round", "name": "teile", "type": {"type": "list", "min_items": 2, "items": {"type": "number"}}}]`. `round` gilt bis zum Ende der Runde, `mission` bis zum Ende des Laufs. Typen sind `text`, `number`, `boolean`, `content` mit `kind`, `asset` mit `role`, `list` mit `items` und optional `min_items` sowie `object` mit `fields`. `nullable: true` erlaubt `null`. Pro Schritt genau eine Ausgabe für `generate` und `compose`, höchstens eine für die sechs unten genannten Interaktionen. Der Lauf hält maximal 32 KiB Kontext.
 
-**Dynamischer Text** steht ausdrücklich in `{"$bind": "Dein Ergebnis ist ${round.summe}."}`. Ein normaler String bleibt immer wörtlich, auch mit `${…}` oder `{zahl}`. Zulässig ist `$bind` in `text` und `text_simple` einer Dialogzeile innerhalb einer Mission. Bei dynamischem Lang- oder Kurztext keine feste `audio_path` bzw. `question_audio_path` angeben. Die Computerstimme liest den aufgelösten Text.
+**Dynamischer Text** steht ausdrücklich in `{"$bind": "Dein Ergebnis ist ${round.summe}."}`. Ein normaler String bleibt immer wörtlich, auch mit `${…}` oder `{zahl}`. Zulässig ist `$bind` in `text` und `text_simple` einer Dialogzeile innerhalb einer Mission. Bei dynamischem Lang- oder Kurztext keine feste `audio_path` bzw. `question_audio_path` angeben. Die Computerstimme liest den aufgelösten Text, sofern keine [gebundene Aufnahme](#aufgaben-aus-dem-pool--frage-aufnahme-bild) eingesetzt ist.
+
+### Aufgaben aus dem Pool — Frage, Aufnahme, Bild
+
+Alle bewerteten Typen nehmen Aufgaben aus einem Pool. Bindbar ist überall `question`, `question_simple` und `question_audio_path` (im Kletterlevel je Tor `gates[].question_audio_path`). Die Aufnahme liegt im Pool als `{"$asset": {"role": "voice", "id": "…"}}`; jedes ziehbare Element braucht dann eine, sonst lehnt die Prüfung den Entwurf ab. Eine feste Aufnahme neben einer gebundenen Frage wird abgelehnt (`dynamic_audio`). Dialogzeilen behalten feste Aufnahmen.
+
+| `type` | zusätzlich bindbar |
+|---|---|
+| `number_line` | `min`, `max`, `target`, `step`, `label_every` (Zahlen) |
+| `image_search` | `image` (Rolle `background`), `targets` (ganze Liste mit `label`, `x`, `y`, `radius`), `find_all` (Wahrheitswert), `find_count` (Zahl) |
+
+`number_line` und `image_search` stehen dafür in Version 2 auch inline in der Mission. Nach dem Einsetzen gelten die Regeln aus 5.5 und 5.8 für jedes ziehbare Element.
+
+```json
+[
+  {"type": "generate", "config": {"mode": "shuffle", "count": 1, "sources": [{"pool": "strahl"}]},
+   "outputs": [{"scope": "round", "name": "a", "type": {"type": "list", "min_items": 1, "items": {"type": "object", "fields": {"frage": {"type": "text"}, "ton": {"type": "asset", "role": "voice"}, "ziel": {"type": "number"}}}}}]},
+  {"type": "number_line", "config": {"question": {"$bind": "${round.a.0.frage}"}, "question_audio_path": {"$bind": "${round.a.0.ton}"}, "min": 0, "max": 10, "target": {"$bind": "${round.a.0.ziel}"}}}
+]
+```
 
 **Auswahl und Kombination in Version 2.** Das zweite Missionsbeispiel in [content.schema.json](schemas/v2/content.schema.json) zeigt alle sieben Operationen und alle sechs Interaktionen mit dem Pool `signale`. Beide Rechenschritte laufen unsichtbar und zählen nie als Aufgabe.
 
@@ -740,10 +759,10 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `reward` | `Reward` | inline, Abschnitt 5.2 | nein |
 | `multiple_choice` | `MultipleChoice` | ausgelagert oder ab V2 auch inline, Abschnitt 5.3 | ja |
 | `text_input` | `TextInput` | ausgelagert oder ab V2 auch inline, Abschnitt 5.4 | ja |
-| `image_search` | `ImageSearch` | ausgelagert, Abschnitt 5.5 | ja |
+| `image_search` | `ImageSearch` | ausgelagert oder ab V2 auch inline, Abschnitt 5.5 | ja |
 | `word_match` | `WordMatch` | ausgelagert oder ab V2 auch inline, Abschnitt 5.6 | ja |
 | `sorting` | `Sorting` | ausgelagert oder ab V2 auch inline, Abschnitt 5.7 | ja |
-| `number_line` | `NumberLine` | ausgelagert, Abschnitt 5.8 | ja |
+| `number_line` | `NumberLine` | ausgelagert oder ab V2 auch inline, Abschnitt 5.8 | ja |
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |

@@ -24,7 +24,7 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
-        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/correct_index": "0-basierter Index innerhalb options.",
         "/options/*/image": "Asset-ID (answer).",
         "/question_image": "Asset-ID (illustration). Gemeinsames Bild zur Frage, einmal zwischen Frage und Antworten gezeigt, auch im Lesemodus. Die Antwortbilder zeigen dann nur ihr eigenes Motiv."
@@ -35,7 +35,7 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
-        "/variants/*/question_audio_path": "Asset-ID (voice)."
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen."
       }
     },
     "image_search": {
@@ -43,7 +43,7 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
-        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/find_count": "Höchstens targets.length. Ohne find_count gilt find_all (alle oder eins).",
         "/image": "Asset-ID (background)."
       }
@@ -63,7 +63,7 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
-        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/pairs/*/word": "Eindeutig nach Trimmen und Kleinschreibung.",
         "/pairs/*/image": "Eindeutig nach Trimmen und Kleinschreibung. Asset-ID (answer)."
       }
@@ -72,7 +72,7 @@
       "reference_rules": {
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
-        "/variants/*/question_audio_path": "Asset-ID (voice). Bei einer gebundenen Frage weglassen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/pairs": "Drei bis acht Paare. Texte (getrimmt und kleingeschrieben) und Bild-IDs gehören jeweils nur zu einem Paar.",
         "/pairs/*/first_image": "Asset-ID (answer). first oder first_image ist Pflicht.",
         "/pairs/*/second_image": "Asset-ID (answer). Ohne second und second_image liegt die erste Karte zweimal."
@@ -82,7 +82,7 @@
       "reference_rules": {
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
-        "/variants/*/question_audio_path": "Asset-ID (voice). Bei einer gebundenen Frage weglassen.",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/signals": "Zwei bis fünf Signale mit eindeutiger id und lesbarem label.",
         "/signals/*/image": "Asset-ID (answer). Ohne Bild zeigt das Signal eine Form.",
         "/sequence": "Drei bis zehn Signal-IDs, fest oder als Textliste gebunden.",
@@ -95,7 +95,7 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
-        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/categories/*/id": "Eindeutig, jeder Korb hat mindestens einen Gegenstand.",
         "/items/*/id": "Eindeutig.",
         "/items/*/category": "ID aus categories[].id.",
@@ -109,7 +109,7 @@
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Jede mögliche aufgelöste Fassung einschließlich des letzten Zugs nach 200 erfolglosen Versuchen muss die Inhaltsregeln erfüllen.",
-        "/variants/*/question_audio_path": "Asset-ID (voice).",
+        "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/max": "Größer als min. floor((max − min) / step) + 1 ist höchstens 21.",
         "/target": "Liegt zwischen min und max auf dem Raster (target − min) % step = 0.",
         "/step": "Standard 1.",
@@ -132,7 +132,7 @@
         "/level": "10 bis 40 gleich lange Zeilen mit 20 bis 160 Spalten. Genau ein „S“ und ein „T“. Zeichentabelle und Sprungweiten unter mechanic.notes. Tür, Haltepunkte und Antwortblöcke müssen erreichbar sein.",
         "/gates": "So viele Einträge wie „!“ im Level, von links nach rechts. Alle Fassungen eines Levels mit Toren oder keine.",
         "/gates/*/correct_index": "Index in answers ab 0. Antwort 1 steht auf Block „1“.",
-        "/gates/*/question_audio_path": "Asset-ID (voice). Nur bei fester Frage.",
+        "/gates/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/loot/thread": "ID einer Ressource. Zählt bei jedem Lauf. Pflicht, sobald „o“ oder „?“ im Level steht, sonst weglassen.",
         "/loot/button": "ID einer Ressource. Jede Stelle zählt je Mission einmal, nur ein Level der Mission darf Knöpfe oder Fundstücke enthalten.",
         "/loot/treasure": "ID einer Ressource. Jede Stelle zählt je Mission einmal.",

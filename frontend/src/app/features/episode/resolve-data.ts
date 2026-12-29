@@ -46,15 +46,19 @@ const calculators: Partial<Record<EventType, (config: unknown, step: Step) => Mi
   compose: combine,
 };
 
+const QUESTION = ['question', 'question_simple', 'question_audio_path'] as const;
+
 const fields: Partial<Record<EventType, readonly string[]>> = {
   dialog: ['lines'],
-  multiple_choice: ['question', 'question_simple', 'question_image', 'options', 'correct_index'],
-  text_input: ['question', 'question_simple', 'accepted_answers'],
-  sorting: ['question', 'question_simple', 'categories', 'items'],
-  word_match: ['question', 'question_simple', 'pairs'],
-  memory: ['question', 'question_simple', 'pairs'],
+  multiple_choice: [...QUESTION, 'question_image', 'options', 'correct_index'],
+  text_input: [...QUESTION, 'accepted_answers'],
+  sorting: [...QUESTION, 'categories', 'items'],
+  word_match: [...QUESTION, 'pairs'],
+  memory: [...QUESTION, 'pairs'],
   // Die Signale sind fest, gebunden wird nur die Folge. Sie braucht keine Bildumwandlung.
-  light_sequence: ['question', 'question_simple', 'sequence'],
+  light_sequence: [...QUESTION, 'sequence'],
+  number_line: [...QUESTION, 'min', 'max', 'target', 'step', 'label_every'],
+  image_search: [...QUESTION, 'image', 'targets', 'find_all', 'find_count'],
   reward: ['card_id', 'reward_id'],
   platformer: ['gates', 'lines'],
   compose: ['inputs', 'cases', 'default'],
@@ -85,23 +89,42 @@ function playableValue(type: EventType, key: string, value: unknown, original: u
         if (object(original)) throw new DataError('type_mismatch', key, 'Antwortbild verwenden.');
         return item;
       }
-      const asset = item['image']['$asset'];
-      if (!object(asset) || asset['role'] !== 'answer' || typeof asset['id'] !== 'string') {
-        throw new DataError('type_mismatch', key, 'Antwortbild verwenden.');
-      }
-      return { ...item, image: asset['id'] };
+      return { ...item, image: assetId(item['image'], 'answer', key, 'Antwortbild verwenden.') };
     });
   }
   if (key === 'question_image' && typeof original !== 'string') {
-    const asset = object(value) ? value['$asset'] : undefined;
-    if (!object(asset) || asset['role'] !== 'illustration' || typeof asset['id'] !== 'string') {
-      throw new DataError('type_mismatch', key, 'Illustration verwenden.');
-    }
-    return asset['id'];
+    return assetId(value, 'illustration', key, 'Illustration verwenden.');
   }
+  if (key === 'question_audio_path' && typeof original !== 'string') {
+    return assetId(value, 'voice', key, 'Aufnahme verwenden.');
+  }
+  if (type === 'image_search' && key === 'image' && typeof original !== 'string') {
+    return assetId(value, 'background', key, 'Hintergrundbild verwenden.');
+  }
+  if (key === 'gates' && Array.isArray(value)) return gateAudio(value, original);
   if (key === 'question_simple' && typeof value !== 'string')
     throw new DataError('type_mismatch', key, 'Text verwenden.');
   return value;
+}
+
+/** Medien-ID aus einem eingesetzten `$asset`-Wert der verlangten Rolle. */
+function assetId(value: unknown, role: string, path: string, hint: string): string {
+  const asset = object(value) ? value['$asset'] : undefined;
+  if (!object(asset) || asset['role'] !== role || typeof asset['id'] !== 'string') {
+    throw new DataError('type_mismatch', path, hint);
+  }
+  return asset['id'];
+}
+
+function gateAudio(gates: readonly unknown[], original: unknown): readonly unknown[] {
+  return gates.map((gate: unknown, index: number) => {
+    if (!object(gate) || !Object.hasOwn(gate, 'question_audio_path')) return gate;
+    const raw = Array.isArray(original) ? original[index] : undefined;
+    if (object(raw) && typeof raw['question_audio_path'] === 'string') return gate;
+    const path = `/config/gates/${index}/question_audio_path`;
+    const audio = assetId(gate['question_audio_path'], 'voice', path, 'Aufnahme verwenden.');
+    return { ...gate, question_audio_path: audio };
+  });
 }
 
 function memoryImages(pairs: readonly unknown[], original: unknown): readonly unknown[] {
@@ -112,12 +135,8 @@ function memoryImages(pairs: readonly unknown[], original: unknown): readonly un
     for (const field of ['first_image', 'second_image']) {
       if (!Object.hasOwn(pair, field)) continue;
       if (object(raw) && typeof raw[field] === 'string') continue;
-      const image = pair[field];
-      const asset = object(image) ? image['$asset'] : undefined;
-      if (!object(asset) || asset['role'] !== 'answer' || typeof asset['id'] !== 'string') {
-        throw new DataError('type_mismatch', `/config/pairs/${index}/${field}`, 'Antwortbild verwenden.');
-      }
-      resolved[field] = asset['id'];
+      const path = `/config/pairs/${index}/${field}`;
+      resolved[field] = assetId(pair[field], 'answer', path, 'Antwortbild verwenden.');
     }
     return resolved;
   });

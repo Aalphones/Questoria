@@ -207,7 +207,14 @@
           ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_image": {
           "anyOf": [
@@ -691,7 +698,14 @@
           ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "input_type": {
           "enum": [
@@ -1040,58 +1054,107 @@
       "type": "object",
       "properties": {
         "question": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_simple": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "image": {
-          "$ref": "#/$defs/file"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/file"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "targets": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "label": {
-                "type": "string"
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "label",
+                  "x",
+                  "y",
+                  "radius"
+                ],
+                "additionalProperties": false
               },
-              "x": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "y": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "radius": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100,
-                "exclusiveMinimum": 0
-              }
+              "minItems": 1
             },
-            "required": [
-              "label",
-              "x",
-              "y",
-              "radius"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "find_all": {
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "find_count": {
-          "type": "integer",
-          "minimum": 1
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         }
       },
       "required": [
@@ -1737,7 +1800,14 @@
           ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "pairs": {
           "anyOf": [
@@ -2172,7 +2242,14 @@
           ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "pairs": {
           "anyOf": [
@@ -2511,7 +2588,14 @@
           ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "mode": {
           "type": "string",
@@ -2827,7 +2911,14 @@
           ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "categories": {
           "anyOf": [
@@ -3513,30 +3604,86 @@
       "type": "object",
       "properties": {
         "question": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_simple": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "question_audio_path": {
-          "$ref": "#/$defs/relativeMedia"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "min": {
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "max": {
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "target": {
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "step": {
-          "type": "integer",
-          "minimum": 1
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         },
         "label_every": {
-          "type": "integer",
-          "minimum": 1
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
         }
       },
       "required": [
@@ -4202,7 +4349,14 @@
                 ]
               },
               "question_audio_path": {
-                "$ref": "#/$defs/relativeMedia"
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/relativeMedia"
+                  },
+                  {
+                    "$ref": "#/$defs/text_binding"
+                  }
+                ]
               },
               "answers": {
                 "type": "array",
@@ -4941,16 +5095,23 @@
           "then": {
             "properties": {
               "config": {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "$ref": "#/$defs/id"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/image_search_config"
                   }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5177,16 +5338,23 @@
           "then": {
             "properties": {
               "config": {
-                "type": "object",
-                "properties": {
-                  "ref": {
-                    "$ref": "#/$defs/id"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "$ref": "#/$defs/id"
+                      }
+                    },
+                    "required": [
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "$ref": "#/$defs/number_line_config"
                   }
-                },
-                "required": [
-                  "ref"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -5585,7 +5753,12 @@
                 "$ref": "#/$defs/file"
               },
               "kind": {
-                "enum": ["level", "special", "boss", "reward"]
+                "enum": [
+                  "level",
+                  "special",
+                  "boss",
+                  "reward"
+                ]
               },
               "episode_ref": {
                 "$ref": "#/$defs/id"
@@ -8499,7 +8672,14 @@
                 "maximum": 1000
               },
               "ground": {
-                "enum": ["grass", "paved", "forest", "sand", "snow", "rock"]
+                "enum": [
+                  "grass",
+                  "paved",
+                  "forest",
+                  "sand",
+                  "snow",
+                  "rock"
+                ]
               },
               "requires": {
                 "anyOf": [

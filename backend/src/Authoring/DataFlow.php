@@ -13,7 +13,7 @@ final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
     private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
-    private const QUESTION = ['/question' => 'text', '/question_simple' => 'text'];
+    private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
         'reveal' => [
@@ -39,7 +39,14 @@ final class DataFlow
         ],
         'light_sequence' => self::QUESTION + ['/sequence' => 'list', '/sequence/*' => 'text'],
         ClimbRules::TYPE => [
-            '/gates/*/question' => 'text', '/gates/*/answers/*/label' => 'text', '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
+            '/gates/*/question' => 'text', '/gates/*/question_audio_path' => 'voice', '/gates/*/answers/*/label' => 'text',
+            '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
+        ],
+        'number_line' => self::QUESTION + [
+            '/min' => 'number', '/max' => 'number', '/target' => 'number', '/step' => 'number', '/label_every' => 'number',
+        ],
+        'image_search' => self::QUESTION + [
+            '/image' => 'background', '/targets' => 'list', '/find_all' => 'boolean', '/find_count' => 'number',
         ],
         'compose' => ['/inputs' => 'list', '/inputs/*' => '*', '/cases/*/value' => '*', '/default' => '*'],
     ];
@@ -77,12 +84,12 @@ final class DataFlow
                 foreach (self::bindings($config, '') as [$pointer, $template]) {
                     self::binding($template, $event['type'], $pointer, $base . $pointer, $writers, $position);
                 }
-                if (isset($config['question_audio_path']) && (is_array($config['question']) || is_array($config['question_simple'] ?? null))) {
-                    throw new DraftError('dynamic_audio', "$base/question_audio_path", hint: 'Bei dynamischer Frage feste Aufnahme entfernen.');
+                if (is_string($config['question_audio_path'] ?? null) && (is_array($config['question']) || is_array($config['question_simple'] ?? null))) {
+                    throw new DraftError('dynamic_audio', "$base/question_audio_path", hint: 'Aufnahme ebenfalls aus dem Pool einsetzen oder entfernen.');
                 }
                 foreach ($config['gates'] ?? [] as $i => $gate) {
-                    if (isset($gate['question_audio_path']) && is_array($gate['question'])) {
-                        throw new DraftError('dynamic_audio', "$base/gates/$i/question_audio_path", hint: 'Bei dynamischer Frage feste Aufnahme entfernen.');
+                    if (is_string($gate['question_audio_path'] ?? null) && is_array($gate['question'])) {
+                        throw new DraftError('dynamic_audio', "$base/gates/$i/question_audio_path", hint: 'Aufnahme ebenfalls aus dem Pool einsetzen oder entfernen.');
                     }
                 }
                 foreach ($config['lines'] ?? [] as $i => $line) {
@@ -250,6 +257,9 @@ final class DataFlow
         if ($event === 'memory') {
             return self::validMemoryPairType($item);
         }
+        if ($field === '/targets') {
+            return self::validTargetType($item);
+        }
         $required = match ($field) {
             '/options' => ['label'],
             '/pairs' => ['word', 'image'],
@@ -265,6 +275,21 @@ final class DataFlow
                 return false;
             }
             if ($key === 'image' ? ($type['role'] ?? '') !== 'answer' : ($type['type'] !== 'text' || !in_array($key, $required, true))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function validTargetType(array $item): bool
+    {
+        $fields = $item['fields'] ?? [];
+        $expected = ['label' => 'text', 'x' => 'number', 'y' => 'number', 'radius' => 'number'];
+        if (count($fields) !== count($expected)) {
+            return false;
+        }
+        foreach ($expected as $key => $type) {
+            if (($fields[$key]['type'] ?? null) !== $type || ($fields[$key]['nullable'] ?? false)) {
                 return false;
             }
         }

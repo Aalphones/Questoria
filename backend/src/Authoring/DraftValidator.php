@@ -210,7 +210,9 @@ final readonly class DraftValidator
                 continue;
             }
             if (is_array($value)) {
-                yield from self::media($value, $pointer, $kind);
+                // Ein Suchbild in der Mission braucht dieselbe Bildrolle wie ein ausgelagertes.
+                $isInlineSearch = $kind === 'mission' && ($value['type'] ?? null) === 'image_search';
+                yield from self::media($value, $pointer, $isInlineSearch ? 'image_search' : $kind);
                 continue;
             }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
