@@ -16,9 +16,18 @@ Lesen: README (Kontrakt), Konzept Abschnitt „Verbindlicher legendärer Weltbau
 
 ## Checkliste
 
-- [ ] `openBase`: Grundbau nach `stored` legen, wenn weder gebaut noch eingelagert. `canRemove`: legendär ist `dependent`.
-- [ ] `world_bonus` in `orderUnits` (Formel aus Phase 5), in der Kapazität (`settle`) und in `reward.rules.ts` neben `mission_bonus`.
-- [ ] Felder `legendary`, `world_bonus` (je 1–100 %) in Schema, `EconomyCatalog.php`; Prüfung: höchstens ein legendäres Gebäude je Welt, `max_count` 1, Stufe 1 ohne Kosten, jede weitere mit `requires`, gleiche Grundfläche über alle Stufen.
-- [ ] Stufenbild je Stufe wie bei anderen Gebäuden; Fenster-Komponente; `data/_authoring/` nachziehen, `docs/glossary.md` (legendäres Gebäude).
+- [x] `openBase`: Grundbau nach `stored` legen, wenn weder gebaut noch eingelagert. `canRemove`: legendär ist `dependent`.
+- [x] `world_bonus` in `orderUnits` (Formel aus Phase 5), in der Kapazität (`settle`) und in `reward.rules.ts` neben `mission_bonus`.
+- [x] Felder `legendary`, `world_bonus` (je 1–100 %) in Schema und Autorenprüfung; Prüfung: höchstens ein legendäres Gebäude je Welt, `max_count` 1, Stufe 1 ohne Kosten, jede weitere mit `requires`, gleiche Grundfläche über alle Stufen.
+- [x] Stufenbild je Stufe wie bei anderen Gebäuden; Fenster-Komponente; `data/_authoring/` nachziehen, `docs/glossary.md` (legendäres Gebäude).
 
 ## Report-Back
+
+Umgesetzt in `f79518c`, nicht ausgeliefert, Oberfläche am Bildschirm ungeprüft. Typprüfung, Lint, Build und die Stadtproben in `tools/city` sind grün; keine der Proben enthält ein legendäres Gebäude.
+
+- Die Prüfungen stehen in `backend/src/Authoring/CityRules.php`, nicht in `EconomyCatalog.php`.
+- Zusätzlich verboten: Rezepte oder eigene Fertigung am legendären Gebäude (das Fenster zeigt keine), Hauptgebäude oder Wahrzeichen als legendär, ein Lagerbonus, der mit einer höheren Stufe sinkt, legendäre Schritte im Pflichtweg-Nachweis. Ein Release darf `legendary` nicht entfernen und den Lagerbonus gebauter Stufen nicht senken.
+- `production_percent` und `mission_percent` ruhen, solange das Gebäude vom Weg abgeschnitten ist; `storage_percent` gilt, sobald es steht. Eingelagert wirkt nichts.
+- Der Missionsbonus wird abgerundet; kleine Erträge bekommen 0 dazu.
+- Ist das Inventar voll, kommt der Grundbau erst beim nächsten Öffnen mit freiem Platz.
+- Nebenbei behoben: Zwei Boni auf denselben Rohstoff konnten in `reward.rules.ts` das Lager überfüllen.

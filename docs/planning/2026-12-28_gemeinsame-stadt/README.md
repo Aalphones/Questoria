@@ -10,7 +10,7 @@ Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, 
 | 3 | [Inventar, Umbau, Abreißen, flacher Plan, Kartendeko](phase-3-inventar-umbau.md) | standard | complete |
 | 4 | [Mehrere Welten in einer Stadt, Baukatalog, Gelände](phase-4-welten.md) | standard | complete |
 | 5 | [Freude, Bewohner und Einflussbereiche](phase-5-wirtschaft.md) | standard | complete |
-| 6 | [Legendäre Gebäude](phase-6-legendaer.md) | standard | pending |
+| 6 | [Legendäre Gebäude](phase-6-legendaer.md) | standard | complete |
 | 7 | [Autorenwerkzeuge und Leitfäden](phase-7-autoren.md) | standard | pending |
 | 8 | [Inhalte, Bilder und Abnahme](phase-8-inhalte.md) | standard | pending |
 
