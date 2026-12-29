@@ -32,11 +32,11 @@ Der Entwurf zeigt Aufbau und Abläufe. Zeichenketten als HTML, globale Zustände
 - [x] Routen und Verweise umstellen; `features/base/` bleibt bis Phase 3 liegen.
 - [x] `docs/design/` um den Bildschirm „Stadt“ ergänzen, `docs/code-map.md` nachziehen.
 - [x] Sichtprobe mit `tools/browser/shot.cjs` bei 390×844, 844×390 und 1366×800.
-- [ ] Ausliefern ist Saschas Schritt; danach sein Blick auf Telefon und Desktop, bevor Phase 3 beginnt.
+- [x] Ausliefern ist Saschas Schritt; danach sein Blick auf Telefon und Desktop, bevor Phase 3 beginnt.
 
 ## Report-Back
 
-Umgesetzt am 29.12.2026, noch nicht ausgeliefert. Build und Lint grün; Sichtprobe in drei Größen mit nachgebildeter API, Probestadt und Platzhalterbildern, ohne Konsolenfehler.
+Umgesetzt am 29.12.2026; Sascha hat am selben Tag „passt, Phase 3 kann los“ gemeldet. Build und Lint grün; Sichtprobe in drei Größen mit nachgebildeter API, Probestadt und Platzhalterbildern, ohne Konsolenfehler.
 
 Abweichungen vom Plan:
 

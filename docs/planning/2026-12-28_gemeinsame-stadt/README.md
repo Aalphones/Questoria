@@ -6,7 +6,7 @@ Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, 
 |---|---|---|---|
 | 0 | [Gebäude nach Grundfläche zeichnen, Pflaster ohne Naht](phase-0-renderer.md) — Entwicklungsauftrag `9580bba7`, unabhängig vom Nachtatelier | standard | complete |
 | 1 | [Stadtstand aus den Weltständen](phase-1-stadtstand.md) | heikel | complete |
-| 2 | [Neue Stadtoberfläche: Karte, Bauen, Platzieren](phase-2-oberflaeche.md) — danach ausliefern und Sascha ansehen lassen | standard | umgesetzt, Auslieferung offen |
+| 2 | [Neue Stadtoberfläche: Karte, Bauen, Platzieren](phase-2-oberflaeche.md) — danach ausliefern und Sascha ansehen lassen | standard | complete |
 | 3 | [Inventar, Umbau, Abreißen, flacher Plan, Kartendeko](phase-3-inventar-umbau.md) | standard | pending |
 | 4 | [Mehrere Welten in einer Stadt, Baukatalog, Gelände](phase-4-welten.md) | standard | pending |
 | 5 | [Freude, Bewohner und Einflussbereiche](phase-5-wirtschaft.md) | standard | pending |

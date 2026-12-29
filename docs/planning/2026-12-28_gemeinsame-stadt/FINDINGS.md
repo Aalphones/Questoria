@@ -9,7 +9,7 @@ Format: `- [ ] → Phase N: <Erkenntnis>`
 - [x] → Phase 2: `join_city` und `tidy_city` erst auslösen, wenn die Stände aller Welten geladen und abgeglichen sind (nach `ensureLoaded`). Das Journal ist schon vorher offen; mit einer unvollständigen Nachbarschaft würden Gebäude auf fremdem Land zu Unrecht eingelagert.
 - [x] → Phase 2: Die Ansicht prüft mit denselben Regeln wie der Zug, also mit `SaveJournal.inCity(...)` statt mit den nackten Release-Regeln. Sonst zeigt der Rahmen Grün und der Zug lehnt ab.
 - [x] → Phase 2: Ein Einlagern durch `tidy_city` meldet die Wirkung `buildings_stored` mit den Instanz-IDs. Bis zum Inventar aus Phase 3 braucht der Spieler dafür einen Hinweis.
-- [ ] → Phase 2: Backend und Frontend zusammen ausliefern, Backend zuerst. Ein altes Backend lehnt Spielstand 5 ab.
+- [x] → Phase 2: Backend und Frontend zusammen ausliefern, Backend zuerst. Ein altes Backend lehnt Spielstand 5 ab.
 - [ ] → Phase 3: `storeBuilding` in `city-moves.rules.ts` lagert schon ein Gebäude ein, samt Vorrat ins Zentrallager. Für `store_building` und `rearrange` wiederverwenden.
 - [ ] → Phase 4: `nearestPlace` sucht nur auf eigenem Land. Straßen auf fremdem Land legt und entfernt man über den Zug der Welt, der das Land gehört.
 - [ ] → Phase 5: `share.areas` bleibt bis dahin leer. Codec und `SavegameValidator.php` prüfen das Feld schon.
