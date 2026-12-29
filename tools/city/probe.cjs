@@ -212,27 +212,28 @@ async function main() {
       joyful.forEach((id, index) => player.build(id, index, 7));
       return { player, bakery: player.build('baeckerei', 3, 3) };
     };
-    for (const [joyful, bonus, units] of [[[], 0, 4], [['laterne'], 25, 5], [['laterne', 'laterne'], 50, 6], [['park'], 50, 6]]) {
+    const lanterns = ['laterne', 'laterne', 'laterne', 'laterne'];
+    for (const [joyful, percent, units] of [[[], 85, 3], [['laterne'], 85, 3], [lanterns, 100, 4], [['park'], 120, 4]]) {
       const { player, bakery } = world(joyful);
-      const actual = rules.joyBonus(player.world, releases.stadt);
+      const actual = rules.joyPercent(rules.cityTotals(player.world, releases.stadt));
       player.wait(8 * HOUR);
-      same([actual, inHouse(player, bakery)], [bonus, units], `${joyful.length ? joyful.join(' und ') : 'Ohne Schmuck'}: ${bonus} % Freude, ${units} Brot je Durchgang`);
+      same([actual, inHouse(player, bakery)], [percent, units], `${joyful.length ? joyful.join(' und ') : 'Ohne Schmuck'}: ${percent} % Ertrag, ${units} Brot je Durchgang`);
     }
 
     const { player, bakery } = world([]);
     player.wait(HOUR);
     same(inHouse(player, bakery), 0, 'Nach einer Stunde ist noch nichts fertig');
     player.wait(11 * HOUR);
-    same([inHouse(player, bakery), player.stock('brot')], [4, 0], 'Ohne Auftrag liegen 4 Brot im Haus, noch keines im Lager');
+    same([inHouse(player, bakery), player.stock('brot')], [3, 0], 'Ohne Auftrag liegen 3 Brot im Haus, noch keines im Lager');
     player.do(collect(bakery)).wait(4 * HOUR);
-    same([player.stock('brot'), inHouse(player, bakery)], [4, 4], 'Abholen setzt den angefangenen Durchgang nicht zurück');
+    same([player.stock('brot'), inHouse(player, bakery)], [3, 3], 'Abholen setzt den angefangenen Durchgang nicht zurück');
     player.wait(200 * HOUR);
-    same(inHouse(player, bakery), 40, 'Das Haus fasst 10 Durchgänge, danach ist Schluss');
+    same(inHouse(player, bakery), 30, 'Das Haus fasst 10 Durchgänge, danach ist Schluss');
     player.do(collect(bakery));
-    same([player.stock('brot'), inHouse(player, bakery)], [10, 34], 'Ins Lager geht nur, was passt, der Rest bleibt im Haus');
+    same([player.stock('brot'), inHouse(player, bakery)], [10, 23], 'Ins Lager geht nur, was passt, der Rest bleibt im Haus');
     player.deny(collect(bakery), 'storage_full', 'Abholen bei vollem Lager');
     player.wait(-48 * HOUR);
-    same(inHouse(player, bakery), 34, 'Uhr zwei Tage zurück: nichts geht verloren und nichts kommt dazu');
+    same(inHouse(player, bakery), 23, 'Uhr zwei Tage zurück: nichts geht verloren und nichts kommt dazu');
 
     const lonely = world([]);
     lonely.player.do({ type: 'visited', releaseId: 'umbau', episodeId: null, nodeId: null }).wait(24 * HOUR);
@@ -248,9 +249,9 @@ async function main() {
     player.wait(30 * 60000);
     same([inHouse(player, 'ofen'), Object.keys(player.view().world.orders)], [4, []], 'Zur Fertigzeit liegt seine Menge im Haus');
     player.wait(8 * HOUR);
-    same(inHouse(player, 'ofen'), 8, 'Danach arbeitet das Haus von selbst weiter');
+    same(inHouse(player, 'ofen'), 7, 'Danach arbeitet das Haus von selbst weiter');
     player.do(collect('ofen'));
-    same([player.stock('brot'), player.world.orders], [8, {}], 'Abholen schreibt Lager und Auftrag zusammen fort');
+    same([player.stock('brot'), player.world.orders], [7, {}], 'Abholen schreibt Lager und Auftrag zusammen fort');
   }
 
   console.log('— Zwei Arten und kleines Lager');
@@ -282,7 +283,7 @@ async function main() {
     player.deny(remove(second), 'dependent', 'Letztes Haus, das der Weg braucht');
     player.deny(remove('hq'), 'dependent', 'Rathaus');
     player.wait(9 * HOUR).do(remove(bakery));
-    same([player.stock('brot'), Object.keys(player.world.production)], [4, []], 'Was in der Bäckerei lag, kommt beim Abriss mit ins Lager');
+    same([player.stock('brot'), Object.keys(player.world.production)], [3, []], 'Was in der Bäckerei lag, kommt beim Abriss mit ins Lager');
     const busy = legacy();
     busy.deny(remove('ofen'), 'occupied', 'Bäckerei mit angefangenem Einzelauftrag');
     busy.wait(HOUR).do(remove('ofen'));
@@ -361,9 +362,9 @@ async function main() {
     baker.deny(idea('grosser_ofen'), 'not_enough', 'Großer Ofen für 1 von 2 Brot');
     baker.wait(9 * HOUR).do(collect(bakery)).do(idea('grosser_ofen')).wait(8 * HOUR);
     baker.do({ type: 'upgrade', id: bakery });
-    same([baker.world.base.buildings.find(({ id }) => id === bakery).level, inHouse(baker, bakery)], [2, 5], 'Mit der Idee auf Stufe 2 ausgebaut, das Brot im Haus bleibt');
+    same([baker.world.base.buildings.find(({ id }) => id === bakery).level, inHouse(baker, bakery)], [2, 3], 'Mit der Idee auf Stufe 2 ausgebaut, das Brot im Haus bleibt');
     baker.wait(8 * HOUR);
-    same(inHouse(baker, bakery), 15, 'Danach bringt ein Durchgang 10 Brot, der Leuchtturm macht Freude');
+    same(inHouse(baker, bakery), 9, 'Danach bringt ein Durchgang 6 Brot, der Leuchtturm allein macht nicht genug Freude');
   }
 
   console.log('— Doppelte Züge');

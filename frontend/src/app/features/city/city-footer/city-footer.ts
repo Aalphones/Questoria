@@ -25,9 +25,11 @@ export class CityFooter {
   /** Wie viele Gebäude im Inventar liegen. */
   readonly storedCount = input(0);
   readonly isPlan = input(false);
+  readonly isInfluence = input(false);
 
   readonly inventoryOpened = output<void>();
   readonly planToggled = output<void>();
+  readonly influenceToggled = output<void>();
   readonly undone = output<void>();
   readonly saved = output<void>();
   readonly buildOpened = output<void>();

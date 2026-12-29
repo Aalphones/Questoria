@@ -8,6 +8,8 @@ export interface CityGhost extends Cell {
   readonly name: string;
   readonly image: string | undefined;
   readonly spriteBase: SpriteBase | undefined;
+  /** Der Bereich, den das Bauwerk mitbringt. Solange es am Finger hängt, ist er zu sehen. */
+  readonly area: { readonly radius: number; readonly percent: number } | null;
   /** Warum es hier nicht geht. `null`: Der Platz passt. */
   readonly problem: string | null;
   /** Derselbe Grund in höchstens zwei Wörtern, für das Schild am Rahmen. */

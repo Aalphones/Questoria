@@ -97,7 +97,9 @@ export class CitySceneService {
           const otherRules = this.content.rulesFor(other.world_id, other.release_id);
           if (draft.size === 0 || otherRules === undefined) return neighbour;
           const projected = draftedWorld(this.progress.worldProgressOf(other.world_id), this.draftFor(other.world_id, draft));
-          return { ...neighbour, share: withShare(projected, otherRules).city?.share ?? neighbour.share };
+          // Ob dort ein Bereich wirkt, hängt an den Bewohnern der ganzen Stadt.
+          const cityRules = scope === null ? otherRules : this.journal.inCity(scope, other.world_id, otherRules);
+          return { ...neighbour, share: withShare(projected, cityRules).city?.share ?? neighbour.share };
         }),
       };
       const progress = draftedWorld(saved, this.draftFor(world.world_id, draft));

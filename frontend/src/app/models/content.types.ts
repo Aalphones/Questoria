@@ -385,6 +385,8 @@ export interface Economy {
         recipes?: (OrderRecipe & { name: string })[];
         /** So viele Durchgänge fasst das Lager des Gebäudes. Ohne Angabe 10. */
         storage_cycles?: number;
+        /** Hebt die Herstellung jeder Werkstatt im Umkreis, auch über Weltgrenzen. */
+        area?: { radius: number; production_percent: number };
         perks?: Perk[];
         sprite_asset_id: string;
         sprite_base?: SpriteBase;

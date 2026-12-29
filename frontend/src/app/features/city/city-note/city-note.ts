@@ -16,6 +16,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import type { WorldRelease } from '../../../models/content.types';
+import type { MenuTab } from '../../../services/build-menu.rules';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { Icon } from '../../../ui/icon/icon';
@@ -47,6 +48,7 @@ export class CityNote {
   readonly offersRoad = input(false);
 
   readonly roadWanted = output<void>();
+  readonly menuWanted = output<MenuTab>();
   readonly improved = output<void>();
   readonly moved = output<void>();
   readonly removed = output<void>();

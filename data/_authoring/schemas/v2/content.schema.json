@@ -8107,6 +8107,27 @@
                 "maximum": 1000,
                 "description": "So viele Durchgänge fasst das Lager eines herstellenden Gebäudes auf dieser Stufe. Ohne Angabe 10."
               },
+              "area": {
+                "type": "object",
+                "properties": {
+                  "radius": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "production_percent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                },
+                "required": [
+                  "radius",
+                  "production_percent"
+                ],
+                "additionalProperties": false,
+                "description": "Einflussbereich dieser Stufe: Jede Werkstatt, deren Grundfläche höchstens radius Felder entfernt steht, stellt um production_percent Prozent mehr her, auch über Weltgrenzen. Mehrere Bereiche addieren sich nicht."
+              },
               "perks": {
                 "type": "array",
                 "items": {

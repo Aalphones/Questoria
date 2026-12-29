@@ -89,10 +89,11 @@ function productionStep(way: Way, shortfalls: readonly Shortfall[], text: string
     const houses = placed.filter(({ instance }: PlacedView) =>
       makes(rules.buildings[instance.buildingId]?.levels[instance.level - 1], resourceId),
     );
-    const working = houses.find(({ instance, isCutOff }: PlacedView) => {
+    const working = houses.find(({ instance, isCutOff, missingResidents }: PlacedView) => {
       const isMaking = settlement.sites.get(instance.id)?.active?.resourceId === resourceId;
+      const isStill = isCutOff || missingResidents > 0;
 
-      return entryOf(world.orders, instance.id)?.resourceId === resourceId || (isMaking && !isCutOff);
+      return entryOf(world.orders, instance.id)?.resourceId === resourceId || (isMaking && !isStill);
     });
     const readyAtMs = working
       ? nextReadyAtMs(world, settlement.sites.get(working.instance.id), working.instance.id)
@@ -105,6 +106,11 @@ function productionStep(way: Way, shortfalls: readonly Shortfall[], text: string
     const house = houses[0];
     if (house?.isCutOff) {
       return inCity(way, `${text} „${house.name}“ braucht zuerst eine Straße.`, 'Zur Stadt', {
+        focus: house.instance.id,
+      });
+    }
+    if (house && house.missingResidents > 0) {
+      return inCity(way, `${text} „${house.name}“ braucht zuerst Bewohner.`, 'Zur Stadt', {
         focus: house.instance.id,
       });
     }

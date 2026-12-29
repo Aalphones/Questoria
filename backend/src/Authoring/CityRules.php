@@ -71,7 +71,7 @@ final class CityRules
                 'ruin_sprite_asset_id' => $landmark['ruin_sprite_asset_id'] ?? null,
                 'ruin_sprite_base' => $landmark['ruin_sprite_base'] ?? null,
                 'levels' => array_map(static fn (array $level): array => array_intersect_key($level, array_flip(
-                    ['level', 'sprite_asset_id', 'sprite_base', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes'],
+                    ['level', 'sprite_asset_id', 'sprite_base', 'costs', 'residents', 'storage_bonus', 'perks', 'production', 'recipes', 'area'],
                 )), $building['levels']),
             ];
         }

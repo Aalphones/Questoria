@@ -24,6 +24,7 @@ const buildings = [
   building('schuppen', 1, [level(1, { holz: 1 }, { storage_bonus: material({ holz: 50 }) })]),
   building('laterne', 1, [level(1, { holz: 1 }, { joy: 1 })]),
   building('park', 1, [level(1, { holz: 1 }, { joy: 40 })]),
+  building('garten', 1, [level(1, { holz: 1 }, { area: { radius: 2, production_percent: 50 } })]),
   building('theater', 3, [level(1, {}, { joy: 5, workers: 2 }), level(2, { holz: 5 }, { joy: 9, workers: 2 })], { max_count: 1 }),
   building('leuchtturm', 1, [level(1, {}, { joy: 2 })], { max_count: 1 }),
 ];

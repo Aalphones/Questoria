@@ -7,10 +7,12 @@
   @if (people(); as count) {
     <p class="store-sheet__text">Je fröhlicher die Stadt, desto mehr liefern die Werkstätten.</p>
     <ul class="store-sheet__moods">
-      @for (mood of moods; track mood.id) {
-        <li class="store-sheet__mood" [class.store-sheet__mood--now]="mood.id === count.mood" [attr.aria-current]="mood.id === count.mood">
-          <qst-icon [name]="mood.id" />
-          {{ mood.label }}
+      @for (stage of stages(); track stage.mood) {
+        <li class="store-sheet__mood" [class.store-sheet__mood--now]="stage.mood === count.mood" [attr.aria-current]="stage.mood === count.mood">
+          <qst-icon [name]="stage.mood" />
+          <strong>{{ stage.name }}</strong>
+          <span>{{ stage.percent }} % Ertrag</span>
+          <span>{{ stage.threshold }}</span>
         </li>
       }
     </ul>

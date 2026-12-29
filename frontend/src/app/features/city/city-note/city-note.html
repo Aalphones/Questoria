@@ -19,6 +19,9 @@
     @if (view.outlook; as outlook) {
       <p class="city-note__outlook">{{ outlook }}</p>
     }
+    @if (view.remedy; as remedy) {
+      <p class="city-note__outlook">{{ remedy.text }}</p>
+    }
     @if (view.production; as production) {
       <qst-production-panel
         [release]="release()"
@@ -28,11 +31,16 @@
         (chosen)="chosen.emit($event)"
       />
     }
-    @if (removal !== null || view.mission !== null || view.opensAtelier || view.offersMaterials || offersRoad()) {
+    @if (removal !== null || view.mission !== null || view.opensAtelier || view.offersMaterials || view.remedy !== null || offersRoad()) {
       <div class="city-note__actions">
         @if (offersRoad()) {
           <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="roadWanted.emit()">
             <qst-icon name="road" />Weg legen
+          </button>
+        }
+        @if (view.remedy; as remedy) {
+          <button type="button" class="city-note__action" [disabled]="isBusy()" (click)="menuWanted.emit(remedy.tab)">
+            <qst-icon name="hammer" />{{ remedy.label }}
           </button>
         }
         @if (view.opensAtelier) {

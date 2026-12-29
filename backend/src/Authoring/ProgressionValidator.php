@@ -18,7 +18,7 @@ use Throwable;
 final class ProgressionValidator
 {
     public const MAX = 9007199254740991;
-    private const MAX_JOY_BONUS = 50;
+    private const LOW_JOY_PERCENT = 85;
     private const DEFAULT_STORAGE_CYCLES = 10;
     private const FIXED_SOURCE = '@fixed';
 
@@ -1268,14 +1268,16 @@ final class ProgressionValidator
             ?? array_find($sources, static fn (array $source): bool => $source['id'] === self::FIXED_SOURCE);
     }
 
-    /** Stück je Durchgang. Freude macht nur Rezepte ergiebiger. */
+    /**
+     * Stück je Durchgang. Die Prüfung rechnet Rezepte mit der niedrigsten Freudestufe und ohne
+     * Einflussbereich, mindestens ein Stück (ADR-066).
+     */
     private function units(array $source): int
     {
         if ($source['id'] === self::FIXED_SOURCE) {
             return $source['units'];
         }
-        $bonus = min(self::MAX_JOY_BONUS, intdiv(100 * $this->total('joy'), max(1, $this->total('residents'))));
-        return intdiv($source['units'] * (100 + $bonus), 100);
+        return max(min($source['units'], 1), intdiv($source['units'] * self::LOW_JOY_PERCENT, 100));
     }
 
     /** So viele Stück fasst das Lager eines Gebäudes. */

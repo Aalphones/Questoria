@@ -9,7 +9,7 @@ Jedes Spielerprofil hat genau eine Stadt. Jede Welt trägt dazu Land, Gebäude, 
 | 2 | [Neue Stadtoberfläche: Karte, Bauen, Platzieren](phase-2-oberflaeche.md) — danach ausliefern und Sascha ansehen lassen | standard | complete |
 | 3 | [Inventar, Umbau, Abreißen, flacher Plan, Kartendeko](phase-3-inventar-umbau.md) | standard | complete |
 | 4 | [Mehrere Welten in einer Stadt, Baukatalog, Gelände](phase-4-welten.md) | standard | complete |
-| 5 | [Freude, Bewohner und Einflussbereiche](phase-5-wirtschaft.md) | standard | pending |
+| 5 | [Freude, Bewohner und Einflussbereiche](phase-5-wirtschaft.md) | standard | complete |
 | 6 | [Legendäre Gebäude](phase-6-legendaer.md) | standard | pending |
 | 7 | [Autorenwerkzeuge und Leitfäden](phase-7-autoren.md) | standard | pending |
 | 8 | [Inhalte, Bilder und Abnahme](phase-8-inhalte.md) | standard | pending |
@@ -56,7 +56,9 @@ interface CityShare {                                // alle Koordinaten sind St
 
 `SavegameState.version` wird 5. `SavegameValidator.php` nimmt 5 an, weist die Rückstufung von 5 auf 4 ab (vorhandene Regel) und lässt Felder `x,y` mit negativem Vorzeichen zu.
 
-Nachbarschaft: `WorldRules.neighbourhood?: readonly Neighbour[]` nennt je anderer Welt des Profils `{ worldId, share }` in Stadtfeldern; `neighboursOf(world, rules)` aus `city-land.rules.ts` rechnet sie in Felder der eigenen Welt um. `hasUnknownNeighbours` steht, solange der Stand einer anderen Welt nicht lesbar ist: Dann lehnen `join_city` und `tidy_city` ab, alles andere geht weiter. Nur das Journal baut beides (`SaveJournal.inCity`), auch für die Stadtansicht; die Zugprüfung liest sie ausschließlich aus den Regeln.
+Nachbarschaft: `WorldRules.neighbourhood?: readonly Neighbour[]` nennt je anderer Welt des Profils `{ worldId, share }` in Stadtfeldern; `neighboursOf(world, rules)` aus `city-land.rules.ts` rechnet sie in Felder der eigenen Welt um. `hasUnknownNeighbours` steht, solange der Stand einer anderen Welt nicht lesbar ist: Dann lehnen `join_city` und `tidy_city` ab, alles andere geht weiter. Nur das Journal baut beides (`SaveJournal.inCity`), auch für die Stadtansicht; die Zugprüfung liest sie ausschließlich aus den Regeln. Seit Phase 5 nennt `WorldRules.cityWorldId` zusätzlich die eigene Welt für die Pausenreihenfolge.
+
+Rezeptmenge je Durchgang: `floor(units × Freudestufe × (100 + Weltbonus + Bereich) / 10000)`, mindestens 1 ([ADR-066](../../decisions/066-freude-in-stufen.md)).
 
 Neue Züge: `join_city`, `store_building {id}`, `place_stored {id, x, y}`, `rearrange {moves, store, place}`, `tidy_city`. Bestehende Züge bleiben.
 

@@ -183,6 +183,33 @@ function playShared({ rules, releases, Player, confirmed, same, report }) {
     isQuiet(second, tidy, 'Zweites Aufräumen ändert nichts');
   }
 
+  console.log('— Freude, Bereiche und Bewohner über Welten');
+  {
+    const [first, second] = joined();
+    const home = first.build('haus', 0, 3);
+    const bakery = first.build('baeckerei', 3, 3);
+    const ready = () => first.view().world.production[bakery].ready;
+    first.wait(8 * 60 * MINUTE).do(settle);
+    const before = ready();
+    second.now = first.now;
+    // Wie im Spiel rechnet ein Stadtzug zuerst alle Welten ab.
+    second.do(settle).do({ type: 'buy_idea', blueprintId: 'parkplan' }).build('park', -14, 7);
+    same([before, ready()], [3, 3], 'Ein Park in Welt B ändert den Lagerstand in Welt A nicht');
+    first.wait(8 * 60 * MINUTE).do(settle);
+    same(ready(), 7, 'Danach bringt ein Durchgang dort 4 Brot');
+    second.now = first.now;
+    second.do(settle).build('garten', -13, 3);
+    first.wait(8 * 60 * MINUTE).do(settle);
+    same(ready(), 14, 'Ein Bereich aus Welt B wirkt in Welt A: 7 Brot je Durchgang bei 120 %');
+    second.build('garten', -13, 4);
+    first.wait(8 * 60 * MINUTE).do(settle);
+    same(ready(), 21, 'Zwei Bereiche addieren sich nicht');
+    const lonely = placed(first, { base: { ...first.world.base, buildings: first.world.base.buildings.filter(({ id }) => id !== home) } });
+    lonely.wait(16 * 60 * MINUTE).do(settle);
+    const shop = lonely.view().placed.find(({ instance }) => instance.id === bakery);
+    same([shop.missingResidents, lonely.view().world.production[bakery].ready], [3, 21], 'Ohne Bewohner pausiert die Werkstatt und behält ihr Brot');
+  }
+
   console.log('— Fassung 4 wird Fassung 5');
   {
     const player = new Player(confirmed({ resources: { holz: 60, zahnrad: 3 } }));

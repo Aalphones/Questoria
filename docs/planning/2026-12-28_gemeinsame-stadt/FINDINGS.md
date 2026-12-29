@@ -12,4 +12,4 @@ Format: `- [ ] → Phase N: <Erkenntnis>`
 - [x] → Phase 2: Backend und Frontend zusammen ausliefern, Backend zuerst. Ein altes Backend lehnt Spielstand 5 ab.
 - [x] → Phase 3: `storeBuilding` in `city-moves.rules.ts` lagert schon ein Gebäude ein, samt Vorrat ins Zentrallager. Für `store_building` und `rearrange` wiederverwenden.
 - [x] → Phase 4: `nearestPlace` berücksichtigt jetzt offenes Land aller geladenen Welten. Straßen auf fremdem Land legt und entfernt der Zug der Welt, der das Land gehört.
-- [ ] → Phase 5: `share.areas` bleibt bis dahin leer. Codec und `SavegameValidator.php` prüfen das Feld schon.
+- [x] → Phase 5: `share.areas` bleibt bis dahin leer. Codec und `SavegameValidator.php` prüfen das Feld schon.

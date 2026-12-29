@@ -114,6 +114,7 @@ export class CityHand {
         ? snapshot.world
         : { ...snapshot.world, stored: snapshot.world.stored?.filter(({ id }) => id !== entry.id) };
     const error = placementError(rules, world, candidate, movingId);
+    const area = rule?.levels[level - 1]?.area;
 
     return {
       x,
@@ -123,6 +124,7 @@ export class CityHand {
       name,
       image: this.scene.asset(loaded.world, image),
       spriteBase: buildingSpriteBase(loaded.world, buildingId, level),
+      area: area === undefined ? null : { radius: area.radius, percent: area.production_percent },
       problem: error === null ? null : placementProblem(loaded.world, rules, world, candidate, movingId),
       reason: error === null ? null : shortReason(error, coversRoad(this.scene.ground(), x, y, width, height)),
     };

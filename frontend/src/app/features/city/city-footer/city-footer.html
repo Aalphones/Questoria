@@ -12,6 +12,10 @@
       <qst-icon name="city" />
       Plan
     </button>
+    <button type="button" class="city-footer__cap" [attr.aria-pressed]="isInfluence()" (click)="influenceToggled.emit()">
+      <qst-icon name="joy" />
+      Einfluss
+    </button>
   }
   @if (mode() !== 'rebuild' && mode() !== 'demolish') {
     <button type="button" class="city-footer__cap" [attr.aria-expanded]="isViewOpen()" (click)="toggleView()">

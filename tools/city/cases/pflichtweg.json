@@ -135,16 +135,16 @@
     "browser": "not_enough"
   },
   {
-    "title": "Der Brunnen kostet so viel Brot, wie die Bäckerei mit Freude von selbst bringt",
+    "title": "Der Brunnen kostet so viel Brot, wie die unterversorgte Bäckerei von selbst bringt",
     "example": "complex",
-    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 7 }],
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 3 }],
     "expected": null,
     "warnings": ["path_wait"]
   },
   {
-    "title": "Der Brunnen kostet ein Brot mehr, als die Bäckerei mit Freude bringt",
+    "title": "Der Brunnen kostet ein Brot mehr, als die unterversorgte Bäckerei bringt",
     "example": "complex",
-    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 8 }],
+    "changes": [{ "at": "/base/station/city/landmarks/1/costs/1/amount", "value": 4 }],
     "expected": { "code": "insufficient_funds", "path": "/progression/station/required_path/14" },
     "browser": "not_enough"
   },

@@ -196,6 +196,7 @@ export class SaveJournal {
     return {
       ...rules,
       neighbourhood: neighbourhoodFor(world, Object.values(entries)),
+      cityWorldId: world,
       hasUnknownNeighbours,
     };
   }

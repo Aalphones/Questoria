@@ -95,6 +95,8 @@ export interface BuildingLevel {
   readonly recipes?: readonly OrderRecipe[];
   /** Wie viele Durchgänge das Lager des Gebäudes fasst. Ohne Angabe 10. */
   readonly storage_cycles?: number;
+  /** Hebt die Herstellung jeder Werkstatt im Umkreis, auch über Weltgrenzen. */
+  readonly area?: { readonly radius: number; readonly production_percent: number };
   readonly perks?: readonly Perk[];
   readonly effects: {
     readonly version: 1;

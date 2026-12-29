@@ -34,18 +34,15 @@ import {
   cityOf,
   contains,
   freeResidents,
-  joy,
-  joyBonus,
   landmarkOf,
   refundOf,
-  residents,
   shownLandmarks,
   siteOf,
-  workers,
   type Cell,
   type CityLayout,
   type District,
 } from './city.rules';
+import { cityTotals, happyJoy, joyPercent, CONTENT_PERCENT, HAPPY_PERCENT, LOW_PERCENT } from './city-work.rules';
 
 /** Was die gemalte Stadt zeigt und sagt, rein und ohne Speicher. Was erlaubt ist, entscheidet `city.rules`. */
 
@@ -115,6 +112,12 @@ export interface CityThing {
   readonly isFull: boolean;
   /** Die verlangte Straße fehlt, das Haus steht still. */
   readonly isCutOff: boolean;
+  /** Die Bewohner reichen nicht, die Werkstatt pausiert. */
+  readonly isPaused: boolean;
+  readonly isWorkshop: boolean;
+  readonly areaPercent: number;
+  /** Der eigene Bereich, solange er wirkt. */
+  readonly area: PlacedView['area'];
   /** Farbe und Zeichen im flachen Plan. */
   readonly plan: PlanKind;
   readonly isTall?: boolean;
@@ -129,9 +132,22 @@ function planKind(config: WorldConfig, rules: WorldRules, buildingId: string): P
   return groupOf(entryOf(config.economy?.building, buildingId)?.category ?? null);
 }
 
-/** Ab diesem Aufschlag lächelt das Gesicht, ab dem zweiten lacht es. */
-export const GOOD_MOOD_BONUS = 17;
-export const GREAT_MOOD_BONUS = 34;
+export interface JoyStage {
+  readonly percent: number;
+  readonly name: string;
+  /** Danach richtet sich das Gesicht. */
+  readonly mood: 'joyLow' | 'joy' | 'joyHigh';
+}
+
+export const JOY_STAGES: readonly JoyStage[] = [
+  { percent: LOW_PERCENT, name: 'Unterversorgt', mood: 'joyLow' },
+  { percent: CONTENT_PERCENT, name: 'Zufrieden', mood: 'joy' },
+  { percent: HAPPY_PERCENT, name: 'Begeistert', mood: 'joyHigh' },
+];
+
+export function joyStage(percent: number): JoyStage {
+  return JOY_STAGES.find((stage: JoyStage) => stage.percent === percent) ?? JOY_STAGES[1];
+}
 
 /** Längere Vorschläge wären auf dem Bildschirm nicht mehr zu überblicken. */
 const MAX_SUGGESTED_CELLS = 24;
@@ -141,11 +157,13 @@ export interface PeopleView {
   readonly residents: number;
   /** Wie viele Bewohner gerade arbeiten. */
   readonly busy: number;
-  /** Aufschlag der Werkstätten durch Freude, in Prozent. */
-  readonly bonus: number;
+  /** Ertrag der Werkstätten in Prozent, je nach Freudestufe. */
+  readonly percent: number;
   readonly joy: number;
+  /** Ab so viel Freude ist die Stadt begeistert. */
+  readonly happyJoy: number;
   /** Danach richtet sich das Gesicht in der Kopfzeile. */
-  readonly mood: 'joyLow' | 'joy' | 'joyHigh';
+  readonly mood: JoyStage['mood'];
   /** Beides in einem Satz, zum Antippen. */
   readonly sentence: string;
 }
@@ -273,7 +291,7 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
 
   return [
     ...snapshot.placed.map(
-      ({ instance, name, image, width, height, ready, readyResourceId, isFull, isCutOff }: PlacedView): CityThing => ({
+      ({ instance, name, image, width, height, ready, readyResourceId, isFull, isCutOff, ...work }: PlacedView): CityThing => ({
         id: instance.id,
         isLandmark: false,
         name,
@@ -285,6 +303,10 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         height,
         isGrey: false,
         isCutOff,
+        isPaused: work.missingResidents > 0,
+        isWorkshop: work.isWorkshop,
+        areaPercent: work.areaPercent,
+        area: work.area,
         plan: planKind(config, rules, instance.buildingId),
         isTall: rules.buildings[instance.buildingId]?.tall,
         readyImage:
@@ -313,6 +335,10 @@ export function cityThings(config: WorldConfig, rules: WorldRules, snapshot: Bas
         ready: 0,
         isFull: false,
         isCutOff: false,
+        isPaused: false,
+        isWorkshop: false,
+        areaPercent: 0,
+        area: null,
         plan: 'star',
         isTall: rule?.tall,
       };
@@ -333,29 +359,20 @@ export function peopleOf(rules: WorldRules, world: WorldProgress): PeopleView | 
   if (!levels.some((level) => level.residents || level.workers || level.joy)) return null;
 
   const free = freeResidents(world, rules);
-  const bonus = joyBonus(world, rules);
-  let mood: PeopleView['mood'] = 'joyHigh';
-  let moodText = 'bestens';
-  if (bonus < GOOD_MOOD_BONUS) {
-    mood = 'joyLow';
-    moodText = 'ruhig';
-  } else if (bonus < GREAT_MOOD_BONUS) {
-    mood = 'joy';
-    moodText = 'gut';
-  }
-  let effect = '';
-  if (levels.some((level) => level.recipes?.length)) {
-    effect = bonus > 0 ? ` – deine Werkstätten bringen ${bonus} % mehr` : ' – mit mehr Freude bringen Werkstätten mehr';
-  }
+  const totals = cityTotals(world, rules);
+  const percent = joyPercent(totals);
+  const { name, mood } = joyStage(percent);
+  const effect = levels.some((level) => level.recipes?.length) ? ` – Werkstätten liefern ${percent} %` : '';
 
   return {
     free,
-    residents: residents(world, rules),
-    busy: workers(world, rules),
-    bonus,
-    joy: joy(world, rules),
+    residents: totals.residents,
+    busy: totals.jobs,
+    percent,
+    joy: totals.joy,
+    happyJoy: happyJoy(totals.residents),
     mood,
-    sentence: `${freeText(free)}, und die Stimmung ist ${moodText}${effect}.`,
+    sentence: `${freeText(free)}, die Stadt ist ${name.toLowerCase()}${effect}.`,
   };
 }
 

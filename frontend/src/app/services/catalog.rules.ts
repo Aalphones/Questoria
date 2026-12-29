@@ -101,10 +101,11 @@ function labelsOf(config: WorldConfig, data: Economy): Labels {
 function levelRule(level: Economy['building'][string]['levels'][number]): BuildingLevel {
   const { costs, requires, storage_bonus, production, residents, workers, joy, recipes, perks } =
     level;
-  const { storage_cycles } = level;
+  const { storage_cycles, area } = level;
   return {
     costs,
     ...(storage_cycles === undefined ? {} : { storage_cycles }),
+    ...(area === undefined ? {} : { area }),
     ...(requires ? { requires: requirement(requires) } : {}),
     ...(residents ? { residents } : {}),
     ...(workers ? { workers } : {}),

@@ -4,23 +4,22 @@ import { RouterLink } from '@angular/router';
 import type { WorldContext } from '../../../models/content.types';
 import type { NextGoal, ResourceView } from '../../../services/base-view.rules';
 import type { LoadedCity } from '../../../services/city-scene.service';
-import { GOOD_MOOD_BONUS, GREAT_MOOD_BONUS, type PeopleView } from '../../../services/city-view.rules';
+import { JOY_STAGES, type JoyStage, type PeopleView } from '../../../services/city-view.rules';
 import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
-import type { IconName } from '../../../ui/icon/icon-paths';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { RoundButton } from '../../../ui/round-button/round-button';
 
-interface Mood {
-  readonly id: PeopleView['mood'] & IconName;
-  readonly label: string;
+interface StageView extends JoyStage {
+  /** Die Schwelle in Freude, mit den Bewohnern von heute. */
+  readonly threshold: string;
 }
 
-const MOODS: readonly Mood[] = [
-  { id: 'joyLow', label: 'ruhig' },
-  { id: 'joy', label: `gut ab ${100 + GOOD_MOOD_BONUS} %` },
-  { id: 'joyHigh', label: `bestens ab ${100 + GREAT_MOOD_BONUS} %` },
-];
+function stagesOf({ residents, happyJoy }: PeopleView): readonly StageView[] {
+  const thresholds = [`unter ${residents}`, `ab ${residents}`, `ab ${happyJoy}`];
+
+  return JOY_STAGES.map((stage: JoyStage, index: number) => ({ ...stage, threshold: `${thresholds[index]} Freude` }));
+}
 
 /** „Lager und Freude“: Stimmung, Bewohner, Vorräte mit Grenzen und das nächste Ziel der Welt. */
 @Component({
@@ -41,7 +40,11 @@ export class StoreSheet {
   /** Dem nächsten Ziel fehlt ein Ding, das im Atelier geflickt wird. */
   readonly needsAtelier = input(false);
 
-  protected readonly moods = MOODS;
+  protected readonly stages = computed<readonly StageView[]>(() => {
+    const people = this.people();
+    // Ohne Bewohner gibt es keine Schwellen.
+    return people === null || people.residents === 0 ? [] : stagesOf(people);
+  });
   protected readonly root = computed<readonly string[]>(() => ['/theme', this.world().world_id]);
 
   open(): void {

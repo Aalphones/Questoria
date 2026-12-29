@@ -120,6 +120,8 @@ export class CityCanvas {
   readonly toolbarId = input<string | null>(null);
   /** Flacher Plan: Grundflächen statt Bilder. */
   readonly isPlan = input(false);
+  /** Zeigt die Einflussbereiche und was sie den Werkstätten bringen. */
+  readonly isInfluence = input(false);
 
   readonly pressed = output<CityHit>();
   readonly ghostMoved = output<Cell>();
@@ -184,6 +186,7 @@ export class CityCanvas {
       swept: this.swept(),
       showsBubbles: !this.isBuilding(),
       showsPlan: this.isPlan(),
+      showsInfluence: this.isInfluence(),
     };
   });
 

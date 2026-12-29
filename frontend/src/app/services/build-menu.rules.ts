@@ -3,7 +3,8 @@ import type { WorldConfig } from '../models/content.types';
 import type { BuildingInstance, WorldProgress } from '../models/world-progress.types';
 import type { WorldRules } from '../models/world-actions.types';
 import { entryOf, type BuildOption, type BuildingGroup } from './base-view.rules';
-import { sourceText } from './city-view.rules';
+import { joyStage, sourceText } from './city-view.rules';
+import { cityTotals, joyPercent } from './city-work.rules';
 
 export type MenuTab = 'all' | 'road' | BuildingGroup;
 
@@ -31,6 +32,8 @@ export interface BuildInfo {
   readonly levels: number;
   readonly count: number;
   readonly reason: string | null;
+  /** Bei Werkstätten: was die Stimmung der Stadt gerade aus den Rezepten macht. */
+  readonly mood: string | null;
 }
 
 /** Wie viele davon der Spieler hat, gebaute und eingelagerte. */
@@ -56,6 +59,8 @@ export function buildInfo(
 ): BuildInfo {
   const entry = entryOf(config.economy?.building, option.buildingId);
   const blocker = option.blocker;
+  const isWorkshop = rules.buildings[option.buildingId]?.levels.some((level) => level.recipes?.length) ?? false;
+  const percent = joyPercent(cityTotals(world, rules));
   return {
     option,
     text: entry?.description ?? null,
@@ -68,5 +73,6 @@ export function buildInfo(
         : [blocker.text, sourceText(blocker.shortfalls)]
             .filter((part: string | null) => part !== null)
             .join(' '),
+    mood: isWorkshop ? `Die Stadt ist ${joyStage(percent).name.toLowerCase()}: Werkstätten liefern ${percent} %.` : null,
   };
 }

@@ -126,6 +126,7 @@ export class City {
   protected readonly isMenuOpen = signal(false);
   protected readonly isGameMenuOpen = signal(false);
   protected readonly isPlan = signal(false);
+  protected readonly isInfluence = signal(false);
   protected readonly isBrowsingIdeas = signal(false);
   protected readonly ideaFocus = signal<string | null>(null);
   private readonly ideaWorld = signal<string | null>(null);
@@ -342,12 +343,7 @@ export class City {
     if (selection.kind === 'building') {
       const placed = this.hand.placedOf(selection.id);
       if (placed === null) return null;
-      const note = buildingNote(world, rules, snapshot, placed);
-      const bonus = this.scene.people()?.bonus ?? 0;
-
-      return note.production === null || bonus === 0
-        ? note
-        : { ...note, facts: `${note.facts} · Freude bringt ${bonus} % mehr` };
+      return buildingNote(world, rules, snapshot, placed);
     }
     if (selection.kind === 'landmark') return landmarkNote(world, rules, snapshot, localCityId(selection.id));
     if (selection.kind !== 'district') return null;
@@ -463,6 +459,11 @@ export class City {
     this.hand.put();
     this.hand.forgetLast();
     this.isMenuOpen.set(true);
+  }
+
+  protected openMenuAt(tab: MenuTab): void {
+    this.catalogTab.set(tab);
+    this.openMenu();
   }
 
   protected closeMenu(): void {

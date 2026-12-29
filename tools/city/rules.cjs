@@ -9,6 +9,7 @@ async function loadRules() {
   const { outputFiles } = await esbuild.build({
     stdin: {
       contents: `export * from './services/city.rules';
+        export * from './services/city-work.rules';
         export * from './services/city-share.rules';
         export * from './services/economy.rules';
         export * from './services/catalog.rules';

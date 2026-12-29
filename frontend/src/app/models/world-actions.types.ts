@@ -221,6 +221,8 @@ export interface Neighbour {
 export interface WorldRules {
   /** Die anderen Welten der Stadt. Fehlt, wo niemand nach ihnen gesehen hat. */
   readonly neighbourhood?: readonly Neighbour[];
+  /** Die eigene Welt in der Stadt. Nach der Reihenfolge der Kennungen pausieren Werkstätten. */
+  readonly cityWorldId?: string;
   /** Der Stand einer anderen Welt ist nicht lesbar. Dann vergibt und räumt niemand Plätze. */
   readonly hasUnknownNeighbours?: boolean;
   readonly missions?: Readonly<Record<string, MissionRule>>;

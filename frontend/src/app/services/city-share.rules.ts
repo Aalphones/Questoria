@@ -22,6 +22,7 @@ import {
   type Cell,
   type District,
 } from './city-land.rules';
+import { workforce } from './city-work.rules';
 import {
   MAX_ROADS,
   cityLayout,
@@ -85,7 +86,8 @@ function shareOf(world: WorldProgress, rules: WorldRules): CityShare | null {
     residents: residents(world, rules),
     jobs: workers(world, rules),
     joy: joy(world, rules),
-    areas: [],
+    // Mit den Nachbarn gerechnet: Sie entscheiden, ob hier jemand arbeiten kann.
+    areas: workforce(world, rules).own,
   };
   return movedShare(share, parseCell(world.city?.origin ?? '') ?? { x: 0, y: 0 });
 }

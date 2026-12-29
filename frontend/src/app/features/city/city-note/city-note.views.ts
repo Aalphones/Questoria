@@ -25,7 +25,9 @@ import {
   type DistrictView,
   type RemovalView,
 } from '../../../services/city-view.rules';
+import type { MenuTab } from '../../../services/build-menu.rules';
 import { overlaps } from '../../../services/city-land.rules';
+import { CONTENT_PERCENT, cityTotals, joyPercent } from '../../../services/city-work.rules';
 import { canBuyParcel, cityLayout, contains, shownLandmarks } from '../../../services/city.rules';
 import { productionOf, type ProductionView } from '../../../services/production-view.rules';
 
@@ -66,9 +68,32 @@ export interface CityNoteView {
   readonly offersMaterials?: boolean;
   /** `null`, wenn sich hier nichts versetzen oder abreißen lässt. */
   readonly removal: RemovalView | null;
+  /** Warum das Haus pausiert oder weniger liefert, mit dem Baumenü, das dagegen hilft. */
+  readonly remedy: { readonly text: string; readonly label: string; readonly tab: MenuTab } | null;
+}
+
+function remedyOf(rules: WorldRules, snapshot: BaseSnapshot, placed: PlacedView): CityNoteView['remedy'] {
+  const missing = placed.missingResidents;
+  if (missing > 0) {
+    const lack = missing === 1 ? 'Ein Bewohner fehlt' : `${missing} Bewohner fehlen`;
+    return { text: `${lack}, deshalb pausiert hier alles.`, label: 'Wohnhaus bauen', tab: 'home' };
+  }
+  if (!placed.isWorkshop || joyPercent(cityTotals(snapshot.world, rules)) >= CONTENT_PERCENT) return null;
+
+  return { text: 'Die Stadt ist unterversorgt, hier entsteht weniger.', label: 'Kultur bauen', tab: 'culture' };
+}
+
+function factsOf(rules: WorldRules, snapshot: BaseSnapshot, placed: PlacedView, maxLevel: number): string {
+  const { instance, isWorkshop, areaPercent } = placed;
+  const facts = [maxLevel > 1 ? `Stufe ${instance.level} von ${maxLevel}` : `Stufe ${instance.level}`];
+  if (isWorkshop) facts.push(`Stimmung ${joyPercent(cityTotals(snapshot.world, rules))} %`);
+  if (isWorkshop && areaPercent > 0) facts.push(`Umgebung +${areaPercent} %`);
+
+  return facts.join(' · ');
 }
 
 const PLAIN_NOTE = {
+  remedy: null,
   audioAssetId: undefined,
   facts: null,
   benefits: [],
@@ -120,9 +145,10 @@ export function buildingNote(
     heading: name,
     text: entry?.description ?? fallbackText(placed, opensAtelier, isHq),
     audioAssetId: entry?.description === undefined ? undefined : entry.description_audio_path,
-    facts: maxLevel > 1 ? `Stufe ${instance.level} von ${maxLevel}` : `Stufe ${instance.level}`,
+    facts: factsOf(rules, snapshot, placed, maxLevel),
     benefits,
     outlook,
+    remedy: remedyOf(rules, snapshot, placed),
     card:
       upgrade === null
         ? null

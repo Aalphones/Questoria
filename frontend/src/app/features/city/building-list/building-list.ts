@@ -15,9 +15,10 @@ interface ListEntry {
   readonly release: WorldRelease;
 }
 
-function placedState({ instance, ready, isFull, isCutOff }: PlacedView): string {
+function placedState({ instance, ready, isFull, isCutOff, missingResidents }: PlacedView): string {
   const states = [`Stufe ${instance.level}`];
   if (isCutOff) states.push('ohne Straße');
+  if (missingResidents > 0) states.push('ohne Bewohner');
   if (isFull) states.push('Lager voll');
   else if (ready > 0) states.push('etwas liegt bereit');
 

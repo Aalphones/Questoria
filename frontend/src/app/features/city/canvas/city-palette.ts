@@ -16,6 +16,8 @@ export interface CityPalette {
   readonly valid: string;
   readonly invalid: string;
   readonly selected: string;
+  readonly influence: string;
+  readonly influenceEdge: string;
   readonly cursorInner: string;
   readonly cursorOuter: string;
   readonly scaffold: string;
@@ -58,6 +60,8 @@ const TOKEN_BY_FIELD: Readonly<Record<Exclude<keyof CityPalette, 'fontFamily'>, 
   valid: '--color-city-valid',
   invalid: '--color-city-invalid',
   selected: '--color-city-selected',
+  influence: '--color-city-influence',
+  influenceEdge: '--color-city-influence-edge',
   cursorInner: '--look-focus-inner',
   cursorOuter: '--look-focus-outer',
   scaffold: '--color-city-scaffold',

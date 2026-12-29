@@ -14,11 +14,10 @@ import {
   cellsOf,
   cityLayout,
   contains,
-  cutOffBuildings,
   landmarkOf,
-  orderUnits,
   staffReason,
 } from './city.rules';
+import { areaBonus, orderUnits, workforce, type Workforce } from './city-work.rules';
 import { layout, missingPlan, openBase } from './economy.rules';
 import { missionsByPriority } from './progress.rules';
 import { firstUnmet, missingText, missionBlocker, type Missing } from './progression.rules';
@@ -120,6 +119,13 @@ export interface PlacedView {
   readonly isFull: boolean;
   readonly benefits: readonly Benefit[];
   readonly isCutOff: boolean;
+  /** So viele Bewohner fehlen, solange pausiert das Gebäude. Sonst 0. */
+  readonly missingResidents: number;
+  /** Mengenbonus aus den Bereichen, in deren Umkreis das Gebäude steht. */
+  readonly areaPercent: number;
+  readonly isWorkshop: boolean;
+  /** Der eigene Bereich, solange er wirkt. */
+  readonly area: { readonly radius: number; readonly percent: number } | null;
 }
 
 export interface UpgradeView {
@@ -225,7 +231,8 @@ function perkBenefit(rules: WorldRules, perk: Perk): Benefit {
 
 /**
  * Alles, was ein Gebäude auf dieser Stufe bringt und an Bewohnern braucht. Rezeptmengen tragen den
- * Freude-Aufschlag des Stands, damit sie dem Gebäudelager nicht widersprechen.
+ * Freudestufe des Stands, mit `at` auch den Bereich an diesem Platz, damit sie dem Gebäudelager nicht
+ * widersprechen.
  */
 export function benefitsOf(
   config: WorldConfig,
@@ -233,6 +240,8 @@ export function benefitsOf(
   world: WorldProgress,
   buildingId: string,
   level: number,
+  at?: BuildingInstance,
+  work: Workforce = workforce(world, rules),
 ): Benefit[] {
   const entry = rules.buildings[buildingId]?.levels[level - 1];
   if (entry === undefined) return [];
@@ -248,6 +257,10 @@ export function benefitsOf(
     benefits.push({ ...plain, key: 'residents', sign: 'people', amount: entry.residents, label: 'Bewohner' });
   }
   if (entry.joy) benefits.push({ ...plain, key: 'joy', sign: 'joy', amount: entry.joy, label: 'Freude' });
+  if (entry.area) {
+    const { radius, production_percent } = entry.area;
+    benefits.push({ key: 'area', image: undefined, sign: 'build', amount: production_percent, unit: ' %', label: `für Werkstätten bis ${radius} Felder weit`, kind: 'rate' });
+  }
   const { production, storage } = entry.effects;
   if (production) {
     const { resource_id, units, period_ms } = production;
@@ -256,7 +269,7 @@ export function benefitsOf(
   }
   for (const { id, resource_id, units, duration_ms } of entry.recipes ?? []) {
     const { name, image } = labelOf(rules, 'resources', resource_id);
-    benefits.push({ key: `recipe:${id}`, image, sign: null, amount: orderUnits(world, rules, units), unit: '', label: `${name} alle ${periodText(duration_ms)}`, kind: 'rate' });
+    benefits.push({ key: `recipe:${id}`, image, sign: null, amount: orderUnits(work, rules, units, at), unit: '', label: `${name} alle ${periodText(duration_ms)}`, kind: 'rate' });
   }
   for (const { resource_id, amount } of storage ?? []) {
     if (amount <= 0) continue;
@@ -277,11 +290,13 @@ export function addedBenefitsOf(
   world: WorldProgress,
   buildingId: string,
   level: number,
+  at?: BuildingInstance,
 ): Benefit[] {
+  const work = workforce(world, rules);
   const before = new Map(
-    benefitsOf(config, rules, world, buildingId, level).map((benefit: Benefit) => [benefit.key, benefit]),
+    benefitsOf(config, rules, world, buildingId, level, at, work).map((benefit: Benefit) => [benefit.key, benefit]),
   );
-  return benefitsOf(config, rules, world, buildingId, level + 1).flatMap((next: Benefit): Benefit[] => {
+  return benefitsOf(config, rules, world, buildingId, level + 1, at, work).flatMap((next: Benefit): Benefit[] => {
     const known = before.get(next.key);
     if (known === undefined) return [next];
     if (next.kind === 'rate') return next.amount === known.amount && next.label === known.label ? [] : [next];
@@ -323,7 +338,7 @@ export function baseSnapshot(
     };
   });
 
-  const cutOff = cutOffBuildings(world, rules);
+  const work = workforce(world, rules);
   const placed = world.base.buildings.flatMap((instance: BuildingInstance): PlacedView[] => {
     const rule = rules.buildings[instance.buildingId];
     if (rule === undefined) return [];
@@ -334,6 +349,10 @@ export function baseSnapshot(
     const delivered = order !== undefined && order.readyAtMs <= nowMs ? order : undefined;
     const isFull =
       site?.active !== undefined && stored?.resourceId === site.active.resourceId && made >= site.capacity;
+    const level = rule.levels[instance.level - 1];
+    const isCutOff = work.cutOff.has(instance.id);
+    const missingResidents = work.missing.get(instance.id) ?? 0;
+    const area = level?.area;
     return [
       {
         instance,
@@ -345,8 +364,15 @@ export function baseSnapshot(
         readyResourceId: stored?.resourceId ?? delivered?.resourceId ?? null,
         ready: made + (delivered?.units ?? 0),
         isFull,
-        benefits: benefitsOf(config, rules, world, instance.buildingId, instance.level),
-        isCutOff: cutOff.has(instance.id),
+        benefits: benefitsOf(config, rules, world, instance.buildingId, instance.level, instance, work),
+        isCutOff,
+        missingResidents,
+        areaPercent: areaBonus(work, rules, instance),
+        isWorkshop: Boolean(level?.recipes?.length),
+        area:
+          area === undefined || isCutOff || missingResidents > 0
+            ? null
+            : { radius: area.radius, percent: area.production_percent },
       },
     ];
   });
@@ -541,7 +567,7 @@ export function upgradeOf(
   return {
     image: buildingImage(config, instance.buildingId, instance.level + 1),
     costs: costViews(rules, snapshot.world, next.costs),
-    gains: addedBenefitsOf(config, rules, snapshot.world, instance.buildingId, instance.level),
+    gains: addedBenefitsOf(config, rules, snapshot.world, instance.buildingId, instance.level, instance),
     blocker: levelBlocker(config, rules, snapshot.world, instance.buildingId, instance.level + 1),
   };
 }

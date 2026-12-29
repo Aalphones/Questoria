@@ -3,7 +3,7 @@ import type { OrderRecipe } from '../models/economy.types';
 import type { WorldRules } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { entryOf, labelOf, periodText, type BaseSnapshot, type PlacedView } from './base-view.rules';
-import { orderUnits } from './city.rules';
+import { orderUnits, workforce } from './city-work.rules';
 import { FIXED_SOURCE, type ProductionSite, type ProductionSource } from './production.rules';
 import { readyText } from './time-text';
 
@@ -13,7 +13,7 @@ export interface ProductionChoice {
   readonly recipeId: string;
   readonly name: string;
   readonly image: string | undefined;
-  /** Mit dem Zuschlag der Freude, so viel kommt wirklich. */
+  /** Mit Freude und Bereich gerechnet, so viel kommt wirklich. */
   readonly rateText: string;
   readonly isActive: boolean;
 }
@@ -56,10 +56,11 @@ function choicesOf(
 ): ProductionChoice[] {
   if (site.sources.length < 2) return [];
   const names = entryOf(config.economy?.building, instance.buildingId)?.levels[instance.level - 1]?.recipes;
+  const work = workforce(world, rules);
 
   return site.sources.map(({ recipeId, resourceId, units, periodMs }: ProductionSource) => {
     const resource = labelOf(rules, 'resources', resourceId);
-    const made = recipeId === FIXED_SOURCE ? units : orderUnits(world, rules, units);
+    const made = recipeId === FIXED_SOURCE ? units : orderUnits(work, rules, units, instance);
 
     return {
       recipeId,
@@ -109,7 +110,7 @@ export function productionOf(
     status = `Erst abholen, dann beginnt ${nameOf(active.resourceId)}.`;
   } else if (isFull) {
     status = 'Lager voll. Hol ab, dann geht es weiter.';
-  } else if (!isCutOff) {
+  } else if (!isCutOff && placed.missingResidents === 0) {
     const readyAtMs = nextReadyAtMs(world, site, instance.id);
     const amount = Math.min(site.units, site.capacity - ready);
     if (readyAtMs !== null) {

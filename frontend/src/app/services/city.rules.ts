@@ -41,7 +41,6 @@ export const MAX_ORDERS = 512;
 /** Eingelagerte Gebäude. */
 export const MAX_STORED = 512;
 
-const MAX_JOY_BONUS = 50;
 /** Gebäude einer anderen Welt stehen als `other:<n>` in der Karte. */
 const FOREIGN_PREFIX = 'other:';
 
@@ -533,16 +532,6 @@ export function freeResidents(world: WorldProgress, rules: WorldRules): number {
     (sum, { share }) => sum + share.residents - share.jobs,
     residents(world, rules) - workers(world, rules),
   );
-}
-
-/** Aufschlag auf Rezepte in Prozent, 0 bis 50. */
-export function joyBonus(world: WorldProgress, rules: WorldRules): number {
-  return Math.min(MAX_JOY_BONUS, Math.floor((100 * joy(world, rules)) / Math.max(1, residents(world, rules))));
-}
-
-/** Menge eines Rezeptdurchgangs mit Aufschlag, abgerundet. */
-export function orderUnits(world: WorldProgress, rules: WorldRules, units: number): number {
-  return Math.floor((units * (100 + joyBonus(world, rules))) / 100);
 }
 
 /**

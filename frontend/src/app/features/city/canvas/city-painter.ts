@@ -1,4 +1,6 @@
 import type { CityArea } from '../../../models/economy.types';
+import type { CityEffectArea } from '../../../models/world-progress.types';
+import { areaPercent, reachOf } from '../../../services/city-work.rules';
 import type { CityGround, CityThing, DistrictView, PlanKind } from '../../../services/city-view.rules';
 import { cellKey, contains, type Cell } from '../../../services/city.rules';
 import { ICON_PATHS } from '../../../ui/icon/icon-paths';
@@ -59,6 +61,8 @@ export interface CityScene {
   readonly showsBubbles: boolean;
   /** Flacher Plan: farbige Grundflächen mit Zeichen statt Bilder und Bewuchs. */
   readonly showsPlan: boolean;
+  /** Einflussbereiche samt Prozentwert an den Werkstätten, beim Setzen eines Bereichs immer. */
+  readonly showsInfluence: boolean;
 }
 
 /** Ein gezeichnetes Bild in Weltpunkten, für Treffer und für alles, was darüber schwebt. */
@@ -229,6 +233,7 @@ export class CityPainter {
       this.drawThings(camera, scene, shrinking, now);
     }
     this.drawMarkOutlines(camera, scene.marks);
+    this.drawInfluence(camera, scene);
     this.drawCutOff(camera, scene);
     this.drawGhostFrame(camera, scene.ghost);
     this.drawClosedLabels(camera, scene.ground);
@@ -405,6 +410,9 @@ export class CityPainter {
             ready: 0,
             isFull: false,
             isCutOff: false,
+            isPaused: false,
+            isWorkshop: false,
+            areaPercent: 0,
             plan: 'other',
           };
     const standing = things.filter(({ id }: CityThing) => id !== movingId);
@@ -652,11 +660,39 @@ export class CityPainter {
     }
   }
 
-  /** Rote Grundfläche, rote Kontur und ein Schild über allem, dem sein Weg fehlt. */
+  /** Reichweite jedes Bereichs am Boden und an jeder Werkstatt darin, was er ihr bringt. */
+  private drawInfluence(camera: Camera, { things, ghost, movingId, showsInfluence }: CityScene): void {
+    const { context, palette } = this;
+    const held = ghost?.area ?? null;
+    if (!showsInfluence && held === null) return;
+    const standing = things.filter(({ id }: CityThing) => id !== movingId);
+    const areas = [...standing, ...(ghost === null ? [] : [ghost])].flatMap(
+      ({ x, y, width, height, area }): CityEffectArea[] =>
+        area === null ? [] : [{ rect: { x, y, columns: width, rows: height }, ...area }],
+    );
+
+    this.useCells(camera);
+    context.fillStyle = palette.influence;
+    context.strokeStyle = palette.influenceEdge;
+    context.lineWidth = 0.1;
+    for (const area of areas) {
+      const { x, y, columns, rows } = reachOf(area);
+      context.fillRect(x, y, columns, rows);
+      context.strokeRect(x, y, columns, rows);
+    }
+    for (const { x, y, width, height, isWorkshop } of standing) {
+      if (!isWorkshop) continue;
+      const ground = { x, y, columns: width, rows: height };
+      const percent = areaPercent(ground, areas);
+      if (percent > 0) this.drawSign(toScreen(camera, this.view, centerOf(ground)), `+${percent} %`, JOY);
+    }
+  }
+
+  /** Rote Grundfläche, rote Kontur und ein Schild über allem, dem sein Weg oder die Bewohner fehlen. */
   private drawCutOff(camera: Camera, { things, movingId }: CityScene): void {
     const { context, palette } = this;
-    for (const { id, x, y, width, height, isCutOff } of things) {
-      if (!isCutOff || id === movingId) continue;
+    for (const { id, x, y, width, height, isCutOff, isPaused } of things) {
+      if ((!isCutOff && !isPaused) || id === movingId) continue;
       this.useCells(camera);
       context.fillStyle = palette.invalid;
       context.globalAlpha = 0.5;
@@ -666,7 +702,9 @@ export class CityPainter {
       context.lineWidth = 0.14;
       context.strokeRect(x, y, width, height);
       const center = centerOf({ x, y, columns: width, rows: height });
-      this.drawSign(toScreen(camera, this.view, center), 'Weg fehlt', ROAD);
+      const sign = toScreen(camera, this.view, center);
+      if (isCutOff) this.drawSign(sign, 'Weg fehlt', ROAD);
+      else this.drawSign(sign, 'Bewohner fehlen', PEOPLE);
     }
   }
 
@@ -836,6 +874,8 @@ export class CityPainter {
 
 const LOCK = new Path2D(ICON_PATHS.lock);
 const ROAD = new Path2D(ICON_PATHS.road);
+const PEOPLE = new Path2D(ICON_PATHS.people);
+const JOY = new Path2D(ICON_PATHS.joy);
 const BLOCKED = new Path2D(ICON_PATHS.close);
 /** Zeichen zum kurzen Grund. Alles andere bekommt das Kreuz. */
 const REASON_SIGNS: Readonly<Record<string, Path2D>> = {

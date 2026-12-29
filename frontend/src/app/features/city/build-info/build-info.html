@@ -14,6 +14,10 @@
   {{ view.levels > 1 ? view.levels + ' Stufen' : 'Eine Stufe' }} · Vorhanden: {{ view.count }}
 </p>
 
+@if (view.mood; as mood) {
+  <p class="build-info__facts">{{ mood }}</p>
+}
+
 <h3 class="build-info__label">Kosten</h3>
 <qst-price [release]="release()" [costs]="view.option.costs" [showsProgress]="true" />
 <h3 class="build-info__label">Größe</h3>

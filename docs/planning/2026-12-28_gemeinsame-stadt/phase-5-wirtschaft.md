@@ -18,11 +18,19 @@ Freude in drei Stufen ist eine Entscheidung Saschas: Der bisherige Aufschlag bis
 
 ## Checkliste
 
-- [ ] `joyBonus` durch `joyPercent` ersetzen (alle Aufrufer), `orderUnits` nach der Formel; Pausenliste an `produce` wie `isCutOff` übergeben.
-- [ ] `shareOf` liefert `residents`, `jobs`, `joy`, `areas`.
-- [ ] Feld `area` (Radius 1–12, Prozent 1–50) in Schema, `EconomyCatalog.php`, `CityRules.php`; Erreichbarkeitsprüfung in `ProgressionValidator.php` und `MissionYield.php` auf die niedrigste Stufe 85 % rechnen.
-- [ ] Oberfläche nach Entwurf (`lager`, Einfluss-Schalter).
-- [ ] Check aus den Risiken: Lagerstand vor und nach einem Parkbau in einer anderen Welt.
-- [ ] ADR-066 „Freude in Stufen, Boni ohne Stapeln“, `data/_authoring/` nachziehen.
+- [x] `joyBonus` durch `joyPercent` ersetzen (alle Aufrufer), `orderUnits` nach der Formel; Pausenliste an `produce` wie `isCutOff` übergeben.
+- [x] `shareOf` liefert `residents`, `jobs`, `joy`, `areas`.
+- [x] Feld `area` (Radius 1–12, Prozent 1–50) in Schema, `EconomyCatalog.php`, `CityRules.php`; Erreichbarkeitsprüfung in `ProgressionValidator.php` und `MissionYield.php` auf die niedrigste Stufe 85 % rechnen.
+- [x] Oberfläche nach Entwurf (`lager`, Einfluss-Schalter).
+- [x] Check aus den Risiken: Lagerstand vor und nach einem Parkbau in einer anderen Welt.
+- [x] ADR-066 „Freude in Stufen, Boni ohne Stapeln“, `data/_authoring/` nachziehen.
 
 ## Report-Back
+
+Fertig am 29.12.2026. Nicht ausgeliefert, Oberfläche nicht am Bildschirm geprüft.
+
+- Die Regeln stehen in `services/city-work.rules.ts` ([ADR-066](../../decisions/066-freude-in-stufen.md)).
+- Von Sascha entschieden: Ein Rezeptdurchgang liefert mindestens 1 Stück. Sonst stünde die Knopfwerkstatt des Laternenhofs (1 Knopf je Durchgang) bei 85 % still.
+- `EconomyCatalog.php` und `MissionYield.php` brauchten keine Änderung. Die Prüfung in `ProgressionValidator.php` rechnet mit 85 %.
+- Im Stadtbeispiel der Autorenschemas wartet der Pflichtweg jetzt zwei Durchgänge auf das erste Brot.
+- Risiko-Check: Ein Park in Welt B ändert den Lagerstand in Welt A nicht, weil jeder Stadtzug vorher alle Welten abrechnet (Fall in `tools/city/shared.cjs`). 🟡 Ändert sich die Freude ohne Stadtzug, gilt die neue Stufe auch für noch nicht abgerechnete Zeit.

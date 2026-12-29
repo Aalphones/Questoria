@@ -1,7 +1,7 @@
 import type { BuildingLevel, Material } from '../models/economy.types';
 import type { Rejection, WorldRules } from '../models/world-actions.types';
-import type { OrderState, ProductionState, WorldProgress } from '../models/world-progress.types';
-import { cutOffBuildings, orderUnits } from './city.rules';
+import type { BuildingInstance, OrderState, ProductionState, WorldProgress } from '../models/world-progress.types';
+import { orderUnits, workforce, type Workforce } from './city-work.rules';
 import { aggregate, natural } from './material.rules';
 
 const DEFAULT_STORAGE_CYCLES = 10;
@@ -63,8 +63,9 @@ function activeSource(
 }
 
 function siteOf(
-  world: WorldProgress,
+  work: Workforce,
   rules: WorldRules,
+  building: BuildingInstance,
   level: BuildingLevel,
   chosen: string | undefined,
   free: ReadonlyMap<string, number>,
@@ -77,9 +78,9 @@ function siteOf(
   );
   if (!isValid || !natural(cycles) || cycles === 0) return null;
   const active = activeSource(sources, chosen);
-  // Freude macht nur Rezepte ergiebiger, nicht die feste Produktion.
+  // Freude und Bereiche wirken nur auf Rezepte, nicht auf die feste Produktion.
   let units = active?.units ?? 0;
-  if (active && active.recipeId !== FIXED_SOURCE) units = orderUnits(world, rules, units);
+  if (active && active.recipeId !== FIXED_SOURCE) units = orderUnits(work, rules, units, building);
   const capacity = cycles * units;
   if (!natural(capacity)) return null;
   return { sources, units, capacity, ...(active ? { active } : {}) };
@@ -147,7 +148,7 @@ function adoptOrder(
 function produce(
   old: ProductionState,
   site: ProductionSite,
-  isCutOff: boolean,
+  isStill: boolean,
   nowMs: number,
 ): ProductionState {
   const { active, units, capacity } = site;
@@ -159,8 +160,8 @@ function produce(
   if (!active || (old.ready > 0 && old.resourceId !== active.resourceId)) {
     return stateOf(lastSettledAtMs, 0, old.ready, old.resourceId, chosen);
   }
-  // Ohne Straße läuft der Zeitanker mit, sonst käme die stille Zeit mit dem Anschluss zurück.
-  const passed = isCutOff ? 0 : lastSettledAtMs - old.lastSettledAtMs;
+  // Ohne Straße oder Bewohner läuft der Zeitanker mit, sonst käme die stille Zeit später zurück.
+  const passed = isStill ? 0 :lastSettledAtMs - old.lastSettledAtMs;
   const elapsed = BigInt(passed) + BigInt(Math.min(old.remainderMs, active.periodMs - 1));
   const made = (elapsed / BigInt(active.periodMs)) * BigInt(units);
   const room = BigInt(Math.max(0, capacity - old.ready));
@@ -236,16 +237,18 @@ export function settle(
     );
   }
 
-  const cutOff = cutOffBuildings(world, rules);
+  const work = workforce(world, rules);
+  const instances = new Map(world.base.buildings.map((building) => [building.id, building]));
   const sites = new Map<string, ProductionSite>();
   const production: Record<string, ProductionState> = Object.create(null);
   let orders = world.orders;
   for (const id of [...levels.keys()].sort()) {
     const level = levels.get(id);
-    if (!level) continue;
+    const building = instances.get(id);
+    if (!level || !building) continue;
     const order = Object.hasOwn(world.orders, id) ? world.orders[id] : undefined;
     const chosen = stored[id]?.recipeId ?? order?.recipeId;
-    const site = siteOf(world, rules, level, chosen, free);
+    const site = siteOf(work, rules, building, level, chosen, free);
     if (!site) return { error: 'invalid', path: 'production.' + id };
     if (site.sources.length === 0) {
       // Ware aus einem früheren Release bleibt abholbar.
@@ -265,7 +268,7 @@ export function settle(
       continue;
     }
     const start = old ?? stateOf(nowMs, 0, 0, undefined, undefined);
-    production[id] = produce(start, site, cutOff.has(id), nowMs);
+    production[id] = produce(start, site, work.cutOff.has(id) || work.missing.has(id), nowMs);
   }
 
   const ids = Object.keys(production);
