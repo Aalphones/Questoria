@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { GameSound } from '../../../services/game-sound.service';
 import {
   afterNextRender,
@@ -36,6 +37,7 @@ const CLOSE_DELAY_MS = 1200;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Memory {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
@@ -69,7 +71,7 @@ export class Memory {
   protected readonly notice = computed(() => {
     if (this.solved()) return 'Alle Paare gefunden!';
     if (this.open().length === 2) return 'Kein Paar.';
-    return `${this.matched().length} von ${this.config().pairs.length} Paaren gefunden.`;
+    return null;
   });
 
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
@@ -131,13 +133,13 @@ export class Memory {
     }
 
     if (first === undefined) {
-      this.open.set([card]);
+      this.open.set([card]);this.haptic(10);
     } else if (first.partnerId === card.id) {
       this.open.set([]);
       this.matched.update((matched: readonly number[]) => [...matched, card.pairNumber]);
-      this.sound.play('collect');
+      this.sound.play('collect');this.haptic(26);
     } else {
-      this.sound.play('gate_wrong');
+      this.sound.play('gate_wrong');this.haptic(12);
       if (isMistake(first, card, seen)) this.mistakes.update((count: number) => count + 1);
       this.open.set([first, card]);
       this.closeTimer = setTimeout(() => this.open.set([]), CLOSE_DELAY_MS);

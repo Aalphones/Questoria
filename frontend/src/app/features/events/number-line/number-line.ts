@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,6 +44,7 @@ const WRONG_FEEDBACK_MS = 900;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NumberLine {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly railScroll=new EdgeDragScroll();
@@ -190,12 +192,12 @@ export class NumberLine {
 
     if (value === this.config().target) {
       this.foundValue.set(value);
-      this.sound.play('gate_right');
+      this.sound.play('gate_right');this.haptic(24);
 
       return;
     }
 
-    this.sound.play('gate_wrong');
+    this.sound.play('gate_wrong');this.haptic(12);
     this.mistakeCount.update((count: number) => count + 1);
     this.wrongValue.set(value);
 

@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -50,6 +51,7 @@ const WRONG_FEEDBACK_MS = 900;
   providers: [PickPlace],
 })
 export class Sorting {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
@@ -180,12 +182,12 @@ export class Sorting {
         [itemId]: categoryId,
       }));
       this.isMissed.set(false);
-      this.sound.play('collect');
+      this.sound.play('collect');this.haptic(24);
 
       return;
     }
 
-    this.sound.play('gate_wrong');
+    this.sound.play('gate_wrong');this.haptic(12);
     this.mistakeCount.update((count: number) => count + 1);
     this.isMissed.set(true);
     this.wrongItemId.set(itemId);

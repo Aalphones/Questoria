@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal,viewChild } from '@angular/core';
 
 import { TextInputConfig } from '../../../models/content.types';
@@ -27,6 +28,7 @@ import { KeypadKey, keypadKeys, keypadEdit,matchesAcceptedAnswer } from './text-
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextInput {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
@@ -88,7 +90,7 @@ export class TextInput {
 
   protected press(char: string): void {
     this.editKeypad(char);
-    this.sound.play('tap');
+    this.sound.play('tap');this.haptic(10);
   }
 
   protected clear(): void { this.enter('');const field=this.field()?.nativeElement;if(field){field.value='';field.setSelectionRange(0,0);} }
@@ -123,9 +125,9 @@ export class TextInput {
 
     if (correct) {
       this.solved.set(true);
-      this.sound.play('gate_right');
+      this.sound.play('gate_right');this.haptic(24);
     } else {
-      this.sound.play('gate_wrong');
+      this.sound.play('gate_wrong');this.haptic(12);
       this.retries.update(n => n + 1);
       this.isMissed.set(true);
     }

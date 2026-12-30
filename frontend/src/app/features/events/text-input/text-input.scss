@@ -9,7 +9,10 @@
   &__form {
     display: grid;
     justify-items: center;
-    gap: var(--space-3);
+    align-content:center;
+    gap:var(--space-2);
+    min-height:0;
+    block-size:100cqh;
   }
 
   &__field {
@@ -42,13 +45,13 @@
 
   &__keypad {
     display: grid;
-    inline-size:min(100%,21rem);
+    inline-size:min(100%,29rem);
     grid-template-columns:repeat(3,minmax(44px,1fr));
     gap: var(--space-2);
 
     // Quer fehlt die Höhe: zwei Zeilen statt fünf.
     @media (orientation: landscape) {
-      inline-size:min(100%,32rem);
+      inline-size:min(100%,34rem);
       grid-template-columns:repeat(7,minmax(44px,1fr));
     }
   }
@@ -56,8 +59,9 @@
   &__key {
     @include task.tile;
 
-    min-block-size: var(--size-frame-touch);
+    min-block-size:clamp(44px,12cqh,6rem);
     touch-action:manipulation;
+    font-size:clamp(1.25rem,3cqw,2rem);
 
     &--erase {
       grid-column: auto;
@@ -70,7 +74,7 @@
 }
 
 
-.code-reader { inline-size:min(100%,29rem); display:flex; align-items:center; gap:.7rem; border: 3px solid var(--look-line); border-radius: 1rem; padding:.45rem; background:var(--look-surface); color:var(--look-on-surface); box-shadow:0 4px 0 var(--look-line); }
+.code-reader { inline-size:min(100%,40rem); display:flex; align-items:center; gap:.7rem; border: 3px solid var(--look-line); border-radius: 1rem; padding:.45rem; background:var(--look-surface); color:var(--look-on-surface); box-shadow:0 4px 0 var(--look-line); }
 .code-reader .text-input__field { min-width:0; width:100%; margin:0; letter-spacing:.04em; font-variant-numeric:tabular-nums; }
 .code-lamp {flex:0 0 auto; display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--look-primary);color:var(--look-on-primary);font-weight:bold;font-size:1.4rem;}
 .code-reader.unlocked { border-color:var(--color-answer-correct-border); animation:reader-ok .42s ease-out; }
@@ -80,3 +84,5 @@
 @keyframes reader-ok { 40% { filter:drop-shadow(0 0 .6rem var(--look-primary)); transform:scale(1.04); } }
 @keyframes reader-miss { 30%,70% {transform:translateX(-.2rem);} 50% {transform:translateX(.2rem);} }
 @media(prefers-reduced-motion:reduce) { .code-reader.unlocked,.code-reader.missed {animation:none;} .text-input__key {transition:none;} }
+
+@container(min-width:32rem) and (max-height:22rem){.text-input__form:has(.text-input__keypad){grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;align-content:center;gap:var(--space-2);}.text-input__keypad{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}.text-input__key{min-block-size:clamp(44px,20cqh,4rem);}}

@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -51,6 +52,7 @@ interface LitSignal {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LightSequence {
+  private readonly haptic=learningHaptic();
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly sound = inject(GameSound);
@@ -207,7 +209,7 @@ export class LightSequence {
   protected tap(view: LightSignalView): void {
     if (this.locked()) return;
     if(this.playingRecording()) { clearTimeout(this.timer); this.playingRecording.set(false); }
-    this.playPad(view);
+    this.playPad(view);this.haptic(10);
     if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0)}]);return;}
     if(this.countMode()) {this.taps.update(n=>Math.min(64,n+1));return;}
     if (this.isRepeat()) this.repeat(view.id);

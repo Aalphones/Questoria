@@ -7,7 +7,7 @@
   (next)="finish()"
 >
   <div class="number-line__board">
-    <p class="number-line__hint">Schiebe den Spielstein zur Zahl und lande dort – oder tippe direkt ein Feld an.</p>
+    <p class="visually-hidden">Schiebe den Spielstein zur Zahl und lande dort – oder tippe direkt ein Feld an.</p>
     <div class="number-line__scroll">
       <div class="number-line__track" [style.min-inline-size.rem]="fields().length * 2.85">
         <div class="number-line__rail" [class.dragging]="railDragging()" (pointerdown)="railDown($event)" (pointermove)="railMove($event)" (pointerup)="railUp($event)" (pointercancel)="railCancel($event)" (lostpointercapture)="railCancel($event)">

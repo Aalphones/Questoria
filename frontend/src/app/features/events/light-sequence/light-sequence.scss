@@ -6,21 +6,25 @@
 }
 
 .light-sequence {
-  --light-size: clamp(var(--size-frame-main), min(17cqw, 40cqh), var(--size-light-max));
+  --light-size:clamp(44px,min(22cqw,64cqh),14rem);
 
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
+  display:grid;
+  block-size:100cqh;
+  min-height:0;
+  grid-template-rows:auto auto minmax(0,1fr);
+  justify-items:stretch;
+  gap:var(--space-1);
+  padding:0;
 
   // Zehn Plätze passen auch hochkant in eine Zeile, dafür schrumpfen sie.
   &__places {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, var(--size-light-place));
-    justify-content: center;
-    gap: var(--space-1);
-    inline-size: 100%;
+    grid-auto-columns:minmax(1.5rem,clamp(1.6rem,9cqh,3rem));
+    justify-content:safe center;
+    overflow-x:auto;
+    gap:var(--space-1);
+    inline-size:100%;
     margin: 0;
     padding: var(--space-1);
     list-style: none;
@@ -41,12 +45,12 @@
   }
 
   &__signals {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: start;
-    gap: var(--space-3);
-    inline-size: 100%;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,clamp(44px,15cqw,10rem)),1fr));
+    grid-auto-rows:minmax(44px,1fr);
+    justify-items:center;align-items:center;
+    gap:var(--space-1);min-height:0;min-width:0;
+    width:100%;height:100%;overflow:auto;
   }
 
   &__signal {
@@ -54,8 +58,8 @@
     justify-items: center;
     gap: var(--space-1);
     // So breit wie das Licht, aber nie schmaler als das längste Wort der Beschriftung.
-    inline-size: min-content;
-    min-inline-size: var(--light-size);
+    inline-size:100%;
+    min-inline-size:44px;min-block-size:44px;
     padding: 0;
     border: 0;
     background: none;
@@ -81,7 +85,7 @@
     }
 
     .light-sequence__light {
-      inline-size: var(--light-size);
+      inline-size:min(100%,var(--light-size));
       border-radius: var(--radius-pill);
       transition:
         scale var(--duration-fast) var(--easing-standard),
@@ -175,44 +179,6 @@
   }
 }
 
-// Flache Aufgabenfläche: enger setzen, damit Reihe und Lichter ohne Rollen hineinpassen.
-@container (max-height: 15rem) {
-  .light-sequence {
-    gap: var(--space-1);
-    padding-block: 0;
-  }
-
-  .light-sequence__places {
-    grid-auto-columns: minmax(0, var(--space-8));
-    padding-block: var(--space-1) 0;
-  }
-}
-
-@container (max-height: 15rem) and (min-width: 30rem) {
-  .light-sequence__signal {
-    inline-size: max-content;
-  }
-}
-
-// Ganz flach steht die Reihe neben den Lichtern; passt beides nicht nebeneinander, bricht es um.
-@container (max-height: 7.5rem) and (min-width: 30rem) {
-  .light-sequence {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .light-sequence__places {
-    grid-auto-columns: var(--space-8);
-    inline-size: auto;
-  }
-
-  .light-sequence__signals {
-    inline-size: auto;
-  }
-}
-
 // Freigestellte Bilder sind zurückhaltend und leuchten entlang ihrer Kontur, wenn sie dran sind.
 .light-sequence__signal .light-sequence__light--cutout {
   filter: brightness(0.75) saturate(0.8);
@@ -255,13 +221,13 @@
     display: block;
   }
 }
-.light-sequence__signals.instrument {position:relative;display:block;aspect-ratio:16/9;max-width:48rem;}
+.light-sequence__signals.instrument {position:relative;display:block;width:min(100cqw,calc(100cqh * 16 / 9));height:auto;aspect-ratio:16/9;overflow:visible;}
 .instrument-image {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;}
 .instrument .light-sequence__signal.positioned {position:absolute;transform:translate(-50%,-50%);min-width:44px;}
 .instrument .positioned .light-sequence__light {width:100%;max-width:100%;opacity:.8;}
 .instrument .positioned.light-sequence__signal--lit .light-sequence__light {opacity:1;}
 
-.light-sequence__places.long {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(1.15rem,2rem));grid-auto-columns:auto;max-height:25vh;overflow-y:auto;}
+.light-sequence__places.long {grid-auto-flow:column;grid-auto-columns:clamp(1.5rem,7cqh,2.5rem);justify-content:start;overflow:auto;}
 
 // Der Button ist die zugängliche Fokusfläche. Nur der sichtbare, beschnittene
 // Pad-Körper empfängt Pointer. Überlappende Boundingboxen erzeugen keine Geistertreffer.
@@ -271,11 +237,8 @@
 .instrument .light-sequence__signal.positioned.geometric {min-width:0;}
 
 
-.sequence-meter {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.45rem .7rem;padding:.3rem .65rem;background:var(--look-paper);color:var(--look-on-paper);border-radius:var(--look-radius);font-weight:600;}
+.sequence-meter {display:flex;justify-content:center;align-items:center;gap:var(--space-2);padding:var(--space-1);background:var(--look-paper);color:var(--look-on-paper);border-radius:var(--look-radius);font-weight:650;min-height:0;}
 .sequence-meter.listen-mode {box-shadow:inset 0 0 0 2px var(--look-primary);}
-.sequence-beats {display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;}
-.sequence-beats i {width:.65rem;height:.65rem;background:var(--look-line);border-radius:50%;transition:background .12s,scale .12s;}
-.sequence-beats i.on {background:var(--look-primary);scale:1.15;}
 .light-sequence__signal--pressed .light-sequence__light {filter:brightness(1.23) drop-shadow(0 0 .4rem var(--signal-color));}
 .completed .light-sequence__signals {animation:sequence-won .5s ease-out;}
 .performing .sequence-meter {box-shadow:inset 0 0 0 2px var(--look-primary);}
@@ -283,4 +246,12 @@
 @media(prefers-reduced-motion:reduce){.sequence-beats i{transition:none;}.completed .light-sequence__signals{animation:none;}}
 
 .pad-toggle{min-height:44px;padding:.3rem .6rem;border:2px solid var(--look-line);border-radius:var(--look-radius);color:var(--look-on-paper);background:var(--look-paper);font:inherit;touch-action:manipulation;}
-.pad-bank{--light-size:clamp(3.2rem,18cqw,5rem);gap:.65rem;}
+.pad-bank{--light-size:clamp(44px,min(22cqw,62cqh),12rem);}
+
+.sound-stage{container-type:size;display:grid;place-items:center;min-height:0;min-width:0;grid-row:3;}
+.light-sequence:not(:has(.light-sequence__places)){grid-template-rows:auto minmax(0,1fr);}
+.light-sequence:not(:has(.light-sequence__places)) .sound-stage{grid-row:2;}
+@container(max-height:10rem){.light-sequence__label{font-size:.875rem;}.light-sequence__signals:not(.instrument){grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}.light-sequence__signals:not(.instrument) .light-sequence__light{inline-size:min(100%,calc(100cqh - 1.4rem));}}
+
+.light-sequence__signals:not(.instrument) .light-sequence__signal{container-type:size;height:100%;min-height:44px;align-content:center;}
+.light-sequence__signals:not(.instrument) .light-sequence__signal .light-sequence__light{inline-size:max(36px,min(100cqw,calc(100cqh - 1.4rem),var(--light-size)));}

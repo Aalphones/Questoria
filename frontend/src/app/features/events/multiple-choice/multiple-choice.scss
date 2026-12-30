@@ -1,286 +1,141 @@
-@use '../../../../styles/breakpoints' as bp;
 @use '../../../../styles/task';
 
-:host {
-  display: contents;
-}
+:host { display: contents; }
 
-// Eine Reihe am Boden der Szene, gleich viele Spalten wie Antworten.
 .multiple-choice {
-  // Ohne Fragebild gehört die Fläche allein den Antworten.
-  display: contents;
-
-  &__options {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    justify-self: center;
-    gap: var(--space-4);
-    inline-size: 100%;
-    max-inline-size: var(--size-answer-row-inline);
-    block-size: 100cqh;
-    margin: 0;
-    padding: var(--space-2);
-    list-style: none;
-  }
-
-  &__option {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-self: end;
-    justify-items: center;
-    min-inline-size: 0;
-    min-block-size: 0;
-  }
-
-  // Reine Textantworten sind Schilder.
-  &__answer {
-    @include task.tile;
-    touch-action:manipulation;
-
-    display: grid;
-    place-items: center;
-    inline-size: 100%;
-    max-inline-size: var(--size-answer-sign-inline);
-    min-block-size: var(--size-frame-main);
-    margin-block-end: 6cqh;
-    padding: var(--space-3) var(--space-4);
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-
-    &--correct {
-      @include task.correct;
-    }
-
-    &--wrong {
-      @include task.wrong;
-    }
-  }
-
-  // Antworten mit Bild stehen als Dinge in der Szene, der Name darunter auf einem Schild.
-  &__options--things &__option {
-    block-size: 100%;
-  }
-
-  &__options--things &__answer {
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: var(--space-2);
-    align-self: end;
-    block-size: min(100%, var(--size-answer-thing));
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--look-on-paper);
-    animation: none;
-  }
-
-  &__image {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    min-block-size: 0;
-    filter: var(--filter-answer-thing);
-  }
-
-  &__options--things &__label {
-    padding: var(--space-1) var(--space-3);
-    border: var(--border-width-tile) solid transparent;
-    border-radius: var(--look-radius);
-    background: var(--look-paper);
-  }
-
-  &__options--things &__answer--correct &__label {
-    @include task.correct;
-  }
-
-  &__options--things &__answer--wrong &__label {
-    @include task.wrong;
-  }
-
-  &__options--things &__answer--wrong &__image {
-    opacity: 0.35;
-    animation: eqShake var(--duration-enter) var(--easing-standard);
-  }
-
-  // Ist die Aufgabe gelöst, treten die übrigen Antworten zurück. Die richtige wächst nicht:
-  // Über die Fläche hinaus vergrößert, ließe sie die Aufgabe rollen.
-  &__options--solved &__answer:not(&__answer--correct) {
-    scale: 0.94;
-    opacity: 0.45;
-  }
+  display:grid;
+  min-inline-size:0;
+  block-size:100cqh;
+  min-block-size:0;
+  grid-template-rows:minmax(0,1fr);
+  gap:var(--space-2);
 }
-
-// Quer am Telefon: kleinere Namen brechen seltener um und lassen den Bildern Höhe.
-@media (max-height: #{bp.$screen-low}) {
-  .multiple-choice__answer {
-    padding-inline: var(--space-2);
-    font-size: var(--font-size-frame-text);
-  }
+.multiple-choice.has-prompt {
+  grid-template-rows:minmax(0,2fr) minmax(0,3fr);
 }
-
-// Hochkant untereinander, ein Ding steht dann links neben seinem Namen.
-@media (max-width: #{bp.$frame-narrow}) {
-  .multiple-choice {
-    &__options {
-      grid-auto-flow: row;
-      grid-auto-rows: minmax(var(--size-frame-main), max-content);
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: none;
-      align-content: end;
-    }
-
-    &__answer {
-      margin-block-end: 0;
-    }
-
-    &__options--things {
-      grid-auto-rows: minmax(0, var(--size-answer-thing-row));
-    }
-
-    &__options--things &__option {
-      align-self: stretch;
-    }
-
-    &__options--things &__answer {
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: minmax(0, 1fr);
-      align-items: center;
-      block-size: 100%;
-    }
-  }
-
-  // Reicht die Höhe nicht für eine Spalte, stehen je zwei nebeneinander und teilen sich die Fläche.
-  @container (max-height: #{bp.$task-body-low}) {
-    .multiple-choice {
-      &__options,
-      &__options--things {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-auto-rows: minmax(0, 1fr);
-        align-content: stretch;
-        gap: var(--space-2);
-      }
-
-      &__option,
-      &__options--things &__option {
-        align-self: stretch;
-      }
-
-      &__answer {
-        min-block-size: var(--size-frame-touch);
-        padding: var(--space-1) var(--space-2);
-        font-size: var(--font-size-frame-text);
-      }
-
-      &__options--things &__answer {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) auto;
-        gap: var(--space-1);
-        min-block-size: 0;
-        padding: 0;
-      }
-
-      &__options--things &__label {
-        padding-block: 0;
-      }
-    }
-  }
+.multiple-choice.has-audio-only {
+  grid-template-rows:auto minmax(0,1fr);
 }
-
-// Mit Fragebild teilen sich Vorlage und Antworten die Höhe.
-.multiple-choice--stimulus {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-2);
-  block-size: 100cqh;
-
-  .multiple-choice__options {
-    block-size: 100%;
-  }
+.multiple-choice__prompt {
+  display:grid;
+  place-items:center;
+  grid-template-rows:minmax(0,1fr) auto;
+  min-width:0;
+  min-height:0;
+  gap:var(--space-1);
 }
-
+.multiple-choice.has-audio-only .multiple-choice__prompt{grid-template-rows:auto;}
 .multiple-choice__stimulus {
-  min-block-size: 0;
-  padding-block-start: var(--space-2);
-  filter: var(--filter-answer-thing);
+  width:100%;
+  height:100%;
+  min-height:0;
+  filter:var(--filter-answer-thing);
 }
-
-// Hochkant bleiben bebilderte Antworten unter der Vorlage nebeneinander.
-@media (max-width: #{bp.$frame-narrow}) {
-  .multiple-choice--stimulus .multiple-choice__options--things {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-template-columns: none;
-    grid-template-rows: minmax(0, 1fr);
-    gap: var(--space-2);
-
-    .multiple-choice__answer {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr) auto;
-      gap: var(--space-1);
-      align-self: end;
-      block-size: min(100%, var(--size-answer-thing));
-      font-size: var(--font-size-frame-text);
-    }
-
-    .multiple-choice__label {
-      padding-inline: var(--space-1);
-    }
-  }
-
-  // Textantworten behalten ihre Höhe, die Vorlage nimmt den Rest.
-  .multiple-choice--stimulus:not(:has(.multiple-choice__options--things)) {
-    grid-template-rows: minmax(0, 1fr) auto;
-
-    .multiple-choice__options {
-      block-size: auto;
-      gap: var(--space-2);
-    }
-  }
-
-  @container (max-height: #{bp.$task-body-low}) {
-    .multiple-choice--stimulus {
-      gap: var(--space-1);
-
-      .multiple-choice__options {
-        padding-block: var(--space-1);
-      }
-    }
-
-    .multiple-choice__stimulus {
-      padding-block-start: 0;
-    }
-  }
+.multiple-choice__options {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
+  grid-auto-rows:minmax(min-content,1fr);
+  align-content:center;
+  justify-content:center;
+  gap:clamp(.3rem,1cqw,.9rem);
+  min-height:0;
+  min-width:0;
+  width:100%;
+  margin:0;
+  padding:var(--space-1);
+  list-style:none;
+  overflow:auto;
 }
-
-// Ganz flach steht die Vorlage neben den Antworten.
-@container (max-height: 15rem) and (min-width: 30rem) {
-  .multiple-choice--stimulus {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
+.multiple-choice__options--things{grid-auto-rows:minmax(44px,1fr);}
+.multiple-choice__option {
+  position:relative;
+  display:grid;
+  min-width:0;
+  min-height:0;
+  align-items:stretch;
+  grid-template-columns:minmax(0,1fr);
 }
+.multiple-choice__option:has(.hear-option) {grid-template-columns:minmax(0,1fr) auto;}
+.multiple-choice__answer {
+  @include task.tile;
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-width:0;
+  min-height:var(--size-frame-touch);
+  text-align:center;
+  padding:var(--space-2);
+  overflow-wrap:anywhere;
+  touch-action:manipulation;
+  font-size:clamp(1rem,2.1cqw,1.8rem);
+  transition:transform .18s ease-out;
+  &--correct { @include task.correct; }
+  &--wrong { @include task.wrong; }
+  &--selected { @include task.selected; }
+}
+.multiple-choice__options--things .multiple-choice__answer {
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:var(--space-1);
+  min-height:var(--size-frame-touch);
+  background:none;
+  border:0;
+  padding:0;
+  color:var(--look-on-paper);
+}
+.multiple-choice__image {
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+  filter:var(--filter-answer-thing);
+}
+.multiple-choice__options--things .multiple-choice__label {
+  background:var(--look-paper);
+  padding:var(--space-1) var(--space-2);
+  border:var(--border-width-tile) solid transparent;
+  border-radius:var(--look-radius);
+}
+.multiple-choice__options--things .multiple-choice__answer--correct .multiple-choice__label {@include task.correct;}
+.multiple-choice__options--things .multiple-choice__answer--wrong .multiple-choice__label {@include task.wrong;}
+.multiple-choice__options--things .multiple-choice__answer--selected .multiple-choice__label {@include task.selected;}
+.multiple-choice__options--solved .multiple-choice__answer:not(.multiple-choice__answer--correct) {opacity:.45;}
+.multiple-choice__options--things .multiple-choice__option:has(.hear-option){grid-template-columns:minmax(0,1fr);}
+.multiple-choice__options--things .multiple-choice__option>.hear-option{
+  position:absolute;inset:var(--space-1) var(--space-1) auto auto;z-index:1;
+}
+.hear-option,.confirm{
+  min-width:44px;min-height:44px;padding:var(--space-1) var(--space-2);
+  color:var(--look-on-paper);background:var(--look-paper);
+  font:inherit;font-weight:650;border:1px solid var(--look-line);
+  border-radius:var(--look-radius);touch-action:manipulation;cursor:pointer;
+}
+.confirm {background:var(--look-primary);color:var(--look-on-primary);}
+.hear-option:disabled,.confirm:disabled {opacity:.55;}
+.multiple-choice__answer:not(:disabled):active {transform:scale(.97);}
+.multiple-choice__answer--correct .multiple-choice__label,.multiple-choice__answer--correct .multiple-choice__image{animation:answer-reward .45s ease-out;}
+.multiple-choice__answer--wrong .multiple-choice__label{animation:answer-reject .32s ease;}
+@keyframes answer-reward {45%{transform:translateY(-.25rem) scale(1.05);}}
+@keyframes answer-reject {30%,70%{translate:-.2rem 0;}50%{translate:.2rem 0;}}
 
-.hear-option{touch-action:manipulation;min-height:44px;background:var(--look-paper);color:var(--look-on-paper);font:inherit;border:1px solid currentColor;border-radius:.5rem;}
-
-.multiple-choice__options--multi {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));grid-template-rows:none;grid-auto-rows:minmax(var(--size-frame-touch),max-content);overflow:auto;}
-.multiple-choice__options--multi .multiple-choice__option {align-self:stretch;}
-.multiple-choice__options--multi .multiple-choice__answer {margin-block-end:0;min-block-size:3rem;}
-.multiple-choice__options--multi .multiple-choice__answer--selected {outline:3px solid #d87c24;outline-offset:1px;}
-.multiple-choice__options--multi .multiple-choice__answer--selected .multiple-choice__label {border-color:#d87c24;}
-.confirm {background:#ffc671;color:#231704;font-weight:700;padding-inline:1rem;}
-.confirm:disabled {opacity:.55;}
-
-
-.multiple-choice__answer { transition:transform .18s ease-out; }
-.multiple-choice__answer:not(:disabled):active { transform: translateY(3px) scale(.96); }
-.multiple-choice__answer--selected { transform: translateY(-.35rem); }
-.multiple-choice__answer--correct .multiple-choice__label { animation: answer-reward .45s cubic-bezier(.14,.8,.24,1.2); }
-.multiple-choice__answer--wrong .multiple-choice__label { animation: answer-reject .32s ease; }
-.multiple-choice__answer--correct .multiple-choice__image { animation: answer-reward .45s cubic-bezier(.14,.8,.24,1.2); }
-@keyframes answer-reward { 45% { transform: translateY(-.35rem) scale(1.05);  } }
-@keyframes answer-reject { 30%,70% { translate:-.2rem 0; } 50% {translate:.2rem 0;} }
-@media(prefers-reduced-motion:reduce) { .multiple-choice__answer, .multiple-choice__answer .multiple-choice__label, .multiple-choice__answer .multiple-choice__image { animation:none; transition:none; transform:none; } }
+@container(min-width:32rem) and (max-height:24rem) {
+  .multiple-choice.has-prompt {
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  .multiple-choice.has-audio-only {
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+  }
+  .multiple-choice__options {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));}
+  .multiple-choice__answer {font-size:clamp(1rem,2cqw,1.4rem);}
+}
+@container(max-width:32rem) {
+  .multiple-choice__options {grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));}
+}
+@container(max-height:10rem) {
+  .multiple-choice__answer {padding:var(--space-1);}
+  .multiple-choice__options {gap:var(--space-1);}
+}
+@media(prefers-reduced-motion:reduce) {
+  .multiple-choice__answer,.multiple-choice__answer .multiple-choice__label,.multiple-choice__answer .multiple-choice__image {animation:none;transition:none;transform:none;}
+}

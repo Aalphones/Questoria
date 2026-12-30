@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -16,6 +17,7 @@ import { Command, executable, LABELS, LogicConfig, NetworkConfig, neighbor, netw
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LogicPath {
+  private readonly haptic=learningHaptic();
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private commandScrollFrame:number|null=null;
   private readonly content = inject(ContentService);
@@ -66,6 +68,7 @@ export class LogicPath {
     const c = this.network();
     return c ? poweredCells(c, this.turns()) : [];
   });
+  protected readonly networkRows=computed(()=>{const n=this.network();return n?Math.ceil(n.cells.length/n.columns):1;});
   protected readonly connectedGoals = computed(() => this.network()?.cells.filter((cell, index) => cell.goal && this.liveFlow().includes(index)).length ?? 0);
   protected readonly goalCount = computed(() => this.network()?.cells.filter(cell => cell.goal).length ?? 0);
   protected readonly tiles = computed(() => this.robot()?.board.join('').split('') ?? []);
@@ -84,7 +87,7 @@ export class LogicPath {
     const config = this.robot();
     if (!config || this.solved() || this.playing() || this.commands().length >= config.max_commands) return;
     this.commandHistory.update(items => [...items.slice(-39), this.commands()]);
-    this.commands.update(items => [...items, cmd]);
+    this.commands.update(items => [...items, cmd]);this.haptic(10);
     this.invalidate();
     const view=this.host.ownerDocument.defaultView;
     if(view){
@@ -193,7 +196,7 @@ export class LogicPath {
     display[index]++;
     this.renderedTurns.set(display);
     turns[index] = (turns[index] + 1) % (config.cells[index].switch ? 2 : 4);
-    this.rotations.set(turns); this.flow.set([]); this.notice.set(null);
+    this.rotations.set(turns);this.haptic(10); this.flow.set([]); this.notice.set(null);
   }
   protected ports(index: number): number {
     const cell = this.network()?.cells[index];

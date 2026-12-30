@@ -8,12 +8,18 @@
   (next)="finish()"
 >
   <div class="light-sequence" [class.performing]="playingRecording()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
-    <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'" role="status">
-      <span>{{ phase() }}</span>
-      @if (free()) { <span>{{ playingRecording() ? 'Wiedergabe' : recordCount() + ' Klänge aufgenommen' }}</span> }
-      @else if (progressTotal() > 0) { <div class="sequence-beats" aria-hidden="true">
-        @for (i of progressSteps(); track i) { <i [class.on]="$index < progress()"></i> }
-      </div><span>{{ progress() }} / {{ progressTotal() }}</span> }
+    <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'">
+      @if (free()) {
+        <span role="status">{{ playingRecording() ? '▶' : '♪' }} {{ recordCount() }}</span>
+      } @else if(countMode()) {
+        <span role="status">♪ {{ taps() }}</span>
+      } @else {
+        <span role="status">{{ progress() }} / {{ progressTotal() }}</span>
+        <span class="visually-hidden">{{ phase() }}</span>
+      }
+      @if(instrument()) {
+        <button type="button" class="pad-toggle" [attr.aria-pressed]="padBank()" (click)="togglePadBank()">{{ padBank() ? 'Instrument' : 'Große Pads' }}</button>
+      }
     </div>
     @if (!free() && !countMode()) {
     <ol class="light-sequence__places" [class.long]="guided()" aria-label="Reihe">
@@ -41,10 +47,8 @@
     </ol>
     }
 
-    @if (instrument()) {
-      <button type="button" class="pad-toggle" [attr.aria-pressed]="padBank()" (click)="togglePadBank()">{{ padBank() ? 'Instrument anzeigen' : 'Große Spielflächen' }}</button>
-    }
-    <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" role="group" aria-label="Klangflächen">
+    <div class="sound-stage">
+    <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" [style.--pad-count]="signals().length" role="group" aria-label="Klangflächen">
       @if(scenePads() && config().instrument_background; as background){<img class="instrument-image" [src]="imageUrl(background)" alt="">}
       @for (view of signals(); track view.id) {
         <button
@@ -81,7 +85,7 @@
       }
     </div>
 
-    @if(countMode()){<p role="status">Getippt: {{ taps() }}</p>}
+    </div>
     <p class="visually-hidden" aria-live="assertive">{{ announcement() }}</p>
   </div>
 

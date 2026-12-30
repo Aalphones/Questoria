@@ -1,6 +1,6 @@
 <qst-task-card tag="Aufgabe · Weg und Verbindungen" [question]="question()" [questionAudioUrl]="questionAudio()"
   [notice]="notice()" [solved]="solved()" (next)="finish()">
-  <section class="logic">
+  <section class="logic" [class.robot-mode]="robot()">
     @if (robot(); as r) {
       <div class="logic-stage">
       <div class="grid robot-grid" [style.--columns]="r.board[0].length" [style.--rows]="r.board.length" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">
@@ -22,7 +22,7 @@
         </div>
       </div>
       </div>
-      <div class="robot-status" role="status">Schritte {{ state()?.steps ?? 0 }} / {{ r.max_steps }} @if (state()?.keys) { · Schlüssel ✓ } @if (state()?.blocked) { · Weg blockiert }</div>
+      <div class="robot-status" role="status"><span aria-label="Schritte">↗ {{ state()?.steps ?? 0 }} / {{ r.max_steps }}</span> @if (state()?.keys) { · <span aria-label="Schlüssel gefunden">⚿ ✓</span> } @if (state()?.blocked) { · Weg blockiert }</div>
       <div class="command-list" aria-label="Befehlskette">
         @for (cmd of commands(); track $index; let i = $index) {
           <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ commandIcons[cmd] }} ×</button>
@@ -31,7 +31,7 @@
 
     }
     @if (network(); as n) {
-      <div class="logic-stage"><div class="grid" [style.--columns]="n.columns" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
+      <div class="logic-stage"><div class="grid" [style.--columns]="n.columns" [style.--rows]="networkRows()" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
         @for (cell of n.cells; track $index; let i = $index) {
           <button type="button" class="tile pipe" [class.powered]="liveFlow().includes(i)" [class.connected]="flow().includes(i)" [class.goal]="cell.goal"
             [disabled]="solved() || cell.fixed" (click)="turn(i)" [attr.aria-label]="'Kachel ' + (i+1) + ': ' + (cell.source ? 'Quelle ' : cell.goal ? 'Ziel ' : cell.switch ? 'Schalter ' : 'Leitung ') + 'Anschlüsse ' + ports(i)">
@@ -48,7 +48,7 @@
           </button>
         }
       </div></div>
-      <div class="robot-status" role="status">Verbundene Ziele: {{ connectedGoals() }} / {{ goalCount() }} </div>
+      <div class="robot-status" role="status"><span aria-label="Verbundene Ziele">★ {{ connectedGoals() }} / {{ goalCount() }}</span> </div>
     }
   </section>
   @if (!solved()) {

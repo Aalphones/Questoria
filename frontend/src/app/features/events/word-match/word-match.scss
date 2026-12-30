@@ -1,146 +1,73 @@
-@use '../../../../styles/breakpoints' as bp;
 @use '../../../../styles/task';
 
-:host {
-  display: contents;
+:host { display:contents; }
+.word-match__board{
+  display:grid;grid-template-rows:auto minmax(0,1fr);
+  width:100%;block-size:100cqh;min-height:0;
+  gap:var(--space-1);
 }
-
-.word-match {
-  // Misst die Breite, die der Aufgabe bleibt. Eigenes Element, weil eine
-  // Container Query nur Nachfahren des Containers erreicht — läge
-  // `container-type` auf dem Raster selbst, träfe die Regel darunter nichts.
-  &__board {
-    display: block;
-    justify-self: center;
-    inline-size: 100%;
-    max-inline-size: var(--size-answer-row-inline);
-    container-type: inline-size;
-  }
-
-  // Zwei Reihen übereinander: oben die Bilder, unten die Wörter. Nebeneinander
-  // in zwei Spalten wurde die Aufgabe bei vier Paaren zu hoch und musste
-  // gescrollt werden — quer passt alles auf einen Blick.
-  &__rows {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-2);
-  }
-
-  // `grid-auto-flow: column` legt die drei oder vier Einträge nebeneinander,
-  // ohne dass jemand ihre Anzahl kennen muss — bei drei Paaren werden es drei
-  // gleich breite Spalten, bei vier eben vier.
-  &__row {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    // Auf schmalem Schirm wird eine Viererreihe zu schmal für Kinderfinger —
-    // dann bricht jede Reihe auf zwei mal zwei um.
-    @container (max-width: #{bp.$task-board-narrow}) {
-      grid-auto-flow: row;
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  &__slot {
-    display: grid;
-  }
-
-  &__image {
-    @include task.tile;
-
-    display: flex;
-    position: relative;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-2);
-
-    &--selected {
-      @include task.selected;
-    }
-
-    &--matched {
-      @include task.correct;
-    }
-
-    &--wrong {
-      @include task.wrong;
-    }
-  }
-
-  // Quadratisch wie die Bilddateien (512 × 512) — der Bildplatz braucht eine
-  // feste Fläche, sonst hat `qst-image-slot` nichts, worin es füllen kann.
-  // In einer Viererreihe kann die Spalte schmaler sein als die Wunschgröße;
-  // dann gibt das Feld nach, statt die Reihe breiter zu machen als die Fläche.
-  &__frame {
-    display: block;
-    position: relative;
-    inline-size: min(var(--size-word-match-tile), 100%);
-    aspect-ratio: 1;
-  }
-
-  // Nebeneinander stehende Karten werden mittig gesetzt — linksbündig sähe in
-  // einer Reihe aus wie versehentlich verrutscht.
-  &__word {
-    @include task.tile;
-
-    display: flex;
-    position: relative;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    min-block-size: var(--size-frame-main);
-    padding: var(--space-3) var(--space-4);
-    text-align: center;
-
-    &--selected {
-      @include task.selected;
-    }
-
-    &--matched {
-      @include task.correct;
-    }
-
-    &--wrong {
-      @include task.wrong;
-    }
-  }
-
-  // Die Nummer steht auf beiden Seiten eines gelegten Paares — wer Farben
-  // schlecht unterscheidet, sieht trotzdem, was zu was gehört.
-  &__badge {
-    display: flex;
-    position: absolute;
-    inset-block-start: calc(var(--space-1) * -1);
-    inset-inline-end: calc(var(--space-1) * -1);
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--size-pair-badge);
-    block-size: var(--size-pair-badge);
-    border-radius: var(--radius-pill);
-    background: var(--color-answer-correct-border);
-    color: var(--color-text-on-accent);
-    font-size: var(--font-size-detail);
-  }
+.pair-progress{
+  display:flex;align-items:center;justify-content:center;gap:var(--space-2);
+  margin:0;padding:var(--space-1);color:var(--look-on-paper);background:var(--look-paper);
+  border-radius:var(--look-radius);font-weight:650;
 }
+.word-match__rows{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--space-2);
+  min-height:0;min-width:0;
+}
+.word-match__row{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  margin:0;padding:var(--space-1);gap:var(--space-2);min-height:0;min-width:0;
+  list-style:none;
+}
+.word-match__slot{display:grid;position:relative;min-width:0;min-height:0;}
+.word-match__image,.word-match__word{
+  @include task.tile;
+  position:relative;display:grid;place-items:center;
+  min-width:0;min-height:var(--size-frame-touch);width:100%;
+  padding:var(--space-1);
+  overflow-wrap:anywhere;text-align:center;
+}
+.word-match__image {grid-template-rows:minmax(0,1fr);touch-action:manipulation;}
+.word-match__frame{display:block;width:100%;height:100%;min-height:0;}
+.word-match__word{touch-action:none;font-size:clamp(1rem,2cqw,1.7rem);padding:var(--space-2);}
+.word-match__image--selected,.word-match__word--selected{@include task.selected;}
+.word-match__image--matched,.word-match__word--matched{@include task.correct;}
+.word-match__image--wrong,.word-match__word--wrong{@include task.wrong;}
+.word-match__image.drop-hover{outline:3px dashed var(--look-primary);outline-offset:3px;}
+.word-match__word.dragging{z-index:5;scale:1.04;box-shadow:var(--shadow-lg);cursor:grabbing;transition:none;}
+.word-match__badge{
+  position:absolute;inset:var(--space-1) var(--space-1) auto auto;
+  border-radius:var(--radius-pill);min-width:1.5rem;height:1.5rem;
+  display:grid;place-items:center;background:var(--color-answer-correct-border);
+  color:var(--color-text-on-accent);font-weight:650;
+}
+.attached-word{
+  position:absolute;inset:auto var(--space-1) var(--space-1);
+  background:var(--look-paper);color:var(--look-on-paper);
+  padding:var(--space-1);border-radius:var(--radius-sm);font-weight:650;
+  animation:attach-word .32s ease-out;
+}
+.tap-mode,.hear-option{
+  min-height:44px;min-width:44px;color:var(--look-on-paper);background:var(--look-paper);
+  font:inherit;border:1px solid var(--look-line);border-radius:var(--look-radius);
+  touch-action:manipulation;padding:var(--space-1) var(--space-2);cursor:pointer;
+}
+.word-match__slot:has(.hear-option){grid-template-columns:minmax(0,1fr) auto;}
+.tap-only .word-match__word{touch-action:manipulation;}
+@keyframes attach-word{from{translate:0 .6rem;opacity:0;}to{translate:0 0;opacity:1;}}
 
-.hear-option{min-height:44px;background:var(--look-paper);color:var(--look-on-paper);font:inherit;border:1px solid currentColor;border-radius:.5rem;}
-
-
-.pair-progress { text-align:center; margin:0; padding:.25rem; color:var(--look-on-paper); background:var(--look-paper); border-radius:var(--look-radius); font-weight:600; }
-.word-match__image { flex-direction:column; transition:box-shadow .16s; }
-.word-match__image.drop-hover { outline:3px dashed var(--look-primary); outline-offset:3px; box-shadow:0 0 1rem var(--look-primary); }
-.word-match__word {touch-action:none; transition:scale .16s;}
-.word-match__word.dragging { position:relative;z-index:5;scale:1.06;box-shadow:0 8px 12px color-mix(in srgb,var(--look-line) 65%,transparent); cursor:grabbing;transition:none; }
-.attached-word { border-radius:.4rem;padding:.25rem .5rem;background:var(--look-paper);color:var(--look-on-paper);font-weight:700;animation: attach-word .32s cubic-bezier(.2,.8,.25,1.2); }
-@keyframes attach-word { from { translate:0 1rem; opacity:0; } to { translate:0 0; opacity:1; } }
-@media(prefers-reduced-motion:reduce) { .attached-word {animation:none;} .word-match__image,.word-match__word {transition:none;} }
-
-.word-match__image,.hear-option{touch-action:manipulation;min-block-size:var(--size-frame-touch);}
-.word-match__word{min-block-size:var(--size-frame-touch);overflow-wrap:anywhere;}
-
-.tap-only .word-match__word{touch-action:manipulation;}.tap-mode{min-height:44px;background:var(--look-surface);color:var(--look-on-surface);border:2px solid var(--look-line);border-radius:var(--look-radius);padding:.25rem .5rem;font:inherit;touch-action:manipulation;}
+@container(max-width:32rem){
+  .word-match__rows{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);gap:var(--space-1);
+  }
+  .word-match__row{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(44px,1fr);}
+  .word-match__word{font-size:clamp(1rem,5cqw,1.35rem);}
+}
+@container(max-height:11rem){
+  .word-match__rows{gap:var(--space-1);}
+  .word-match__row{gap:var(--space-1);}
+  .word-match__word{font-size:1rem;}
+}
+@media(prefers-reduced-motion:reduce){.attached-word{animation:none;}.word-match__word,.word-match__image{transition:none;}}

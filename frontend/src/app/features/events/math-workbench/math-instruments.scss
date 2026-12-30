@@ -1,0 +1,60 @@
+/* Instrument graphic is a dedicated available-size container, not a viewport-sized icon. */
+.instrument-mode{grid-template-rows:minmax(0,1fr) auto;}
+.instrument-main{
+  display:grid;place-items:safe center;container-type:size;
+  min-width:0;min-height:0;overflow:auto;
+}
+.instrument-side{display:grid;gap:var(--space-1);min-width:0;min-height:0;align-content:center;}
+.readout{font-size:clamp(1.25rem,4cqw,2.4rem);font-weight:700;text-align:center;font-variant-numeric:tabular-nums;}
+.instrument-controls input{min-height:44px;touch-action:pan-y;flex:1;max-width:100%;min-width:6rem;accent-color:var(--look-primary);}
+.clock-area{display:grid;place-items:center;}
+.clock{width:min(100cqw,100cqh);min-width:7rem;aspect-ratio:1;border-radius:50%;padding:0;touch-action:none;}
+.clock svg{width:100%;height:100%;display:block;}
+.clock circle{fill:var(--look-paper);stroke:var(--look-line);stroke-width:4px;}
+.clock text{fill:var(--look-on-paper);text-anchor:middle;dominant-baseline:middle;font-weight:bold;font-size:14px;}
+.clock line{stroke:var(--look-on-paper);stroke-linecap:round;}
+.clock line.clock-tick{stroke-width:1px;}
+.clock line.clock-tick.major{stroke-width:2px;}
+.clock .hour{stroke-width:8px;}
+.clock .minute{stroke-width:4px;}
+.clock line.active-hand{stroke:var(--look-primary);}
+.clock .hub{fill:var(--look-on-paper);}
+.balance{width:min(96cqw,54rem);text-align:center;padding:var(--space-2);}
+.beam{width:90%;margin:auto;display:flex;justify-content:space-between;border-bottom:8px solid var(--look-line);transition:transform .2s;}
+.pan{border-bottom:4px solid var(--look-primary);min-width:4rem;font-weight:bold;transition:transform .2s;}
+.stand{margin:auto;height:clamp(2rem,30cqh,7rem);width:0;border-inline:clamp(1.4rem,9cqw,4rem) solid transparent;border-bottom:clamp(2rem,30cqh,7rem) solid var(--look-line);}
+.balance p{margin:var(--space-1) 0 0;font-weight:650;}
+.vessel-scale{height:calc(100cqh - 1.3rem);display:flex;align-items:stretch;justify-content:center;gap:var(--space-2);min-height:5rem;}
+.vessel{width:clamp(4rem,19cqw,13rem);height:100%;border:3px solid var(--look-line);border-radius:0 0 var(--look-radius) var(--look-radius);display:flex;align-items:flex-end;overflow:hidden;}
+.vessel div{background:#368eaf;width:100%;transition:height .14s linear;}
+.vessel.thermometer{border-radius:2rem;width:clamp(2.75rem,9cqw,5rem);}
+.vessel.thermometer div{background:#cb5553;}
+.scale-labels{position:relative;width:6rem;font-weight:650;font-size:var(--font-size-frame-small);}
+.scale-labels span{position:absolute;transform:translateY(50%);white-space:nowrap;border-top:1px solid var(--look-line);}
+.direct-scale{touch-action:none;cursor:ns-resize;}
+.ruler.direct-scale{cursor:ew-resize;}
+.till{display:grid;width:min(94cqw,45rem);text-align:center;gap:var(--space-1);padding:var(--space-2);border:2px solid var(--look-line);border-radius:var(--look-radius);}
+.till strong{font-size:clamp(2rem,9cqh,4rem);}
+.ruler{width:calc(100cqw - 3rem);height:clamp(4rem,40cqh,9rem);margin-block:var(--space-2);position:relative;border-bottom:3px solid var(--look-line);}
+.tick{position:absolute;bottom:0;height:1rem;border-left:2px solid var(--look-line);}
+.tick span{position:absolute;top:1rem;transform:translateX(-50%);font-size:var(--font-size-frame-small);white-space:nowrap;}
+.marker{position:absolute;z-index:1;border-left:4px solid var(--look-primary);height:100%;transition:left .12s linear;}
+.workpiece{position:absolute;top:.8rem;height:clamp(1.5rem,15cqh,4rem);background:#aa7c43;border:2px solid #6c4924;}
+.calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr));width:100%;height:100%;overflow:auto;gap:.15rem;align-content:center;}
+.calendar.month{grid-template-columns:repeat(7,minmax(44px,1fr));max-width:46rem;}
+.weekday{text-align:center;font-weight:650;}
+.empty-day{min-height:44px;}
+.piece{flex-wrap:wrap;justify-content:center;padding:.1rem;border-bottom:1px solid var(--look-line);}
+.piece .denomination{background:var(--look-primary);color:var(--look-on-primary);touch-action:none;cursor:grab;}
+.deposited{display:flex;flex-wrap:wrap;gap:.15rem;max-width:8rem;}
+.deposited img,.deposited span{max-width:1.4rem;max-height:1.4rem;animation:piece-land .25s ease-out;}
+@container(max-width:26rem){.tick:nth-child(2n):not(.edge-tick) span{visibility:hidden;}}
+@container(max-height:16rem){.scale-labels span:nth-child(2n):not(.edge-tick){visibility:hidden;}}
+
+@container(min-width:32rem) and(max-height:24rem){
+  .instrument-mode{grid-template-columns:minmax(0,3fr) minmax(9rem,2fr);grid-template-rows:minmax(0,1fr);}
+  .instrument-side{overflow:auto;}
+}
+.instrument-side:has(.piece){max-height:44cqh;overflow:auto;align-content:start;}
+.instrument-mode:has(.calendar){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;}
+@container(min-width:32rem) and(max-height:24rem){.instrument-side:has(.piece){max-height:100%;}}

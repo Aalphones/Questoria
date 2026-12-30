@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { GameSound } from '../../../services/game-sound.service';
 import {
   ChangeDetectionStrategy,
@@ -48,6 +49,7 @@ const WRONG_FEEDBACK_MS = 900;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WordMatch {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private stopSound?: () => void;
@@ -289,12 +291,12 @@ export class WordMatch {
     if (imagePairIndex === wordPairIndex) {
       this.matchedPairs.update((matched: readonly number[]) => [...matched, imagePairIndex]);
       this.isMissed.set(false);
-      this.sound.play('collect');
+      this.sound.play('collect');this.haptic(24);
 
       return;
     }
 
-    this.sound.play('gate_wrong');
+    this.sound.play('gate_wrong');this.haptic(12);
     this.mistakeCount.update((count: number) => count + 1);
     this.isMissed.set(true);
     this.wrongAttempt.set({ image: imagePairIndex, word: wordPairIndex });

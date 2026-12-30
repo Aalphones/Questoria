@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { AttentionConfig, canSelect, expected, spawnAt, Stimulus } from './attention.rules';
@@ -18,6 +19,7 @@ import { questionAudioUrlOf } from '../question-audio';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Attention {
+  private readonly haptic=learningHaptic();
   private readonly content = inject(ContentService);
   private readonly document = inject(DOCUMENT);
   private readonly narration = inject(NarrationService);
@@ -143,7 +145,7 @@ export class Attention {
     if (!this.eligible(item.id)) { this.miss(item.id); return; }
     this.recordResponse();
     this.selected.update(ids => [...ids, item.id]); this.answers.update(ids => [...ids, item.id]);
-    this.notice.set('Richtig!'); this.sound.play('gate_right');
+    this.notice.set('Richtig!'); this.sound.play('gate_right');this.haptic(24);
     if (this.selected().length === expected(this.config(), this.round()).length) this.nextRound();
   }
   protected wait(): void {
@@ -171,7 +173,7 @@ export class Attention {
     clearTimeout(this.missTimer);
     this.missedId.set(id ?? 'wait');
     this.missTimer = setTimeout(() => this.missedId.set(null), 420);
-    this.sound.play('gate_wrong');
+    this.sound.play('gate_wrong');this.haptic(12);
     this.mistakes.update(n => n + 1); this.notice.set('Schau auf die Regel. Probiere es noch einmal.');
   }
   private nextRound(): void {

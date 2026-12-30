@@ -2,26 +2,29 @@
   [notice]="notice()" [solved]="solved()" (next)="finish()" (questionFinished)="startAfterQuestion()">
   <section class="attention">
     @if (!solved()) {
-      <p class="rule" role="status">Runde {{roundIndex()+1}} / {{config().rounds.length}} · {{round().instruction}}</p>
-      <div class="attention-progress" role="status">
-        @if (roundTargetCount() > 0) { <span>{{ selected().length }} / {{ roundTargetCount() }} gefunden</span> }
-        @else { <span>{{ waiting() ? 'Halten …' : 'Signal beobachten' }}</span> }
-        <div aria-hidden="true"><i [style.width.%]="100 * roundIndex()/config().rounds.length"></i></div>
-      </div>
-      <div class="controls">
-        <button type="button" class="icon-key" (click)="speak()" aria-label="Regel hören" title="Regel hören">🔊</button>
-        <button type="button" class="icon-key" [attr.aria-label]="paused() ? 'Weiter' : 'Pause'" (click)="togglePause()">{{paused() ? '▶' : 'Ⅱ'}}</button>
-        <button type="button" class="icon-key" (click)="toggleSlow()" [attr.aria-pressed]="slow()" [attr.aria-label]="slow() ? 'Normales Tempo' : 'Langsam'" title="Tempo">🐢</button>
-        @if (config().hint !== false) { <button type="button" class="icon-key" [disabled]="paused()" (click)="assist()" aria-label="Tipp" title="Tipp">?</button> }
-        <details class="attention-options">
-          <summary>Optionen</summary>
-          <div class="option-box">
-            <button type="button" (click)="showEverything()">Alles zeigen</button>
-            <button type="button" [attr.aria-pressed]="calmMode()" (click)="toggleCalm()">{{ calmMode() ? 'Ziele bewegen' : 'Ruhige Ziele' }}</button>
-            @if (config().measure_response_ms) { <button type="button" (click)="toggleMeasurement()" [attr.aria-pressed]="measure()">{{measure() ? 'Zeitmessung aus' : 'Zeitmessung an'}}</button> }
-          </div>
-        </details>
-      </div>
+      <header class="attention-hud">
+        <p class="rule" role="status">{{ round().instruction }}</p>
+        <div class="attention-progress" role="status">
+          <span [attr.aria-label]="'Runde ' + (roundIndex()+1) + ' von ' + config().rounds.length">{{roundIndex()+1}}/{{config().rounds.length}}</span>
+          @if(roundTargetCount() > 0) { <span aria-label="Gefundene Ziele">★ {{ selected().length }}/{{ roundTargetCount() }}</span> }
+          @else { <span>{{ waiting() ? '✋ …' : '👁' }}</span> }
+          <div aria-hidden="true"><i [style.width.%]="100 * roundIndex()/config().rounds.length"></i></div>
+        </div>
+        <div class="controls">
+          <button type="button" class="icon-key" (click)="speak()" aria-label="Regel hören" title="Regel hören">🔊</button>
+          <button type="button" class="icon-key" [attr.aria-label]="paused() ? 'Weiter' : 'Pause'" (click)="togglePause()">{{paused() ? '▶' : 'Ⅱ'}}</button>
+          @if (config().hint !== false) { <button type="button" class="icon-key" [disabled]="paused()" (click)="assist()" aria-label="Tipp" title="Tipp">?</button> }
+          <details class="attention-options">
+            <summary aria-label="Weitere Optionen">⚙</summary>
+            <div class="option-box">
+              <button type="button" (click)="toggleSlow()" [attr.aria-pressed]="slow()">{{slow() ? 'Normal' : 'Langsam'}}</button>
+              <button type="button" (click)="showEverything()">Alles zeigen</button>
+              <button type="button" [attr.aria-pressed]="calmMode()" (click)="toggleCalm()">{{ calmMode() ? 'Ziele bewegen' : 'Ruhige Ziele' }}</button>
+              @if (config().measure_response_ms) { <button type="button" (click)="toggleMeasurement()" [attr.aria-pressed]="measure()">{{measure() ? 'Zeitmessung aus' : 'Zeitmessung an'}}</button> }
+            </div>
+          </details>
+        </div>
+      </header>
       <div class="stimuli" [class.paused]="motionStopped()" [style.background-image]="sceneImage()">
         @for (slot of slots(); track roundIndex() + ':' + slot.item.id; let i = $index) {
           <div class="stimulus" [class.pending]="!slot.visible">
@@ -44,7 +47,7 @@
         }
       </div>
     }
-    @if (measure() && averageMs() !== null) { <p class="timing">Reaktionszeit im Spiel: {{averageMs()}} ms · nur Anzeige, ohne Einfluss auf Sterne oder Belohnungen.</p> }
+    @if (measure() && averageMs() !== null) { <p class="timing">{{averageMs()}} ms <span class="visually-hidden">Reaktionszeit, nur Anzeige, ohne Einfluss auf Sterne oder Belohnungen.</span></p> }
       </section>
   @if (!solved() && config().mode === 'go_no_go') {
     <button task-card-action type="button" class="wait" [class.missed]="missedId() === 'wait'" [class.highlight]="hint() && !eligible(round().items[0].id)"

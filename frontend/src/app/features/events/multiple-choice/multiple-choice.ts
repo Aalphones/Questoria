@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { GameSound } from '../../../services/game-sound.service';
 import {
   ChangeDetectionStrategy,
@@ -51,6 +52,7 @@ const ANSWER_STATE_LABELS: Readonly<Record<AnswerState, string | null>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MultipleChoice {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
@@ -183,7 +185,7 @@ export class MultipleChoice {
     if(this.multi()){
       if(this.solved()||index<0||index>=this.config().options.length)return;
       this.pickedIndexes.update(picked=>picked.includes(index)?picked.filter(i=>i!==index):[...picked,index]);
-      this.sound.play('tap');
+      this.sound.play('tap');this.haptic(10);
       return;
     }
     if (this.solved() || this.pickedIndexes().includes(index)) {
@@ -195,7 +197,7 @@ export class MultipleChoice {
     }
 
     this.pickedIndexes.update((picked: readonly number[]) => [...picked, index]);
-    this.sound.play(index === this.config().correct_index ? 'gate_right' : 'gate_wrong');
+    this.sound.play(index === this.config().correct_index ? 'gate_right' : 'gate_wrong');this.haptic(index===this.config().correct_index?24:12);
   }
 
   protected confirm():void {
@@ -206,7 +208,7 @@ export class MultipleChoice {
     this.multiAttempts.update(n=>n+1);
     const matched = correctSelection(selection,correct);
     if(matched)this.multiSolved.set(true);
-    this.sound.play(matched ? 'gate_right' : 'gate_wrong');
+    this.sound.play(matched ? 'gate_right' : 'gate_wrong');this.haptic(matched?24:12);
   }
 
   protected clearSelections(): void {

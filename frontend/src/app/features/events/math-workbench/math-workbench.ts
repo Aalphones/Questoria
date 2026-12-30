@@ -1,3 +1,4 @@
+import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
@@ -17,10 +18,11 @@ import {
   selector: 'qst-math-workbench',
   imports: [TaskCard],
   templateUrl: './math-workbench.html',
-  styleUrl: './math-workbench.scss',
+  styleUrls: ['./math-workbench.scss', './math-instruments.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MathWorkbench {
+  private readonly haptic=learningHaptic();
   private readonly sound = inject(GameSound);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly content = inject(ContentService);
@@ -187,7 +189,7 @@ export class MathWorkbench {
     if (!config||this.gestureBusy) return;
     const next = [...this.values()];
     next[index] += difference;
-    if (quantityValid(config, next)) { if (this.change(next)) this.sound.play('tap'); }
+    if (quantityValid(config, next)) { if (this.change(next)) {this.sound.play('tap');this.haptic(10);} }
     else this.notice.set('Hier ist kein weiterer Platz oder Vorrat frei.');
   }
 
@@ -206,7 +208,7 @@ export class MathWorkbench {
     const config = this.quantity();
     if (!config || source === target || !config.groups[source] || !config.groups[target]) return;
     const next = transferQuantity(config, this.values(), source, target);
-    if (next) { if(this.change(next)) this.sound.play('collect'); }
+    if (next) { if(this.change(next)) {this.sound.play('collect');this.haptic(16);} }
     else this.notice.set('Dafür fehlen Stücke oder ein freier Platz.');
   }
 
@@ -359,7 +361,7 @@ export class MathWorkbench {
     if (!config?.denominations?.length||this.gestureBusy) return;
     const next = [...this.values()];
     next[index] += difference;
-    if (piecesValid(config, next)) { if(this.change(next)) this.sound.play('collect'); }
+    if (piecesValid(config, next)) { if(this.change(next)) {this.sound.play('collect');this.haptic(16);} }
     else this.notice.set('Diese Stücke passen nicht mehr auf die Skala.');
   }
 
@@ -518,11 +520,11 @@ export class MathWorkbench {
     if (correct) {
       this.solved.set(true);
       this.notice.set('Das stimmt!');
-      this.sound.play('gate_right');
+      this.sound.play('gate_right');this.haptic(24);
     } else {
       this.mistakes.update(count => count + 1);
       this.notice.set('Noch nicht ganz. Du kannst alles weiter verändern.');
-      this.sound.play('gate_wrong');
+      this.sound.play('gate_wrong');this.haptic(12);
     }
   }
 
