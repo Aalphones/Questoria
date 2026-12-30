@@ -36,7 +36,7 @@ squad_battle.background; keine importierten Referenzspiel-Assets. RPG-Menü zeig
 Sammlungsfortschritt, nächste verfügbare Mission, Fragmentfortschritt und
 Fähigkeitsbeschreibung aus demselben Regelmodul. Roster und Vergaben bleiben
 der vorhandene versionierte Spielstand. Pause und reduzierte Bewegung bleiben
-unterstützt. 
+unterstützt.
 
 ## Mechanik-Labor (kurze Demonstrationen, keine neuen IDs)
 Geprüfter veröffentlichten Stand: Welt afad30ecbd076d621f0ff47aed5ae097,
