@@ -13,7 +13,9 @@
 <div #actions class="task-card__actions">
   <ng-content select="[task-card-action]" />
 
-  @if (solved()) {
+  @if (solved() && !autoAdvance()) {
     <qst-main-button text="Weiter" icon="next" (pressed)="next.emit()" />
   }
 </div>
+
+<qst-solved-transition [solved]="solved() && autoAdvance()" (completed)="next.emit()" />

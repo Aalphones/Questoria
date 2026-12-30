@@ -13,7 +13,7 @@
       </div>
     }
     <button type="button" (click)="reset()" aria-label="Outfit zurücksetzen">↶</button>
-    <button type="button" class="finish" (click)="end()" [disabled]="!canFinish()">Fertig ✓</button>
+    @if (!config().goal) { <button type="button" class="finish" (click)="end()" [disabled]="!canFinish()">Fertig ✓</button> }
   </header>
   <div class="studio">
     <div class="figure-area">
@@ -69,3 +69,5 @@
     }
   }
 </section>
+
+<qst-solved-transition [solved]="!!config().goal && canFinish()" (completed)="end()" />

@@ -1,4 +1,4 @@
-<qst-task-card tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
+<qst-task-card [autoAdvance]="!free()" tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
   [notice]="notice()" [solved]="solved()" [fill]="true" (next)="done()">
   <div class="workspace">
     <div class="trace-area">

@@ -3,6 +3,7 @@
 // Oben die Fragezeile, unten rechts der Hauptknopf, dazwischen gehört alles der Aufgabe.
 :host {
   display: grid;
+  position:relative;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   gap: .3rem;

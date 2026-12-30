@@ -15,6 +15,7 @@ import {
 import { NarrationService } from '../../services/narration.service';
 import { MainButton } from '../main-button/main-button';
 import { QuestionStrip } from '../question-strip/question-strip';
+import { SolvedTransition } from '../solved-transition/solved-transition';
 
 /**
  * Die Hülle, die sich alle Aufgaben-Typen teilen: Fragezeile mit Rückmeldung und
@@ -27,7 +28,7 @@ import { QuestionStrip } from '../question-strip/question-strip';
  */
 @Component({
   selector: 'qst-task-card',
-  imports: [MainButton, QuestionStrip],
+  imports: [MainButton, QuestionStrip, SolvedTransition],
   templateUrl: './task-card.html',
   styleUrl: './task-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,8 +48,10 @@ export class TaskCard {
   readonly questionAudioUrl = input<string>();
   /** Für Aufgaben, die die freie Fläche selbst aufteilen, statt darin mittig zu stehen. */
   readonly fill = input<boolean>(false);
-  /** Erst die gelöste Aufgabe zeigt „Weiter“. */
+  /** Sobald das bewertete Rätsel gelöst ist, erfolgt der gemeinsame Übergang. */
   readonly solved = input<boolean>(false);
+  /** Freie Atelier- und Erkundungsmodi bleiben absichtlich selbstbestimmt. */
+  readonly autoAdvance = input(true);
   /** Rückmeldung zur letzten Antwort, in der Fragezeile. */
   readonly notice = input<string | null>(null);
 
@@ -60,7 +63,7 @@ export class TaskCard {
   private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
   /** Wer mit der Tastatur gelöst hat, steht gleich auf „Weiter“. */
   private readonly focusNext = afterRenderEffect(() => {
-    if (this.solved()) {
+    if (this.solved() && !this.autoAdvance()) {
       this.actions().nativeElement.querySelector('button')?.focus();
     }
   });

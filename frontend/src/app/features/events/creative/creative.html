@@ -1,4 +1,4 @@
-<qst-task-card tag="Kreativatelier" [question]="question()" [questionAudioUrl]="audio()"
+<qst-task-card [autoAdvance]="scored()" tag="Kreativatelier" [question]="question()" [questionAudioUrl]="audio()"
   [notice]="notice()" [solved]="!scored() || solved()" [fill]="true" (next)="done()">
   <div class="workspace">
     @if (!mixer()) {

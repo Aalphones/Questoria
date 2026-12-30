@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { pulseHaptic } from '../../../services/haptics';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
   inject, input, signal, viewChild } from '@angular/core';
@@ -16,6 +17,7 @@ import { addProgress, available, inZone, percent, requirement, restoreState, sol
 
 @Component({
   selector: 'qst-interaction-scene',
+  imports:[SolvedTransition],
   templateUrl: './interaction-scene.html',
   styleUrl: './interaction-scene.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { StagePause } from '../../episode/stage-pause';
 import { InputModeService } from '../../../services/input-mode.service';
 import { pulseHaptic } from '../../../services/haptics';
@@ -54,7 +55,7 @@ interface TargetView {
  */
 @Component({
   selector: 'qst-image-search',
-  imports: [QuestionStrip, MainButton, ImageSlot, SceneLayerView],
+  imports: [SolvedTransition, QuestionStrip, MainButton, ImageSlot, SceneLayerView],
   host: { class: 'episode-stage-fill' },
   templateUrl: './image-search.html',
   styleUrl: './image-search.scss',

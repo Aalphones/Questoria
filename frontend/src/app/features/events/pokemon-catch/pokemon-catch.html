@@ -103,9 +103,7 @@
     }
   </p>
 
-  @if (celebrated()) {
-    <qst-main-button text="Weiter" icon="next" (pressed)="finish()" />
-  } @else if (!caught()) {
+  @if (!caught()) {
     <!--
       Bewusst nicht gesperrt, solange ein Ball fliegt: ein gesperrter Knopf
       verliert den Tastatur-Fokus, und das Kind käme nach dem ersten Wurf mit
@@ -114,3 +112,5 @@
     <qst-main-button text="Ball werfen" (pressed)="throwBall()" />
   }
 </footer>
+
+<qst-solved-transition [solved]="celebrated()" (completed)="finish()" />

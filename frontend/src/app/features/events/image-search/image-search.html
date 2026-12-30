@@ -79,7 +79,9 @@
   @if (notice(); as message) {
     <p class="image-search__notice" role="status">{{ message }}</p>
   }
-  @if (solved()) {
+  @if (explore() && config().find_count === undefined && solved()) {
     <qst-main-button class="image-search__next" text="Weiter" icon="next" (pressed)="finish()" />
   }
 </footer>
+
+<qst-solved-transition [solved]="solved() && (!explore() || config().find_count !== undefined)" (completed)="finish()" />

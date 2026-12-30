@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import type { DataValue } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -13,7 +14,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { dressSnap, equip, goalMet, orderedGarments, restoreOutfit, type DressSlot, type DressUpConfig, type Garment } from './dress-up.rules';
 
 @Component({
-  selector:'qst-dress-up',templateUrl:'./dress-up.html',styleUrl:'./dress-up.scss',
+  selector:'qst-dress-up',imports:[SolvedTransition],templateUrl:'./dress-up.html',styleUrl:'./dress-up.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,host:{class:'episode-stage-fill'},
 })
 export class DressUp {

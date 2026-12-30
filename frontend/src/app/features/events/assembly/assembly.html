@@ -1,4 +1,4 @@
-<qst-task-card tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
+<qst-task-card [autoAdvance]="!free()" tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
   [notice]="notice()" [solved]="done()" [fill]="true" (next)="finish()">
   <div class="workspace" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
     @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }

@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { StagePause } from '../../episode/stage-pause';
 import { pulseHaptic } from '../../../services/haptics';
 import { DOCUMENT } from '@angular/common';
@@ -73,7 +74,7 @@ import {
  */
 @Component({
   selector: 'qst-pokemon-catch',
-  imports: [ImageSlot, MainButton, ReadAloudButton],
+  imports: [ImageSlot, MainButton, ReadAloudButton, SolvedTransition],
   templateUrl: './pokemon-catch.html',
   host: { class: 'episode-stage-fill' },
   styleUrl: './pokemon-catch.scss',

@@ -1,4 +1,4 @@
-<qst-task-card
+<qst-task-card [autoAdvance]="!free()"
   [tag]="free() || guided() ? 'Klangwerkstatt' : 'Aufgabe · Lichterfolge'"
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"

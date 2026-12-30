@@ -112,7 +112,7 @@
       <button type="button" (click)="hint.set(!hint())" [attr.aria-pressed]="hint()" aria-label="Ziel zeigen" title="Ziel zeigen">?</button>
     }
     <button type="button" (click)="undo()" [disabled]="!canUndo()" aria-label="Zurücknehmen">↶</button>
-    @if (complete() || config().mode === 'free') { <button type="button" (click)="end()">Fertig</button> }
+    @if (config().mode === 'free') { <button type="button" (click)="end()">Fertig</button> }
     @if (!complete() && config().allow_skip) { <button type="button" (click)="end(true)" aria-label="Überspringen">⏭</button> }
   </footer>
   </div>
@@ -124,3 +124,5 @@
     </div>
   }
 </section>
+
+<qst-solved-transition [solved]="complete() && !reaction() && config().mode !== 'free'" (completed)="end()" />

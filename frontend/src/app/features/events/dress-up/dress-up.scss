@@ -1,4 +1,4 @@
-:host {display:block;width:100%;height:100%;min-width:0;min-height:0;}
+:host {position:relative;display:block;width:100%;height:100%;min-width:0;min-height:0;}
 .dress-stage {height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:#d8e6d9 center/cover;overflow:hidden;padding:.25rem;gap:.3rem;color:#153a43;}
 header {display:flex;align-items:center;justify-content:flex-end;gap:.3rem;padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap));padding-inline-end:env(safe-area-inset-right);}
 button {min-width:44px;min-height:44px;border:2px solid #76968b;border-radius:.65rem;background:#fff2d6;color:#153a43;font:inherit;cursor:pointer;touch-action:manipulation;}
