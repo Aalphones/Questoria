@@ -91,6 +91,7 @@ final class SavegameValidator
             }
             $this->heroRosters($progress['heroRosters'] ?? []);
             $this->hillGarages($progress['hillGarages'] ?? []);
+            $this->strategyCampaigns($progress['strategyCampaigns'] ?? []);
             $this->assemblyProjects($progress['assemblyProjects'] ?? []);
         }
 
@@ -381,7 +382,7 @@ final class SavegameValidator
                     || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick', 'side']) !== [] || (isset($entry['side']) && $entry['side'] !== 'player')) {
                     $fail();
                 }
-            } elseif (in_array($kind, ['research_cancel', 'research_pause', 'modernize', 'diplomacy', 'ability', 'hero_talent', 'hero_loot'], true)) {
+            } elseif (in_array($kind, ['research_cancel', 'research_pause', 'modernize', 'diplomacy', 'ability', 'hero_talent', 'hero_loot', 'hero_equip', 'hero_drop', 'hero_pickup', 'encounter'], true)) {
                 if ($development === null || (isset($entry['side']) && $entry['side'] !== 'player')) {
                     $fail();
                 }
@@ -389,7 +390,8 @@ final class SavegameValidator
                     'research_cancel', 'research_pause' => ['type'],
                     'modernize' => ['entity', 'type'],
                     'ability' => ['troop', 'type', 'target'],
-                    'hero_talent', 'hero_loot' => ['troop', 'type'],
+                    'hero_talent', 'hero_loot', 'hero_equip', 'hero_drop', 'hero_pickup' => ['troop', 'type'],
+                    'encounter' => ['troop', 'type', 'choice'],
                     default => [],
                 };
                 if (!array_all($fields, static fn (string $field): bool => $id($entry[$field] ?? null))
@@ -433,7 +435,7 @@ final class SavegameValidator
     private static function strategyDevelopmentCheckpoint(mixed $d, callable $id, callable $int, callable $fail): void
     {
         $smallList = static fn (mixed $v, int $max, callable $valid): bool => is_array($v) && array_is_list($v) && count($v) <= $max && array_all($v, $valid);
-        if (!is_array($d) || array_diff(array_keys($d), ['eras', 'enemyResearch', 'relation', 'fog', 'heroes', 'claimed', 'cooldowns', 'effects']) !== []
+        if (!is_array($d) || array_diff(array_keys($d), ['eras', 'enemyResearch', 'relation', 'fog', 'heroes', 'claimed', 'cooldowns', 'effects', 'dropped', 'encountered']) !== []
             || !is_array($d['eras'] ?? null) || count($d['eras']) !== 2
             || !array_key_exists('player', $d['eras']) || !array_key_exists('enemy', $d['eras'])
             || !array_all($d['eras'], static fn (mixed $x): bool => $x === null || $id($x))
@@ -456,9 +458,11 @@ final class SavegameValidator
             $fail();
         }
         foreach ($d['heroes'] as $key => $h) {
-            if (!$id((string) $key) || !is_array($h) || array_diff(array_keys($h), ['xp', 'talents', 'loot']) !== []
+            if (!$id((string) $key) || !is_array($h) || array_diff(array_keys($h), ['xp', 'talents', 'loot', 'inventory', 'equipped']) !== []
                 || !$int($h['xp'] ?? null, 0, 1000000) || !$smallList($h['talents'] ?? null, 16, $id)
-                || !$smallList($h['loot'] ?? null, 24, $id) || count(array_unique($h['talents'])) !== count($h['talents']) || count(array_unique($h['loot'])) !== count($h['loot'])) {
+                || !$smallList($h['loot'] ?? null, 24, $id) || count(array_unique($h['talents'])) !== count($h['talents']) || count(array_unique($h['loot'])) !== count($h['loot'])
+                || (array_key_exists('inventory', $h) && (!$smallList($h['inventory'],24,$id) || count(array_unique($h['inventory']))!==count($h['inventory'])))
+                || (isset($h['equipped']) && (!$id($h['equipped']) || !in_array($h['equipped'],$h['inventory']??[],true)))) {
                 $fail();
             }
         }
@@ -471,6 +475,10 @@ final class SavegameValidator
                     $fail();
                 }
             }
+        }
+        if ((isset($d['encountered']) && (!$smallList($d['encountered'],24,$id) || count(array_unique($d['encountered']))!==count($d['encountered'])))
+            || (isset($d['dropped']) && (!$smallList($d['dropped'],40,static fn (mixed $e):bool=>is_array($e)&&$id($e['id']??null)&&$id($e['item']??null)&&$int($e['x']??null,0,19)&&$int($e['y']??null,0,19))||count(array_unique(array_column($d['dropped'],'id')))!==count($d['dropped'])))) {
+            $fail();
         }
         if (array_key_exists('fog', $d)) {
             if (!is_array($d['fog']) || count($d['fog']) !== 2 || !isset($d['fog']['player'], $d['fog']['enemy'])) {
@@ -485,6 +493,20 @@ final class SavegameValidator
                         && $int($e['x'] ?? null, 0, 19) && $int($e['y'] ?? null, 0, 19) && $int($e['tick'] ?? null, 0, 6000))) {
                     $fail();
                 }
+            }
+        }
+    }
+
+    private function strategyCampaigns(mixed $all): void
+    {
+        $fail=static function (): never { throw new ApiException(422,'Ungültige Strategie-Kampagne'); };
+        $id=static fn(mixed $v):bool=>is_string($v)&&preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D',$v)===1&&!in_array($v,['constructor','prototype'],true);
+        $ids=static fn(mixed $v,int $max):bool=>is_array($v)&&array_is_list($v)&&count($v)<=$max&&array_all($v,$id)&&count(array_unique($v))===count($v);
+        if(!is_array($all)||count($all)>12){$fail();}
+        foreach($all as $slot=>$campaign){
+            if(!$id((string)$slot)||!is_array($campaign)||array_diff(array_keys($campaign),['heroes','cleared'])!==[]||!$ids($campaign['cleared']??null,128)||!is_array($campaign['heroes']??null)||count($campaign['heroes'])>24){$fail();}
+            foreach($campaign['heroes'] as $key=>$hero){
+                if(!$id((string)$key)||!is_array($hero)||array_diff(array_keys($hero),['xp','talents','inventory','equipped'])!==[]||!is_int($hero['xp']??null)||$hero['xp']<0||$hero['xp']>1000000||!$ids($hero['talents']??null,32)||!$ids($hero['inventory']??null,24)||!array_key_exists('equipped',$hero)||(isset($hero['equipped'])&&(!$id($hero['equipped'])||!in_array($hero['equipped'],$hero['inventory'],true)))){$fail();}
             }
         }
     }

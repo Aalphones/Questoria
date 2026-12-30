@@ -1,7 +1,8 @@
+import type {StrategyCampaign} from './campaign';
 import {advanceOpponent, initialOpponent, isOpponentConfig, opponentTrade, readOpponent, type OpponentConfig, type OpponentState, type OpponentTradeCommand} from './opponent';
 import {advanceScenario, initialScenario, isScenarioConfig, readScenario, scenarioResult, type ScenarioDefinition, type ScenarioState} from './scenario';
 import {advanceEconomy, assignWorkforce, canWork, initialEconomy, isEconomyConfig, readEconomy, reconcileEconomy, type EconomyConfig, type EconomyState, type WorkforceCommand} from './economy';
-import {advancedCommand, factionUnlocked, factionTypeAllowed, resolvedModernType, isDevelopmentConfig, initialDevelopment, updateFog, advanceDevelopment, advancedResearchAvailability, researchForSide, heroDamage, heroHit, shieldDamage, effectiveMoveTicks, hostile, canSee, isAdvancedCommand, readDevelopment, type AdvancedCommand, type DevelopmentConfig, type DevelopmentState, type StrategySide} from './development';
+import {advancedCommand, factionUnlocked, factionTypeAllowed, resolvedModernType, isDevelopmentConfig, initialDevelopment, updateFog, advanceDevelopment, advancedResearchAvailability, researchForSide, heroDamage, heroHit, dropDefeated, shieldDamage, effectiveMoveTicks, hostile, canSee, isAdvancedCommand, readDevelopment, type AdvancedCommand, type DevelopmentConfig, type DevelopmentState, type StrategySide} from './development';
 import { advanceTerrain, buildGround, canOccupy, initialTerrainStructure, isTerrainConfig, movementRoute, terrainApproachTargets, terrainCommand, terrainDamage, terrainDestination, terrainMove, needsTerrainMove, terrainDistance, terrainTroopOccupies, troopFootprint, isEmbarked, syncPassengers, nextWaypoint, resolveCollapse, resolveCarrierCollapse, scenarioCellBlocked, towerFire, initialTerrainRuntime, readTerrainRuntime, validTerrainRecord, validTerrainSpawn, type StrategyTerrain, type TerrainCommand, type Level, type WaypointOrder, type TerrainRuntime } from './terrain';
 import {actionsLeft, atPlanningTick, isStrategyFlow, type StrategyFlow} from './session';
 import {advanceCivic, initialCivic, isCivicConfig, population, readCivic, tradeCommand, type CivicConfig, type CivicState, type TradeCommand} from './civic';
@@ -138,11 +139,11 @@ export function isStrategyConfig(value: unknown): value is StrategyConfig {
   return c.goal.kind==='stockpile'&&c.resources.some(r=>r.id===c.goal.resource&&integer(c.goal.amount,1,r.capacity)&&(r.initial>=c.goal.amount!||c.buildings.some(b=>b.produces?.resource_id===r.id)||c.civic?.currency===r.id&&c.civic.offers.some(o=>o.direction==='export')));
 }
 function withoutStock(spawn:StrategySpawn):Omit<StrategySpawn,'stock'>{const {stock,...rest}=spawn;void stock;return rest;}
-export function initialStrategy(c:StrategyConfig):StrategyState {
+export function initialStrategy(c:StrategyConfig,prior?:StrategyCampaign):StrategyState {
   const s:StrategyState={version:1,definition:c.id,tick:0,sequence:0,nextId:1,phase:'active',view:null,
     resources:Object.fromEntries(c.resources.map(r=>[r.id,r.initial])),
     ...(c.research?.length?{research:{completed:[],queue:[]}}:{}),
-    ...(c.development?{development:initialDevelopment(c)!}:{}),
+    ...(c.development?{development:initialDevelopment(c,prior)!}:{}),
     ...(c.logistics?{logistics:initialLogistics(c)}:{}),
     ...(c.civic?{civic:initialCivic(c)}:{}),
     ...(c.scenario?{scenario:initialScenario(c)}:{}),
@@ -259,6 +260,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   }
   s.bolts=s.bolts.filter(p=>p.arrives>s.tick);
   for(const e of [...s.structures,...s.troops])if('ready' in e||!isEmbarked(e))e.hp-=health.get(e.id)??0;
+  for(const u of s.troops.filter(u=>u.hp<=0))s=dropDefeated(s,u);
   s.structures=s.structures.filter(b=>b.hp>0);s.troops=s.troops.filter(u=>u.hp>0);
 if(c.terrain){syncPassengers(c,s,previous.troops);resolveCollapse(c,s);syncPassengers(c,s,previous.troops);resolveCarrierCollapse(c,s);}
   if(s.economy){const next=advanceEconomy(c,s);s.economy=next.economy;s.resources=next.resources;
@@ -412,10 +414,10 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
 
 /** On resume verify that the persisted simulation is reconstructible from the same
  * release, fixed ticks and commands. View state is cosmetic and deliberately excluded. */
-export function restoreStrategy(c:StrategyConfig, value:unknown):StrategyState|null{
+export function restoreStrategy(c:StrategyConfig, value:unknown,prior?:StrategyCampaign):StrategyState|null{
   const snapshot=readStrategySnapshot(value,c);
   if(!snapshot)return null;
-  let state=initialStrategy(c);
+  let state=initialStrategy(c,prior);
   for(const entry of snapshot.history){
     while(state.tick<entry.tick&&state.phase==='active')state=advanceStrategy(c,state);
     if(state.tick!==entry.tick)return null;

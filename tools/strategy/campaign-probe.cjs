@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const result=esbuild.buildSync({stdin:{contents:`export * from './services/strategy-core/simulation';export * from './services/strategy-core/development';export * from './services/strategy-core/campaign';`,resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
+const mod={exports:{}};new Function('module','exports',result.outputFiles[0].text)(mod,mod.exports);const m=mod.exports;
+const integrated=process.argv.includes('--integrated');const c=JSON.parse(fs.readFileSync(path.join(__dirname,'campaign-fixture.json'),'utf8'));
+assert(m.isStrategyConfig(c));let s=m.initialStrategy(c);const issue=(kind,p)=>{const cmd={kind,seq:s.sequence+1,...p},r=integrated?m.command(c,s,cmd):m.advancedCommand(c,s,cmd,'player');assert(r?.ok,JSON.stringify(r));s=integrated?r.state:{...r.state,sequence:cmd.seq,history:[...s.history,{...cmd,tick:s.tick}]};};
+issue('encounter',{troop:'hero',type:'guide',choice:'help'});assert.equal(s.resources.supply,15);assert.equal(m.heroLevel(c,s,s.troops[0]),2);assert.equal(m.advancedCommand(c,s,{kind:'encounter',seq:s.sequence+1,troop:'hero',type:'guide',choice:'help'},'player').ok,false);
+issue('hero_talent',{troop:'hero',type:'support'});issue('hero_equip',{troop:'hero',type:'badge'});assert.equal(m.heroDamage(c,s,s.troops[0],4),7);
+issue('hero_drop',{troop:'hero',type:'badge'});assert.equal(m.heroDamage(c,s,s.troops[0],4),4);issue('hero_pickup',{troop:'hero',type:s.development.dropped[0].id});issue('hero_equip',{troop:'hero',type:'badge'});
+issue('ability',{troop:'hero',type:'ward',target:'hero'});s=m.advanceStrategy(c,s);issue('ability',{troop:'hero',type:'ward',target:'hero'});assert.equal(s.development.effects[0].amount,10);
+const fallen=m.dropDefeated(s,s.troops[0]);assert.equal(fallen.development.dropped[0].item,'badge');assert.equal(fallen.development.heroes.hero.equipped,null);
+const cloaked={...s.troops[0],id:'scout',side:'enemy',x:3,y:4};assert(!m.canSee(c,s,'player',cloaked));assert(m.canSee(c,s,'player',{...cloaked,y:3}));assert(!m.canSee(c,s,'player',{...cloaked,y:3,embarkedOn:'carrier'}));
+while(s.phase==='active')s=m.advanceStrategy(c,s);assert.equal(s.phase,'won');assert(m.readStrategySnapshot(JSON.stringify(s),c));if(integrated)assert.deepEqual(m.restoreStrategy(c,JSON.stringify(s)),s);
+const prior=m.campaignCommit(c,s);assert(m.isCampaign(prior));assert.equal(prior.heroes.wanderer.xp,3);assert.equal(prior.heroes.wanderer.equipped,'badge');assert.deepEqual(m.campaignCommit(c,s,prior),prior);
+const next=structuredClone(c);next.id='campaign_second';const initial=m.initialStrategy(next,prior);assert.equal(initial.development.heroes.hero.xp,3);assert.equal(m.heroDamage(next,initial,initial.troops[0],4),7);assert.equal(m.restoreStrategy(next,JSON.stringify(initial)),null);assert.deepEqual(m.restoreStrategy(next,JSON.stringify(initial),prior),initial);
+const invalid=structuredClone(prior);invalid.heroes.wanderer.equipped='forged';assert(!m.isCampaign(invalid));
+fs.writeFileSync(path.join(require('node:os').tmpdir(),'questoria-campaign-checkpoint.json'),JSON.stringify(s));fs.writeFileSync(path.join(require('node:os').tmpdir(),'questoria-campaign-progress.json'),JSON.stringify({adventure:prior}));
+console.log('Campaign: encounter once, XP/talent, equipment equip/drop/pickup/defeat, shield stacking, stealth/transport, replay baseline, no duplicate campaign grant passed.'+(integrated?' Integrated command replay passed.':' Direct rule probe.'));

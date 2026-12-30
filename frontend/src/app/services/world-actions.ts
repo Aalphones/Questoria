@@ -1,3 +1,4 @@
+import {campaignFor,campaignCommit} from './strategy-core/campaign';
 import { isHillConfig, isHillGarage, replayHill } from '../features/events/hill-climb/hill.rules';
 import { isStrategyConfig, restoreStrategy } from './strategy-core/simulation';
 import { Service, inject, untracked } from '@angular/core';
@@ -328,14 +329,22 @@ function applyAction(
       if (state.run && rules?.missions && !followsContent(state.run, run, rules, worldProgress)) {
         return reject('invalid', 'run.pendingRewards');
       }
+      let nextWorld = worldProgress;
       if (state.run && run.eventIndex > state.run.eventIndex) {
         const strategy = rules?.missions?.[run.episodeId]?.strategies?.[state.run.eventIndex];
-        if (strategy && (!isStrategyConfig(strategy) ||
-            restoreStrategy(strategy, state.run.cursor?.interaction?.['strategyState'])?.phase !== 'won')) {
-          return reject('invalid', 'run.strategyState');
+        if(strategy){
+          if(!isStrategyConfig(strategy))return reject('invalid','run.strategyState');
+          const prior=campaignFor(strategy,worldProgress.strategyCampaigns);
+          const result=restoreStrategy(strategy,state.run.cursor?.interaction?.['strategyState'],prior);
+          if(result?.phase!=='won')return reject('invalid','run.strategyState');
+          const slot=strategy.development?.campaign?.slot;
+          if(slot){
+            const all=worldProgress.strategyCampaigns??{},next=campaignCommit(strategy,result,prior);
+            if(!next||(!prior&&Object.keys(all).length>=12))return reject('limit','strategyCampaigns');
+            nextWorld={...worldProgress,strategyCampaigns:{...all,[slot]:next}};
+          }
         }
       }
-      let nextWorld = worldProgress;
       const hill = state.run && rules?.missions?.[run.episodeId]?.hillClimbs?.[state.run.eventIndex];
       if (hill && state.run && run.eventIndex > state.run.eventIndex) {
         const session = input.hillGarage;

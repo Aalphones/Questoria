@@ -1,3 +1,4 @@
+import type {StrategyCampaign} from '../services/strategy-core/campaign';
 import type { HillGarage } from '../features/events/hill-climb/hill.rules';
 import type { SingleGameProgress } from '../features/single-game/single-game.types';
 import type { Roster } from '../features/events/squad-battle/squad.rules';
@@ -90,6 +91,7 @@ export interface WorldProgress {
   readonly medals: readonly string[];
   readonly cards: readonly string[];
   /** Spielerbezogene Werkstatt-Projekte je stabiler Autoren-ID. */
+  readonly strategyCampaigns?: Readonly<Record<string, StrategyCampaign>>;
   readonly hillGarages?: Readonly<Record<string, HillGarage>>;
   readonly heroRosters?: Readonly<Record<string, Roster>>;
   readonly singleGame?: SingleGameProgress;

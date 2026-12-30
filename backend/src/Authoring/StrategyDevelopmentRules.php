@@ -70,7 +70,7 @@ final class StrategyDevelopmentRules
             }
         }
         $visiting = $visited = [];
-        $visit = static function (string $id) use (&$visit, &$visiting, &$visited, $tech, $path): void {
+        $visit = static function (string $id) use (&$visit, &$visiting, &$visited, $tech, $path, $config, $buildings): void {
             if (isset($visiting[$id])) {
                 throw new DraftError('invalid_definition', "$path/research", hint: 'Auch alternative Forschungszweige dürfen keinen Kreis bilden.');
             }
@@ -78,7 +78,9 @@ final class StrategyDevelopmentRules
                 return;
             }
             $visiting[$id] = true;
-            foreach ([...($tech[$id]['requires'] ?? []), ...($tech[$id]['requires_any'] ?? [])] as $key) {
+            $facility=$tech[$id]['facility'];
+            $startsReady=array_any($config['starting_buildings'],static fn(array $b):bool=>$b['side']==='player'&&$b['type']===$facility);
+            foreach ([...($tech[$id]['requires'] ?? []), ...($tech[$id]['requires_any'] ?? []), ...($startsReady?[]:($buildings[$facility]['requires_research']??[]))] as $key) {
                 $visit($key);
             }
             unset($visiting[$id]);
@@ -161,6 +163,37 @@ final class StrategyDevelopmentRules
             if (isset($a['talent']) && !array_any($heroes[$a['unit']]['talents'] ?? [], static fn (array $t): bool => $t['id'] === $a['talent'])) {
                 throw new DraftError('unknown_reference', "$p/talent");
             }
+        }
+        $equipment = VariantRules::unique($d['equipment'] ?? [], 'id', "$where/equipment");
+        foreach ($d['loot'] ?? [] as $i => $loot) {
+            if (isset($loot['equipment'])) { $reference($equipment, $loot['equipment'], "$where/loot/$i/equipment"); }
+        }
+        VariantRules::unique($d['encounters'] ?? [], 'id', "$where/encounters");
+        foreach ($d['encounters'] ?? [] as $i => $npc) {
+            if ($npc['x'] >= $config['columns'] || $npc['y'] >= $config['rows'] || array_any($config['blocked'], static fn (array $p): bool => $p['x'] === $npc['x'] && $p['y'] === $npc['y'])) {
+                throw new DraftError('invalid_terrain', "$where/encounters/$i");
+            }
+            VariantRules::unique($npc['choices'], 'id', "$where/encounters/$i/choices");
+            foreach ($npc['choices'] as $j => $choice) {
+                $materials($choice['costs'], "$where/encounters/$i/choices/$j/costs");
+                if (isset($choice['equipment'])) { $reference($equipment, $choice['equipment'], "$where/encounters/$i/choices/$j/equipment"); }
+            }
+        }
+        if (isset($d['stealth']) && !isset($d['fog'])) { throw new DraftError('invalid_definition', "$where/stealth"); }
+        VariantRules::unique($d['stealth'] ?? [], 'unit', "$where/stealth");
+        foreach ($d['stealth'] ?? [] as $i => $entry) { $reference($units, $entry['unit'], "$where/stealth/$i/unit"); }
+        if (isset($d['campaign'])) {
+            $members = $d['campaign']['members'];
+            VariantRules::unique($members, 'spawn', "$where/campaign/members");
+            VariantRules::unique($members, 'hero_id', "$where/campaign/members");
+            foreach ($members as $i => $member) {
+                if (!array_any($config['starting_units'], static fn (array $u): bool => $u['id'] === $member['spawn'] && $u['side'] === 'player' && isset($heroes[$u['type']]))) {
+                    throw new DraftError('unknown_reference', "$where/campaign/members/$i/spawn");
+                }
+            }
+        }
+        foreach ($abilities as $a) {
+            if (isset($a['stacking']) && !in_array($a['effect'], ['shield','slow'], true)) { throw new DraftError('invalid_definition', "$where/abilities/stacking"); }
         }
         VariantRules::unique($d['loot'] ?? [], 'id', "$where/loot");
         foreach ($d['loot'] ?? [] as $i => $loot) {

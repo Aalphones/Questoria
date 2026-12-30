@@ -1,7 +1,8 @@
+import {campaignFor} from '../../../services/strategy-core/campaign';
 import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
-import {abilitiesFor, abilityReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent} from '../../../services/strategy-core/development';
+import {abilitiesFor, abilityReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
 import { canOccupy, fortFor, movementRoute, effectiveTerrain, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
@@ -105,6 +106,10 @@ export class Strategy {
   protected readonly heroDefinition=computed(()=>{const u=this.selectedTroop();return u?.side==='player'?this.config().development?.heroes?.find(h=>h.unit===u.type):undefined;});
   protected readonly selectedHeroProgress=computed(()=>{const u=this.selectedTroop();return u?this.state()?.development?.heroes[u.id]:undefined;});
   protected readonly modernizationOptions=computed(()=>{const e=this.entity(),s=this.state();return e&&s&&e.side==='player'?modernOptions(this.config(),s,e):[];});
+  protected readonly selectedEncounter=signal<Encounter|null>(null);
+  protected readonly visibleEncounters=computed(()=>this.config().development?.encounters?.filter(e=>!this.state()?.development?.encountered?.includes(e.id)&&this.visiblePoint(e))??[]);
+  protected readonly visibleDrops=computed(()=>this.state()?.development?.dropped?.filter(e=>this.visiblePoint(e))??[]);
+  private campaign(){return campaignFor(this.config(),this.run.rosterProgress()?.strategyCampaigns);}
   protected readonly visibleLoot=computed(()=>this.config().development?.loot?.filter(l=>!this.state()?.development?.claimed.includes(l.id)&&this.visiblePoint(l))??[]);
 
   protected readonly routesOpen=signal(false);
@@ -182,7 +187,7 @@ export class Strategy {
         const current=this.state();
         if(!current||this.pending)return; // initial load and in-flight writes have their own path
         this.lastExternal=external;
-        const next=restoreStrategy(this.config(),external);
+        const next=restoreStrategy(this.config(),external,this.campaign());
         if(!next){this.paused.set(true);this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion.');return;}
         if(JSON.stringify(next)===JSON.stringify(current))return;
         this.paused.set(true);this.state.set(next);this.queuedInput=null;
@@ -207,7 +212,7 @@ export class Strategy {
       const external=this.externalState();this.lastExternal=external;
       const prior=external??this.run?.cursor()?.interaction?.['strategyState'];
       if(prior!==undefined){
-        const restored=restoreStrategy(this.config(),prior);
+        const restored=restoreStrategy(this.config(),prior,this.campaign());
         if(!restored){this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion. Er bleibt unverändert.');return;}
         this.state.set(restored);
         this.selected.set(restored.view?.selected??null);
@@ -226,7 +231,7 @@ export class Strategy {
           const tile=Math.min(map.offsetWidth/this.config().columns,map.offsetHeight/this.config().rows);
           this.camera.set(this.constrain(Math.min(2.5,Math.max(1,36/Math.max(1,tile))),0,0));
         }
-        void this.save(initialStrategy(this.config()));
+        void this.save(initialStrategy(this.config(),this.campaign()));
       }
     });
   }
@@ -246,7 +251,7 @@ export class Strategy {
   protected visiblePoint(p:Cell):boolean{return !this.config().development?.fog||this.visible().has(p.y*this.config().columns+p.x);}
   protected visibleBolt(p:{fromX:number;toX:number;fromY:number;toY:number;launched:number;arrives:number}):boolean{return this.visiblePoint({x:Math.floor(this.boltX(p)),y:Math.floor(this.boltY(p))});}
   protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&explored(this.config(),s,'player',p);}
-  protected entityVisible(e:Structure|Troop):boolean{return e.side==='player'||this.visiblePoint(e);}
+  protected entityVisible(e:Structure|Troop):boolean{const s=this.state();return !!s&&canSee(this.config(),s,'player',e);}
   protected relationLabel(r:Relation):string{return ({hostile:'Feindlich',neutral:'Neutral',allied:'Verbündet'})[r];}
   protected width(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.width;}
   protected height(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.height;}
@@ -318,7 +323,7 @@ export class Strategy {
     this.group.update(v=>v.includes(id)?v.filter(x=>x!==id):v.length<12?[...v,id]:v);
   }
   protected build(type:string):void{this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
-  protected select(id:string):void{this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  protected select(id:string):void{this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
@@ -356,6 +361,9 @@ export class Strategy {
         this.apply({kind:'move',seq:s.sequence+1,troop:unit.id,...to});return;
       }
     }
+    const npc=this.visibleEncounters().find(e=>e.x===p.x&&e.y===p.y);if(npc&&this.selectedTroop()){this.openEncounter(npc);return;}
+    const dropped=this.visibleDrops().find(e=>e.x===p.x&&e.y===p.y);if(dropped&&this.selectedTroop()){this.pickup(dropped);return;}
+    const loot=this.visibleLoot().find(e=>e.x===p.x&&e.y===p.y);if(loot&&this.selectedTroop()&&this.lootReachable(loot)){this.collectLoot(loot);return;}
     const hit=[...this.mapTroops(s),...s.structures].find(e=>this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):terrainTroopOccupies(this.config(),e,p)));
     if(hit){this.targetEntity(s,hit);return;}
     const entity=this.entity();
@@ -372,7 +380,7 @@ export class Strategy {
   }
   protected locked(type:string,kind:'building'|'unit'):boolean{
     const d=(kind==='building'?this.config().buildings:this.config().units).find(b=>b.id===type);
-    const s=this.state();return !!s&&!researchUnlocked(s,d?.requires_research);
+    const s=this.state();return !!s&&(!factionUnlocked(this.config(),s,'player',d?.requires_research,d?.requires_era)||!factionTypeAllowed(this.config(),'player',kind,type));
   }
   protected showResearchFor(type:string,kind:'building'|'unit'):void{
     const d=(kind==='building'?this.config().buildings:this.config().units).find(b=>b.id===type);
@@ -411,6 +419,11 @@ export class Strategy {
     const s=this.state();if(!s||this.paused()||this.writing())return;
     this.apply({kind,seq:s.sequence+1,type});
   }
+  protected equipmentLabel(id:string):string{return this.config().development?.equipment?.find(e=>e.id===id)?.label??id;}
+  protected equipmentCommand(type:string,kind:'hero_equip'|'hero_drop'):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing())this.apply({kind,seq:s.sequence+1,troop:u.id,type});}
+  protected pickup(d:DroppedEquipment):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing())this.apply({kind:'hero_pickup',seq:s.sequence+1,troop:u.id,type:d.id});}
+  protected openEncounter(e:Encounter):void{const u=this.selectedTroop();if(u&&u.side==='player'&&Math.abs(u.x-e.x)+Math.abs(u.y-e.y)<=1)this.selectedEncounter.set(e);else this.notice.set('Held zur Figur bewegen');}
+  protected encounterChoice(e:Encounter,choice:EncounterChoice):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing()){this.apply({kind:'encounter',seq:s.sequence+1,troop:u.id,type:e.id,choice:choice.id});this.selectedEncounter.set(null);}}
   protected toggleDiplomacy():void{this.researchOpen.set(false);this.routesOpen.set(false);this.shipping.set(null);this.selectedAbility.set(null);this.diplomacyOpen.update(x=>!x);}
   protected offerRelation(relation:Relation):void{const s=this.state();if(s&&!this.paused()&&!this.writing())this.apply({kind:'diplomacy',seq:s.sequence+1,relation});}
   protected modernize(m:Modernization):void{const s=this.state(),e=this.entity();if(s&&e&&!this.paused()&&!this.writing())this.apply({kind:'modernize',seq:s.sequence+1,entity:e.id,type:m.id});}
@@ -558,7 +571,7 @@ export class Strategy {
   protected retry():void{
     if(this.direct()||this.writing()||!['lost','draw'].includes(this.state()?.phase??'active'))return;
     this.paused.set(true);this.selected.set(null);this.buildKind.set(null);this.cancelLine();this.grouping.set(false);this.group.set([]);this.clearTools();
-    void this.save(initialStrategy(this.config()));
+    void this.save(initialStrategy(this.config(),this.campaign()));
   }
   protected done():void{if(this.state()?.phase==='won'&&!this.writing()&&!this.completed){this.completed=true;this.finish?.({kind:'story'});}}
   protected boltX(p:{fromX:number;toX:number;launched:number;arrives:number}):number{

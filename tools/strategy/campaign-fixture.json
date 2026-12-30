@@ -1,0 +1,256 @@
+{
+  "id": "campaign_first",
+  "title": "Nebelpass",
+  "instruction": "Hilf der Figur, sammle das Abzeichen und erforsche das Land.",
+  "columns": 8,
+  "rows": 6,
+  "duration_ticks": 800,
+  "blocked": [
+    {
+      "x": 4,
+      "y": 0
+    },
+    {
+      "x": 4,
+      "y": 5
+    }
+  ],
+  "resources": [
+    {
+      "id": "supply",
+      "label": "Vorrat",
+      "initial": 16,
+      "capacity": 40
+    }
+  ],
+  "buildings": [
+    {
+      "id": "lab",
+      "label": "Sternenlabor",
+      "width": 2,
+      "height": 2,
+      "health": 40,
+      "build_ticks": 30,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 6
+        }
+      ],
+      "produces": {
+        "resource_id": "supply",
+        "amount": 1
+      },
+      "interval_ticks": 4
+    },
+    {
+      "id": "workshop",
+      "label": "Sternenwerkstatt",
+      "width": 1,
+      "height": 1,
+      "health": 18,
+      "build_ticks": 40,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 4
+        }
+      ],
+      "trains": [
+        "guard"
+      ],
+      "requires_research": [
+        "tools"
+      ]
+    },
+    {
+      "id": "shadow",
+      "label": "Schattenmal",
+      "width": 1,
+      "height": 1,
+      "health": 12,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 40
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Sternenhüter",
+      "health": 18,
+      "move_ticks": 5,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 12,
+      "projectile_ticks": 4,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 4
+        }
+      ],
+      "train_ticks": 40,
+      "requires_research": [
+        "guardian"
+      ]
+    }
+  ],
+  "research": [
+    {
+      "id": "tools",
+      "label": "Werkzeugkunde",
+      "description": "Eröffnet die Sternenwerkstatt.",
+      "facility": "lab",
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 2
+        }
+      ],
+      "duration_ticks": 60
+    },
+    {
+      "id": "guardian",
+      "label": "Hütertraining",
+      "description": "Schaltet den Sternenhüter und mehr Angriffskraft frei.",
+      "facility": "lab",
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 3
+        }
+      ],
+      "duration_ticks": 100,
+      "requires": [
+        "tools"
+      ],
+      "unit_damage_bonus": {
+        "unit": "guard",
+        "amount": 2
+      }
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "home",
+      "type": "lab",
+      "side": "player",
+      "x": 0,
+      "y": 2
+    },
+    {
+      "id": "enemy",
+      "type": "shadow",
+      "side": "enemy",
+      "x": 6,
+      "y": 2
+    }
+  ],
+  "starting_units": [
+    {
+      "id": "hero",
+      "side": "player",
+      "type": "guard",
+      "x": 3,
+      "y": 2
+    }
+  ],
+  "protect": "home",
+  "goal": {
+    "kind": "stockpile",
+    "resource": "supply",
+    "amount": 20
+  },
+  "development": {
+    "fog": {
+      "unit_range": 2,
+      "building_range": 2,
+      "line_of_sight": true
+    },
+    "diplomacy": {
+      "initial": "neutral"
+    },
+    "heroes": [
+      {
+        "unit": "guard",
+        "thresholds": [
+          3
+        ],
+        "xp_hit": 1,
+        "xp_kill": 3,
+        "talents": [
+          {
+            "id": "support",
+            "label": "Stärkung",
+            "level": 2,
+            "ability": "ward"
+          }
+        ]
+      }
+    ],
+    "equipment": [
+      {
+        "id": "badge",
+        "label": "Abzeichen",
+        "damage_bonus": 3
+      }
+    ],
+    "encounters": [
+      {
+        "id": "guide",
+        "label": "Wegweiserin",
+        "x": 3,
+        "y": 3,
+        "choices": [
+          {
+            "id": "help",
+            "label": "Helfen",
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 1
+              }
+            ],
+            "xp": 3,
+            "equipment": "badge"
+          }
+        ]
+      }
+    ],
+    "abilities": [
+      {
+        "id": "ward",
+        "label": "Schild",
+        "unit": "guard",
+        "target": "self",
+        "effect": "shield",
+        "amount": 5,
+        "duration_ticks": 20,
+        "range": 0,
+        "cooldown_ticks": 1,
+        "costs": [],
+        "stacking": "add"
+      }
+    ],
+    "stealth": [
+      {
+        "unit": "guard",
+        "detection_range": 1
+      }
+    ],
+    "campaign": {
+      "slot": "adventure",
+      "members": [
+        {
+          "spawn": "hero",
+          "hero_id": "wanderer"
+        }
+      ]
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import {isCampaign} from './strategy-core/campaign';
 import { isHillGarage, readHillReplay } from '../features/events/hill-climb/hill.rules';
 import { HILL_DIRECT_DISTANCE_MAX, HILL_DIRECT_TRACK_MAX, hillTrackId } from '../features/single-game/hill-single.types';
 import { readStrategySnapshot } from './strategy-core/simulation';
@@ -549,12 +550,12 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? []
       : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
     ...(version < 4 ? [] : ['stored', 'removedRoads', 'city']),
-    ...(version < 5 ? [] : ['assemblyProjects','heroRosters','singleGame','hillGarages']),
+    ...(version < 5 ? [] : ['assemblyProjects','heroRosters','singleGame','hillGarages','strategyCampaigns']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
   const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
-  const { stored, removedRoads, city, assemblyProjects, heroRosters, singleGame, hillGarages } = world;
+  const { stored, removedRoads, city, assemblyProjects, heroRosters, singleGame, hillGarages, strategyCampaigns } = world;
   const { buildings = [] } = record(base, ['buildings']);
   const instances = listOf(buildings, Infinity, (entry: unknown) =>
     readBuilding(entry, version < 4 ? count : integer),
@@ -601,10 +602,15 @@ function readWorld(value: unknown, version: number): WorldProgress {
       : { removedRoads: [...new Set(listOf(removedRoads, MAX_ROADS, cell))] }),
     ...(city === undefined ? {} : { city: readCity(city) }),
     ...(singleGame === undefined ? {} : { singleGame: readSingleGame(singleGame, releaseId) }),
+    ...(strategyCampaigns === undefined ? {} : { strategyCampaigns: readStrategyCampaigns(strategyCampaigns) }),
     ...(hillGarages === undefined ? {} : { hillGarages: readHillGarages(hillGarages) }),
     ...(heroRosters === undefined ? {} : { heroRosters: readHeroRosters(heroRosters) }),
     ...(assemblyProjects === undefined ? {} : { assemblyProjects: readAssemblyProjects(assemblyProjects) }),
   };
+}
+
+function readStrategyCampaigns(value:unknown):NonNullable<WorldProgress['strategyCampaigns']>{
+  const data=record(value);check(Object.keys(data).length<=12);return Object.fromEntries(Object.entries(data).map(([key,v])=>{check(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(key)&&!['constructor','prototype'].includes(key)&&isCampaign(v));return [key,v];}));
 }
 
 function readHillGarages(value: unknown): NonNullable<WorldProgress['hillGarages']> {
