@@ -164,6 +164,11 @@ function readInteraction(value: unknown) {
       case 'placements':
         return [key, dictionary(field, id)] as const;
       case 'matchedPairs':
+      case 'firstMultiPick':
+        check(Array.isArray(field) && field.length<=12 &&
+          field.every(index=>typeof index==='number'&&Number.isInteger(index)&&index>=0&&index<12) &&
+          new Set(field).size===field.length);
+        return [key,field.map(count)] as const;
       case 'pickedIndexes':
       case 'foundIndexes':
       case 'exploredTargets':
@@ -183,6 +188,7 @@ function readInteraction(value: unknown) {
         return [key, field] as const;
       case 'magicCast':
       case 'solved':
+      case 'multiSolved':
       case 'firstTryCorrect':
         check(typeof field === 'boolean' || (key === 'firstTryCorrect' && field === null));
         return [key, field] as const;
@@ -211,6 +217,8 @@ function readInteraction(value: unknown) {
         return [key,count(field)] as const;
       case 'segmentIndex':
         check(typeof field === 'number' && field <= 31);
+        return [key,count(field)] as const;
+      case 'multiAttempts':
         return [key,count(field)] as const;
       default:
         check(['lineIndex', 'retries', 'mistakeCount', 'missCount', 'mistakes', 'reached', 'spellAttempts'].includes(key));

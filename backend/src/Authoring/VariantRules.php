@@ -40,6 +40,27 @@ final class VariantRules
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
         }
+        if ($kind === 'multiple_choice' && isset($c['correct_indices'])) {
+            $indices = $c['correct_indices'];
+            if (isset($c['correct_index']) || !array_is_list($indices) || count($indices) < 2 || count($indices) > 12 || count(array_unique($indices)) !== count($indices)) {
+                throw new DraftError('invalid_value', "$path/correct_indices", hint: 'Mindestens zwei verschiedene richtige Antwortindizes; correct_index weglassen.');
+            }
+            if (!isset($c['options']['$bind'])) {
+                $count = count($c['options']);
+                if ($count > 12 || count($indices) > $count) {
+                    throw new DraftError('invalid_count', "$path/options", hint: 'Mehrfachauswahl nutzt bis zu zwölf Antworten.');
+                }
+                foreach ($indices as $i => $index) {
+                    if (!is_int($index) || $index < 0 || $index >= $count) {
+                        throw new DraftError('out_of_bounds', "$path/correct_indices/$i");
+                    }
+                    $matches = array_keys($c['options'], $c['options'][$index]);
+                    if (count($matches) > 1) {
+                        throw new DraftError('ambiguous_answer', "$path/options/$index", hint: 'Gleiche Antwort nicht mehrfach anbieten.');
+                    }
+                }
+            }
+        }
         if (isset($c['find_count']) && !is_array($c['find_count']) && !isset($c['targets']['$bind']) && $c['find_count'] > count($c['targets'])) {
             throw new DraftError('out_of_bounds', "$path/find_count");
         }

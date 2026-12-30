@@ -47,10 +47,15 @@ function single(answersOf?: (config: unknown, outcome: ScoredOutcome) => Answers
 }
 
 function multipleChoice(config: unknown, outcome: ScoredOutcome): Answers {
-  const { options, correct_index: correctIndex } = config as MultipleChoiceConfig;
+  const { options, correct_index: correctIndex, correct_indices: correctIndices } = config as MultipleChoiceConfig;
+  if(correctIndices){
+    const labels=(indices:readonly number[])=>indices.map(index=>options[index]?.label).filter(label=>label!==undefined).join(', ');
+    const given=Array.isArray(outcome.answer)?labels(outcome.answer.filter((v):v is number=>typeof v==='number')):null;
+    return {given,expected:labels(correctIndices)};
+  }
   const given = typeof outcome.answer === 'number' ? options[outcome.answer]?.label : undefined;
 
-  return { given: given ?? null, expected: options[correctIndex]?.label ?? null };
+  return { given: given ?? null, expected: correctIndex === undefined ? null : options[correctIndex]?.label ?? null };
 }
 
 function textInput(config: unknown, outcome: ScoredOutcome): Answers {

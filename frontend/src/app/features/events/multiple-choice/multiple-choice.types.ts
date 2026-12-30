@@ -1,7 +1,7 @@
 import { MultipleChoiceConfig } from '../../../models/content.types';
 
 /** Zustand einer Antwort, nachdem sie angetippt wurde. */
-export type AnswerState = 'open' | 'correct' | 'wrong';
+export type AnswerState = 'open' | 'selected' | 'correct' | 'wrong';
 
 /** Eine Antwort, fertig zum Anzeigen. */
 export interface AnswerView {
@@ -34,15 +34,30 @@ export function isMultipleChoiceConfig(config: unknown): config is MultipleChoic
     return false;
   }
 
-  return (
-    options.every(
+  const optionsValid = options.every(
       (option) =>
         typeof option?.label === 'string' &&
         (option.image === undefined || typeof option.image === 'string'),
-    ) &&
+    );
+  if (!optionsValid) return false;
+  const correctIndices = candidate.correct_indices;
+  if (correctIndices !== undefined) {
+    return correctIndex === undefined &&
+      Array.isArray(correctIndices) && options.length <= 12 &&
+      correctIndices.length >= 2 && correctIndices.length <= options.length &&
+      new Set(correctIndices).size === correctIndices.length &&
+      correctIndices.every(index => Number.isInteger(index) && index >= 0 && index < options.length);
+  }
+  return (
     typeof correctIndex === 'number' &&
     Number.isInteger(correctIndex) &&
     correctIndex >= 0 &&
     correctIndex < options.length
   );
+}
+
+/** Reihenfolge der Taps ist bei einer Mehrfachauswahl irrelevant. */
+export function correctSelection(selection: readonly number[], correct: readonly number[]): boolean {
+  return selection.length===correct.length && new Set(selection).size===selection.length &&
+    selection.every(index=>correct.includes(index));
 }

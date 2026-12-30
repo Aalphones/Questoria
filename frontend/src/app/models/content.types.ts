@@ -573,7 +573,9 @@ export interface MultipleChoiceConfig {
   question_image?: string;
   options: AnswerOption[];
   /** 0-basiert, Index in options */
-  correct_index: number;
+  correct_index?: number;
+  /** V2: alle richtigen Antwortindizes auswählen und gemeinsam prüfen. Exklusiv zu correct_index. */
+  correct_indices?: readonly number[];
 }
 
 /** Die aufgelöste Konfiguration eines `text_input`-Events (Abschnitt 5.4, ausgelagert). */

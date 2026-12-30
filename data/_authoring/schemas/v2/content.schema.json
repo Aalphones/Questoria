@@ -299,14 +299,40 @@
         },
         "stimulus_sound_asset_id": {
           "$ref": "#/$defs/file"
+        },
+        "correct_indices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "minItems": 2,
+          "maxItems": 12,
+          "uniqueItems": true
         }
       },
       "required": [
         "question",
-        "options",
-        "correct_index"
+        "options"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "correct_index"
+              ]
+            },
+            {
+              "required": [
+                "correct_indices"
+              ]
+            }
+          ]
+        }
+      ]
     },
     "multiple_choice_variant": {
       "type": "object",
@@ -418,15 +444,41 @@
                 },
                 "stimulus_sound_asset_id": {
                   "$ref": "#/$defs/file"
+                },
+                "correct_indices": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 11
+                  },
+                  "minItems": 2,
+                  "maxItems": 12,
+                  "uniqueItems": true
                 }
               },
               "required": [
                 "id",
                 "question",
-                "options",
-                "correct_index"
+                "options"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "oneOf": [
+                    {
+                      "required": [
+                        "correct_index"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "correct_indices"
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             "minItems": 1
           }
@@ -556,14 +608,40 @@
                     },
                     "stimulus_sound_asset_id": {
                       "$ref": "#/$defs/file"
+                    },
+                    "correct_indices": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "minItems": 2,
+                      "maxItems": 12,
+                      "uniqueItems": true
                     }
                   },
                   "required": [
                     "question",
-                    "options",
-                    "correct_index"
+                    "options"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "oneOf": [
+                        {
+                          "required": [
+                            "correct_index"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "correct_indices"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
                 },
                 "ranges": {
                   "type": "object",

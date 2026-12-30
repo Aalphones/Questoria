@@ -183,10 +183,26 @@ final class DataFlow
             return;
         }
         $fields = self::outcomeFields($kind, RoundRules::isScored($event, $objects));
+        if ($kind === 'multiple_choice') {
+            $answerTypes = [];
+            foreach (self::configs($event, $objects, $path) as $variant) {
+                $answerTypes[isset($variant['correct_indices']) ? 'list' : 'number'] = true;
+            }
+            if (count($answerTypes) === 1) {
+                $fields['answer'] = array_key_first($answerTypes);
+            } else {
+                // In einem Pool mit gemischten Antwortmodi bleiben nur die
+                // typstabilen Ergebnisfelder verfügbar.
+                unset($fields['answer']);
+            }
+        }
         if ($type['type'] !== 'object') {
             throw new DraftError('type_mismatch', $target, hint: 'Ergebnisfelder als object deklarieren.');
         }
         foreach ($type['fields'] as $key => $field) {
+            if ($kind === 'multiple_choice' && $key === 'answer' && $field['type'] === 'list' && ($field['min_items'] ?? 0) > 1) {
+                throw new DraftError('type_mismatch', "$target/fields/$key/min_items", hint: 'Die erste bestätigte Auswahl kann nur einen Eintrag enthalten.');
+            }
             if (($fields[$key] ?? null) !== $field['type']
                 || ($field['type'] === 'list' && $field['items']['type'] !== (($kind === 'interaction_scene' ? $key === 'action_ids' : in_array($kind, ['sorting', 'light_sequence', 'logic_path', 'attention', 'puzzle', 'arrangement', 'creative'], true)) ? 'text' : 'number'))) {
                 throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));

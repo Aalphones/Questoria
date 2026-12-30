@@ -264,3 +264,11 @@
 }
 
 .hear-option{min-height:44px;background:var(--look-paper);color:var(--look-on-paper);font:inherit;border:1px solid currentColor;border-radius:.5rem;}
+
+.multiple-choice__options--multi {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));grid-template-rows:none;grid-auto-rows:minmax(5rem,max-content);overflow:auto;}
+.multiple-choice__options--multi .multiple-choice__option {align-self:stretch;}
+.multiple-choice__options--multi .multiple-choice__answer {margin-block-end:0;min-block-size:3rem;}
+.multiple-choice__options--multi .multiple-choice__answer--selected {outline:3px solid #d87c24;outline-offset:1px;}
+.multiple-choice__options--multi .multiple-choice__answer--selected .multiple-choice__label {border-color:#d87c24;}
+.confirm {background:#ffc671;color:#231704;font-weight:700;padding-inline:1rem;}
+.confirm:disabled {opacity:.55;}

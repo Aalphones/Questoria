@@ -437,7 +437,7 @@ final class MissionFlow
         if ($type === 'reward') {
             AwardRules::check($config, $path, $this->cards, array_filter($this->objects['reward'] ?? [], static fn (array $row): bool => isset($row['package'])));
         }
-        if ($type === 'multiple_choice') {
+        if ($type === 'multiple_choice' && !isset($config['correct_indices'])) {
             $matches = array_keys($config['options'], $config['options'][$config['correct_index']]);
             if (count($matches) > 1) {
                 throw new DraftError('ambiguous_answer', "$path/options", hint: "Die richtige Antwort „{$config['options'][$config['correct_index']]['label']}“ steht mehrfach zur Wahl.");
@@ -490,8 +490,24 @@ final class MissionFlow
             $isCorrect = $choose(2) === 0;
             $answer = range(0, count($config['strokes']) - 1);
         } elseif ($type === 'multiple_choice') {
-            $answer = $choose(count($config['options']));
-            $isCorrect = $answer === $config['correct_index'];
+            if (isset($config['correct_indices'])) {
+                $expected = $config['correct_indices'];
+                sort($expected);
+                $isCorrect = $choose(2) === 0;
+                if ($isCorrect) {
+                    $answer = $expected;
+                } else {
+                    $size = count($config['options']);
+                    $mask = $choose((1 << $size) - 1) + 1;
+                    $answer = array_values(array_filter(range(0, $size - 1), static fn (int $index): bool => ($mask & (1 << $index)) !== 0));
+                    if ($answer === $expected) {
+                        $answer = array_slice($expected, 0, -1);
+                    }
+                }
+            } else {
+                $answer = $choose(count($config['options']));
+                $isCorrect = $answer === $config['correct_index'];
+            }
         } elseif ($type === ClimbRules::TYPE) {
             $isCorrect = $choose(2) === 0;
             // Erste Wahl je Tor. Der falsche Verlauf wählt überall einen anderen Block.

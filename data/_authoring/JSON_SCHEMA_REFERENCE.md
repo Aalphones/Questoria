@@ -1034,6 +1034,20 @@ Genau vier Optionen (2×2-Raster im Design). Im Vorlesemodus wird über jeder An
 
 **`question_image` zeigt eine gemeinsame Vorlage.** Gehört ein Bild zur Frage statt zu einer Antwort (eine Scheibe mit Loch, ein Muster, ein Grundriss), steht es hier: Es erscheint einmal zwischen Frage und Antworten, in beiden Lesemodi. Die Antwortbilder zeigen dann nur ihr eigenes Motiv. Ohne das Feld bleibt das Layout wie bisher. Als Bindung braucht es eine Ausgabe vom Typ `asset` mit Rolle `illustration`.
 
+**V2 Mehrfachauswahl**: Für Höraufgaben mit mehreren passenden Antworten
+`correct_indices: [0,2]` statt `correct_index` setzen (exklusiv). 2 bis 12
+verschiedene gültige Indizes, bis zu zwölf Antworten. Die Auswahl kann ohne
+Wertung beliebig an- und abgewählt werden, erst „Prüfen“ zählt einen Versuch.
+Korrekt ist genau die vollständige Menge ohne falsche Zusatzantwort. Die
+erste bestätigte Auswahl (aufsteigende Antwortindizes) wird als Zahlenliste
+in `answer` ausgegeben (list<number>, min_items höchstens 1); `attempts`, `correct` und `score` behalten ihre
+bisherige Bedeutung. Vorhandene Einzelantworten geben weiterhin eine Zahl.
+Mischt ein Pool/Variantenobjekt beide Modi, darf `answer` nicht ausgegeben
+werden (die übrigen Ergebnisfelder bleiben möglich). `correct_indices`
+ist eine statische Liste, kein Datenpool- oder Generator-Platzhalter.
+Die einzelnen Ton-/Sprachoptionen lassen sich unabhängig anhören;
+die Beschriftung bzw. ein Bild bietet eine zugängliche Alternative.
+
 ### 5.4 `text_input` (ausgelagert)
 
 ```json

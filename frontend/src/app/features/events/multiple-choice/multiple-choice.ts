@@ -20,16 +20,18 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { AnswerState, AnswerView } from './multiple-choice.types';
+import { AnswerState, AnswerView, correctSelection } from './multiple-choice.types';
 
 const ANSWER_MARKS: Readonly<Record<AnswerState, string | null>> = {
   open: null,
+  selected: '●',
   correct: '✓',
   wrong: '✕',
 };
 
 const ANSWER_STATE_LABELS: Readonly<Record<AnswerState, string | null>> = {
   open: null,
+  selected: 'Ausgewählt',
   correct: 'Richtige Antwort',
   wrong: 'Falsche Antwort',
 };
@@ -85,10 +87,15 @@ export class MultipleChoice {
   private readonly pickedIndexes = signal<readonly number[]>([]);
   /** Nur der erste Tipp entscheidet über den Stern (`correctFirstTry`). */
   private readonly firstPick = signal<number | null>(null);
+  protected readonly multi = computed(() => this.config().correct_indices !== undefined);
+  protected readonly selectionCount = computed(()=>this.pickedIndexes().length);
+  private readonly firstMultiPick = signal<readonly number[]>([]);
+  private readonly multiAttempts = signal(0);
+  private readonly multiSolved = signal(false);
 
   constructor() {
     inject(DestroyRef).onDestroy(()=> this.stopSound?.());
-    this.run.trackInteraction({ firstPick: this.firstPick, pickedIndexes: this.pickedIndexes });
+    this.run.trackInteraction({ firstPick: this.firstPick, pickedIndexes: this.pickedIndexes, firstMultiPick:this.firstMultiPick, multiAttempts:this.multiAttempts, multiSolved:this.multiSolved });
   }
 
   protected playOption(index: number): void {
@@ -102,7 +109,8 @@ export class MultipleChoice {
     if(id) {this.stopSound?.();this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),id),true);}
   }
   protected readonly solved = computed<boolean>(() =>
-    this.pickedIndexes().includes(this.config().correct_index),
+    this.multi() ? this.multiSolved() && this.multiAttempts()>0 && correctSelection(this.pickedIndexes(),this.config().correct_indices ?? []) :
+      this.config().correct_index !== undefined && this.pickedIndexes().includes(this.config().correct_index!),
   );
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
@@ -139,7 +147,9 @@ export class MultipleChoice {
     // und `track`. Gemischt wird nur, an welcher Stelle die Antwort steht.
     return this.answerOrder().map((index: number) => {
       const option: AnswerOption = config.options[index];
-      const state = answerState(index, config.correct_index, picked);
+      const state = this.multi()
+        ? picked.includes(index) ? solved ? 'correct' : 'selected' : 'open'
+        : answerState(index, config.correct_index, picked);
 
       return {
         index,
@@ -148,13 +158,18 @@ export class MultipleChoice {
         state,
         mark: ANSWER_MARKS[state],
         stateLabel: ANSWER_STATE_LABELS[state],
-        locked: solved || picked.includes(index),
+        locked: solved || (!this.multi() && picked.includes(index)),
       };
     });
   });
 
   /** Erscheint nach dem ersten Tipp. */
   protected readonly notice = computed<string | null>(() => {
+    if (this.multi()) {
+      if (this.solved()) return 'Alle richtigen Antworten gefunden!';
+      if (this.multiAttempts() > 0) return 'Noch nicht ganz richtig. Ändere deine Auswahl und prüfe erneut.';
+      return 'Wähle alle passenden Antworten und prüfe deine Auswahl.';
+    }
     if (this.firstPick() === null) {
       return null;
     }
@@ -165,6 +180,11 @@ export class MultipleChoice {
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
 
   protected pick(index: number): void {
+    if(this.multi()){
+      if(this.solved()||index<0||index>=this.config().options.length)return;
+      this.pickedIndexes.update(picked=>picked.includes(index)?picked.filter(i=>i!==index):[...picked,index]);
+      return;
+    }
     if (this.solved() || this.pickedIndexes().includes(index)) {
       return;
     }
@@ -176,12 +196,27 @@ export class MultipleChoice {
     this.pickedIndexes.update((picked: readonly number[]) => [...picked, index]);
   }
 
+  protected confirm():void {
+    const correct=this.config().correct_indices;
+    if(!correct||this.solved()||!this.pickedIndexes().length)return;
+    const selection=[...this.pickedIndexes()].sort((a,b)=>a-b);
+    if(this.multiAttempts()===0)this.firstMultiPick.set(selection);
+    this.multiAttempts.update(n=>n+1);
+    if(correctSelection(selection,correct))this.multiSolved.set(true);
+  }
+
   protected finish(): void {
     if (!this.solved()) {
       return;
     }
 
     this.narration.stop();
+    this.stopSound?.();
+    if(this.multi()){
+      this.finishStep({kind:'scored',answer:this.firstMultiPick(),retries:Math.max(0,this.multiAttempts()-1),
+        correctFirstTry:this.multiAttempts()===1});
+      return;
+    }
     this.finishStep({
       kind: 'scored',
       answer: this.firstPick(),
@@ -202,7 +237,7 @@ export class MultipleChoice {
 
 function answerState(
   index: number,
-  correctIndex: number,
+  correctIndex: number | undefined,
   picked: readonly number[],
 ): AnswerState {
   if (!picked.includes(index)) {

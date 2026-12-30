@@ -27,7 +27,8 @@
         "/variants/*/question_audio_path": "Asset-ID (voice). Bei gebundener Frage ebenfalls aus dem Pool einsetzen oder weglassen.",
         "/correct_index": "0-basierter Index innerhalb options.",
         "/options/*/image": "Asset-ID (answer).",
-        "/question_image": "Asset-ID (illustration). Gemeinsames Bild zur Frage, einmal zwischen Frage und Antworten gezeigt, auch im Lesemodus. Die Antwortbilder zeigen dann nur ihr eigenes Motiv."
+        "/question_image": "Asset-ID (illustration). Gemeinsames Bild zur Frage, einmal zwischen Frage und Antworten gezeigt, auch im Lesemodus. Die Antwortbilder zeigen dann nur ihr eigenes Motiv.",
+        "/correct_indices": "V2: zwei bis zwölf verschiedene 0-basierte Indizes in options; statt correct_index. Statische Liste, keine Bindung."
       }
     },
     "text_input": {

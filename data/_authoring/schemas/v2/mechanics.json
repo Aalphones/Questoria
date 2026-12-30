@@ -581,7 +581,7 @@
     "multiple_choice": {
       "since": 1,
       "placement": "inline|ref",
-      "summary": "Eine Frage mit mehreren Antworten, genau eine ist richtig.",
+      "summary": "Eine Frage mit mehreren Antworten; V2 wahlweise genau eine richtige oder mehrere gemeinsam zu bestätigende Antworten.",
       "combines": [
         "Optionen einzeln oder als ganze Liste aus einem Pool einsetzen.",
         "correct_index aus metadata oder einem lookup lesen.",
@@ -591,7 +591,9 @@
         "answer ist der Index des ersten Tipps ab 0.",
         "Die richtige Antwort darf unter den eingesetzten Optionen nur einmal vorkommen.",
         "question_image zeigt eine gemeinsame Vorlage (Rolle illustration) einmal über den Antworten, statt sie in jedes Antwortbild zu malen.",
-        "options und correct_index zählen in der angegebenen Reihenfolge. Angezeigt werden die Antworten je Lauf gemischt, derselbe Lauf zeigt dieselbe Mischung."
+        "options und correct_index zählen in der angegebenen Reihenfolge. Angezeigt werden die Antworten je Lauf gemischt, derselbe Lauf zeigt dieselbe Mischung.",
+        "V2 correct_indices (2–12 eindeutige Indizes, bis zu 12 Optionen) statt correct_index. An-/Abwählen, dann Prüfen; Ergebnis answer erste bestätigte sortierte Zahlenliste statt einzelner Zahl. Gemischte Varianten erlauben answer nicht.",
+        "Audiooptionen haben audio_path (voice) oder sound_asset_id (sfx), Frage optional stimulus_sound_asset_id (sfx). Anhören löst keine Auswahl aus."
       ],
       "examples": {
         "minimal": {
@@ -789,6 +791,45 @@
                             "$bind": "Versuche: ${round.wahl.attempts}."
                           }
                         }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "multiple_answers": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "multiple_choice",
+                    "config": {
+                      "question": "Welche beiden Geräusche stammen von Vögeln?",
+                      "options": [
+                        {
+                          "label": "Ente",
+                          "sound_asset_id": "ente.wav"
+                        },
+                        {
+                          "label": "Traktor",
+                          "sound_asset_id": "traktor.wav"
+                        },
+                        {
+                          "label": "Spatz",
+                          "sound_asset_id": "spatz.wav"
+                        }
+                      ],
+                      "correct_indices": [
+                        0,
+                        2
                       ]
                     }
                   }
