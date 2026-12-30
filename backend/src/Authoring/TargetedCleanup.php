@@ -176,7 +176,18 @@ final readonly class TargetedCleanup
             [$world, $draft, $this->account, $this->account],
         )->fetch() ?: throw new DraftError('not_found', '/draft_id');
 
-        $retired = $target['world_status'] === 'withdrawn' && $target['draft_status'] === 'closed';
+        // Eine zuvor veröffentlichte oder anderweitig zurückgezogene Welt
+        // darf nie in den Pfad für reine Altentwurf-Medien geraten.
+        $retired = $target['world_status'] === 'withdrawn' && $target['draft_status'] === 'closed'
+            && $target['visibility'] === 'private' && $target['active_release_id'] === null
+            && $target['base_release_id'] === null && $target['galaxy_slot'] === null
+            && !$this->query('SELECT 1 FROM world_releases WHERE world_id = ? LIMIT 1', [$world])->fetchColumn()
+            && !$this->query('SELECT 1 FROM drafts WHERE world_id = ? AND draft_id <> ? LIMIT 1', [$world, $draft])->fetchColumn()
+            && !$this->query('SELECT 1 FROM draft_objects WHERE world_id = ? AND draft_id = ? LIMIT 1', [$world, $draft])->fetchColumn()
+            && (bool) $this->query(
+                "SELECT 1 FROM audit_log WHERE action = 'retire_reserved_draft' AND target = ? AND reason = ? AND user_id = ? LIMIT 1",
+                [$draft, $world, $this->account],
+            )->fetchColumn();
         $report = [
             'world_id' => $world,
             'draft_id' => $draft,
