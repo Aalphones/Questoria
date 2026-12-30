@@ -55,7 +55,7 @@ export class Collection {
       const load=preview
         ? (world?this.loadSource(world).pipe(map(current=>({worlds:[{current,historical:null,incomplete:false}],unavailable:0}))):of({worlds:[],unavailable:0}))
         : this.content.getInstalledThemes().pipe(
-          switchMap(({installed_themes})=>from(installed_themes.filter(t=>!t.blocked)).pipe(
+          switchMap(({installed_themes})=>from(installed_themes.filter(t=>!t.blocked&&t.relation!=='operator')).pipe(
             mergeMap(theme=>this.loadWorld(theme).pipe(catchError(()=>of(null))),4),
             reduce((acc,world)=>{if(world){acc.worlds.push(world);if(world.incomplete)acc.unavailable++;}else acc.unavailable++;return acc;},
               {worlds:[] as WorldAlbum[],unavailable:0}),
@@ -123,7 +123,7 @@ export class Collection {
   protected setCategory(value:string):void{this.category.set(value as ''|CollectionCategory);this.page.set(0);}
   protected setOwnership(value:string):void{this.ownership.set(value);this.page.set(0);}
   protected setView(value:'album'|'grid'):void{this.view.set(value);this.page.set(0);}
-  protected movePage(delta:number,rail:HTMLElement):void{this.page.set(Math.max(0,Math.min(this.pages()-1,this.currentPage()+delta)));rail.scrollTop=0;}
+  protected movePage(delta:number,rail:HTMLElement):void{if(this.view()!=='album')return;this.page.set(Math.max(0,Math.min(this.pages()-1,this.currentPage()+delta)));rail.scrollTop=0;}
   protected swipeStart(event:PointerEvent):void{this.swipe=event.pointerType==='touch'?{x:event.clientX,y:event.clientY}:null;}
   protected swipeEnd(event:PointerEvent,rail:HTMLElement):void{
     const start=this.swipe;this.swipe=null;if(!start||this.view()!=='album')return;

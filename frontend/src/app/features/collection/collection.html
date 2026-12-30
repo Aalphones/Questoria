@@ -23,7 +23,7 @@
     </div>
   </section>
   @if(album().unavailable){<p class="notice">{{album().unavailable}} Weltversionen sind derzeit nicht erreichbar. Besitz bleibt erhalten. <button (click)="refresh()">Neu laden</button></p>}
-  <main #rail class="album-pages" [class.overview]="view()==='grid'" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event,rail)" (keydown.arrowleft)="movePage(-1,rail)" (keydown.arrowright)="movePage(1,rail)">
+  <main #rail tabindex="0" aria-label="Albumseiten" class="album-pages" [class.overview]="view()==='grid'" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event,rail)" (keydown.arrowleft)="movePage(-1,rail)" (keydown.arrowright)="movePage(1,rail)">
     @if(filtered().length){
      <div class="page-inner">
        @for(item of displayed();track item.key){
