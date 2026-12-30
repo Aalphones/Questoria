@@ -1,3 +1,4 @@
+@use '../../../../styles/learning-skin';
 @use '../../../../styles/frame';
 @use '../../../../styles/task';
 
@@ -89,3 +90,47 @@
 
 .code-reader__submit {flex:none;min-inline-size:44px;min-block-size:44px;border:0;border-radius:.65rem;background:var(--look-primary);color:var(--look-on-primary);font:inherit;font-weight:800;font-size:1.35rem;cursor:pointer;touch-action:manipulation;}
 .code-reader__submit:focus-visible { @include frame.focus; }
+
+/* A little word/number workshop: wood plaque plus individual illustrated key
+ * caps. Actual input, pressed state, native caret, IME and focus remain HTML. */
+.text-input__form{padding:.4rem;gap:clamp(.4rem,2cqh,.95rem);}
+.code-reader{
+  @include learning-skin.plank;
+  min-height:clamp(5rem,16cqh,7rem);box-sizing:border-box;
+  padding:clamp(.7rem,2.8cqh,1rem) clamp(1.2rem,4cqw,2.15rem);gap:.4rem;
+}
+.code-reader .text-input__field {
+  @include learning-skin.engraved-numerals;
+  position:relative;min-width:0;min-height:48px;box-shadow:inset 0 2px 5px #89562b44;
+  border:1px solid var(--look-line);background:var(--look-paper);color:var(--look-on-paper);border-radius:.5rem;
+  font-size:clamp(1.45rem,4cqw,2.6rem);padding-inline:.4rem;
+}
+.code-reader .text-input__field--wrong{background:#ffdfc2;border-color:#ba5637;color:#823d22;}
+.code-reader .text-input__field:disabled{background:#d6eabb;border-color:#568847;color:#27512e;}
+.code-lamp{width:clamp(1.35rem,5cqw,2.3rem);height:clamp(1.35rem,5cqw,2.3rem);border:1px solid #77431c;box-shadow:inset 0 1px 1px #ffecad;background:radial-gradient(circle at 25% 15%,var(--look-surface),var(--look-primary));color:var(--look-on-primary);}
+.code-reader.unlocked .code-lamp{background:radial-gradient(circle at 25% 15%,#efffc5,#69a94d);color:#27512e;}
+.code-reader__submit{@include learning-skin.keycap;min-inline-size:48px;min-block-size:48px;font-size:1.5rem;}
+.text-input__keypad{gap:clamp(.25rem,1.1cqh,.65rem);}
+.text-input__key{
+  @include learning-skin.keycap;
+  display:grid;place-items:center;min-height:44px;
+  min-block-size:clamp(44px,12cqh,6.1rem);padding:.25rem;
+  font-size:clamp(1.35rem,4cqw,2.65rem);line-height:1;
+}
+.text-input__key:not(:disabled):hover{filter:drop-shadow(0 .2rem .15rem #36241655) brightness(1.08);}
+.text-input__key:active:not(:disabled){box-shadow:none;}
+.text-input__key--erase{font-family:var(--font-body);font-size:clamp(1.4rem,4cqw,2.3rem);font-weight:800;}
+.word-workshop .code-reader{min-height:clamp(6rem,23cqh,10rem);inline-size:min(100%,45rem);}
+@container(min-width:32rem) and (max-height:22rem){
+ .code-reader{min-height:5rem;gap:.2rem;padding-inline:.9rem;}
+ .code-lamp{display:none;}
+ .text-input__keypad{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}
+ .text-input__key{min-block-size:clamp(44px,20cqh,4rem);}
+}
+@media(prefers-reduced-motion:reduce){.text-input__key:active,.code-reader__submit:active{transform:none;}}
+
+.code-reader[data-ink='dark'].illustrated .text-input__field:not(:disabled):not(.text-input__field--wrong){background:#fff1cf;color:#492c1b;border-color:#875a31;}
+.text-input__key.illustrated:hover:not(:disabled),.code-reader__submit.illustrated:hover:not(:disabled){
+  background:var(--learning-keycap-image) center / contain no-repeat;
+  filter:brightness(1.06) drop-shadow(0 .18rem .13rem #36241655);
+}

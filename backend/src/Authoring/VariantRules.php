@@ -37,6 +37,18 @@ final class VariantRules
 
     public static function config(string $kind, array $c, string $path): void
     {
+        if (isset($c['ui_skin']) && in_array($kind, ['number_line', 'text_input', 'measuring_tool'], true)) {
+            if (!is_array($c['ui_skin'])) {
+                throw new DraftError('invalid_value', "$path/ui_skin");
+            }
+            if ($kind === 'measuring_tool' && !in_array($c['instrument'] ?? '', ['ruler', 'timeline'], true)) {
+                throw new DraftError('invalid_value', "$path/ui_skin", hint: 'Die Messskalen-Hülle ist für Lineal und Zeitstrahl vorgesehen.');
+            }
+            $keys = array_column($c['ui_skin']['keycaps'] ?? [], 'key');
+            if (count($keys) !== count(array_unique($keys))) {
+                throw new DraftError('duplicate', "$path/ui_skin/keycaps", hint: 'Eine bestimmte Taste nur einmal zuordnen; mehrere freie Varianten ohne key sind erlaubt.');
+            }
+        }
         if (isset($c['correct_index']) && !is_array($c['correct_index']) && !isset($c['options']['$bind']) && $c['correct_index'] >= count($c['options'])) {
             throw new DraftError('out_of_bounds', "$path/correct_index");
         }

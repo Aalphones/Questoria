@@ -1,3 +1,4 @@
+import { validLearningSkin } from '../../../ui/learning-skin/learning-skin';
 import { NumberLineConfig } from '../../../models/content.types';
 
 /**
@@ -28,7 +29,7 @@ export interface NumberFieldView {
 export function isNumberLineConfig(config: unknown): config is NumberLineConfig {
   const candidate = config as Partial<NumberLineConfig> | null;
 
-  if (typeof candidate?.question !== 'string') {
+  if (typeof candidate?.question !== 'string' || !validLearningSkin(candidate.ui_skin)) {
     return false;
   }
 

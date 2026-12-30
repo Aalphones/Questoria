@@ -1,3 +1,4 @@
+import {validLearningSkin,type LearningUiSkin} from '../../../ui/learning-skin/learning-skin';
 /** Alle Werkzeuge rechnen mit Ganzzahlen. Dezimalstellen werden über die Einheit dargestellt. */
 export interface MathQuestion {
   question: string;
@@ -58,6 +59,7 @@ export interface GridConfig extends MathQuestion {
   chart?: boolean;
 }
 export interface InstrumentConfig extends MathQuestion {
+  ui_skin?:LearningUiSkin;
   instrument: 'clock' | 'timeline' | 'calendar' | 'balance' | 'ruler' | 'thermometer' | 'fill' | 'cash';
   min: number;
   max: number;
@@ -208,6 +210,7 @@ export function isGridConfig(value: unknown): value is GridConfig {
 export function isInstrumentConfig(value: unknown): value is InstrumentConfig {
   if (!hasQuestion(value)) return false;
   const config = value as unknown as InstrumentConfig;
+  if(!validLearningSkin(config.ui_skin)||(config.ui_skin!==undefined&&!['ruler','timeline'].includes(config.instrument)))return false;
   if (!['clock','timeline','calendar','balance','ruler','thermometer','fill','cash'].includes(config.instrument) ||
     !whole(config.min, -1000000, 1000000) || !whole(config.max, config.min + 1, 1000000) ||
     !whole(config.increment, 1, config.max - config.min) || !whole(config.scale ?? 1, 1, 1000) ||

@@ -1,3 +1,4 @@
+import {frameImage,keycapImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal,viewChild } from '@angular/core';
 
@@ -79,6 +80,10 @@ export class TextInput {
   );
 
   protected readonly keys = computed<readonly KeypadKey[]>(() => keypadKeys(this.config()));
+  protected readonly frameArt=computed(()=>frameImage(this.config().ui_skin,id=>this.content.assetUrl(this.context(),id)));
+  protected readonly ink=computed(()=>skinInk(this.config().ui_skin));
+  protected keyArt(key:string,index:number):string|null{return keycapImage(this.config().ui_skin,key,index,id=>this.content.assetUrl(this.context(),id));}
+
 
 
   protected onInput(event: Event): void {

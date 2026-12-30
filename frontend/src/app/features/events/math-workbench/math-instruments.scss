@@ -1,3 +1,4 @@
+@use '../../../../styles/learning-skin';
 /* Instrument graphic is a dedicated available-size container, not a viewport-sized icon. */
 .instrument-mode{grid-template-rows:minmax(0,1fr) auto;}
 .instrument-main{
@@ -84,3 +85,39 @@
 @container(max-height:18rem){.pour-tools{grid-template-columns:repeat(2,minmax(44px,1fr));gap:.15rem;}.pour-tools .drain{grid-column:1/-1;}.pour-bottle,.pour-bottle.large-bottle{height:3rem;width:100%;}}
 .scale-object-actions {display:flex;justify-content:center;gap:.45rem;margin-block:.3rem;}
 .scale-object-actions button {min-width:3rem;font-size:1.35rem;}
+
+/* Same illustrated timber surface as number_line. The currentTarget of the
+ * actual scale is the inner .ruler, so the 0/100% marks and pointer conversion
+ * retain exactly the same geometry; decorative padding never counts as cm. */
+.measurement-frame {
+  @include learning-skin.plank;
+  box-sizing:border-box;display:grid;align-content:center;
+  width:min(100%,65rem);min-width:0;height:clamp(7rem,40cqh,13rem);
+  padding:clamp(.65rem,2cqh,1.2rem) clamp(2rem,10%,7rem) clamp(.65rem,2cqh,1.2rem) clamp(1.3rem,4%,2.3rem);
+}
+.measurement-frame .ruler {
+  width:100%;height:100%;min-height:44px;max-height:8rem;margin:0;
+  border-bottom:0;position:relative;
+}
+.measurement-frame .ruler::after {
+  content:'';position:absolute;inset-inline:0;bottom:1.65rem;height:2px;background:var(--learning-ink,var(--look-line));pointer-events:none;
+}
+.measurement-frame .tick {height:1.45rem;border-left:2px solid var(--learning-ink,var(--look-line));bottom:1.65rem;pointer-events:none;}
+.measurement-frame .tick:nth-child(2n){height:1rem;}
+.measurement-frame .tick span {
+  @include learning-skin.engraved-numerals;
+  font-size:clamp(.72rem,2cqw,1.25rem);top:auto;bottom:-1.6rem;line-height:1.2;
+}
+.measurement-frame .tick:first-of-type span {transform:translateX(0);}
+.measurement-frame .tick:last-of-type span {transform:translateX(-100%);}
+.measurement-frame .marker {height:calc(100% - 1.65rem);border-left:3px solid var(--look-primary);filter:drop-shadow(0 1px 1px #f7e7b5);pointer-events:none;}
+.measurement-frame .marker::before{content:'◆';position:absolute;top:-.35rem;left:-.57rem;color:var(--look-primary);font-size:1.05rem;text-shadow:0 1px 0 #fef2c2;}
+.measurement-frame .workpiece {top:0;height:clamp(.8rem,7cqh,2.2rem);border:1px solid var(--look-line);border-radius:.15rem;background:linear-gradient(var(--look-primary),var(--look-line));box-shadow:0 2px 2px #0004;pointer-events:none;}
+.measurement-frame .ruler:focus-visible{outline:3px solid var(--look-primary);outline-offset:4px;border-radius:.25rem;}
+.instrument-mode:has(.measurement-frame){background:transparent;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;}
+.instrument-mode:has(.measurement-frame) .readout{justify-self:center;@include learning-skin.engraved-numerals;background:var(--look-paper);padding:.25rem .9rem;border-radius:1rem;box-shadow:inset 0 0 0 1px var(--look-line);}
+@container(max-width:26rem){.measurement-frame{padding-inline:1.3rem;}.measurement-frame .tick span{font-size:.77rem;}}
+@container(max-height:15rem){.measurement-frame{height:6.75rem;padding-block:.35rem;}}
+@media(prefers-reduced-motion:reduce){.measurement-frame .marker{transition:none;}}
+.measurement-frame{grid-template-rows:minmax(0,1fr);align-content:stretch;}
+.measurement-frame .ruler{align-self:center;}

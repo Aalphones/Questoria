@@ -188,6 +188,7 @@
           </div>
         }
         @default {
+          <div class="measurement-frame" [class.illustrated]="frameArt()" [attr.data-ink]="ink()" [style.--learning-frame-image]="frameArt()">
           <div class="ruler direct-scale" (pointerdown)="scaleDown($event,false)" (pointermove)="scaleMove($event,false)" (pointerup)="scaleRelease($event,false)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" role="slider" tabindex="0" aria-label="Messwert" [attr.aria-valuemin]="t.min" [attr.aria-valuemax]="t.max" [attr.aria-valuenow]="amount()" [attr.aria-valuetext]="format(amount())" (keydown.arrowright)="instrumentStep(1);$event.preventDefault()" (keydown.arrowleft)="instrumentStep(-1);$event.preventDefault()">
             @if (t.instrument === 'ruler' && t.measure !== undefined) {
               <div class="workpiece" [style.width.%]="rulerPercent(t.measure)"></div>
@@ -196,6 +197,7 @@
             @for (tick of ticks(); track tick) {
               <div class="tick" [class.edge-tick]="$first || $last" [style.left.%]="rulerPercent(tick)"><span>{{ format(tick) }}</span></div>
             }
+          </div>
           </div>
         }
       }

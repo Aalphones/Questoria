@@ -1,3 +1,4 @@
+import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
 import {
   ChangeDetectionStrategy,
@@ -68,6 +69,8 @@ export class NumberLine {
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
+  protected readonly frameArt=computed(()=>frameImage(this.config().ui_skin,id=>this.content.assetUrl(this.context(),id)));
+  protected readonly ink=computed(()=>skinInk(this.config().ui_skin));
   protected readonly cursor = signal<number | null>(null);
   protected readonly cursorIndex = computed(() => {
     const values = fieldValues(this.config());

@@ -1,3 +1,4 @@
+import type { LearningUiSkin } from '../ui/learning-skin/learning-skin';
 import type { MotionCatalog } from '../services/motion/motion';
 import type { SingleGameConfig } from '../features/single-game/single-game.types';
 import type { HeroRpgConfig } from '../features/hero-rpg/hero-rpg.types';
@@ -612,6 +613,7 @@ export interface MultipleChoiceConfig {
 
 /** Die aufgelöste Konfiguration eines `text_input`-Events (Abschnitt 5.4, ausgelagert). */
 export interface TextInputConfig {
+  ui_skin?: LearningUiSkin;
   question: string;
   /** kurze Fassung für den Vorlesemodus, siehe Abschnitt 6 */
   question_simple?: string;
@@ -877,6 +879,7 @@ export interface SortingConfig {
 
 /** Die aufgelöste Konfiguration eines `number_line`-Events (Abschnitt 5.8, ausgelagert). */
 export interface NumberLineConfig {
+  ui_skin?: LearningUiSkin;
   question: string;
   /** kurze Fassung für den Vorlesemodus, siehe Abschnitt 6 */
   question_simple?: string;

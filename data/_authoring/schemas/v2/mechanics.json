@@ -2164,6 +2164,7 @@
         "Löst reveal mit successful_interaction aus."
       ],
       "notes": [
+        "Optional ui_skin: {\"preset\":\"wood\"} ist eine gemeinsam nutzbare, bebilderte Holzwerkstatt; ohne Preset gilt der Weltstil. frame_asset_id und keycaps (1–16 vorhandene Raster-Sprites, mit optionalem key für einzelne Ziffern, Komma, Punkt, Minus, erase/submit) gestalten das Thema. Varianten ohne key wechseln stabil; Ziffern bleiben echte HTML-Eingaben. ink dark/light für Bildkontrast.",
         "answer ist die erste Eingabe.",
         "Zahlen stehen in deutscher Schreibweise ohne Tausenderpunkt, 2.5 wird zu 2,5."
       ],
@@ -3347,6 +3348,7 @@
         "Löst reveal mit successful_interaction aus."
       ],
       "notes": [
+        "Optional ui_skin: {\"preset\":\"wood\"} nutzt das gemeinsame illustrierte Holzlineal; frame_asset_id erlaubt einen passenden vorhandenen Raster-Sprite der Welt, ink dark/light wählt Kontrast. Ohne Preset bleibt der Weltstil. Zahlen und Striche werden dynamisch gezeichnet.",
         "Ab Version 2 auch inline: Frage, Aufnahme und Zahlen aus einem Datenpool einsetzbar. Keine Ausgaben.",
         "target liegt auf einem Teilstrich, höchstens 20 Schritte."
       ],
@@ -7403,6 +7405,7 @@
         "Bestehende Frage-/Vorlesehülle, Aufgabenergebnisse und Lernstufenvarianten; Datenpools und compose können Zahlenwerte binden."
       ],
       "notes": [
+        "Lineal und Zeitstrahl unterstützen ui_skin mit preset wood oder frame_asset_id eines vorhandenen Raster-Sprites, ink dark/light. Die gemeinsam nutzbare Holzillustration ist optional; andere Themen können ihre eigenen Bibliotheks-Assets referenzieren. Messwerte und Striche bleiben dynamisch.",
         "free_play nur inline: freie Simulation ohne Wertung. Mit Ziel wird erst die ausdrückliche Prüfung gewertet; Hilfe zählt als weiterer Versuch.",
         "Alle Messwerte ganzzahlig; scale 100 zeigt z. B. Cent als Euro. Uhr: Minuten seit Mitternacht.",
         "Positiv, muss das Intervall min..max und den Startwert genau teilen.",

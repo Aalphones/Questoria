@@ -3,12 +3,13 @@
   [question]="questionText()"
   [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()"
+  [fill]="true"
   [notice]="notice()"
   (next)="finish()"
 >
-  <form class="text-input__form" (submit)="check($event)">
+  <form class="text-input__form" [class.word-workshop]="!hasKeypad()" (submit)="check($event)">
     <label class="visually-hidden" for="text-input-field">Deine Antwort</label>
-    <div class="code-reader" [class.unlocked]="solved()" [class.missed]="isMissed()">
+    <div class="code-reader" [class.illustrated]="frameArt()" [attr.data-ink]="ink()" [style.--learning-frame-image]="frameArt()" [class.unlocked]="solved()" [class.missed]="isMissed()">
       <span class="code-lamp" aria-hidden="true">{{ solved() ? '✓' : isMissed() ? '↺' : '✦' }}</span>
     <input
       id="text-input-field"
@@ -25,21 +26,21 @@
       (input)="onInput($event)" (compositionstart)="compositionStart()" (compositionend)="compositionEnd($event)"
     />
       @if (!solved()) {
-        <button type="submit" class="code-reader__submit" aria-label="Antwort prüfen" title="Antwort prüfen">✓</button>
+        <button type="submit" class="code-reader__submit" [class.illustrated]="keyArt('submit',13)" [attr.data-ink]="ink()" [style.--learning-keycap-image]="keyArt('submit',13)" aria-label="Antwort prüfen" title="Antwort prüfen">✓</button>
       }
     </div>
 
     @if (hasKeypad() && !solved()) {
       <div class="text-input__keypad" role="group" aria-label="Ziffernblock">
-        @for (key of keys(); track key.char) {
-          <button type="button" class="text-input__key" [attr.aria-label]="key.name" (click)="press(key.char)">
+        @for (key of keys(); track key.char; let index = $index) {
+          <button type="button" class="text-input__key" [class.illustrated]="keyArt(key.char,index)" [attr.data-ink]="ink()" [style.--learning-keycap-image]="keyArt(key.char,index)" [attr.aria-label]="key.name" (click)="press(key.char)">
             {{ key.char }}
           </button>
         }
 
         <button
           type="button"
-          class="text-input__key text-input__key--erase"
+          class="text-input__key text-input__key--erase" [class.illustrated]="keyArt('erase',12)" [attr.data-ink]="ink()" [style.--learning-keycap-image]="keyArt('erase',12)"
           aria-label="Letztes Zeichen löschen"
           (click)="erase()"
         >

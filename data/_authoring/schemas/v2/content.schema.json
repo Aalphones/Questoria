@@ -602,6 +602,9 @@
     }
   ],
   "$defs": {
+    "learning_raster": {"type":"string","pattern":"^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:png|webp|jpe?g)$"},
+    "learning_frame_skin": {"type":"object","properties":{"preset":{"enum":["wood"]},"frame_asset_id":{"$ref":"#/$defs/learning_raster"},"ink":{"enum":["dark","light"]}},"additionalProperties":false},
+    "learning_input_skin": {"type":"object","properties":{"preset":{"enum":["wood"]},"frame_asset_id":{"$ref":"#/$defs/learning_raster"},"ink":{"enum":["dark","light"]},"keycaps":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"object","properties":{"sprite_asset_id":{"$ref":"#/$defs/learning_raster"},"key":{"type":"string","pattern":"^(?:[0-9.,-]|erase|submit)$"}},"required":["sprite_asset_id"],"additionalProperties":false}}},"additionalProperties":false},
     "motionId": {
       "type": "string",
       "pattern": "^(?:motion_[0-9a-f]{32}|builtin_[a-z0-9_]{1,32})$"
@@ -1856,6 +1859,7 @@
             }
           ]
         },
+        "ui_skin": {"$ref":"#/$defs/learning_input_skin"},
         "case_sensitive": {
           "type": "boolean"
         }
@@ -1935,6 +1939,7 @@
                     }
                   ]
                 },
+                "ui_skin": {"$ref":"#/$defs/learning_input_skin"},
                 "case_sensitive": {
                   "type": "boolean"
                 }
@@ -2026,6 +2031,7 @@
                         }
                       ]
                     },
+                    "ui_skin": {"$ref":"#/$defs/learning_input_skin"},
                     "case_sensitive": {
                       "type": "boolean"
                     }
@@ -5401,6 +5407,7 @@
             }
           ]
         },
+        "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
         "label_every": {
           "anyOf": [
             {
@@ -5461,6 +5468,7 @@
                   "type": "integer",
                   "minimum": 1
                 },
+                "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
                 "label_every": {
                   "type": "integer",
                   "minimum": 1
@@ -5551,6 +5559,7 @@
                         }
                       ]
                     },
+                    "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
                     "label_every": {
                       "anyOf": [
                         {
@@ -18071,6 +18080,7 @@
           "minItems": 1,
           "maxItems": 20
         },
+        "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
         "calendar_start": {
           "type": "string",
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -18333,6 +18343,7 @@
                     "minItems": 1,
                     "maxItems": 20
                   },
+                  "ui_skin": {"$ref":"#/$defs/learning_frame_skin"},
                   "calendar_start": {
                     "type": "string",
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"

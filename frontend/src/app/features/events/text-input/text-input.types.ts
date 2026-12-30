@@ -1,3 +1,4 @@
+import { validLearningSkin } from '../../../ui/learning-skin/learning-skin';
 import { TextInputConfig } from '../../../models/content.types';
 
 /**
@@ -9,7 +10,7 @@ export function isTextInputConfig(config: unknown): config is TextInputConfig {
   const candidate = config as Partial<TextInputConfig> | null;
   const acceptedAnswers = candidate?.accepted_answers;
 
-  if (typeof candidate?.question !== 'string') {
+  if (typeof candidate?.question !== 'string' || !validLearningSkin(candidate.ui_skin,true)) {
     return false;
   }
 

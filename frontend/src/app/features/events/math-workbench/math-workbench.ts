@@ -1,3 +1,4 @@
+import {frameImage,skinInk} from '../../../ui/learning-skin/learning-skin';
 import { learningHaptic } from '../learning-haptic';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
@@ -369,6 +370,8 @@ export class MathWorkbench {
     const config=this.tool();
     return config?.calendar_start ? String(new Date(Date.parse(config.calendar_start)+day*86400000).getUTCDate()) : this.format(day);
   }
+  protected readonly frameArt=computed(()=>frameImage(this.tool()?.ui_skin,id=>this.asset(id)));
+  protected readonly ink=computed(()=>skinInk(this.tool()?.ui_skin));
   protected rulerPercent(value: number): number {
     const config = this.tool();
     return config ? 100 * (value - config.min) / (config.max - config.min) : 0;
