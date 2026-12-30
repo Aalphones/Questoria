@@ -21,12 +21,16 @@
      <div><h2>{{game().config.vehicle_label??'Garage'}}</h2><div class="upgrade-stats">@for(part of upgrades();track part.id){<button class="upgrade" [disabled]="loading()||part.cost===null||garage().coins<(part.cost??0)" (click)="upgrade(part.id)" [attr.aria-label]="part.label+' verbessern'"><span>{{part.icon}} {{part.label}} {{part.level}}/5</span><small>{{part.cost===null?'MAX':'● '+part.cost}}</small></button>}</div></div>
     </div>
     @if(match()?.phase==='finished'){
-     <div class="last-run"><strong>{{match()?.distance??0}} m</strong><span>Letzte Bergfahrt</span>@if(match()?.gains?.length){<small>{{match()?.gains?.join(' · ')}}</small>}</div>
+     <div class="last-run"><span aria-hidden="true">🏁</span><strong [attr.aria-label]="'Letzte Bergfahrt '+(match()?.distance??0)+' Meter'">{{match()?.distance??0}} m</strong>@if(match()?.gains?.length){<details><summary aria-label="Belohnungsdetails" title="Belohnungsdetails">🎁</summary><ul>@for(gain of match()?.gains;track $index){<li>{{gain}}</li>}</ul></details>}</div>
     }
     <div class="tracks" aria-label="Strecken">
      @for(track of tracks();track track.id){
       <button class="track" [class.locked]="!unlocked(track.id)" [disabled]="loading()||!unlocked(track.id)" (click)="start(track.id)">
-       @if(track.config.background_asset_id;as src){<img [src]="asset(src)" alt="">}
+       @if(track.config.background_asset_id;as src){<img [src]="asset(src)" alt="">}@else{
+         <svg class="track-preview" viewBox="0 0 100 44" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+           <circle cx="80" cy="8" r="5" fill="#ffe1a0"/><path [attr.d]="trackPath(track.config.track)" fill="#a5bb76" stroke="#efdb96" stroke-width="1.5"/>
+         </svg>
+       }
        <span class="track-title">{{track.label}}</span>
        <span class="record">🏆 {{best()[track.id]??0}} m</span>
        @if(!unlocked(track.id)&&track.unlock){<span class="track-gate">🔒 {{gateName(track.unlock.track_id)}} · {{track.unlock.distance}} m</span>}@else{<span class="play" aria-hidden="true">▶</span>}

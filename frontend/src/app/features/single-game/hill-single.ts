@@ -50,6 +50,10 @@ export class HillSingle {
   private destroyed=false;
   constructor(){inject(DestroyRef).onDestroy(()=>{this.destroyed=true;this.pending=null;});}
   protected asset(id:string){return this.content.assetUrl(this.context(),id);}
+  protected trackPath(points:readonly {x:number;y:number}[]):string {
+    const end=points.at(-1)?.x??1, min=Math.min(...points.map(p=>p.y)), max=Math.max(...points.map(p=>p.y));
+    return 'M0 44 '+points.map(p=>'L'+(p.x/end*100).toFixed(2)+' '+(34-(p.y-min)/Math.max(14,max-min)*25).toFixed(2)).join(' ')+' L100 44 Z';
+  }
   protected unlocked(id:string){const t=this.tracks().find(t=>t.id===id);return !!t&&hillTrackUnlocked(t,this.best());}
   protected gateName(id:string){return this.tracks().find(t=>t.id===id)?.label??id;}
   protected async upgrade(part:HillPart){

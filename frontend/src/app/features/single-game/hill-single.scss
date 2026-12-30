@@ -13,3 +13,6 @@ qst-hill-climb{display:block;height:100%;min-height:0;min-width:0}
 @media(max-width:600px){.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}.track-title{font-size:.9rem}.track{min-height:7rem}.garage-preview h2{font-size:1.1rem}.upgrade-stats span{font-size:.8rem;padding:.25rem}}
 
 .upgrade-stats .upgrade{display:grid;justify-items:start;gap:.12rem;padding:.3rem .45rem;min-height:44px;background:#1f4147;flex:1;font-size:.8rem;border-color:#c49d62}.upgrade-stats .upgrade span{background:none;padding:0;white-space:nowrap}.upgrade-stats .upgrade small{color:#ffd86f;font-size:.7rem}.upgrade-stats .upgrade:disabled{opacity:.6}
+
+.track-preview{position:absolute;inset:0;width:100%;height:100%;z-index:-1;background:linear-gradient(#6faaa6,#a8c0a3)}
+.last-run details{font-size:.8rem;max-width:100%;}.last-run summary{display:grid;place-items:center;min-height:44px;min-width:44px;cursor:pointer;list-style:none;border-radius:.55rem;border:1px solid #e6cca4aa;}.last-run summary::-webkit-details-marker{display:none}.last-run details ul{margin:.25rem;padding-left:1rem;}
