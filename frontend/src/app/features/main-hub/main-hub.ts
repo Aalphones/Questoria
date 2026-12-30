@@ -159,7 +159,7 @@ export class MainHub {
     this.chosenId.set(worldId);
   }
 
-  /** Führt in die Kapitelauswahl, ohne gewählte Lernstufe zuerst dorthin. */
+  /** Nur Abenteuer mit noch offener Stufenauswahl beginnen bei der Lernstufe. */
   protected openWorld(worldId: string): void {
     const type = this.installedThemes().find(theme => theme.world_id === worldId)?.world_type ?? this.allWorlds().get(worldId)?.world_type;
     const step = entryStep(type, this.saves.stateFor(worldId).settings.difficultyLevel !== null);

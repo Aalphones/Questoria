@@ -35,7 +35,7 @@ export class MicroRally {
   readonly busy=input(false);
   readonly raceStarted=output<number>();
   readonly raceAdvanced=output<readonly RallyInputBatch[]>();
-  readonly raceFinished=output<RaceState>();
+  readonly restartRequested = output<void>();
   private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   protected readonly track=computed(()=>makeTrack(this.config()));
   protected readonly state=signal<RaceState|null>(null);
@@ -66,7 +66,6 @@ export class MicroRally {
   private readonly pedals=new Map<number,Pedal>();
   private steerPointer:number|null=null;
   private steerValue=0;
-  private controllerWasConnected=false;
   private startWasPressed=false;
   private menuDirection=0;
   private menuAction=false;
@@ -154,8 +153,7 @@ export class MicroRally {
     this.pause();this.notice.set('');this.renderer?.reset();
     if(this.externalState()!==null){
       if(this.core?.result==='running')return;
-      this.started.set(false);this.core=null;
-      this.state.set(startRace(this.track(),this.selected()));
+      this.restartRequested.emit();
       return;
     }
     this.started.set(false);this.core=null;this.state.set(startRace(this.track(),this.selected()));this.saved.set('');
@@ -163,7 +161,7 @@ export class MicroRally {
   protected finish():void{
     const s=this.core;
     if(!s||s.result!=='finished'||this.waiting()||this.submitted)return;
-    if(this.externalState()!==null){this.raceFinished.emit(s);return}
+    if(this.externalState()!==null)return;
     const car=s.cars[0];this.submitted=true;
     const time=this.ms(car.finish),place=rank(this.track(),s);
     this.finishStep?.({kind:'story',details:{time_ms:time,best_lap_ms:this.ms(car.bestLap),rank:place,
@@ -228,9 +226,14 @@ export class MicroRally {
   }
   private menuController():void{
     const pad=this.readPad();
-    const action=!!pad&&(!!pad.buttons[0]?.pressed||!!pad.buttons[9]?.pressed);
+    const start = !!pad?.buttons[9]?.pressed;
+    const action = !!pad?.buttons[0]?.pressed || start;
+    const pauseRequested = this.active() && start && !this.startWasPressed;
+    this.startWasPressed = start;
     const direction=!pad?0:(pad.axes[0]??0)<-.6||pad.buttons[14]?.pressed?-1:(pad.axes[0]??0)>.6||pad.buttons[15]?.pressed?1:0;
-    if(!this.active()&&!this.waiting()&&!this.stagePause?.isOpen()&&!document.hidden){
+    if (pauseRequested) {
+      this.zone.run(() => this.pause());
+    } else if(!this.active()&&!this.waiting()&&!this.stagePause?.isOpen()&&!document.hidden){
       if(!this.started()&&direction&&direction!==this.menuDirection)this.zone.run(()=>this.selectVehicle((this.selected()+direction+this.config().vehicles.length)%this.config().vehicles.length));
       if(action&&!this.menuAction){
         this.zone.run(()=>{
@@ -265,15 +268,11 @@ export class MicroRally {
     brake=Math.max(brake,Number(pedals.includes('brake')));drift||=pedals.includes('drift');
     const pad=this.readPad();
     if(pad){
-      this.controllerWasConnected=true;
       const value=(i:number)=>pad.buttons[i]?.value??0;
       const axis=pad.axes[0]??0;if(Math.abs(axis)>.12)steer=axis;
       steer+=Number(value(15)>.5)-Number(value(14)>.5);
       throttle=Math.max(throttle,value(7),value(0));brake=Math.max(brake,value(6),value(1));drift||=value(2)>.5;
-      const start=value(9)>.5;
-      if(start&&!this.startWasPressed)this.zone.run(()=>this.pause());
-      this.startWasPressed=start;
-    }else if(this.controllerWasConnected){this.controllerWasConnected=false;this.startWasPressed=false}
+    }
     const quantize=(v:number,lo:number,hi:number)=>Math.round(clamp(v,lo,hi)*100)/100;
     return {steer:quantize(steer*(this.assisted()?.72:1),-1,1),throttle:quantize(throttle,0,1),brake:quantize(brake,0,1),drift};
   }

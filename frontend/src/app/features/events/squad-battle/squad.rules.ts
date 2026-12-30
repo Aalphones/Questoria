@@ -24,6 +24,8 @@ export interface Unit { rank:number; gear:string[]; key:string; hero:Hero; hp:nu
 export interface Battle { units:Unit[]; wave:number; round:number; cursor:number; order:string[]; status:'playing'|'won'|'lost'; log:string; }
 export interface Move { ability:string; target:string }
 export const validId=(x:unknown):x is string=>typeof x==='string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(x) && !['__proto__','constructor','prototype'].includes(x);
+// Vom Server erzeugte Katalog-IDs können mit einer Ziffer beginnen.
+const catalogId = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);
 const int=(x:unknown,min:number,max:number):x is number=>Number.isSafeInteger(x)&&Number(x)>=min&&Number(x)<=max;
 const label=(x:unknown)=>typeof x==='string'&&x.length>0&&x.length<=160;
 const unique=(ids:string[])=>new Set(ids).size===ids.length;
@@ -33,14 +35,14 @@ export function isRoster(x:unknown):x is Roster {
  const r=x as Roster;
  return !!r&&typeof r==='object'&&int(r.revision,1,1e9)&&!!r.levels&&typeof r.levels==='object'&&!Array.isArray(r.levels)&&Object.keys(r.levels).length<=64&&Object.entries(r.levels).every(([k,v])=>validId(k)&&int(v,1,60))&&list(r.team,1,5)&&r.team.every(k=>validId(k)&&Object.hasOwn(r.levels,k))&&unique(r.team)
  &&(r.ranks===undefined||isRecord(r.ranks)&&Object.keys(r.ranks).length<=64&&Object.entries(r.ranks).every(([k,v])=>validId(k)&&Object.hasOwn(r.levels,k)&&int(v,1,5)))
- &&(r.equipment===undefined||isRecord(r.equipment)&&Object.keys(r.equipment).length<=64&&Object.entries(r.equipment).every(([k,v])=>validId(k)&&Object.hasOwn(r.levels,k)&&isRecord(v)&&Object.keys(v).length<=4&&Object.entries(v).every(([slot,item])=>validId(slot)&&validId(item))));
+ &&(r.equipment===undefined||isRecord(r.equipment)&&Object.keys(r.equipment).length<=64&&Object.entries(r.equipment).every(([k,v])=>validId(k)&&Object.hasOwn(r.levels,k)&&isRecord(v)&&Object.keys(v).length<=4&&Object.entries(v).every(([slot,item])=>validId(slot)&&catalogId(item))));
 }
 export function isSquadConfig(x:unknown):x is SquadConfig {
  const c=x as SquadConfig;
  const ability=(a:Ability)=>!!a&&validId(a.id)&&label(a.label)&&['damage','heal','shield','poison','weakness'].includes(a.effect)&&['enemy','ally','self','all_enemies','all_allies'].includes(a.target)&&int(a.power,1,100)&&int(a.cooldown,0,9)&&(a.duration===undefined||int(a.duration,1,6))&&(a.requires_tag===undefined||validId(a.requires_tag))&&(a.bonus_below_half===undefined||int(a.bonus_below_half,1,100));
- const gear=(g:Gear)=>!!g&&validId(g.slot)&&validId(g.item_id)&&label(g.label)&&(g.hp===undefined||int(g.hp,0,500))&&(g.attack===undefined||int(g.attack,0,100))&&(g.speed===undefined||int(g.speed,0,25))&&(g.shield===undefined||int(g.shield,0,100))&&!!((g.hp??0)+(g.attack??0)+(g.speed??0)+(g.shield??0));
- const hero=(h:Hero)=>!!h&&validId(h.id)&&label(h.name)&&['tank','attacker','healer','support','controller'].includes(h.role)&&int(h.hp,1,2000)&&int(h.attack,1,200)&&int(h.speed,1,100)&&Array.isArray(h.abilities)&&h.abilities.length>=1&&h.abilities.length<=4&&h.abilities.every(ability)&&unique(h.abilities.map(a=>a.id))&&h.abilities.some(a=>a.cooldown===0&&!a.requires_tag&&a.effect==='damage'&&a.target==='enemy')&&(!h.tags||(Array.isArray(h.tags)&&h.tags.length<=10&&h.tags.every(validId)))&&(h.max_level===undefined||int(h.max_level,1,60))&&(h.recruit_cost===undefined||(int(h.recruit_cost,1,10000)&&validId(h.fragment_item_id)))&&(h.train_cost===undefined||(int(h.train_cost,1,10000)&&validId(h.train_resource_id)))
- &&(h.max_rank===undefined?h.rank_cost===undefined&&h.rank_item_id===undefined&&h.rank_resource_id===undefined:int(h.max_rank,2,5)&&int(h.rank_cost,1,10000)&&((validId(h.rank_item_id)&&h.rank_resource_id===undefined)||(validId(h.rank_resource_id)&&h.rank_item_id===undefined)))
+ const gear=(g:Gear)=>!!g&&validId(g.slot)&&catalogId(g.item_id)&&label(g.label)&&(g.hp===undefined||int(g.hp,0,500))&&(g.attack===undefined||int(g.attack,0,100))&&(g.speed===undefined||int(g.speed,0,25))&&(g.shield===undefined||int(g.shield,0,100))&&!!((g.hp??0)+(g.attack??0)+(g.speed??0)+(g.shield??0));
+ const hero=(h:Hero)=>!!h&&validId(h.id)&&label(h.name)&&['tank','attacker','healer','support','controller'].includes(h.role)&&int(h.hp,1,2000)&&int(h.attack,1,200)&&int(h.speed,1,100)&&Array.isArray(h.abilities)&&h.abilities.length>=1&&h.abilities.length<=4&&h.abilities.every(ability)&&unique(h.abilities.map(a=>a.id))&&h.abilities.some(a=>a.cooldown===0&&!a.requires_tag&&a.effect==='damage'&&a.target==='enemy')&&(!h.tags||(Array.isArray(h.tags)&&h.tags.length<=10&&h.tags.every(validId)))&&(h.max_level===undefined||int(h.max_level,1,60))&&(h.recruit_cost===undefined||(int(h.recruit_cost,1,10000)&&catalogId(h.fragment_item_id)))&&(h.train_cost===undefined||(int(h.train_cost,1,10000)&&catalogId(h.train_resource_id)))
+ &&(h.max_rank===undefined?h.rank_cost===undefined&&h.rank_item_id===undefined&&h.rank_resource_id===undefined:int(h.max_rank,2,5)&&int(h.rank_cost,1,10000)&&((catalogId(h.rank_item_id)&&h.rank_resource_id===undefined)||(catalogId(h.rank_resource_id)&&h.rank_item_id===undefined)))
  &&(h.equipment===undefined||Array.isArray(h.equipment)&&h.equipment.length<=12&&h.equipment.every(gear)&&new Set(h.equipment.map(g=>g.slot)).size<=4&&unique(h.equipment.map(g=>g.slot+':'+g.item_id)));
  return !!c&&label(c.title)&&validId(c.roster_id)&&int(c.team_size,1,5)&&Array.isArray(c.heroes)&&c.heroes.length>=1&&c.heroes.length<=64&&c.heroes.every(hero)&&unique(c.heroes.map(h=>h.id))&&c.heroes.some(h=>h.starter)&&Array.isArray(c.waves)&&c.waves.length>=1&&c.waves.length<=5&&c.waves.every(w=>Array.isArray(w)&&w.length>=1&&w.length<=5&&w.every(hero)&&unique(w.map(h=>h.id)))&&(c.reinforcements===undefined||int(c.reinforcements,0,200))&&(!c.synergy||(validId(c.synergy.tag)&&int(c.synergy.count,2,5)&&int(c.synergy.shield,1,100)));
 }
@@ -149,7 +151,7 @@ export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
 }
 export function isPurchase(p:unknown):p is Purchase {
  const v=p as Purchase;
- return !!v&&validId(v.hero)&&(['recruit','train','rank'].includes(v.kind)||(v.kind==='equip'&&validId(v.slot)&&validId(v.item))||(v.kind==='unequip'&&validId(v.slot)));
+ return !!v&&validId(v.hero)&&(['recruit','train','rank'].includes(v.kind)||(v.kind==='equip'&&validId(v.slot)&&catalogId(v.item))||(v.kind==='unequip'&&validId(v.slot)));
 }
 export interface Session { purchases:Purchase[]; team:string[]; moves:Move[]; started:boolean; auto:boolean; revision:number }
 export function readSession(s:unknown):Session|null {

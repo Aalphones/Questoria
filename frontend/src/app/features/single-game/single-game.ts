@@ -24,7 +24,7 @@ export class SingleGame {
   private readonly progress=inject(ProgressService);
   private readonly actions=inject(WorldActions);
   protected readonly config=computed(()=>{
-    const w=this.world() as (WorldContext & {single_game?:unknown})|null;
+    const w=this.world();
     return isSingleGameConfig(w?.single_game)?w.single_game:null;
   });
   protected readonly inventory=computed(()=>this.progress.worldProgressOf(this.themeId()));

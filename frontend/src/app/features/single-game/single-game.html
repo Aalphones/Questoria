@@ -9,6 +9,7 @@
       <span>{{stats().wins}} Siege · {{stats().losses}} Niederlagen · {{stats().draws}} Unentschieden</span>
       @if(stats().bestTimeMs; as time){<span>Bestzeit: {{(time/1000).toFixed(2)}} s</span>}
     </header>
+    @if(world()?.releaseNotice; as notice){<p role="status">{{notice}}</p>}
     @if(error()){<p role="alert">{{error()}}</p>}
     @if(config()?.cosmetics?.length){
       <details class="cosmetics"><summary>Deine Ausrüstung (nur Optik)</summary>
@@ -27,7 +28,7 @@
     }
     @if(rally();as game){
       @if(context();as ctx){
-        <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" />
+        <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" (restartRequested)="again()" />
       }
     }
     @if(!starting() && match()?.phase==='finished'){
@@ -35,7 +36,7 @@
         <h2>Partie beendet</h2>
         @if(match()?.gains?.length){<ul>@for(gain of match()?.gains;track $index){<li>{{gain}}</li>}</ul>}
         @else{<p>Keine weiteren Belohnungen ins Lager gebucht.</p>}
-        <button (click)="again()">Neue Partie</button>
+        @if(duel()){<button (click)="again()">Neue Partie</button>}
       </section>
     }
     @if(!starting() && match()?.phase==='active'){

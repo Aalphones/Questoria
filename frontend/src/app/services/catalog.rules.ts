@@ -152,7 +152,7 @@ function cityRule({ districts, water, roads, rocks, landmarks, expansion }: City
 /** Medien und Texte bleiben im Katalog. Für Replay genügen die Regeln des gebundenen Releases. */
 export function catalogRules(config: WorldConfig): WorldRules {
   const data = config.economy;
-  const singleGame = (config as WorldConfig & {single_game?: unknown}).single_game;
+  const singleGame = config.single_game;
   const direct = config.world_type === 'single_game' && isSingleGameConfig(singleGame) ? { singleGame } : {};
   if (!data) return { buildings: {}, ...direct };
   const rewards = Object.fromEntries(

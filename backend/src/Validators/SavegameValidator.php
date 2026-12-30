@@ -186,7 +186,7 @@ final class SavegameValidator
         return ($value['result'] === 'finished') === ($value['cars'][0]['finish'] > 0);
     }
 
-    /** Werkstatt-Entwürfe sind keine Waren. Nur Form, Anzahl und Größe werden gespeichert. */
+    /** Team, Stufen und Ausrüstung müssen vom Spielstand-Decoder lesbar bleiben. */
     private function heroRosters(mixed $value): void
     {
         if (!is_array($value) || count($value) > 24 || strlen(json_encode($value, JSON_THROW_ON_ERROR)) > 98304) {
@@ -194,13 +194,14 @@ final class SavegameValidator
         }
         foreach ($value as $id => $row) {
             if (!is_string($id) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $id) || in_array($id, ['__proto__','constructor','prototype'], true)
-                || !is_array($row) || !is_int($row['revision'] ?? null) || $row['revision'] < 1 || !is_array($row['levels'] ?? null)
+                || !is_array($row) || !is_int($row['revision'] ?? null) || $row['revision'] < 1 || $row['revision'] > 1_000_000_000 || !is_array($row['levels'] ?? null)
                 || count($row['levels']) > 64 || !is_array($row['team'] ?? null) || !array_is_list($row['team'])
                 || count($row['team']) < 1 || count($row['team']) > 5 || count(array_filter($row['team'], 'is_string')) !== count($row['team']) || count(array_unique($row['team'])) !== count($row['team'])) {
                 throw new ApiException(422, 'Ungültiges Heldenteam');
             }
             foreach ($row['levels'] as $hero => $level) {
-                if (!is_string($hero) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $hero) || !is_int($level) || $level < 1 || $level > 60) {
+                if (!is_string($hero) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $hero) || in_array($hero, ['__proto__','constructor','prototype'], true)
+                    || !is_int($level) || $level < 1 || $level > 60) {
                     throw new ApiException(422, 'Ungültige Heldenstufe');
                 }
             }
@@ -220,7 +221,7 @@ final class SavegameValidator
                 }
                 foreach ($slots as $slot => $item) {
                     if (!is_string($slot) || !is_string($item) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $slot)
-                        || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $item) || in_array($slot, ['__proto__','constructor','prototype'], true)
+                        || !preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $item) || in_array($slot, ['__proto__','constructor','prototype'], true)
                         || in_array($item, ['__proto__','constructor','prototype'], true)) {
                         throw new ApiException(422, 'Ungültiger Ausrüstungsplatz');
                     }
@@ -234,6 +235,7 @@ final class SavegameValidator
         }
     }
 
+    /** Werkstatt-Entwürfe sind keine Waren. Nur Form, Anzahl und Größe werden gespeichert. */
     private function assemblyProjects(mixed $value): void
     {
         if (!is_array($value) || ($value && array_is_list($value)) || count($value) > 24

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { WorldContext } from '../../models/content.types';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
+import { missingText, missionBlocker } from '../../services/progression.rules';
 import { SavegameService } from '../../services/savegame.service';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
@@ -35,7 +36,7 @@ export class HeroRpg {
     {id:'equipment',name:'Ausrüstung'},{id:'inventory',name:'Inventar'},
   ];
   protected readonly config=computed(()=>{
-    const w=this.world() as (WorldContext&{world_type?:string;hero_rpg?:unknown})|null;
+    const w=this.world();
     return w?.world_type==='hero_rpg'&&isHeroRpgConfig(w.hero_rpg)?w.hero_rpg:null;
   });
   protected readonly state=computed(()=>this.progress.worldProgressOf(this.themeId()));
@@ -46,7 +47,21 @@ export class HeroRpg {
     return c?prepare(c,s.heroRosters?.[c.roster_id],s.resources,s.items,[]):null;
   });
   protected readonly campaign=computed(()=>{
-    const w=this.world();return w?rpgCampaign(w,this.state(),id=>this.progress.isEpisodeCompleted(this.themeId(),id)):[];
+    const world = this.world();
+    if (!world) return [];
+    const rules = this.content.rulesFor(world.world_id, world.release_id);
+    const progress = this.state();
+    const active = this.activeRun()?.episodeId;
+    const chapters = rpgCampaign(world, progress, id => this.progress.isEpisodeCompleted(this.themeId(), id));
+    return chapters.map(chapter => ({
+      ...chapter,
+      missions: chapter.missions.map(mission => {
+        const missing = rules?.progression && mission.state === 'current' && mission.id !== active
+          ? missionBlocker(progress, rules, mission.id)
+          : null;
+        return { ...mission, requirement: missing ? missingText(missing, world) : null };
+      }),
+    }));
   });
   protected readonly cleared=computed(()=>this.campaign().flatMap(c=>c.missions).filter(m=>m.state==='done').length);
   protected readonly total=computed(()=>this.campaign().flatMap(c=>c.missions).length);

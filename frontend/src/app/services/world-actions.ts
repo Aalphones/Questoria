@@ -34,7 +34,7 @@ import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
 import { deriveRunSeed } from './variation';
 import { EMPTY_CONTEXT, resolveBindings } from './data-context';
-import { prepare, replay as replayBattle, readSession, isSquadConfig, isPurchase, validId } from '../features/events/squad-battle/squad.rules';
+import { prepare, replay as replayBattle, readSession, isSquadConfig, isPurchase, isRoster, validId } from '../features/events/squad-battle/squad.rules';
 import { assemblyProjectBytes, assemblyResult, checkBoard, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition, restoredBoard } from '../features/events/assembly/assembly.rules';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
@@ -297,7 +297,9 @@ function applyAction(
       const p=prepare(c,existing,worldProgress.resources,worldProgress.items,[...purchases],[...team]);
       if(!p)return reject('funds','heroRoster');
       if(Object.keys(rosters).length>=24&&!existing)return reject('limit','heroRoster');
-      const heroRosters={...rosters,[c.roster_id]:{...p.roster,revision:expectedRevision+1}};
+      const roster = { ...p.roster, revision: expectedRevision + 1 };
+      if (!isRoster(roster)) return reject('limit', 'heroRoster');
+      const heroRosters = { ...rosters, [c.roster_id]: roster };
       if(new TextEncoder().encode(JSON.stringify(heroRosters)).length>98304)return reject('limit','heroRoster.size');
       return done({...save,state:{...state,worldProgress:{...worldProgress,resources:p.resources,items:p.items,heroRosters}}});
     }
@@ -377,7 +379,9 @@ function applyAction(
           || JSON.stringify(session.team)!==JSON.stringify(team) || !session.started
           || replayBattle(battleConfig,p.roster,session.moves)?.status!=='won') return reject('invalid','heroRoster.battle');
         if (Object.keys(rosters).length >= 24 && !existing) return reject('limit','heroRoster');
-        const heroRosters={...rosters,[c.roster_id]:{...p.roster,revision:expectedRevision+1}};
+        const roster = { ...p.roster, revision: expectedRevision + 1 };
+        if (!isRoster(roster)) return reject('limit', 'heroRoster');
+        const heroRosters = { ...rosters, [c.roster_id]: roster };
         if (new TextEncoder().encode(JSON.stringify(heroRosters)).length>98304) return reject('limit','heroRoster.size');
         nextWorld = { ...nextWorld, resources:p.resources, items:p.items, heroRosters };
       }

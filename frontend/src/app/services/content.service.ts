@@ -187,7 +187,7 @@ export class ContentService {
   /**
    * Das Release, auf dem dieses Profil die Welt spielt. Ein neueres aktives Release (oder ein
    * Rückruf auf ein älteres) wird nur angeboten, wenn keine Züge auf den Versand warten und
-   * Karten- wie Wirtschaftskatalog verträglich sind. Ein angefangener Lauf hält nichts auf. Sonst bleibt das bisherige
+   * Karten- wie Wirtschaftskatalog verträglich sind. Eine aktive Einzelpartie bleibt an ihr Release gebunden. Sonst bleibt das bisherige
    * Release mit einem Hinweis. Fehlt der Zugriff darauf, endet das mit `ReleaseUnavailable`.
    */
   openWorld(
@@ -282,7 +282,7 @@ export class ContentService {
     ) {
       return null;
     }
-    return 'Die neue Weltversion passt nicht zu deinem bisherigen Stand. Du spielst auf der bisherigen Karte weiter.';
+    return 'Die neue Weltversion passt nicht zu deinem Spielstand. Du spielst mit der bisherigen Version weiter.';
   }
 
   /** Das gebundene Release. Ohne Zugriff darauf bleibt der Spielstand unberührt liegen. */

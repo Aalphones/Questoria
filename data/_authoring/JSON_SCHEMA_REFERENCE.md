@@ -2034,16 +2034,11 @@ Punkte und Instrumentenmarkierungen in den Weltfarben.
 
 ### Heldensammlung und Begegnungen (`squad_battle`, v2)
 
-Inline-Schritt, nicht in einer Rundenschleife. `roster_id` bestimmt die separate
-Sammlung dieses Profils in der aktuellen Welt. In mehreren Missionen denselben
-Heldenkatalog (`heroes`, gleiche IDs, Reihenfolge und Werte) verwenden. Startfiguren
-tragen `starter: true`, weitere Figuren brauchen `fragment_item_id` und
-`recruit_cost`. Optionales Training kostet `train_resource_id` und `train_cost`
-je Stufe und endet bei `max_level` (max. 60). Fragmente und Rohstoffe werden über
-reguläre Missionspakete vergeben, nicht direkt durch das Kampfereignis.
-`team_size` 1–5, `waves` 1–5 Gegnergruppen mit jeweils 1–5 Gegnern. Die ersten
-zwei Positionen stehen vorne und werden von Einzelangriffen zuerst anvisiert.
-`sprite` ist optional (vorhandenes Sprite aus derselben Welt).
+Der Kampf ist ein Inline-Schritt außerhalb von Rundenschleifen. `roster_id` bestimmt die Sammlung dieses Profils in der aktuellen Welt. In mehreren Missionen denselben Heldenkatalog (`heroes`, gleiche IDs, Reihenfolge und Werte) verwenden. Startfiguren tragen `starter: true`, weitere Figuren brauchen `fragment_item_id` und `recruit_cost`. Optionales Training kostet `train_resource_id` und `train_cost` je Stufe und endet bei `max_level` (max. 60). Reguläre Missionspakete vergeben Fragmente und Rohstoffe.
+
+Verweise auf Gegenstände und Rohstoffe für Rekrutierung, Training, Rang und Ausrüstung dürfen nach der Aliasauflösung mit einer Ziffer beginnen. Für Helden, Teams und Ausrüstungsplätze bleiben Buchstabe oder Unterstrich am Anfang Pflicht.
+
+`team_size` erlaubt 1–5 Helden, `waves` 1–5 Gegnergruppen mit jeweils 1–5 Gegnern. Die ersten zwei Positionen stehen vorne und werden von Einzelangriffen zuerst anvisiert. `sprite` ist optional (vorhandenes Sprite aus derselben Welt).
 
 Jede Einheit enthält `hp`, `attack`, `speed`, Rolle, optionale Tags und 1–4
 `abilities` (stabile ID, Label, Effekt, Ziel, Stärke, Abklingzeit).

@@ -17297,7 +17297,7 @@
         },
         "fragment_item_id": {
           "type": "string",
-          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,47}$",
           "not": {
             "enum": [
               "__proto__",
@@ -17313,7 +17313,7 @@
         },
         "train_resource_id": {
           "type": "string",
-          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,47}$",
           "not": {
             "enum": [
               "__proto__",
@@ -17344,7 +17344,7 @@
         },
         "rank_item_id": {
           "type": "string",
-          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,47}$",
           "not": {
             "enum": [
               "__proto__",
@@ -17355,7 +17355,7 @@
         },
         "rank_resource_id": {
           "type": "string",
-          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,47}$",
           "not": {
             "enum": [
               "__proto__",
@@ -17383,7 +17383,7 @@
               },
               "item_id": {
                 "type": "string",
-                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,47}$",
                 "not": {
                   "enum": [
                     "__proto__",

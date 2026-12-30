@@ -26,8 +26,12 @@
       <h3>{{chapter.title}}</h3>
       <div class="mission-list">
        @for(mission of chapter.missions;track mission.id) {
-        @if (mission.state==='locked') {
-         <div class="mission locked"><span aria-hidden="true">🔒</span> {{mission.name}} @if(mission.kind==='boss'){<strong>BOSS</strong>}</div>
+        @if (mission.state==='locked' || mission.requirement) {
+         <div class="mission locked">
+          <span aria-hidden="true">🔒</span> {{mission.name}}
+          @if(mission.kind==='boss'){<strong>BOSS</strong>}
+          @if(mission.requirement){<small>{{mission.requirement}}</small>}
+         </div>
         } @else {
          <a class="mission action" [routerLink]="['/theme',themeId(),'episode',mission.id]">
           <span>{{mission.state==='done'?'✓':'▶'}} {{mission.name}}

@@ -206,7 +206,7 @@ function blockedTarget(
 ): Blocked | null {
   const rules = content.rulesFor(world.world_id, world.release_id);
   if (route.data['isBase'] === true) {
-    // Ohne Basisvertrag, auch per Direktlink, gibt es nichts zu zeigen: zurück zur Kapitelauswahl.
+    // Ohne Basis führt auch ein Direktlink zum Einstieg der jeweiligen Welt.
     return rules?.base === undefined
       ? { commands: ['/theme', world.world_id, entryStep(world.world_type)], notice: NO_BASE_NOTICE }
       : null;
@@ -241,7 +241,7 @@ function blockedTarget(
       ? progression.missionAreas[episodeId]
       : undefined;
     const notice = `Noch verschlossen. ${missingText(missing, world)}`;
-    if (area !== undefined && areaBlocker(progress, rules, area) === null) {
+    if (world.world_type !== 'hero_rpg' && area !== undefined && areaBlocker(progress, rules, area) === null) {
       return { commands: [...root, 'map', area], notice };
     }
 
