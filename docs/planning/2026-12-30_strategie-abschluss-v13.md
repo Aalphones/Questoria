@@ -80,3 +80,29 @@ Komponenten-/Regel-/Build-Checks, Migrationen und Ressourcenlimits prüfen.
 Die technische Abnahme belegt keine subjektive Immersion oder FPS auf
 einem bestimmten persönlichen Gerät. Konzept erst nach nachgewiesenem
 regulärem Prod-Rollout und Aktivierung der vorbereiteten Inhalte schließen.
+
+## Ergänzungen des Auftragsabgleichs
+
+- Medienbibliothek: kontoübergreifend berechtigte Suche, eigene Welten
+  zusammen durchsuchen, mehrsprachige Stichwörter, tolerante Suche und
+  Wildcards; Metadaten bei Erzeugung/Upload sowie nachträglich ergänzen.
+  Eigene freigegebene Medien per Identität und Dateiverknüpfung wiederverwenden;
+  Rechte bleiben erhalten. Keine unkontrollierte Fremdmedienübernahme.
+- Runner: wiederverwendbare deterministische, begrenzte Intro-/Body-/Recovery-/
+  Finish-Abschnitte; erreichbare Übergänge und Alternativen geprüft. Drei echte
+  Spielabläufe, Kompilierung PHP/TS und exakte Wiederaufnahme geprüft.
+- Worker 1.1.3: fertig gerenderte Bytes vor Upload lokal privat und begrenzt
+  sichern, bei neuem Lease und identischer Eingabe ohne Comfy-Neurendern
+  zustellen; Hash, Ablauf, Höchstgröße und bereinigte Fehlerdiagnosen getestet.
+- MCP Sammelupload: zehn Vorbereitungen und zehn Abschlüsse in je einem
+  Aufruf im Dispatcher-Probe, Teilfehler und Einzelaufruf erhalten; fehlenden
+  DraftError-Import behoben. Alle fünf erlaubten Strategie-Probe-Befehlsformen
+  werden vom Registry-Eingabevertrag berücksichtigt.
+- Stadtboden: bereits in Master korrigierte Texturauswahl zusätzlich mit
+  gezieltem Reihenfolge-/Hash-Test belegt.
+- Separate Vorschlagsvorhaben nicht mit diesem Abschluss verwechseln:
+  adaptive Lernprofile, persönliche Aufgaben, Living 3D, Alpine Run,
+  Tagesaufgaben und weitere Welten bleiben eigenständige Produktvorhaben.
+  Werkstatt-Produktionsübergabe innerhalb einer Strategiepartie vorhanden;
+  eigenständiger missionsübergreifender Montageprojekttransfer bleibt ein
+  gesonderter Auftrag, keine Vorbedingung der vereinbarten Solo-Engine.
