@@ -10,6 +10,7 @@ use App\Authoring\DraftError;
 use App\Authoring\JobRequests;
 use App\Authoring\Jobs;
 use App\Authoring\MediaDuplicates;
+use App\Authoring\TargetedCleanup;
 use App\Database\Connection;
 use App\Development\Board;
 use App\Development\Proposals;
@@ -56,7 +57,41 @@ final readonly class DevelopmentTools
         $planJob['required'] = ['key', 'type', 'title', 'description', 'acceptance'];
         $duplicateAsset = $text + ['pattern' => substr(AssetValidator::ID, 1, -2)];
         $duplicate = ['asset_id' => $duplicateAsset, 'keep_asset_id' => $duplicateAsset];
+        $cleanupId = $text + ['pattern' => '^[a-f0-9]{32}$'];
+        $cleanup = [
+            'world_id' => $cleanupId,
+            'draft_id' => $cleanupId,
+            'cleanup_job_id' => $cleanupId + ['description' => 'Eigener übernommener Bereinigungsauftrag mit diesen Kennungen'],
+            'mode' => $text + ['enum' => ['reserved_draft', 'media']],
+            'asset_ids' => ['type' => 'array', 'maxItems' => TargetedCleanup::MAX_ASSETS, 'items' => $duplicateAsset,
+                'description' => 'Bei reserved_draft leer, bei media die exakten Kandidaten (keine Wildcards)'],
+        ];
         return [
+            Tool::define(
+                'inspect_targeted_cleanup',
+                'Gezielte Entwurf-/Medien-Bereinigung prüfen',
+                'Nur Betreiber eigener Welt. Liest den exakten Bereinigungsbericht mit Abhängigkeiten und Bestätigungshash. '
+                    . 'reserved_draft prüft eine einzelne nie veröffentlichte reservierte Welt; media prüft einzelne Medien eines geschlossenen Entwurfs. '
+                    . 'Nichts wird gelöscht. Geschützte Kandidaten bleiben erhalten.',
+                $cleanup,
+                array_keys($cleanup),
+                'development:approve',
+                'R',
+                fn (array $args): array => (new TargetedCleanup((int) $this->grant['user_id']))->inspect($args),
+            ),
+            Tool::define(
+                'apply_targeted_cleanup',
+                'Gezielte geprüfte Entwurf-/Medien-Bereinigung ausführen',
+                'Nur auf ausdrückliche Freigabe des Nutzers für den vorher gezeigten Bericht. Alle Referenzen werden erneut unter Sperre geprüft. '
+                    . 'reserved_draft entfernt nur Definitionen des unveröffentlichten Entwurfs und zieht dessen Welt zurück; Kennungen und Verlauf bleiben reserviert. '
+                    . 'Danach können dessen exakte unreferenzierte Medien separat geprüft werden. media entfernt nur unreferenzierte Dateien.',
+                $cleanup + ['confirm_world_id' => $cleanupId, 'confirm_draft_id' => $cleanupId,
+                    'confirmation_hash' => $text + ['pattern' => '^[a-f0-9]{64}$']],
+                [...array_keys($cleanup), 'confirm_world_id', 'confirm_draft_id', 'confirmation_hash'],
+                'development:approve',
+                'WD',
+                fn (array $args): array => (new TargetedCleanup((int) $this->grant['user_id']))->apply($args),
+            ),
             Tool::define(
                 'inspect_media_duplicate',
                 'Medien-Duplikat prüfen',
