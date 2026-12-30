@@ -134,3 +134,50 @@
     }
   }
 }
+
+/* Präsentation ist eine eigene Vollbühne im vorhandenen Episode-Screen.
+ * Kein Browser-Fullscreen-Zwang, kein anderer HUD-Layer, kein Scrollen der Seite. */
+:host(.episode--presentation) {
+  grid-template-rows: minmax(0, 1fr);
+
+  .episode {
+    grid-area: 1 / 1;
+    padding: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .episode__stage {
+    align-content: stretch;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .episode__backdrop { opacity: 1; }
+  .episode__title { display: none; }
+  .episode__menu { grid-area: 1 / 1; margin: 0; }
+}
+
+.episode__presentation-pause {
+  @include frame.control;
+  grid-area: 1 / 1;
+  place-self: start;
+  z-index: 8;
+  margin-block-start: max(.45rem, env(safe-area-inset-top));
+  margin-inline-start: max(.45rem, env(safe-area-inset-left));
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  color: #fff;
+  background: #102a2c90;
+  box-shadow: 0 2px 6px #0003;
+}
+
+.episode__presentation-pause qst-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}

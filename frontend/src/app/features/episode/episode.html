@@ -1,13 +1,21 @@
 <qst-game-menu
   class="episode__menu"
   [world]="world()"
+  [hasTrigger]="!immersiveStage()"
   [isPause]="true"
   [mapLink]="mapBackLink()"
   [extraWays]="pause.ways()"
   [(isOpen)]="pause.isOpen"
 />
 
-@if (isRunning() && world(); as context) {
+@if (immersiveStage()) {
+  <button type="button" class="episode__presentation-pause" aria-label="Pause" title="Pause"
+    aria-haspopup="dialog" (click)="pause.isOpen.set(true)">
+    <qst-icon name="pause" />
+  </button>
+}
+
+@if (isRunning() && !immersiveStage() && world(); as context) {
   <qst-run-progress class="episode__progress" [world]="context" [episodeId]="episodeId()" />
 }
 

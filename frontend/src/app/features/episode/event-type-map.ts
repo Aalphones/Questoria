@@ -82,6 +82,19 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
   };
 
 /**
+ * Präsentationsereignisse belegen die gesamte Bühne, ohne Spiel-HUD.
+ * Generate/Compose sind Datenoperationen: sichtbare Ziehungen können dieselbe Bühne
+ * verwenden, rein interne Schritte wechseln ohne eigenes sichtbares HUD weiter.
+ */
+const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
+  'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose',
+]);
+
+export function isPresentationEvent(type: EventType | undefined): boolean {
+  return type !== undefined && PRESENTATION_EVENTS.has(type);
+}
+
+/**
  * Nur bewertete Events gehen in die Sternenformel ein und bekommen einen Fortschrittspunkt. Steht
  * hier, weil das Gerüst sonst anfangen müsste, einzelne Typen zu kennen.
  *

@@ -55,11 +55,12 @@ import { seededRandom } from '../../services/variation';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
 import { GameMenu } from '../../ui/game-menu/game-menu';
+import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { Result, type TrophyView } from '../result/result';
 import { EpisodeRun } from './episode-run';
 import { LearningTracker } from './learning-tracker';
-import { assertPlayableConfig, loadEventComponent } from './event-type-map';
+import { assertPlayableConfig, isPresentationEvent, loadEventComponent } from './event-type-map';
 import { checkSection, scoredTotal } from './rounds';
 import { eventRefOf, resolveEventConfig } from './resolve-event-config';
 import { ResumePrompt } from './resume-prompt/resume-prompt';
@@ -83,6 +84,7 @@ import { StagePause } from './stage-pause';
     NgComponentOutlet,
     RouterLink,
     GameMenu,
+    Icon,
     ContentError,
     ImageSlot,
     Result,
@@ -93,7 +95,7 @@ import { StagePause } from './stage-pause';
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [EpisodeRun, LearningTracker, StagePause],
-  host: { 'data-game-surface': '' },
+  host: { 'data-game-surface': '', '[class.episode--presentation]': 'immersiveStage()' },
 })
 export class EpisodeScreen {
   private readonly content = inject(ContentService);
@@ -196,6 +198,16 @@ export class EpisodeScreen {
   /** Das Event, das gerade läuft — `null`, sobald die Eventliste durch ist. */
   protected readonly currentEvent = computed<EpisodeEvent | null>(
     () => this.run.boundary() ? null : this.loadedEpisode()?.events[this.run.eventIndex()] ?? null,
+  );
+
+  /** Präsentationen verwenden dieselbe Episode und denselben Save-Pfad,
+   * aber keinen Platz für Spielstatistiken oder Rahmen. Fehler und Rückfragen
+   * behalten die normale Oberfläche. */
+  protected readonly immersiveStage = computed<boolean>(() =>
+    this.isRunning() &&
+    !this.saveFailed() &&
+    !this.eventErrorMessage() &&
+    isPresentationEvent(this.currentEvent()?.type)
   );
 
   /**
