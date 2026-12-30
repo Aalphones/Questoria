@@ -14,10 +14,19 @@ const ACTION_BY_KEY: ReadonlyMap<string, Action> = new Map<string, Action>([
 
 const PAUSE_KEY = 'Escape';
 
+export interface AssistedRun {
+  readonly enabled: boolean;
+  readonly direction: Direction;
+  readonly lastDirection: -1 | 1;
+}
+
+export const CLASSIC_RUN: AssistedRun = { enabled: false, direction: 0, lastDirection: 1 };
+
 export interface ControlSurfaces {
   /** Links und rechts in einer Fläche: der Daumen rutscht hinüber, ohne abzusetzen. */
   readonly run: HTMLElement;
   readonly jump: HTMLElement;
+  readonly stage?: HTMLElement;
 }
 
 export interface ControlHandlers {
@@ -29,6 +38,7 @@ export interface ControlHandlers {
   readonly keyboardDetected: () => void;
   /** Jede echte Geste: erst danach darf der Browser Ton ausgeben. */
   readonly gestureMade: () => void;
+  readonly assistChanged?: (state: AssistedRun) => void;
 }
 
 /**
@@ -43,6 +53,8 @@ export class PlatformerControls {
   private readonly unreadJumps = new Set<string>();
   private readonly pointers = new Map<number, HTMLElement>();
   private surfaces: ControlSurfaces | null = null;
+  private assisted: AssistedRun = CLASSIC_RUN;
+  private stagePointer: {id:number; x:number; y:number; time:number; height:number; jumped:boolean} | null = null;
 
   constructor(private readonly handlers: ControlHandlers) {}
 
@@ -103,6 +115,13 @@ export class PlatformerControls {
       );
     }
 
+    if (surfaces.stage) {
+      surfaces.stage.addEventListener('pointerdown',this.stageDown,options);
+      surfaces.stage.addEventListener('pointermove',this.stageMove,options);
+      surfaces.stage.addEventListener('lostpointercapture',this.onPointerCancel,options);
+      surfaces.stage.addEventListener('contextmenu',(event)=>event.preventDefault(),options);
+    }
+
     return () => {
       listeners.abort();
       this.releaseAll();
@@ -116,10 +135,11 @@ export class PlatformerControls {
 
     this.unreadJumps.clear();
 
-    return { run: runDirection(actions), isJumpHeld };
+    return { run: this.assisted.enabled ? this.assisted.direction : runDirection(actions), isJumpHeld };
   }
 
   releaseAll(): void {
+    this.releaseStage(true);
     const pointers = [...this.pointers];
     this.pointers.clear();
     this.held.clear();
@@ -127,10 +147,50 @@ export class PlatformerControls {
     for (const [pointerId, surface] of pointers) {
       if(surface.hasPointerCapture(pointerId)) { try { surface.releasePointerCapture(pointerId); } catch { /* already released */ } }
     }
+    this.stopAssistedRun();
     this.showHeld();
   }
 
+  /** Ein bewusst gewählter Modus, nie eine automatische Eingabe ohne Zustimmung. */
+  setAssistedMode(enabled: boolean): void {
+    if (enabled === this.assisted.enabled) return;
+    this.releaseAll();
+    this.assisted = {
+      enabled,
+      direction: enabled && this.handlers.isPlaying() ? 1 : 0,
+      lastDirection: 1,
+    };
+    this.handlers.assistChanged?.(this.assisted);
+  }
+
+  reverseAssistedRun(): void {
+    if (!this.assisted.enabled) return;
+    this.setAutoDirection(this.assisted.lastDirection === 1 ? -1 : 1);
+  }
+
+  toggleAssistedRun(): void {
+    if (!this.assisted.enabled) return;
+    this.setAutoDirection(this.assisted.direction === 0 ? this.assisted.lastDirection : 0);
+  }
+
+  /** Vor Menü, Fragebereich und Sturz stehen bleiben; Fortsetzen stets durch den Spieler. */
+  stopAssistedRun(): void {
+    if (this.assisted.enabled) this.setAutoDirection(0);
+  }
+
+  private setAutoDirection(direction: Direction): void {
+    if (!this.assisted.enabled || this.assisted.direction === direction ||
+        (direction !== 0 && !this.handlers.isPlaying())) return;
+    this.assisted = { enabled: true, direction,
+      lastDirection: direction === 0 ? this.assisted.lastDirection : direction };
+    this.handlers.assistChanged?.(this.assisted);
+  }
+
   private press(source: string, action: Action): void {
+    if (this.assisted.enabled && action !== 'jump') {
+      this.setAutoDirection(action === 'left' ? -1 : 1);
+      return;
+    }
     // Erst entfernen: die zuletzt gedrückte Richtung steht dann hinten und gewinnt.
     this.held.delete(source);
     this.held.set(source, action);
@@ -157,7 +217,47 @@ export class PlatformerControls {
     if(surface.hasPointerCapture(id)) { try { surface.releasePointerCapture(id); } catch { /* already released */ } }
   }
 
+  private readonly stageDown=(event:PointerEvent):void=>{
+    const stage=this.surfaces?.stage;
+    if(!this.assisted.enabled || !this.handlers.isPlaying() || !stage || this.stagePointer ||
+      event.button!==0 || this.pointers.has(event.pointerId))return;
+    event.preventDefault();
+    this.stagePointer={id:event.pointerId,x:event.clientX,y:event.clientY,time:event.timeStamp,
+      height:stage.getBoundingClientRect().height,jumped:false};
+    try{stage.setPointerCapture(event.pointerId);}catch{/* Window release fallback. */}
+  };
+
+  private readonly stageMove=(event:PointerEvent):void=>{
+    const tracking=this.stagePointer;
+    if(!tracking || tracking.id!==event.pointerId || tracking.jumped)return;
+    if (isJumpSwipe(event.clientX-tracking.x,event.clientY-tracking.y,tracking.height)) {
+      tracking.jumped=true;
+      this.press(`stage-${tracking.id}`,'jump');
+    }
+  };
+
+  private releaseStage(cancelled:boolean,event?:PointerEvent):void {
+    const tracking=this.stagePointer;
+    if(!tracking || (event && event.pointerId!==tracking.id))return;
+    this.stagePointer=null;
+    const source=`stage-${tracking.id}`;
+    if(cancelled) this.unreadJumps.delete(source);
+    else if(event && !tracking.jumped && this.assisted.enabled && this.handlers.isPlaying()) {
+      // Schnelle Wischer können auf älteren Mobilgeräten nur ein Down/Up-Paar
+      // liefern. Auch sie nutzen exakt denselben gepufferten Sprungeingang.
+      const dx=event.clientX-tracking.x,dy=event.clientY-tracking.y;
+      if(isJumpSwipe(dx,dy,tracking.height) ||
+          (Math.hypot(dx,dy)<=10 && event.timeStamp-tracking.time<=600))this.press(source,'jump');
+    }
+    this.release(source);
+    const stage=this.surfaces?.stage;
+    if(stage?.hasPointerCapture(tracking.id)) {
+      try{stage.releasePointerCapture(tracking.id);}catch{/* Already released. */}
+    }
+  }
+
   private readonly onPointerUp = (event: PointerEvent): void => {
+    this.releaseStage(false,event);
     this.releasePointer(event.pointerId,false);
     this.handlers.gestureMade();
   };
@@ -165,7 +265,10 @@ export class PlatformerControls {
   private readonly onPointerCancel = (event: PointerEvent): void => {
     // Ein abgebrochener Sprungfinger darf nicht gleichzeitig den Laufdaumen
     // löschen oder das ganze Spiel pausieren. Nur echte Fokusverluste pausieren.
+    const owned=this.pointers.has(event.pointerId) || this.stagePointer?.id===event.pointerId;
+    this.releaseStage(true,event);
     this.releasePointer(event.pointerId,true);
+    if (owned && this.assisted.enabled) this.stopAssistedRun();
   };
 
   /** Meldet den Flächen über `data-held`, welcher Knopf gerade eingedrückt aussieht. */
@@ -219,6 +322,11 @@ export class PlatformerControls {
       return;
     }
 
+    if (this.assisted.enabled && (event.code === 'ArrowDown' || event.code === 'KeyS')) {
+      event.preventDefault();
+      this.stopAssistedRun();
+      return;
+    }
     const action = ACTION_BY_KEY.get(event.code);
 
     if (action === undefined) {
@@ -241,6 +349,12 @@ export class PlatformerControls {
 
 function pointerSource(event: PointerEvent): string {
   return `pointer-${event.pointerId}`;
+}
+
+/** Hochwischen in der freien Spielszene; kleine und rein seitliche Bewegungen zählen nicht. */
+export function isJumpSwipe(dx:number,dy:number,height:number):boolean {
+  const threshold=Math.min(48,Math.max(22,height*.075));
+  return -dy>=threshold && -dy>=Math.abs(dx)*.8;
 }
 
 /** Der Bereich um die Mitte verhindert Richtungsflattern beim gehaltenen Daumen. */

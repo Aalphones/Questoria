@@ -11,7 +11,18 @@
       [notice]="notice()"
     />
   }
-  <qst-stock-bar #stockBar class="platformer__stock" [items]="stock()" />
+  <div class="platformer__stock">
+    <qst-stock-bar #stockBar [items]="stock()" />
+    @if (assistAvailable()) {
+      <button type="button" class="platformer__auto-toggle" [class.on]="assistedRun().enabled"
+        [attr.aria-pressed]="assistedRun().enabled"
+        [attr.aria-label]="assistedRun().enabled ? 'Auto-Lauf ausschalten, klassische Steuerung' : 'Auto-Lauf einschalten, zum Springen tippen oder hochwischen'"
+        title="Auto-Lauf: Tippen oder hochwischen zum Springen" (click)="toggleAssistMode()">
+        <span aria-hidden="true">{{ assistedRun().enabled ? (assistedRun().direction > 0 ? '→' : assistedRun().direction < 0 ? '←' : 'Ⅱ') : '✦' }}</span>
+        Auto-Lauf
+      </button>
+    }
+  </div>
 
   <div class="platformer__messages">
     @if (line(); as spoken) {
@@ -42,20 +53,37 @@
 <div
   #runPad
   class="platformer__run-pad"
-  [class.platformer__run-pad--visible]="hasPads()"
+  [class.platformer__run-pad--visible]="hasPads() && !assistedRun().enabled"
   aria-hidden="true"
 >
   <span class="platformer__key platformer__key--left"><qst-icon name="previous" /></span>
   <span class="platformer__key platformer__key--right"><qst-icon name="next" /></span>
 </div>
+@if (assistedRun().enabled) {
+  <div class="platformer__assist-pad" role="group" aria-label="Auto-Lauf Steuerung">
+    <button type="button" class="platformer__assist-key"
+      [attr.aria-label]="assistedRun().lastDirection === 1 ? 'Umkehren und nach links laufen' : 'Umkehren und nach rechts laufen'"
+      title="Umkehren" (click)="reverseAssist()">
+      <qst-icon [name]="assistedRun().lastDirection === 1 ? 'previous' : 'next'" />
+      <span>Wenden</span>
+    </button>
+    <button type="button" class="platformer__assist-key platformer__assist-main"
+      [attr.aria-label]="assistedRun().direction === 0 ? 'Auto-Lauf fortsetzen' : 'Auto-Lauf anhalten'"
+      (click)="toggleAssistMovement()">
+      <qst-icon [name]="assistedRun().direction === 0 ? 'next' : 'pause'" />
+      <span>{{ assistedRun().direction === 0 ? 'Los' : 'Stopp' }}</span>
+    </button>
+  </div>
+}
 <div
   #jumpPad
   class="platformer__jump-pad"
-  [class.platformer__jump-pad--visible]="hasPads()"
+  [class.platformer__jump-pad--visible]="hasPads() || assistedRun().enabled"
   aria-hidden="true"
 >
   <span class="platformer__key platformer__key--jump">
     <qst-icon name="jump" />
+    @if (assistedRun().enabled) {<span class="platformer__assist-hint">Tipp / ↑</span>}
     @if (skills().hasUmbrella) {
       <qst-icon class="platformer__glide" name="glide" />
     }

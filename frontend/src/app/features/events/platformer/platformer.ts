@@ -48,6 +48,7 @@ import {
   newFinds,
 } from './climb-progress';
 import { Gate } from './gates';
+import { AssistedRun, CLASSIC_RUN } from './controls';
 import { Box, Level } from './level';
 import { GateAnswer, PlatformerGame } from './platformer-game';
 import { readLevel } from './platformer.types';
@@ -139,12 +140,16 @@ export class Platformer {
   /** Schirm und Laterne, wie sie im Atelier geflickt wurden. */
   protected readonly skills = computed<Skills>(() => skillsFrom(this.context().powers));
   protected readonly keyHelp = computed<string>(() => {
-    const help = 'Klettern. Laufen mit den Pfeiltasten, springen mit der Leertaste.';
+    const help = this.assistedRun().enabled
+      ? 'Auto-Lauf. Tippen oder hochwischen springt. Pfeiltasten wählen Richtung, Pfeil abwärts hält an. Leertaste springt.'
+      : 'Klettern. Laufen mit den Pfeiltasten, springen mit der Leertaste.';
 
     return this.skills().hasUmbrella ? `${help} In der Luft gehalten gleitest du.` : help;
   });
 
   protected readonly hasPads = signal(matchMedia('(any-pointer: coarse)').matches);
+  protected readonly assistedRun = signal<AssistedRun>(CLASSIC_RUN);
+  protected readonly assistAvailable = computed(() => this.game() !== null);
   /** Ohne Bilder geht es sofort los, dann blitzte der Hinweis nur auf. */
   protected readonly isLoading = computed<boolean>(
     () => this.game() === null && firstImageUrls(this.look()).length > 0,
@@ -273,6 +278,24 @@ export class Platformer {
     this.activeSpell.set(null);
   }
 
+  protected toggleAssistMode(): void {
+    if (this.pause.isOpen() || this.activeSpell() !== null) return;
+    this.game()?.setAssistedMode(!this.assistedRun().enabled);
+    this.returnFocus();
+  }
+
+  protected reverseAssist(): void {
+    if (this.pause.isOpen() || this.activeSpell() !== null) return;
+    this.game()?.reverseAssistedRun();
+    this.returnFocus();
+  }
+
+  protected toggleAssistMovement(): void {
+    if (this.pause.isOpen() || this.activeSpell() !== null) return;
+    this.game()?.toggleAssistedRun();
+    this.returnFocus();
+  }
+
   /** Auch mit der Maus lässt es sich über die Tasten auf dem Bildschirm spielen. */
   protected showPads(): void {
     this.hasPads.set(true);
@@ -335,7 +358,7 @@ export class Platformer {
         canvas,
         context,
         stock: this.stockElement().nativeElement,
-        controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement },
+        controls: { run: this.runPad().nativeElement, jump: this.jumpPad().nativeElement, stage:canvas },
       },
       {
         level: this.level(),
@@ -361,6 +384,7 @@ export class Platformer {
         touchDetected: () => this.hasPads.set(true),
         keyboardDetected: () => { if(!matchMedia('(any-pointer: coarse)').matches) this.hasPads.set(false); },
         positionChanged: (column: number) => this.column.set(column),
+        assistChanged: (state: AssistedRun) => this.assistedRun.set(state),
       },
     );
   }

@@ -9,7 +9,7 @@ import {
   startOptions,
   withAnswer,
 } from './climb-progress';
-import { ControlSurfaces, PlatformerControls } from './controls';
+import { AssistedRun, ControlSurfaces, PlatformerControls } from './controls';
 import { Point, centerOf } from './effects';
 import { FixedStepClock } from './fixed-step';
 import { AnswerBlock, Gate, gateAround } from './gates';
@@ -72,6 +72,7 @@ export interface PlatformerHandlers {
   readonly touchDetected: () => void;
   readonly keyboardDetected: () => void;
   readonly positionChanged?: (column: number) => void;
+  readonly assistChanged?: (state: AssistedRun) => void;
 }
 
 /**
@@ -159,6 +160,7 @@ export class PlatformerGame {
       keyboardDetected: handlers.keyboardDetected,
       // Die Freigabe des Browsers für Ton holt sich `AudioOutputService` selbst.
       gestureMade: () => undefined,
+      assistChanged: handlers.assistChanged,
     });
     this.detachControls = this.controls.attach(elements.controls);
     this.resizeObserver.observe(elements.canvas);
@@ -218,13 +220,27 @@ export class PlatformerGame {
     this.controls.releaseAll();
   }
 
+  setAssistedMode(enabled: boolean): void {
+    this.controls.setAssistedMode(enabled);
+  }
+
+  reverseAssistedRun(): void {
+    this.controls.reverseAssistedRun();
+  }
+
+  toggleAssistedRun(): void {
+    this.controls.toggleAssistedRun();
+  }
+
   /** „Hilf mir rüber“ */
   help(): void {
+    this.controls.stopAssistedRun();
     this.stage.place(helpAcross(this.stage.state, this.setup.level));
   }
 
   returnToCheckpoint(): void {
     if (this.stage.state.door === null) {
+      this.controls.stopAssistedRun();
       this.stage.place(returnToCheckpoint(this.stage.state));
     }
   }
@@ -278,6 +294,7 @@ export class PlatformerGame {
 
     if (gate !== this.gate) {
       this.gate = gate;
+      if (gate !== null) this.controls.stopAssistedRun();
       this.handlers.gateChanged(gate);
     }
 
@@ -334,17 +351,21 @@ export class PlatformerGame {
         this.store();
         break;
       case 'gate_answered':
+        this.controls.stopAssistedRun();
         this.answer(event);
         break;
       case 'door':
+        this.controls.stopAssistedRun();
         this.enterDoor(event.cell);
         break;
       case 'gate_opened':
         effects.wave('magic', { x: event.gate.barrierColumn + .5, y: event.gate.barrierRow });
         effects.burst('magic', { x: event.gate.barrierColumn + .5, y: event.gate.barrierRow });
         break;
-      case 'gate_entered':
       case 'fall':
+        this.controls.stopAssistedRun();
+        break;
+      case 'gate_entered':
       case 'bridge':
       case 'powerEnd':
         break;
