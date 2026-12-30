@@ -6,3 +6,7 @@ Diese vollständigen Referenz-Snapshots sind **Autorenbeispiele**, keine veröff
 - hero-rpg.json: RPG-Hub mit drei Helden, davon zwei Starter, eine Freischaltung per ersten Sieg, Training, Rang und Ausrüstung, eine Kampagne mit drei zunehmenden Begegnungen einschließlich Boss, frei wiederholbare Ressourcengewinne, gemeinsame Stadt und legendäre Ausbaustufe pro Kapitel. Alle Kampfkonfigurationen verwenden exakt den Weltkatalog.
 
 get_schema(world,2) enthält beide Weltbeispiele; get_capabilities listet drei verfügbare Welttypen. Alle Schemata, Graphen, Stadt-Pflichtwege und Releaseverträge der Beispiele sind ohne Medienupload prüfbar.
+
+- micro-rally.json: Single-Game-Welttyp mit direktem 2,5D-Rennen und
+  Computergegnern, deterministischem Rennzustand, Ergebnisprämien, Bestzeit
+  und demselben Stadt-/Kosmetiksystem wie die Kartenduellwelt.
