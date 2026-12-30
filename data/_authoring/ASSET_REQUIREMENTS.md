@@ -82,11 +82,7 @@ Für die isolierte lokale Einrichtung aus `backend/bin/local-accounts.php` in Po
 
 Die zwölf PNG-Farbflächen und der 440-Hz-PCM-Ton sind lokal erzeugte technische Beispiele ohne Fremdmaterial (CC0-1.0). Sie dienen der Referenzprüfung. Die nachfolgenden Gestaltungsvorgaben gelten für fertige Spielmedien.
 
-Jede Welt braucht fünf Asset-Typen: Hintergründe, Charakter-Sprites, Audio,
-Kartengrafiken und Sammelkarten. Ohne diese Vorgaben generiert dir jedes
-Bildmodell eine andere Auflösung pro Bild — und die Engine positioniert Sprites
-auf zwei festen Plätzen, also reißt jede Abweichung im Seitenverhältnis die
-Komposition auseinander.
+Der Welttyp und die verwendeten Mechaniken bestimmen, welche Hintergründe, Charakter-Sprites, Audioaufnahmen, Kartengrafiken und Sammelkarten benötigt werden. Einheitliche Seitenverhältnisse halten die beiden festen Bühnenplätze im Dialog frei.
 
 ---
 
@@ -234,7 +230,7 @@ Rückverweis `audio_path` selbst — von Hand benannt wird hier nichts.
 
 ## 4. Galaxie, Kapitelauswahl und Kapitelpfad
 
-Jede Welt wird über diese drei Bildschirme betreten ([ADR-057](../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Welt- und Gebietskarten werden nicht mehr gezeichnet, die Lage von Inseln und Knoten berechnet das Spiel. Prompts und Abnahme: [WORLD_SCREENS.md](image-prompts/WORLD_SCREENS.md).
+Die drei Bildschirme gelten für Abenteuer ([ADR-057](../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md)). Helden-RPGs zeigen ihre Kapitel im Helden-Hub. Einzelspiele verwenden nur die Galaxie und die Medien des Spiels. Die Lage von Inseln und Knoten berechnet das Spiel. [Vorlagen und Abnahme](image-prompts/WORLD_SCREENS.md)
 
 **Pflicht je Welt:**
 

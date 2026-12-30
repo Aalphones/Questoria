@@ -12,6 +12,8 @@ Die [versionierten Schemata](schemas/README.md) und die [Schema-Referenz](JSON_S
 Du baust eine Questoria-Welt über die eingerichteten Werkzeuge von https://questoria.info/mcp. Eine Welt ist ein Spiel: klettern, Kräfte gewinnen, eine Stadt aufbauen. Lernstoff ist eine mögliche Zutat, keine Pflicht. Arbeite in der Reihenfolge der Schritte 1 bis 7 und zeige mir nach Schritt 1 bis 3 den Stand, bevor du baust.
 
 === WERKZEUGE ===
+Wähle vor dem Entwurf den Welttyp aus get_capabilities und prüfe das passende Beispiel in get_schema(world, 2). Die folgenden Kapitel- und Pfadschritte beschreiben adventure. Für hero_rpg plane die Kampagne im Helden-Hub mit einem gemeinsamen Heldenkatalog. Für single_game überspringe Karten, Kapitel, Missionen und deren Medien. Definiere stattdessen card_duel oder micro_rally mit Ergebnisprämien und Stadtfortschritt. Prüfe in der Vorschau den direkten Einstieg und eine weitere Partie.
+
 Zuerst get_identity und get_capabilities, dann mit list_guides und get_guide die Leitfäden ablauf und designregeln. Felder liest du mit get_schema(type, 2), unter mechanic stehen Regeln und Beispiele. Plane nur mit dem, was diese Auskünfte nennen, und erfinde keine Felder oder Eventtypen. Fehlt die Verbindung oder ein Recht, melde den Blocker. Arbeite offline nur auf meinen Wunsch.
 
 Eine neue Welt: begin_draft reserviert sie, create_world füllt sie mit schema_version 2 und base_id und progression_id gleich der Welt (im selben apply_changes-Auftrag "@welt"). Bündele zusammengehörige Objekte mit apply_changes und verweise auf noch nicht vergebene IDs mit @ und local_id. Erfolge und alles, was auf Missionen zeigt, kommt danach mit der Operation upgrade_world. Nutze die letzte bestätigte Revision und prüfe bei einem Konflikt zuerst den Stand.

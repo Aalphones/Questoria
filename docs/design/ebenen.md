@@ -1,6 +1,6 @@
 # Galaxie, Kapitelauswahl und Kapitelpfad
 
-Verbindliches Aussehen der drei Bildschirme, über die jede Welt betreten wird. Entscheidung: [ADR-057](../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md). Die Bilder, die eine Welt dafür liefert: [WORLD_SCREENS.md](../../data/_authoring/image-prompts/WORLD_SCREENS.md). Maße sind Anteile eines Telefons im Querformat.
+Die Galaxie gilt für alle [Welttypen](../../data/_authoring/JSON_SCHEMA_REFERENCE.md#drei-welttypen-schema-2). Abenteuer verwenden zusätzlich Kapitelauswahl und Kapitelpfad nach [ADR-057](../decisions/057-drei-ebenen-galaxie-kapitel-pfad.md). Helden-RPGs öffnen den Helden-Hub, Einzelspiele direkt die Partie. Die [Bildvorlagen](../../data/_authoring/image-prompts/WORLD_SCREENS.md) beziehen sich auf ein Telefon im Querformat.
 
 ## Gemeinsam
 

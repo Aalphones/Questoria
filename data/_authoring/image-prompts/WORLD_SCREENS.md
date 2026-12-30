@@ -1,6 +1,6 @@
 # Bilder für Galaxie, Kapitelauswahl und Kapitelpfad
 
-Jede Welt wird über diese drei Bildschirme betreten ([ADR-057](../../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), Aussehen in [ebenen.md](../../../docs/design/ebenen.md)). Die Anordnung berechnet das Spiel, die Welt liefert die Bilder. Jeder Prompt beginnt wörtlich mit `{ART_STYLE}`.
+Für Abenteuer gelten alle drei Bildschirme ([ADR-057](../../../docs/decisions/057-drei-ebenen-galaxie-kapitel-pfad.md), Aussehen in [ebenen.md](../../../docs/design/ebenen.md)). Helden-RPGs zeigen die Kampagne im Helden-Hub. Für Einzelspiele entfällt alles zu Kapiteln und Knoten. Die Anordnung berechnet das Spiel, die Welt liefert die Bilder. Jeder Prompt beginnt wörtlich mit `{ART_STYLE}`.
 
 ## Bedarf je Welt
 
