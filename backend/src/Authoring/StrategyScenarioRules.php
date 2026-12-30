@@ -94,6 +94,7 @@ final class StrategyScenarioRules
                 case 'arrive':
                     $ensure(in_array($g['entity'], array_column($config['starting_units'], 'id'), true), "$p/entity");
                     // same area validation as occupy
+                    // no break
                 case 'occupy':
                     $a = $g['area'];
                     $ensure($inside($a) && $a['x'] + $a['width'] <= $config['columns'] && $a['y'] + $a['height'] <= $config['rows'], "$p/area");

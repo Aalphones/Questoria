@@ -398,7 +398,9 @@ final readonly class DraftReader
         if ($kind === 'reward') {
             return isset($objects["reward/$id"]['definition']['package']);
         }
-        if ($kind === 'motion' && isset(MotionRules::builtins()[$id])) { return true; }
+        if ($kind === 'motion' && isset(MotionRules::builtins()[$id])) {
+            return true;
+        }
         $embedded = ['area' => ['world', 'maps'], 'card' => ['cards', 'cards']][$kind] ?? null;
         if (isset($objects["$kind/$id"]) || $embedded === null) {
             return isset($objects["$kind/$id"]);

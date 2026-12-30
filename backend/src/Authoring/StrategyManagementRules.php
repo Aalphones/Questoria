@@ -32,8 +32,12 @@ final class StrategyManagementRules
         VariantRules::unique($management['contracts'] ?? [], 'id', "$where/contracts");
         $roles = array_column($config['operations']['roles'] ?? [], null, 'id');
         $interiors = array_column($config['operations']['interiors'] ?? [], null, 'building');
-        $occupied = []; $bridges = []; $surfaces = [];
-        foreach ($config['terrain']['tiles'] ?? [] as $tile) $surfaces[$tile['x'] . ',' . $tile['y']] = $tile['surface'];
+        $occupied = [];
+        $bridges = [];
+        $surfaces = [];
+        foreach ($config['terrain']['tiles'] ?? [] as $tile) {
+            $surfaces[$tile['x'] . ',' . $tile['y']] = $tile['surface'];
+        }
         $forts = array_column($config['terrain']['fortifications'] ?? [], null, 'building');
         foreach ($config['blocked'] as $cell) {
             $occupied[$cell['x'] . ',' . $cell['y']] = true;
@@ -41,12 +45,16 @@ final class StrategyManagementRules
         foreach ($sites as $site) {
             $b = $buildings[$site['type']];
             $rotated = in_array($site['rotation'] ?? 0, [90,270], true);
-            $width = $rotated ? $b['height'] : $b['width']; $height = $rotated ? $b['width'] : $b['height'];
+            $width = $rotated ? $b['height'] : $b['width'];
+            $height = $rotated ? $b['width'] : $b['height'];
             for ($y = $site['y']; $y < $site['y'] + $height; ++$y) {
                 for ($x = $site['x']; $x < $site['x'] + $width; ++$x) {
-                    $fort=$forts[$site['type']]['kind']??null;
-                    if ($fort==='bridge') $bridges["$x,$y"]=true;
-                    elseif ($fort!=='ramp') $occupied["$x,$y"] = true;
+                    $fort = $forts[$site['type']]['kind'] ?? null;
+                    if ($fort === 'bridge') {
+                        $bridges["$x,$y"] = true;
+                    } elseif ($fort !== 'ramp') {
+                        $occupied["$x,$y"] = true;
+                    }
                 }
             }
         }

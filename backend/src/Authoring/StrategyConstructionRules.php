@@ -37,15 +37,25 @@ final class StrategyConstructionRules
                 }
             }
         }
-        $active = []; $done = [];
+        $active = [];
+        $done = [];
         $visit = static function (string $id) use (&$visit, &$active, &$done, $edges, $path): void {
-            if (isset($active[$id])) { throw new DraftError('invalid_definition', "$path/buildings", hint: 'Gebäudeausbau darf keinen Kreis bilden.'); }
-            if (isset($done[$id])) { return; }
+            if (isset($active[$id])) {
+                throw new DraftError('invalid_definition', "$path/buildings", hint: 'Gebäudeausbau darf keinen Kreis bilden.');
+            }
+            if (isset($done[$id])) {
+                return;
+            }
             $active[$id] = true;
-            foreach ($edges[$id] ?? [] as $to) { $visit($to); }
-            unset($active[$id]); $done[$id] = true;
+            foreach ($edges[$id] ?? [] as $to) {
+                $visit($to);
+            }
+            unset($active[$id]);
+            $done[$id] = true;
         };
-        foreach (array_keys($edges) as $id) { $visit((string) $id); }
+        foreach (array_keys($edges) as $id) {
+            $visit((string) $id);
+        }
         foreach ($config['starting_buildings'] as $i => $spawn) {
             $angle = $spawn['rotation'] ?? 0;
             if ($angle !== 0 && !in_array($angle, array_column($buildings[$spawn['type']]['construction']['orientations'] ?? [], 'angle'), true)) {

@@ -101,7 +101,9 @@ final readonly class AgentGuide
             $result['text'] .= "\n\nBergfahrt: get_schema(hill_climb, 2) zeigt generische 2D-Fahrphysik, Münzen, verschiedene Geländeprofile und austauschbare Gefährten; begrenzte Abenteuer-Missionen und gemeinsamer Garage-Schlüssel. Labels, Sprites und Boost können für Traktor, Pferd oder andere Gefährten angepasst werden.";
             if (in_array('search_animation_recipes', $this->visible, true)) {
                 $result['text'] .= "\nAnimationen zuerst in search_animation_recipes suchen. get_animation_recipe liefert Built-ins oder eine import_operation für dauerhaft wiederverwendbare Rezepte.";
-                if (in_array('register_animation_recipe', $this->visible, true)) { $result['text'] .= ' Neue numerische Rezepte erst mit register_animation_recipe global registrieren (get_schema(motion,2)); keine eigenen CSS/JS-Skripte.'; }
+                if (in_array('register_animation_recipe', $this->visible, true)) {
+                    $result['text'] .= ' Neue numerische Rezepte erst mit register_animation_recipe global registrieren (get_schema(motion,2)); keine eigenen CSS/JS-Skripte.';
+                }
             }
             if (in_array('search_assets', $this->visible, true)) {
                 $result['text'] .= "\nZuerst search_assets: passende Medien wiederverwenden; Hintergrund, transparente Sprites und Ton getrennt halten.";

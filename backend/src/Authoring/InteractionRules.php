@@ -68,19 +68,25 @@ final class InteractionRules
         // detach a named frame anchor from its parent.
         foreach ($c['scenes'] as $i => $scene) {
             foreach ($scene['layers'] as $j => $layer) {
-                if (!isset($layer['motion_id'])) { continue; }
+                if (!isset($layer['motion_id'])) {
+                    continue;
+                }
                 $conflict = isset($layer['attachment']);
                 foreach ($scene['layers'] as $other) {
                     $conflict = $conflict || (($other['attachment']['layer'] ?? null) === $layer['id']);
                 }
                 foreach ($c['actions'] as $action) {
-                    if ($action['scene'] !== $scene['id']) { continue; }
+                    if ($action['scene'] !== $scene['id']) {
+                        continue;
+                    }
                     $z = $action['zone'];
                     $conflict = $conflict || ($layer['x'] < $z['x'] + $z['width'] &&
                         $layer['x'] + $layer['width'] > $z['x'] && $layer['y'] < $z['y'] + $z['height'] &&
                         $layer['y'] + $layer['height'] > $z['y']);
                 }
-                if ($conflict) { throw new DraftError('invalid_value', "$path/scenes/$i/layers/$j/motion_id", hint: 'Motion-Rezept nur auf separater Dekoebene ohne Trefferbereich oder Anbau verwenden; Aktionsfeedback nutzt motion_id direkt auf der Aktion.'); }
+                if ($conflict) {
+                    throw new DraftError('invalid_value', "$path/scenes/$i/layers/$j/motion_id", hint: 'Motion-Rezept nur auf separater Dekoebene ohne Trefferbereich oder Anbau verwenden; Aktionsfeedback nutzt motion_id direkt auf der Aktion.');
+                }
             }
         }
         $required = 0;

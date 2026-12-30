@@ -51,7 +51,7 @@ final readonly class ContentSchemaCatalog
             // Gleiche Werte bedeuten gleiche Schemas, unabhängig von Zeilenenden und Einrückung.
             'schema_hashes' => (object) $hashes,
             'schema_types' => array_keys(get_object_vars($catalog->catalog->kinds)),
-            'animation_recipes' => ['schema'=>'motion','search'=>'search_animation_recipes','get'=>'get_animation_recipe','register'=>'register_animation_recipe','builtins'=>array_column($catalog->schema->{'x-motion-builtins'},'id'),'scope'=>'assets:write','import'=>'upsert_content motion (registered recipes)'],
+            'animation_recipes' => ['schema' => 'motion','search' => 'search_animation_recipes','get' => 'get_animation_recipe','register' => 'register_animation_recipe','builtins' => array_column($catalog->schema->{'x-motion-builtins'}, 'id'),'scope' => 'assets:write','import' => 'upsert_content motion (registered recipes)'],
         ];
     }
 

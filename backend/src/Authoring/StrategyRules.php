@@ -71,11 +71,21 @@ final class StrategyRules
         StrategyTerrainRules::check($config, $path, $units, $buildings, $resources);
         $occupied = [];
         $cellOccupied = static function (array $r) use (&$occupied): bool {
-            for ($y=$r['y']; $y<$r['y']+$r['rows']; ++$y) for ($x=$r['x']; $x<$r['x']+$r['columns']; ++$x) if (isset($occupied["$x,$y"])) return true;
+            for ($y = $r['y']; $y < $r['y'] + $r['rows']; ++$y) {
+                for ($x = $r['x']; $x < $r['x'] + $r['columns']; ++$x) {
+                    if (isset($occupied["$x,$y"])) {
+                        return true;
+                    }
+                }
+            }
             return false;
         };
         $markOccupied = static function (array $r) use (&$occupied): void {
-            for ($y=$r['y']; $y<$r['y']+$r['rows']; ++$y) for ($x=$r['x']; $x<$r['x']+$r['columns']; ++$x) $occupied["$x,$y"] = true;
+            for ($y = $r['y']; $y < $r['y'] + $r['rows']; ++$y) {
+                for ($x = $r['x']; $x < $r['x'] + $r['columns']; ++$x) {
+                    $occupied["$x,$y"] = true;
+                }
+            }
         };
         foreach ($config['blocked'] as $i => $cell) {
             $rect = $area($cell);
@@ -101,7 +111,9 @@ final class StrategyRules
                 }
                 $width = $kind === 'starting_units' ? StrategyTerrainRules::unitWidth($config, $item['type']) : ($definition['width'] ?? 1);
                 $height = $kind === 'starting_units' ? $width : ($definition['height'] ?? 1);
-                if ($kind === 'starting_buildings' && in_array($item['rotation'] ?? 0, [90, 270], true)) { [$width, $height] = [$height, $width]; }
+                if ($kind === 'starting_buildings' && in_array($item['rotation'] ?? 0, [90, 270], true)) {
+                    [$width, $height] = [$height, $width];
+                }
                 $rect = $area($item, $width, $height);
                 if (!$inside($rect) || $cellOccupied($rect)) {
                     throw new DraftError('occupied', "$where/x", hint: 'Freie Grundfläche im Kartenraster wählen.');
