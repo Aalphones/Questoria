@@ -16,6 +16,20 @@ Stand 28.12.2026. Konzepte: [Lexoria](../2026-12-24_lexoria/Lexoria.md), [Numeri
 
 Phase 21 und 22 laufen parallel: Sie schreiben nur per MCP in getrennte Welten. Die Codephasen laufen nacheinander, weil sie dieselben Dateien ändern. Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`.
 
+## Abgleich 30.12.2026
+
+Auf Master `942ff53` gibt es Teilfunktionen für alle sechs geplanten Mechaniken. Die sechs vereinbarten Aufgaben und ihre Konfigurationen bleiben erhalten. Die Komponenten unter `frontend/src/app/features/events/` liefern die Grundlage für gemeinsam nutzbare Bedienung und Darstellung. Die Registrierung in `event-type-map.ts`, Wertung, Spielstandprüfung, Poolbindung, Lernprotokoll und Medienprüfung je Typ gegen den aktuellen Stand abgleichen.
+
+| Phase | Bestand und verbleibende Arbeit |
+|---|---|
+| 15 | `multiple-choice` spielt schon `audio_path` und `sound_asset_id`. Sprache und Geräusch getrennt behandeln. In `spoken_everything` Wiedergabe ohne Auswahl, Wiederholung, Abbruch beim Wechsel und Ausfallmeldung prüfen. Bisherige Welten behalten ihr Verhalten. |
+| 16 | Auswahl und Bestätigung aus `multiple-choice` nutzen. `correct_indices` verlangt mindestens zwei richtige Antworten. Bei der Lauschlichtung auch ein einzelnes Ziel, die automatischen Ansagen und die Wiederaufnahme einer Teilwahl prüfen. |
+| 17 | `arrangement` und `interaction_scene` auf wiederverwendbare Teile prüfen. Austauschbare Silben, Wiedergabe der gelegten Folge und die Unterscheidung von Objekt und Ziel bleiben erforderlich. |
+| 18 | Mengen und Raster aus `quantity_board` und `cell_grid` nutzen, wo sie passen. Verschiedene Zerlegungen, Spiegelpaare, Zu- und Abgänge und freie Verteilung gesondert prüfen. |
+| 19 | Rasterbedienung aus `cell_grid` prüfen. Spiegelachse, Muster und Probefalten mit unverändertem Versuch ergänzen. |
+
+Vor den parallelen Weltentwürfen muss die verwendete MCP-Umgebung alle sechs Typen samt Sprachfeldern akzeptieren. Dazu die Auslieferung der Phasen 17 bis 19 aus Phase 23 vorziehen. Die private Veröffentlichung beider Welten bleibt in Phase 23. Nur die jeweiligen Weltentwürfe parallel ändern. Gemeinsame Änderungen im Repository nacheinander übernehmen.
+
 ## Kontrakt: neue Eventtypen
 
 Jeder Typ folgt der [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12-24_spielausbau/README.md#checkliste-je-neuem-eventtyp), ist inline und ausgelagert erlaubt, bewertet, mit bindbaren Feldern für Datenpools, mit `question`, `question_audio_path` und je sichtbarem Element einer Aufnahme (`audio_path`). Regeln rechnet der Browser. Ziehen und Antippen sind gleichwertig. Vor dem Bestätigen ist alles umbaubar. Die Typ-Tabelle in `JSON_SCHEMA_REFERENCE.md` 5.0 erhält den Typ erst mit seiner Komponente.
@@ -30,6 +44,8 @@ Jeder Typ folgt der [Checkliste je neuem Eventtyp](../../archive/2026-12/2026-12
 | `mirror_tiles` | `columns` (4 oder 6), `rows`, `left[{row,col,pattern}]` | rechts exakt das Spiegelbild |
 
 ## Weltaufbau
+
+Lexoria, Numeria und die private Probewelt sind `adventure`. Jedes neue Release braucht gemäß `ProgressionValidator::release` einen Verweis `base_id`, eine Basis mit `city` und genau ein legendäres Gebäude mit geschenktem Grundbau, `max_count: 1` und Ausbaustufen passend zu den Kapiteln. Dies vor der Einreichung prüfen und bei der Veröffentlichung belegen.
 
 Pflicht je Welt (Critical Rule 11): Insel, Logo, Beschreibung mit Aufnahme, Kapitelbild hochkant, drei Hauptmissionen mit Knotenbild, die dritte `boss`, mindestens eine Truhe, `art_style` vor dem ersten Bild. Dazu je Mission eine Karte, eine Gebietsmedaille am Boss, Jubel, ein Easter Egg nach Konzept, Lernpools mit Stufen 1–3.
 
@@ -49,7 +65,7 @@ Pflicht je Welt (Critical Rule 11): Insel, Logo, Beschreibung mit Aufnahme, Kapi
 
 - Die dritte Mission je Gebiet (die Projektregel verlangt drei) mischt die Mechaniken als Abschluss.
 - `get_skill_evidence` und `propose_learning_plan` aus den Konzepten werden nicht gebaut: M3d und M3e leisten das.
-- Keine eigene Basis, Stadt oder Kletterlevel in diesem Durchgang, weil die Konzepte keine vorsehen.
+- Beide Welten tragen zur gemeinsamen Stadt bei. Eigene Stadtansichten und Kletterlevel sind nicht vorgesehen.
 - Stimmen mit Orpheus, Musik und Geräusche lokal; Stilsatz, Figuren und Stimmen legt Phase 20 fest.
 
 ## Unsicherste Stellen

@@ -15,6 +15,8 @@ Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) un
 
 ## Kontrakt
 
+**Abgleich 30.12.2026 mit `942ff53`.** Phase 11 erweitert das vorhandene Lernprotokoll und den Leitfaden aus Migration 052 mit der nächsten freien Migration nach den Aufgabensätzen. Phase 12 bindet Stufen und fällige Wiederholungen an denselben Lauf wie `taskSets`. Beim Fortsetzen bleiben Aufgaben, Reihenfolge und Teilantworten erhalten, auch bei geänderter Regel. Direktpartien ohne Missionspools sowie freie Aktionen ohne Lernziel beeinflussen die Anpassung nicht. Phase 13 unterscheidet im Lernstand Lesen, Hören und Hilfen und prüft die Rechte getrennt vom Bearbeiten fremder Welten. Phase 14 prüft das private Folgerelease der Lernwelt mit Stadtbeitrag und bereits vorhandenen Spielständen.
+
 - Pool-Eintrag (Schema v2, optional): `stage` 1 (leicht), 2 (mittel, Vorgabe), 3 (schwer); `help_text` und `help_audio_path`.
 - `GET /api/profiles/{profileId}/learning-state?world_id=…` → `{"objectives": [{"objective_id", "recent": [{"correct", "retries", "mode", "stage", "occurred_at"}], "rule": "auto"|1|2|3}]}`, höchstens 8 Ergebnisse je Lernziel, ohne solche mit `audio_failed`. Das Backend liest nur, es wertet nicht (Critical Rule 8).
 - `learning_results` bekommt `stage`. Neue Tabelle `learning_rules`: PK `(profile_id, objective_id)`, `rule`, `updated_by`, `updated_at`, Cascade am Profil.

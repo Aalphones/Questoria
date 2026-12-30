@@ -6,7 +6,7 @@
 
 ## Umsetzung
 
-- [ ] Freigabe für Deploy und Beispielwelt einholen, mit Ziel, Migrationen und Sichtbarkeit (privat). Danach `deploy.cmd backend`, dann `deploy.cmd frontend`.
+- [ ] Die Freigabe für questoria.info und die private Beispielwelt gilt bereits. Änderungen seit dem letzten Deploy samt Migrationen prüfen und Backend vor Frontend ohne Sicherung ausliefern. Aufgabensatz-Werkzeuge und Datenbankzugriff am Ziel prüfen.
 - [ ] Claude Code und ChatGPT einmal neu verbinden, `learning:read`, `learning:write` und `assets:write` erteilen, Claude Code zusätzlich `jobs:work`. Den Worker mit dem Betreiberkonto starten.
 - [ ] Beispielwelt über MCP privat veröffentlichen und eine Mission mit einem Probeprofil spielen.
 - [ ] Aus Claude: Ergebnisse lesen, neuen Satz mit Bild und Aufnahme einstellen, spielen. Danach dasselbe aus ChatGPT im Chat, dort mit einem Profil eines zweiten Kontos über das Betreiberkonto.

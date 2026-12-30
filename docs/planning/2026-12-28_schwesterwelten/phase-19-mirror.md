@@ -12,6 +12,8 @@
 
 ## Abnahmekriterien
 
+- [ ] Vor dem Weltbau die offenen Änderungen der Phasen 17 bis 19 auf questoria.info ausliefern, Backend vor Frontend. Mit den jeweiligen Beispielen prüfen, dass die Autorenwerkzeuge alle sechs Typen und die Sprachfelder akzeptieren. Die Weltentwürfe bleiben unveröffentlicht.
+
 - [ ] Beispiele ohne Blocker. Bei sechs Spalten passt Spalte 2 zu Spalte 5. Touch, Maus, Tastatur, Neuladen. Lint und Build grün.
 
 ## Report-Back

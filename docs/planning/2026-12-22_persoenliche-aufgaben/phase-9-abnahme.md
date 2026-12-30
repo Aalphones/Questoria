@@ -6,6 +6,8 @@
 
 ## Umsetzung
 
+- [ ] Lernwelt als `adventure` mit drei Hauptmissionen, Boss am Ende und Truhe bauen. Für neue Releases der Lernwelt und der M3-Beispiele `base_id`, Basis mit `city` und genau ein legendäres Gebäude mit Kapitelstufen ergänzen. `ProgressionValidator::release` über die Veröffentlichung in der Wegwerf-Datenbank prüfen und den vollständigen M3-Lauf wiederholen.
+
 - [ ] `T/examples/lernen/` mit einer kleinen Welt aus eigenen Figuren: eine Mathemission (Addition bis 20, Auswahl und Zahlenstrahl), eine Deutschmission (Anfangslaut mit Bild und Aufnahme) und eine reine Spielmission ohne Lernaufgabe. Jeder Lernpool hat mindestens 20 Standardaufgaben mit Lernziel, die Rechenaufgaben mit `check`. Dazu zwei persönliche Sätze als Eingabe für `save_task_set`, einer davon mit wartenden Medien.
 - [ ] `tools/lernen/run.sh` baut die Welt in der Wegwerf-Datenbank, meldet Ergebnisse zweier Konten, liest die Auswertung, speichert Sätze, spielt Ablehnungen, Rückkehr zur alten Version und Folgerelease durch. Fortschritt je Schritt als `[n/m]`.
 - [ ] Toolkit: Abschnitt „Lernaufgaben anlegen“ in T/README.md mit dem Weg Lernziel, Pool, Mission, persönlicher Satz. Im Weltbauprompt festhalten, dass Lernaufgaben aus Pools gezogen werden, sonst sind sie nicht anpassbar, und dass reine Spielmissionen dazugehören dürfen.

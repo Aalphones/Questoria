@@ -1,5 +1,7 @@
 # STATE
 
+**Abgleich 30.12.2026 mit dem ausgelieferten Master `942ff53`.** Phase 7 ist der nächste Schritt. Die drei aktiven Pläne berücksichtigen die vorhandenen Spielmechaniken, die getrennten Einstiege je Welttyp und den Stadtbeitrag für neue Releases. Die Autorenwerkzeuge müssen vor Phase 21 und 22 alle sechs Lernmechaniken unterstützen. Ein vollständiger Worker- und OAuth-Lauf ist weiterhin offen.
+
 **Aktiver Plan:** [Persönliche Aufgaben](docs/planning/2026-12-22_persoenliche-aufgaben/README.md) (M3d), ab Phase 7; danach [Lernprofile](docs/planning/2026-12-28_lernprofile/README.md) und [Schwesterwelten](docs/planning/2026-12-28_schwesterwelten/README.md).
 
 **Nachtatelier, Kapitel 1 archiviert (30.12.2026):** [Plan](docs/archive/2026-12/2026-12-22_nachtatelier-kapitel-1/README.md) und [offene Follow-ups](docs/archive/2026-12/2026-12-22_nachtatelier-kapitel-1/README.md#follow-ups). Phase 6 ist seit 29.12.2026 fertig. Release `53a588fecc91d3a5df4da761e82fae1d` (privat) brachte Stimmen, Musik und Geräusche, ungehört übernommen; aktiv ist der Nachfolger `dcbe1bbe943e9ca9eb9aa7d01e8cf9e4` ([Report-Back](docs/archive/2026-12/2026-12-22_nachtatelier-kapitel-1/phase-6-klang.md#report-back)). Phase 7: veröffentlicht, Abnahme einschließlich Audio/Toolkit offen; Sascha spielt selbst auf Prod.

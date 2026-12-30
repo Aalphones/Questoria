@@ -22,12 +22,20 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 
 Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`, T für `data/_authoring/`.
 
+## Abgleich 30.12.2026
+
+Grundlage ist der ausgelieferte Master `942ff53`. Dieser Abschnitt hat bei Abweichungen Vorrang. Phasen 2 bis 6a bleiben abgeschlossen. Die Auslieferung belegt weder die einzelnen Migrationen noch einen vollständigen Lauf mit Worker und externen Clients.
+
+- Phase 7 prüft persönliche Sätze gegen das veröffentlichte Schema und die aktuellen Bindungen der Mission. Bei Mehrfachauswahl mit `correct_indices` darf die Prüfung keine einzelne Lösung unterstellen. Unpassende Prüffelder mit Pfad zurückweisen. Ein Release ohne nutzbare Missionspools erhält keine künstliche Mission.
+- Phase 8 berücksichtigt Abenteuer und Heldenmissionen mit Pools. Direkte Einzelspiele bleiben beim eigenen Partiestart. Beim Fortsetzen müssen Aufgabensatz, Ziehung und Zwischenstand zusammen erhalten bleiben, auch bei einer begonnenen Mehrfachauswahl. Alte Spielstände ohne Satz bleiben lesbar.
+- Phase 9 ergänzt die M3-Beispiele und die Lernwelt um den Pflichtbeitrag zur gemeinsamen Stadt. Die Vollprüfung des Entwurfs allein reicht nicht aus. Phase 10 prüft die Veröffentlichung und den Medienlauf mit der vorhandenen Worker-Diagnose.
+
 ## Abgleich 28.12.2026
 
 Gegen den heutigen Stand gelesen. Wo eine Phasendatei oder der Kontrakt abweicht, gilt dieser Abschnitt.
 
-- ADR-Nummern: Lernprotokoll 067 (statt 043, 061 war beim Bauen belegt), Weltmedien 062 (statt 044), Betreiber als Besitzer 063 (statt 045). Lernprotokoll ist Migration 051, weitere ab 052.
-- Kein neues Werkzeug `get_learning_guide` und keine Datei `learning-guide.md`: Der Leitfaden `lernaufgaben` kommt per Migration in den vorhandenen Leitfaden-Speicher (Muster `047_agent_guides.sql`), gelesen über `get_guide`.
+- ADR-Nummern sind 067 für das Lernprotokoll, 062 für Weltmedien und 063 für Betreiber im Besitzkontext. Die Migrationen 051 bis 054 enthalten Lernprotokoll, Leitfaden, Weltmedien und Worker-Diagnose. Weitere Migrationen erhalten beim Start die nächste freie Nummer.
+- Der Leitfaden `lernaufgaben` liegt seit Migration 052 im Leitfaden-Speicher. Änderungen über eine Folgemigration ausliefern.
 - `platformer` (nur mit Wertungstoren, je Tor ein Ergebnis), `memory` und `light_sequence` sind bewertete Typen und gehören ins Protokoll (Phase 3) und zu den gebundenen Aufnahmen (Phase 5).
 - Ergebnisse tragen zusätzlich `mode` und `audio_failed` (Spalten in `learning_results`, Felder der Route, Phasen 2 und 3). `mode`: `read` im Lesemodus ohne Antippen eines Lautsprechers, `assisted` im Lesemodus nach Antippen, sonst `heard`. `audio_failed`: eine Aufnahme der Aufgabe ließ sich nicht abspielen. Grundlage für [Lernprofile](../2026-12-28_lernprofile/README.md) und [Schwesterwelten](../2026-12-28_schwesterwelten/README.md).
 - Phase 10: Deploy und private Beispielwelt sind mit dem Auftrag vom 28.12.2026 freigegeben, ohne vorherige Sicherung.
@@ -51,7 +59,7 @@ Zwei neue OAuth-Rechte: `learning:read` und `learning:write`, beide vorausgewäh
 
 ### Datenbank
 
-Drei Migrationen, Nummern ab der nächsten freien (Stand heute 039). IDs wie im Bestand `ascii_bin`, JSON als `LONGTEXT` mit `JSON_VALID`, kein Typ `JSON` (MySQL sortiert sonst Schlüssel um).
+Für Aufgabensätze die nächste freie Migrationsnummer verwenden. IDs wie im Bestand `ascii_bin`, JSON als `LONGTEXT` mit `JSON_VALID`, kein Typ `JSON` (MySQL sortiert sonst Schlüssel um).
 
 - `learning_objectives`: `objective_id` PK, `subject`, `grade` null, `title`, `is_arithmetic`, `created_by` null, `updated_at`.
 - `learning_runs`: PK `(profile_id, run_id)`, `world_id`, `release_id`, `episode_id`, `status` open|completed, `started_at`, `updated_at`. FK Profil mit `ON DELETE CASCADE`.
@@ -73,7 +81,7 @@ Sitzung und eigenes Profil wie in `StatisticsController::requireOwnProfile`. Es 
 
 | Werkzeug | Eingabe | Ergebnis |
 |---|---|---|
-| `get_learning_guide` | – | Leitfaden als Markdown, für jeden Client gleich |
+| `get_guide` | `lernaufgaben` | Vorhandenen Leitfaden lesen |
 | `list_learners` | `cursor?` | Profilnummer, Kontonummer, `own`, gespielte Welten, letzte Aktivität |
 | `get_learning_results` | `profile_id`, `view` summary\|items, `world_id?`, `objective_id?`, `days?` (Vorgabe 30, höchstens 365), `cursor?` | Zusammenfassung je Lernziel oder einzelne Antworten, dazu begonnene und beendete Läufe |
 | `get_task_sets` | `profile_id`, `world_id`, `pool_id?` | ohne Pool die anpassbaren Pools samt Zustand, mit Pool Standardaufgaben, aktiver Satz, Versionen, Verwendung in Missionen |

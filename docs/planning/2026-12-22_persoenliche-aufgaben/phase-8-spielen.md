@@ -14,7 +14,7 @@ Ein Lauf speichert gezogene Werte und je Ziehplatz die restlichen Element-IDs (`
 - [ ] `loadEventConfig`: Je Pool den Satz aus `run.taskSets` laden, sonst `getDataPool`. Weicht die gelieferte `id` vom Pool ab, Fehlerpfad. Kann ein bereits gebundener Satz nicht geladen werden, Fehlermeldung mit Rückweg, kein stiller Wechsel der Aufgaben.
 - [ ] Lernprotokoll aus Phase 3: `set_id` des verwendeten Satzes mitsenden.
 - [ ] Prüfen, wie ein vor dem Update geöffneter Tab einen Stand mit `taskSets` behandelt (`record` lehnt unbekannte Felder ab). Verliert er Daten, vor dem ersten Schreiben die Versionssperre aus ADR-034 verwenden. Ergebnis im Report-Back.
-- [ ] ADR-043 um den Abschnitt „Bindung im Lauf“ ergänzen, `docs/code-map.md` nachziehen.
+- [ ] ADR-067 um den Abschnitt „Bindung im Lauf“ ergänzen, `docs/code-map.md` nachziehen.
 
 ## Abnahmekriterien
 
