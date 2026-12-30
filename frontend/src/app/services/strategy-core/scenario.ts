@@ -57,14 +57,14 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
         break;
       case 'hold': if(!known(g.item)||!integer(g.amount,1,c.duration_ticks)||!['reset','pause'].includes(g.interruption))return false; break;
       case 'stockpile': if(!resource(g.resource)||!integer(g.amount,1,c.resources.find(r=>r.id===g.resource)!.capacity))return false;break;
-      case 'delivery': case 'production': if(!c.logistics||!resource(g.resource)||!site(g.site)||!integer(g.amount,1,100000))return false;break;
+      case 'delivery': case 'production': if(!c.logistics||g.kind==='production'&&!c.economy&&!c.logistics.track_production||!resource(g.resource)||!site(g.site)||!integer(g.amount,1,100000))return false;break;
       case 'population': if(!c.civic||!integer(g.amount,1,4000))return false;break;
       case 'time': if(!integer(g.amount,1,c.duration_ticks))return false;break;
-      case 'explored': if(!integer(g.amount,1,c.columns*c.rows))return false;break;
+      case 'explored': if(!c.development?.fog||!integer(g.amount,1,c.columns*c.rows))return false;break;
       case 'alive':case 'destroyed': if(!entity(g.entity))return false;break;
       case 'defeat': if(!side(g.side))return false;break;
       case 'research': if(!c.research?.some(t=>t.id===g.target))return false;break;
-      case 'era': if(!id(g.target))return false;break;
+      case 'era': if(!c.development?.eras?.some(era=>era.id===g.target))return false;break;
       case 'occupy':
         if(!side(g.side)||!point(c,g.area)||!integer(g.area.width,1,c.columns-g.area.x)||!integer(g.area.height,1,c.rows-g.area.y)||!integer(g.amount,1,40))return false;
         break;
@@ -127,7 +127,7 @@ export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
       case 'defeat':value=entities.some(e=>e.side===g.side&&e.hp>0)?0:1;break;
       case 'research':value=s.research?.completed.includes(g.target)?1:0;break;
       case 'era':value=dev?.eras?.player===g.target?1:0;break;
-      case 'occupy':value=s.troops.filter(u=>u.side===g.side&&u.hp>0&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height).length;target=g.amount;break;
+      case 'occupy':value=s.troops.filter(u=>u.side===g.side&&u.hp>0&&!u.embarkedOn&&u.x>=g.area.x&&u.x<g.area.x+g.area.width&&u.y>=g.area.y&&u.y<g.area.y+g.area.height).length;target=g.amount;break;
     }
     const progress={value:Math.min(value,target),complete:value>=target};goals[key]=progress;return progress;
   };

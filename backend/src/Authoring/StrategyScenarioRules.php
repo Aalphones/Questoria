@@ -50,6 +50,7 @@ final class StrategyScenarioRules
                 case 'delivery':
                 case 'production':
                     $ensure(isset($config['logistics'], $resources[$g['resource']], $sites[$g['site']]), "$p/site");
+                    $ensure($g['kind'] !== 'production' || isset($config['economy']) || ($config['logistics']['track_production'] ?? false), "$p/kind");
                     break;
                 case 'time':
                     $ensure($g['amount'] <= $config['duration_ticks'], "$p/amount");
@@ -58,7 +59,7 @@ final class StrategyScenarioRules
                     $ensure(isset($config['civic']), "$p/kind");
                     break;
                 case 'explored':
-                    $ensure($g['amount'] <= $config['columns'] * $config['rows'], "$p/amount");
+                    $ensure(isset($config['development']['fog']) && $g['amount'] <= $config['columns'] * $config['rows'], "$p/amount");
                     break;
                 case 'alive':
                 case 'destroyed':
@@ -66,6 +67,9 @@ final class StrategyScenarioRules
                     break;
                 case 'research':
                     $ensure(isset($research[$g['target']]), "$p/target");
+                    break;
+                case 'era':
+                    $ensure(in_array($g['target'], array_column($config['development']['eras'] ?? [], 'id'), true), "$p/target");
                     break;
                 case 'occupy':
                     $a = $g['area'];
