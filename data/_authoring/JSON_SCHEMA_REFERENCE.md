@@ -804,7 +804,7 @@ Reihenfolge zu. `direction: true` verlangt die Richtung im Einzelstrich.
 faint oder memory. `width` 1–8, `time_limit_ms` 5000–180000 (optionale
 Übungsanzeige ohne Abbruch). Bei Unterbrechung kann der Strich fortgesetzt
 werden; Vorführung, erneuter Versuch und alternative Punkteingabe sind
-ohne Abschlussblockade möglich. `illustration` (illustration) wird beim
+ohne Abschlussblockade möglich. Tastatur: Pfeile bewegen, Umschalt+Pfeile zeichnen. Standard-Gamepad: Richtungen und A wählen, auf der Zeichenfläche A halten und bewegen; B verlässt die Zeichenfläche. `illustration` (illustration) wird beim
 vollständigen Abschluss sichtbar, `question_audio_path` (voice) optional.
 Gewertete Ausgabe: completed, correct, score, attempts, answer (Liste
 der Strichindizes). Beispiel:
@@ -830,7 +830,7 @@ Modi bis sechs Bilder mit Abspiel-/Pauseknopf. Zeichnungen speichern sich
 lokal im Browser nach Spieler, Welt, Release und `work_id` (alternativ id).
 Gallery lädt dasselbe Werk mit kompatiblen Farben, Regionen, Stickern und
 Bildzahl; keine Erstellung echter Content-Assets und keine Übertragung
-zwischen Geräten. Optional background (background), question_audio_path
+zwischen Geräten. Tastatur und Standard-Gamepad bedienen Werkzeuge, Palette, Sticker und den Zeichen-Cursor; A halten und bewegen zeichnet, B verlässt die Fläche. Maximal 120 Striche und 8192 Punkte je Bild, 128 Punkte je Strich, 32 Sticker, 20 Undo-Schritte; bei voller Fläche bleibt das vorhandene Werk erhalten. Optional background (background), question_audio_path
 (voice). Aufgaben-Ausgabe: completed, correct, score, attempts, answer
 (Liste der Farb-IDs); freie Modi nur completed. Beispiel:
 

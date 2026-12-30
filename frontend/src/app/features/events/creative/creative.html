@@ -2,7 +2,7 @@
   [notice]="notice()" [solved]="!scored() || solved()" [fill]="true" (next)="done()">
   <div class="workspace">
     @if (config().mode !== 'mix') {
-      <svg class="canvas" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." tabindex="0" (keydown)="keyboard($event)"
+      <svg class="canvas" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="finishKeyboard()"
         (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)"
         (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
         <rect width="100" height="100" fill="#fffffa" />

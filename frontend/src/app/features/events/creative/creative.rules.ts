@@ -48,6 +48,35 @@ export interface Artwork {
   readonly stickers: readonly PlacedSticker[];
 }
 export const emptyArtwork = (): Artwork => ({ fills: {}, strokes: [], stickers: [] });
+export const MAX_STROKES = 120;
+export const MAX_STROKE_POINTS = 128;
+export const MAX_ART_POINTS = 8192;
+/** Six fully occupied frames of quantized points fit comfortably below this bound. */
+export const MAX_WORK_BYTES = 1000000;
+
+export function quantizePoint(x: number, y: number): GesturePoint {
+  const axis = (value: number): number => Number.isFinite(value) ? Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000 : .5;
+  return [axis(x), axis(y)];
+}
+export function boundedStrokePoints(points: readonly GesturePoint[]): readonly GesturePoint[] {
+  return points.length > MAX_STROKE_POINTS
+    ? points.filter((_, n) => n % 2 === 0 || n === points.length - 1) : points;
+}
+export function canAddStroke(art: Artwork, stroke: DrawStroke): boolean {
+  return art.strokes.length < MAX_STROKES && stroke.points.length <= MAX_STROKE_POINTS &&
+    art.strokes.reduce((count, item) => count + item.points.length, 0) + stroke.points.length <= MAX_ART_POINTS;
+}
+export function pointInRegion(point: GesturePoint, points: readonly GesturePoint[]): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [x, y] = points[i];
+    const [px, py] = points[j];
+    if ((y > point[1]) !== (py > point[1]) &&
+      point[0] < (px - x) * (point[1] - y) / (py - y) + x) inside = !inside;
+  }
+  return inside;
+}
+
 
 const ID = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -122,6 +151,7 @@ export const svgPoints = (points: readonly GesturePoint[]): string =>
 
 export function eraseAt(artwork: Artwork, p: GesturePoint, layer: number, size: number): Artwork {
   // Delete only the portions under the rubber, including segments spanning a sparse input point.
+  let slots = MAX_STROKES - artwork.strokes.length;
   const strokes = artwork.strokes.flatMap(s => {
     if (s.layer !== layer) return [s];
     const pieces: GesturePoint[][] = [];
@@ -133,8 +163,11 @@ export function eraseAt(artwork: Artwork, p: GesturePoint, layer: number, size: 
       } else part.push(q);
     }
     if (part.length) pieces.push(part);
+    // Erasing must not drop an unrelated stroke to stay under the cap.
+    if (pieces.length - 1 > slots) return [s];
+    slots -= pieces.length - 1;
     return pieces.map(points => ({ ...s, points }));
-  }).slice(0, 120);
+  });
   return { ...artwork, strokes, stickers: artwork.stickers.filter(s =>
     s.layer !== layer || Math.hypot(p[0] - s.point[0], p[1] - s.point[1]) > s.size / 200 + size / 100) };
 }
@@ -142,7 +175,7 @@ export function eraseAt(artwork: Artwork, p: GesturePoint, layer: number, size: 
 /** A local file never becomes content. Validate it before displaying any saved values. */
 export function readArtwork(value: unknown, config: CreativeConfig): Artwork | null {
   if (!isRecord(value) || !isRecord(value['fills']) || !Array.isArray(value['strokes']) ||
-      !Array.isArray(value['stickers']) || value['strokes'].length > 120 || value['stickers'].length > 32) return null;
+      !Array.isArray(value['stickers']) || value['strokes'].length > MAX_STROKES || value['stickers'].length > 32) return null;
   const colors = new Set(config.palette.map(c => c.id));
   const acceptedColor = (c: unknown): c is string => typeof c === 'string' &&
     (colors.has(c) || (!creativeScored(config) && HEX.test(c)));
@@ -152,8 +185,12 @@ export function readArtwork(value: unknown, config: CreativeConfig): Artwork | n
       acceptedColor(c))) return null;
   if (!value['strokes'].every(s => isRecord(s) && acceptedColor(s['color']) &&
       inRange(s['size'], 1, 10) && layer(s['layer']) && Array.isArray(s['points']) &&
-      s['points'].length > 0 && s['points'].length <= 128 && s['points'].every(point))) return null;
+      s['points'].length > 0 && s['points'].length <= MAX_STROKE_POINTS && s['points'].every(point))) return null;
+  if (value['strokes'].reduce((count, s) => count + s.points.length, 0) > MAX_ART_POINTS) return null;
   if (!value['stickers'].every(s => isRecord(s) && config.stickers?.some(t => t.id === s['id']) &&
       layer(s['layer']) && point(s['point']) && inRange(s['rotation'], -360, 360) && inRange(s['size'], 5, 50))) return null;
-  return value as unknown as Artwork;
+  // Old saves may contain long floating point coordinates; retain the artwork with bounded precision.
+  const art = value as unknown as Artwork;
+  return { ...art, strokes: art.strokes.map(stroke => ({ ...stroke, points: stroke.points.map(([x, y]) => quantizePoint(x, y)) })),
+    stickers: art.stickers.map(sticker => ({ ...sticker, point: quantizePoint(...sticker.point) })) };
 }

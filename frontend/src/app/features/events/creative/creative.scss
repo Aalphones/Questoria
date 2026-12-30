@@ -16,3 +16,4 @@ button:disabled { opacity: .5; cursor: default; }
   .canvas, .pot { width: min(35dvh, 80vw); }
   .tools { max-height: 31dvh; }
 }
+.canvas:focus-visible { outline: 3px solid #145c70; outline-offset: 3px; }

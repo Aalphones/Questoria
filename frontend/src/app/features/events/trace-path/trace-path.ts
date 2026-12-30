@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -7,7 +7,8 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
 import { findTraceStroke, TraceConfig } from './trace-path.rules';
-import { svgPoints } from '../creative/creative.rules';
+import { quantizePoint, svgPoints } from '../creative/creative.rules';
+import { BoardNavigation } from '../assembly/board-navigation';
 
 @Component({
   selector: 'qst-trace-path',
@@ -32,6 +33,8 @@ export class TracePath {
   protected readonly free = computed(() => this.config().mode === 'free');
   protected readonly solved = computed(() => this.free() || this.matched().length === this.config().strokes.length);
   protected readonly active = computed(() => this.config().strokes.findIndex((_, i) => !this.matched().includes(i)));
+  protected readonly keyboardPoint = signal<GesturePoint>([.5,.5]);
+  protected readonly keyboardMode = signal(false);
   protected readonly trail = signal<readonly GesturePoint[]>([]);
   protected readonly freePaths = signal<readonly (readonly GesturePoint[])[]>([]);
   protected readonly hints = signal(false);
@@ -40,12 +43,15 @@ export class TracePath {
   protected readonly assistIndex = signal(0);
   protected readonly time = signal<number | null>(null);
   private pointer: number | null = null;
+  private keyDrawing = false;
   private clock: ReturnType<typeof setInterval> | null = null;
   private demoTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.run.trackInteraction({ matched: this.matched, retries: this.retries });
+    const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true).attach();
     this.destroy.onDestroy(() => {
+      detach();
       if (this.clock !== null) clearInterval(this.clock);
       if (this.demoTimer !== null) clearTimeout(this.demoTimer);
     });
@@ -54,33 +60,80 @@ export class TracePath {
   protected illustration(): string | null {
     return this.config().illustration ? this.content.assetUrl(this.context(), this.config().illustration!) : null;
   }
+  protected keyboard(event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget) return;
+    if ((this.solved() && !this.free()) || this.pointer !== null) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.keyboardMode.set(true);
+      // A single confirmation does not pretend to be a completed stroke.
+      this.notice.set('Halte die Zeichentaste gedrückt und bewege den Cursor.');
+      return;
+    }
+    const steps: Record<string, GesturePoint> = { ArrowLeft: [-.025,0], ArrowRight: [.025,0], ArrowUp: [0,-.025], ArrowDown: [0,.025] };
+    const delta = steps[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const previous = this.keyboardPoint();
+    const next = quantizePoint(previous[0] + delta[0], previous[1] + delta[1]);
+    this.keyboardPoint.set(next);
+    this.keyboardMode.set(true);
+    if (event.shiftKey || this.keyDrawing) {
+      if (!this.keyDrawing) {
+        this.startAt(previous);
+        this.keyDrawing = true;
+      }
+      this.extend(next);
+    }
+  }
+  protected released(event: KeyboardEvent): void {
+    if (event.key === 'Shift' || event.key === 'Enter' || event.key === ' ') this.finishKeyboard();
+  }
+  protected finishKeyboard(): void {
+    if (!this.keyDrawing) return;
+    this.keyDrawing = false;
+    if (this.trail().length > 1) this.evaluate();
+    else this.trail.set([]);
+  }
   protected begin(e: PointerEvent): void {
     if ((this.solved() && !this.free()) || e.button !== 0 || this.pointer !== null) return;
     e.preventDefault();
+    this.finishKeyboard();
+    this.keyboardMode.set(false);
     const surface = e.currentTarget as SVGSVGElement;
-    const p = this.point(e, surface);
+    this.startAt(this.point(e, surface));
+    this.pointer = e.pointerId;
+    surface.setPointerCapture(e.pointerId);
+  }
+  private startAt(p: GesturePoint): void {
     const previous = this.trail();
     if (!previous.length || Math.hypot(previous.at(-1)![0] - p[0], previous.at(-1)![1] - p[1]) > (this.config().tolerance ?? .09)) {
       if (previous.length > 1 && !this.free()) this.retries.update(n => n + 1);
       this.trail.set([p]);
-    }
-    else this.trail.update(points => [...points, p]);
-    this.pointer = e.pointerId;
-    surface.setPointerCapture(e.pointerId);
+    } else this.trail.update(points => [...points, p]);
     this.notice.set(null);
     this.startClock();
   }
   protected move(e: PointerEvent): void {
     if (this.pointer !== e.pointerId) return;
-    const next = [...this.trail(), this.point(e, e.currentTarget as SVGSVGElement)];
+    this.extend(this.point(e, e.currentTarget as SVGSVGElement));
+  }
+  private extend(point: GesturePoint): void {
+    const next = [...this.trail(), point];
     this.trail.set(next.length > 1024 ? next.filter((_, n) => n % 2 === 0 || n === next.length - 1) : next);
   }
   protected end(e: PointerEvent): void {
     if (this.pointer !== e.pointerId) return;
     this.move(e);
     this.pointer = null;
+    this.evaluate();
+  }
+  private evaluate(): void {
     if (this.free()) {
-      if (this.trail().length > 1) this.freePaths.update(paths => [...paths, this.trail()].slice(-40));
+      if (this.trail().length > 1) {
+        if (this.freePaths().length < 40) this.freePaths.update(paths => [...paths, this.trail()]);
+        else this.notice.set('Die Zeichenfläche ist voll. Du kannst einen Strich rückgängig machen.');
+      }
       this.trail.set([]);
       return;
     }
@@ -104,6 +157,7 @@ export class TracePath {
     if (this.trail().length > 1 && !this.free()) this.retries.update(n => n + 1);
     this.trail.set([]);
     this.pointer = null;
+    this.keyDrawing = false;
     this.assistIndex.set(0);
     this.notice.set(null);
   }
@@ -173,7 +227,6 @@ export class TracePath {
   }
   private point(e: PointerEvent, element: SVGSVGElement): GesturePoint {
     const rect = element.getBoundingClientRect();
-    const clamp = (x: number): number => Math.max(0, Math.min(1, x));
-    return [clamp((e.clientX - rect.left) / rect.width), clamp((e.clientY - rect.top) / rect.height)];
+    return quantizePoint((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
   }
 }

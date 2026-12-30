@@ -17,3 +17,4 @@ button { min-height: 44px; padding: .4rem .7rem; font: inherit; background: #fff
 @keyframes draw-path { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .demo { animation: none; } }
 @media (max-width: 620px) { .surface { width: min(40dvh,85vw); } }
+.surface:focus-visible { outline: 3px solid #145c70; outline-offset: 3px; }
