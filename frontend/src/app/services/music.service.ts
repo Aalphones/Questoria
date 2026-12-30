@@ -60,6 +60,15 @@ export class MusicService {
   readonly musicOn = this.isOn.asReadonly();
 
   private readonly mission = signal<PlayingMission | null>(null);
+  private readonly cinematic = signal<{ url: string | null; volume: number; paused: boolean } | null>(null);
+  /** A story owns the music bus only while it is active. No second track can overlap. */
+  enterCinematic(url: string | null, volume: number): void {
+    this.cinematic.set({url, volume: Math.max(0, Math.min(1, volume)), paused:false});
+  }
+  pauseCinematic(paused: boolean): void {
+    this.cinematic.update(value => value ? {...value, paused} : null);
+  }
+  leaveCinematic(): void { this.cinematic.set(null); }
   private readonly wantedUrl = computed<string | null | undefined>(() => {
     const world = this.scene.world();
     const route = this.scene.leaf();
@@ -73,7 +82,7 @@ export class MusicService {
     computation: (wanted, previous) => (wanted === undefined ? (previous?.value ?? null) : wanted),
   });
   private readonly target = computed(() =>
-    this.narration.soundOn() && this.isOn() ? this.url() : null,
+    this.narration.soundOn() && this.isOn() ? (this.cinematic() ? this.cinematic()?.url ?? null : this.url()) : null,
   );
 
   private player: Player | null = null;
@@ -91,10 +100,12 @@ export class MusicService {
     });
     effect(() => {
       const isSpeaking = this.narration.spokenLine() !== null;
+      const cinematic = this.cinematic();
       untracked(() => {
         if (this.player === null) return;
         const { context, duck } = this.player;
-        ramp(context, duck.gain, isSpeaking ? SPEAKING_LEVEL : 1, DUCK_SECONDS);
+        ramp(context, duck.gain, (isSpeaking ? SPEAKING_LEVEL : 1)*(cinematic?.volume ?? 1), DUCK_SECONDS);
+        this.followVisibility();
       });
     });
 
@@ -150,7 +161,7 @@ export class MusicService {
       deck.level = 1;
       ramp(player.context, deck.gain.gain, 1, CROSSFADE_SECONDS);
     }
-    if (this.document.visibilityState !== 'hidden') this.play(deck);
+    if (this.document.visibilityState !== 'hidden' && !this.cinematic()?.paused) this.play(deck);
   }
 
   private fadeOut(player: Player, deck: Deck): void {
@@ -172,7 +183,7 @@ export class MusicService {
     const player = this.player;
     if (player === null) return;
 
-    if (this.document.visibilityState === 'hidden') {
+    if (this.document.visibilityState === 'hidden' || this.cinematic()?.paused) {
       for (const deck of [player.active, player.idle]) deck.audio.pause();
     } else if (this.target() !== null) {
       this.apply(this.target());
@@ -184,7 +195,7 @@ export class MusicService {
     if (audioCtor === undefined) return null;
 
     const duck = context.createGain();
-    duck.gain.value = this.narration.spokenLine() === null ? 1 : SPEAKING_LEVEL;
+    duck.gain.value = (this.narration.spokenLine() === null ? 1 : SPEAKING_LEVEL)*(this.cinematic()?.volume ?? 1);
     duck.connect(context.destination);
     // Die Lautstärke läuft über Web Audio, weil iOS `audio.volume` nicht beachtet.
     const createDeck = (): Deck => {

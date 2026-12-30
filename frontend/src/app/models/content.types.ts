@@ -1019,7 +1019,17 @@ export interface StorybookSegment {
   audio_path?: string;
   reading_ms?: number;
 }
+export interface StorybookCameraPoint {
+  /** Normalized focal point in the source image, centered where crop permits. */
+  x: number;
+  y: number;
+  zoom: number;
+}
 export interface StorybookPage {
+  camera?: { start: StorybookCameraPoint; end: StorybookCameraPoint };
+  duration_ms?: number;
+  transition?: 'cut' | 'fade' | 'dissolve';
+  transition_ms?: number;
   layout?: 'single' | 'spread' | 'comic';
   text_position?: 'top' | 'bottom' | 'left' | 'right';
   id: string;
@@ -1030,6 +1040,10 @@ export interface StorybookPage {
   sound_asset_id?: string;
 }
 export interface StorybookConfig {
+  presentation?: 'book' | 'cinematic';
+  captions?: boolean;
+  music_asset_id?: string;
+  music_volume?: number;
   layout?: 'single' | 'spread' | 'comic';
   title: string;
   cover?: string;

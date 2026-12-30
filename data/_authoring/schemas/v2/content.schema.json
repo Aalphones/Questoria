@@ -17237,6 +17237,85 @@
                   "left",
                   "right"
                 ]
+              },
+              "camera": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "zoom": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "zoom"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "end": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "zoom": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "zoom"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 500,
+                "maximum": 120000
+              },
+              "transition": {
+                "enum": [
+                  "cut",
+                  "fade",
+                  "dissolve"
+                ]
+              },
+              "transition_ms": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 5000
               }
             },
             "required": [
@@ -17275,6 +17354,23 @@
             "spread",
             "comic"
           ]
+        },
+        "presentation": {
+          "enum": [
+            "book",
+            "cinematic"
+          ]
+        },
+        "captions": {
+          "type": "boolean"
+        },
+        "music_asset_id": {
+          "$ref": "#/$defs/file"
+        },
+        "music_volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [

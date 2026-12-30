@@ -163,4 +163,4 @@ bewegliche Objektlagen, Pan und Zoom. `get_schema("light_sequence",2)` erklärt 
 den alten Signalfolgen Klangpads, freies Spiel, geführtes Melodiespiel und Rhythmus.
 Freie Modi inline und ohne Pflichtaufgabe nutzen. Für erzählte Zwischensequenzen
 `get_schema("storybook",2)` nutzen: Auto-Blättern mit getrennten Voice-Clips, jederzeit
-Skip/Pause/Weiter/Zurück. Echte Spielaufgaben als eigene Events davor/danach statt im Buch verstecken.
+Skip/Pause/Weiter/Zurück; für filmische Zwischensequenzen presentation cinematic, je Shot Kamera start/end, Dauer und Übergang, Voice-Clips, optional Musik (Asset-ID) und zuschaltbare Untertitel; Motive mit Crop-Reserve gestalten. Echte Spielaufgaben als eigene Events davor/danach statt im Buch verstecken.

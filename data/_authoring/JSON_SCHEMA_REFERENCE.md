@@ -1698,6 +1698,17 @@ paper cream/white/dark, layout single/spread/comic, Seitenlayout und text_positi
 Ohne Ton/bei Fehler gibt es eine Lesedauer. Zurück, Weiter, Pause/Fortsetzen, Replay,
 Automatik aus, Text ein/aus und Überspringen sind jederzeit sichtbar. Buchseiten bleiben
 eine normale Erzählsequenz; verpflichtende Aufgaben stehen als eigene Events davor/danach.
+Für filmische, bildschirmfüllende Bildfolgen `presentation: "cinematic"` wählen
+(Buch bleibt Standard). Pro Seite `camera: {start:{x:0.4,y:0.5,zoom:1.0},end:{x:0.65,y:0.5,zoom:1.3}}`:
+x/y sind normierte Bild-Fokuspunkte, Zoom 1–3 setzt auf randloses Cover auf.
+`duration_ms` (500–120000) ist Mindestdauer, niemals Abschneiden der Stimme.
+`transition` cut/fade/dissolve (Standard dissolve), `transition_ms` 100–5000,
+optionale `music_asset_id` (music), `music_volume` 0–1 (Standard 0.65),
+`captions` Standard false. Untertitel bleiben zuschaltbar und bei stummem Ton
+sichtbar. Reduzierte Bewegung deaktiviert Kamerafahrt und Übergang.
+Für Hoch-/Querformat zentrale Motive mit Randreserve zeichnen. Die Stimme bleibt
+schlichter Erzählertext, Musik leiser während der Sprache, keine Textseite vor/nach
+einem Shot nötig.
 Für ein interaktives Bilderbuch zuerst `storybook` (Einleitung), dann
 `interaction_scene` (eine eigenständige Mitmachhandlung), danach ein weiteres
 `storybook` (Fortsetzung) in der gleichen Mission anordnen. Das Überspringen
