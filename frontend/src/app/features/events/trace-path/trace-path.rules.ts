@@ -94,3 +94,15 @@ export function segmentPointDistance(a:GesturePoint,b:GesturePoint,p:GesturePoin
   const t=dx || dy ? Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy))) : 0;
   return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1]);
 }
+
+/** First ordered contact of a swept segment with the target circle, at or after minFraction. */
+export function checkpointContact(a:GesturePoint,b:GesturePoint,p:GesturePoint,radius:number,minFraction=0):number|null {
+  const dx=b[0]-a[0],dy=b[1]-a[1],x=a[0]-p[0],y=a[1]-p[1],aa=dx*dx+dy*dy;
+  const startX=x+dx*minFraction,startY=y+dy*minFraction;
+  if(startX*startX+startY*startY<=radius*radius)return minFraction;
+  if(!aa)return null;
+  const bb=2*(x*dx+y*dy),cc=x*x+y*y-radius*radius,disc=bb*bb-4*aa*cc;
+  if(disc<0)return null;
+  const t=(-bb-Math.sqrt(disc))/(2*aa);
+  return t>=minFraction&&t<=1?t:null;
+}

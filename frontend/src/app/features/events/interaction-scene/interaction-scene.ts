@@ -6,9 +6,10 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
+import { PointerInput, swipeAxis, touchSlop } from '../assembly/pointer-input';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
-import { addProgress, available, inZone, percent, requirement, restoreState, solved, strokeCells } from './interaction-rules';
+import { addProgress, available, inZone, percent, requirement, restoreState, solved, strokeCells, sweptStrokeCells } from './interaction-rules';
 
 @Component({
   selector: 'qst-interaction-scene',
@@ -33,7 +34,8 @@ export class InteractionScene {
   protected readonly scene = computed(() => this.config().scenes.find(s => s.id === this.state().scene)!);
   protected readonly tools = computed(() => this.config().tools);
   protected readonly selected = signal('');
-  protected readonly currentTool = computed(() => this.tools().find(t => t.id === this.selected()) ?? this.tools()[0]);
+  protected readonly currentTool = computed(() => this.tools().find(t => t.id === this.selected()) ??
+    this.tools().find(t=>t.id===this.action()?.tool) ?? this.tools()[0]);
   protected readonly choices = computed(() => this.config().actions.filter(a => available(this.config(), this.state(), a)));
   protected readonly chosenAction = signal('');
   protected readonly action = computed(() => this.choices().find(a => a.id === this.chosenAction()) ?? this.choices()[0]);
@@ -68,7 +70,9 @@ export class InteractionScene {
     !action.optional && this.state().completed.includes(action.id)).length);
   protected readonly canUndo = signal(false);
   private readonly history: InteractionState[] = [];
-  private activePointer: number | null = null;
+  private readonly pointer = new PointerInput();
+  private toolOrigin: {x:number;y:number;id:string} | null = null;
+  private gestureTouch=false;
   private touchStart = 0;
   private holdTimer: ReturnType<typeof setInterval> | undefined;
   private stopSound: (() => void) | null = null;
@@ -115,7 +119,10 @@ export class InteractionScene {
       frame = requestAnimationFrame(tick);
       this.destroy.onDestroy(() => cancelAnimationFrame(frame));
     });
+    const interrupt=()=>{if(document.hidden)this.stopTouch();};
+    document.addEventListener('visibilitychange',interrupt);
     this.destroy.onDestroy(() => {
+      document.removeEventListener('visibilitychange',interrupt);this.stopTouch();
       clearInterval(this.holdTimer);
       clearTimeout(this.feedbackTimer);
       this.stopSound?.();
@@ -136,7 +143,10 @@ export class InteractionScene {
     this.hint.set(false);
   }
   protected select(tool: string): void {
-    this.stopTouch();
+    if(this.pointer.active)return;
+    this.chooseTool(tool);
+  }
+  private chooseTool(tool:string):void {
     this.selected.set(tool);
     const matching = this.choices().find(action => action.tool === tool);
     if (matching) this.chosenAction.set(matching.id);
@@ -183,63 +193,60 @@ export class InteractionScene {
       index % clip.frames.length : Math.min(index, clip.frames.length - 1)];
   }
   protected toolStart(event: PointerEvent, id: string): void {
-    this.select(id);
-    if (this.pause.isOpen() || !event.isPrimary || event.button !== 0 || !this.action() || this.action()?.gesture !== 'drop') return;
-    this.activePointer = event.pointerId;
-    this.dragTool = true;
-    this.cursor.set(this.point(event));
-    this.touchStart = Date.now();
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    // Defer selection until tap/click or a deliberate drag out of the rail.
+    if (this.pause.isOpen() || !this.choices().some(action=>action.tool===id) ||
+        !this.pointer.start(event)) return;
+    this.gestureTouch=event.pointerType==='touch';
+    this.toolOrigin={x:event.clientX,y:event.clientY,id};
+    this.dragTool=false;
   }
   protected pointerStart(event: PointerEvent): void {
-    if (this.pause.isOpen() || !event.isPrimary || event.button !== 0 || this.activePointer !== null) return;
-    const point = this.point(event);
-    const action = this.findAction(point.x, point.y);
-    if (!action) {
-      // Nur ein klar gewähltes falsches Werkzeug zählt bei explizit bewerteten Prozessaufgaben.
-      // Danebentippen, Abbruch, Hilfe oder nicht deckende Striche sind niemals Fehler.
-      if (this.config().scored && this.choices().some(a => inZone(a.zone, point.x, point.y) && a.tool !== this.currentTool().id)) {
-        this.mistakes.update(count => Math.min(20, count + 1));
-      }
-      this.notice.set('Probiere das passende Werkzeug an der richtigen Stelle.');
-      return;
-    }
-    this.pushHistory();
-    this.dragTool = false;
-    this.activePointer = event.pointerId;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if (this.pause.isOpen() || !this.pointer.start(event)) return;
+    this.gestureTouch=event.pointerType==='touch';
+    this.dragTool=false;this.toolOrigin=null;
+    const point=this.point(event);
     this.cursor.set(point);
-    this.touchStart = Date.now();
-    this.touching.set(action);
-    this.time.set(this.touchStart);
-    this.emitParticle(point,action);
-    if (action.gesture === 'stroke') this.apply(action, strokeCells(action.zone, point.x, point.y));
-    if (action.gesture === 'hold') {
-      this.holdTimer = setInterval(() => {
-        if (this.activePointer !== null && this.touching()?.id === action.id) this.apply(action);
-      }, 180);
-    }
+    const action=this.findAction(point.x,point.y);
+    if (action) this.beginAction(action,point);
+    // Moving the selected tool into a zone is equally valid; no penalty for a missed initial touch.
     this.notice.set('');
   }
-  protected pointerMove(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointer) return;
-    const point = this.point(event);
-    const previous = this.cursor();
-    this.cursor.set(point);
-    const action = this.touching();
-    if (action?.gesture === 'stroke' && inZone(action.zone, point.x, point.y, .015)) {
-      this.emitParticle(point,action);
-      const cells = new Set<number>();
-      const steps = previous ? Math.min(20, Math.ceil(Math.hypot(previous.x - point.x, previous.y - point.y) / .025)) : 0;
-      for (let i = 0; i <= steps; i++) {
-        const f = steps ? i / steps : 1;
-        const x = previous ? previous.x + (point.x - previous.x) * f : point.x;
-        const y = previous ? previous.y + (point.y - previous.y) * f : point.y;
-        for (const cell of strokeCells(action.zone, x, y)) cells.add(cell);
-      }
-      this.apply(action, [...cells]);
+  private beginAction(action:Action,point:{x:number;y:number}):void {
+    this.pushHistory();
+    this.touching.set(action);this.touchStart=Date.now();this.time.set(this.touchStart);
+    this.emitParticle(point,action);
+    if(action.gesture==='stroke')this.apply(action,strokeCells(action.zone,point.x,point.y));
+    if(action.gesture==='hold'){
+      clearInterval(this.holdTimer);
+      this.holdTimer=setInterval(()=>{
+        const cursor=this.cursor();
+        if(this.pointer.active&&!document.hidden&&!this.pause.isOpen()&&cursor&&
+          this.touching()?.id===action.id&&this.nearZone(action,cursor.x,cursor.y))this.apply(action);
+      },180);
     }
-    if (action?.gesture === 'hold' && !inZone(action.zone, point.x, point.y, .04)) this.stopTouch();
+  }
+  protected pointerMove(event: PointerEvent): void {
+    if (!this.pointer.owns(event) || this.pause.isOpen()) return;
+    if(this.toolOrigin && !this.dragTool) {
+      const dx=event.clientX-this.toolOrigin.x,dy=event.clientY-this.toolOrigin.y;
+      if(Math.hypot(dx,dy)<8 || (this.gestureTouch&&swipeAxis(dx,dy)!=='vertical'))return;
+      this.chooseTool(this.toolOrigin.id);this.dragTool=true;
+    }
+    const samples=event.getCoalescedEvents?.()??[];
+    for(const sample of samples.length?[...samples,event]:[event]) {
+      if(!this.pointer.owns(event))break;
+      const point=this.point(sample),previous=this.cursor();
+      this.cursor.set(point);
+      const action=this.touching();
+      if(!action) {
+        const entered=this.findAction(point.x,point.y);
+        if(entered)this.beginAction(entered,point);
+      } else if(action.gesture==='stroke') {
+        if(this.nearZone(action,point.x,point.y))this.emitParticle(point,action);
+        this.apply(action,sweptStrokeCells(action.zone,previous??point,point));
+      }
+      // A hold pauses outside the target, then resumes when the same finger returns.
+    }
   }
   private emitParticle(point:{x:number;y:number},action:Action):void {
     const now=Date.now();
@@ -252,18 +259,25 @@ export class InteractionScene {
        ['water','dust','sparkle','feed'].includes(action.effect ?? '');
   }
   protected pointerEnd(event: PointerEvent): void {
-    if (event.pointerId !== this.activePointer) return;
-    const point = this.point(event);
-    const action = this.touching() ?? this.findAction(point.x, point.y);
-    if (action && (this.dragTool ? action.gesture === 'drop' : (action.gesture === 'tap' || action.gesture === 'drop')) && inZone(action.zone, point.x, point.y, .035)) {
-      if (!this.touching()) this.pushHistory();
+    if (!this.pointer.owns(event))return;
+    if(this.pause.isOpen()){this.stopTouch();return;}
+    this.pointerMove(event);
+    if(!this.pointer.owns(event))return; // contact may already have completed the action
+    const point=this.point(event),action=this.touching()??this.findAction(point.x,point.y);
+    if(this.toolOrigin&&!this.dragTool){this.stopTouch();return;} // a plain tool tap selects via click
+    if(action&&(action.gesture==='tap'||action.gesture==='drop')&&this.nearZone(action,point.x,point.y)) {
+      if(!this.touching())this.pushHistory();
       this.apply(action);
+    } else if(!action && this.cursor()) {
+      if(this.config().scored&&this.choices().some(a=>inZone(a.zone,point.x,point.y)&&a.tool!==this.currentTool().id)) {
+        this.mistakes.update(count=>Math.min(20,count+1));
+      }
+      this.notice.set('Probiere das passende Werkzeug an der richtigen Stelle.');
     }
-    else if (this.dragTool) this.notice.set('Zieh das Werkzeug direkt auf die passende Stelle.');
     this.stopTouch();
   }
   protected pointerCancel(event: PointerEvent): void {
-    if (event.pointerId === this.activePointer) this.stopTouch();
+    if (this.pointer.owns(event))this.stopTouch();
   }
   /** Eine gleichwertige Alternative für Tastatur, Schalter und Klick ohne Ziehen. */
   protected alternative(action: Action): void {
@@ -324,9 +338,15 @@ export class InteractionScene {
     const r = this.stage().nativeElement.getBoundingClientRect();
     return { x: (event.clientX - r.left) / r.width, y: (event.clientY - r.top) / r.height };
   }
+  private nearZone(action:Action,x:number,y:number):boolean {
+    if(!this.gestureTouch)return inZone(action.zone,x,y,.025);
+    const r=this.stage().nativeElement.getBoundingClientRect(),z=action.zone;
+    const sx=touchSlop(r.width),sy=touchSlop(r.height);
+    return x>=z.x-sx&&x<=z.x+z.width+sx&&y>=z.y-sy&&y<=z.y+z.height+sy;
+  }
   private findAction(x: number, y: number): Action | undefined {
-    return [this.action(), ...this.choices()].find(action => action && action.tool === this.currentTool().id &&
-      inZone(action.zone, x, y, .035));
+    const candidates=[this.action(),...this.choices()].filter((a):a is Action=>!!a&&a.tool===this.currentTool().id);
+    return candidates.find(a=>inZone(a.zone,x,y))??candidates.find(a=>this.nearZone(a,x,y));
   }
   private pushHistory(): void {
     this.history.push(this.state());
@@ -363,7 +383,8 @@ export class InteractionScene {
   }
   private stopTouch(): void {
     clearInterval(this.holdTimer);
-    this.activePointer = null;
+    this.pointer.release();
+    this.toolOrigin=null;
     this.dragTool = false;
     this.touching.set(null);
     this.cursor.set(null);

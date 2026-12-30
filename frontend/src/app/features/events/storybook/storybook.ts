@@ -7,6 +7,7 @@ import { NarrationService } from '../../../services/narration.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
+import { PointerInput, swipeAxis } from '../assembly/pointer-input';
 import { paperCurl } from './paper-curl';
 import { SceneLayerView } from '../scene-media/scene-layer';
 
@@ -59,7 +60,8 @@ export class Storybook {
   private stopTurn?: () => void;
   protected readonly dragOffset = signal(0);
   protected readonly readFraction = computed(() => (this.pageIndex() + (this.segmentIndex()+1)/this.page().segments.length)/this.config().pages.length);
-  private swiping?: { id:number; x:number; y:number; width:number };
+  private readonly swipeInput=new PointerInput();
+  private swiping?:{x:number;y:number;width:number;time:number;locked:boolean};
   private menuWasOpen = false;
   private finished = false;
   private reachedEnd = false;
@@ -85,7 +87,7 @@ export class Storybook {
     effect(() => {
       const open = this.menu.isOpen();
       untracked(() => {
-        if (open) { this.menuWasOpen=true; clearTimeout(this.timer); this.voice.pause(); this.dragOffset.set(0); this.swiping=undefined; }
+        if (open) { this.menuWasOpen=true; clearTimeout(this.timer); this.voice.pause(); this.clearSwipe(); }
         else if (this.menuWasOpen) {
           this.menuWasOpen=false;
           if (!this.paused() && !this.turning() && !this.finished) {
@@ -97,31 +99,48 @@ export class Storybook {
         }
       });
     });
-    this.destroy.onDestroy(() => this.stop());
+    const hide=()=>{if(document.hidden)this.clearSwipe();else this.resumeDeferred();};
+    document.addEventListener('visibilitychange',hide);
+    this.destroy.onDestroy(()=>{document.removeEventListener('visibilitychange',hide);this.clearSwipe();this.stop();});
   }
   protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
-  protected swipeStart(event: PointerEvent): void {
-    if (!event.isPrimary || event.button !== 0 || this.turning() || this.menu.isOpen()) return;
-    const element = event.currentTarget as HTMLElement;
-    this.swiping={id:event.pointerId,x:event.clientX,y:event.clientY,width:element.clientWidth};
-    element.setPointerCapture(event.pointerId);
+  protected swipeStart(event:PointerEvent):void {
+    // Vertical reading/scrolling on the text overlay belongs to the browser. Artwork can be swiped.
+    if(this.turning()||this.menu.isOpen()||this.finished||
+        (event.target as Element|null)?.closest('.overlay')||!this.swipeInput.start(event))return;
+    const element=event.currentTarget as HTMLElement;
+    this.swiping={x:event.clientX,y:event.clientY,width:element.clientWidth,time:performance.now(),locked:false};
   }
-  protected swipeMove(event: PointerEvent): void {
+  protected swipeMove(event:PointerEvent):void {
     const swipe=this.swiping;
-    if (!swipe || swipe.id!==event.pointerId) return;
-    const dx=event.clientX-swipe.x, dy=event.clientY-swipe.y;
-    if (Math.abs(dy)>Math.abs(dx) && Math.abs(dy)>18) { this.cancelSwipe(event); return; }
-    this.dragOffset.set(Math.max(-.18,Math.min(.18,dx/Math.max(1,swipe.width))));
-  }
-  protected swipeEnd(event: PointerEvent): void {
-    const swipe=this.swiping;
-    if (!swipe || swipe.id !== event.pointerId) return;
+    if(!swipe||!this.swipeInput.owns(event))return;
     const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
-    this.cancelSwipe(event);
-    if (Math.abs(dx)>Math.min(70,swipe.width*.14) && Math.abs(dx)>Math.abs(dy)*1.3) this.turn(dx<0?1:-1);
+    if(!swipe.locked){
+      const axis=swipeAxis(dx,dy,9);
+      if(axis==='vertical'){this.cancelSwipe(event);return;}
+      if(axis!=='horizontal')return;
+      swipe.locked=true;
+    }
+    const bounded=this.pageIndex()===0&&dx>0?dx*.28:dx;
+    this.dragOffset.set(Math.max(-.25,Math.min(.25,bounded/Math.max(1,swipe.width))));
   }
-  protected cancelSwipe(event: PointerEvent): void {
-    if (this.swiping?.id === event.pointerId) { this.swiping=undefined; this.dragOffset.set(0); }
+  protected swipeEnd(event:PointerEvent):void {
+    const swipe=this.swiping;
+    if(!swipe||!this.swipeInput.owns(event))return;
+    const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+    const fast=Math.abs(dx)>=24&&Math.abs(dx)/Math.max(1,performance.now()-swipe.time)>.42;
+    const intentional=swipeAxis(dx,dy,18)==='horizontal'&&
+      (Math.abs(dx)>=Math.min(64,swipe.width*.14)||fast);
+    this.clearSwipe();
+    if(intentional&&(dx<0||this.pageIndex()>0))this.turn(dx<0?1:-1);
+    else this.resumeDeferred();
+  }
+  protected cancelSwipe(event:PointerEvent):void {
+    if(this.swipeInput.owns(event)){this.clearSwipe();this.resumeDeferred();}
+  }
+  private clearSwipe():void {this.swiping=undefined;this.dragOffset.set(0);this.swipeInput.release();}
+  private resumeDeferred():void {
+    if(!this.isPaused()&&!this.turning()&&!this.swiping&&this.reachedEnd&&this.auto())this.turn(1);
   }
   protected seek(index: number): void {
     if (this.turning() || this.menu.isOpen() || index < 0 || index >= this.page().segments.length) return;
@@ -152,6 +171,7 @@ export class Storybook {
   protected turn(direction: number): void {
     if (this.finished || this.menu.isOpen() || this.turning() || (direction < 0 && this.pageIndex() === 0)) return;
     if (this.pageIndex() + direction >= this.config().pages.length) { this.finish(); return; }
+    this.clearSwipe();
     this.stopSegment();
     this.stopSound?.(); this.stopSound = undefined;
     this.oldImage.set(this.url(this.page().illustration));
@@ -211,7 +231,7 @@ export class Storybook {
     this.timer = setTimeout(() => {
       if (this.segmentIndex() + 1 < this.page().segments.length) {
         this.segmentIndex.update(i => i + 1); this.playSegment();
-      } else { this.reachedEnd=true; if (this.auto()) this.turn(1); }
+      } else { this.reachedEnd=true; if (this.auto()&&!this.swiping) this.turn(1); }
     }, delay);
   }
   private stopSegment(): void { clearTimeout(this.timer); this.running.set(false); this.voice.stop(); }

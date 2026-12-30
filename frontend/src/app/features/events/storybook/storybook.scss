@@ -45,3 +45,33 @@ nav {padding-top:.5rem;}
 @keyframes sentence-enter { from{opacity:.4;transform:translateY(.25rem)} to{opacity:1;transform:none} }
 @media (orientation:portrait) { .page { max-height:52dvh; } nav { justify-content:center; } nav button { min-height:2.5rem;padding:.25rem .5rem;font-size:.92rem; } }
 @media (prefers-reduced-motion:reduce) { .page-art,.book-progress i { transition:none; } .page.dragging .page-art { transform:none; } .overlay { animation:none; } }
+
+.page { touch-action:pan-y pinch-zoom; }
+.overlay { touch-action:pan-y pinch-zoom;overscroll-behavior:contain; }
+nav { display:grid;gap:.3rem; }
+.page-controls,.reading-controls { display:flex;align-items:center;justify-content:center;gap:.35rem; }
+.page-controls button { flex:1 1 0;min-width:44px;min-height:44px;touch-action:manipulation; }
+.reading-controls button,.segment-step { min-width:44px;min-height:44px;touch-action:manipulation; }
+@media(orientation:portrait),(max-width:680px) {
+  .book { min-width:0;align-items:stretch;padding:.35rem .35rem max(.4rem,env(safe-area-inset-bottom)); }
+  .page { flex:0 0 auto;min-height:clamp(170px,42dvh,350px);max-height:52dvh; }
+  .page-controls { width:100%;order:1; }
+  .reading-controls,.segment-nav { overflow-x:auto;justify-content:safe start;flex-wrap:nowrap;touch-action:pan-x; }
+  .reading-controls button,.segment-step { flex:0 0 auto; }
+}
+
+@media(orientation:portrait),(max-width:680px) {
+  .book { height:100%; }
+  .page { flex:1 1 auto;min-height:min(28dvh,155px);max-height:52dvh; }
+  .reading-controls { flex-wrap:wrap;overflow:visible;gap:.25rem; }
+  .reading-controls button { flex:1 1 4.5rem;padding:.2rem .35rem; }
+}
+
+@media(orientation:landscape) and (max-height:520px) {
+  .book { min-height:0;height:100%;padding:.3rem; }
+  .page { min-height:85px;max-height:none; }
+  nav { grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center; }
+  .page-controls,.reading-controls { gap:.2rem; }
+  nav button { padding:.2rem .35rem;font-size:.88rem; }
+  .reading-controls { flex-wrap:wrap; }
+}

@@ -28,16 +28,6 @@ button:disabled { opacity: .55; cursor: default; }
 progress { min-width: 4rem; width: 7rem; accent-color: #327c64; }
 .values span { padding: .2rem .4rem; background: #e8dfc7; border-radius: .3rem; }
 
-.tool-cursor[data-effect="water"]::after, .tool-cursor[data-effect="foam"]::after,
-.tool-cursor[data-effect="dust"]::after, .tool-cursor[data-effect="sparkle"]::after {
-  content: ''; position: absolute; width: 70%; height: 70%; border-radius: 50%;
-  border: 5px dotted #e8fbff; animation: scatter .65s linear infinite;
-}
-.tool-cursor[data-effect="dust"]::after { border-color: #cab48a; }
-.tool-cursor[data-effect="sparkle"]::after { border-color: #ffe28c; }
-@keyframes scatter { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tool-cursor::after { animation: none !important; } }
-
 .panel { width:100%; max-width:none; min-width:0; background:#fff3da; box-shadow:0 .4rem 1.6rem #2d211b26; }
 .stage { width:min(100%, 105dvh); max-height:none; box-shadow:0 .35rem 1rem #193b3d48; }
 .tool-list { justify-content:center; background:#d7e5d4; padding:.45rem; border-radius:.8rem; }
@@ -72,3 +62,47 @@ progress { min-width: 4rem; width: 7rem; accent-color: #327c64; }
 .particle[data-effect=feed],.particle[data-effect=sparkle] { background:#ffe179; }
 @keyframes surface-splash { from { transform:translate(-50%,-50%) scale(.6);opacity:1 } to { transform:translate(-115%,-200%) scale(.2);opacity:0 } }
 @media(prefers-reduced-motion:reduce) { .particle { display:none; } .mask--transient-done{transition:none} }
+
+/* The stage owns contact gestures; the tool rail owns only pull-out gestures and allows lateral scrolling. */
+.panel { grid-template-rows:auto auto auto;align-content:start; }
+.stage { align-self:center;max-width:100%; }
+.tool-list { flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x; }
+.tool-list button { flex:0 0 auto;min-width:44px;min-height:44px;touch-action:pan-x; }
+footer button,.choices button,header button { touch-action:manipulation; }
+@media(orientation:portrait),(max-width:680px) {
+  :host { place-items:start stretch; }
+  .panel { padding:.35rem .35rem max(.45rem,env(safe-area-inset-bottom)); }
+  .stage { width:100%;align-self:start; }
+  .tool-list { justify-content:flex-start; }
+  footer button:last-child { flex:1 1 6rem; }
+}
+
+/* Full-stage events have no task-card corner spacing, so keep the global pause button clear. */
+header { padding-inline-start:calc(var(--size-frame-inline) + var(--size-frame-round) + var(--size-frame-gap)); }
+header p { min-width:0;overflow-wrap:anywhere; }
+@media(orientation:portrait),(max-width:680px) {
+  header p { flex:1 0 100%;font-size:clamp(.95rem,3.8vw,1.3rem); }
+  header span { font-size:.86rem; }
+  footer { justify-content:center; }
+  footer p:empty { display:none; }
+  footer progress { flex:1 1 5rem; }
+}
+
+@media(pointer:coarse) {
+  .tool-cursor img,.tool-cursor>span { transform:translateY(-26%); }
+  .tool-cursor::before { content:'';position:absolute;left:45%;top:45%;width:10%;height:10%;border-radius:50%;border:1px solid #fff9d6;background:#285e64; }
+}
+
+.scene-controls { display:contents; }
+@media(orientation:landscape) and (max-height:520px) {
+  :host { place-items:start stretch; }
+  .panel { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:.3rem; }
+  header { grid-column:1/-1; }
+  .stage { grid-area:2/1; width:min(100%,max(175px,calc((100dvh - 10.5rem)*16/9))); }
+  .tool-list { grid-area:3/1; padding:.25rem; }
+  .scene-controls { display:grid;grid-area:2/2/span 2;align-content:center;gap:.25rem;min-width:0; }
+  .scene-controls footer p { flex:1 0 100%; }
+  .scene-controls footer p:empty { display:none; }
+  .scene-controls progress { flex:1 1 4rem; }
+  .value-meter { flex:1 1 4rem; }
+}

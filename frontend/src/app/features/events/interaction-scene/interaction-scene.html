@@ -69,6 +69,7 @@
       </button>
     }
   </nav>
+  <div class="scene-controls">
   @if (config().mode !== 'guided') {
     <nav class="choices" aria-label="Mögliche Aufgaben">
       @for (item of choices(); track item.id) {
@@ -94,11 +95,12 @@
     <p role="status">{{ notice() }}</p>
     @if (action(); as active) {
       <progress [value]="progress(active)" max="100" [attr.aria-label]="active.label"></progress>
-      <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id">Anwenden</button>
+      <button type="button" (click)="alternative(active)" [disabled]="active.tool !== currentTool().id" aria-label="Werkzeug schrittweise per Tippen anwenden">Anwenden</button>
       <button type="button" (click)="hint.set(!hint())" [attr.aria-pressed]="hint()">Hilfe</button>
     }
-    <button type="button" (click)="undo()" [disabled]="!canUndo()">Zurücknehmen</button>
+    <button type="button" (click)="undo()" [disabled]="!canUndo()" aria-label="Zurücknehmen">↶</button>
     @if (complete() || config().mode === 'free') { <button type="button" (click)="end()">Fertig</button> }
     @if (!complete() && config().allow_skip) { <button type="button" (click)="end(true)">Überspringen</button> }
   </footer>
+  </div>
 </section>

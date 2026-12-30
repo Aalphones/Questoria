@@ -14,12 +14,12 @@
         }
       </div>
     } @else {
-      <div class="build-status">
+      <div class="build-status"><span class="touch-guide">Teil → Platz antippen</span>
         @if (free()) { <strong>{{ placed().length }} Teile gebaut</strong> }
         @else { <strong>{{ filledSlots() }} / {{ requiredSlots().length }} Plätze</strong>
           <progress [value]="filledSlots()" [max]="requiredSlots().length || 1" aria-label="Belegte Plätze"></progress> }
       </div>
-      <div class="build-area"><div class="scroll-board">
+      <div class="build-area"><div #viewport class="scroll-board" [style.--board-ratio]="config().ratio ?? 1.6">
         <div #board class="board" [style.aspect-ratio]="config().ratio ?? 1.6"
           [style.width.%]="zoom()*100"
           [style.background-image]="config().background ? 'url(' + url(config().background ?? '') + ')' : 'none'"
@@ -40,9 +40,9 @@
           @for (placement of placed(); track placement.id) {
             @if (part(placement.part); as item) {
               <button type="button" class="placed" [disabled]="done()" [class.dragging]="draggingPlacement(placement.id)"
-                [class.inserted]="lastInserted() === placement.id"
+                [class.inserted]="lastInserted() === placement.id" [class.movable]="free() || sequence()"
                 (pointerdown)="startPlacedDrag($event,placement)" (pointermove)="dragMove($event)"
-                (pointerup)="endDrag($event)" (pointercancel)="cancelDrag()" (lostpointercapture)="cancelDrag()"
+                (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)"
                 [style.left.%]="placement.x*100" [style.top.%]="placement.y*100"
                 [style.width.%]="(item.w ?? .16)*extent(item)*placement.scale*100"
                 [style.height.%]="(item.h ?? .19)*extent(item)*placement.scale*100"
@@ -71,7 +71,7 @@
           <button type="button" class="piece" [class.selected]="selected() === item.id" [disabled]="done()"
             [attr.aria-pressed]="selected() === item.id" [attr.aria-label]="item.label"
             (click)="clickPart(item)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
-            (pointerup)="endDrag($event)" (pointercancel)="cancelDrag()" (lostpointercapture)="cancelDrag()">
+            (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)">
             @if (item.crop) {
               <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                 [style.background-position]="cropPosition(item)"></span>
@@ -103,33 +103,38 @@
     }
     @if (!done()) {
       <div class="tools" role="group" aria-label="Werkzeuge">
-        <button type="button" (click)="undo()">↶ Rückgängig</button>
-        <button type="button" (click)="redo()">↷ Wiederholen</button>
-        <button type="button" (click)="reset()">Neu</button>
+        <button type="button" aria-label="Rückgängig" (click)="undo()">↶</button>
+        <button type="button" aria-label="Wiederholen" (click)="redo()">↷</button>
         @if (!segment()) {
-          <button type="button" (click)="zoom.set(zoom() === 1 ? 1.5 : 1)">Zoom {{ zoom() === 1 ? '+' : '−' }}</button>
+          <button type="button" (click)="zoom.set(zoom() === 1 ? 1.5 : 1)" aria-label="Arbeitsfläche zoomen">Zoom {{ zoom() === 1 ? '+' : '−' }}</button>
           @if (activePart(); as item) {
-            @if ((item.angles?.length ?? 0)>1) { <button type="button" (click)="rotate()">Drehen {{ angle() }}°</button> }
-            @if ((item.scales?.length ?? 0)>1) { <button type="button" (click)="resize()">Größe ×{{ scale() }}</button> }
+            @if ((item.angles?.length ?? 0)>1) { <button type="button" (click)="rotate()">↻ {{ angle() }}°</button> }
+            @if ((item.scales?.length ?? 0)>1) { <button type="button" (click)="resize()">×{{ scale() }}</button> }
             @if (item.mirror) { <button type="button" (click)="mirrored.set(!mirrored())">Spiegeln</button> }
-            @if (free()) {
+          }
+        }
+        <button type="button" (click)="hint()">Tipp</button>
+        <button type="button" (click)="moreTools.set(!moreTools())" [attr.aria-expanded]="moreTools()">Mehr</button>
+        <button type="button" class="check" (click)="check()">{{ free() ? 'Fertig' : 'Prüfen' }}</button>
+        @if (moreTools()) {
+          <div class="secondary-tools" role="group" aria-label="Weitere Werkzeuge">
+            <button type="button" (click)="reset()">Neu</button>
+            @if (!segment() && config().change_assistance !== false) {
+              <button type="button" (click)="assistance.set(assistance() === 'full' ? 'outline' : assistance() === 'outline' ? 'none' : 'full')">
+                Hilfe: {{ assistance() === 'full' ? 'viel' : assistance() === 'outline' ? 'wenig' : 'keine' }}
+              </button>
+            }
+            @if (free() && activePart()) {
               <button type="button" aria-label="Position links" (click)="moveCursor(-.05,0)">←</button>
               <button type="button" aria-label="Position rechts" (click)="moveCursor(.05,0)">→</button>
               <button type="button" aria-label="Position oben" (click)="moveCursor(0,-.05)">↑</button>
               <button type="button" aria-label="Position unten" (click)="moveCursor(0,.05)">↓</button>
               <button type="button" (click)="placeFree(cursor()[0],cursor()[1])">Hier ablegen</button>
             }
-          }
-          @if (config().change_assistance !== false) {
-            <button type="button" (click)="assistance.set(assistance() === 'full' ? 'outline' : assistance() === 'outline' ? 'none' : 'full')">
-              Hilfegrad: {{ assistance() === 'full' ? 'viel' : assistance() === 'outline' ? 'wenig' : 'keine' }}
-            </button>
-          }
+          </div>
         }
-        <button type="button" (click)="hint()">Tipp</button>
         @if (storageBlocked()) { <button type="button" (click)="continueWithoutProject()">Ohne Projektspeicherung abschließen</button> }
-        @if (config().allow_incomplete && mayStore) { <button type="button" (click)="saveDraft()">Als Entwurf speichern</button> }
-        <button type="button" class="check" (click)="check()">{{ free() ? 'Fertig' : 'Prüfen' }}</button>
+        @if (config().allow_incomplete && mayStore) { <button type="button" (click)="saveDraft()">Entwurf speichern</button> }
       </div>
     }
   </div>

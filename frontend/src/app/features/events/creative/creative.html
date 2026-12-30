@@ -12,7 +12,7 @@
         @for (region of config().regions ?? []; track region.id) {
           <polygon [attr.points]="points(region.points)" [attr.fill]="art().fills[region.id] ? hex(art().fills[region.id]) : '#fffdf5b0'" [class.painted]="!!art().fills[region.id]"
             stroke="#40505a" stroke-width=".6" [style.cursor]="tool() === 'fill' ? 'pointer' : 'crosshair'"
-            (click)="tool() === 'fill' && fill(region.id)" role="button" [attr.aria-label]="region.label" tabindex="0"
+            role="button" [attr.aria-label]="region.label" tabindex="0"
             (keydown.enter)="$event.stopPropagation(); tool() === 'fill' && fill(region.id)" (keydown.space)="$event.stopPropagation(); tool() === 'fill' && fill(region.id)" />
         }
         @for (n of layerNumbers(); track n) {
@@ -92,17 +92,15 @@
     }
     <div class="tools">
       @if (config().mode !== 'gallery' && !solved()) {
-        <div class="toolbar" role="group" aria-label="Farbpalette">
+        <div class="toolbar palette" role="group" aria-label="Farbpalette">
           @for (entry of config().palette; track entry.id) {
             <button type="button" [disabled]="readOnly()" [class.selected]="color() === entry.id" [attr.aria-pressed]="color() === entry.id"
               (click)="chooseColor(entry.id)" [attr.aria-label]="entry.label">
-              <span class="swatch" [style.background]="entry.hex"></span>{{ entry.label }}
+              <span class="swatch" [style.background]="entry.hex"></span><span class="color-label">{{ entry.label }}</span>
             </button>
           }
         </div>
-        @if (config().mode === 'mix') {
-          <p>Wähle und mische zwei Farben. {{ ingredients().length ? label(ingredients()[0]) + ' + …' : '' }}</p>
-        } @else {
+        @if (config().mode !== 'mix') {
           <div class="toolbar" aria-label="Werkzeuge" role="group">
             <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()">Pinsel</button>
             <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()">Radierer</button>
@@ -111,20 +109,33 @@
             }
             @if (stickers().length) {
               <button type="button" (click)="setTool('sticker')" [class.selected]="tool() === 'sticker'" [disabled]="readOnly()">Sticker</button>
-              <button type="button" (click)="setTool('move')" [class.selected]="tool() === 'move'" [disabled]="readOnly()">Verschieben</button>
+              <button type="button" (click)="setTool('move')" [class.selected]="tool() === 'move'" [disabled]="readOnly()">Bewegen</button>
             }
             @if (!scored()) {
               <button type="button" (click)="setTool('mix')" [class.selected]="tool() === 'mix'" [disabled]="readOnly()">Mischen</button>
-              @if (tool() === 'mix') { <span> {{ ingredients().length ? label(ingredients()[0]) + ' + …' : 'Zwei Farben wählen' }}</span> }
-              @if (mixed()) { <button type="button" (click)="useMixedColor()" [disabled]="readOnly()"><span class="swatch" [style.background-color]="hex(mixed())"></span>Gemischte Farbe</button> }
+              @if (mixed()) { <button type="button" (click)="useMixedColor()" [disabled]="readOnly()"><span class="swatch" [style.background-color]="hex(mixed())"></span>Farbe</button> }
             }
-            <button type="button" (click)="undo()" [disabled]="readOnly() || !history().length">Rückgängig</button>
-            <button type="button" (click)="redo()" [disabled]="readOnly() || !redoHistory().length">Wiederholen</button>
+            <button type="button" (click)="undo()" [disabled]="readOnly() || !history().length" aria-label="Rückgängig">↶</button>
+            <button type="button" (click)="redo()" [disabled]="readOnly() || !redoHistory().length" aria-label="Wiederholen">↷</button>
+            <button type="button" [attr.aria-expanded]="moreTools()" (click)="moreTools.set(!moreTools())" aria-label="Einfache Tipp-Alternativen und weitere Werkzeuge">Mehr</button>
           </div>
+          @if (stickers().length && tool()==='sticker') {
+            <div class="toolbar" role="group" aria-label="Sticker wählen">
+              @for (item of stickers(); track item.id) {
+                <button type="button" (click)="selectedSticker.set(item.id)"
+                  [class.selected]="selectedSticker()===item.id" [disabled]="readOnly()">
+                  @if (item.image;as image) { <img class="sticker-choice" [src]="url(image)" alt=""> }
+                  @else { <span>{{ item.symbol }}</span> }
+                  {{ item.label }}
+                </button>
+              }
+            </div>
+          }
+          @if (moreTools()) {
           <div class="toolbar">
-            <label>Pinselbreite <input type="range" min="1" max="10" [value]="width()" (input)="setWidth($event)" [disabled]="readOnly()" /></label>
+            <label>Breite <input type="range" min="1" max="10" [value]="width()" (input)="setWidth($event)" [disabled]="readOnly()" /></label>
             @for (n of layerNumbers(); track n) {
-              <button type="button" (click)="layer.set(n)" [class.selected]="layer() === n" [disabled]="readOnly()">Ebene {{ n+1 }}</button>
+              <button type="button" (click)="setLayer(n)" [class.selected]="layer() === n" [disabled]="readOnly()">Ebene {{ n+1 }}</button>
             }
           </div>
           @if (config().regions?.length) {
@@ -159,20 +170,21 @@
               </div>
             }
           }
+          }
         }
         @if (scored()) {
           <div class="toolbar">
             <button type="button" (click)="hint()">Tipp</button>
-            <button type="button" (click)="check()" [disabled]="config().mode === 'mix' && ingredients().length > 0">Prüfen</button>
+            <button type="button" (click)="check()" [disabled]="config().mode === 'mix' && ingredients().length > 0" class="check">Prüfen</button>
           </div>
         }
       }
       @if (frames().length > 1) {
         <div class="toolbar">
           @for (image of frames(); track $index) {
-            <button type="button" (click)="chooseFrame($index)" [class.selected]="frame() === $index" [disabled]="animate()">Bild {{ $index+1 }}</button>
+            <button type="button" (click)="chooseFrame($index)" [class.selected]="frame() === $index" [disabled]="animate()" [attr.aria-label]="'Bild '+($index+1)">{{ $index+1 }}</button>
           }
-          <button type="button" (click)="togglePlayback()">{{ animate() ? 'Pause' : 'Abspielen' }}</button>
+          <button type="button" (click)="togglePlayback()">{{ animate() ? 'Ⅱ' : '▶ Abspielen' }}</button>
         </div>
       }
     </div>

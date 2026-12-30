@@ -42,3 +42,13 @@ button { min-height: 44px; padding: .4rem .7rem; font: inherit; background: #fff
 @keyframes trace-finish { from { filter:brightness(1.35) } to { filter:none } }
 @media (orientation:portrait),(max-width:680px) { .surface { width:min(51cqh,90vw); } .toolbar { max-width:100%;max-height:none; } .workspace { align-content:start; } }
 @media (prefers-reduced-motion:reduce) { .complete,.surface--complete,.next-point { animation:none; } }
+
+button { min-width:44px;min-height:44px;touch-action:manipulation; }
+.surface { -webkit-touch-callout:none;flex:none; }
+@media(orientation:portrait),(max-width:680px) {
+  .workspace { flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:.45rem; }
+  .surface { width:min(60cqh,94%,530px); }
+  .toolbar { width:100%;max-width:none;padding:.25rem .25rem max(.4rem,env(safe-area-inset-bottom));max-height:none;overflow:visible; }
+  .points { flex-wrap:nowrap;max-width:100%;overflow-x:auto;touch-action:pan-x; }
+  .points button { flex:none; }
+}

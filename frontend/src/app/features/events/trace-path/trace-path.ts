@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal, effect, untracked } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
@@ -8,8 +8,9 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
-import { findTraceStroke, segmentPointDistance, traceGuideProgress, TraceConfig } from './trace-path.rules';
+import { findTraceStroke, checkpointContact, traceGuideProgress, TraceConfig } from './trace-path.rules';
 import { quantizePoint, svgPoints } from '../creative/creative.rules';
+import { PointerInput, touchSlop } from '../assembly/pointer-input';
 import { BoardNavigation } from '../assembly/board-navigation';
 
 @Component({
@@ -42,6 +43,7 @@ export class TracePath {
   protected readonly trail = signal<readonly GesturePoint[]>([]);
   protected readonly freePaths = signal<readonly (readonly GesturePoint[])[]>([]);
   protected readonly hints = signal(false);
+  protected readonly alternatePoints=signal(false);
   protected readonly demo = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly assistIndex = signal(0);
@@ -60,7 +62,9 @@ export class TracePath {
     return path[p] ? {index,p,point:path[p]} : null;
   });
   private connectLast: GesturePoint | null = null;
-  private pointer: number | null = null;
+  private readonly pointer=new PointerInput();
+  private contactRadius=.045;
+  private interrupted=false;
   private keyDrawing = false;
   private clock: ReturnType<typeof setInterval> | null = null;
   private demoTimer: ReturnType<typeof setTimeout> | null = null;
@@ -68,8 +72,11 @@ export class TracePath {
   constructor() {
     this.run.trackInteraction({ matched: this.matched, retries: this.retries });
     const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true).attach();
+    const hide=()=>{if(document.hidden)this.interrupt();};
+    document.addEventListener('visibilitychange',hide);
+    effect(()=>{if(this.pause.isOpen())untracked(()=>this.interrupt());});
     this.destroy.onDestroy(() => {
-      detach();
+      detach();document.removeEventListener('visibilitychange',hide);this.pointer.release();
       if (this.clock !== null) clearInterval(this.clock);
       if (this.demoTimer !== null) clearTimeout(this.demoTimer);
     });
@@ -80,7 +87,7 @@ export class TracePath {
   }
   protected keyboard(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget || this.pause.isOpen()) return;
-    if ((this.solved() && !this.free()) || this.pointer !== null || this.config().mode === 'connect') return;
+    if ((this.solved() && !this.free()) || this.pointer.active || this.config().mode === 'connect') return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.keyboardMode.set(true);
@@ -113,40 +120,40 @@ export class TracePath {
     if (this.trail().length > 1) this.evaluate();
     else this.trail.set([]);
   }
-  protected begin(e: PointerEvent): void {
-    if (this.pause.isOpen() || (this.solved() && !this.free()) || e.button !== 0 || this.pointer !== null) return;
-    e.preventDefault();
-    this.finishKeyboard();
-    this.keyboardMode.set(false);
-    const surface = e.currentTarget as SVGSVGElement;
-    const p = this.point(e,surface);
-    this.pointer = e.pointerId;
-    surface.setPointerCapture(e.pointerId);
-    if (this.config().mode === 'connect') {
-      if (this.config().stroke_order===false && this.assistIndex()===0) {
-        const pathIndex=this.config().strokes.findIndex((path,i)=>!this.matched().includes(i) &&
-          Math.hypot(p[0]-path[0][0],p[1]-path[0][1])<=.045);
-        if (pathIndex>=0) this.tapCheckpoint(pathIndex,0);
+  protected begin(e:PointerEvent):void {
+    if(this.pause.isOpen()||(this.solved()&&!this.free())||!this.pointer.start(e))return;
+    e.preventDefault();this.finishKeyboard();this.keyboardMode.set(false);
+    const surface=e.currentTarget as SVGSVGElement,p=this.point(e,surface),rect=surface.getBoundingClientRect();
+    this.contactRadius=e.pointerType==='touch'?Math.max(.045,touchSlop(Math.min(rect.width,rect.height),16,.10)):.045;
+    if(this.config().mode==='connect'){
+      if(this.config().stroke_order===false&&this.assistIndex()===0){
+        const index=this.config().strokes.map((path,i)=>({i,d:Math.hypot(p[0]-path[0][0],p[1]-path[0][1])}))
+          .filter(row=>!this.matched().includes(row.i)&&row.d<=this.contactRadius).sort((a,b)=>a.d-b.d)[0]?.i;
+        if(index!==undefined){this.tapCheckpoint(index,0);this.connectLast=p;this.startClock();this.interrupted=false;return;}
       }
       this.connectLast=p;
       this.advanceConnect(p,p);
-      this.startClock();
-    } else this.startAt(p);
+      this.startClock();this.interrupted=false;
+    }else this.startAt(p);
   }
   private startAt(p: GesturePoint): void {
     const previous = this.trail();
     if (!previous.length || Math.hypot(previous.at(-1)![0] - p[0], previous.at(-1)![1] - p[1]) > (this.config().tolerance ?? .09)) {
-      if (previous.length > 1 && !this.free()) this.retries.update(n => n + 1);
+      if (previous.length > 1 && !this.free() && !this.interrupted) this.retries.update(n => n + 1);
       this.trail.set([p]);
     } else this.trail.update(points => [...points, p]);
+    this.interrupted=false;
     this.notice.set(null);
     this.startClock();
   }
   protected move(e: PointerEvent): void {
-    if (this.pause.isOpen() || this.pointer !== e.pointerId) return;
-    const surface = e.currentTarget as SVGSVGElement;
+    if (this.pause.isOpen() || !this.pointer.owns(e)) return;
+    const surface=e.currentTarget as SVGSVGElement,rect=surface.getBoundingClientRect();
     const samples = e.getCoalescedEvents?.() ?? [];
     for (const sample of samples.length ? [...samples,e] : [e]) {
+      if(sample.clientX<rect.left-12||sample.clientX>rect.right+12||sample.clientY<rect.top-12||sample.clientY>rect.bottom+12){
+        this.interrupt();return;
+      }
       const p=this.point(sample,surface);
       if (this.config().mode === 'connect') {
         this.advanceConnect(this.connectLast ?? p,p);
@@ -154,12 +161,23 @@ export class TracePath {
       } else this.extend(p);
     }
   }
-  private advanceConnect(a:GesturePoint,b:GesturePoint): void {
-    // Following the numbered dots works with one uninterrupted finger stroke or individual taps.
-    const expected=this.connectTarget();
-    if (!expected || this.solved() || segmentPointDistance(a,b,expected.point) > .045) return;
-    this.tapCheckpoint(expected.index,expected.p);
-    this.sound.play('collect');
+  private advanceConnect(a:GesturePoint,b:GesturePoint):void {
+    // All crossed dots count in order, even during a fast swipe with sparsely sampled events.
+    let fraction=0;
+    const startingIndex=this.connectTarget()?.index;
+    for(let i=0;i<64;i++){
+      const expected=this.connectTarget();
+      if(!expected||expected.index!==startingIndex||this.solved())return;
+      const path=this.config().strokes[expected.index],previous=path[expected.p-1],next=path[expected.p+1];
+      const distance=(p:GesturePoint)=>Math.hypot(p[0]-expected.point[0],p[1]-expected.point[1]);
+      const distances=[previous?distance(previous):1,next?distance(next):1].filter(d=>d>.0001);
+      const radius=Math.min(this.contactRadius,...distances.map(d=>d*.47));
+      const hit=checkpointContact(a,b,expected.point,radius,fraction);
+      if(hit===null)return;
+      this.tapCheckpoint(expected.index,expected.p);this.sound.play('collect');
+      if(a[0]===b[0]&&a[1]===b[1])return;
+      fraction=Math.min(1,hit+.000001);
+    }
   }
   private extend(point: GesturePoint): void {
     const last=this.trail().at(-1);
@@ -168,9 +186,11 @@ export class TracePath {
     this.trail.set(next.length > 1024 ? next.filter((_, n) => n % 2 === 0 || n === next.length - 1) : next);
   }
   protected end(e: PointerEvent): void {
-    if (this.pointer !== e.pointerId) return;
+    if (!this.pointer.owns(e)) return;
+    if(this.pause.isOpen()){this.interrupt();return;}
     this.move(e);
-    this.pointer = null; this.connectLast=null;
+    if(!this.pointer.owns(e))return;
+    this.pointer.release();this.connectLast=null;
     if (this.config().mode !== 'connect') this.evaluate();
   }
   private evaluate(): void {
@@ -195,13 +215,16 @@ export class TracePath {
     }
   }
   protected cancel(e: PointerEvent): void {
-    if (this.pointer !== e.pointerId) return;
-    this.pointer = null; this.connectLast = null; // A lost touch keeps the already drawn part.
+    if (!this.pointer.owns(e)) return;
+    this.interrupt();
+  }
+  private interrupt():void {
+    if(this.pointer.active){this.interrupted=true;this.pointer.release();this.connectLast=null;}
   }
   protected reset(): void {
     if (this.trail().length > 1 && !this.free()) this.retries.update(n => n + 1);
     this.trail.set([]);
-    this.pointer = null;
+    this.pointer.release();this.interrupted=false;this.connectLast=null;
     this.keyDrawing = false;
     this.assistIndex.set(0);
     this.notice.set(null);

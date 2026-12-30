@@ -62,6 +62,17 @@ export function strokeCells(zone: Region, x: number, y: number): number[] {
   return Array.from({ length: 36 }, (_, i) => i).filter(i =>
     Math.hypot(i % 6 + .5 - cx, Math.floor(i / 6) + .5 - cy) <= 1.4);
 }
+/** Fill the cells actually swept by a sampled pointer segment, even when it enters/leaves a zone. */
+export function sweptStrokeCells(zone:Region, from:{x:number;y:number},to:{x:number;y:number}):number[] {
+  const relative=Math.max(Math.abs(to.x-from.x)/zone.width,Math.abs(to.y-from.y)/zone.height);
+  const samples=Math.min(192,Math.max(1,Math.ceil(relative*18)));
+  const cells=new Set<number>();
+  for (let i=0;i<=samples;i++) {
+    const t=i/samples;
+    for (const cell of strokeCells(zone,from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t)) cells.add(cell);
+  }
+  return [...cells];
+}
 export function percent(action: Action, state: InteractionState): number {
   if (!action.repeatable && state.completed.includes(action.id)) return 100;
   const goal = action.goal ?? (action.gesture === 'stroke' ? 28 : action.gesture === 'hold' ? 6 : 1);

@@ -256,7 +256,7 @@ export function targetDistance(x: number,y: number,slot: BoardSlot,state: readon
 }
 
 export function nearestSlot(x: number, y: number, part: BoardPart, angle: number,
-  state: readonly Placement[], config: BoardConfig): BoardSlot | undefined {
+  state: readonly Placement[], config: BoardConfig, minRadius = 0): BoardSlot | undefined {
   const parts = partsFor(config);
   const candidates = slotsFor(config).filter(s => isAvailable(s, state) &&
     (isSequence(config) || matches(part, s, angle)) &&
@@ -264,7 +264,7 @@ export function nearestSlot(x: number, y: number, part: BoardPart, angle: number
     .map(slot => {
       const [sx, sy] = slotPosition(slot, state, parts);
       return { slot, distance: Math.hypot(sx-x,sy-y), target: targetDistance(x,y,slot,state,parts) };
-    }).filter(row => row.target <= (row.slot.radius ?? config.snap ?? (row.slot.polygon ? .04 : .12)))
+    }).filter(row => row.target <= Math.max(row.slot.radius ?? config.snap ?? (row.slot.polygon ? .04 : .12), minRadius))
     .sort((a, b) => a.distance - b.distance);
   if (candidates[0] && candidates[1] && Math.abs(candidates[0].distance-candidates[1].distance)<.005) return undefined;
   return candidates[0]?.slot;

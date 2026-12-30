@@ -23,7 +23,7 @@
           @for (point of path; track $index; let dot = $index) {
             <circle class="checkpoint" [class.checkpoint--next]="connectTarget()?.index === index && connectTarget()?.p === dot"
               [class.checkpoint--visited]="index*100+dot < assistIndex() && index === active()"
-              [attr.cx]="point[0]*100" [attr.cy]="point[1]*100" r="2" role="button"
+              [attr.cx]="point[0]*100" [attr.cy]="point[1]*100" r="2.7" role="button"
               tabindex="0" data-board-target [attr.aria-label]="'Punkt ' + (dot+1)"
               (click)="$event.detail === 0 && tapCheckpoint(index,dot)" (keydown.enter)="$event.stopPropagation(); tapCheckpoint(index,dot)" (keydown.space)="$event.stopPropagation(); tapCheckpoint(index,dot)" />
             <text [attr.x]="point[0]*100" [attr.y]="point[1]*100-3" text-anchor="middle" font-size="3">{{ dot+1 }}</text>
@@ -55,21 +55,24 @@
         @if (time() !== null) { <p>Übungszeit: {{ time() }} s</p> }
       }
       @if (!solved() || free()) {
-        <button type="button" (click)="reset()">Strich neu beginnen</button>
-        <button type="button" (click)="undo()">Rückgängig</button>
+        <button type="button" (click)="reset()" aria-label="Strich neu beginnen">Neu</button>
+        <button type="button" (click)="undo()" aria-label="Rückgängig">↶</button>
       }
       @if (!solved()) {
         <button type="button" (click)="hint()">Vorführen</button>
         @if (config().alternative !== false && config().mode !== 'connect') {
+          <button type="button" [attr.aria-expanded]="alternatePoints()" (click)="alternatePoints.set(!alternatePoints())">Punkte tippen</button>
+          @if (alternatePoints()) {
           <div class="points" role="group" aria-label="Alternative Punkt-Eingabe">
             @for (path of config().strokes; track $index; let index = $index) {
               @if (!matched().includes(index) && (index === active() || config().stroke_order === false)) {
                 @for (point of path; track $index; let p = $index) {
-                  <button type="button" (click)="tapCheckpoint(index,p)">Punkt {{ p+1 }}</button>
+                  <button type="button" (click)="tapCheckpoint(index,p)" [attr.aria-label]="'Punkt '+(p+1)">{{ p+1 }}</button>
                 }
               }
             }
           </div>
+          }
         }
       }
     </div>

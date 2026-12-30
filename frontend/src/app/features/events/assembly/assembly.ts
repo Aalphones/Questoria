@@ -4,8 +4,10 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
+import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
+import { PointerInput, inRect, swipeAxis, touchSlop } from './pointer-input';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
@@ -22,8 +24,11 @@ export class Assembly {
   private readonly sound = inject(GameSound);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
+  private readonly pause = inject(StagePause);
+  private readonly gesture = new PointerInput();
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  private readonly boardViewport = viewChild<ElementRef<HTMLElement>>('viewport');
   protected readonly returning = signal(false);
   private returnTimer?: ReturnType<typeof setTimeout>;
   protected readonly placed = signal<readonly Placement[]>([]);
@@ -69,6 +74,7 @@ export class Assembly {
   protected mayStore = false;
   protected readonly storageBlocked = signal(false);
   protected readonly zoom = signal(1);
+  protected readonly moreTools=signal(false);
   protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
   protected readonly metrics = computed(() => (this.config().metrics ?? []).map(metric => ({
     label: metric.label, value: metricValue(metric, this.partList(), this.placed()), unit: metric.unit,
@@ -81,7 +87,7 @@ export class Assembly {
   protected readonly cursor = signal<readonly [number, number]>([.5,.5]);
   protected readonly ghost = signal<{ x: number; y: number } | null>(null);
   private swallowClick = false;
-  private drag: { pointer: number; x: number; y: number; offsetX: number; offsetY: number; placed?: Placement } | null = null;
+  private drag: { x:number; y:number; offsetX:number; offsetY:number; part:BoardPart; touch:boolean; nativeAxis:'horizontal'|'vertical'|null; placed?:Placement } | null = null;
   private history: { placed: readonly Placement[]; cuts: readonly number[] }[] = [];
   private future: typeof this.history = [];
   private serial = 0;
@@ -119,7 +125,11 @@ export class Assembly {
     });
     const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
     const detach = navigation.attach();
-    inject(DestroyRef).onDestroy(() => { detach(); this.narration.stop(); clearTimeout(this.returnTimer); });
+    const interrupt = () => { if (document.hidden) this.abortDrag(); };
+    document.addEventListener('visibilitychange', interrupt);
+    effect(() => { if (this.pause.isOpen()) this.abortDrag(); });
+    inject(DestroyRef).onDestroy(() => { detach(); this.narration.stop(); clearTimeout(this.returnTimer);
+      document.removeEventListener('visibilitychange',interrupt); this.gesture.release(); });
   }
 
   protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
@@ -249,34 +259,41 @@ export class Assembly {
   }
   protected clickBoard(event: MouseEvent): void {
     const pos = this.logical(event);
-    if (pos && this.free() && event.target === this.board()?.nativeElement) this.placeFree(...pos);
+    if (!pos || this.pause.isOpen() || this.done() || event.target !== this.board()?.nativeElement) return;
+    if (this.free()) this.placeFree(...pos);
+    else {
+      const part=this.activePart(), rect=this.board()?.nativeElement.getBoundingClientRect();
+      if (!part || !rect) return;
+      const slot=nearestSlot(...pos,part,this.angle(),this.placed(),this.config(),touchSlop(Math.min(rect.width,rect.height)));
+      if (slot) this.chooseSlot(slot);
+    }
   }
   protected clickPart(part: BoardPart): void {
     if (this.swallowClick) { this.swallowClick = false; return; }
     if (this.selected() !== part.id) this.select(part);
   }
   protected startDrag(event: PointerEvent, part: BoardPart): void {
-    if (!event.isPrimary || event.button !== 0 || this.done()) return;
+    if (this.pause.isOpen() || this.done() || !this.gesture.start(event)) return;
     this.swallowClick = false;
     this.stopReturn();
-    if (this.selected() !== part.id) this.select(part);
-    this.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, offsetX: 0,
-      offsetY: event.pointerType === 'touch' ? -44 : 0 };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    const tray=(event.currentTarget as HTMLElement).closest<HTMLElement>('.tray');
+    const horizontal=tray && getComputedStyle(tray).display==='flex';
+    const touch=event.pointerType==='touch';
+    const rect=this.board()?.nativeElement.getBoundingClientRect();
+    const offset=touch?Math.min(24,Math.max(14,(horizontal ? (rect?.height ?? 170)*(part.h??.19) : (rect?.width??250)*(part.w??.16))*.18)):0;
+    this.drag = {x:event.clientX,y:event.clientY,offsetX:horizontal?0:-offset,offsetY:horizontal?-offset:0,
+      touch,part,nativeAxis:touch?(horizontal?'horizontal':'vertical'):null};
+    // A native tray scroll starts on the same tile but must not change its selection.
   }
   protected startPlacedDrag(event: PointerEvent, placement: Placement): void {
-    this.swallowClick = false;
-    if ((!this.free() && !this.sequence()) || !event.isPrimary || event.button !== 0 || this.done()) return;
-    const part = this.part(placement.part);
-    if (!part) return;
-    const rect = this.board()?.nativeElement.getBoundingClientRect();
-    if (!rect) return;
-    this.swallowClick = false;
-    this.stopReturn();
-    this.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY,
-      offsetX: rect.left + placement.x * rect.width - event.clientX,
-      offsetY: rect.top + placement.y * rect.height - event.clientY, placed: placement };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if(event.isPrimary&&!this.gesture.active)this.swallowClick=false;
+    if ((!this.free() && !this.sequence()) || this.pause.isOpen() || this.done()) return;
+    const part=this.part(placement.part),rect=this.board()?.nativeElement.getBoundingClientRect();
+    if (!part || !rect || !this.gesture.start(event)) return;
+    this.swallowClick=false; this.stopReturn();
+    this.drag={x:event.clientX,y:event.clientY,part,touch:event.pointerType==='touch',nativeAxis:null,
+      offsetX:rect.left+placement.x*rect.width-event.clientX,
+      offsetY:rect.top+placement.y*rect.height-event.clientY,placed:placement};
   }
   protected draggingPlacement(id: string): boolean {
     return !!this.ghost() && this.drag?.placed?.id === id;
@@ -285,24 +302,33 @@ export class Assembly {
     return { x: event.clientX + (this.drag?.offsetX ?? 0), y: event.clientY + (this.drag?.offsetY ?? 0) };
   }
   private dragLogical(point: { x:number; y:number }): readonly [number, number] | undefined {
-    const rect = this.board()?.nativeElement.getBoundingClientRect();
-    if (!rect || !rect.width || !rect.height) return undefined;
-    const x = (point.x - rect.left) / rect.width, y = (point.y - rect.top) / rect.height;
-    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [x,y] : undefined;
+    const rect=this.board()?.nativeElement.getBoundingClientRect();
+    const visible=this.boardViewport()?.nativeElement.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height || !visible ||
+      !inRect(point.x,point.y,visible) || !inRect(point.x,point.y,rect)) return undefined;
+    return [(point.x-rect.left)/rect.width,(point.y-rect.top)/rect.height];
   }
   protected dragMove(event: PointerEvent): void {
-    if (this.drag?.pointer !== event.pointerId) return;
+    if (!this.gesture.owns(event) || !this.drag || this.pause.isOpen()) return;
+    const drag=this.drag;
     if (!this.ghost()) {
-      if (Math.hypot(event.clientX-this.drag.x,event.clientY-this.drag.y) <= 8) return;
-      const previous=this.drag.placed;
+      const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+      if (Math.hypot(dx,dy)<=8) return;
+      const axis=swipeAxis(dx,dy);
+      // First intentional motion away from the scrolling rail grabs the tile. Along the rail the OS scrolls.
+      if (drag.nativeAxis && (!axis || axis===drag.nativeAxis)) return;
+      const previous=drag.placed;
       if (previous) { this.selected.set(previous.part); this.angle.set(previous.angle);
         this.scale.set(previous.scale);this.mirrored.set(previous.mirror); }
+      else if (this.selected()!==drag.part.id) this.select(drag.part);
     }
-    const p = this.activePart(), rect = this.board()?.nativeElement.getBoundingClientRect();
+    const p=this.activePart(),rect=this.board()?.nativeElement.getBoundingClientRect();
     if (!p || !rect) return;
-    const point = this.dragPoint(event), pos = this.dragLogical(point);
-    const slot = pos && !this.free()
-      ? nearestSlot(...pos,p,this.angle(),this.placed(),this.config()) : undefined;
+    const raw={x:event.clientX,y:event.clientY},point=this.dragPoint(event);
+    const pos=this.dragLogical(point),rawPos=drag.touch && !drag.placed?this.dragLogical(raw):undefined;
+    const slop=drag.touch?touchSlop(Math.min(rect.width,rect.height)):0;
+    const slot=!this.free() ? ((pos && nearestSlot(...pos,p,this.angle(),this.placed(),this.config(),slop)) ||
+      (rawPos && nearestSlot(...rawPos,p,this.angle(),this.placed(),this.config(),slop)) || undefined) : undefined;
     this.snapped.set(slot?.id ?? null);
     this.ghostSize.set({ width: Math.max(12, (p.w ?? .16)*this.extent(p)*this.scale()*rect.width),
       height: Math.max(12, (p.h ?? .19)*this.extent(p)*this.scale()*rect.height) });
@@ -312,11 +338,13 @@ export class Assembly {
     } else this.ghost.set(point);
   }
   protected endDrag(event: PointerEvent): void {
-    if (this.drag?.pointer !== event.pointerId) return;
+    if (!this.gesture.owns(event) || !this.drag) return;
+    if (this.pause.isOpen()) { this.abortDrag();return; }
     this.dragMove(event);
-    const drag=this.drag, moved=!!this.ghost(), previous=drag.placed;
-    const p=this.activePart(),pos=this.dragLogical(this.dragPoint(event)),target=this.snapped();
-    this.drag=null;this.snapped.set(null);
+    const drag=this.drag,moved=!!this.ghost(),previous=drag.placed;
+    const p=this.activePart(),pos=this.dragLogical(this.dragPoint(event)) ??
+      (drag.touch&&!drag.placed?this.dragLogical({x:event.clientX,y:event.clientY}):undefined),target=this.snapped();
+    this.drag=null;this.snapped.set(null);this.gesture.release();
     if (!moved || !p) { this.ghost.set(null);return; }
     this.swallowClick=true;
     const slot=target && this.activeSlots().find(item=>item.id===target);
@@ -348,8 +376,11 @@ export class Assembly {
   private stopReturn():void {
     clearTimeout(this.returnTimer);this.returning.set(false);this.ghost.set(null);
   }
-  protected cancelDrag(): void {
-    this.drag=null;this.snapped.set(null);
+  protected cancelDrag(event:PointerEvent):void {
+    if (this.gesture.owns(event)) this.abortDrag();
+  }
+  private abortDrag():void {
+    this.drag=null;this.snapped.set(null);this.gesture.release();
     if (!this.returning()) this.ghost.set(null);
   }
   protected hint(): void {

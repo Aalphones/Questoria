@@ -72,3 +72,30 @@ button:disabled { cursor: default; }
 .workspace--done .board::after { content:'';position:absolute;inset:0;pointer-events:none;z-index:1001;background:linear-gradient(110deg,transparent 35%,#ffffc8ad 46%,transparent 58%);background-size:275% 100%;animation:built-sweep .8s ease-out both; }
 @keyframes built-sweep { from { background-position:100% 0;opacity:1 } to { background-position:0 0;opacity:0 } }
 @media(prefers-reduced-motion:reduce) { .ghost.returning { transition:none; } .workspace--done .board::after { display:none; } }
+
+/* Rail scrolls in its long axis; a perpendicular gesture lifts the part. Keep the unzoomed board entirely visible. */
+.scroll-board { max-width:min(100%,calc(54cqh * var(--board-ratio,1.6))); justify-self:center; touch-action:pan-x pan-y; overscroll-behavior:contain; }
+.tray { touch-action:pan-y; overscroll-behavior:contain; }
+.piece { touch-action:pan-y; }
+.placed { touch-action:manipulation; }
+.placed.movable { touch-action:none; }
+.slot { touch-action:manipulation; }
+.tools button { min-width:44px;touch-action:manipulation; }
+@media (max-width:680px),(orientation:portrait) {
+  .workspace { justify-content:flex-start; }
+  .scroll-board { max-width:min(100%,calc(43cqh * var(--board-ratio,1.6))); }
+  .tray,.piece { touch-action:pan-x; }
+  .tray { justify-content:flex-start; flex-wrap:nowrap; scrollbar-width:thin; }
+  .tools { width:100%;padding-bottom:max(.3rem,env(safe-area-inset-bottom)); }
+  .tools .check { flex:1 1 7rem; }
+}
+
+.secondary-tools { flex:0 0 100%;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem; }
+.tools .check { min-width:6rem; }
+
+.touch-guide { display:none; }
+@media(pointer:coarse) {
+  .build-status { flex-wrap:wrap;gap:.3rem; }
+  .touch-guide { display:inline;font-size:.82rem;color:#315960;order:1; }
+  .build-status progress { min-width:3rem; }
+}

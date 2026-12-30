@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, signal, computed, effect, untracked } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -9,10 +9,11 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
+import { PointerInput, touchSlop } from '../assembly/pointer-input';
 import { BoardNavigation } from '../assembly/board-navigation';
 import {
   Artwork, CreativeConfig, DrawStroke, blendHex, creativeScored, emptyArtwork, eraseAt, filledCorrectly,
-  mixColors, readArtwork, svgPoints, MAX_WORK_BYTES, boundedStrokePoints, canAddStroke, quantizePoint, pointInRegion,
+  mixColors, readArtwork, svgPoints, MAX_WORK_BYTES, boundedStrokePoints, canAddStroke, quantizePoint, pointInRegion, paintRegionAt,
 } from './creative.rules';
 
 type Tool = 'brush' | 'erase' | 'fill' | 'sticker' | 'move' | 'mix';
@@ -61,7 +62,7 @@ export class Creative implements OnInit {
     return a && b ? mixColors(this.config(),a,b) ?? (!this.scored() ? blendHex(this.hex(a),this.hex(b)) : '') : '';
   });
   protected readonly mixProgress = computed(() => Math.min(100, Math.round(this.stirring()/ (Math.PI*2) *100)));
-  private stirPointer: number | null = null;
+  private readonly stirPointer=new PointerInput();
   private previousAngle: number | null = null;
   private previousPoint: GesturePoint | null = null;
   private grabOffset: GesturePoint = [0,0];
@@ -72,12 +73,15 @@ export class Creative implements OnInit {
   protected readonly history = signal<readonly Artwork[]>([]);
   protected readonly redoHistory = signal<readonly Artwork[]>([]);
   protected readonly animate = signal(false);
+  protected readonly moreTools=signal(false);
   protected readonly layerNumbers = computed(() => Array.from({ length: this.config().layers ?? 3 }, (_, i) => i));
   protected readonly scored = computed(() => creativeScored(this.config()));
   protected readonly readOnly = computed(() => this.config().mode === 'gallery' || this.animate() || this.solved());
   private readonly placements = signal<Readonly<Record<string, string>>>({});
   private readonly value = signal('');
-  private pointer: number | null = null;
+  private readonly pointer=new PointerInput();
+  private drawingTool:Tool|null=null;
+  private paintStart:GesturePoint|null=null;
   private keyDrawing = false;
   private beforeGesture: Artwork | null = null;
   private playback: ReturnType<typeof setInterval> | null = null;
@@ -85,8 +89,12 @@ export class Creative implements OnInit {
   constructor() {
     this.run.trackInteraction({ solved: this.solved, retries: this.retries, placements: this.placements, value: this.value });
     const detach = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, true).attach();
+    const interrupt=()=>{if(document.hidden)this.interrupt();};
+    document.addEventListener('visibilitychange',interrupt);
+    effect(()=>{if(this.pause.isOpen())untracked(()=>this.interrupt());});
     this.destroy.onDestroy(() => {
-      detach();
+      detach();document.removeEventListener('visibilitychange',interrupt);
+      this.interrupt();
       if (this.playback !== null) clearInterval(this.playback);
     });
   }
@@ -117,6 +125,7 @@ export class Creative implements OnInit {
   protected points(list: readonly GesturePoint[]): string { return svgPoints(list); }
   protected sticker(id: string) { return this.stickers().find(s => s.id === id); }
   protected chooseColor(id: string): void {
+    if(this.pointer.active||this.stirPointer.active)return;
     this.color.set(id);
     if (this.config().mode === 'mix' || this.tool() === 'mix') this.mixIngredient(id);
   }
@@ -133,32 +142,36 @@ export class Creative implements OnInit {
   }
   protected resetMix(): void {
     this.ingredients.set([]); this.stirring.set(0); this.stirAngle.set(0);
-    this.previousAngle = null; this.stirPointer = null; this.notice.set(null);
+    this.previousAngle = null;this.stirPointer.release();this.notice.set(null);
   }
   protected startMix(event: PointerEvent): void {
-    if (this.pause.isOpen() || !event.isPrimary || event.button !== 0 || this.readOnly() || this.ingredients().length !== 2) return;
-    this.stirPointer = event.pointerId;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    this.previousAngle = this.angleAt(event);
+    if (this.pause.isOpen()||this.readOnly()||this.ingredients().length!==2||!this.stirPointer.start(event))return;
+    event.preventDefault();
+    this.previousAngle=this.angleAt(event);
   }
   private angleAt(event: PointerEvent): number | null {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const x = (event.clientX - rect.left)/rect.width - .5, y = (event.clientY-rect.top)/rect.height - .5;
-    return Math.hypot(x,y) >= .12 && Math.hypot(x,y) <= .63 ? Math.atan2(y,x) : null;
+    return Math.hypot(x,y)>=.07 && Math.hypot(x,y)<=.72 ? Math.atan2(y,x) : null;
   }
   protected stir(event: PointerEvent): void {
-    if (this.pause.isOpen() || this.stirPointer !== event.pointerId) return;
-    const angle = this.angleAt(event);
-    if (angle !== null && this.previousAngle !== null) {
-      const diff = Math.atan2(Math.sin(angle-this.previousAngle), Math.cos(angle-this.previousAngle));
-      this.stirring.update(v => v + Math.abs(diff));
-      this.stirAngle.update(v => v + diff*180/Math.PI);
-      if (this.mixProgress() >= 100) this.finishMix();
+    if(this.pause.isOpen()||!this.stirPointer.owns(event))return;
+    const rect=(event.currentTarget as HTMLElement).getBoundingClientRect();
+    const samples=event.getCoalescedEvents?.()??[];
+    for(const sample of samples.length?[...samples,event]:[event]) {
+      const x=(sample.clientX-rect.left)/rect.width-.5,y=(sample.clientY-rect.top)/rect.height-.5;
+      const angle=Math.hypot(x,y)>=.07&&Math.hypot(x,y)<=.72?Math.atan2(y,x):null;
+      if(angle!==null&&this.previousAngle!==null) {
+        const diff=Math.atan2(Math.sin(angle-this.previousAngle),Math.cos(angle-this.previousAngle));
+        this.stirring.update(v=>v+Math.abs(diff));
+        this.stirAngle.update(v=>v+diff*180/Math.PI);
+        if(this.mixProgress()>=100){this.finishMix();return;}
+      }
+      this.previousAngle=angle;
     }
-    this.previousAngle = angle;
   }
-  protected stopMix(event: PointerEvent): void {
-    if (event.pointerId === this.stirPointer) { this.stirPointer = null; this.previousAngle = null; }
+  protected stopMix(event:PointerEvent):void {
+    if(this.stirPointer.owns(event)){this.stirPointer.release();this.previousAngle=null;}
   }
   protected finishMix(): void {
     const ingredients = this.ingredients();
@@ -185,18 +198,20 @@ export class Creative implements OnInit {
     this.setTool('brush');
   }
   protected setTool(tool: Tool): void {
+    if(this.pointer.active||this.stirPointer.active)return;
     this.tool.set(tool); this.brushPoint.set(null);
     if (tool !== 'mix') this.resetMix();
   }
-  protected setWidth(event: Event): void { this.width.set(Number((event.target as HTMLInputElement).value)); }
+  protected setWidth(event: Event): void { if(this.pointer.active)return;this.width.set(Number((event.target as HTMLInputElement).value)); }
 
+  protected setLayer(n:number):void { if(!this.pointer.active)this.layer.set(n); }
   protected fill(id: string): void {
-    if (this.readOnly()) return;
+    if (this.pointer.active||this.readOnly()) return;
     this.change({ ...this.art(), fills: { ...this.art().fills, [id]: this.color() } });
   }
   protected keyboard(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget) return;
-    if (this.readOnly() || this.pointer !== null) return;
+    if (this.readOnly() || this.pointer.active) return;
     const steps: Record<string, GesturePoint> = { ArrowLeft: [-.025,0], ArrowRight: [.025,0], ArrowUp: [0,-.025], ArrowDown: [0,.025] };
     if (steps[event.key]) {
       event.preventDefault();
@@ -252,89 +267,98 @@ export class Creative implements OnInit {
     }
     this.change({ ...this.art(), strokes: [...this.art().strokes, stroke] });
   }
-  protected start(event: PointerEvent): void {
-    if (this.pause.isOpen() || this.readOnly() || this.pointer !== null || event.button !== 0 || ['fill', 'mix'].includes(this.tool())) return;
-    event.preventDefault();
-    this.finishKeyboard();
-    this.keyboardMode.set(false);
-    const surface = event.currentTarget as SVGSVGElement;
-    if (this.tool() === 'sticker') {
-      this.placeSticker(this.point(event, surface));
-      return;
-    }
-    this.pointer = event.pointerId;
-    surface.setPointerCapture(event.pointerId);
-    this.beforeGesture = this.art();
-    const p = this.point(event, surface);
-    this.previousPoint = p; this.brushPoint.set(p);
-    if (this.tool() === 'brush') this.previewStroke.set({ color: this.color(), size: this.width(), layer: this.layer(), points: [p] });
-    if (this.tool() === 'erase') this.setArt(eraseAt(this.art(), p, this.layer(), this.width()));
-    if (this.tool() === 'move') {
-      let selected = -1;
-      this.art().stickers.forEach((s, i) => {
-        if (s.layer === this.layer() && Math.hypot(s.point[0] - p[0], s.point[1] - p[1]) <= s.size * .0075) selected = i;
-      });
-      this.stickerIndex.set(selected);
-      const item = this.art().stickers[selected];
-      this.grabOffset = item ? [item.point[0]-p[0],item.point[1]-p[1]] : [0,0];
+  protected start(event:PointerEvent):void {
+    if(this.pause.isOpen()||this.readOnly()||this.tool()==='mix'||!this.pointer.start(event))return;
+    event.preventDefault();this.finishKeyboard();this.keyboardMode.set(false);
+    const surface=event.currentTarget as SVGSVGElement,p=this.point(event,surface);
+    this.drawingTool=this.tool();this.paintStart=p;
+    this.beforeGesture=this.art();this.previousPoint=p;this.brushPoint.set(p);
+    if(this.drawingTool==='brush')this.previewStroke.set({color:this.color(),size:this.width(),layer:this.layer(),points:[p]});
+    else if(this.drawingTool==='erase')this.setArt(eraseAt(this.art(),p,this.layer(),this.width()));
+    else if(this.drawingTool==='move'){
+      // Prefer the uppermost visible sticker; small stickers have a stable CSS-pixel minimum grab area.
+      const bounds=surface.getBoundingClientRect();
+      const finger=event.pointerType==='touch'?touchSlop(Math.min(bounds.width,bounds.height),19,.12):0;
+      const selected=this.art().stickers.map((s,i)=>({s,i}))
+        .filter(({s})=>Math.hypot(s.point[0]-p[0],s.point[1]-p[1])<=s.size*.0075+finger)
+        .sort((a,b)=>b.s.layer-a.s.layer||b.i-a.i)[0];
+      this.stickerIndex.set(selected?.i??-1);
+      if(selected)this.layer.set(selected.s.layer);
+      this.grabOffset=selected?[selected.s.point[0]-p[0],selected.s.point[1]-p[1]]:[0,0];
     }
   }
-  protected hover(event: PointerEvent): void {
-    if (this.readOnly() || this.pointer !== null) return;
+  protected hover(event:PointerEvent):void {
+    if(this.readOnly()||this.pointer.active||!event.isPrimary||event.pointerType==='touch')return;
     this.brushPoint.set(this.point(event,event.currentTarget as SVGSVGElement));
   }
-  protected move(event: PointerEvent): void {
-    if (this.pause.isOpen()) return;
-    if (event.pointerId !== this.pointer) { this.hover(event); return; }
-    const element = event.currentTarget as SVGSVGElement;
-    const samples = event.getCoalescedEvents?.() ?? [];
-    for (const sample of samples.length ? [...samples,event] : [event]) {
-      const p = this.point(sample, element);
-      const previous = this.previousPoint ?? p;
-      const stroke = this.previewStroke();
-      if (stroke && Math.hypot(previous[0]-p[0], previous[1]-p[1]) >= .002) {
-        this.previewStroke.set({ ...stroke, points: boundedStrokePoints([...stroke.points, p]) });
-      }
-      if (this.tool() === 'erase') {
-        // Swept motion: even fast movements erase the complete area between samples.
-        const n = Math.min(64,Math.max(1,Math.ceil(Math.hypot(previous[0]-p[0],previous[1]-p[1])*200/this.width())));
-        let art = this.art();
-        for (let i=1;i<=n;i++) art = eraseAt(art,quantizePoint(previous[0]+(p[0]-previous[0])*i/n,
+  protected move(event:PointerEvent):void {
+    if(this.pause.isOpen())return;
+    if(!this.pointer.owns(event)){this.hover(event);return;}
+    const element=event.currentTarget as SVGSVGElement,rect=element.getBoundingClientRect(),samples=event.getCoalescedEvents?.()??[];
+    for(const sample of samples.length?[...samples,event]:[event]){
+      if(!this.pointer.owns(event))break;
+      const p=this.point(sample,element),previous=this.previousPoint??p;
+      const stroke=this.previewStroke();
+      if(stroke&&Math.hypot(previous[0]-p[0],previous[1]-p[1])>=.002)
+        this.previewStroke.set({...stroke,points:boundedStrokePoints([...stroke.points,p])});
+      if(this.drawingTool==='erase'){
+        const n=Math.min(64,Math.max(1,Math.ceil(Math.hypot(previous[0]-p[0],previous[1]-p[1])*200/this.width())));
+        let art=this.art();
+        for(let i=1;i<=n;i++)art=eraseAt(art,quantizePoint(previous[0]+(p[0]-previous[0])*i/n,
           previous[1]+(p[1]-previous[1])*i/n),this.layer(),this.width());
-        if (art !== this.art()) this.setArt(art);
+        if(art!==this.art())this.setArt(art);
       }
-      if (this.tool() === 'move' && this.stickerIndex() >= 0) this.transformSticker({
-        point: quantizePoint(p[0]+this.grabOffset[0],p[1]+this.grabOffset[1])
-      }, false);
-      this.previousPoint = p; this.brushPoint.set(p);
+      if(this.drawingTool==='move'&&this.stickerIndex()>=0)this.transformSticker({
+        point:quantizePoint(p[0]+this.grabOffset[0],p[1]+this.grabOffset[1])
+      },false);
+      this.previousPoint=p;this.brushPoint.set(p);
+      if((this.drawingTool==='brush'||this.drawingTool==='erase')&&
+        (sample.clientX<rect.left-12||sample.clientX>rect.right+12||sample.clientY<rect.top-12||sample.clientY>rect.bottom+12)){
+        this.finishGesture(false);return;
+      }
     }
   }
-  protected leave(): void { if (this.pointer === null) this.brushPoint.set(null); }
-  protected end(event: PointerEvent): void {
-    if (event.pointerId !== this.pointer) return;
+  protected leave():void { if(!this.pointer.active)this.brushPoint.set(null); }
+  protected end(event:PointerEvent):void {
+    if(!this.pointer.owns(event))return;
+    if(this.pause.isOpen()){this.finishGesture(false);return;}
     this.move(event);
-    this.pointer = null; this.previousPoint = null;
-    const stroke = this.previewStroke();
-    if (stroke) {
-      if (canAddStroke(this.art(), stroke)) this.setArt({ ...this.art(), strokes: [...this.art().strokes, stroke] });
+    if(!this.pointer.owns(event))return;
+    const p=this.previousPoint??this.paintStart;
+    const surface=event.currentTarget as SVGSVGElement;
+    const rect=surface.getBoundingClientRect();
+    // Only commit a sticker/fill on an actual release inside the art surface.
+    const inside=event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom;
+    const tool=this.drawingTool;
+    const tap=!!p&&!!this.paintStart&&Math.hypot((p[0]-this.paintStart[0])*rect.width,(p[1]-this.paintStart[1])*rect.height)<=18;
+    this.finishGesture(true);
+    if(inside&&p&&tool==='sticker')this.placeSticker(p);
+    if(inside&&p&&tool==='fill'&&tap){
+      const region=paintRegionAt(p,this.config().regions??[],event.pointerType==='touch'?touchSlop(Math.min(rect.width,rect.height),10,.055):0);
+      if(region)this.fill(region.id);
+    }
+  }
+  protected cancel(event:PointerEvent):void {
+    if(this.pointer.owns(event))this.finishGesture(false);
+  }
+  private interrupt():void {
+    if(this.pointer.active)this.finishGesture(false);
+    this.stirPointer.release();this.previousAngle=null;
+  }
+  private finishGesture(released:boolean):void {
+    this.pointer.release();this.previousPoint=null;this.paintStart=null;this.drawingTool=null;
+    const stroke=this.previewStroke();
+    // System interruption keeps ink already drawn or erased; no phantom dot/sticker on a cancelled tap.
+    if(stroke&&(released||stroke.points.length>1)){
+      if(canAddStroke(this.art(),stroke))this.setArt({...this.art(),strokes:[...this.art().strokes,stroke]});
       else this.notice.set('Das Bild ist voll. Du kannst einen Strich entfernen oder ein anderes Bild wählen.');
     }
-    this.previewStroke.set(null);
-    if (this.beforeGesture && this.beforeGesture !== this.art()) {
-      this.remember(this.beforeGesture);
-      this.save();
-    }
-    this.beforeGesture = null;
-  }
-  protected cancel(event: PointerEvent): void {
-    if (this.pointer !== event.pointerId) return;
-    this.pointer = null; this.previousPoint = null; this.brushPoint.set(null);
-    if (this.beforeGesture) this.setArt(this.beforeGesture);
-    this.beforeGesture = null;
-    this.previewStroke.set(null);
+    this.previewStroke.set(null);this.brushPoint.set(null);
+    if(this.beforeGesture&&this.beforeGesture!==this.art()){this.remember(this.beforeGesture);this.save();}
+    this.beforeGesture=null;
   }
   protected placeSticker(point: GesturePoint = [.5, .5]): void {
-    if (this.readOnly() || !this.selectedSticker() || this.art().stickers.length >= 32) return;
+    if (this.pointer.active || this.readOnly() || !this.selectedSticker() || this.art().stickers.length >= 32) return;
     const stickers = [...this.art().stickers, { id: this.selectedSticker(), point, layer: this.layer(), rotation: 0, size: 20 }];
     this.change({ ...this.art(), stickers });
     this.stickerIndex.set(stickers.length - 1);
@@ -353,18 +377,19 @@ export class Creative implements OnInit {
     if (active) this.transformSticker({ size: Math.max(5, Math.min(50, active.size + by)) });
   }
   protected removeSticker(): void {
-    if (this.readOnly()) return;
+    if (this.pointer.active||this.readOnly()) return;
     this.change({ ...this.art(), stickers: this.art().stickers.filter((_, i) => i !== this.stickerIndex()) });
     this.stickerIndex.set(-1);
   }
   private transformSticker(values: Partial<Artwork['stickers'][number]>, save = true): void {
-    if (this.readOnly()) return;
+    if (this.readOnly()||(save&&this.pointer.active)) return;
     const transformed = { ...this.art(), stickers: this.art().stickers.map((s, i) =>
       i === this.stickerIndex() ? { ...s, ...values } : s) };
     if (save) this.change(transformed);
     else this.setArt(transformed);
   }
   protected undo(): void {
+    if(this.pointer.active)return;
     const previous = this.history().at(-1);
     if (!previous || this.readOnly()) return;
     this.redoHistory.update(history => [...history, this.art()]);
@@ -373,6 +398,7 @@ export class Creative implements OnInit {
     this.save();
   }
   protected redo(): void {
+    if(this.pointer.active)return;
     const next = this.redoHistory().at(-1);
     if (!next || this.readOnly()) return;
     this.history.update(history => [...history, this.art()]);
@@ -381,12 +407,14 @@ export class Creative implements OnInit {
     this.save();
   }
   protected chooseFrame(index: number): void {
+    if(this.pointer.active||this.stirPointer.active)return;
     this.frame.set(index);
     this.stickerIndex.set(-1);
     this.history.set([]);
     this.redoHistory.set([]);
   }
   protected togglePlayback(): void {
+    if(this.pointer.active||this.stirPointer.active)return;
     if (this.playback !== null) {
       clearInterval(this.playback);
       this.playback = null;
@@ -414,6 +442,7 @@ export class Creative implements OnInit {
     }
   }
   protected done(): void {
+    if(this.pointer.active)this.finishGesture(false);
     if (this.scored() && !this.solved()) return;
     this.save();
     this.finish(this.scored() ? {

@@ -77,6 +77,20 @@ export function pointInRegion(point: GesturePoint, points: readonly GesturePoint
   return inside;
 }
 
+/** Exact hit first; a small touch miss can select only an unambiguous nearby region. */
+export function paintRegionAt(point:GesturePoint,regions:readonly PaintRegion[],slop=0):PaintRegion|undefined {
+  const exact=[...regions].reverse().find(item=>pointInRegion(point,item.points));
+  if(exact||slop<=0)return exact;
+  const edgeDistance=(a:GesturePoint,b:GesturePoint)=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1],t=dx||dy?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dy)/(dx*dx+dy*dy))):0;
+    return Math.hypot(point[0]-a[0]-dx*t,point[1]-a[1]-dy*t);
+  };
+  const nearby=regions.map(region=>({region,distance:Math.min(...region.points.map((p,i)=>edgeDistance(p,region.points[(i+1)%region.points.length])))}))
+    .filter(row=>row.distance<=slop).sort((a,b)=>a.distance-b.distance);
+  if(nearby[0]&&nearby[1]&&Math.abs(nearby[0].distance-nearby[1].distance)<.006)return undefined;
+  return nearby[0]?.region;
+}
+
 
 const ID = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/;
 const HEX = /^#[0-9a-f]{6}$/i;

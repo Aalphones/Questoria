@@ -46,12 +46,16 @@
     </div>
   }
   <nav aria-label="Buchsteuerung">
-    <button type="button" [disabled]="pageIndex() === 0 || turning() !== 0" (click)="turn(-1)">Zurück</button>
-    <button type="button" (click)="togglePause()" [attr.aria-pressed]="paused()">{{ paused() ? 'Fortsetzen' : 'Pause' }}</button>
-    <button type="button" (click)="replay()">Nochmal hören</button>
-    <button type="button" (click)="toggleAuto()" [attr.aria-pressed]="auto()">{{ auto() ? 'Automatik an' : 'Automatik aus' }}</button>
-    <button type="button" (click)="toggleText()" [attr.aria-pressed]="textVisible()">Text</button>
-    @if (voice.autoplayBlocked()) { <button type="button" (click)="voice.unlock()">Ton starten</button> }
-    <button type="button" [disabled]="turning() !== 0" (click)="turn(1)">{{ pageIndex() + 1 === config().pages.length ? 'Schließen' : 'Weiter' }}</button>
+    <div class="page-controls">
+      <button type="button" [disabled]="pageIndex() === 0 || turning() !== 0" (click)="turn(-1)">← Zurück</button>
+      <button type="button" (click)="togglePause()" [attr.aria-pressed]="paused()">{{ paused() ? 'Fortsetzen' : 'Pause' }}</button>
+      <button type="button" [disabled]="turning() !== 0" (click)="turn(1)">{{ pageIndex() + 1 === config().pages.length ? 'Schließen' : 'Weiter →' }}</button>
+    </div>
+    <div class="reading-controls">
+      <button type="button" (click)="replay()" aria-label="Noch einmal hören">↶ Nochmal</button>
+      <button type="button" (click)="toggleAuto()" [attr.aria-pressed]="auto()">{{ auto() ? 'Auto an' : 'Auto aus' }}</button>
+      <button type="button" (click)="toggleText()" [attr.aria-pressed]="textVisible()">Text</button>
+      @if (voice.autoplayBlocked()) { <button type="button" (click)="voice.unlock()">Ton starten</button> }
+    </div>
   </nav>
 </section>
