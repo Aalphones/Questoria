@@ -1,14 +1,14 @@
-<section class="runner" [class.airborne]="config().profile==='flight'" [class.running]="active()">
+<section class="runner" [class.airborne]="compiledConfig().profile==='flight'" [class.running]="active()">
   <div class="course" (pointerdown)="pointerDown($event)" (lostpointercapture)="cancelPointer($event)">
-    <canvas #canvas [attr.aria-label]="config().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
+    <canvas #canvas [attr.aria-label]="compiledConfig().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
   </div>
   @if(state();as player){
     <header>
-      <div class="headline"><h2>{{config().title}}</h2><span class="mode">{{config().profile==='flight'?'FLUG':config().profile==='troop'?'TRUPP':'LAUF'}}</span></div>
+      <div class="headline"><h2>{{compiledConfig().title}}</h2><span class="mode">{{compiledConfig().profile==='flight'?'FLUG':compiledConfig().profile==='troop'?'TRUPP':'LAUF'}}</span></div>
       <div class="stats">
-        <span class="pill health" aria-label="Lebenspunkte">♥ {{player.health}} / {{config().health}}</span>
-        @if(config().profile==='troop'){<span class="pill team" aria-label="Truppgröße">♟ <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team module" [attr.aria-label]="'Truppmodul: '+module.label" [title]="module.label">✦ {{module.label}}</span>}<span class="pill score">✦ {{player.enemies}} @if(config().required_enemies){/ {{config().required_enemies}}}</span>}
-        <span class="pill coins">◆ <b>{{player.pickups}}</b> @if(config().required_collect){ / {{config().required_collect}} }</span>
+        <span class="pill health" aria-label="Lebenspunkte">♥ {{player.health}} / {{compiledConfig().health}}</span>
+        @if(compiledConfig().profile==='troop'){<span class="pill team" aria-label="Truppgröße">♟ <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team module" [attr.aria-label]="'Truppmodul: '+module.label" [title]="module.label">✦ {{module.label}}</span>}<span class="pill score">✦ {{player.enemies}} @if(compiledConfig().required_enemies){/ {{compiledConfig().required_enemies}}}</span>}
+        <span class="pill coins">◆ <b>{{player.pickups}}</b> @if(compiledConfig().required_collect){ / {{compiledConfig().required_collect}} }</span>
         <span class="pill distance" aria-label="Reststrecke">{{remaining()}} m</span>
       </div>
       <progress [value]="progress()" max="100" aria-label="Streckenfortschritt"></progress>
@@ -19,13 +19,13 @@
         <div class="qst-mechanic-options__panel">
           <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="inputMode.toggleTouchControls()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Bildschirmtasten immer zeigen'}}</button>
             @if(inputMode.mode()==='gamepad'){<p>Stick / Steuerkreuz · A · B · Start</p>}
-            @else if(inputMode.mode()==='keyboard'){<p>Pfeile · Leertaste @if(config().profile==='flight'){· X (Boost)} · P (Pause)</p>}
-            @else {<p>Wischen oder Bildschirmtasten @if(config().profile==='flight'){· Impuls / Boost}</p>}
+            @else if(inputMode.mode()==='keyboard'){<p>Pfeile · Leertaste @if(compiledConfig().profile==='flight'){· X (Boost)} · P (Pause)</p>}
+            @else {<p>Wischen oder Bildschirmtasten @if(compiledConfig().profile==='flight'){· Impuls / Boost}</p>}
           <button type="button" (click)="runnerMenu.open=false">Fertig</button>
         </div>
       </details>
     }
-    @if(config().profile==='flight'){
+    @if(compiledConfig().profile==='flight'){
       <div class="flight-status">
         <span class="visually-hidden">Flughöhe</span>
         @for(level of [2,1,0];track level){<span class="height-indicator" [class.on]="player.altitude===level">{{level+1}}</span>}
@@ -36,11 +36,11 @@
     @if(player.result==='running'&&(active()||awaitingFirstInput())&&!optionsOpen()){
       @if(inputMode.showTouchControls()) {<div class="controls">
         <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links">←</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts">→</button></div>
-        @if(config().profile!=='troop'){
+        @if(compiledConfig().profile!=='troop'){
           <div class="control-group actions">
-            <button type="button" (pointerdown)="pressControl($event,'up')" (click)="activateControl($event,'up')">{{config().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>
-            <button type="button" (pointerdown)="pressControl($event,'down')" (click)="activateControl($event,'down')">{{config().profile==='flight'?'↓ Tief':'↓ Rutschen'}}</button>
-            @if(config().profile==='flight'){<button type="button" (pointerdown)="pressControl($event,'action')" (click)="activateControl($event,'action')">Impuls</button><button type="button" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')">Boost</button>}
+            <button type="button" (pointerdown)="pressControl($event,'up')" (click)="activateControl($event,'up')">{{compiledConfig().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>
+            <button type="button" (pointerdown)="pressControl($event,'down')" (click)="activateControl($event,'down')">{{compiledConfig().profile==='flight'?'↓ Tief':'↓ Rutschen'}}</button>
+            @if(compiledConfig().profile==='flight'){<button type="button" (pointerdown)="pressControl($event,'action')" (click)="activateControl($event,'action')">Impuls</button><button type="button" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')">Boost</button>}
           </div>
         }
       </div>}

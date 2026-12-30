@@ -19,7 +19,7 @@ import { RunnerRenderer } from './runner-render';
   templateUrl: './runner.html',
   styleUrl: './runner.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'episode-stage-fill', role: 'group', '[attr.aria-label]': 'config().title',
+  host: { class: 'episode-stage-fill', role: 'group', '[attr.aria-label]': 'compiledConfig().title',
     '(window:keydown)': 'key($event)', '(window:blur)': 'freeze()', '(document:visibilitychange)': 'visibility()',
     '(window:pointermove)': 'pointerMove($event)', '(window:pointerup)': 'pointerUp($event)', '(window:pointercancel)': 'cancelPointer($event)' },
 })
@@ -37,8 +37,8 @@ export class Runner {
   private readonly run = inject(EpisodeRun);
   private readonly stagePause = inject(StagePause);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
-  readonly authoredConfig = input.required<RunnerAuthoringConfig>({alias:'config'});
-  readonly config = computed(()=>compileRunnerConfig(this.authoredConfig())!);
+  readonly config = input.required<RunnerAuthoringConfig>();
+  readonly compiledConfig = computed(()=>compileRunnerConfig(this.config())!);
   readonly context = input.required<EventContext>();
   private readonly saved = signal<DataObject | null>(null);
   protected readonly active = signal(false);
@@ -47,9 +47,9 @@ export class Runner {
   private resumeAfterOptions=false;
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
-  protected readonly currentModule=computed(()=>{const s=this.state();return s?activeModule(this.config(),s):undefined;});
-  protected readonly progress = computed(() => Math.floor((this.state()?.distance ?? 0) / this.config().length));
-  protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.config().length-(this.state()?.distance??0)/100)));
+  protected readonly currentModule=computed(()=>{const s=this.state();return s?activeModule(this.compiledConfig(),s):undefined;});
+  protected readonly progress = computed(() => Math.floor((this.state()?.distance ?? 0) / this.compiledConfig().length));
+  protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.compiledConfig().length-(this.state()?.distance??0)/100)));
   private commands: Command[] = [];
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private frame = 0;
@@ -66,7 +66,7 @@ export class Runner {
     afterNextRender(() => {
       const restored = this.saved();
       const state = restored as unknown as RunnerState | null;
-      const config = this.config();
+      const config = this.compiledConfig();
       // The decoder checks fields; configuration-specific bounds protect a restored course too.
       const initial=state && state.distance <= config.length * 100 && state.row <= config.rows.length &&
         state.health <= config.health && state.troop <= (config.max_troop ?? 200) && validTroopRestore(config,state) &&
@@ -151,7 +151,7 @@ export class Runner {
   protected visibility(): void { if (document.hidden) {this.resumeAfterOptions=false;this.freeze();} }
   protected retry(): void {
     if (this.submitted||this.optionsOpen()) return;
-    const initial=startRunner(this.config());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;
+    const initial=startRunner(this.compiledConfig());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;
     this.commands = []; this.clearFeedback(); this.save();
   }
   private clearFeedback():void {
@@ -199,18 +199,18 @@ export class Runner {
         this.accum-=TICK_MS;
         const state=this.state();if(!state)break;
         this.previous=state;
-        const next=advance(this.config(),state,this.commands);this.commands=[];
+        const next=advance(this.compiledConfig(),state,this.commands);this.commands=[];
         this.zone.run(()=>{
           this.state.set(next);
           if(next.pickups>state.pickups){this.sound.play('collect');this.showFeedback('+'+(next.pickups-state.pickups)+' Fundstücke')}
           else if(next.hits>state.hits){this.sound.play('gate_wrong');this.showFeedback('Treffer!')}
-          else if(activeModule(this.config(),next)?.id!==activeModule(this.config(),state)?.id){this.sound.play('collect');this.showFeedback('✦ '+(activeModule(this.config(),next)?.label??''));}
+          else if(activeModule(this.compiledConfig(),next)?.id!==activeModule(this.compiledConfig(),state)?.id){this.sound.play('collect');this.showFeedback('✦ '+(activeModule(this.compiledConfig(),next)?.label??''));}
           else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.showFeedback('Trupp: '+next.troop)}
-          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.showFeedback(this.config().profile==='troop'?'Gegner besiegt!':'Geschafft!')}
+          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.showFeedback(this.compiledConfig().profile==='troop'?'Gegner besiegt!':'Geschafft!')}
           if(next.result!=='running'){
             this.motion.reset(next);this.freeze();
             if(next.result==='success')this.sound.play('mission_done');
-          }else if(next.row!==state.row||(this.config().checkpoints??[]).some(at=>state.distance<at*100&&next.distance>=at*100))this.save();
+          }else if(next.row!==state.row||(this.compiledConfig().checkpoints??[]).some(at=>state.distance<at*100&&next.distance>=at*100))this.save();
         });
       }
     }
@@ -219,7 +219,7 @@ export class Runner {
     // Keep an inactive frame available for late protected image loads and resize, but no moving track.
     if(this.active()||now-this.paintedAt>120){
       const pose=this.active()?this.motion.frame(state,this.previous??state,this.accum/TICK_MS,Math.min(50,elapsed)):this.motion.frozen();
-      this.renderer.draw(this.config(),state,pose,this.reduced,this.active());
+      this.renderer.draw(this.compiledConfig(),state,pose,this.reduced,this.active());
       this.paintedAt=now;
     }
   };
