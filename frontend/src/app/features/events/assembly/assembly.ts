@@ -9,7 +9,7 @@ import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+  isAvailable, isSequence, matches, metricValue, nearestSlot, rearrangePlacement, clampFreePlacement, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 @Component({
   selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +24,8 @@ export class Assembly {
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  protected readonly returning = signal(false);
+  private returnTimer?: ReturnType<typeof setTimeout>;
   protected readonly placed = signal<readonly Placement[]>([]);
   protected readonly cuts = signal<readonly number[]>([]);
   protected readonly attempts = signal(0);
@@ -33,7 +35,27 @@ export class Assembly {
   protected readonly partList = computed(() => partsFor(this.config()));
   protected readonly slotList = computed(() => slotsFor(this.config()));
   protected readonly activeSlots = computed(() => this.slotList().filter(slot => isAvailable(slot, this.placed())));
-  protected readonly tray = computed(() => this.partList().filter(part => availableCount(part, this.placed()) > 0));
+  protected readonly tray = computed(() => {
+    const parts = this.partList().filter(part => availableCount(part, this.placed()) > 0);
+    // Do not lay out the puzzle in solution order. Keep the order stable as pieces disappear.
+    if (this.config().mode !== 'grid') return parts;
+    return [...this.partList()].sort((a,b) => this.pieceOrder(a.id) - this.pieceOrder(b.id))
+      .filter(part => parts.includes(part));
+  });
+  private pieceOrder(id: string): number {
+    let n = 2166136261;
+    for (const ch of this.config().question + ':' + id) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
+    n ^= n >>> 16;
+    return Math.imul(n, 0x7feb352d) >>> 0;
+  }
+  protected readonly requiredSlots = computed(() => this.slotList().filter(slot => slot.required !== false));
+  protected readonly filledSlots = computed(() => this.requiredSlots().filter(slot =>
+    this.placed().some(p => p.slot === slot.id)).length);
+  protected readonly lastInserted = signal('');
+  protected readonly snapped = signal<string | null>(null);
+  protected readonly ghostSize = signal({ width: 64, height: 64 });
+  protected readonly ghostTransform = computed(() =>
+    'translate(-50%, -50%) rotate(' + this.angle() + 'deg) scaleX(' + (this.mirrored() ? -1 : 1) + ')');
   protected readonly selected = signal<string | null>(null);
   protected readonly angle = signal(0);
   protected readonly scale = signal(1);
@@ -59,7 +81,7 @@ export class Assembly {
   protected readonly cursor = signal<readonly [number, number]>([.5,.5]);
   protected readonly ghost = signal<{ x: number; y: number } | null>(null);
   private swallowClick = false;
-  private drag: { pointer: number; x: number; y: number } | null = null;
+  private drag: { pointer: number; x: number; y: number; offsetX: number; offsetY: number; placed?: Placement } | null = null;
   private history: { placed: readonly Placement[]; cuts: readonly number[] }[] = [];
   private future: typeof this.history = [];
   private serial = 0;
@@ -97,7 +119,7 @@ export class Assembly {
     });
     const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
     const detach = navigation.attach();
-    inject(DestroyRef).onDestroy(() => { detach(); this.narration.stop(); });
+    inject(DestroyRef).onDestroy(() => { detach(); this.narration.stop(); clearTimeout(this.returnTimer); });
   }
 
   protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
@@ -160,11 +182,16 @@ export class Assembly {
     this.placed.set([...state, { id, part: part.id, slot, x, y,
       angle: this.angle(), scale: this.scale(), mirror: this.mirrored() }]);
     this.selected.set(null);
+    this.lastInserted.set(id);
     this.notice.set('Eingesetzt!');
     this.sound.play('collect');
+    const config=this.config();
+    if (['grid','contour','free_mount'].includes(config.mode) &&
+      this.requiredSlots().length===this.slotList().length && checkBoard(config,this.placed())) this.check();
   }
   protected usePlaced(placement: Placement): void {
     const slot = this.slotList().find(s => s.id === placement.slot);
+    if (this.swallowClick) { this.swallowClick = false; return; }
     if (this.selected() && slot && this.sequence()) { this.chooseSlot(slot); return; }
     this.remove(placement);
   }
@@ -207,9 +234,9 @@ export class Assembly {
   protected placeFree(x: number, y: number): void {
     const part = this.activePart();
     if (!part || !this.free() || this.done()) return;
-    const w = (part.w ?? .16) * this.scale() / 2, h = (part.h ?? .16) * this.scale() / 2;
+    const [px,py]=clampFreePlacement(part,this.scale(),x,y);
     this.remember();
-    this.add(part, '', Math.min(1-w, Math.max(w,x)), Math.min(1-h, Math.max(h,y)), this.placed());
+    this.add(part, '', px,py, this.placed());
   }
   protected moveCursor(dx: number, dy: number): void {
     this.cursor.update(([x,y]) => [Math.max(0, Math.min(1,x+dx)), Math.max(0,Math.min(1,y+dy))]);
@@ -231,28 +258,100 @@ export class Assembly {
   protected startDrag(event: PointerEvent, part: BoardPart): void {
     if (!event.isPrimary || event.button !== 0 || this.done()) return;
     this.swallowClick = false;
+    this.stopReturn();
     if (this.selected() !== part.id) this.select(part);
-    this.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+    this.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, offsetX: 0,
+      offsetY: event.pointerType === 'touch' ? -44 : 0 };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  protected startPlacedDrag(event: PointerEvent, placement: Placement): void {
+    this.swallowClick = false;
+    if ((!this.free() && !this.sequence()) || !event.isPrimary || event.button !== 0 || this.done()) return;
+    const part = this.part(placement.part);
+    if (!part) return;
+    const rect = this.board()?.nativeElement.getBoundingClientRect();
+    if (!rect) return;
+    this.swallowClick = false;
+    this.stopReturn();
+    this.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      offsetX: rect.left + placement.x * rect.width - event.clientX,
+      offsetY: rect.top + placement.y * rect.height - event.clientY, placed: placement };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  protected draggingPlacement(id: string): boolean {
+    return !!this.ghost() && this.drag?.placed?.id === id;
+  }
+  private dragPoint(event: PointerEvent): { x: number; y: number } {
+    return { x: event.clientX + (this.drag?.offsetX ?? 0), y: event.clientY + (this.drag?.offsetY ?? 0) };
+  }
+  private dragLogical(point: { x:number; y:number }): readonly [number, number] | undefined {
+    const rect = this.board()?.nativeElement.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return undefined;
+    const x = (point.x - rect.left) / rect.width, y = (point.y - rect.top) / rect.height;
+    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [x,y] : undefined;
   }
   protected dragMove(event: PointerEvent): void {
     if (this.drag?.pointer !== event.pointerId) return;
-    if (Math.hypot(event.clientX-this.drag.x,event.clientY-this.drag.y)>8)
-      this.ghost.set({ x: event.clientX, y: event.clientY - 38 });
+    if (!this.ghost()) {
+      if (Math.hypot(event.clientX-this.drag.x,event.clientY-this.drag.y) <= 8) return;
+      const previous=this.drag.placed;
+      if (previous) { this.selected.set(previous.part); this.angle.set(previous.angle);
+        this.scale.set(previous.scale);this.mirrored.set(previous.mirror); }
+    }
+    const p = this.activePart(), rect = this.board()?.nativeElement.getBoundingClientRect();
+    if (!p || !rect) return;
+    const point = this.dragPoint(event), pos = this.dragLogical(point);
+    const slot = pos && !this.free()
+      ? nearestSlot(...pos,p,this.angle(),this.placed(),this.config()) : undefined;
+    this.snapped.set(slot?.id ?? null);
+    this.ghostSize.set({ width: Math.max(12, (p.w ?? .16)*this.extent(p)*this.scale()*rect.width),
+      height: Math.max(12, (p.h ?? .19)*this.extent(p)*this.scale()*rect.height) });
+    if (slot) {
+      const [x,y] = this.point(slot);
+      this.ghost.set({ x: rect.left+x*rect.width, y: rect.top+y*rect.height });
+    } else this.ghost.set(point);
   }
   protected endDrag(event: PointerEvent): void {
     if (this.drag?.pointer !== event.pointerId) return;
-    const moved = !!this.ghost();
-    this.drag = null; this.ghost.set(null);
-    const p = this.activePart(), pos = this.logical(event);
-    if (!moved || !p || !pos) return;
-    this.swallowClick = true;
-    const slot = nearestSlot(...pos,p,this.angle(),this.placed(),this.config());
-    if (slot) this.chooseSlot(slot);
-    else if (this.free()) this.placeFree(...pos);
-    else this.notice.set('Zieh das Teil näher ans Ziel oder wähle den Platz direkt.');
+    this.dragMove(event);
+    const drag=this.drag, moved=!!this.ghost(), previous=drag.placed;
+    const p=this.activePart(),pos=this.dragLogical(this.dragPoint(event)),target=this.snapped();
+    this.drag=null;this.snapped.set(null);
+    if (!moved || !p) { this.ghost.set(null);return; }
+    this.swallowClick=true;
+    const slot=target && this.activeSlots().find(item=>item.id===target);
+    if (pos && previous && this.free()) {
+      // Moving a built object preserves its instance, rotation and stock; undo is one move.
+      const [x,y]=clampFreePlacement(p,previous.scale,pos[0],pos[1]);
+      this.remember();
+      this.placed.update(state=>state.map(row=>row.id===previous.id?{...row,x,y}:row));
+      this.placedFeedback('Versetzt!');return;
+    }
+    if (slot && previous && this.sequence()) {
+      const current=this.placed(),next=rearrangePlacement(this.config(),current,previous.id,slot.id);
+      if (next!==current) {
+        this.remember(); this.placed.set(next); this.placedFeedback('Umgeordnet!');return;
+      }
+    } else if (pos && slot) {
+      this.ghost.set(null);this.chooseSlot(slot);return;
+    } else if (pos && this.free()) {
+      this.ghost.set(null);this.placeFree(...pos);return;
+    }
+    this.returning.set(true);
+    this.ghost.set({x:drag.x+drag.offsetX,y:drag.y+drag.offsetY});
+    this.returnTimer=setTimeout(()=>this.stopReturn(),180);
+    this.notice.set(previous ? 'Dieser Platz lässt sich nicht tauschen.' : 'Zieh das Teil näher ans Ziel oder wähle den Platz direkt.');
   }
-  protected cancelDrag(): void { this.drag = null; this.ghost.set(null); }
+  private placedFeedback(message:string):void {
+    this.ghost.set(null);this.selected.set(null);this.sound.play('collect');this.notice.set(message);
+  }
+  private stopReturn():void {
+    clearTimeout(this.returnTimer);this.returning.set(false);this.ghost.set(null);
+  }
+  protected cancelDrag(): void {
+    this.drag=null;this.snapped.set(null);
+    if (!this.returning()) this.ghost.set(null);
+  }
   protected hint(): void {
     this.assisted.set(true);
     if (this.config().illustration) this.preview.update(old => !old);

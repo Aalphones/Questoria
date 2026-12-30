@@ -176,6 +176,27 @@ export function isSequence(config: BoardConfig): boolean {
   return ['sequence', 'slots', 'repair'].includes(config.mode);
 }
 
+/** One atomic direct drag between ordinary arrangement slots. Stock and IDs do not change. */
+export function rearrangePlacement(config:BoardConfig,state:readonly Placement[],id:string,targetId:string): readonly Placement[] {
+  if (!isSequence(config)) return state;
+  const slots=slotsFor(config),parts=partsFor(config);
+  const piece=state.find(p=>p.id===id),from=slots.find(slot=>slot.id===piece?.slot),to=slots.find(slot=>slot.id===targetId);
+  if (!piece || !from || !to || from.id===to.id || (from.capacity ?? 1)!==1 || (to.capacity ?? 1)!==1) return state;
+  const occupant=state.find(p=>p.slot===to.id);
+  // A dependent assembly is deliberately not detached by a reorder. Its explicit remove/assemble flow stays available.
+  if (slots.some(slot=>slot.parent===piece.part || (occupant && slot.parent===occupant.part)) ||
+    !isAvailable(to,state)) return state;
+  const [tx,ty]=slotPosition(to,state,parts),[fx,fy]=slotPosition(from,state,parts);
+  const result=state.map(p=>p.id===id ? {...p,slot:to.id,x:tx,y:ty} :
+    p.id===occupant?.id ? {...p,slot:from.id,x:fx,y:fy}:p);
+  return result.every(p=>slots.some(slot=>slot.id===p.slot && isAvailable(slot,result))) ? result : state;
+}
+
+export function clampFreePlacement(part:BoardPart,scale:number,x:number,y:number):readonly [number,number] {
+  const w=Math.min(.5,(part.w??.16)*scale/2), h=Math.min(.5,(part.h??.19)*scale/2);
+  return [Math.max(w,Math.min(1-w,x)),Math.max(h,Math.min(1-h,y))];
+}
+
 export function arrangementAnswer(config: BoardConfig, state: readonly Placement[]): readonly string[] {
   return slotsFor(config).flatMap(slot => state.filter(p => p.slot === slot.id).map(p => p.part));
 }

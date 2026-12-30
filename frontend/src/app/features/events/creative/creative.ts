@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, inp
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
+import { GameSound } from '../../../services/game-sound.service';
 import { GameStateService } from '../../../services/game-state.service';
 import { NarrationService } from '../../../services/narration.service';
+import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
@@ -28,6 +30,8 @@ export class Creative implements OnInit {
   readonly context = input.required<EventContext>();
   private readonly content = inject(ContentService);
   private readonly game = inject(GameStateService);
+  private readonly sound = inject(GameSound);
+  private readonly pause = inject(StagePause);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
   private readonly finish = this.run.bindFinish(() => this.context().output);
@@ -48,6 +52,19 @@ export class Creative implements OnInit {
   protected readonly keyboardMode = signal(false);
   protected readonly mixed = signal('');
   protected readonly ingredients = signal<readonly string[]>([]);
+  protected readonly mixer = computed(() => this.config().mode === 'mix' || this.tool() === 'mix');
+  protected readonly stirring = signal(0);
+  protected readonly stirAngle = signal(0);
+  protected readonly brushPoint = signal<GesturePoint | null>(null);
+  protected readonly mixPreview = computed(() => {
+    const [a,b]=this.ingredients();
+    return a && b ? mixColors(this.config(),a,b) ?? (!this.scored() ? blendHex(this.hex(a),this.hex(b)) : '') : '';
+  });
+  protected readonly mixProgress = computed(() => Math.min(100, Math.round(this.stirring()/ (Math.PI*2) *100)));
+  private stirPointer: number | null = null;
+  private previousAngle: number | null = null;
+  private previousPoint: GesturePoint | null = null;
+  private grabOffset: GesturePoint = [0,0];
   protected readonly notice = signal<string | null>(null);
   protected readonly solved = signal(false);
   protected readonly retries = signal(0);
@@ -104,12 +121,51 @@ export class Creative implements OnInit {
     if (this.config().mode === 'mix' || this.tool() === 'mix') this.mixIngredient(id);
   }
   protected mixIngredient(id: string): void {
-    const next = [...this.ingredients(), id].slice(-2);
+    if (this.readOnly()) return;
+    if (this.ingredients().length === 0) {
+      this.mixed.set(''); this.value.set('');
+    }
+    const next = [...this.ingredients().slice(0,1), id];
     this.ingredients.set(next);
-    if (next.length < 2) return;
-    this.ingredients.set([]);
-    const result = mixColors(this.config(), next[0], next[1]) ??
-      (!this.scored() ? blendHex(this.hex(next[0]), this.hex(next[1])) : undefined);
+    this.stirring.set(0); this.stirAngle.set(0);
+    this.notice.set(next.length < 2 ? 'Jetzt noch eine Farbe wählen.' : 'Rühre im Farbtopf oder tippe auf Mischen.');
+    this.sound.play('collect');
+  }
+  protected resetMix(): void {
+    this.ingredients.set([]); this.stirring.set(0); this.stirAngle.set(0);
+    this.previousAngle = null; this.stirPointer = null; this.notice.set(null);
+  }
+  protected startMix(event: PointerEvent): void {
+    if (this.pause.isOpen() || !event.isPrimary || event.button !== 0 || this.readOnly() || this.ingredients().length !== 2) return;
+    this.stirPointer = event.pointerId;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.previousAngle = this.angleAt(event);
+  }
+  private angleAt(event: PointerEvent): number | null {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = (event.clientX - rect.left)/rect.width - .5, y = (event.clientY-rect.top)/rect.height - .5;
+    return Math.hypot(x,y) >= .12 && Math.hypot(x,y) <= .63 ? Math.atan2(y,x) : null;
+  }
+  protected stir(event: PointerEvent): void {
+    if (this.pause.isOpen() || this.stirPointer !== event.pointerId) return;
+    const angle = this.angleAt(event);
+    if (angle !== null && this.previousAngle !== null) {
+      const diff = Math.atan2(Math.sin(angle-this.previousAngle), Math.cos(angle-this.previousAngle));
+      this.stirring.update(v => v + Math.abs(diff));
+      this.stirAngle.update(v => v + diff*180/Math.PI);
+      if (this.mixProgress() >= 100) this.finishMix();
+    }
+    this.previousAngle = angle;
+  }
+  protected stopMix(event: PointerEvent): void {
+    if (event.pointerId === this.stirPointer) { this.stirPointer = null; this.previousAngle = null; }
+  }
+  protected finishMix(): void {
+    const ingredients = this.ingredients();
+    if (ingredients.length !== 2 || this.readOnly()) return;
+    this.resetMix();
+    const result = mixColors(this.config(), ingredients[0], ingredients[1]) ??
+      (!this.scored() ? blendHex(this.hex(ingredients[0]), this.hex(ingredients[1])) : undefined);
     if (result === undefined) {
       this.notice.set('Probiere zwei andere Farben.');
       if (this.scored()) this.retries.update(n => n + 1);
@@ -119,10 +175,19 @@ export class Creative implements OnInit {
     this.color.set(result);
     this.value.set(result);
     this.notice.set('Gemischt: ' + this.label(result));
+    this.sound.play('collect');
     if (this.scored() && this.config().mode === 'mix' && result !== this.config().mix_target) this.retries.update(n => n + 1);
-    if (!this.scored()) this.tool.set('brush');
+    // Keep the result visible. Return to the picture explicitly with the new pigment.
   }
-  protected setTool(tool: Tool): void { this.tool.set(tool); }
+  protected useMixedColor(): void {
+    if (!this.mixed()) return;
+    this.color.set(this.mixed());
+    this.setTool('brush');
+  }
+  protected setTool(tool: Tool): void {
+    this.tool.set(tool); this.brushPoint.set(null);
+    if (tool !== 'mix') this.resetMix();
+  }
   protected setWidth(event: Event): void { this.width.set(Number((event.target as HTMLInputElement).value)); }
 
   protected fill(id: string): void {
@@ -188,7 +253,7 @@ export class Creative implements OnInit {
     this.change({ ...this.art(), strokes: [...this.art().strokes, stroke] });
   }
   protected start(event: PointerEvent): void {
-    if (this.readOnly() || this.pointer !== null || event.button !== 0 || ['fill', 'mix'].includes(this.tool())) return;
+    if (this.pause.isOpen() || this.readOnly() || this.pointer !== null || event.button !== 0 || ['fill', 'mix'].includes(this.tool())) return;
     event.preventDefault();
     this.finishKeyboard();
     this.keyboardMode.set(false);
@@ -201,30 +266,54 @@ export class Creative implements OnInit {
     surface.setPointerCapture(event.pointerId);
     this.beforeGesture = this.art();
     const p = this.point(event, surface);
+    this.previousPoint = p; this.brushPoint.set(p);
     if (this.tool() === 'brush') this.previewStroke.set({ color: this.color(), size: this.width(), layer: this.layer(), points: [p] });
     if (this.tool() === 'erase') this.setArt(eraseAt(this.art(), p, this.layer(), this.width()));
     if (this.tool() === 'move') {
       let selected = -1;
       this.art().stickers.forEach((s, i) => {
-        if (s.layer === this.layer() && Math.hypot(s.point[0] - p[0], s.point[1] - p[1]) <= s.size / 100) selected = i;
+        if (s.layer === this.layer() && Math.hypot(s.point[0] - p[0], s.point[1] - p[1]) <= s.size * .0075) selected = i;
       });
       this.stickerIndex.set(selected);
+      const item = this.art().stickers[selected];
+      this.grabOffset = item ? [item.point[0]-p[0],item.point[1]-p[1]] : [0,0];
     }
+  }
+  protected hover(event: PointerEvent): void {
+    if (this.readOnly() || this.pointer !== null) return;
+    this.brushPoint.set(this.point(event,event.currentTarget as SVGSVGElement));
   }
   protected move(event: PointerEvent): void {
-    if (event.pointerId !== this.pointer) return;
-    const p = this.point(event, event.currentTarget as SVGSVGElement);
-    const stroke = this.previewStroke();
-    if (stroke) {
-      this.previewStroke.set({ ...stroke, points: boundedStrokePoints([...stroke.points, p]) });
+    if (this.pause.isOpen()) return;
+    if (event.pointerId !== this.pointer) { this.hover(event); return; }
+    const element = event.currentTarget as SVGSVGElement;
+    const samples = event.getCoalescedEvents?.() ?? [];
+    for (const sample of samples.length ? [...samples,event] : [event]) {
+      const p = this.point(sample, element);
+      const previous = this.previousPoint ?? p;
+      const stroke = this.previewStroke();
+      if (stroke && Math.hypot(previous[0]-p[0], previous[1]-p[1]) >= .002) {
+        this.previewStroke.set({ ...stroke, points: boundedStrokePoints([...stroke.points, p]) });
+      }
+      if (this.tool() === 'erase') {
+        // Swept motion: even fast movements erase the complete area between samples.
+        const n = Math.min(64,Math.max(1,Math.ceil(Math.hypot(previous[0]-p[0],previous[1]-p[1])*200/this.width())));
+        let art = this.art();
+        for (let i=1;i<=n;i++) art = eraseAt(art,quantizePoint(previous[0]+(p[0]-previous[0])*i/n,
+          previous[1]+(p[1]-previous[1])*i/n),this.layer(),this.width());
+        if (art !== this.art()) this.setArt(art);
+      }
+      if (this.tool() === 'move' && this.stickerIndex() >= 0) this.transformSticker({
+        point: quantizePoint(p[0]+this.grabOffset[0],p[1]+this.grabOffset[1])
+      }, false);
+      this.previousPoint = p; this.brushPoint.set(p);
     }
-    if (this.tool() === 'erase') this.setArt(eraseAt(this.art(), p, this.layer(), this.width()));
-    if (this.tool() === 'move' && this.stickerIndex() >= 0) this.transformSticker({ point: p }, false);
   }
+  protected leave(): void { if (this.pointer === null) this.brushPoint.set(null); }
   protected end(event: PointerEvent): void {
     if (event.pointerId !== this.pointer) return;
     this.move(event);
-    this.pointer = null;
+    this.pointer = null; this.previousPoint = null;
     const stroke = this.previewStroke();
     if (stroke) {
       if (canAddStroke(this.art(), stroke)) this.setArt({ ...this.art(), strokes: [...this.art().strokes, stroke] });
@@ -239,7 +328,7 @@ export class Creative implements OnInit {
   }
   protected cancel(event: PointerEvent): void {
     if (this.pointer !== event.pointerId) return;
-    this.pointer = null;
+    this.pointer = null; this.previousPoint = null; this.brushPoint.set(null);
     if (this.beforeGesture) this.setArt(this.beforeGesture);
     this.beforeGesture = null;
     this.previewStroke.set(null);
@@ -249,6 +338,7 @@ export class Creative implements OnInit {
     const stickers = [...this.art().stickers, { id: this.selectedSticker(), point, layer: this.layer(), rotation: 0, size: 20 }];
     this.change({ ...this.art(), stickers });
     this.stickerIndex.set(stickers.length - 1);
+    this.sound.play('collect');
   }
   protected moveSticker(dx: number, dy: number): void {
     const active = this.art().stickers[this.stickerIndex()];
@@ -304,10 +394,10 @@ export class Creative implements OnInit {
       return;
     }
     this.animate.set(true);
-    this.playback = setInterval(() => this.chooseFrame((this.frame() + 1) % this.frames().length), 650);
+    this.playback = setInterval(() => { if (!this.pause.isOpen()) this.chooseFrame((this.frame() + 1) % this.frames().length); }, 650);
   }
   protected check(): void {
-    if (!this.scored() || this.readOnly()) return;
+    if (!this.scored() || this.readOnly() || (this.config().mode === 'mix' && this.ingredients().length)) return;
     const ok = this.config().mode === 'mix' ? this.mixed() === this.config().mix_target :
       filledCorrectly(this.config(), this.art());
     if (ok) { this.notice.set('Geschafft!'); this.solved.set(true); }
@@ -373,7 +463,12 @@ export class Creative implements OnInit {
     } catch { /* Offline-Speicher optional. */ }
   }
   private point(event: PointerEvent, element: SVGSVGElement): GesturePoint {
-    const rect = element.getBoundingClientRect();
-    return quantizePoint((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+    const matrix = element.getScreenCTM();
+    if (matrix) {
+      const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+      return quantizePoint(p.x/100,p.y/100);
+    }
+    const rect=element.getBoundingClientRect();
+    return quantizePoint((event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);
   }
 }

@@ -149,27 +149,57 @@ export function filledCorrectly(config: CreativeConfig, artwork: Artwork): boole
 export const svgPoints = (points: readonly GesturePoint[]): string =>
   points.map(p => p.map(n => Math.round(n * 10000) / 100).join(',')).join(' ');
 
+function outsideStroke(stroke:DrawStroke, center:GesturePoint, radius:number): readonly DrawStroke[] {
+  const distance=(p:GesturePoint)=>Math.hypot(p[0]-center[0],p[1]-center[1]);
+  if (stroke.points.length===1) return distance(stroke.points[0])>radius ? [stroke] : [];
+  const pieces: GesturePoint[][]=[];
+  let piece:GesturePoint[]=[];
+  let affected=false;
+  const flush=()=>{ if (piece.length) pieces.push(piece); piece=[]; };
+  const append=(q:GesturePoint)=>{
+    const last=piece.at(-1);
+    if (!last || last[0]!==q[0] || last[1]!==q[1]) piece.push(q);
+  };
+  for (let i=1;i<stroke.points.length;i++) {
+    const a=stroke.points[i-1],b=stroke.points[i],dx=b[0]-a[0],dy=b[1]-a[1];
+    const x=a[0]-center[0],y=a[1]-center[1],aa=dx*dx+dy*dy;
+    const bb=2*(dx*x+dy*y),cc=x*x+y*y-radius*radius;
+    const disc=bb*bb-4*aa*cc;
+    const intervals=[0,1];
+    if (aa>0 && disc>0) {
+      const root=Math.sqrt(disc);
+      for (const t of [(-bb-root)/(2*aa),(-bb+root)/(2*aa)]) if (t>0&&t<1) intervals.push(t);
+      intervals.sort((l,r)=>l-r);
+    }
+    const at=(t:number):GesturePoint=>[a[0]+t*dx,a[1]+t*dy];
+    for (let j=1;j<intervals.length;j++) {
+      const lo=intervals[j-1],hi=intervals[j];
+      if (distance(at((lo+hi)/2)) < radius) { affected=true;flush(); }
+      else { append(quantizePoint(...at(lo))); append(quantizePoint(...at(hi))); }
+    }
+  }
+  flush();
+  if (!affected) return [stroke];
+  return pieces.map(points=>({...stroke,points:boundedStrokePoints(points)}));
+}
+
 export function eraseAt(artwork: Artwork, p: GesturePoint, layer: number, size: number): Artwork {
-  // Delete only the portions under the rubber, including segments spanning a sparse input point.
+  // Circle/segment clipping erases sparse strokes at the actual intersection, not only sampled vertices.
   let slots = MAX_STROKES - artwork.strokes.length;
+  let pointsLeft = MAX_ART_POINTS-artwork.strokes.reduce((n,stroke)=>n+stroke.points.length,0);
+  let changed=false;
   const strokes = artwork.strokes.flatMap(s => {
     if (s.layer !== layer) return [s];
-    const pieces: GesturePoint[][] = [];
-    let part: GesturePoint[] = [];
-    for (const q of s.points) {
-      if (Math.hypot(p[0] - q[0], p[1] - q[1]) <= size / 100 + s.size / 200) {
-        if (part.length) pieces.push(part);
-        part = [];
-      } else part.push(q);
-    }
-    if (part.length) pieces.push(part);
-    // Erasing must not drop an unrelated stroke to stay under the cap.
-    if (pieces.length - 1 > slots) return [s];
-    slots -= pieces.length - 1;
-    return pieces.map(points => ({ ...s, points }));
+    const pieces=outsideStroke(s,p,size/100+s.size/200);
+    if (pieces.length===1 && pieces[0]===s) return [s];
+    const extraPoints=pieces.reduce((n,part)=>n+part.points.length,0)-s.points.length;
+    if (pieces.length-1>slots || extraPoints>pointsLeft) return [s];
+    slots -= pieces.length-1;pointsLeft-=extraPoints;changed=true;
+    return pieces;
   });
-  return { ...artwork, strokes, stickers: artwork.stickers.filter(s =>
-    s.layer !== layer || Math.hypot(p[0] - s.point[0], p[1] - s.point[1]) > s.size / 200 + size / 100) };
+  const stickers=artwork.stickers.filter(s =>
+    s.layer !== layer || Math.hypot(p[0] - s.point[0], p[1] - s.point[1]) > s.size / 200 + size / 100);
+  return changed || stickers.length!==artwork.stickers.length ? { ...artwork, strokes, stickers } : artwork;
 }
 
 /** A local file never becomes content. Validate it before displaying any saved values. */

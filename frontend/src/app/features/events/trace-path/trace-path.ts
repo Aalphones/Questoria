@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
+import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
-import { findTraceStroke, TraceConfig } from './trace-path.rules';
+import { findTraceStroke, segmentPointDistance, traceGuideProgress, TraceConfig } from './trace-path.rules';
 import { quantizePoint, svgPoints } from '../creative/creative.rules';
 import { BoardNavigation } from '../assembly/board-navigation';
 
@@ -22,6 +24,8 @@ export class TracePath {
   readonly config = input.required<TraceConfig>();
   readonly context = input.required<EventContext>();
   private readonly content = inject(ContentService);
+  private readonly sound = inject(GameSound);
+  private readonly pause = inject(StagePause);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
   private readonly finish = this.run.bindFinish(() => this.context().output);
@@ -42,6 +46,20 @@ export class TracePath {
   protected readonly notice = signal<string | null>(null);
   protected readonly assistIndex = signal(0);
   protected readonly time = signal<number | null>(null);
+  protected readonly guideVisible = computed(() => this.config().guide !== 'memory' || this.hints());
+  protected readonly feedback = computed(() => !this.free() && this.guideVisible() && this.config().mode !== 'connect'
+    ? traceGuideProgress(this.config(),this.trail(),this.active()) : null);
+  protected readonly drawingTip = computed(() => this.trail().at(-1) ?? null);
+  protected readonly connectTarget = computed(() => {
+    const selected=Math.floor(this.assistIndex()/100);
+    const index=this.assistIndex()>0 && !this.matched().includes(selected) && this.config().stroke_order===false ? selected : this.active();
+    const path=this.config().strokes[index];
+    if (!path) return null;
+    const p = this.assistIndex() >= index*100 && this.assistIndex() < index*100+100
+      ? this.assistIndex()-index*100 : 0;
+    return path[p] ? {index,p,point:path[p]} : null;
+  });
+  private connectLast: GesturePoint | null = null;
   private pointer: number | null = null;
   private keyDrawing = false;
   private clock: ReturnType<typeof setInterval> | null = null;
@@ -61,8 +79,8 @@ export class TracePath {
     return this.config().illustration ? this.content.assetUrl(this.context(), this.config().illustration!) : null;
   }
   protected keyboard(event: KeyboardEvent): void {
-    if (event.target !== event.currentTarget) return;
-    if ((this.solved() && !this.free()) || this.pointer !== null) return;
+    if (event.target !== event.currentTarget || this.pause.isOpen()) return;
+    if ((this.solved() && !this.free()) || this.pointer !== null || this.config().mode === 'connect') return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.keyboardMode.set(true);
@@ -96,14 +114,24 @@ export class TracePath {
     else this.trail.set([]);
   }
   protected begin(e: PointerEvent): void {
-    if ((this.solved() && !this.free()) || e.button !== 0 || this.pointer !== null) return;
+    if (this.pause.isOpen() || (this.solved() && !this.free()) || e.button !== 0 || this.pointer !== null) return;
     e.preventDefault();
     this.finishKeyboard();
     this.keyboardMode.set(false);
     const surface = e.currentTarget as SVGSVGElement;
-    this.startAt(this.point(e, surface));
+    const p = this.point(e,surface);
     this.pointer = e.pointerId;
     surface.setPointerCapture(e.pointerId);
+    if (this.config().mode === 'connect') {
+      if (this.config().stroke_order===false && this.assistIndex()===0) {
+        const pathIndex=this.config().strokes.findIndex((path,i)=>!this.matched().includes(i) &&
+          Math.hypot(p[0]-path[0][0],p[1]-path[0][1])<=.045);
+        if (pathIndex>=0) this.tapCheckpoint(pathIndex,0);
+      }
+      this.connectLast=p;
+      this.advanceConnect(p,p);
+      this.startClock();
+    } else this.startAt(p);
   }
   private startAt(p: GesturePoint): void {
     const previous = this.trail();
@@ -115,18 +143,35 @@ export class TracePath {
     this.startClock();
   }
   protected move(e: PointerEvent): void {
-    if (this.pointer !== e.pointerId) return;
-    this.extend(this.point(e, e.currentTarget as SVGSVGElement));
+    if (this.pause.isOpen() || this.pointer !== e.pointerId) return;
+    const surface = e.currentTarget as SVGSVGElement;
+    const samples = e.getCoalescedEvents?.() ?? [];
+    for (const sample of samples.length ? [...samples,e] : [e]) {
+      const p=this.point(sample,surface);
+      if (this.config().mode === 'connect') {
+        this.advanceConnect(this.connectLast ?? p,p);
+        this.connectLast=p;
+      } else this.extend(p);
+    }
+  }
+  private advanceConnect(a:GesturePoint,b:GesturePoint): void {
+    // Following the numbered dots works with one uninterrupted finger stroke or individual taps.
+    const expected=this.connectTarget();
+    if (!expected || this.solved() || segmentPointDistance(a,b,expected.point) > .045) return;
+    this.tapCheckpoint(expected.index,expected.p);
+    this.sound.play('collect');
   }
   private extend(point: GesturePoint): void {
+    const last=this.trail().at(-1);
+    if (last && Math.hypot(last[0]-point[0],last[1]-point[1]) < .002) return;
     const next = [...this.trail(), point];
     this.trail.set(next.length > 1024 ? next.filter((_, n) => n % 2 === 0 || n === next.length - 1) : next);
   }
   protected end(e: PointerEvent): void {
     if (this.pointer !== e.pointerId) return;
     this.move(e);
-    this.pointer = null;
-    this.evaluate();
+    this.pointer = null; this.connectLast=null;
+    if (this.config().mode !== 'connect') this.evaluate();
   }
   private evaluate(): void {
     if (this.free()) {
@@ -151,7 +196,7 @@ export class TracePath {
   }
   protected cancel(e: PointerEvent): void {
     if (this.pointer !== e.pointerId) return;
-    this.pointer = null; // A lost touch keeps the already drawn part.
+    this.pointer = null; this.connectLast = null; // A lost touch keeps the already drawn part.
   }
   protected reset(): void {
     if (this.trail().length > 1 && !this.free()) this.retries.update(n => n + 1);
@@ -209,6 +254,7 @@ export class TracePath {
     this.trail.set([]);
     this.assistIndex.set(0);
     this.notice.set(this.solved() ? 'Geschafft!' : 'Weiter mit dem nächsten Strich.');
+    this.sound.play(this.solved() ? 'gate_right' : 'collect');
     if (this.solved() && this.clock !== null) { clearInterval(this.clock); this.clock = null; }
   }
   private startClock(): void {
@@ -216,6 +262,7 @@ export class TracePath {
     if (!limit || this.clock !== null || this.time() !== null) return;
     this.time.set(Math.ceil(limit / 1000));
     this.clock = setInterval(() => {
+      if (this.pause.isOpen() || document.hidden) return;
       const remaining = Math.max(0, (this.time() ?? 1) - 1);
       this.time.set(remaining);
       if (!remaining) {
@@ -226,7 +273,12 @@ export class TracePath {
     }, 1000);
   }
   private point(e: PointerEvent, element: SVGSVGElement): GesturePoint {
-    const rect = element.getBoundingClientRect();
-    return quantizePoint((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+    const matrix=element.getScreenCTM();
+    if (matrix) {
+      const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+      return quantizePoint(p.x/100,p.y/100);
+    }
+    const rect=element.getBoundingClientRect();
+    return quantizePoint((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
   }
 }

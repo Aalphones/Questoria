@@ -50,3 +50,47 @@ export function findTraceStroke(config: TraceConfig, points: readonly GesturePoi
   }
   return -1;
 }
+
+/** Feedback is advisory: only findTraceStroke may validate a drawn stroke. */
+export function traceGuideProgress(config: TraceConfig, drawn: readonly GesturePoint[],
+  index: number): { percent:number; next:GesturePoint | null; near:boolean } {
+  const guide = config.strokes[index];
+  if (!guide?.length || config.anchored === false) return {percent:0,next:null,near:true};
+  const tolerance = config.tolerance ?? .09;
+  const first = drawn[0];
+  const distance = (a: GesturePoint,b: GesturePoint) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+  // Use the nearest allowed end point, but never alter official stroke acceptance.
+  const path = first && !config.direction && distance(first, guide.at(-1)!) < distance(first, guide[0])
+    ? [...guide].reverse() : guide;
+  const pathLength = path.slice(1).reduce((sum,p,i) => sum + distance(path[i],p),0);
+  const sampleStep = Math.max(.025,pathLength/96);
+  const samples: GesturePoint[] = [path[0]];
+  for (let i=1;i<path.length;i++) {
+    const a=path[i-1], b=path[i], steps=Math.max(1,Math.ceil(distance(a,b)/sampleStep));
+    for (let n=1;n<=steps;n++) samples.push([a[0]+(b[0]-a[0])*n/steps,a[1]+(b[1]-a[1])*n/steps]);
+  }
+  if (!first || distance(first,path[0]) > tolerance) return {percent:0,next:path[0],near:false};
+  let checkpoint=0, low=0;
+  // Match progressively instead of awarding progress when a pointer simply jumps to the end.
+  for (const sample of samples) {
+    let found=false;
+    for (let i=low;i<drawn.length;i++) {
+      if (distance(drawn[i], sample) <= tolerance ||
+          (i>0 && segmentPointDistance(drawn[i-1],drawn[i],sample) <= tolerance)) {
+        low=Math.max(low,i); found=true; break;
+      }
+    }
+    if (!found) break;
+    checkpoint++;
+  }
+  const last=drawn.at(-1)!;
+  return {percent:Math.round(100*checkpoint/samples.length),next:samples[Math.min(checkpoint,samples.length-1)],
+    near: path.some((point,i) => distance(last,point)<=tolerance ||
+      (i>0 && segmentPointDistance(path[i-1],point,last)<=tolerance))};
+}
+
+export function segmentPointDistance(a:GesturePoint,b:GesturePoint,p:GesturePoint): number {
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=dx || dy ? Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy))) : 0;
+  return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1]);
+}

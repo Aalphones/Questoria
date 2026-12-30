@@ -1,11 +1,13 @@
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import type { StorybookConfig, StorybookSegment } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { GameSound } from '../../../services/game-sound.service';
+import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
+import { paperCurl } from './paper-curl';
 import { SceneLayerView } from '../scene-media/scene-layer';
 
 export function isStorybookConfig(value: unknown): value is StorybookConfig {
@@ -29,6 +31,7 @@ export class Storybook {
   private readonly content = inject(ContentService);
   protected readonly voice = inject(NarrationService);
   private readonly sound = inject(GameSound);
+  protected readonly menu = inject(StagePause);
   private readonly run = inject(EpisodeRun);
   private readonly end = this.run.bindFinish();
   private readonly destroy = inject(DestroyRef);
@@ -38,6 +41,7 @@ export class Storybook {
   protected readonly segment = computed(() => this.page().segments[this.segmentIndex()] ?? this.page().segments[0]);
   protected readonly auto = signal(true);
   protected readonly paused = signal(false);
+  protected readonly isPaused = computed(() => this.paused() || this.menu.isOpen());
   protected readonly textVisible = signal(true);
   protected readonly turning = signal(0);
   protected readonly oldImage = signal('');
@@ -45,10 +49,21 @@ export class Storybook {
   protected readonly turnDuration = computed(() => this.config().turn_ms ?? 550);
   private readonly running = signal(false);
   private timer?: ReturnType<typeof setTimeout>;
-  private turnTimer?: ReturnType<typeof setTimeout>;
+  private turnFrame=0;
+  protected readonly turnProgress=signal(0);
+  protected readonly pageWidth=signal(1);
+  protected readonly reduced=signal(false);
+  protected readonly strips=computed(()=>paperCurl(this.pageWidth(),this.turning(),this.turnProgress()));
+  private readonly pageElement=viewChild<ElementRef<HTMLElement>>('bookpage');
   private stopSound?: () => void;
   private stopTurn?: () => void;
-  private touchStart?: number;
+  protected readonly dragOffset = signal(0);
+  protected readonly readFraction = computed(() => (this.pageIndex() + (this.segmentIndex()+1)/this.page().segments.length)/this.config().pages.length);
+  private swiping?: { id:number; x:number; y:number; width:number };
+  private menuWasOpen = false;
+  private finished = false;
+  private reachedEnd = false;
+  private awaitingStart = true;
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const gamepad = bindGamepadFocus(host);
@@ -56,30 +71,68 @@ export class Storybook {
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     afterNextRender(() => {
       this.auto.set(this.config().auto ?? true);
+      this.reduced.set(matchMedia('(prefers-reduced-motion: reduce)').matches);
       const cover = this.config().cover;
       if(cover && this.pageIndex()===0 && this.segmentIndex()===0){
         this.oldImage.set(this.url(cover));
-        this.turning.set(1);
-        this.turnTimer=setTimeout(()=>{this.turning.set(0);this.startPage(false);},this.turnDuration());
+        this.beginTurn(1);
       } else this.startPage(false);
     });
     effect(() => {
-      if (!this.running() || this.voice.spokenLine() || this.paused() || this.voice.autoplayBlocked()) return;
+      if (!this.running() || this.voice.spokenLine() || this.isPaused() || this.voice.autoplayBlocked()) return;
       untracked(() => this.scheduleSegment());
+    });
+    effect(() => {
+      const open = this.menu.isOpen();
+      untracked(() => {
+        if (open) { this.menuWasOpen=true; clearTimeout(this.timer); this.voice.pause(); this.dragOffset.set(0); this.swiping=undefined; }
+        else if (this.menuWasOpen) {
+          this.menuWasOpen=false;
+          if (!this.paused() && !this.turning() && !this.finished) {
+            if (this.voice.spokenLine()) this.voice.resume();
+            else if (this.awaitingStart) this.playSegment();
+            else if (!this.reachedEnd) this.scheduleSegment();
+            else if (this.auto()) this.turn(1);
+          }
+        }
+      });
     });
     this.destroy.onDestroy(() => this.stop());
   }
   protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
-  protected swipeStart(event: TouchEvent): void { this.touchStart = event.changedTouches[0]?.clientX; }
-  protected swipeEnd(event: TouchEvent): void {
-    const end = event.changedTouches[0]?.clientX;
-    if (end !== undefined && this.touchStart !== undefined && Math.abs(end - this.touchStart) > 60) this.turn(end < this.touchStart ? 1 : -1);
-    this.touchStart = undefined;
+  protected swipeStart(event: PointerEvent): void {
+    if (!event.isPrimary || event.button !== 0 || this.turning() || this.menu.isOpen()) return;
+    const element = event.currentTarget as HTMLElement;
+    this.swiping={id:event.pointerId,x:event.clientX,y:event.clientY,width:element.clientWidth};
+    element.setPointerCapture(event.pointerId);
+  }
+  protected swipeMove(event: PointerEvent): void {
+    const swipe=this.swiping;
+    if (!swipe || swipe.id!==event.pointerId) return;
+    const dx=event.clientX-swipe.x, dy=event.clientY-swipe.y;
+    if (Math.abs(dy)>Math.abs(dx) && Math.abs(dy)>18) { this.cancelSwipe(event); return; }
+    this.dragOffset.set(Math.max(-.18,Math.min(.18,dx/Math.max(1,swipe.width))));
+  }
+  protected swipeEnd(event: PointerEvent): void {
+    const swipe=this.swiping;
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+    this.cancelSwipe(event);
+    if (Math.abs(dx)>Math.min(70,swipe.width*.14) && Math.abs(dx)>Math.abs(dy)*1.3) this.turn(dx<0?1:-1);
+  }
+  protected cancelSwipe(event: PointerEvent): void {
+    if (this.swiping?.id === event.pointerId) { this.swiping=undefined; this.dragOffset.set(0); }
+  }
+  protected seek(index: number): void {
+    if (this.turning() || this.menu.isOpen() || index < 0 || index >= this.page().segments.length) return;
+    this.stopSegment(); this.segmentIndex.set(index); this.paused.set(false); this.reachedEnd=false; this.playSegment();
   }
   protected togglePause(): void {
+    if (this.menu.isOpen()) return;
     if (this.paused()) {
       this.paused.set(false);
       if (this.running() && this.voice.spokenLine()) this.voice.resume();
+      else if (this.reachedEnd && this.auto()) this.turn(1);
       else this.playSegment();
     } else {
       this.paused.set(true); clearTimeout(this.timer); this.voice.pause();
@@ -88,35 +141,59 @@ export class Storybook {
   protected toggleText(): void { this.textVisible.update(v => !v); }
   protected toggleAuto(): void {
     this.auto.update(a => !a);
-    if (this.auto() && !this.paused() && !this.running()) this.playSegment();
+    if (this.auto() && !this.isPaused() && !this.running() && !this.turning()) {
+      if (this.reachedEnd) this.turn(1);
+      else this.playSegment();
+    }
   }
   protected replay(): void {
-    this.stopSegment(); this.segmentIndex.set(0); this.paused.set(false); this.playSegment();
+    this.seek(0);
   }
   protected turn(direction: number): void {
-    if (this.turning() || (direction < 0 && this.pageIndex() === 0)) return;
+    if (this.finished || this.menu.isOpen() || this.turning() || (direction < 0 && this.pageIndex() === 0)) return;
     if (this.pageIndex() + direction >= this.config().pages.length) { this.finish(); return; }
     this.stopSegment();
     this.stopSound?.(); this.stopSound = undefined;
     this.oldImage.set(this.url(this.page().illustration));
+    this.reachedEnd=false; this.awaitingStart=true; this.dragOffset.set(0);
     this.pageIndex.update(i => i + direction); this.segmentIndex.set(0);
-    this.turning.set(direction);
     const sound = this.config().turn_sound_asset_id;
-    if (sound) this.stopTurn = this.sound.playFile(this.url(sound));
-    this.turnTimer = setTimeout(() => { this.turning.set(0); this.startPage(false); }, this.turnDuration());
+    this.stopTurn?.();
+    if (sound && this.voice.soundOn()) this.stopTurn = this.sound.playFile(this.url(sound));
+    this.beginTurn(direction);
   }
-  protected finish(): void { this.stop(); this.end({kind: 'story'}); }
+  private beginTurn(direction:number):void {
+    cancelAnimationFrame(this.turnFrame);
+    this.pageWidth.set(this.pageElement()?.nativeElement.clientWidth ?? 1);
+    this.turnProgress.set(0);
+    this.turning.set(direction);
+    let elapsed=0,previous=performance.now();
+    const duration=this.reduced()?150:Math.max(1,this.turnDuration());
+    const animate=(time:number)=>{
+      if (this.finished) return;
+      if (!this.menu.isOpen() && !document.hidden) elapsed += Math.max(0,Math.min(50,time-previous));
+      previous=time;
+      const progress=Math.min(1,elapsed/duration);
+      this.turnProgress.set(progress);
+      if (progress>=1) { this.turning.set(0); this.startPage(false);return; }
+      this.turnFrame=requestAnimationFrame(animate);
+    };
+    this.turnFrame=requestAnimationFrame(animate);
+  }
+  protected finish(): void { if (this.finished) return; this.finished=true; this.stop(); this.end({kind: 'story'}); }
   private startPage(reset: boolean): void {
+    this.stopTurn?.();this.stopTurn=undefined;
     if (reset) this.segmentIndex.set(0);
+    this.reachedEnd=false; this.awaitingStart=true;
     const page = this.page();
-    if (page.sound_asset_id) this.stopSound = this.sound.playFile(this.url(page.sound_asset_id));
+    if (page.sound_asset_id && this.voice.soundOn()) this.stopSound = this.sound.playFile(this.url(page.sound_asset_id));
     const next = this.config().pages[this.pageIndex() + 1];
     if (next) { const image = new Image(); image.src = this.url(next.illustration); }
-    if (!this.paused()) this.playSegment();
+    if (!this.isPaused()) this.playSegment();
   }
   private playSegment(): void {
     clearTimeout(this.timer);
-    this.running.set(false);
+    this.running.set(false); this.reachedEnd=false; this.awaitingStart=false;
     const segment = this.segment();
     if (this.voice.soundOn()) {
       this.voice.speak(segment.text, segment.audio_path ? this.url(segment.audio_path) : undefined);
@@ -127,16 +204,16 @@ export class Storybook {
   private scheduleSegment(): void {
     this.running.set(false);
     clearTimeout(this.timer);
-    if (this.paused()) return;
+    if (this.isPaused() || this.finished) return;
     const silent = !this.voice.soundOn() || this.voice.taskHearing().audioFailed;
     const segment = this.segment();
     const delay = silent ? (segment.reading_ms ?? Math.max(1800, segment.text.length * 52)) : 300;
     this.timer = setTimeout(() => {
       if (this.segmentIndex() + 1 < this.page().segments.length) {
         this.segmentIndex.update(i => i + 1); this.playSegment();
-      } else if (this.auto()) this.turn(1);
+      } else { this.reachedEnd=true; if (this.auto()) this.turn(1); }
     }, delay);
   }
   private stopSegment(): void { clearTimeout(this.timer); this.running.set(false); this.voice.stop(); }
-  private stop(): void { this.stopSegment(); clearTimeout(this.turnTimer); this.stopSound?.(); this.stopTurn?.(); }
+  private stop(): void { this.stopSegment(); cancelAnimationFrame(this.turnFrame); this.stopSound?.(); this.stopTurn?.(); }
 }

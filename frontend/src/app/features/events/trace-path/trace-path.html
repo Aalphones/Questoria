@@ -1,7 +1,7 @@
 <qst-task-card tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
   [notice]="notice()" [solved]="solved()" [fill]="true" (next)="done()">
   <div class="workspace">
-    <svg class="surface" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." data-board-canvas
+    <svg class="surface" [class.surface--complete]="solved() && !free()" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche. Pfeile bewegen den Cursor, Umschalt und Pfeile zeichnen." data-board-canvas
       [attr.aria-disabled]="solved() && !free() ? true : null" [attr.tabindex]="solved() && !free() ? -1 : 0"
       (keydown)="keyboard($event)" (keyup)="released($event)" (blur)="finishKeyboard()"
       (pointerdown)="begin($event)" (pointermove)="move($event)" (pointerup)="end($event)"
@@ -11,18 +11,21 @@
       }
       @for (path of config().strokes; track $index; let index = $index) {
         @if (matched().includes(index)) {
-          <polyline class="complete" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
+          <polyline class="complete" pathLength="100" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
         } @else if (config().mode !== 'connect' && (config().guide !== 'memory' || hints())) {
           <polyline class="guide" [class.faint]="config().guide === 'faint' && !hints()" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
           @if (demo() && index === active()) {
             <polyline class="demo" [attr.points]="svg(path)" pathLength="100" />
           }
+
         }
         @if (config().mode === 'connect' && !matched().includes(index)) {
           @for (point of path; track $index; let dot = $index) {
-            <circle class="checkpoint" [attr.cx]="point[0]*100" [attr.cy]="point[1]*100" r="2" role="button"
-              tabindex="0" data-board-target [attr.aria-label]="'Punkt ' + (dot+1)" (pointerdown)="$event.stopPropagation()"
-              (click)="tapCheckpoint(index,dot)" (keydown.enter)="$event.stopPropagation(); tapCheckpoint(index,dot)" (keydown.space)="$event.stopPropagation(); tapCheckpoint(index,dot)" />
+            <circle class="checkpoint" [class.checkpoint--next]="connectTarget()?.index === index && connectTarget()?.p === dot"
+              [class.checkpoint--visited]="index*100+dot < assistIndex() && index === active()"
+              [attr.cx]="point[0]*100" [attr.cy]="point[1]*100" r="2" role="button"
+              tabindex="0" data-board-target [attr.aria-label]="'Punkt ' + (dot+1)"
+              (click)="$event.detail === 0 && tapCheckpoint(index,dot)" (keydown.enter)="$event.stopPropagation(); tapCheckpoint(index,dot)" (keydown.space)="$event.stopPropagation(); tapCheckpoint(index,dot)" />
             <text [attr.x]="point[0]*100" [attr.y]="point[1]*100-3" text-anchor="middle" font-size="3">{{ dot+1 }}</text>
           }
         }
@@ -30,12 +33,25 @@
       @for (path of freePaths(); track $index) {
         <polyline class="complete" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
       }
-      <polyline class="current" [attr.points]="svg(trail())" [attr.stroke-width]="config().width ?? 2" />
+      <polyline class="current" [class.current--near]="feedback()?.near" [attr.points]="svg(trail())" [attr.stroke-width]="config().width ?? 2" />
+      @if (drawingTip(); as tip) {
+        <circle class="drawing-tip" [attr.cx]="tip[0]*100" [attr.cy]="tip[1]*100" [attr.r]="(config().width ?? 2)/2 + 1" />
+      }
+      @if (feedback()?.next; as next) {
+        <circle class="next-point" [attr.cx]="next[0]*100" [attr.cy]="next[1]*100" r="2.1" />
+      }
       @if (keyboardMode()) { <circle [attr.cx]="keyboardPoint()[0]*100" [attr.cy]="keyboardPoint()[1]*100" r="2" fill="none" stroke="#264c58" stroke-width=".8" /> }
     </svg>
     <div class="toolbar">
       @if (!free()) {
-        <p>{{ matched().length }} von {{ config().strokes.length }} Strichen</p>
+        <div class="trace-progress"><strong>{{ matched().length }} / {{ config().strokes.length }} Striche</strong>
+          <div class="stroke-lamps">@for (path of config().strokes; track $index) {
+            <i [class.finished]="matched().includes($index)" [class.active]="$index === active()"></i>
+          }</div>
+          @if (feedback(); as progress) {
+            <progress [value]="progress.percent" max="100" aria-label="Spurfortschritt"></progress>
+          }
+        </div>
         @if (time() !== null) { <p>Übungszeit: {{ time() }} s</p> }
       }
       @if (!solved() || free()) {

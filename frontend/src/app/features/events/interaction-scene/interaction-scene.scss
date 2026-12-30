@@ -37,3 +37,38 @@ progress { min-width: 4rem; width: 7rem; accent-color: #327c64; }
 .tool-cursor[data-effect="sparkle"]::after { border-color: #ffe28c; }
 @keyframes scatter { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tool-cursor::after { animation: none !important; } }
+
+.panel { width:100%; max-width:none; min-width:0; background:#fff3da; box-shadow:0 .4rem 1.6rem #2d211b26; }
+.stage { width:min(100%, 105dvh); max-height:none; box-shadow:0 .35rem 1rem #193b3d48; }
+.tool-list { justify-content:center; background:#d7e5d4; padding:.45rem; border-radius:.8rem; }
+.tool-list button { transition:transform .15s,background .15s; box-shadow:0 .15rem 0 #12292a80; }
+.tool-list button[aria-pressed=true] { transform:translateY(-3px); }
+.tool-list button:active { transform:scale(.94); }
+.zone--engaged { border-color:#83efb8; background:#83efb81b; box-shadow:0 0 1.2rem #a4ffca; }
+.tool-cursor { width:clamp(2.5rem,10%,6rem); filter:drop-shadow(0 .3rem .28rem #143d446e); }
+.tool-cursor--active { background:radial-gradient(circle,#fffbdca0,transparent 70%); }
+.tool-meter { width:115%; height:115%; position:absolute; inset:-7.5%; transform:rotate(-90deg); }
+.tool-meter circle { fill:none;stroke:#174c5860;stroke-width:3; }
+.tool-meter circle.fill { stroke:#fff394;stroke-width:3.7;stroke-linecap:round; transition:stroke-dasharray .15s ease-out; }
+.mask i { transition:opacity .16s ease-out; }
+.mask[data-effect=foam] i.covered { background:radial-gradient(circle at 30% 32%,#fff 24%,transparent 26%),radial-gradient(circle at 70% 70%,#f7ffff 39%,#cde9ef 42%,transparent 46%); }
+.action-feedback { position:absolute; pointer-events:none; z-index:40; transform:translate(-50%,-50%); display:grid; justify-items:center; gap:.3rem; animation:success-rise 1s ease-out forwards; }
+.action-feedback span { display:grid; place-items:center; width:clamp(2rem,4vw,3rem);aspect-ratio:1;border-radius:50%;background:#327b58;color:white;border:3px solid #fff2a3;font-size:1.55rem;font-weight:bold; }
+.action-feedback strong { font-size:clamp(.65rem,1.3vw,1.1rem);background:#173f45df;color:white;padding:.25rem .55rem;border-radius:.9rem;white-space:nowrap; }
+.action-feedback i { position:absolute; top:24%;left:50%;width:.45rem;aspect-ratio:1;border-radius:50%;background:#ffdf67;
+  animation:burst .7s ease-out forwards; }
+@keyframes success-rise { 0% { opacity:0; transform:translate(-50%,-20%) scale(.6) } 22% { opacity:1; transform:translate(-50%,-60%) scale(1.05) } 75% { opacity:1 } 100% { opacity:0;transform:translate(-50%,-115%) } }
+@keyframes burst { from { transform:rotate(var(--angle)) translateX(.2rem); opacity:1 } to { transform:rotate(var(--angle)) translateX(3rem); opacity:0 } }
+.value-meter { display:grid; gap:.15rem; flex:1 1 7rem; }
+.value-meter i { height:.5rem;background:#b9cbb8;border-radius:1rem;overflow:hidden; }
+.value-meter b { display:block;height:100%;background:#468365;transition:width .25s ease-out; }
+@media (orientation:portrait) { .stage { width:100%; } .panel { padding:.35rem; } .tool-list img { width:1.5rem;height:1.5rem; } }
+@media(prefers-reduced-motion:reduce) { .action-feedback { animation:none; } .action-feedback i { display:none; } .tool-list button,.tool-meter circle.fill,.mask i,.value-meter b { transition:none; } }
+
+.mask--transient-done { opacity:0; transition:opacity .35s ease-out; }
+.particle { position:absolute;z-index:31;pointer-events:none;width:clamp(.65rem,2.4%,1.4rem);aspect-ratio:1;border-radius:35% 65% 60% 40%;background:#c2f0ff;animation:surface-splash .65s ease-out forwards; }
+.particle[data-effect=foam] { background:#fff;border:1px solid #a7dce5; }
+.particle[data-effect=dust],.particle[data-effect=clean] { background:#cbb389; }
+.particle[data-effect=feed],.particle[data-effect=sparkle] { background:#ffe179; }
+@keyframes surface-splash { from { transform:translate(-50%,-50%) scale(.6);opacity:1 } to { transform:translate(-115%,-200%) scale(.2);opacity:0 } }
+@media(prefers-reduced-motion:reduce) { .particle { display:none; } .mask--transient-done{transition:none} }

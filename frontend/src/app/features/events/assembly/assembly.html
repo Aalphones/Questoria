@@ -1,6 +1,6 @@
 <qst-task-card tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
   [notice]="notice()" [solved]="done()" [fill]="true" (next)="finish()">
-  <div class="workspace">
+  <div class="workspace" [class.workspace--done]="done()" [class.workspace--segment]="segment()">
     @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }
     @if (segment()) {
       <div class="segment-row" aria-label="Zeichen trennen">
@@ -14,7 +14,12 @@
         }
       </div>
     } @else {
-      <div class="scroll-board">
+      <div class="build-status">
+        @if (free()) { <strong>{{ placed().length }} Teile gebaut</strong> }
+        @else { <strong>{{ filledSlots() }} / {{ requiredSlots().length }} Plätze</strong>
+          <progress [value]="filledSlots()" [max]="requiredSlots().length || 1" aria-label="Belegte Plätze"></progress> }
+      </div>
+      <div class="build-area"><div class="scroll-board">
         <div #board class="board" [style.aspect-ratio]="config().ratio ?? 1.6"
           [style.width.%]="zoom()*100"
           [style.background-image]="config().background ? 'url(' + url(config().background ?? '') + ')' : 'none'"
@@ -24,7 +29,7 @@
           }
           @for (slot of activeSlots(); track slot.id) {
             <button type="button" class="slot" [class.invisible]="assistance() === 'none' && !sequence()"
-              [class.guided]="assistance() === 'full' && fit(slot)" [disabled]="done()"
+              [class.guided]="assistance() === 'full' && fit(slot)" [class.snapping]="snapped() === slot.id" [disabled]="done()"
               [style.clip-path]="targetClip(slot)" [style.transform]="targetTransform(slot)"
               [style.left.%]="point(slot)[0]*100" [style.top.%]="point(slot)[1]*100"
               [style.width.%]="(slot.w ?? .16)*100" [style.height.%]="(slot.h ?? .19)*100"
@@ -34,13 +39,16 @@
           }
           @for (placement of placed(); track placement.id) {
             @if (part(placement.part); as item) {
-              <button type="button" class="placed" [disabled]="done()"
+              <button type="button" class="placed" [disabled]="done()" [class.dragging]="draggingPlacement(placement.id)"
+                [class.inserted]="lastInserted() === placement.id"
+                (pointerdown)="startPlacedDrag($event,placement)" (pointermove)="dragMove($event)"
+                (pointerup)="endDrag($event)" (pointercancel)="cancelDrag()" (lostpointercapture)="cancelDrag()"
                 [style.left.%]="placement.x*100" [style.top.%]="placement.y*100"
                 [style.width.%]="(item.w ?? .16)*extent(item)*placement.scale*100"
                 [style.height.%]="(item.h ?? .19)*extent(item)*placement.scale*100"
                 [style.z-index]="10+(item.layer ?? 1)"
                 [style.transform]="'translate(-50%, -50%) rotate(' + placement.angle + 'deg) scaleX(' + (placement.mirror ? -1 : 1) + ')'"
-                [attr.aria-label]="item.label + ' entfernen'" (click)="usePlaced(placement)">
+                [attr.aria-label]="item.label + (free() || sequence() ? ' verschieben oder entfernen' : ' entfernen')" (click)="usePlaced(placement)">
                 @if (item.crop) {
                   <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                     [style.background-position]="cropPosition(item)"></span>
@@ -49,6 +57,9 @@
                 } @else { <span>{{ item.label }}</span> }
               </button>
             }
+          }
+          @if (done() && config().mode === 'grid' && config().illustration) {
+            <img class="finished-picture" [src]="url(config().illustration ?? '')" alt="Fertiges Puzzle" />
           }
           @if (free() && selected()) {
             <span class="cursor" [style.left.%]="cursor()[0]*100" [style.top.%]="cursor()[1]*100">+</span>
@@ -72,9 +83,11 @@
         }
         @if (tray().length === 0) { <p>Alle Teile verwendet.</p> }
       </div>
+      </div>
       @if (ghost(); as drag) {
         @if (activePart(); as item) {
-          <div class="ghost" [style.left.px]="drag.x" [style.top.px]="drag.y">
+          <div class="ghost" [style.left.px]="drag.x" [style.top.px]="drag.y" [style.width.px]="ghostSize().width"
+            [style.height.px]="ghostSize().height" [style.transform]="ghostTransform()" [class.snapped]="snapped() !== null" [class.returning]="returning()">
             @if (item.crop) { <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
               [style.background-position]="cropPosition(item)"></span> }
             @else if (item.image) { <img [src]="url(item.image)" alt="" /> }

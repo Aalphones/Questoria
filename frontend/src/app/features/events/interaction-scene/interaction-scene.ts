@@ -44,6 +44,21 @@ export class InteractionScene {
   protected readonly touching = signal<Action | null>(null);
   protected readonly reaction = signal<{ action: Action; time: number } | null>(null);
   protected readonly time = signal(0);
+  protected readonly feedback = signal<{ x:number; y:number; label:string; stamp:number } | null>(null);
+  protected readonly holdingProgress = computed(() => {
+    const action = this.touching();
+    return action ? percent(action, this.state()) : 0;
+  });
+  protected readonly currentTarget = computed(() => {
+    const p = this.cursor();
+    return p && (this.touching() ?? this.findAction(p.x,p.y));
+  });
+  private feedbackTimer?: ReturnType<typeof setTimeout>;
+  private dragTool = false;
+  private reactionTimeout = 0;
+  protected readonly particles = signal<readonly { id:number;x:number;y:number;effect:string;born:number }[]>([]);
+  private lastParticle=0;
+  private particleSerial=0;
   protected readonly cells = Array.from({ length: 36 }, (_, i) => i);
   protected readonly visibleLayers = computed(() => this.scene().layers.filter(layer =>
     !layer.when || requirement(this.config(), this.state(), layer.when)));
@@ -83,18 +98,26 @@ export class InteractionScene {
     });
     afterNextRender(() => {
       this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const timer = setInterval(() => {
-        if (this.pause.isOpen()) return;
-        this.pollController();
-        if (!this.reduceMotion && (this.visibleLayers().some(layer => layer.idle) || this.touching() || this.reaction())) {
-          this.time.set(Date.now());
+      let frame = 0, last = 0, lastPoll = 0;
+      const tick = (now:number) => {
+        if (!this.pause.isOpen() && !document.hidden) {
+          if (now - lastPoll >= 50) { this.pollController(); lastPoll = now; }
+          const wall = Date.now();
+          if (this.reaction() && wall >= this.reactionTimeout) this.reaction.set(null);
+          if (this.particles().some(p=>wall-p.born>650)) this.particles.update(list=>list.filter(p=>wall-p.born<=650));
+          if (!this.reduceMotion && now-last >= 30 && (this.visibleLayers().some(layer => layer.idle) || this.touching() || this.reaction())) {
+            this.time.set(wall); last = now;
+          }
         }
-      }, 50);
+        frame = requestAnimationFrame(tick);
+      };
       this.time.set(Date.now());
-      this.destroy.onDestroy(() => clearInterval(timer));
+      frame = requestAnimationFrame(tick);
+      this.destroy.onDestroy(() => cancelAnimationFrame(frame));
     });
     this.destroy.onDestroy(() => {
       clearInterval(this.holdTimer);
+      clearTimeout(this.feedbackTimer);
       this.stopSound?.();
       this.narration.stop();
     });
@@ -150,7 +173,7 @@ export class InteractionScene {
     const touching = this.touching();
     const reaction = this.reaction();
     const active = touching?.reaction?.layer === layer.id ? touching.reaction : undefined;
-    const finished = reaction?.action.reaction?.layer === layer.id ? reaction.action.reaction : undefined;
+    const finished = reaction?.action.scene === this.scene().id && reaction?.action.reaction?.layer === layer.id ? reaction.action.reaction : undefined;
     const clip = active ?? finished ?? layer.idle;
     if (!clip?.frames.length) return undefined;
     const elapsed = active ? this.time() - this.touchStart : finished && reaction ? this.time() - reaction.time : this.time();
@@ -161,12 +184,15 @@ export class InteractionScene {
   }
   protected toolStart(event: PointerEvent, id: string): void {
     this.select(id);
-    if (this.pause.isOpen() || event.button !== 0 || !this.action() || this.action()?.gesture !== 'drop') return;
+    if (this.pause.isOpen() || !event.isPrimary || event.button !== 0 || !this.action() || this.action()?.gesture !== 'drop') return;
     this.activePointer = event.pointerId;
+    this.dragTool = true;
+    this.cursor.set(this.point(event));
+    this.touchStart = Date.now();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
   protected pointerStart(event: PointerEvent): void {
-    if (this.pause.isOpen() || event.button !== 0 || this.activePointer !== null) return;
+    if (this.pause.isOpen() || !event.isPrimary || event.button !== 0 || this.activePointer !== null) return;
     const point = this.point(event);
     const action = this.findAction(point.x, point.y);
     if (!action) {
@@ -179,11 +205,14 @@ export class InteractionScene {
       return;
     }
     this.pushHistory();
+    this.dragTool = false;
     this.activePointer = event.pointerId;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.cursor.set(point);
     this.touchStart = Date.now();
     this.touching.set(action);
+    this.time.set(this.touchStart);
+    this.emitParticle(point,action);
     if (action.gesture === 'stroke') this.apply(action, strokeCells(action.zone, point.x, point.y));
     if (action.gesture === 'hold') {
       this.holdTimer = setInterval(() => {
@@ -199,6 +228,7 @@ export class InteractionScene {
     this.cursor.set(point);
     const action = this.touching();
     if (action?.gesture === 'stroke' && inZone(action.zone, point.x, point.y, .015)) {
+      this.emitParticle(point,action);
       const cells = new Set<number>();
       const steps = previous ? Math.min(20, Math.ceil(Math.hypot(previous.x - point.x, previous.y - point.y) / .025)) : 0;
       for (let i = 0; i <= steps; i++) {
@@ -211,14 +241,25 @@ export class InteractionScene {
     }
     if (action?.gesture === 'hold' && !inZone(action.zone, point.x, point.y, .04)) this.stopTouch();
   }
+  private emitParticle(point:{x:number;y:number},action:Action):void {
+    const now=Date.now();
+    if (this.reduceMotion || !action.effect || now-this.lastParticle<45) return;
+    this.lastParticle=now;
+    this.particles.update(list=>[...list.slice(-12),{id:++this.particleSerial,x:point.x,y:point.y,effect:action.effect!,born:now}]);
+  }
+  protected transientMask(action:Action):boolean {
+    return this.state().completed.includes(action.id) && !action.repeatable && !action.mask &&
+       ['water','dust','sparkle','feed'].includes(action.effect ?? '');
+  }
   protected pointerEnd(event: PointerEvent): void {
     if (event.pointerId !== this.activePointer) return;
     const point = this.point(event);
     const action = this.touching() ?? this.findAction(point.x, point.y);
-    if (action && (action.gesture === 'tap' || action.gesture === 'drop') && inZone(action.zone, point.x, point.y, .035)) {
+    if (action && (this.dragTool ? action.gesture === 'drop' : (action.gesture === 'tap' || action.gesture === 'drop')) && inZone(action.zone, point.x, point.y, .035)) {
       if (!this.touching()) this.pushHistory();
       this.apply(action);
     }
+    else if (this.dragTool) this.notice.set('Zieh das Werkzeug direkt auf die passende Stelle.');
     this.stopTouch();
   }
   protected pointerCancel(event: PointerEvent): void {
@@ -238,7 +279,7 @@ export class InteractionScene {
     const previous = this.history.pop();
     if (previous) this.save(previous);
     this.canUndo.set(this.history.length > 0);
-    this.reaction.set(null);
+    this.reaction.set(null); this.particles.set([]);this.feedback.set(null);
     this.notice.set('Ein Schritt zurück.');
   }
   protected end(skip = false): void {
@@ -300,7 +341,15 @@ export class InteractionScene {
     const finished = next.completed.length > prev.completed.length ||
       (action.repeatable && !next.progress[action.id]?.length);
     if (!finished) return;
-    this.reaction.set({ action, time: Date.now() });
+    const now = Date.now();
+    const point = this.cursor() ?? { x:action.zone.x + action.zone.width/2, y:action.zone.y + action.zone.height/2 };
+    this.time.set(now);
+    this.reaction.set({ action, time: now });
+    const clip = action.reaction;
+    this.reactionTimeout = now + Math.max(850, (clip?.frame_ms ?? 140)*(clip?.frames.length ?? 1));
+    this.feedback.set({x:point.x,y:point.y,label:action.label,stamp:now});
+    clearTimeout(this.feedbackTimer);
+    this.feedbackTimer = setTimeout(() => this.feedback.set(null), 1050);
     this.notice.set(action.success ?? 'Gut gemacht!');
     this.stopSound?.();
     if (action.success && this.narration.mode() === 'listen' && this.narration.soundOn()) {
@@ -315,6 +364,7 @@ export class InteractionScene {
   private stopTouch(): void {
     clearInterval(this.holdTimer);
     this.activePointer = null;
+    this.dragTool = false;
     this.touching.set(null);
     this.cursor.set(null);
   }

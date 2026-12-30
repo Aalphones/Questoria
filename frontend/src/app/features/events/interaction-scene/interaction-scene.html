@@ -8,9 +8,9 @@
     }
     <span role="status">{{ completedCount() }} / {{ requiredCount() }} erledigt</span>
   </header>
-  <div class="stage" #stage [style.background-image]="'url(' + url(scene().background) + ')'"
+  <div class="stage" #stage [class.active-stage]="cursor() !== null" [style.background-image]="'url(' + url(scene().background) + ')'"
     (pointerdown)="pointerStart($event)" (pointermove)="pointerMove($event)"
-    (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)">
+    (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
     @for (layer of visibleLayers(); track layer.id) {
       <img class="layer" [src]="url(layerSprite(layer))" alt=""
         [style.left.%]="100 * layerPosition(layer).x" [style.top.%]="100 * layerPosition(layer).y"
@@ -19,7 +19,7 @@
     }
     @for (a of sceneActions(); track a.id) {
       @if (a.gesture === 'stroke' && (a.effect || a.mask)) {
-        <div class="mask" [attr.data-effect]="a.effect" [style.left.%]="a.zone.x * 100"
+        <div class="mask" [class.mask--transient-done]="transientMask(a)" [attr.data-effect]="a.effect" [style.left.%]="a.zone.x * 100"
           [style.top.%]="a.zone.y * 100" [style.width.%]="a.zone.width * 100"
           [style.height.%]="a.zone.height * 100">
           @for (cell of cells; track cell) {
@@ -29,24 +29,41 @@
           }
         </div>
       }
-      @if ((hint() || config().help === 'always') && action()?.id === a.id) {
-        <div class="zone" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
+      @if (((hint() || config().help === 'always') && action()?.id === a.id) || currentTarget()?.id === a.id) {
+        <div class="zone" [class.zone--engaged]="currentTarget()?.id === a.id" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
           [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100"></div>
       }
     }
+    @for (particle of particles(); track particle.id) {
+      <i class="particle" [attr.data-effect]="particle.effect" [style.left.%]="particle.x*100" [style.top.%]="particle.y*100"></i>
+    }
     @if (cursor(); as pos) {
-      <div class="tool-cursor" [attr.data-effect]="touching()?.effect"
+      <div class="tool-cursor" [class.tool-cursor--active]="currentTarget() !== undefined && currentTarget() !== null" [attr.data-effect]="currentTarget()?.effect"
         [style.left.%]="100 * pos.x" [style.top.%]="100 * pos.y">
         @if (currentTool().sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
         @else { <span>✦</span> }
+        @if (touching()?.gesture === 'hold' || touching()?.gesture === 'stroke') {
+          <svg class="tool-meter" viewBox="0 0 42 42" aria-hidden="true">
+            <circle cx="21" cy="21" r="18" pathLength="100" />
+            <circle class="fill" cx="21" cy="21" r="18" pathLength="100" [attr.stroke-dasharray]="holdingProgress() + ' 100'" />
+          </svg>
+        }
       </div>
     }
+    @if (feedback(); as fx) {
+      @for (f of [fx]; track f.stamp) {
+        <div class="action-feedback" [style.left.%]="f.x*100" [style.top.%]="f.y*100">
+          <span>✓</span><strong>{{ f.label }}</strong>
+          @for (n of [0,1,2,3,4,5]; track n) { <i [style.--angle]="(n*60)+'deg'"></i> }
+        </div>
+      }
+    }
   </div>
-  <nav class="tool-list" aria-label="Werkzeuge">
+  <nav class="tool-list"  aria-label="Werkzeuge">
     @for (tool of tools(); track tool.id) {
       <button type="button" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id)"
         (pointerdown)="toolStart($event, tool.id)" (pointermove)="pointerMove($event)"
-        (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)">
+        (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
         @if (tool.sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
         <span>{{ tool.label }}</span>
       </button>
@@ -69,7 +86,7 @@
   @if (config().variables.length) {
     <div class="values">
       @for (v of config().variables; track v.id; let i = $index) {
-        <span>{{ v.label }}: {{ state().values[i] }}/{{ v.max }}</span>
+        <span class="value-meter"><strong>{{ v.label }}: {{ state().values[i] }}/{{ v.max }}</strong><i><b [style.width.%]="state().values[i]/v.max*100"></b></i></span>
       }
     </div>
   }

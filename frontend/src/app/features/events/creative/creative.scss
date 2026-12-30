@@ -17,3 +17,44 @@ button:disabled { opacity: .5; cursor: default; }
   .tools { max-height: 31dvh; }
 }
 .canvas:focus-visible { outline: 3px solid #145c70; outline-offset: 3px; }
+
+.workspace { width:100%; min-height:100%; align-items:center; gap:clamp(.5rem,1.3vw,1.5rem); }
+.canvas { width:min(66cqh, 61vw, 650px); box-shadow:0 .4rem 1rem #30514c30; background:#fffdf5; }
+.tools { max-width:min(36vw,30rem); max-height:72cqh; align-self:center; padding:.4rem;
+  background:#e9dfc8;border-radius:1rem;box-shadow:0 .2rem .7rem #173d3820; }
+.toolbar button { transition:background .12s, transform .12s; box-shadow:0 .15rem 0 #b5a58b; }
+.toolbar button:active { transform:scale(.94); }
+.swatch { width:1.55rem;height:1.55rem;box-shadow:inset 0 .16rem .15rem #fff7; }
+.canvas polygon { transition:fill .16s ease-out; }
+.brush-cursor { fill:none;stroke-width:.7;stroke-dasharray:1.2 1; pointer-events:none; }
+.sticker-outline { stroke:#215c70;stroke-width:.65;stroke-dasharray:1.5 1;fill:none; }
+.mix-workbench { width:min(100%,36rem); display:grid; gap:.55rem; justify-items:center; padding:.6rem;
+  background:#d8d1b3; border:3px solid #bca27c; border-radius:1rem; }
+.ingredients { display:flex;align-items:center;gap:1rem; }
+.ingredients > div { display:grid;justify-items:center; gap:.15rem; min-width:5rem; opacity:.65; }
+.ingredients > div.filled { opacity:1; animation:drop-pigment .3s ease-out; }
+.ingredients i { width:2.9rem;aspect-ratio:1;border-radius:44% 56% 48% 52%;background:var(--pigment);box-shadow:inset 0 .3rem .6rem #fff8,0 .2rem .3rem #21423f49; }
+@keyframes drop-pigment { from { transform:translateY(-.6rem) scale(.8) } to { transform:none } }
+.pot { width:min(38cqh,50vw,330px); min-width:9rem;position:relative; border:clamp(.55rem,1vw,.9rem) solid #d5ab73; border-radius:50%; overflow:hidden;
+  box-shadow:inset 0 .2rem 1rem #86673a60,0 .6rem 0 #9c7750,0 .9rem 1rem #233b3d45; isolation:isolate; }
+.paint-liquid { position:absolute; inset:3%; border-radius:50%; background:conic-gradient(var(--first) 0deg 130deg,var(--second) 130deg 300deg,var(--first) 300deg);
+  transform:rotate(var(--swirl)); box-shadow:inset 0 0 1.15rem #3b2c2950,inset 0 .35rem .7rem #ffffff85; }
+.pot--mixed .paint-liquid { background:var(--blend); animation:blend-pop .38s ease-out; }
+.pot--ready { cursor:grab; }
+.stir-stick { position:absolute; width:12%; height:58%; bottom:50%; left:44%; border-radius:50% .55rem;
+  background:linear-gradient(90deg,#9f6838,#e8ba7c 50%,#89532a); box-shadow:.2rem .2rem .3rem #412b2760;
+  transform-origin:50% 100%;transform:rotate(var(--swirl));pointer-events:none; }
+.pot span { z-index:2;position:relative;font-size:clamp(.85rem,2vw,1.2rem);pointer-events:none; }
+.mix-workbench progress { width:80%;accent-color:#287e63; }
+.mix-controls { justify-content:center; }
+@keyframes blend-pop { from { opacity:.55; transform:scale(.94) } to { opacity:1; transform:none } }
+@media (orientation:portrait),(max-width:760px) {
+  .workspace { align-content:start; }
+  .canvas { width:min(48cqh,92vw,480px); }
+  .tools { max-width:100%;max-height:none; }
+  .pot { width:min(30cqh,65vw,260px); }
+}
+@media (prefers-reduced-motion:reduce) { .ingredients > div.filled,.pot--mixed .paint-liquid { animation:none; } .canvas polygon,.toolbar button { transition:none; } }
+
+.paint-liquid::after { content:'';position:absolute;inset:0;border-radius:inherit;background:var(--preview-blend);opacity:var(--mix-fraction,0);transition:opacity .15s linear; }
+.pot--mixed .paint-liquid::after { display:none; }
