@@ -180,15 +180,18 @@ final class SavegameValidator
         $fail = static function (): never {
             throw new ApiException(422, 'Ungültiger Strategie-Spielstand');
         };
-        if (!is_string($raw) || strlen($raw) > 24000) {
+        if (!is_string($raw) || strlen($raw) > 64000) {
             $fail();
         }
         $value = json_decode($raw, true);
+        if (is_array($value) && !array_key_exists('logistics', $value) && strlen($raw) > 24000) {
+            $fail();
+        }
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -232,6 +235,49 @@ final class SavegameValidator
                 $keys[$job['id']] = true;
             }
         }
+        $logistics = $value['logistics'] ?? null;
+        if (array_key_exists('logistics', $value)) {
+            $balances = static fn (mixed $v): bool => is_array($v) && count($v) <= 6
+                && array_all(array_keys($v), static fn (mixed $key): bool => $id((string) $key))
+                && array_all($v, static fn (mixed $n): bool => $int($n, 0, 100000));
+            if (!is_array($logistics) || array_diff(array_keys($logistics), ['sites', 'routes', 'carriers', 'delivered', 'nextCarrier']) !== []
+                || !is_array($logistics['sites'] ?? null) || count($logistics['sites']) > 40
+                || !is_array($logistics['delivered'] ?? null) || count($logistics['delivered']) > 40
+                || !is_array($logistics['routes'] ?? null) || !array_is_list($logistics['routes']) || count($logistics['routes']) > 12
+                || !is_array($logistics['carriers'] ?? null) || !array_is_list($logistics['carriers']) || count($logistics['carriers']) > 12
+                || !$int($logistics['nextCarrier'] ?? null, 1, 1000000)) {
+                $fail();
+            }
+            foreach ($logistics['sites'] as $key => $site) {
+                if (!$id((string) $key) || !is_array($site) || !$balances($site['stock'] ?? null) || !$int($site['remaining'] ?? null, 0, 1200)) {
+                    $fail();
+                }
+            }
+            foreach ($logistics['delivered'] as $key => $stock) {
+                if (!$id((string) $key) || !$balances($stock)) {
+                    $fail();
+                }
+            }
+            $routes = $carriers = $cargoRoutes = [];
+            foreach ($logistics['routes'] as $route) {
+                if (!is_array($route) || !$id($route['id'] ?? null) || isset($routes[$route['id']])
+                    || !$id($route['source'] ?? null) || !$id($route['target'] ?? null) || $route['source'] === $route['target']
+                    || !$id($route['resource_id'] ?? null) || !$int($route['amount'] ?? null, 1, 100000)) {
+                    $fail();
+                }
+                $routes[$route['id']] = true;
+            }
+            foreach ($logistics['carriers'] as $cargo) {
+                if (!is_array($cargo) || !$int($cargo['id'] ?? null, 1, $logistics['nextCarrier'] - 1) || isset($carriers[$cargo['id']])
+                    || !$id($cargo['route'] ?? null) || isset($cargoRoutes[$cargo['route']])
+                    || !$id($cargo['source'] ?? null) || !$id($cargo['target'] ?? null) || !$id($cargo['resource_id'] ?? null)
+                    || !$int($cargo['amount'] ?? null, 1, 100000) || !$int($cargo['x'] ?? null, 0, 19) || !$int($cargo['y'] ?? null, 0, 19)
+                    || !$int($cargo['nextMove'] ?? null, 0, 6200) || !is_bool($cargo['returning'] ?? null) || !is_bool($cargo['stalled'] ?? null)) {
+                    $fail();
+                }
+                $carriers[$cargo['id']] = $cargoRoutes[$cargo['route']] = true;
+            }
+        }
         foreach ($value['history'] as $index => $entry) {
             if (!is_array($entry) || ($entry['seq'] ?? null) !== $index + 1
                 || !$int($entry['tick'] ?? null, 0, $value['tick'])
@@ -242,6 +288,12 @@ final class SavegameValidator
             if ($kind === 'research') {
                 if ($research === null || !$id($entry['type'] ?? null)
                     || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick']) !== []) {
+                    $fail();
+                }
+            } elseif ($kind === 'route' || $kind === 'cancel_route') {
+                if ($logistics === null || ($kind === 'route'
+                    ? !$id($entry['source'] ?? null) || !$id($entry['target'] ?? null) || !$id($entry['resource_id'] ?? null) || !$int($entry['amount'] ?? null, 1, 100000)
+                    : !$id($entry['route'] ?? null))) {
                     $fail();
                 }
             } elseif ($kind === 'build' || $kind === 'move') {

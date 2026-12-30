@@ -212,6 +212,12 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/logistics/carrier_sprite_asset_id": "Strategie: echte passende Weltgrafik des Trägers (sprite), vorhandene Medien zuerst suchen.",
+        "/events/*/config/logistics/starting_routes": "Strategie: source/target sind eigene Startgebäude-IDs, resource_id ist lokale Ware, amount passt in beide Lager.",
+        "/events/*/config/buildings/*/storage": "Strategie: Kapazität je lokaler Ware. Neubauten starten leer.",
+        "/events/*/config/buildings/*/recipe": "Strategie: mehrere in storage erlaubte Zutaten/Erzeugnisse, duration_ticks in 50-ms-Takten.",
+        "/events/*/config/starting_buildings/*/stock": "Strategie: einmaliger lokaler Startbestand innerhalb der Lagerkapazität.",
+        "/events/*/config/goal/destination": "Strategie delivery: eigenes Startgebäude mit Kapazität für goal.resource.",
         "/events/*/config/research/*/facility": "Strategie: vorhandener Gebäudetyp; fertiges eigenes Gebäude erforderlich.",
         "/events/*/config/research/*/requires": "Strategie: Forschungs-IDs derselben Partie; keine Zyklen, einschließlich Freischaltung des Forschungsgebäudes.",
         "/events/*/config/research/*/costs/*/resource_id": "Strategie: ID aus resources. Kosten beim Einreihen sofort abgebucht.",

@@ -155,7 +155,11 @@ final class StrategyRules
         foreach (array_keys($technologies) as $key) {
             $visit((string) $key);
         }
+        StrategyLogisticsRules::check($config, $path, $resources, $buildings);
         $goal = $config['goal'];
+        if ($goal['kind'] === 'delivery') {
+            return; // Local delivery target validated by StrategyLogisticsRules.
+        }
         if ($goal['kind'] === 'defeat') {
             if (!$enemy || isset($goal['resource']) || isset($goal['amount'])
                 || (!array_any($config['starting_units'], static fn (array $unit): bool => $unit['side'] === 'player')

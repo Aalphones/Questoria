@@ -1,14 +1,16 @@
 <section class="strategy-shell" [style.--columns]="config().columns" [style.--rows]="config().rows">
   <header class="strategy-hud">
     <div class="crest" aria-hidden="true">✦</div>
-    <div class="objective"><strong>{{config().title}}</strong><span>{{config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen'}}</span></div>
+    <div class="objective"><strong>{{config().title}}</strong><span>{{config().goal.kind==='delivery'?'Waren liefern':config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen'}}</span></div>
     <div class="counters">
-      @for(r of config().resources;track r.id){<div class="counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
+      @for(r of globalHudResources();track r.id){<div class="counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
       <div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>
       @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
+      @if(config().goal.kind==='delivery'){<div class="counter delivery-goal" [attr.aria-label]="resourceLabel(config().goal.resource!)+' geliefert '+goalDelivered()+' von '+config().goal.amount"><i>▣</i><b>{{goalDelivered()}}/{{config().goal.amount}}</b></div>}
       @if(config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
     </div>
     @if(config().research?.length){<button class="research-toggle" [class.active]="researchOpen()" [attr.aria-expanded]="researchOpen()" aria-label="Forschung" (click)="toggleResearch()">✧ @if(researchQueue().length){<sup>{{researchQueue().length}}</sup>}</button>}
+    @if(config().logistics){<button class="research-toggle" [class.active]="routesOpen()" [attr.aria-expanded]="routesOpen()" aria-label="Warenrouten" (click)="toggleRoutes()">⇄</button>}
     <button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" aria-label="Pause und Menü">Ⅱ</button>
   </header>
   <div class="strategy-body">
@@ -17,7 +19,7 @@
         @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
         @if(state();as s){
           @for(b of s.structures;track b.id){
-            <button class="entity building" [class.enemy]="b.side==='enemy'" [class.selected]="selected()===b.id" [class.constructing]="b.ready>s.tick" [class.hit]="hits().has(b.id)"
+            <button class="entity building" [class.enemy]="b.side==='enemy'" [class.selected]="selected()===b.id" [class.constructing]="b.ready>s.tick" [class.hit]="hits().has(b.id)" [class.ship-target]="shipping() && b.side==='player' && b.id!==shipping()?.source && storageFor(b).length>0"
               [style.left.%]="b.x/config().columns*100" [style.top.%]="b.y/config().rows*100" [style.width.%]="width(b)/config().columns*100" [style.height.%]="height(b)/config().rows*100" (click)="pointerEntity($event,b.id)" [attr.aria-label]="name(b.type)">
               @if(sprite(b.type);as src){<img [src]="src" alt="">}@else{<span class="structure-art">{{symbol(b)}}</span>}
               <span class="entity-label">{{name(b.type)}}</span><span class="health"><i [style.width.%]="hp(b)"></i></span>
@@ -30,6 +32,12 @@
               @if(sprite(u.type);as src){<img [src]="src" alt="">}@else{<span class="unit-art">{{symbol(u)}}</span>}
               <span class="health"><i [style.width.%]="hp(u)"></i></span>
             </button>
+          }
+          @for(p of s.logistics?.carriers??[];track p.id){
+            <span class="logistics-carrier" [class.waiting]="p.stalled" [class.returning]="p.returning" [style.left.%]="(p.x+.5)/config().columns*100" [style.top.%]="(p.y+.5)/config().rows*100" [attr.aria-label]="resourceLabel(p.resource_id)+' '+p.amount">
+              @if(carrierSprite();as src){<img [src]="src" alt="">}
+              <small>{{p.stalled?'Ⅱ':p.returning?'↶':'◈'}} {{p.amount}} {{resourceLabel(p.resource_id)}}</small>
+            </span>
           }
           @if(orderMarker();as marker){<span class="order-marker" aria-hidden="true" [style.left.%]="(marker.x+.5)/config().columns*100" [style.top.%]="(marker.y+.5)/config().rows*100"></span>}
           @for(impact of impacts();track impact.id){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}
@@ -48,7 +56,15 @@
       }
     </div>
     <aside class="command-dock" [class.research-dock]="researchOpen()">
-      @if(researchOpen()){
+      @if(routesOpen()){
+        <div class="dock-title"><strong>⇄ Warenrouten</strong><button (click)="toggleRoutes()" aria-label="Routen schließen">×</button></div>
+        <div class="route-list">
+          @for(r of state()?.logistics?.routes??[];track r.id){
+            <div class="route-card"><span><strong>{{siteName(r.source)}} → {{siteName(r.target)}}</strong><small>◈ {{r.amount}} {{resourceLabel(r.resource_id)}}</small></span><i [attr.aria-label]="routeStatusLabel(r)" [title]="routeStatusLabel(r)">{{routeStatus(r)}}</i><button type="button" [disabled]="paused()" (click)="cancelRoute(r)" aria-label="Route abbrechen">×</button></div>
+          }
+          @empty{<p class="route-empty">⇄ Lager auf der Karte wählen</p>}
+        </div>
+      }@else if(researchOpen()){
         <div class="dock-title"><strong>✧ Forschung <small>{{completedTech().length}}/{{config().research?.length}}</small></strong><button (click)="toggleResearch()" aria-label="Forschung schließen">×</button></div>
         @if(researchQueue().length){
           <div class="tech-queue" aria-label="Forschungswarteschlange">
@@ -92,7 +108,20 @@
           </div>
         }
       }@else if(selectedBuilding();as b){
-        <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div>
+        <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null);clearShipment()" aria-label="Auswahl aufheben">×</button></div>
+        @if(b.side==='player'&&storageFor(b).length){
+          <div class="local-stores">
+            @for(r of storageFor(b);track r.resource_id){
+              <button class="stock-card" type="button" [class.selected]="shipping()?.resource_id===r.resource_id" [disabled]="paused()" (click)="chooseShipment(b,r.resource_id)" [attr.aria-label]="resourceLabel(r.resource_id)+' '+stockAmount(b,r.resource_id)+' von '+r.capacity+'; Route starten'">
+                <span>◈ {{resourceLabel(r.resource_id)}}</span><strong>{{stockAmount(b,r.resource_id)}}/{{r.capacity}}</strong>
+                <progress [value]="stockAmount(b,r.resource_id)" [max]="r.capacity"></progress>
+                @if(stockReserved(b,r.resource_id)){<small>⇥ {{stockReserved(b,r.resource_id)}}</small>}
+              </button>
+            }
+          </div>
+          @if(siteStatus(b)!=='none'){<div class="recipe-status"><span>{{siteStatus(b)==='ingredients'?'◈ Zutaten fehlen':siteStatus(b)==='full'?'▣ Lager voll':'⚒ Produktion'}}</span><progress [value]="recipeRemaining(b)>0?recipeDuration(b)-recipeRemaining(b):0" [max]="recipeDuration(b)"></progress></div>}
+          @if(shipping();as ship){<div class="shipment-choice"><button (click)="adjustShipment(-1)" aria-label="Menge verringern">−</button><strong>◈ {{ship.amount}}</strong><button (click)="adjustShipment(1)" aria-label="Menge erhöhen">＋</button><button (click)="clearShipment()" aria-label="Route verwerfen">×</button><span>→ Ziellager</span></div>}
+        }
         <div class="choices">@for(type of training();track type){<button class="choice" [class.tech-locked]="locked(type,'unit')" [disabled]="paused()||(!locked(type,'unit')&&(writing()||b.side!=='player'||!!b.training||b.ready>(state()?.tick??0)))" (click)="train(type)">@if(sprite(type);as src){<img [src]="src" alt="">}@else{<i>✦</i>}<b>{{name(type)}}</b><small>{{locked(type,'unit')?'🔒 Forschung':costs(type,'unit')}}</small></button>}</div>
       }@else if(entity();as e){
         <div class="dock-title"><strong>{{name(e.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div>@if(e.side==='player'){<div class="move-hint">→ Ziel oder Gegner</div>}@else{<div class="move-hint">◆ Gegner</div>}

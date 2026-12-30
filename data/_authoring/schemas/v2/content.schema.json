@@ -19422,6 +19422,94 @@
                   "type": "string",
                   "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
                 }
+              },
+              "storage": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "capacity": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "resource_id",
+                    "capacity"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recipe": {
+                "type": "object",
+                "properties": {
+                  "inputs": {
+                    "type": "array",
+                    "minItems": 0,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "resource_id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "resource_id",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "outputs": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "resource_id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "resource_id",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "duration_ticks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1200
+                  }
+                },
+                "required": [
+                  "inputs",
+                  "outputs",
+                  "duration_ticks"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -19570,6 +19658,30 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 19
+              },
+              "stock": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "resource_id",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -19634,7 +19746,8 @@
             "kind": {
               "enum": [
                 "defeat",
-                "stockpile"
+                "stockpile",
+                "delivery"
               ]
             },
             "resource": {
@@ -19645,6 +19758,10 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100000
+            },
+            "destination": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
             }
           },
           "required": [
@@ -19748,6 +19865,63 @@
             ],
             "additionalProperties": false
           }
+        },
+        "logistics": {
+          "type": "object",
+          "properties": {
+            "step_ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "max_carriers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "carrier_sprite_asset_id": {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            "starting_routes": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "resource_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "source",
+                  "target",
+                  "resource_id",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "step_ticks",
+            "max_carriers"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

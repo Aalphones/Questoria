@@ -1,3 +1,4 @@
+import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
 import { InputModeService } from '../../../services/input-mode.service';
 import { DOCUMENT } from '@angular/common';
@@ -19,7 +20,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -40,6 +41,15 @@ export class Strategy {
   protected readonly buildKind = signal<string | null>(null);
   protected readonly selected = signal<string | null>(null);
   protected readonly researchOpen=signal(false);
+  protected readonly routesOpen=signal(false);
+  protected readonly shipping=signal<{source:string;resource_id:string;amount:number}|null>(null);
+  protected readonly globalHudResources=computed(()=>{
+    const c=this.config();if(!c.logistics)return c.resources;
+    const local=new Set(c.buildings.flatMap(b=>b.storage?.map(r=>r.resource_id)??[]));
+    const global=new Set([...c.buildings.flatMap(b=>[...b.costs.map(m=>m.resource_id),...(b.produces?[b.produces.resource_id]:[])]),...c.units.flatMap(u=>u.costs.map(m=>m.resource_id)),...(c.research??[]).flatMap(t=>t.costs.map(m=>m.resource_id))]);
+    return c.resources.filter(r=>!local.has(r.id)||global.has(r.id));
+  });
+  protected readonly goalDelivered=computed(()=>this.state()?.logistics?.delivered[this.config().goal.destination??'']?.[this.config().goal.resource??'']??0);
   protected readonly selectedTech=signal<string|null>(null);
   protected readonly researchDetail=computed(()=>this.config().research?.find(t=>t.id===this.selectedTech())??null);
   protected readonly completedTech=computed(()=>this.state()?.research?.completed??[]);
@@ -148,8 +158,8 @@ export class Strategy {
     return Math.max(0,e.hp/max*100);
   }
   protected blocked(p:Cell):boolean{return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y);}
-  protected build(type:string):void{if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
-  protected select(id:string):void{this.researchOpen.set(false);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  protected build(type:string):void{this.shipping.set(null);this.routesOpen.set(false);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected select(id:string):void{this.researchOpen.set(false);this.routesOpen.set(false);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
@@ -162,6 +172,7 @@ export class Strategy {
     if(entity&&'targetX' in entity&&entity.side==='player'){
       this.apply({kind:'move',seq:s.sequence+1,troop:entity.id,...p});return;
     }
+    if(this.shipping()){this.notice.set('Ziellager antippen');return;}
     this.selected.set(null);
   }
   protected train(type:string):void{
@@ -178,7 +189,7 @@ export class Strategy {
     const missing=d?.requires_research?.find(id=>!this.completedTech().includes(id));
     this.researchOpen.set(true);this.selectedTech.set(missing??this.config().research?.[0]?.id??null);
   }
-  protected toggleResearch():void{
+  protected toggleResearch():void{this.routesOpen.set(false);this.shipping.set(null);
     this.researchOpen.update(v=>!v);
     if(this.researchOpen()&&!this.selectedTech())this.selectedTech.set(this.config().research?.[0]?.id??null);
   }
@@ -205,6 +216,39 @@ export class Strategy {
     const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.queueTech(tech));return;}
     this.apply({kind:'research',seq:s.sequence+1,type:tech.id});
+  }
+  protected resourceLabel(key:string):string{return this.config().resources.find(r=>r.id===key)?.label??key;}
+  protected storageFor(b:Structure|Troop):LocalStorage[]{return this.config().buildings.find(d=>d.id===b.type)?.storage??[];}
+  protected stockAmount(b:Structure,key:string):number{return this.state()?.logistics?.sites[b.id]?.stock[key]??0;}
+  protected stockReserved(b:Structure,key:string):number{const l=this.state()?.logistics;return l?reservedInbound(l,b.id,key):0;}
+  protected siteStatus(b:Structure):string{const s=this.state();return s?siteRecipeStatus(this.config(),s,b):'none';}
+  protected recipeDuration(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)?.recipe?.duration_ticks??1;}
+  protected recipeRemaining(b:Structure):number{return this.state()?.logistics?.sites[b.id]?.remaining??0;}
+  protected siteName(id:string):string{const b=this.state()?.structures.find(b=>b.id===id);return b?this.name(b.type):id;}
+  protected carrierSprite():string|null{const src=this.config().logistics?.carrier_sprite_asset_id;return src?this.content.assetUrl(this.context(),src):null;}
+  protected toggleRoutes():void{this.researchOpen.set(false);this.shipping.set(null);this.routesOpen.update(v=>!v);}
+  protected chooseShipment(b:Structure,key:string):void{
+    if(b.side!=='player'||this.paused())return;
+    this.shipping.set({source:b.id,resource_id:key,amount:1});this.notice.set('Ziellager antippen');
+  }
+  protected adjustShipment(delta:number):void{
+    const ship=this.shipping(),b=this.selectedBuilding();if(!ship||!b)return;
+    const max=this.storageFor(b).find(r=>r.resource_id===ship.resource_id)?.capacity??1;
+    this.shipping.set({...ship,amount:Math.max(1,Math.min(max,ship.amount+delta))});
+  }
+  protected clearShipment():void{this.shipping.set(null);this.notice.set('');}
+  protected cancelRoute(route:DeliveryRoute):void{
+    const s=this.state();if(!s||this.paused())return;
+    if(this.writing()){this.queueInput(()=>this.cancelRoute(route));return;}
+    this.apply({kind:'cancel_route',seq:s.sequence+1,route:route.id});
+  }
+  protected routeStatus(r:DeliveryRoute):string{
+    const s=this.state();if(!s?.logistics)return '';
+    return ({moving:'→',returning:'↶',blocked:'⏸',source:'◈',full:'▣',waiting:'◷',ready:'✓'})[logisticsRouteStatus(this.config(),s,r)];
+  }
+  protected routeStatusLabel(r:DeliveryRoute):string{
+    const s=this.state();if(!s?.logistics)return '';
+    return ({moving:'Unterwegs',returning:'Rückkehr',blocked:'Weg blockiert',source:'Ware fehlt',full:'Ziellager voll',waiting:'Träger wartet',ready:'Versandbereit'})[logisticsRouteStatus(this.config(),s,r)];
   }
   protected costs(type:string,kind:'building'|'unit'):string{
     const d=(kind==='building'?this.config().buildings:this.config().units).find(b=>b.id===type);
@@ -233,6 +277,11 @@ export class Strategy {
       pending.selected===this.selected()&&pending.build===this.buildKind()&&(!pending.selected||!!this.entity()))pending.run();
   }
   private targetEntity(s:StrategyState,hit:Troop|Structure):void{
+    const shipping=this.shipping();
+    if(shipping){
+      if(!('ready' in hit)||hit.side!=='player'||hit.id===shipping.source||!this.storageFor(hit).some(r=>r.resource_id===shipping.resource_id&&r.capacity>=shipping.amount)){this.notice.set('Passendes Ziellager wählen');return;}
+      this.apply({kind:'route',seq:s.sequence+1,...shipping,target:hit.id});return;
+    }
     const selected=this.entity();
     if(selected&&'targetX' in selected&&selected.side==='player'&&hit.side==='enemy'){
       const point=approachTarget(this.config(),s,selected as Troop,hit);
@@ -287,7 +336,7 @@ export class Strategy {
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
-    this.notice.set('');if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build')this.buildKind.set(null);
+    this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build')this.buildKind.set(null);
     void this.save(result.state);
   }
   private async save(next:StrategyState):Promise<void>{
@@ -306,6 +355,7 @@ export class Strategy {
     if(saved){
       const previous=this.state();
       if(previous&&next.tick!==previous.tick){
+        const goal=this.config().goal;if(goal.kind==='delivery'&&(next.logistics?.delivered[goal.destination!]?.[goal.resource!]??0)>(previous.logistics?.delivered[goal.destination!]?.[goal.resource!]??0))pulseHaptic(18);
         if((next.research?.completed.length??0)>(previous.research?.completed.length??0))pulseHaptic(22,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
         const prior=[...previous.structures,...previous.troops],now=[...next.structures,...next.troops];
         const damaged=prior.filter(e=>(now.find(n=>n.id===e.id)?.hp??0)<e.hp);

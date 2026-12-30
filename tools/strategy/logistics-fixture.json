@@ -1,0 +1,288 @@
+{
+  "id": "labor_brotlieferung",
+  "title": "Vom Korn zum Brot",
+  "instruction": "Tippe auf die Bäckerei, wähle Brot und das Markt-Lager. Verfolge die Träger bis 6 Brote ankommen.",
+  "columns": 8,
+  "rows": 6,
+  "duration_ticks": 1000,
+  "blocked": [
+    {
+      "x": 4,
+      "y": 0
+    },
+    {
+      "x": 4,
+      "y": 5
+    }
+  ],
+  "resources": [
+    {
+      "id": "coin",
+      "label": "Münzen",
+      "initial": 8,
+      "capacity": 40
+    },
+    {
+      "id": "grain",
+      "label": "Korn",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "flour",
+      "label": "Mehl",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "water",
+      "label": "Wasser",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "bread",
+      "label": "Brot",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "bran",
+      "label": "Kleie",
+      "initial": 0,
+      "capacity": 40
+    }
+  ],
+  "buildings": [
+    {
+      "id": "farm",
+      "label": "Korngarten",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 2
+        }
+      ],
+      "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+      "storage": [
+        {
+          "resource_id": "grain",
+          "capacity": 8
+        }
+      ],
+      "recipe": {
+        "inputs": [],
+        "outputs": [
+          {
+            "resource_id": "grain",
+            "amount": 2
+          }
+        ],
+        "duration_ticks": 40
+      }
+    },
+    {
+      "id": "mill",
+      "label": "Mühle",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "sprite_asset_id": "4c02e2d39bb377b3745f40500f0bea0d.webp",
+      "storage": [
+        {
+          "resource_id": "grain",
+          "capacity": 6
+        },
+        {
+          "resource_id": "flour",
+          "capacity": 4
+        }
+      ],
+      "recipe": {
+        "inputs": [
+          {
+            "resource_id": "grain",
+            "amount": 2
+          }
+        ],
+        "outputs": [
+          {
+            "resource_id": "flour",
+            "amount": 1
+          }
+        ],
+        "duration_ticks": 40
+      }
+    },
+    {
+      "id": "bakery",
+      "label": "Bäckerei",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+      "storage": [
+        {
+          "resource_id": "flour",
+          "capacity": 4
+        },
+        {
+          "resource_id": "water",
+          "capacity": 6
+        },
+        {
+          "resource_id": "bread",
+          "capacity": 6
+        },
+        {
+          "resource_id": "bran",
+          "capacity": 6
+        }
+      ],
+      "recipe": {
+        "inputs": [
+          {
+            "resource_id": "flour",
+            "amount": 1
+          },
+          {
+            "resource_id": "water",
+            "amount": 1
+          }
+        ],
+        "outputs": [
+          {
+            "resource_id": "bread",
+            "amount": 2
+          },
+          {
+            "resource_id": "bran",
+            "amount": 1
+          }
+        ],
+        "duration_ticks": 40
+      }
+    },
+    {
+      "id": "market",
+      "label": "Markt-Lager",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+      "storage": [
+        {
+          "resource_id": "bread",
+          "capacity": 8
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Wache",
+      "health": 18,
+      "move_ticks": 5,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 12,
+      "projectile_ticks": 4,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "train_ticks": 30
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "field",
+      "type": "farm",
+      "side": "player",
+      "x": 0,
+      "y": 2
+    },
+    {
+      "id": "millhouse",
+      "type": "mill",
+      "side": "player",
+      "x": 3,
+      "y": 1
+    },
+    {
+      "id": "oven",
+      "type": "bakery",
+      "side": "player",
+      "x": 5,
+      "y": 3,
+      "stock": [
+        {
+          "resource_id": "water",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "type": "market",
+      "side": "player",
+      "x": 7,
+      "y": 2
+    }
+  ],
+  "starting_units": [],
+  "logistics": {
+    "step_ticks": 8,
+    "max_carriers": 4,
+    "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+    "starting_routes": [
+      {
+        "source": "field",
+        "target": "millhouse",
+        "resource_id": "grain",
+        "amount": 2
+      },
+      {
+        "source": "millhouse",
+        "target": "oven",
+        "resource_id": "flour",
+        "amount": 1
+      }
+    ]
+  },
+  "protect": "home",
+  "goal": {
+    "kind": "delivery",
+    "destination": "home",
+    "resource": "bread",
+    "amount": 6
+  }
+}

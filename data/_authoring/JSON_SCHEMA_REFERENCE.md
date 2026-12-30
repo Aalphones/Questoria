@@ -2197,6 +2197,23 @@ Forschungsgebäudes müssen azyklisch sein. Der isolierte Spielstand speichert
 Tech-Abschluss und verbleibende Zeit, alte Partien ohne Forschung bleiben
 unverändert. Beispiel `research_lab` in `get_schema`.
 
+Optionales Modul `logistics`: `step_ticks` 1–200 je Kartenfeld,
+`max_carriers` 1–12, optional `carrier_sprite_asset_id` (sprite) und
+`starting_routes` (0–12 mit source, target, resource_id, amount). Die
+Routen verweisen auf eigene Startgebäude und wiederholen Lieferungen bis
+zum Abbruch. Lokale `storage` je Gebäudetyp mit resource_id/capacity,
+`recipe` mit inputs, outputs und duration_ticks; Neubauten starten leer,
+`starting_buildings.stock` ist der einmalige Startbestand. Zutaten werden
+atomar verbraucht, Platz für alle Erzeugnisse und unterwegs befindliche
+Frachten reserviert. Blockierte Wege warten und berechnen neu, Abbruch
+oder Zielverlust sendet beladene Träger zur Quelle zurück. Auslieferungen
+werden nur bei tatsächlichem Eingang gebucht. Ziel `delivery` verwendet
+destination (eigenes Startlager), resource und amount. Beispiel
+`logistics_lab`; passende Raster-Sprites aus dem eigenen Zielkontext
+verwenden. Der globale Bestandsledger und alte Partien ohne Modul bleiben
+unverändert. Kein Austausch zwischen freiem Partieinventar und Stadt,
+noch kein Handel, Bewohnerbedarf oder Wasser-/Lufttransport.
+
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
 `lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine
 nachgebauten kommerziellen Karten). Zu passenden Zonen, Deckgrenzen,

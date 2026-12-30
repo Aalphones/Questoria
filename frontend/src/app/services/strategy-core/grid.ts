@@ -106,3 +106,26 @@ export function pathTo(start: Cell, target: Cell, passable: (cell: Cell) => bool
   }
   return null;
 }
+
+/** One deterministic multi-source breadth-first search, path includes its
+ * first and last cells. Existing city/pathTo behavior is unchanged. */
+export function pathBetween(starts:readonly Cell[],targets:readonly Cell[],passable:(cell:Cell)=>boolean,maxCells:number):Cell[]|null{
+  const goals=new Set(targets.filter(passable).map(p=>cellKey(p.x,p.y)));
+  if(!goals.size)return null;
+  const queue:Cell[]=[];
+  const parents=new Map<string,Cell|null>();
+  for(const p of starts){const key=cellKey(p.x,p.y);if(!parents.has(key)){parents.set(key,null);queue.push(p);}}
+  for(let i=0;i<queue.length&&i<maxCells;i++){
+    const p=queue[i],key=cellKey(p.x,p.y);
+    if(goals.has(key)){
+      const path:Cell[]=[];let step:Cell|null=p;
+      while(step){path.push(step);step=parents.get(cellKey(step.x,step.y))??null;}
+      return path.reverse();
+    }
+    for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
+      const next={x:p.x+dx,y:p.y+dy},k=cellKey(next.x,next.y);
+      if(!parents.has(k)&&passable(next)){parents.set(k,p);queue.push(next);}
+    }
+  }
+  return null;
+}
