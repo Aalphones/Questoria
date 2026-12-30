@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   position: relative;
   block-size: 100%;
@@ -21,7 +21,7 @@
   touch-action: pan-y;
   overscroll-behavior: contain;
   min-block-size: 0;
-  padding: max(3.2rem, env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) var(--space-2) max(1rem,env(safe-area-inset-left));
+  padding: max(3.2rem, env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) calc(4.5rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
   border-radius: 0;
   text-align: center;
   background: radial-gradient(ellipse at center, #152e3470, #10282ba0);
@@ -142,7 +142,7 @@
 @keyframes pop { from { transform: scale(.75); } 75% { transform: scale(1.05); } }
 
 @media (max-width: 600px), (max-height: 480px) {
-  .panel { padding: 3.2rem .5rem .5rem; }
+  .panel { padding-inline: .5rem; }
   .items { gap: var(--space-2); }
   .tile { padding: var(--space-2); }
   .tile img { max-block-size: min(8rem, 24dvh); }
@@ -160,6 +160,10 @@
   img { max-block-size: min(65cqh, 30rem); }
 }
 .actions {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
   min-block-size: 52px;
   padding: .3rem max(.7rem, env(safe-area-inset-right)) max(.4rem, env(safe-area-inset-bottom)) max(.7rem, env(safe-area-inset-left));
   background: linear-gradient(180deg, #102a2c20, #102a2ce0);
