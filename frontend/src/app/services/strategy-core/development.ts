@@ -1,6 +1,6 @@
 import {shieldAbsorption,stackTimedEffect,activeUntil} from './combat-primitives';
 import {partyRelation,factionVision,factionCells,factionExplored,validFactionSide,partyResource,putPartyResource,type FactionSide} from './factions';
-import {emptySeen,seenContains,mergeSeen,validSeen,largeVisibility,allVisible,visionBlocked,clearLargeVision} from './large-vision';
+import {emptySeen,seenContains,mergeSeen,validSeen,largeVisibility,allVisible,visionBlocked,clearLargeVision,visionFootprint} from './large-vision';
 import {isLarge} from './large-battlefield';
 import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
@@ -235,6 +235,7 @@ export function visibleCells(c:StrategyConfig,s:StrategyState,side:StrategySide)
  const result=new Set<number>();
  for(const e of [...s.structures,...s.troops].filter(e=>!embarked(e)&&(e.side===side||shared))){
    const r='ready' in e?fog.building_range:fog.unit_range;
+   if(isLarge(c)){for(const cell of visionFootprint(c,e.x,e.y,r,(x,y)=>lineVisible(c,e,{x,y})))result.add(cell);continue;}
    for(let y=Math.max(0,e.y-r);y<Math.min(c.rows,e.y+r+1);y++)for(let x=Math.max(0,e.x-r);x<Math.min(c.columns,e.x+r+1);x++){
      if(dist(e,{x,y})<=r&&lineVisible(c,e,{x,y}))result.add(y*c.columns+x);
    }

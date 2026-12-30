@@ -2634,7 +2634,7 @@ gespeicherten Felder.
 
 ### Optionale taktische Aufträge (strategy_simulation)
 
-`tactics` aktiviert Halten, verankerte Verteidigung, Begleitung eines Verbündeten und Rückzug. Eigene Sammelpunkte werden über tatsächlich erreichbare Wege angefahren; manuelle Bewegung ersetzt taktische Aufträge. `allow_disband` erlaubt freiwilliges Auflösen ohne Erstattung, nicht bei Transportern mit Passagieren. Die KI berücksichtigt erreichbare Schusspositionen, Deckung und den optionalen Rückzugsschwellenwert. Nur für kleine Karten, kein Mehrspieler, kein `scale: large`. Beispiel: `tactics_lab`.
+`tactics` aktiviert Halten, verankerte Verteidigung, Begleitung eines Verbündeten und Rückzug. Eigene Sammelpunkte werden über tatsächlich erreichbare Wege angefahren; manuelle Bewegung ersetzt taktische Aufträge. `allow_disband` erlaubt freiwilliges Auflösen ohne Erstattung, nicht bei Transportern mit Passagieren. Die KI berücksichtigt erreichbare Schusspositionen, Deckung und den optionalen Rückzugsschwellenwert. Auch in `scale: large` verwendbar; kein Mehrspieler. Beispiel: `tactics_lab`. Für Gelände-Großkarten verwenden Bewegungsprofile, lokale Sektoren, statische Zielfelder und dynamische Platzbelegung getrennte Caches. Transport und Logistik folgen denselben Geländeregeln; Sichtfelder großer Karten werden als kompakte Bitfelder gespeichert.
 
 ### Bedienoberfläche der Lern- und Interaktionsmechaniken
 

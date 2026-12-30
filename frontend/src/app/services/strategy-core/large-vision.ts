@@ -42,3 +42,15 @@ export function visionBlocked(c:StrategyConfig,x:number,y:number):boolean{
   if(c.scale!=='large')return c.blocked.some(p=>p.x===x&&p.y===y);
   let b=blockCache.get(c);if(!b){b=new Set(c.blocked.map(p=>p.x+p.y*c.columns));blockCache.set(c,b);}return b.has(x+y*c.columns);
 }
+
+/** Static LOS footprints share immutable typed arrays among entities at the
+ * same origin/range. A bounded LRU avoids recalculating stationary buildings. */
+const footprintCache=new WeakMap<StrategyConfig,Map<number,Uint16Array>>();
+export function visionFootprint(c:StrategyConfig,x:number,y:number,r:number,visible:(x:number,y:number)=>boolean):Uint16Array{
+  let cache=footprintCache.get(c);if(!cache){cache=new Map();footprintCache.set(c,cache);}
+  const key=x+y*c.columns+r*c.columns*c.rows,prior=cache.get(key);
+  if(prior){cache.delete(key);cache.set(key,prior);return prior;}
+  const cells:number[]=[];
+  for(let yy=Math.max(0,y-r);yy<Math.min(c.rows,y+r+1);yy++)for(let xx=Math.max(0,x-r);xx<Math.min(c.columns,x+r+1);xx++)if(Math.abs(xx-x)+Math.abs(yy-y)<=r&&visible(xx,yy))cells.push(xx+yy*c.columns);
+  const result=Uint16Array.from(cells);cache.set(key,result);if(cache.size>1024)cache.delete(cache.keys().next().value!);return result;
+}
