@@ -1,4 +1,4 @@
-import {terrainAt,scenarioCellBlocked,fortFor} from './terrain';
+import {effectiveTerrain,scenarioCellBlocked,fortFor} from './terrain';
 import type {Material} from '../../models/economy.types';
 import { aggregate } from '../material.rules';
 import { contains,footprintAt,pathBetween,type Cell } from './grid';
@@ -26,12 +26,12 @@ export function buildingBorders(c:StrategyConfig,b:Cell&{type:string}):Cell[]{
   for(let y=area.y;y<area.y+area.rows;y++)result.push({x:area.x-1,y},{x:area.x+area.columns,y});
   return result.filter(p=>p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows);
 }
-export function civilGround(c:StrategyConfig,s:Pick<StrategyState,'tick'|'structures'>,p:Cell):boolean{
+export function civilGround(c:StrategyConfig,s:Pick<StrategyState,'tick'|'structures'|'terrainRuntime'>,p:Cell):boolean{
   if(p.x<0||p.x>=c.columns||p.y<0||p.y>=c.rows||c.blocked.some(b=>b.x===p.x&&b.y===p.y)||scenarioCellBlocked(s,p))return false;
   const b=s.structures.find(b=>{const d=c.buildings.find(x=>x.id===b.type);return !!d&&b.hp>0&&contains(footprintAt(b,d.width,d.height),p);});
   const fort=b&&b.ready<=s.tick?fortFor(c,b.type):undefined;
   if(fort?.kind==='bridge')return true;
-  return terrainAt(c,p).surface==='land'&&(!b||fort?.kind==='ramp'||fort?.kind==='gate'&&!!b.open);
+  return effectiveTerrain(c,s,p).surface==='land'&&(!b||fort?.kind==='ramp'||fort?.kind==='gate'&&!!b.open);
 }
 export function opPassable(c:StrategyConfig,s:StrategyState,p:Cell):boolean{return civilGround(c,s,p);}
 export function opPath(c:StrategyConfig,s:StrategyState,from:Cell,to:string):Cell[]|null{
