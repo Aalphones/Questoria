@@ -29,12 +29,18 @@ final class RunnerRules
         $modules = $config['troop_modules'] ?? null;
         $moduleIds = [];
         if ($modules !== null) {
-            if ($profile !== 'troop') throw new DraftError('invalid_value', "$path/troop_modules");
+            if ($profile !== 'troop') {
+                throw new DraftError('invalid_value', "$path/troop_modules");
+            }
             foreach ($modules['loadouts'] as $entry) {
-                if (isset($moduleIds[$entry['id']])) throw new DraftError('duplicate', "$path/troop_modules/loadouts");
+                if (isset($moduleIds[$entry['id']])) {
+                    throw new DraftError('duplicate', "$path/troop_modules/loadouts");
+                }
                 $moduleIds[$entry['id']] = true;
             }
-            if (!isset($moduleIds[$modules['initial']])) throw new DraftError('invalid_value', "$path/troop_modules/initial");
+            if (!isset($moduleIds[$modules['initial']])) {
+                throw new DraftError('invalid_value', "$path/troop_modules/initial");
+            }
         }
         $enemyCount = 0;
         $lastCurve = null;
@@ -75,8 +81,12 @@ final class RunnerRules
                 }
                 if ($kind === 'module') {
                     ++$gates;
-                    if (!isset($moduleIds[$piece['module_id'] ?? '']) || $amount !== null) throw new DraftError('invalid_value', "$pointer/module_id");
-                } elseif (isset($piece['module_id'])) throw new DraftError('invalid_value', "$pointer/module_id");
+                    if (!isset($moduleIds[$piece['module_id'] ?? '']) || $amount !== null) {
+                        throw new DraftError('invalid_value', "$pointer/module_id");
+                    }
+                } elseif (isset($piece['module_id'])) {
+                    throw new DraftError('invalid_value', "$pointer/module_id");
+                }
                 if ($kind === 'gate') {
                     ++$gates;
                     $operation = $piece['operation'] ?? null;
