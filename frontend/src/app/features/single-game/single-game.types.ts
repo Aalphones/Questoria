@@ -1,6 +1,6 @@
 import { type DuelConfig, type Move, isDuelConfig, isDuelReplay, restoreReplay, validDeck, legalMoves } from '../events/card-duel/card-duel.rules';
 
-import { type RallyConfig, type DriverInput, isRallyConfig, readRallySave, restoreRace, makeTrack, startRace, stepRace, rank } from '../events/micro-rally/rally.rules';
+import { type RallyConfig, type RallyInputBatch, isRallyConfig, readRallySave, restoreRace, makeTrack, startRace, stepRace, rank } from '../events/micro-rally/rally.rules';
 
 interface SingleGameCommon {
   readonly rewards: { readonly win: readonly string[]; readonly loss: readonly string[]; readonly draw?: readonly string[] };
@@ -9,7 +9,7 @@ interface SingleGameCommon {
 export type CardSingleGame = SingleGameCommon & {readonly kind:'card_duel';readonly config:DuelConfig};
 export type RallySingleGame = SingleGameCommon & {readonly kind:'micro_rally';readonly config:RallyConfig};
 export type SingleGameConfig = CardSingleGame | RallySingleGame;
-export interface RallyInputBatch { readonly input:DriverInput; readonly count:number }
+export type { RallyInputBatch } from '../events/micro-rally/rally.rules';
 export type MatchResult = 'win' | 'loss' | 'draw';
 export interface SingleGameProgress {
   readonly serial: number;

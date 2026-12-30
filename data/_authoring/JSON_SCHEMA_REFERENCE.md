@@ -2175,13 +2175,13 @@ nicht zum Typ gehören, werden abgelehnt. Den Typ beim Erstellen festlegen;
 `upgrade_world` kann die Konfiguration des vorhandenen Typs weiterentwickeln,
 nicht aber den Typ wechseln.
 
-Eine Single-Game-Welt verwendet `single_game.kind: "card_duel"` samt regulärer
-Kartenduell-Konfiguration und mindestens je einer gültigen Sieg- und
+Eine Single-Game-Welt verwendet `single_game.kind: "card_duel"` oder
+`"micro_rally"` samt regulärer Spielkonfiguration und mindestens je einer gültigen Sieg- und
 Niederlagen-Prämie (Stadtressourcen), optional Unentschieden. Beim Weglassen
 der Unentschieden-Prämie gilt die Niederlagen-Prämie. Der Deckpool ist
 für alle verfügbar; nur Kosmetik wird durch Items freigeschaltet. Eine
 reguläre Partie vergibt Prämien genau einmal, Abbruch vergibt nichts.
-Keine Karten, Kapitel, Lernstufenauswahl oder künstlichen Missionen nötig:
+Keine Weltkarten, Kapitel, Lernstufenauswahl oder künstlichen Missionen nötig:
 `maps` und `arc_overview` im authored Weltobjekt weglassen.
 `progression.required_path` kann `{"match":"loss","count":2}` enthalten
 und rechnet konservativ die Prämie aus zwei beendeten Niederlagen.
@@ -2193,6 +2193,8 @@ Kampf. Der RPG-Hub ermöglicht Ausrüstung, Training, Rang und freie
 Teamaufstellung vor dem Kampf. Ein neues Release erhält erworbene Helden
 und Ausrüstung. Beide Typen verwenden die gemeinsame Stadt und den
 bestehenden Belohnungs- und Inventarkatalog.
+
+Die direkte Rennwelt speichert daneben eine Bestzeit und prüft begrenzte Eingabe-Batches mit demselben deterministischen Rennkern; Abbruch vergibt nichts.
 
 Die vollständigen Autorenbeispiele unter
 `data/_authoring/examples/world-types/` enthalten je eine normale Stadt,
