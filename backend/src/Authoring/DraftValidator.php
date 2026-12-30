@@ -246,7 +246,10 @@ final readonly class DraftValidator
                 },
                 default => null,
             };
-            if ($role !== null) {
+            // Some gameplay fields (e.g. numeric terrain cover) deliberately share
+            // names with media roles. The schema validates typed references; a
+            // numeric simulation value is never a media asset ID.
+            if ($role !== null && is_string($value)) {
                 yield [$pointer, $value, $role];
             }
         }
