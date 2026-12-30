@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const esbuild = require('../../frontend/node_modules/esbuild');
+const bundle = esbuild.buildSync({entryPoints:[path.join(__dirname,'../../frontend/src/app/services/city-surface.rules.ts')],bundle:true,write:false,platform:'node',format:'cjs'});
+const mod={exports:{}};new Function('module','exports',bundle.outputFiles[0].text)(mod,mod.exports);
+const {surfaceOrder,CITY_SURFACES}=mod.exports;
+const family=(worldId, galaxySlot, variant, hasAuthoredWater=false)=>({worldId,galaxySlot,hasAuthoredWater,ground:Object.fromEntries(CITY_SURFACES.map(k=>[k,worldId+k])),hashes:Object.fromEntries(CITY_SURFACES.map(k=>[worldId+k,variant+k]))});
+const home=family('home',4,'shared',true), lantern=family('lantern',2,'shared'), lab=family('lab',0,'different',true), partial={...family('missing',1,'shared'),ground:{groundImage:'missinggroundImage'}};
+assert.equal(surfaceOrder([lab,home,partial,lantern])[0],home);
+assert.equal(surfaceOrder([lantern,partial,home,lab])[0],home);
+assert.equal(surfaceOrder([lab,partial,lantern,home])[0],home);
+assert.equal(surfaceOrder([partial,lantern])[0],lantern);
+console.log('PASS: identical image hashes select a canonical complete texture family, independent of world order, with deterministic water and slot tie breaks');
