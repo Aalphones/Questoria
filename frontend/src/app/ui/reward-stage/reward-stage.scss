@@ -15,9 +15,10 @@
 .stage__object:disabled { cursor: default; opacity: 1; }
 .stage__chest { width: min(74vw, 45dvh, 27rem); max-height: 44dvh; }
 .stage__chest svg { width: 100%; height: 100%; max-height: inherit; overflow: visible; }
-.chest__lid { transform-box: view-box; transform-origin: 50% 43%; transition: transform 650ms cubic-bezier(.15,.8,.2,1.1); }
-.chest__inside { opacity: 0; transition: opacity 400ms; }
-.stage--open .chest__lid { transform: translateY(-45px) skewX(-5deg) rotate(-8deg) scaleY(.5); }
+.chest__lid { transform-box: view-box; transform-origin: 50% 43%; }
+.chest__inside { opacity: 0; }
+.stage--open .chest__lid { transform: translateY(-45px) skewX(-5deg) rotate(-8deg) scaleY(.5); animation: open-lid 650ms cubic-bezier(.15,.8,.2,1.1) both; }
+@keyframes open-lid { from { transform: none; } to { transform: translateY(-45px) skewX(-5deg) rotate(-8deg) scaleY(.5); } }
 .stage--open .chest__inside { opacity: 1; filter: drop-shadow(0 -10px 20px #fff3a0); }
 .stage--summary .stage__chest { max-height: min(23dvh, 12rem); width: min(39vw, 30dvh, 15rem); }
 .stage__pack { position: relative; touch-action: none; display: grid; width: min(52vw, 37dvh, 15rem); aspect-ratio: .68;
