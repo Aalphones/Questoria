@@ -3,16 +3,16 @@
     <div class="crest" aria-hidden="true">✦</div>
     <div class="objective"><strong>{{config().title}}</strong><span>{{config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen'}}</span></div>
     <div class="counters">
-      @for(r of config().resources;track r.id){<div class="counter"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
+      @for(r of config().resources;track r.id){<div class="counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
       <div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>
       @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
       @if(config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
     </div>
-    <button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" [attr.aria-label]="paused()?'Fortsetzen':'Pause'">Ⅱ</button>
+    <button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" aria-label="Pause und Menü">Ⅱ</button>
   </header>
   <div class="strategy-body">
     <div class="map-area">
-      <div #viewport class="map-viewport"><div #board class="map-board" [style.transform]="'translate('+camera().x+'px,'+camera().y+'px) scale('+camera().zoom+')'" [style.aspect-ratio]="config().columns+'/'+config().rows">
+      <div #viewport class="map-viewport" [attr.inert]="paused()||stage.isOpen()?'':null"><div #board class="map-board" [style.transform]="'translate('+camera().x+'px,'+camera().y+'px) scale('+camera().zoom+')'" [style.aspect-ratio]="config().columns+'/'+config().rows">
         @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
         @if(state();as s){
           @for(b of s.structures;track b.id){
@@ -30,15 +30,16 @@
               <span class="health"><i [style.width.%]="hp(u)"></i></span>
             </button>
           }
+          @if(orderMarker();as marker){<span class="order-marker" aria-hidden="true" [style.left.%]="(marker.x+.5)/config().columns*100" [style.top.%]="(marker.y+.5)/config().rows*100"></span>}
           @for(impact of impacts();track impact.id){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}
           @for(p of s.bolts;track p.id){<span class="bolt" [class.enemy]="p.side==='enemy'" [style.left.%]="boltX(p)/config().columns*100" [style.top.%]="boltY(p)/config().rows*100"></span>}
         }
       </div>
       </div>
-      <div class="zoom-buttons"><button (click)="zoomBy(1/1.3)" aria-label="Karte verkleinern">−</button><button (click)="zoomBy(1.3)" aria-label="Karte vergrößern">+</button></div>
+      <div class="zoom-buttons"><button (click)="zoomBy(1/1.3)" aria-label="Karte verkleinern">−</button><button (click)="zoomBy(1.3)" aria-label="Karte vergrößern">+</button><button (click)="overview()" aria-label="Ganze Karte">⛶</button></div>
       @if(notice()){<div class="notice" role="status">{{notice()}}</div>}
       @if(paused()&&state()?.phase==='active'&&!fault()){
-        <div class="veil"><div class="panel"><div class="large-symbol">✦</div><h2>{{config().title}}</h2><p>{{config().instruction}}</p><button class="primary" (click)="toggle()">{{state()?.tick ? 'Fortsetzen' : 'Spielen'}} ▶</button></div></div>
+        <div class="veil"><div class="panel"><div class="large-symbol">✦</div><h2>{{config().title}}</h2><details class="strategy-help"><summary>So geht’s</summary><p>{{config().instruction}}</p></details><button class="primary" (click)="toggle()">{{state()?.tick ? 'Fortsetzen' : 'Spielen'}} ▶</button></div></div>
       }
       @if(fault()){<div class="veil"><div class="panel"><h2>Partie angehalten</h2><p>{{fault()}}</p>@if(canRetry()){<button class="primary" (click)="retrySave()" [disabled]="writing()">Speichern wiederholen</button>}</div></div>}
       @if(state()?.phase==='won'||state()?.phase==='lost'){
@@ -48,12 +49,12 @@
     <aside class="command-dock">
       @if(selectedBuilding();as b){
         <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div>
-        <div class="choices">@for(type of training();track type){<button class="choice" [disabled]="paused()||writing()||b.side!=='player'||!!b.training||b.ready>(state()?.tick??0)" (click)="train(type)"><i>✦</i><b>{{name(type)}}</b><small>{{costs(type)}}</small></button>}</div>
+        <div class="choices">@for(type of training();track type){<button class="choice" [disabled]="paused()||writing()||b.side!=='player'||!!b.training||b.ready>(state()?.tick??0)" (click)="train(type)">@if(sprite(type);as src){<img [src]="src" alt="">}@else{<i>✦</i>}<b>{{name(type)}}</b><small>{{costs(type)}}</small></button>}</div>
       }@else if(entity();as e){
-        <div class="dock-title"><strong>{{name(e.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div><div class="move-hint">Freies Zielfeld antippen</div>
+        <div class="dock-title"><strong>{{name(e.type)}}</strong><button (click)="selected.set(null)" aria-label="Auswahl aufheben">×</button></div>@if(e.side==='player'){<div class="move-hint">→ Ziel oder Gegner</div>}@else{<div class="move-hint">◆ Gegner</div>}
       }@else{
-        <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null)">×</button>}</div>
-        <div class="choices">@for(d of config().buildings;track d.id){<button class="choice" [class.active]="buildKind()===d.id" [disabled]="paused()||state()?.phase!=='active'" (click)="build(d.id)">@if(sprite(d.id);as src){<img [src]="src" alt="">}@else{<i>{{d.produces?'🌾':d.trains?.length?'⚒':'🏛'}}</i>}<b>{{d.label}}</b><small>{{costs(d.id)}}</small></button>}</div>
+        <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null)" aria-label="Bauauswahl aufheben">×</button>}</div>
+        <div class="choices">@for(d of config().buildings;track d.id){<button class="choice" [class.active]="buildKind()===d.id" [attr.aria-pressed]="buildKind()===d.id" [disabled]="paused()||state()?.phase!=='active'" (click)="build(d.id)">@if(sprite(d.id);as src){<img [src]="src" alt="">}@else{<i>{{d.produces?'🌾':d.trains?.length?'⚒':'🏛'}}</i>}<b>{{d.label}}</b><small>{{costs(d.id)}}</small></button>}</div>
       }
     </aside>
   </div>

@@ -18,7 +18,8 @@ const NEUTRAL:DriverInput={steer:0,throttle:0,brake:0,drift:false};
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill',role:'group','[attr.aria-label]':'config().title',
     '(window:keydown)':'key($event,true)','(window:keyup)':'key($event,false)',
-    '(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
+    '(window:blur)':'pause()','(document:visibilitychange)':'visibility()',
+    '(window:pointermove)':'pointerMove($event)','(window:pointerup)':'pointerUp($event)','(window:pointercancel)':'pointerCancel($event)'},
 })
 export class MicroRally {
   private readonly content=inject(ContentService);
@@ -194,13 +195,13 @@ export class MicroRally {
     const swipe=this.swipe;if(!swipe||swipe.id!==event.pointerId)return;
     this.swipeMove(event);
     if(!swipe.used){
-      const box=(event.currentTarget as HTMLElement).getBoundingClientRect();
-      this.selectLane(Math.floor((event.clientX-box.x)/Math.max(1,box.width)*3));
+      const box=this.captures.get(event.pointerId)?.getBoundingClientRect();
+      if(box)this.selectLane(Math.floor((event.clientX-box.x)/Math.max(1,box.width)*3));
     }
     this.swipeCancel(event);
   }
   protected swipeCancel(event:PointerEvent):void{
-    if(this.swipe?.id===event.pointerId){this.swipe=null;this.captures.delete(event.pointerId)}
+    if(this.swipe?.id===event.pointerId){this.swipe=null;this.releaseCapture(event.pointerId)}
   }
   protected start():void{
     if(this.waiting()||this.stagePause?.isOpen()||this.submitted)return;
@@ -266,8 +267,9 @@ export class MicroRally {
   private capture(event:PointerEvent):boolean{
     if(event.button!==0||!(event.currentTarget instanceof HTMLElement))return false;
     event.preventDefault();
-    try{event.currentTarget.setPointerCapture(event.pointerId)}catch{return false}
-    this.captures.set(event.pointerId,event.currentTarget);return true;
+    this.captures.set(event.pointerId,event.currentTarget);
+    try{event.currentTarget.setPointerCapture(event.pointerId)}catch{/* Window fallback. */}
+    return true;
   }
   protected driveDown(event:PointerEvent):void{
     if(!this.active()||this.drivePointer!==null||!this.capture(event))return;
@@ -275,7 +277,8 @@ export class MicroRally {
   }
   protected driveMove(event:PointerEvent):void{
     if(this.drivePointer!==event.pointerId)return;event.preventDefault();
-    const box=(event.currentTarget as HTMLElement).getBoundingClientRect();
+    const box=this.captures.get(event.pointerId)?.getBoundingClientRect();
+    if(!box)return;
     const raw=clamp((box.y+box.height/2-event.clientY)/Math.max(1,box.height*.38),-1,1);
     const value=Math.abs(raw)<.10?0:Math.sign(raw)*(Math.abs(raw)-.10)/.90;
     if((value===0&&this.driveValue()!==0)||(value*this.driveValue()<0))this.feedback(12);
@@ -283,7 +286,7 @@ export class MicroRally {
   }
   protected driveRelease(event:PointerEvent):void{
     if(this.drivePointer!==event.pointerId)return;
-    this.drivePointer=null;if(this.driveValue()!==0)this.feedback(9);this.driveValue.set(0);this.captures.delete(event.pointerId);
+    this.drivePointer=null;if(this.driveValue()!==0)this.feedback(9);this.driveValue.set(0);this.releaseCapture(event.pointerId);
   }
   protected driveKey(event:KeyboardEvent,down:boolean):void{
     if(!['ArrowUp','ArrowDown','Home'].includes(event.code))return;
@@ -299,14 +302,20 @@ export class MicroRally {
   }
   protected steer(event:PointerEvent):void{
     if(this.steerPointer!==event.pointerId)return;event.preventDefault();
-    const box=(event.currentTarget as HTMLElement).getBoundingClientRect();this.steerValue=clamp((event.clientX-box.x-box.width/2)/(box.width*.42),-1,1);
+    const box=this.captures.get(event.pointerId)?.getBoundingClientRect();if(!box)return;this.steerValue=clamp((event.clientX-box.x-box.width/2)/(box.width*.42),-1,1);
   }
-  protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue=0;this.captures.delete(event.pointerId)}}
+  protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue=0;this.releaseCapture(event.pointerId)}}
+  protected pointerMove(event:PointerEvent):void{this.swipeMove(event);this.driveMove(event);this.steer(event);}
+  protected pointerUp(event:PointerEvent):void{this.swipeUp(event);this.driveRelease(event);this.steerRelease(event);}
+  protected pointerCancel(event:PointerEvent):void{this.swipeCancel(event);this.driveRelease(event);this.steerRelease(event);}
+  private releaseCapture(id:number):void{
+    const target=this.captures.get(id);this.captures.delete(id);
+    if(target?.hasPointerCapture(id)){try{target.releasePointerCapture(id);}catch{/* Already released. */}}
+  }
   private clearControls():void{this.keys.clear();this.clearTouchControls()}
   private clearTouchControls():void{
     this.drivePointer=null;this.driveValue.set(0);this.steerPointer=null;this.steerValue=0;this.swipe=null;
-    const captured=[...this.captures];this.captures.clear();
-    for(const [id,target] of captured)if(target.hasPointerCapture(id))target.releasePointerCapture(id);
+    for(const id of [...this.captures.keys()])this.releaseCapture(id);
   }
   private resetClock():void{this.previous=0;this.accumulator=0}
   private bestKey():string{

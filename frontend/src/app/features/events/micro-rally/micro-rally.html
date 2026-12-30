@@ -81,7 +81,7 @@
   }
   <div class="stage" [class.hidden-stage]="!started()">
     @if(laneAssist()||autoThrottle()||surface()){<div class="condition" aria-label="Fahrstatus">@if(laneAssist()){<span aria-label="Spurhilfe aktiv" title="Spurhilfe aktiv">⇧</span>}@else if(autoThrottle()){<span aria-label="Auto-Gas aktiv" title="Auto-Gas aktiv">⚡</span>}@if(surface()){<span>{{surface()}}</span>}</div>}
-    <canvas #canvas [class.lane-assist]="laneAssist()" (pointerdown)="swipeDown($event)" (pointermove)="swipeMove($event)" (pointerup)="swipeUp($event)" (pointercancel)="swipeCancel($event)" (lostpointercapture)="swipeCancel($event)" aria-label="Scrollende Rennstrecke. Der gelbe Pfeil zeigt zum nächsten Kontrollpunkt."></canvas>
+    <canvas #canvas [class.lane-assist]="laneAssist()" (pointerdown)="swipeDown($event)" (lostpointercapture)="swipeCancel($event)" aria-label="Scrollende Rennstrecke. Der gelbe Pfeil zeigt zum nächsten Kontrollpunkt."></canvas>
     @if (started() && state();as s) {
       @if (s.result==='finished') {
         <div class="overlay">
@@ -116,15 +116,15 @@
         }
       </div>
     }@else{
-    <div class="steer" (pointerdown)="steerDown($event)" (pointermove)="steer($event)"
-      (pointerup)="steerRelease($event)" (pointercancel)="steerRelease($event)" (lostpointercapture)="steerRelease($event)"
+    <div class="steer" (pointerdown)="steerDown($event)"
+      (lostpointercapture)="steerRelease($event)"
       role="group" aria-label="Analoges Lenkrad. Links oder rechts halten.">
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
       <svg class="wheel" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="5"/><path d="m7 17 12 5m10 0 12-5m-17 12v14"/></svg>
       <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </div>
     <div class="pedals">
-      <div class="drive-slider" role="slider" tabindex="0" (keydown)="driveKey($event,true)" (keyup)="driveKey($event,false)" (blur)="driveValue.set(0)" aria-orientation="vertical" aria-label="Gas und Bremse, alternativ Pfeil hoch und runter" aria-valuemin="-100" aria-valuemax="100" [attr.aria-valuenow]="(driveValue()*100).toFixed(0)" [attr.aria-valuetext]="driveValue()>0?'Gas '+(driveValue()*100).toFixed(0)+' Prozent':driveValue()<0?'Bremse oder Rückwärts '+(-driveValue()*100).toFixed(0)+' Prozent':'Neutral'" (pointerdown)="driveDown($event)" (pointermove)="driveMove($event)" (pointerup)="driveRelease($event)" (pointercancel)="driveRelease($event)" (lostpointercapture)="driveRelease($event)">
+      <div class="drive-slider" role="slider" tabindex="0" (keydown)="driveKey($event,true)" (keyup)="driveKey($event,false)" (blur)="driveValue.set(0)" aria-orientation="vertical" aria-label="Gas und Bremse, alternativ Pfeil hoch und runter" aria-valuemin="-100" aria-valuemax="100" [attr.aria-valuenow]="(driveValue()*100).toFixed(0)" [attr.aria-valuetext]="driveValue()>0?'Gas '+(driveValue()*100).toFixed(0)+' Prozent':driveValue()<0?'Bremse oder Rückwärts '+(-driveValue()*100).toFixed(0)+' Prozent':'Neutral'" (pointerdown)="driveDown($event)" (lostpointercapture)="driveRelease($event)">
         <span class="drive-up" aria-hidden="true">▲</span><span class="drive-neutral"></span><span class="drive-down" aria-hidden="true">▼</span>
         <span class="drive-knob" [style.top.%]="50-driveValue()*35"></span>
       </div>

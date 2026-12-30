@@ -1,7 +1,7 @@
 import { pulseHaptic } from '../../../services/haptics';
 import { InputModeService } from '../../../services/input-mode.service';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { type Cell, contains, footprintAt } from '../../../services/strategy-core/grid';
@@ -10,7 +10,8 @@ import {
   command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
 } from '../../../services/strategy-core/simulation';
 import { EpisodeRun } from '../../episode/episode-run';
-import { CityGestures } from '../../city/canvas/city-gestures';
+import { StrategyGestures } from './strategy-gestures';
+import { approachTarget } from './strategy-target';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 
@@ -43,6 +44,8 @@ export class Strategy {
   protected readonly canRetry = signal(false);
   protected readonly hits = signal<ReadonlySet<string>>(new Set());
   protected readonly impacts = signal<readonly (Cell & { id:string })[]>([]);
+  protected readonly orderMarker=signal<Cell|null>(null);
+  private markerTimer:ReturnType<typeof setTimeout>|null=null;
   protected readonly tiles = computed(() => {
     const { rows, columns } = this.config();
     return Array.from({ length: rows * columns }, (_, index) => ({x:index%columns,y:Math.floor(index/columns)}));
@@ -57,7 +60,7 @@ export class Strategy {
   });
   protected readonly training = computed(() => {
     const b=this.selectedBuilding();
-    return b ? this.config().buildings.find(d=>d.id===b.type)?.trains ?? [] : [];
+    return b?.side==='player' ? this.config().buildings.find(d=>d.id===b.type)?.trains ?? [] : [];
   });
   protected readonly seconds = computed(() => Math.ceil(Math.max(0,this.config().duration_ticks-(this.state()?.tick??0))/20));
   protected readonly protectedEntity = computed(() => this.state()?.structures.find(b=>b.id===this.config().protect));
@@ -66,11 +69,14 @@ export class Strategy {
   private destroyed = false;
   private completed = false;
   private lastSync = 0;
+  private gestures:StrategyGestures|null=null;
+  private queuedInput:{run:()=>void;selected:string|null;build:string|null}|null=null;
 
   constructor(){
     const destroy=inject(DestroyRef);
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host).attach());
+    effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;});});
     const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.run.flushInteraction();}};
     this.doc.addEventListener('visibilitychange',hide);
     const timer=setInterval(()=>{
@@ -78,11 +84,10 @@ export class Strategy {
       if(!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
       void this.save(strategyBatch(this.config(),s));
     },250);
-    destroy.onDestroy(()=>{this.destroyed=true;this.run.flushInteraction();clearInterval(timer);this.doc.removeEventListener('visibilitychange',hide);});
+    destroy.onDestroy(()=>{this.destroyed=true;this.run.flushInteraction();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
     afterNextRender(()=>{
       const view=this.viewport().nativeElement;
-      const gestures=new CityGestures({
-        begin:()=>false, dragTo:()=>{ /* no drag tool in this first scenario */ }, finish:()=>{ /* no drag tool */ }, abort:()=>{ /* no drag tool */ }, coast:()=>{ /* stop on release */ },
+      const gestures=new StrategyGestures({
         tap:point=>{
           const rect=view.getBoundingClientRect(),map=this.board().nativeElement.getBoundingClientRect();
           const x=Math.floor((rect.left+point.x-map.left)/map.width*this.config().columns);
@@ -91,8 +96,8 @@ export class Strategy {
         },
         pan:(x,y)=>this.shiftCamera(x,y),
         zoom:(factor,anchor)=>this.zoomCamera(factor,anchor),
-        isHot:()=>true,cursorChanged:()=>{ /* native focus and tile cursor suffice */ },
       });
+      this.gestures=gestures;
       const dispose=gestures.attach(view);
       destroy.onDestroy(dispose);
       const prior=this.run.cursor()?.interaction?.['strategyState'];
@@ -103,9 +108,15 @@ export class Strategy {
         this.selected.set(restored.view?.selected??null);
         this.buildKind.set(restored.view?.build??null);
         if(restored.view)this.camera.set({zoom:restored.view.zoom,x:restored.view.x,y:restored.view.y});
-        this.notice.set('Partie fortsetzen');
+
       }else{
-        this.notice.set('Bereit zum Start');
+        // On a small touch screen open with practical tile size; the overview
+        // button restores the whole map without changing the saved simulation.
+        const map=this.board().nativeElement;
+        if(matchMedia('(pointer:coarse)').matches && view.clientWidth<700){
+          const tile=Math.min(map.offsetWidth/this.config().columns,map.offsetHeight/this.config().rows);
+          this.camera.set(this.constrain(Math.min(2.5,Math.max(1,36/Math.max(1,tile))),0,0));
+        }
         void this.save(initialStrategy(this.config()));
       }
     });
@@ -129,12 +140,13 @@ export class Strategy {
   protected build(type:string):void{this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
   protected select(id:string):void{this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
-    const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen()||this.writing())return;
+    const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
+    if(this.writing()){this.queueInput(()=>this.tap(p));return;}
     if(this.buildKind()){
       this.apply({kind:'build',seq:s.sequence+1,type:this.buildKind()!,...p});return;
     }
-    const hit=[...s.structures,...s.troops].find(e=>('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):e.x===p.x&&e.y===p.y));
-    if(hit){this.select(hit.id);return;}
+    const hit=[...s.troops,...s.structures].find(e=>('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):e.x===p.x&&e.y===p.y));
+    if(hit){this.targetEntity(s,hit);return;}
     const entity=this.entity();
     if(entity&&'targetX' in entity&&entity.side==='player'){
       this.apply({kind:'move',seq:s.sequence+1,troop:entity.id,...p});return;
@@ -150,7 +162,39 @@ export class Strategy {
     return (d?.costs??[]).map(m=>m.amount+' '+(this.config().resources.find(r=>r.id===m.resource_id)?.label??'')).join(' · ')||'Gratis';
   }
   protected pointerTile(event:MouseEvent,p:Cell):void{if(event.detail===0)this.tap(p);}
-  protected pointerEntity(event:MouseEvent,id:string):void{if(event.detail===0)this.select(id);}
+  protected pointerEntity(event:MouseEvent,id:string):void{
+    if(event.detail!==0)return;
+    this.chooseEntity(id);
+  }
+  private chooseEntity(id:string):void{
+    const s=this.state(),hit=s&&[...s.structures,...s.troops].find(e=>e.id===id);
+    if(!s||!hit||this.paused()||this.stage.isOpen())return;
+    if(this.writing()){this.queueInput(()=>this.chooseEntity(id));return;}
+    if(this.buildKind()){this.tap(hit);return;}
+    this.targetEntity(s,hit);
+  }
+  private queueInput(run:()=>void):void{
+    // One explicit input while a short local journal write is in flight.
+    // Never replay it against a different selection or after pause/failure.
+    this.queuedInput={run,selected:this.selected(),build:this.buildKind()};
+  }
+  private flushInput():void{
+    const pending=this.queuedInput;this.queuedInput=null;
+    if(pending&&!this.paused()&&!this.stage.isOpen()&&!this.fault()&&
+      pending.selected===this.selected()&&pending.build===this.buildKind()&&(!pending.selected||!!this.entity()))pending.run();
+  }
+  private targetEntity(s:StrategyState,hit:Troop|Structure):void{
+    const selected=this.entity();
+    if(selected&&'targetX' in selected&&selected.side==='player'&&hit.side==='enemy'){
+      const point=approachTarget(this.config(),s,selected as Troop,hit);
+      if(!point){this.notice.set('Kein freier Weg zum Gegner.');return;}
+      if(point.x===selected.x&&point.y===selected.y&&selected.targetX===selected.x&&selected.targetY===selected.y){this.markOrder(point);return;}
+      this.apply({kind:'move',seq:s.sequence+1,troop:selected.id,...point});return;
+    }
+    this.select(hit.id);
+  }
+  protected overview():void{this.camera.set({zoom:1,x:0,y:0});}
+
   protected zoomBy(factor:number):void{
     const rect=this.viewport().nativeElement.getBoundingClientRect();
     this.zoomCamera(factor,{x:rect.width/2,y:rect.height/2});
@@ -184,12 +228,17 @@ export class Strategy {
     const t=Math.max(0,Math.min(1,((this.state()?.tick??0)-p.launched)/(p.arrives-p.launched)));
     return p.fromY+.5+(p.toY-p.fromY)*t;
   }
+  private markOrder(cell:Cell):void{
+    if(this.markerTimer!==null)clearTimeout(this.markerTimer);
+    this.orderMarker.set(cell);
+    this.markerTimer=setTimeout(()=>{this.orderMarker.set(null);this.markerTimer=null;},850);
+  }
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
-    this.notice.set('');if(cmd.kind==='build')this.buildKind.set(null);
+    this.notice.set('');if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build')this.buildKind.set(null);
     void this.save(result.state);
   }
   private async save(next:StrategyState):Promise<void>{
@@ -214,8 +263,8 @@ export class Strategy {
         this.impacts.set(damaged.map(e=>({x:e.x,y:e.y,id:e.id+':'+next.tick})));
         if(next.phase!==previous.phase)pulseHaptic(32,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
       }
-      this.state.set(next);this.pending=null;this.canRetry.set(false);this.fault.set('');
+      this.state.set(next);this.pending=null;this.canRetry.set(false);this.fault.set('');this.flushInput();
     }
-    else{this.paused.set(true);this.fault.set('Speichern fehlgeschlagen. Letzter sicherer Stand bleibt erhalten.');}
+    else{this.queuedInput=null;this.paused.set(true);this.fault.set('Speichern fehlgeschlagen. Letzter sicherer Stand bleibt erhalten.');}
   }
 }
