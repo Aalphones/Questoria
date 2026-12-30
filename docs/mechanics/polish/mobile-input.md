@@ -1,0 +1,22 @@
+# Smartphone-Spielgefühl: verbindliche Gestaltungsregeln
+
+Die Player-Oberfläche bleibt ein Spiel und keine Formularsammlung. Jede neue Spielmechanik und die geplante Strategie-Engine berücksichtigen Touch, Quer- und Hochformat von Anfang an. Desktop-Tastatur und Maus bleiben nutzbar.
+
+- **Daumengerechte Steuerung:** Primäraktionen und Status immer sichtbar, 44 × 44 CSS-Pixel als Ziel für Touchflächen, genügend Abstand und sichere Ränder (Safe Area). Kleine Touch-Bildschirme dürfen keine gleichzeitige Fingerakrobatik erzwingen. Eingabe- und Leseflächen bleiben getrennt. Wischen, Tippen und Ziehen haben jeweils einen klaren Zweck; wo möglich eine Tipp-Alternative zu präzisem Drag.
+- **Gestensicherheit:** Pointer Events mit Besitz eines aktiven Pointers, Capture, Cancel, Lost Capture, Pause/Unfocus; gehaltene Eingaben zuverlässig zurücksetzen. Nur die eigentliche Steuerfläche bekommt `touch-action: none`; Listen und Leseflächen behalten Scrollen. Kein appweites Zoomverbot. Browser-Haltemenüs und Textauswahl im Spiel vermeiden; Texteingabe und Creator/Admin-Arbeit bleiben benutzbar.
+- **Hud statt Textwand:** kurze Labels, Symbole mit verständlicher Bedeutung, kompakte Zähler, Lebens- und Ladebalken sowie Animationen. Spielfeld und Interaktion haben Vorrang. Globalen Pause-Knopf samt Rand berücksichtigen, nicht doppelt anbieten; keine Überlagerung mit HUD. Bestehende spielerische Schriftmotive und konsistente Tokens nutzen, keine Fernfonts voraussetzen. Bei wenig Höhe feste Aktionen und ein begrenztes, bei Bedarf scrollbares Detailfeld.
+- **Assistenz wählbar:** automatisiere Motorik, nicht Spielentscheidung oder Lernantwort. Vorhandenes klassisches Spiel bleibt möglich. Micro Rally bietet klassische Steuerung oder automatische Spurhilfe mit drei Spuren; Jump & Run optional Auto-Lauf mit Tipp-/Wisch-Sprung, Wenden und Stopp. Assistenz darf keine Gate-, Punkte- oder Speicherregeln umgehen. Andere Eingaben nutzen einfache Tipp-Alternativen, z. B. Sortieren, Wort-/Mengenaufgaben und Werkstatt.
+- **Kampf:** Ereignisse erzeugen sichtbare Projektilflüge, Kontakte und charakteristische Effekte; Darstellung und Simulation getrennt, ausgehend von einem konsistenten Simulationszustand. HP, Fähigkeiten und Treffer verständlich zeigen, reduzierte Bewegung respektieren. Der automatische Heldengrundangriff und optionale automatische Specials ersetzen wiederholte Bedienung, nicht Team-Auswahl und Aufbau.
+- **Strategie und Städtebau:** Auswahl von Gebäuden/Einheiten auch hinter großen Sprites ermöglichen; Plan-/Grundflächenansicht und erreichbare Objektliste/Fokus sind alternative Ansichten auf dieselbe Geometrie, kein zweiter Simulationszustand. Gebäudefläche, Pfad, Besitz und Anker sind die fachlichen Daten. Zoom/Pan und Bedienfelder dürfen weder Auswahl noch Kollision verändern. Relevante Gebäude, Ressourcen und Ziele bleiben erreichbar, auch wenn detailreiche Grafik die Karte verdeckt. Wiederverwendbare Eingabe-, Karten-, HUD- und Kampfpräsentationsbausteine anbieten, ohne die selbständigen kleinen Mechaniken mit Strategie-Simulationslogik zu belasten.
+- **Technische Abnahme:** Layout 320 × 568, 390 × 844, 412 × 915, kurze Landschaft 844 × 390, Tablet und Desktop berücksichtigen; dynamische Browserhöhe, Safe Area und Zoom. Gezielte Regel-, Pointer- und Layoutprüfungen, Build und Lint; tatsächliches Spielgefühl beurteilt der Nutzer auf Prod. Kein Anspruch auf Geräte-Playtest ohne tatsächliche Messung. Kurze Labor-Level demonstrieren eine Spielmechanik statt lange Spielsitzungen zu erzwingen.
+
+## Referenzen
+
+- [W3C Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html): 44 × 44 CSS-Pixel.
+- [W3C Pointer Events](https://www.w3.org/TR/pointerevents/): Pointer Capture, Cancel, Touch Action.
+- [Disney Speedstorm – Arbee Drive](https://disneyspeedstorm.com/news/disney-speedstorm-community-pit-stop-season-4-update): automatische Fahrt, Streckenwahl.
+- [Nintendo – Super Mario Run](https://supermariorun.com/en/): Einhand-Bedienung, selbstständiges Laufen.
+- [Forge of Empires – Building Flat Mode](https://support.innogames.com/kb/ForgeOfEmpires/de_DE/4287): Gebäudegrafik ausblenden, Grundrisse und Wege erkennen.
+- [FoE – Gebäude platzieren](https://support.innogames.com/kb/ForgeOfEmpires/de_DE/1358/Wie-kann-ich-Geb%C3%A4ude-in-meiner-Stadt-platzieren): explizite Platzierungs-/Bewegungsmodi.
+
+Referenzspiele dienen ausschließlich als Orientierung für Eingabe und Spielgefühl; keine Übernahme geschützter Grafiken, Figuren, Karten oder Musik.
