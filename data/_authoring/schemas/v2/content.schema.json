@@ -128,24 +128,10 @@
               "audio_path": {
                 "$ref": "#/$defs/relativeMedia"
               },
-              "sprite_scale": {
-                "type": "number",
-                "minimum": 0.1,
-                "maximum": 1.5
-              },
-              "flip_x": {
-                "type": "boolean"
-              },
-              "offset_x": {
-                "type": "number",
-                "minimum": -30,
-                "maximum": 30
-              },
-              "offset_y": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 80
-              }
+              "sprite_scale": { "type": "number", "minimum": 0.1, "maximum": 1.5 },
+              "flip_x": { "type": "boolean" },
+              "offset_x": { "type": "number", "minimum": -30, "maximum": 30 },
+              "offset_y": { "type": "number", "minimum": 0, "maximum": 80 }
             },
             "required": [
               "position",
@@ -8126,39 +8112,17 @@
         "sounds": {
           "type": "object",
           "properties": {
-            "tap": {
-              "$ref": "#/$defs/file"
-            },
-            "collect": {
-              "$ref": "#/$defs/file"
-            },
-            "jump": {
-              "$ref": "#/$defs/file"
-            },
-            "land": {
-              "$ref": "#/$defs/file"
-            },
-            "gate_right": {
-              "$ref": "#/$defs/file"
-            },
-            "gate_wrong": {
-              "$ref": "#/$defs/file"
-            },
-            "repair": {
-              "$ref": "#/$defs/file"
-            },
-            "build": {
-              "$ref": "#/$defs/file"
-            },
-            "upgrade": {
-              "$ref": "#/$defs/file"
-            },
-            "order_ready": {
-              "$ref": "#/$defs/file"
-            },
-            "mission_done": {
-              "$ref": "#/$defs/file"
-            }
+            "tap": { "$ref": "#/$defs/file" },
+            "collect": { "$ref": "#/$defs/file" },
+            "jump": { "$ref": "#/$defs/file" },
+            "land": { "$ref": "#/$defs/file" },
+            "gate_right": { "$ref": "#/$defs/file" },
+            "gate_wrong": { "$ref": "#/$defs/file" },
+            "repair": { "$ref": "#/$defs/file" },
+            "build": { "$ref": "#/$defs/file" },
+            "upgrade": { "$ref": "#/$defs/file" },
+            "order_ready": { "$ref": "#/$defs/file" },
+            "mission_done": { "$ref": "#/$defs/file" }
           },
           "additionalProperties": false
         },
@@ -8543,9 +8507,7 @@
           },
           "minItems": 0
         },
-        "rounds": {
-          "$ref": "#/$defs/round_section"
-        },
+        "rounds": { "$ref": "#/$defs/round_section" },
         "data_pool_ids": {
           "type": "array",
           "items": {
@@ -12257,9 +12219,7 @@
     "generate_config": {
       "type": "object",
       "properties": {
-        "presentation": {
-          "$ref": "#/$defs/presentation"
-        },
+        "presentation": { "$ref": "#/$defs/presentation" },
         "mode": {
           "enum": [
             "random",
