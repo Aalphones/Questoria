@@ -18,6 +18,15 @@ export interface CourseRow {
   readonly at: number;
   readonly pieces: readonly Piece[];
 }
+export interface RunnerFrameMedia { readonly sprite: string }
+export interface RunnerAnimation {
+  readonly idle?: RunnerFrameMedia;
+  readonly run?: readonly RunnerFrameMedia[];
+  readonly jump?: RunnerFrameMedia;
+  readonly slide?: RunnerFrameMedia;
+  readonly flight?: readonly RunnerFrameMedia[];
+}
+export interface RunnerCurve { readonly at: number; readonly offset: number }
 export interface RunnerConfig {
   readonly profile: Profile;
   readonly title: string;
@@ -31,6 +40,10 @@ export interface RunnerConfig {
   readonly rows: readonly CourseRow[];
   readonly background?: string;
   readonly player_sprite?: string;
+  readonly player_animation?: RunnerAnimation;
+  readonly curves?: readonly RunnerCurve[];
+  /** Optional roadside/cloud motifs are decorative, never colliders. */
+  readonly scenery?: readonly RunnerFrameMedia[];
   readonly checkpoints?: readonly number[];
 }
 export interface RunnerState {
@@ -93,6 +106,24 @@ export function isRunnerConfig(value: unknown): value is RunnerConfig {
       (required_collect !== undefined && !integer(required_collect, 0, 20000))) return false;
   if (checkpoints !== undefined && (!Array.isArray(checkpoints) || checkpoints.length > 20 ||
       checkpoints.some((at, i) => !integer(at, 1, length - 1) || (i > 0 && at <= checkpoints[i-1])))) return false;
+  const frame = (entry:unknown):boolean => object(entry)&&text(entry['sprite'],255)&&Object.keys(entry).length===1;
+  const frames = (entries:unknown,max:number):boolean => Array.isArray(entries)&&entries.length>=1&&entries.length<=max&&entries.every(frame);
+  const animation=value['player_animation'];
+  if(animation!==undefined&&(!object(animation)||Object.keys(animation).some(k=>!['idle','run','jump','slide','flight'].includes(k))||
+    ['idle','jump','slide'].some(k=>animation[k]!==undefined&&!frame(animation[k]))||
+    ['run','flight'].some(k=>animation[k]!==undefined&&!frames(animation[k],12)))) return false;
+  const curves=value['curves'];
+  if(curves!==undefined){
+    if(!Array.isArray(curves)||curves.length>48)return false;
+    let last=-1;
+    for(const point of curves){
+      if(!object(point)||Object.keys(point).length!==2||!integer(point['at'],0,length)||
+        typeof point['offset']!=='number'||!Number.isFinite(point['offset'])||Math.abs(point['offset'])>1.5||
+        (last>=0&&point['at']-last<Math.max(6,speed)))return false;
+      last=point['at'];
+    }
+  }
+  if(value['scenery']!==undefined&&!frames(value['scenery'],12))return false;
   let previous = 0, maximum = 0;
   for (const raw of rows) {
     if (!object(raw)) return false;

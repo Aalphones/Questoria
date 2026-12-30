@@ -13568,6 +13568,124 @@
           "player_sprite": {
             "$ref": "#/$defs/relativeMedia"
           },
+          "player_animation": {
+            "type": "object",
+            "properties": {
+              "idle": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              },
+              "run": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sprite": {
+                      "$ref": "#/$defs/relativeMedia"
+                    }
+                  },
+                  "required": [
+                    "sprite"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "jump": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              },
+              "slide": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/relativeMedia"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              },
+              "flight": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sprite": {
+                      "$ref": "#/$defs/relativeMedia"
+                    }
+                  },
+                  "required": [
+                    "sprite"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "curves": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 48,
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2400
+                },
+                "offset": {
+                  "type": "number",
+                  "minimum": -1.5,
+                  "maximum": 1.5
+                }
+              },
+              "required": [
+                "at",
+                "offset"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "scenery": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "properties": {
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                }
+              },
+              "required": [
+                "sprite"
+              ],
+              "additionalProperties": false
+            }
+          },
           "checkpoints": {
             "type": "array",
             "items": {

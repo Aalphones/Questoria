@@ -1,72 +1,55 @@
-@if (state(); as player) {
-  <section class="runner">
+<section class="runner" [class.airborne]="config().profile==='flight'">
+  <div class="course" (pointerdown)="pointerDown($event)" (pointerup)="pointerUp($event)" (pointercancel)="cancelPointer()">
+    <canvas #canvas [attr.aria-label]="config().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
+  </div>
+  @if(state();as player){
     <header>
-      <h2>{{ config().title }}</h2>
+      <div class="headline"><h2>{{config().title}}</h2><span class="mode">{{config().profile==='flight'?'FLUG':config().profile==='troop'?'TRUPP':'LAUF'}}</span></div>
       <div class="stats">
-        <span>♥ {{player.health}} / {{config().health}}</span>
-        @if (config().profile === 'troop') { <span>Trupp {{player.troop}}</span> }
-        <span>Fundstücke {{player.pickups}} @if(config().required_collect) { / {{config().required_collect}} }</span>
-        <span>{{progress()}} % · {{player.score}} Punkte</span>
+        <span class="pill health" aria-label="Lebenspunkte">♥ {{player.health}} / {{config().health}}</span>
+        @if(config().profile==='troop'){<span class="pill team">Trupp <b>{{player.troop}}</b></span>}
+        <span class="pill coins">◆ <b>{{player.pickups}}</b> @if(config().required_collect){ / {{config().required_collect}} }</span>
+        <span class="pill distance">{{remaining()}} m</span><span class="pill score">{{player.score}} P</span>
       </div>
       <progress [value]="progress()" max="100" aria-label="Streckenfortschritt"></progress>
     </header>
-    <div class="course" [class.flight]="config().profile === 'flight'"
-      (pointerdown)="pointerDown($event)" (pointerup)="pointerUp($event)" (pointercancel)="cancelPointer()">
-      @if (config().background; as background) { <img class="background" [src]="asset(background)" alt=""> }
-      <div class="track"></div>
-      <div class="lane-divider left"></div><div class="lane-divider right"></div>
-      @for(row of upcoming(); track row.at) {
-        @for(item of row.pieces; track item.piece.lane + 3 * (item.piece.altitude ?? 0)) {
-          <div class="piece" [class]="item.piece.kind" [style.left.%]="item.x" [style.top.%]="item.y"
-            [style.transform]="'translate(-50%, -50%) scale(' + item.scale + ')'">
-            @if(item.piece.sprite; as sprite) { <img [src]="asset(sprite)" alt=""> }
-            <span>{{item.label}}</span>
+    @if(config().profile==='flight'){
+      <div class="flight-status">
+        <span>HÖHE</span>
+        @for(level of [2,1,0];track level){<span class="height-indicator" [class.on]="player.altitude===level">{{level+1}}</span>}
+        @if(player.boost>0){<span class="boost-status">BOOST</span>}
+      </div>
+    }
+    @if(feedback()){<output class="feedback" aria-live="polite">{{feedback()}}</output>}
+    @if(player.result==='running'&&active()){
+      <div class="controls">
+        <div class="control-group"><button type="button" class="arrow" (click)="move('left')" aria-label="Spur links">←</button><button type="button" class="arrow" (click)="move('right')" aria-label="Spur rechts">→</button></div>
+        <button type="button" class="pause-button" (click)="freeze()" aria-label="Pause">Ⅱ</button>
+        @if(config().profile!=='troop'){
+          <div class="control-group actions">
+            <button type="button" (click)="move('up')">{{config().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>
+            <button type="button" (click)="move('down')">{{config().profile==='flight'?'↓ Tief':'↓ Rutschen'}}</button>
+            @if(config().profile==='flight'){<button type="button" (click)="move('action')">Impuls</button><button type="button" (click)="move('boost')">Boost</button>}
           </div>
         }
-      }
-      <div class="player" [class.jump]="player.jump > 0" [class.slide]="player.slide > 0"
-        [class.shot]="player.shot > 0" [class.boost]="player.boost > 0"
-        [style.left.%]="50 + (player.lane - 1) * 31"
-        [style.top.%]="77 - (config().profile === 'flight' ? (player.altitude - 1) * 22 : 0)">
-        @for(member of members(); track member) {
-          <span class="member">
-            @if(config().player_sprite; as sprite) { <img [src]="asset(sprite)" alt=""> }
-            @else { {{ config().profile === 'flight' ? '▲' : '●' }} }
-          </span>
-        }
       </div>
-      @if(feedback()) { <output class="feedback" aria-live="polite">{{feedback()}}</output> }
-    </div>
-    @if (player.result === 'running') {
-      <div class="controls">
-        @if(active()) {
-          <button type="button" (click)="move('left')" aria-label="Links">←</button>
-          @if(config().profile !== 'troop') {
-            <button type="button" (click)="move('up')">{{config().profile === 'flight' ? '↑ Hoch' : '↑ Sprung'}}</button>
-            <button type="button" (click)="move('down')">{{config().profile === 'flight' ? '↓ Tief' : '↓ Rutschen'}}</button>
-          }
-          <button type="button" (click)="move('right')" aria-label="Rechts">→</button>
-          @if(config().profile === 'flight') {
-            <button type="button" (click)="move('action')">Impuls</button>
-            <button type="button" (click)="move('boost')">Boost</button>
-          }
-          <button type="button" (click)="freeze()">Pause</button>
-        } @else {
-          <p>Wische auf der Strecke oder nutze die Pfeiltasten. @if(config().profile === 'flight') { Leertaste: Impuls, X: Boost. }</p>
-          <button type="button" (click)="start()">{{player.distance ? 'Fortsetzen' : 'Loslaufen'}}</button>
-          @if(player.distance) { <button type="button" (click)="retry()">Neustart</button> }
-        }
-      </div>
-    } @else {
-      <div class="controls">
-        @if (player.result === 'success') {
-          <p>Ziel erreicht! {{player.pickups}} Fundstücke, {{player.score}} Punkte.</p>
-          <button type="button" (click)="finish()">Weiter →</button>
-        } @else {
-          <p>{{ player.health <= 0 ? 'Versuch es noch einmal. Weiche den Hindernissen aus!' : 'Es fehlen Fundstücke. Versuch eine andere Route!' }}</p>
+    }@else{
+      <div class="overlay">
+        @if(player.result==='running'){
+          <h3>{{player.distance?'Pausiert':config().profile==='flight'?'Bereit zum Abheben?':config().profile==='troop'?'Führe deinen Trupp!':'Auf die Plätze!'}}</h3>
+          <p>Wische auf der Strecke oder nutze die Pfeiltasten.</p>
+          @if(config().profile==='flight'){<p>Höhen wechseln, durch Ringe fliegen. Leertaste: Impuls, X: Boost.</p>}
+          @else if(config().profile==='ground'){<p>Weiche aus, spring über Hürden und rutsche unter Balken durch.</p>}
+          @else{<p>Wähle die besten Zahlentore und führe deinen Trupp ins Ziel.</p>}
+          <button type="button" (click)="start()">{{player.distance?'Fortsetzen':config().profile==='flight'?'Abheben':'Loslaufen'}}</button>
+          @if(player.distance){<button class="secondary" type="button" (click)="retry()">Neustart</button>}
+        }@else if(player.result==='success'){
+          <h3>Ziel erreicht!</h3><p>{{player.pickups}} Fundstücke, {{player.score}} Punkte.</p><button type="button" (click)="finish()">Weiter →</button>
+        }@else{
+          <h3>Fast geschafft!</h3><p>{{player.health<=0?'Weiche den Hindernissen aus!':'Es fehlen Fundstücke. Versuch eine andere Route!'}}</p>
           <button type="button" (click)="retry()">Noch einmal</button>
         }
       </div>
     }
-  </section>
-}
+  }
+</section>

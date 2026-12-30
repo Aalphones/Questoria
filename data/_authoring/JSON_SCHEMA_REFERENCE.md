@@ -2138,8 +2138,25 @@ zuletzt abgeschlossene Reihe; erneuter Versuch beginnt mit derselben festen
 Strecke. Eingabe: Wischen, Pfeiltasten/WASD, Controller, sichtbare Tasten, beim
 Flug Leertaste für Impuls, X für Boost.
 
-Die erste Fassung verwendet eine schlanke perspektivische Bahn mit optionalen
-Sprites, ohne 3D-GLB-Kernel, Chunk-Generator, Endless-Modus und Profilwechsel.
+Die 2,5D-Fassung verwendet eine scrollende perspektivische Bahn bzw. einen
+räumlich getrennten Flugkorridor. Spuren/Höhen werden gerendert interpoliert,
+die Simulationsentscheidungen bleiben am festen Tick. Standardmäßig gibt es
+sanfte Kurven; optional `curves` mit bis zu 48 Kontrollpunkten
+`{at,offset}` (Meter aufsteigend, Mindestabstand max(6,speed),
+offset −1.5..1.5 Spurbreiten); `[]` legt eine gerade Strecke fest.
+Kurven sind dieselbe Projektion für Bahn, Kulisse, Hindernis und Figur,
+keine zusätzlichen Kollisionen.
+
+Optional `player_animation`: `idle`, `jump`, `slide` je `{sprite}`,
+`run` und `flight` als Listen mit 1–12 `{sprite}`. Konsistente
+Originalframes gleicher Leinwand und Fuß-/Fluganker benutzen; Sprites bleiben
+größenstabil. Ohne passende Pose zeichnet der Renderer eigenständig
+artikulierte Lauf-/Sprung-/Rutschposen, im Flug ein Original-Fluggerät
+mit Bank/Pitch. Das alte `player_sprite` bleibt als Standfigur bzw.
+optional Pilot im Fluggerät verwendbar. `scenery` ist eine optionale Liste
+von 1–12 geschützten `{sprite}`-Kulissen ohne Kollision.
+
+Kein 3D-GLB-Kernel, Chunk-Generator, Endless-Modus oder Profilwechsel.
 Das reale Tablet-Performancebudget und die Geräteabnahme bleiben offen.
 
 ### Eigenständige Helden-RPG-Welt (`world_type: hero_rpg`)

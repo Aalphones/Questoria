@@ -23,6 +23,13 @@ final class RunnerRules
             || ($config['initial_troop'] ?? 5) > ($config['max_troop'] ?? 200)) {
             throw new DraftError('invalid_value', "$path/initial_troop", hint: 'Truppwerte nur beim Tor-Läufer und innerhalb der Obergrenze.');
         }
+        $lastCurve = null;
+        foreach ($config['curves'] ?? [] as $i => $curve) {
+            if ($curve['at'] > $config['length'] || ($lastCurve !== null && $curve['at'] - $lastCurve < max(6, $config['speed']))) {
+                throw new DraftError('invalid_position', "$path/curves/$i/at", hint: 'Kurvenpunkte aufsteigend innerhalb der Strecke und mit mindestens 6 m bzw. speed m Abstand setzen.');
+            }
+            $lastCurve = $curve['at'];
+        }
         $previous = 0;
         $maximum = 0;
         $slots = $profile === 'flight' ? 9 : 3;

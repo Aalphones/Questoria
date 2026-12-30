@@ -1,11 +1,13 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, NgZone, signal, untracked, viewChild } from '@angular/core';
 import type { DataObject } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { advance, Command, gateCount, pieceLabel, RunnerConfig, RunnerState, startRunner, TICK_MS } from './runner.rules';
+import { advance, Command, RunnerConfig, RunnerState, startRunner, TICK_MS } from './runner.rules';
+import { RunnerMotion } from './runner-projection';
+import { RunnerRenderer } from './runner-render';
 
 @Component({
   selector: 'qst-runner',
@@ -17,6 +19,13 @@ import { advance, Command, gateCount, pieceLabel, RunnerConfig, RunnerState, sta
 })
 export class Runner {
   private readonly content = inject(ContentService);
+  private readonly zone = inject(NgZone);
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly motion = new RunnerMotion();
+  private renderer: RunnerRenderer | null = null;
+  private previous: RunnerState | null = null;
+  private reduced = false;
+  private paintedAt = 0;
   private readonly sound = inject(GameSound);
   private readonly run = inject(EpisodeRun);
   private readonly stagePause = inject(StagePause);
@@ -28,21 +37,7 @@ export class Runner {
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
   protected readonly progress = computed(() => Math.floor((this.state()?.distance ?? 0) / this.config().length));
-  protected readonly upcoming = computed(() => {
-    const state = this.state();
-    if (!state) return [];
-    const range = this.config().speed * 100 * 5;
-    return this.config().rows.slice(state.row, state.row + 5).filter(row => row.at * 100 - state.distance <= range)
-      .map(row => {
-        const depth = 1 - (row.at * 100 - state.distance) / range;
-        return { at: row.at, pieces: row.pieces.map(piece => ({
-          piece, x: 50 + (piece.lane - 1) * (12 + 19 * depth),
-          y: 12 + depth * 65 - (this.config().profile === 'flight' ? ((piece.altitude ?? 1) - 1) * (8 + 14 * depth) : 0),
-          scale: 0.6 + depth * 0.65, label: piece.kind === 'gate' ? pieceLabel(piece) + ' → ' + gateCount(state.troop, piece.operation, piece.amount ?? 0, this.config().max_troop ?? 200) : pieceLabel(piece),
-        })) };
-      }).reverse();
-  });
-  protected readonly members = computed(() => Array.from({ length: Math.min(this.state()?.troop ?? 1, 16) }, (_, index) => index));
+  protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.config().length-(this.state()?.distance??0)/100)));
   private commands: Command[] = [];
   private frame = 0;
   private lastFrame = 0;
@@ -60,22 +55,25 @@ export class Runner {
       const state = restored as unknown as RunnerState | null;
       const config = this.config();
       // The decoder checks fields; configuration-specific bounds protect a restored course too.
-      this.state.set(state && state.distance <= config.length * 100 && state.row <= config.rows.length &&
+      const initial=state && state.distance <= config.length * 100 && state.row <= config.rows.length &&
         state.health <= config.health && state.troop <= (config.max_troop ?? 200) &&
         state.row === config.rows.filter(row => row.at * 100 <= state.distance).length &&
         (state.result === 'running' ? state.health > 0 && state.distance < config.length * 100 :
           state.result === 'success' ? state.health > 0 && state.distance === config.length * 100 &&
             state.pickups >= (config.required_collect ?? 0) : state.health === 0 || state.distance === config.length * 100)
-          ? state : startRunner(config));
-      this.frame = requestAnimationFrame(this.loop);
+          ? state : startRunner(config);
+      this.state.set(initial);this.previous=initial;this.motion.reset(initial);
+      this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.renderer=new RunnerRenderer(this.canvas().nativeElement,id=>this.content.assetUrl(this.context(),id));
+      this.zone.runOutsideAngular(()=>{this.frame=requestAnimationFrame(this.loop)});
+
     });
     inject(DestroyRef).onDestroy(() => {
-      cancelAnimationFrame(this.frame);
+      cancelAnimationFrame(this.frame);this.renderer?.dispose();
       this.commands = [];
       this.pointer = null;
     });
   }
-  protected asset(id: string): string { return this.content.assetUrl(this.context(), id); }
   protected move(command: Command): void {
     if (!this.active() || this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     if (this.commands.length < 4) this.commands.push(command);
@@ -83,6 +81,9 @@ export class Runner {
   protected key(event: KeyboardEvent): void {
     const keys: Record<string, Command> = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down',
       a:'left', d:'right', w:'up', s:'down', ' ':'action', x:'boost' };
+    if(event.key==='p'&&!event.repeat&&!this.stagePause.isOpen()&&this.state()?.result==='running'){
+      event.preventDefault();if(this.active())this.freeze();else this.start();return;
+    }
     const cmd = keys[event.key];
     if (!cmd || !this.active() || this.stagePause.isOpen() || event.altKey || event.ctrlKey || event.metaKey ||
         (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName))) return;
@@ -109,7 +110,7 @@ export class Runner {
   protected start(): void {
     if (this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     this.feedback.set('');
-    this.commands = []; this.previousGamepad = []; this.lastFrame = 0; this.accum = 0;
+    this.commands = []; this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
     this.active.set(true);
   }
   protected freeze(): void {
@@ -119,7 +120,7 @@ export class Runner {
   protected visibility(): void { if (document.hidden) this.freeze(); }
   protected retry(): void {
     if (this.submitted) return;
-    this.active.set(false); this.state.set(startRunner(this.config()));
+    const initial=startRunner(this.config());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;
     this.commands = []; this.feedback.set(''); this.save();
   }
   private save(): void {
@@ -127,7 +128,8 @@ export class Runner {
     if (state) this.saved.set({ ...state });
   }
   private controller(): void {
-    const pad = navigator.getGamepads?.().find(p => p !== null);
+    let pad:Gamepad|undefined;
+    try{pad=Array.from(navigator.getGamepads?.()??[]).find((p):p is Gamepad=>!!p&&p.connected)}catch{return}
     if (!pad) { this.previousGamepad = []; return; }
     const pressed = (i: number): boolean => pad.buttons[i]?.pressed ?? false;
     const values = [(pad.axes[0] ?? 0) < -0.5 || pressed(14), (pad.axes[0] ?? 0) > 0.5 || pressed(15),
@@ -135,32 +137,50 @@ export class Runner {
     const commands: Command[] = ['left','right','up','down','action','boost'];
     values.forEach((value,i) => {
       if (value && !this.previousGamepad[i]) {
-        if (i === 6) this.freeze(); else this.move(commands[i]);
+        if(this.active()){
+          if(i===6)this.zone.run(()=>this.freeze());else this.move(commands[i]);
+        }else if((i===4||i===6)&&!this.stagePause.isOpen())this.zone.run(()=>{
+          if(this.state()?.result==='running')this.start();
+          else if(this.state()?.result==='success')this.finish();
+          else this.retry();
+        });
       }
     });
     this.previousGamepad = values;
   }
   private readonly loop = (now: number): void => {
-    this.frame = requestAnimationFrame(this.loop);
-    if (!this.active() || this.stagePause.isOpen()) return;
-    if (!this.lastFrame) this.lastFrame = now;
-    this.accum += Math.min(150, now - this.lastFrame); this.lastFrame = now;
+    this.frame=requestAnimationFrame(this.loop);
+    if(document.hidden)return;
     this.controller();
-    while (this.active() && this.accum >= TICK_MS) {
-      this.accum -= TICK_MS;
-      const state = this.state();
-      if (!state) return;
-      const next = advance(this.config(), state, this.commands);
-      this.commands = [];
-      this.state.set(next);
-      if (next.pickups > state.pickups) { this.sound.play('collect'); this.feedback.set('+' + (next.pickups - state.pickups) + ' Fundstücke'); }
-      else if (next.hits > state.hits) { this.sound.play('gate_wrong'); this.feedback.set('Achtung, ein Treffer!'); }
-      else if (next.gates > state.gates || next.troop > state.troop) { this.sound.play('gate_right'); this.feedback.set('Trupp: ' + next.troop); }
-      else if (next.enemies > state.enemies) { this.sound.play('gate_right'); this.feedback.set('Hindernis überwunden!'); }
-      if (next.result !== 'running') {
-        this.freeze();
-        if (next.result === 'success') this.sound.play('mission_done');
-      } else if (next.row !== state.row || (this.config().checkpoints ?? []).some(at => state.distance < at * 100 && next.distance >= at * 100)) this.save();
+    const active=this.active()&&!this.stagePause.isOpen();
+    const elapsed=active&&this.lastFrame?Math.min(150,now-this.lastFrame):0;
+    if(active){
+      this.lastFrame=now;this.accum+=elapsed;
+      while(this.active()&&this.accum>=TICK_MS){
+        this.accum-=TICK_MS;
+        const state=this.state();if(!state)break;
+        this.previous=state;
+        const next=advance(this.config(),state,this.commands);this.commands=[];
+        this.zone.run(()=>{
+          this.state.set(next);
+          if(next.pickups>state.pickups){this.sound.play('collect');this.feedback.set('+'+(next.pickups-state.pickups)+' Fundstücke')}
+          else if(next.hits>state.hits){this.sound.play('gate_wrong');this.feedback.set('Achtung, ein Treffer!')}
+          else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.feedback.set('Trupp: '+next.troop)}
+          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.feedback.set('Hindernis überwunden!')}
+          if(next.result!=='running'){
+            this.motion.reset(next);this.freeze();
+            if(next.result==='success')this.sound.play('mission_done');
+          }else if(next.row!==state.row||(this.config().checkpoints??[]).some(at=>state.distance<at*100&&next.distance>=at*100))this.save();
+        });
+      }
+    }
+    const state=this.state();
+    if(!state||!this.renderer)return;
+    // Keep an inactive frame available for late protected image loads and resize, but no moving track.
+    if(this.active()||now-this.paintedAt>120){
+      const pose=this.active()?this.motion.frame(state,this.previous??state,this.accum/TICK_MS,Math.min(50,elapsed)):this.motion.frozen();
+      this.renderer.draw(this.config(),state,pose,this.reduced,this.active());
+      this.paintedAt=now;
     }
   };
   protected finish(): void {
