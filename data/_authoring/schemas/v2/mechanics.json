@@ -6570,6 +6570,241 @@
           ]
         }
       }
+    },
+    "lane_tower": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Taktische Verteidigung auf frei konfigurierbaren Bahnen. Keine Pflichtlernfragen.",
+      "combines": [
+        "dialog",
+        "reward"
+      ],
+      "notes": [
+        "Alle Zeiten in 100-ms-Takten; Zeilen und Tiefen sind nullbasiert. Gegner kommen von der größten Tiefe zum Ziel bei 0. speed = Einheiten (1/100 Feld) pro Takt.",
+        "Vorrat kommt automatisch oder wird über Sammeln abgeholt. Planung vor Beginn mit Rückerstattung. Platzierung, Nachladung und Wirkung hängen vom Figurentyp ab; Schützen treffen den nächsten Gegner Richtung Ziel, Impuls trifft den Umkreis einmal.",
+        "Unterlagen ermöglichen Wasserfelder; blockierte Felder sind nie bebaubar. Letzte Abwehr je Bahn ist einmalig. Niederlage: kostenloser Retry, keine Belohnung oder Stadtverluste. Pause, halbes Tempo und Hochformat sind unabhängig vom Zustand.",
+        "Maximal 240 Gegner pro Event, 20 Wellen, streng ansteigende Startzeiten. Mindestens eine anfänglich verfügbare offensive Figur; keine fremden Markenmotive. Optional eigene sprites und Hintergrund mit passenden Rollen."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "lane_tower",
+                    "config": {
+                      "title": "Wacht am Weg",
+                      "instruction": "Setze Hüter auf freie Felder und schütze das Ziel.",
+                      "lanes": 3,
+                      "depth": 5,
+                      "initial_supply": 40,
+                      "supply_interval": 20,
+                      "supply_amount": 10,
+                      "resource_label": "Funken",
+                      "lives": 2,
+                      "last_defense": true,
+                      "defenders": [
+                        {
+                          "id": "waechter",
+                          "label": "Wächter",
+                          "role": "shooter",
+                          "cost": 20,
+                          "health": 20,
+                          "cooldown": 10,
+                          "interval": 5,
+                          "power": 6,
+                          "range": 5
+                        }
+                      ],
+                      "enemies": [
+                        {
+                          "id": "wirbel",
+                          "label": "Wirbel",
+                          "health": 18,
+                          "speed": 6,
+                          "damage": 2,
+                          "armor": 0,
+                          "interval": 10
+                        }
+                      ],
+                      "waves": [
+                        {
+                          "at": 10,
+                          "groups": [
+                            {
+                              "enemy": "wirbel",
+                              "lane": 1,
+                              "count": 3,
+                              "spacing": 15
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "waves_and_terrain": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "lane_tower",
+                    "config": {
+                      "title": "Wacht am Weg",
+                      "instruction": "Setze Hüter auf freie Felder und schütze das Ziel.",
+                      "lanes": 5,
+                      "depth": 8,
+                      "initial_supply": 40,
+                      "supply_interval": 20,
+                      "supply_amount": 10,
+                      "resource_label": "Funken",
+                      "lives": 2,
+                      "last_defense": true,
+                      "defenders": [
+                        {
+                          "id": "waechter",
+                          "label": "Wächter",
+                          "role": "shooter",
+                          "cost": 20,
+                          "health": 20,
+                          "cooldown": 10,
+                          "interval": 5,
+                          "power": 6,
+                          "range": 5
+                        },
+                        {
+                          "id": "floss",
+                          "label": "Floß",
+                          "role": "support",
+                          "cost": 5,
+                          "health": 30,
+                          "cooldown": 5,
+                          "interval": 10,
+                          "power": 0,
+                          "range": 1
+                        },
+                        {
+                          "id": "quelle",
+                          "label": "Quelle",
+                          "role": "generator",
+                          "cost": 10,
+                          "health": 30,
+                          "cooldown": 10,
+                          "interval": 20,
+                          "power": 10,
+                          "range": 1
+                        },
+                        {
+                          "id": "schild",
+                          "label": "Schild",
+                          "role": "blocker",
+                          "cost": 10,
+                          "health": 100,
+                          "cooldown": 5,
+                          "interval": 20,
+                          "power": 0,
+                          "range": 1
+                        },
+                        {
+                          "id": "impuls",
+                          "label": "Impuls",
+                          "role": "burst",
+                          "cost": 20,
+                          "health": 15,
+                          "cooldown": 10,
+                          "interval": 2,
+                          "power": 25,
+                          "range": 2,
+                          "unlock_wave": 2
+                        }
+                      ],
+                      "enemies": [
+                        {
+                          "id": "wirbel",
+                          "label": "Wirbel",
+                          "health": 18,
+                          "speed": 6,
+                          "damage": 2,
+                          "armor": 0,
+                          "interval": 10
+                        },
+                        {
+                          "id": "panzer",
+                          "label": "Panzerwirbel",
+                          "health": 36,
+                          "speed": 3,
+                          "damage": 4,
+                          "armor": 2,
+                          "interval": 10
+                        }
+                      ],
+                      "waves": [
+                        {
+                          "at": 10,
+                          "groups": [
+                            {
+                              "enemy": "wirbel",
+                              "lane": 1,
+                              "count": 3,
+                              "spacing": 15
+                            }
+                          ]
+                        },
+                        {
+                          "at": 100,
+                          "groups": [
+                            {
+                              "enemy": "panzer",
+                              "lane": 2,
+                              "count": 3,
+                              "spacing": 30
+                            },
+                            {
+                              "enemy": "wirbel",
+                              "lane": 0,
+                              "count": 3,
+                              "spacing": 22
+                            }
+                          ]
+                        }
+                      ],
+                      "collect_supply": true,
+                      "terrain": [
+                        {
+                          "lane": 2,
+                          "depth": 3,
+                          "kind": "water"
+                        },
+                        {
+                          "lane": 4,
+                          "depth": 5,
+                          "kind": "blocked"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

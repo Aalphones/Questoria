@@ -503,6 +503,7 @@ export const EVENT_TYPES = [
   'trace_path',
   'storybook',
   'squad_battle',
+  'lane_tower',
   'generate',
   'reveal',
   'compose',

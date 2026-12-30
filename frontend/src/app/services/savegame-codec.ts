@@ -1,3 +1,4 @@
+import { isTowerState } from '../features/events/lane-tower/lane-tower.rules';
 import {
   INITIAL_GENERATION,
   SavegameRun,
@@ -133,6 +134,9 @@ function readInteraction(value: unknown) {
     switch (key) {
       case 'cardDuelReplay':
         check(isDuelReplay(field));
+        return [key, field] as const;
+      case 'towerState':
+        check(field === null || isTowerState(field));
         return [key, field] as const;
       case 'interactionScene': {
         const state = record(field, ['scene', 'values', 'completed', 'progress']);

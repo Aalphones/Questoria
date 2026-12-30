@@ -866,6 +866,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
 | `creative` | `Creative` | inline, V2, Kreativatelier | nein |
+| `lane_tower` | `LaneTower` | inline, V2, [Bahnen-Verteidigung](#bahnen-verteidigung-v2) | nein |
 | `storybook` | `Storybook` | inline, V2, Abschnitt 5.13 | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
@@ -2063,3 +2064,33 @@ zweite Buchung. Während des Spiels wird der Zugverlauf im Missionsschritt
 gesichert. Ausrüstung, Ränge, Fähigkeitsbäume und dedizierte Stadt-Trainingsgebäude
 sind noch nicht Teil dieses Vertrags. Der Mechanikenkatalog enthält ein vollständiges
 Konfigurationsbeispiel (Ressourcen/Items dort bei Bedarf vorher anlegen).
+
+### Bahnen-Verteidigung V2
+
+`lane_tower` ist ein ungewerteter, eigenständiger Missionsschritt. Das Brett rechnet in
+nullbasierten Bahnen (2–6) und Tiefe (3–10); die Zielseite ist Tiefe 0. Desktop
+und Hochformat verwenden dieselben Regeln und denselben Spielstand. Wellen werden
+in festen 100-ms-Takten simuliert. Ein `speed` von 5 bewegt einen Gegner pro
+Takt um 5/100 eines Feldes. `cooldown` steuert die Nachladezeit nach jeder
+Platzierung, `interval` die automatische Wirkung einer Figur bzw. den Angriff.
+Wellenstart `at` und Abstand `spacing` sind ebenfalls Takte. Maximal 240 Gegner.
+
+`defenders` enthält Typen mit Kosten, Leben, Stärke, Reichweite, Nachladezeit,
+Wirkungsintervall und optionaler Freischaltwelle. Rollen: `shooter` (vorderster
+Gegner der Bahn in Reichweite), `blocker` (hält Gegner auf), `generator`
+(Vorrat erzeugen), `burst` (einmaliger Impuls in Reichweite) und `support`
+(Unterlage auf Wasser). Gegner haben Leben, Tempo, Angriffsintervall, Schaden und
+Rüstung. `terrain` kann Felder blockieren oder zu Wasser machen. Optional können
+Spieler den regelmäßigen und erzeugten Nachschub mit `collect_supply` einsammeln.
+Vor dem Start können Figuren ohne Kostenverlust entfernt werden; während der
+Runde gibt Entfernen keine Erstattung. `last_defense` stellt pro Bahn einen
+einmaligen Schutz bereit; danach verbrauchen durchkommende Gegner Zielschutz.
+
+Pause, verlangsamte Spielzeit, Tastatur-/Controller- und Toucheingabe, sowie
+Fortsetzen nach Neuladen sind Bestandteil des Spiels. Sieg führt erst über
+„Weiter“ zum bestehenden Missionsablauf und dessen Belohnungen. Eine Niederlage
+erlaubt einen kostenlosen Neustart, sie kostet keine Stadtressourcen. Kein
+Lernzwang; optionale Aufgaben können eigenständige Missionsschritte sein.
+Eigene Sprite-IDs der Rolle sprite und ein optionaler Hintergrund werden
+über den vorhandenen Content-Vertrag geladen. Mehrere vollständige Beispiele
+stehen direkt im MCP-Mechanikleitfaden `get_schema(type: "lane_tower", version: 2)`.

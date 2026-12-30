@@ -274,7 +274,10 @@
         "/events/*/config/heroes/*/fragment_item_id": "Inventar-Item der Welt, gegen das eine Heldfigur rekrutiert wird.",
         "/events/*/config/heroes/*/train_resource_id": "Rohstoff der Welt, der für eine Heldenstufe verbraucht wird.",
         "/events/*/config/cards/*/unlock_item_id": "Optionale ID eines Weltgegenstands (item), der die Duellkarte im Deckbau freischaltet.",
-        "/events/*/config/cards/*/sprite": "Optionales Kartenbild (sprite)."
+        "/events/*/config/cards/*/sprite": "Optionales Kartenbild (sprite).",
+        "/events/*/config/defenders/*/sprite_asset_id": "lane_tower: Asset-ID der Rolle sprite.",
+        "/events/*/config/enemies/*/sprite_asset_id": "lane_tower: Asset-ID der Rolle sprite.",
+        "/events/*/config/waves": "lane_tower: aufsteigende Starttakte; Gruppen verweisen per enemy auf Gegner-ID, lane auf 0-basierte Bahn."
       }
     },
     "cards": {

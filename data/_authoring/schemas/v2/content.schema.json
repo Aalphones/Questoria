@@ -6714,7 +6714,8 @@
             "trace_path",
             "storybook",
             "squad_battle",
-            "card_duel"
+            "card_duel",
+            "lane_tower"
           ]
         },
         "config": {
@@ -7551,6 +7552,30 @@
               "config": {
                 "$ref": "#/$defs/card_duel_config"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lane_tower"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/lane_tower_config"
+              }
+            },
+            "not": {
+              "required": [
+                "outputs"
+              ]
             }
           }
         }
@@ -16666,6 +16691,301 @@
         "max_rounds",
         "endurance",
         "seed"
+      ],
+      "additionalProperties": false
+    },
+    "lane_tower_config": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lanes": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 6
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 10
+        },
+        "initial_supply": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "supply_interval": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "supply_amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "resource_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "collect_supply": {
+          "type": "boolean"
+        },
+        "lives": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "last_defense": {
+          "type": "boolean"
+        },
+        "terrain": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lane": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9
+              },
+              "kind": {
+                "enum": [
+                  "water",
+                  "blocked"
+                ]
+              }
+            },
+            "required": [
+              "lane",
+              "depth",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 60
+        },
+        "defenders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "role": {
+                "enum": [
+                  "shooter",
+                  "blocker",
+                  "generator",
+                  "burst",
+                  "support"
+                ]
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "health": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "cooldown": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1200
+              },
+              "interval": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "power": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "range": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "unlock_wave": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "role",
+              "cost",
+              "health",
+              "cooldown",
+              "interval",
+              "power",
+              "range"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "enemies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "health": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "speed": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              },
+              "damage": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "armor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "interval": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/file"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "health",
+              "speed",
+              "damage",
+              "armor",
+              "interval"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "waves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12000
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "enemy": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "lane": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40
+                    },
+                    "spacing": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 600
+                    }
+                  },
+                  "required": [
+                    "enemy",
+                    "lane",
+                    "count",
+                    "spacing"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "at",
+              "groups"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "background": {
+          "$ref": "#/$defs/file"
+        }
+      },
+      "required": [
+        "title",
+        "instruction",
+        "lanes",
+        "depth",
+        "initial_supply",
+        "supply_interval",
+        "supply_amount",
+        "resource_label",
+        "lives",
+        "last_defense",
+        "defenders",
+        "enemies",
+        "waves"
       ],
       "additionalProperties": false
     }
