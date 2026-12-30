@@ -6,6 +6,15 @@ namespace App\Authoring;
 
 final class DraftGraph
 {
+    /** Lernstufen und Karten für die Missionsprüfung in Entwurf und Release. */
+    public static function missionContext(array $objects, string $world): array
+    {
+        return [
+            VariantRules::unique($objects['world'][$world]['difficulty_levels'], 'id', "/world/$world/difficulty_levels"),
+            VariantRules::unique($objects['cards'][$world]['cards'] ?? [], 'id', "/cards/$world/cards"),
+        ];
+    }
+
     /** @param list<string> $legacy Missionen eines Ausgangsrelease ohne Basis, siehe ProgressionValidator */
     public static function check(array $objects, string $world, bool $full, array $legacy = []): array
     {
@@ -33,8 +42,7 @@ final class DraftGraph
         if (WorldTypeRules::type($root) === WorldTypeRules::HERO_RPG) {
             HeroRpgRules::check($objects, $world);
         }
-        $levels = VariantRules::unique($root['difficulty_levels'], 'id', "$base/difficulty_levels");
-        $cards = VariantRules::unique($objects['cards'][$world]['cards'] ?? [], 'id', "/cards/$world/cards");
+        [$levels, $cards] = self::missionContext($objects, $world);
         $maps = VariantRules::unique($root['maps'], 'id', "$base/maps");
         $paths = [];
         foreach ($root['maps'] as $i => $map) {
