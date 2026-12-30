@@ -4,7 +4,12 @@ export type BaseCommand =
   | { readonly type: 'move_building'; readonly id: string; readonly x: number; readonly y: number };
 
 /** Züge der Stadt. Felder stehen als „x,y“. */
+export type CityPaintCommand =
+  | { readonly type: 'city_paint'; readonly mode: 'build'; readonly buildingId: string; readonly spots: readonly { readonly x:number; readonly y:number }[] }
+  | { readonly type: 'city_paint'; readonly mode: 'store' | 'remove'; readonly ids: readonly string[] };
+
 export type CityCommand =
+  | CityPaintCommand
   | { readonly type: 'lay_roads' | 'remove_roads'; readonly cells: readonly string[] }
   | { readonly type: 'remove_building'; readonly id: string }
   | { readonly type: 'restore_landmark'; readonly buildingId: string }

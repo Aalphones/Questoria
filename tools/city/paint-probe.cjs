@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const {loadRules}=require('./rules.cjs');
+const {townConfig}=require('./town.cjs');
+(async()=>{
+  const r=await loadRules(),config=r.catalogRules(townConfig()),now=Date.UTC(2026,11,30,13);
+  const state={...r.EMPTY_SAVEGAME_STATE,worldProgress:{...r.EMPTY_SAVEGAME_STATE.worldProgress,releaseId:'stadt'}};
+  const base={state,episodeId:null,nodeId:null,revision:0,updatedAt:''};
+  let entry={format:1,account:1,profile:1,world:'stadt',base,actions:[],local:base,packet:null,conflicts:[],touchedAt:''};
+  const rulesFor=()=>config;
+  const apply=(input,ok=true)=>{const before=JSON.stringify(entry);const result=r.append(entry,[input],rulesFor,now);assert.equal(result.result.ok,ok,JSON.stringify(result.result));if(!ok)assert.equal(JSON.stringify(result.entry),before);entry=result.entry;return result.result;};
+  apply({type:'settle'});
+  const initial=entry.local;
+  const row={type:'city_paint',mode:'build',buildingId:'haus',spots:[{x:0,y:3},{x:2,y:3},{x:4,y:3},{x:5,y:3}]};
+  const preview=r.previewCityPaint(initial,row,'stadt',now,config);
+  assert.deepEqual(preview.accepted,[0,1,2]);assert.equal(preview.rejected[0].reason,'occupied');assert.deepEqual(entry.local,initial);
+  apply(row,false);assert.equal(entry.local.state.worldProgress.resources.holz,60);
+  const good={...row,spots:preview.accepted.map(i=>row.spots[i])};const built=apply(good);assert.equal(built.effects.length,3);assert.equal(entry.local.state.worldProgress.resources.holz,48);
+  const houses=entry.local.state.worldProgress.base.buildings.filter(b=>b.buildingId==='haus');assert.equal(houses.length,3);assert.equal(new Set(houses.map(b=>b.id)).size,3);
+  assert.equal(entry.actions.filter(a=>a.input.type==='city_paint').length,1);
+  const load=r.decodeState(JSON.parse(JSON.stringify(r.encodeState(entry.local.state))));assert.deepEqual(load.worldProgress.base.buildings,entry.local.state.worldProgress.base.buildings);
+  // A stale gesture is all-or-nothing, including attempted removal of a required home or HQ.
+  const stored=[houses[0].id,houses[1].id];apply({type:'city_paint',mode:'store',ids:[...stored,'hq']},false);
+  apply({type:'city_paint',mode:'store',ids:stored});assert.equal(entry.local.state.worldProgress.stored.length,2);
+  assert.equal(entry.local.state.worldProgress.base.buildings.filter(b=>b.buildingId==='haus').length,1);
+  apply({type:'city_paint',mode:'remove',ids:[houses[2].id]},false);
+  apply({type:'city_paint',mode:'build',buildingId:'laterne',spots:[{x:6,y:3},{x:7,y:3}]});
+  const lamp=entry.local.state.worldProgress.base.buildings.filter(b=>b.buildingId==='laterne');
+  apply({type:'city_paint',mode:'remove',ids:lamp.map(b=>b.id)});assert.equal(entry.local.state.worldProgress.base.buildings.filter(b=>b.buildingId==='laterne').length,0);
+  const replay=r.replay(entry.base,entry.actions,rulesFor);assert.equal(replay.rejected.length,0);assert.deepEqual(replay.local.state.worldProgress,entry.local.state.worldProgress);
+  const duplicate=r.replay(entry.base,[...entry.actions,entry.actions.find(a=>a.input.type==='city_paint')],rulesFor);
+  assert.equal(duplicate.rejected.length,1);assert.deepEqual(duplicate.local.state.worldProgress,entry.local.state.worldProgress);
+  console.log('PASS real city journal: cumulative preview, atomic blocked build, three adjacent houses/cost, inventory store, protected last house, removal, exact replay and duplicate refusal.');
+})().catch(err=>{console.error(err);process.exit(1)});

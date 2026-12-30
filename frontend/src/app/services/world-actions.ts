@@ -31,6 +31,7 @@ import { followsContent } from './award.rules';
 import { completeMission, openChest } from './reward.rules';
 import { keepsEconomy } from './catalog.rules';
 import { applyCityCommand } from './city-moves.rules';
+import { applyCityPaint } from './city-paint.rules';
 import { withShare } from './city-share.rules';
 import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
@@ -80,6 +81,7 @@ const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'store_building',
   'place_stored',
   'rearrange',
+  'city_paint',
   'legacy_state',
 ]);
 
@@ -479,6 +481,9 @@ function applyAction(
         return reject('release', 'worldProgress.releaseId');
       }
       return repairItem(save, input.itemId, action.atMs, rules, settled);
+    case 'city_paint':
+      if (!rules || !settled || action.releaseId !== worldProgress.releaseId) return reject('release','worldProgress.releaseId');
+      return applyCityPaint(save,input,action.worldId,action.id,action.atMs,rules);
     case 'lay_roads':
     case 'remove_roads':
     case 'remove_building':

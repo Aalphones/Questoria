@@ -42,7 +42,7 @@ import { meets } from './requirement.rules';
  */
 export function applyCityCommand(
   save: WorldSave,
-  input: CityCommand,
+  input: Exclude<CityCommand,{type:'city_paint'}>,
   worldId: string,
   nowMs: number,
   rules: WorldRules,
