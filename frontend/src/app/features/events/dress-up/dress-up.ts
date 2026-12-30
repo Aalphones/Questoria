@@ -7,7 +7,8 @@ import { pulseHaptic } from '../../../services/haptics';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
-import { PointerInput, inRect, swipeAxis, touchSlop } from '../assembly/pointer-input';
+import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
+import { lifted,scrollRail } from '../assembly/palette-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { dressSnap, equip, goalMet, orderedGarments, restoreOutfit, type DressSlot, type DressUpConfig, type Garment } from './dress-up.rules';
 
@@ -44,7 +45,7 @@ export class DressUp {
   protected readonly inserted=signal<string|null>(null);
   private done=false;
   private returningTimer?:ReturnType<typeof setTimeout>;
-  private drag:{item:Garment;x:number;y:number;touch:boolean;lifted:boolean;axis:'horizontal'|'vertical'}|null=null;
+  private drag:{item:Garment;x:number;y:number;touch:boolean;lifted:boolean}|null=null;
   private swallow=false;
   constructor(){
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -62,8 +63,8 @@ export class DressUp {
   protected url(name:string):string{return this.content.assetUrl(this.context(),name);}
   protected speak():void {const c=this.config();if(c.question)this.narration.speak(c.question,c.question_audio_path?this.url(c.question_audio_path):undefined);}
   protected filled(slot:string):boolean{return this.equipped().some(i=>i.slots.includes(slot));}
-  protected select(item:Garment):void{
-    if(this.swallow){this.swallow=false;return;}
+  protected select(item:Garment,event?:MouseEvent):void{
+    if(this.swallow){this.swallow=false;if(event&&event.detail>0)return;}
     if(this.pause.isOpen()||this.done)return;
     this.selected.set(item.id);
   }
@@ -81,18 +82,20 @@ export class DressUp {
   }
   protected remove(id:string):void {if(this.pause.isOpen()||this.done)return;this.stored.set(this.worn().filter(i=>i!==id));this.selected.set(null);pulseHaptic(10);}
   protected reset():void {if(this.pause.isOpen()||this.done)return;this.cancel();this.selected.set(null);this.stored.set([...restoreOutfit(this.config(),null)]);}
+  protected scrollClothes=scrollRail;
   protected start(event:PointerEvent,item:Garment):void{
     this.swallow=false;
     if(this.pause.isOpen()||this.done||!this.pointer.start(event))return;
-    this.drag={item,x:event.clientX,y:event.clientY,touch:event.pointerType==='touch',lifted:false,
-      axis:matchMedia('(orientation:portrait),(max-width:680px)').matches?'vertical':'horizontal'};
+    if(event.cancelable)event.preventDefault();
+    this.drag={item,x:event.clientX,y:event.clientY,touch:event.pointerType==='touch',lifted:false};
+    this.selected.set(item.id);
   }
   protected move(event:PointerEvent):void {
     const drag=this.drag;
     if(!drag||!this.pointer.owns(event)||this.pause.isOpen())return;
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
     if(!drag.lifted){
-      if(Math.hypot(dx,dy)<8||(drag.touch&&swipeAxis(dx,dy)!==drag.axis))return;
+      if(!lifted(dx,dy))return;
       drag.lifted=true;this.selected.set(drag.item.id);
     }
     const rect=this.stage().nativeElement.getBoundingClientRect();

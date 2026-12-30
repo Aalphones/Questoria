@@ -66,7 +66,7 @@ button { min-height:44px;min-width:44px;touch-action:manipulation; }
 .workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(5.2rem, min(22%,12rem));grid-template-rows:minmax(0,1fr);height:100%;min-height:0;gap:.3rem;align-items:stretch;overflow:hidden;}
 .art-area {position:relative;min-width:0;min-height:0;display:grid;place-items:center;container-type:size;}
 .canvas {width:min(100cqw,100cqh);height:auto;max-width:none;max-height:none;aspect-ratio:1;flex:none;border-radius:.4rem;}
-.tools {position:relative;width:100%;min-width:0;max-width:none;max-height:100%;height:100%;align-self:stretch;align-content:center;overflow:auto;overscroll-behavior:contain;border-radius:.4rem;padding:.3rem;gap:.25rem;}
+.tools {background:#e9dfc899;position:relative;width:100%;min-width:0;max-width:none;max-height:100%;height:100%;align-self:stretch;align-content:center;overflow:auto;overscroll-behavior:contain;border-radius:.4rem;padding:.3rem;gap:.25rem;}
 .toolbar {justify-content:center;gap:.25rem;}
 .toolbar button {font-size:clamp(.85rem,2vw,1.15rem);padding:.25rem;justify-content:center;}
 .toolbar.palette {display:flex;flex-wrap:wrap;justify-content:center;overflow:visible;}
@@ -94,3 +94,6 @@ button { min-height:44px;min-width:44px;touch-action:manipulation; }
   .toolbar.palette {flex-wrap:nowrap;overflow-x:auto;justify-content:safe start;touch-action:pan-x;}
   .palette button {flex:0 0 44px;}
 }
+
+.palette-shell{display:flex;flex-direction:column;min-width:0;gap:.2rem;}.palette-shell .toolbar{min-width:0;max-height:28cqh;overflow:auto;}.palette button,.sticker-rail button{touch-action:none;flex:none;}.sticker-rail{flex-wrap:wrap;}.sticker-choice{width:2.4rem;height:2.4rem;}.palette-ghost{position:fixed;z-index:9999;transform:translate(-50%,-65%);width:60px;height:60px;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 3px 4px #26454780);font-size:2rem;}.palette-ghost .pigment{width:70%;height:70%;border-radius:50%;border:2px solid #fff;}.palette-ghost img{width:100%;height:100%;object-fit:contain;}.palette-ghost.valid{filter:drop-shadow(0 0 7px #65ffad);}.drop-ready{outline:2px solid #4bbd78;outline-offset:-2px;}.rail-scroll{flex:none;padding:0;}
+@media(orientation:portrait),(max-width:680px){.palette-shell{flex-direction:row;align-items:center;}.palette-shell .toolbar{flex:1;flex-wrap:nowrap;overflow-x:auto;justify-content:safe start;}}

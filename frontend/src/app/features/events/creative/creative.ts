@@ -1,5 +1,5 @@
 import { pulseHaptic } from '../../../services/haptics';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, signal, computed, effect, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, signal, computed, effect, untracked, viewChild } from '@angular/core';
 import type { GesturePoint } from '../../../models/gesture.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -10,7 +10,8 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { questionAudioUrlOf } from '../question-audio';
-import { PointerInput, touchSlop } from '../assembly/pointer-input';
+import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
+import { lifted,scrollRail } from '../assembly/palette-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import {
   Artwork, CreativeConfig, DrawStroke, blendHex, creativeScored, emptyArtwork, eraseAt, filledCorrectly,
@@ -81,6 +82,76 @@ export class Creative implements OnInit {
   private readonly placements = signal<Readonly<Record<string, string>>>({});
   private readonly value = signal('');
   private readonly pointer=new PointerInput();
+  private readonly palettePointer=new PointerInput();
+  private readonly canvas=viewChild<ElementRef<SVGSVGElement>>('canvas');
+  private readonly pot=viewChild<ElementRef<HTMLElement>>('pot');
+  private paletteDrag:{id:string;kind:'color'|'sticker';x:number;y:number;lifted:boolean}|null=null;
+  private swallowPalette=false;
+  protected readonly paletteGhost=signal<{id:string;kind:'color'|'sticker';x:number;y:number;valid:boolean}|null>(null);
+  protected scrollPalette=scrollRail;
+  protected paletteClick(kind:'color'|'sticker',id:string,event?:MouseEvent):void {
+    if(this.swallowPalette){this.swallowPalette=false;if(event&&event.detail>0)return;}
+    this.pickPalette(kind,id);
+  }
+  private pickPalette(kind:'color'|'sticker',id:string):void {
+    if(this.readOnly()||this.pause.isOpen())return;
+    if(kind==='color')this.chooseColor(id);
+    else {this.selectedSticker.set(id);this.setTool('sticker');}
+  }
+  protected paletteStart(event:PointerEvent,kind:'color'|'sticker',id:string):void {
+    if(this.pause.isOpen()||this.readOnly()||this.pointer.active||this.stirPointer.active||!this.palettePointer.start(event))return;
+    if(event.cancelable)event.preventDefault();
+    this.swallowPalette=false;
+    this.paletteDrag={id,kind,x:event.clientX,y:event.clientY,lifted:false};
+    this.paletteGhost.set({id,kind,x:event.clientX,y:event.clientY,valid:false});
+  }
+  private paletteTarget(event:PointerEvent,kind:'color'|'sticker'): {point?:GesturePoint;region?:string;pot?:boolean}|null {
+    if(this.mixer()){
+      const pot=this.pot()?.nativeElement,rect=pot?.getBoundingClientRect();
+      if(kind!=='color'||!rect||!inRect(event.clientX,event.clientY,rect))return null;
+      const x=(event.clientX-(rect.left+rect.width/2))/Math.max(1,rect.width/2);
+      const y=(event.clientY-(rect.top+rect.height/2))/Math.max(1,rect.height/2);
+      return x*x+y*y<=1 ? {pot:true}:null;
+    }
+    const canvas=this.canvas()?.nativeElement,rect=canvas?.getBoundingClientRect();
+    if(!canvas||!rect||!inRect(event.clientX,event.clientY,rect))return null;
+    const point=this.point(event,canvas);
+    if(kind==='sticker')return {point};
+    if(this.config().mode==='paint'||this.config().mode==='pattern'||this.tool()==='fill'){
+      const region=paintRegionAt(point,this.config().regions??[],event.pointerType==='touch'?touchSlop(Math.min(rect.width,rect.height),10,.055):0);
+      return region ? {point,region:region.id}:null;
+    }
+    return {point};
+  }
+  protected paletteMove(event:PointerEvent):void {
+    const drag=this.paletteDrag;
+    if(!drag||!this.palettePointer.owns(event)||this.pause.isOpen())return;
+    if(!drag.lifted&&!lifted(event.clientX-drag.x,event.clientY-drag.y))return;
+    drag.lifted=true;
+    this.paletteGhost.set({id:drag.id,kind:drag.kind,x:event.clientX,y:event.clientY,valid:!!this.paletteTarget(event,drag.kind)});
+  }
+  protected paletteEnd(event:PointerEvent):void {
+    const drag=this.paletteDrag;
+    if(!drag||!this.palettePointer.owns(event))return;
+    if(this.pause.isOpen()||this.readOnly()){this.cancelPalette();return;}
+    this.paletteMove(event);
+    const target=drag.lifted?this.paletteTarget(event,drag.kind):null;
+    this.cancelPalette();
+    this.swallowPalette=true;
+    if(!drag.lifted){this.pickPalette(drag.kind,drag.id);return;}
+    if(!target)return;
+    if(target.pot){this.chooseColor(drag.id);return;}
+    if(drag.kind==='sticker'&&target.point){this.pickPalette('sticker',drag.id);this.placeSticker(target.point);return;}
+    if(target.region){this.color.set(drag.id);this.setTool('fill');this.fill(target.region);pulseHaptic(12);return;}
+    if(target.point){
+      this.color.set(drag.id);this.setTool('brush');
+      const stroke:DrawStroke={color:drag.id,size:this.width(),layer:this.layer(),points:[target.point]};
+      if(canAddStroke(this.art(),stroke)){this.change({...this.art(),strokes:[...this.art().strokes,stroke]});pulseHaptic(12);}
+    }
+  }
+  protected paletteCancel(event:PointerEvent):void {if(this.palettePointer.owns(event))this.cancelPalette();}
+  private cancelPalette():void {this.paletteDrag=null;this.palettePointer.release();this.paletteGhost.set(null);}
+
   private drawingTool:Tool|null=null;
   private paintStart:GesturePoint|null=null;
   private keyDrawing = false;
@@ -146,7 +217,7 @@ export class Creative implements OnInit {
     this.previousAngle = null;this.stirPointer.release();this.notice.set(null);
   }
   protected startMix(event: PointerEvent): void {
-    if (this.pause.isOpen()||this.readOnly()||this.ingredients().length!==2||!this.stirPointer.start(event))return;
+    if (this.pause.isOpen()||this.readOnly()||this.palettePointer.active||this.ingredients().length!==2||!this.stirPointer.start(event))return;
     event.preventDefault();
     this.previousAngle=this.angleAt(event);
   }
@@ -269,7 +340,7 @@ export class Creative implements OnInit {
     this.change({ ...this.art(), strokes: [...this.art().strokes, stroke] });
   }
   protected start(event:PointerEvent):void {
-    if(this.pause.isOpen()||this.readOnly()||this.tool()==='mix'||!this.pointer.start(event))return;
+    if(this.pause.isOpen()||this.readOnly()||this.palettePointer.active||this.tool()==='mix'||!this.pointer.start(event))return;
     event.preventDefault();this.finishKeyboard();this.keyboardMode.set(false);
     const surface=event.currentTarget as SVGSVGElement,p=this.point(event,surface);
     this.drawingTool=this.tool();this.paintStart=p;
@@ -343,6 +414,7 @@ export class Creative implements OnInit {
     if(this.pointer.owns(event))this.finishGesture(false);
   }
   private interrupt():void {
+    this.cancelPalette();
     if(this.pointer.active)this.finishGesture(false);
     this.stirPointer.release();this.previousAngle=null;
   }

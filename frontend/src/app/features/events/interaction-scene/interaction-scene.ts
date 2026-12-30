@@ -7,7 +7,8 @@ import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
-import { PointerInput, swipeAxis, touchSlop } from '../assembly/pointer-input';
+import { PointerInput, inRect, touchSlop } from '../assembly/pointer-input';
+import { lifted, scrollRail } from '../assembly/palette-drag';
 import { fitInteractionScene, taskFocus } from './scene-layout';
 import { StagePause } from '../../episode/stage-pause';
 import type { Action, Frame, InteractionConfig, InteractionState, SceneLayer } from './interaction-scene.types';
@@ -59,6 +60,10 @@ export class InteractionScene {
   });
   private feedbackTimer?: ReturnType<typeof setTimeout>;
   private dragTool = false;
+  private gestureHistory=false;
+  private swallowToolClick=false;
+  protected readonly carry=signal<{x:number;y:number}|null>(null);
+  protected scrollTools=scrollRail;
   private reactionTimeout = 0;
   protected readonly particles = signal<readonly { id:number;x:number;y:number;effect:string;born:number }[]>([]);
   private lastParticle=0;
@@ -73,7 +78,7 @@ export class InteractionScene {
   protected readonly canUndo = signal(false);
   private readonly history: InteractionState[] = [];
   private readonly pointer = new PointerInput();
-  private toolOrigin: {x:number;y:number;id:string;axis:'horizontal'|'vertical'} | null = null;
+  private toolOrigin: {x:number;y:number;id:string} | null = null;
   private gestureTouch=false;
   private touchStart = 0;
   private holdTimer: ReturnType<typeof setInterval> | undefined;
@@ -163,8 +168,9 @@ export class InteractionScene {
     this.notice.set('');
     this.hint.set(false);
   }
-  protected select(tool: string): void {
+  protected select(tool: string,event?:MouseEvent): void {
     if(this.pointer.active)return;
+    if(this.swallowToolClick){this.swallowToolClick=false;if(event&&event.detail>0)return;}
     this.chooseTool(tool);
   }
   private chooseTool(tool:string):void {
@@ -214,17 +220,19 @@ export class InteractionScene {
       index % clip.frames.length : Math.min(index, clip.frames.length - 1)];
   }
   protected toolStart(event: PointerEvent, id: string): void {
-    // Defer selection until tap/click or a deliberate drag out of the rail.
-    if (this.pause.isOpen() || !this.choices().some(action=>action.tool===id) ||
-        !this.pointer.start(event)) return;
+    if (this.pause.isOpen() || this.finished || !this.pointer.start(event)) return;
+    if(event.cancelable)event.preventDefault();
+    this.swallowToolClick=false;
     this.gestureTouch=event.pointerType==='touch';
-    this.toolOrigin={x:event.clientX,y:event.clientY,id,axis:matchMedia("(orientation:landscape) and (max-height:540px)").matches?"horizontal":"vertical"};
-    this.dragTool=false;
+    this.toolOrigin={x:event.clientX,y:event.clientY,id};
+    this.dragTool=false;this.gestureHistory=false;
+    this.chooseTool(id);
+    this.carry.set({x:event.clientX,y:event.clientY});
   }
   protected pointerStart(event: PointerEvent): void {
     if (this.pause.isOpen() || !this.pointer.start(event)) return;
     this.gestureTouch=event.pointerType==='touch';
-    this.dragTool=false;this.toolOrigin=null;
+    this.dragTool=false;this.toolOrigin=null;this.gestureHistory=false;
     const point=this.point(event);
     this.cursor.set(point);
     const action=this.findAction(point.x,point.y);
@@ -233,7 +241,6 @@ export class InteractionScene {
     this.notice.set('');
   }
   private beginAction(action:Action,point:{x:number;y:number}):void {
-    this.pushHistory();
     this.touching.set(action);this.touchStart=Date.now();this.time.set(this.touchStart);
     this.emitParticle(point,action);
     if(action.gesture==='stroke')this.apply(action,strokeCells(action.zone,point.x,point.y));
@@ -250,24 +257,39 @@ export class InteractionScene {
     if (!this.pointer.owns(event) || this.pause.isOpen()) return;
     if(this.toolOrigin && !this.dragTool) {
       const dx=event.clientX-this.toolOrigin.x,dy=event.clientY-this.toolOrigin.y;
-      if(Math.hypot(dx,dy)<8 || (this.gestureTouch&&swipeAxis(dx,dy)!==this.toolOrigin.axis))return;
-      this.chooseTool(this.toolOrigin.id);this.dragTool=true;
+      if(!lifted(dx,dy))return;
+      this.dragTool=true;this.swallowToolClick=true;
     }
     const samples=event.getCoalescedEvents?.()??[];
     for(const sample of samples.length?[...samples,event]:[event]) {
       if(!this.pointer.owns(event))break;
       const point=this.point(sample),previous=this.cursor();
-      this.cursor.set(point);
+      const inside=this.visibleContact(sample);
+      this.cursor.set(inside?point:null);
+      if(this.toolOrigin)this.carry.set(inside?null:{x:sample.clientX,y:sample.clientY});
       const action=this.touching();
+      if(!inside)continue;
       if(!action) {
         const entered=this.findAction(point.x,point.y);
-        if(entered)this.beginAction(entered,point);
+        if(entered && entered.gesture==='hold')this.beginAction(entered,point);
+        if(entered && entered.gesture==='stroke'){
+          // Merely passing the scrub tool over the target does not apply a wash.
+          // Deliberate rubbing inside the zone or a valid release does.
+          if(!this.toolOrigin || (previous&&this.nearZone(entered,previous.x,previous.y)&&
+              Math.hypot(point.x-previous.x,point.y-previous.y)>.002)){
+            this.beginAction(entered,point);
+            if(this.touching()&&previous)this.apply(entered,sweptStrokeCells(entered.zone,previous,point));
+          }
+        }
       } else if(action.gesture==='stroke') {
         if(this.nearZone(action,point.x,point.y))this.emitParticle(point,action);
-        this.apply(action,sweptStrokeCells(action.zone,previous??point,point));
+        if(previous)this.apply(action,sweptStrokeCells(action.zone,previous,point));
       }
-      // A hold pauses outside the target, then resumes when the same finger returns.
     }
+  }
+  private visibleContact(event:PointerEvent):boolean {
+    return inRect(event.clientX,event.clientY,this.stage().nativeElement.getBoundingClientRect())&&
+      inRect(event.clientX,event.clientY,this.stageView().nativeElement.getBoundingClientRect());
   }
   private emitParticle(point:{x:number;y:number},action:Action):void {
     const now=Date.now();
@@ -284,16 +306,19 @@ export class InteractionScene {
     if(this.pause.isOpen()){this.stopTouch();return;}
     this.pointerMove(event);
     if(!this.pointer.owns(event))return; // contact may already have completed the action
-    const point=this.point(event),action=this.touching()??this.findAction(point.x,point.y);
-    if(this.toolOrigin&&!this.dragTool){this.stopTouch();return;} // a plain tool tap selects via click
-    if(action&&(action.gesture==='tap'||action.gesture==='drop')&&this.nearZone(action,point.x,point.y)) {
-      if(!this.touching())this.pushHistory();
-      this.apply(action);
-    } else if(!action && this.cursor()) {
+    const point=this.point(event),inside=this.visibleContact(event);
+    const action=inside?(this.touching()??this.findAction(point.x,point.y)):undefined;
+    if(this.toolOrigin&&!this.dragTool){this.stopTouch();return;} // tap selection already happened on DOWN
+    if(action&&this.nearZone(action,point.x,point.y)) {
+      if(action.gesture==='tap'||action.gesture==='drop')this.apply(action);
+      else if(this.toolOrigin&&action.gesture==='stroke'&&!this.touching()){
+        // Releasing a tool on a valid target begins a scrub; subsequent rubbing continues it.
+        this.beginAction(action,point);
+      }
+    } else if(!this.toolOrigin&&!action && this.cursor()) {
       if(this.config().scored&&this.choices().some(a=>inZone(a.zone,point.x,point.y)&&a.tool!==this.currentTool().id)) {
         this.mistakes.update(count=>Math.min(20,count+1));
       }
-      this.notice.set('Probiere das passende Werkzeug an der richtigen Stelle.');
     }
     this.stopTouch();
   }
@@ -306,7 +331,6 @@ export class InteractionScene {
       this.notice.set('Wähle zuerst das passende Werkzeug.');
       return;
     }
-    this.pushHistory();
     this.apply(action, action.gesture === 'stroke' ? this.cells.filter(cell => !this.hasCell(action, cell)).slice(0, 6) : []);
   }
   protected undo(): void {
@@ -378,6 +402,7 @@ export class InteractionScene {
     const prev = this.state();
     const next = addProgress(this.config(), prev, action, cells);
     if (next === prev) return;
+    if(!this.pointer.active||!this.gestureHistory){this.pushHistory();this.gestureHistory=this.pointer.active;}
     this.save(next);
     const finished = next.completed.length > prev.completed.length ||
       (action.repeatable && !next.progress[action.id]?.length);
@@ -406,7 +431,7 @@ export class InteractionScene {
   private stopTouch(): void {
     clearInterval(this.holdTimer);
     this.pointer.release();
-    this.toolOrigin=null;
+    this.toolOrigin=null;this.carry.set(null);this.gestureHistory=false;
     this.dragTool = false;
     this.touching.set(null);
     this.cursor.set(null);

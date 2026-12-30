@@ -3,7 +3,7 @@
   <div class="workspace">
     @if (!mixer()) {
       <div class="art-area">
-      <svg class="canvas" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="finishKeyboard()"
+      <svg #canvas class="canvas" [class.drop-ready]="paletteGhost()?.valid" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." data-board-canvas [attr.aria-disabled]="readOnly() ? true : null" [attr.tabindex]="readOnly() ? -1 : 0" (keydown)="keyboard($event)" (keyup)="keyReleased($event)" (blur)="finishKeyboard()"
         (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointerleave)="leave()"
         (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
         <rect width="100" height="100" fill="#fffffa" />
@@ -74,7 +74,7 @@
             @if (i===0) { <b>+</b> }
           }
         </div>
-        <div class="pot" [class.pot--ready]="ingredients().length === 2" [class.pot--mixed]="!!mixed()"
+        <div #pot class="pot" [class.drop-ready]="paletteGhost()?.valid" [class.pot--ready]="ingredients().length === 2" [class.pot--mixed]="!!mixed()"
           [style.--first]="hex(ingredients()[0] || mixed() || '')" [style.--second]="hex(ingredients()[1] || ingredients()[0] || mixed() || '')"
           [style.--swirl]="stirAngle()+'deg'" [style.--mix-fraction]="mixPreview() ? mixProgress()/100 : 0" [style.--preview-blend]="hex(mixPreview())" [style.--blend]="mixed() ? hex(mixed()) : '#fffdf3'"
           (pointerdown)="startMix($event)" (pointermove)="stir($event)" (pointerup)="stopMix($event)"
@@ -94,13 +94,19 @@
     }
     <div class="tools">
       @if (config().mode !== 'gallery' && !solved()) {
-        <div class="toolbar palette" role="group" aria-label="Farbpalette">
+        <div class="palette-shell">
+        @if (config().palette.length>6) { <button type="button" class="rail-scroll" (click)="scrollPalette(colorsRail,-1)" aria-label="Farben zurück">‹</button> }
+        <div #colorsRail class="toolbar palette" role="group" aria-label="Farbpalette">
           @for (entry of config().palette; track entry.id) {
             <button type="button" [disabled]="readOnly()" [class.selected]="color() === entry.id" [attr.aria-pressed]="color() === entry.id"
-              (click)="chooseColor(entry.id)" [attr.aria-label]="entry.label">
+              (click)="paletteClick('color',entry.id,$event)" [attr.aria-label]="entry.label"
+              (pointerdown)="paletteStart($event,'color',entry.id)" (pointermove)="paletteMove($event)" (pointerup)="paletteEnd($event)"
+              (pointercancel)="paletteCancel($event)" (lostpointercapture)="paletteCancel($event)">
               <span class="swatch" [style.background]="entry.hex"></span><span class="sr-only">{{ entry.label }}</span>
             </button>
           }
+        </div>
+        @if (config().palette.length>6) { <button type="button" class="rail-scroll" (click)="scrollPalette(colorsRail,1)" aria-label="Farben vor">›</button> }
         </div>
         @if (config().mode !== 'mix') {
           <div class="toolbar" aria-label="Werkzeuge" role="group">
@@ -122,15 +128,21 @@
             <button type="button" [attr.aria-expanded]="moreTools()" (click)="moreTools.set(!moreTools())" aria-label="Einfache Tipp-Alternativen und weitere Werkzeuge" title="Weitere Werkzeuge">⋯</button>
           </div>
           @if (stickers().length && tool()==='sticker') {
-            <div class="toolbar" role="group" aria-label="Sticker wählen">
+            <div class="palette-shell">
+            @if (stickers().length>4) { <button type="button" class="rail-scroll" (click)="scrollPalette(stickerRail,-1)" aria-label="Sticker zurück">‹</button> }
+            <div #stickerRail class="toolbar sticker-rail" role="group" aria-label="Sticker wählen">
               @for (item of stickers(); track item.id) {
-                <button type="button" (click)="selectedSticker.set(item.id)"
+                <button type="button" (click)="paletteClick('sticker',item.id,$event)" [attr.aria-label]="item.label"
+                  (pointerdown)="paletteStart($event,'sticker',item.id)" (pointermove)="paletteMove($event)" (pointerup)="paletteEnd($event)"
+                  (pointercancel)="paletteCancel($event)" (lostpointercapture)="paletteCancel($event)"
                   [class.selected]="selectedSticker()===item.id" [disabled]="readOnly()">
-                  @if (item.image;as image) { <img class="sticker-choice" [src]="url(image)" alt=""> }
+                  @if (item.image;as image) { <img class="sticker-choice" [src]="url(image)" alt="" draggable="false"> }
                   @else { <span>{{ item.symbol }}</span> }
-                  {{ item.label }}
+                  <span class="sr-only">{{ item.label }}</span>
                 </button>
               }
+            </div>
+            @if (stickers().length>4) { <button type="button" class="rail-scroll" (click)="scrollPalette(stickerRail,1)" aria-label="Sticker vor">›</button> }
             </div>
           }
           @if (moreTools()) {
@@ -192,5 +204,11 @@
         </div>
       }
     </div>
+    @if (paletteGhost();as ghost) {
+      <div class="palette-ghost" [class.valid]="ghost.valid" [style.left.px]="ghost.x" [style.top.px]="ghost.y" aria-hidden="true">
+        @if(ghost.kind==='color'){<span class="pigment" [style.background]="hex(ghost.id)"></span>}
+        @else if(sticker(ghost.id);as item){@if(item.image;as image){<img [src]="url(image)" alt="" draggable="false">}@else{<span>{{ item.symbol }}</span>}}
+      </div>
+    }
   </div>
 </qst-task-card>

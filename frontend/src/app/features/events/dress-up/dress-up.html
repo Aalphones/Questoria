@@ -42,12 +42,14 @@
           <button type="button" [attr.aria-pressed]="category()===name" (click)="category.set(name)">{{ name }}</button>
         }
       </nav>
-      <div class="clothes" aria-label="Kleidung">
+      <div class="clothes-shell">
+        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollClothes(clothesRail,-1)" aria-label="Kleidung zurück">‹</button> }
+      <div #clothesRail class="clothes" aria-label="Kleidung">
         @for (item of tray(); track item.id) {
           <div class="item">
             <button type="button" class="garment-choice" [class.selected]="selected()===item.id" [class.worn]="worn().includes(item.id)"
               [attr.aria-pressed]="selected()===item.id" [attr.aria-label]="item.label" [attr.title]="item.label"
-              (click)="select(item)" (pointerdown)="start($event,item)" (pointermove)="move($event)" (pointerup)="release($event)"
+              (click)="select(item,$event)" (pointerdown)="start($event,item)" (pointermove)="move($event)" (pointerup)="release($event)"
               (pointercancel)="interrupt($event)" (lostpointercapture)="interrupt($event)">
               <img [src]="url(item.thumbnail?.sprite ?? item.sprite)" alt="" draggable="false">
               @if (worn().includes(item.id)) { <b>✓</b> }
@@ -55,6 +57,8 @@
             @if (worn().includes(item.id)) { <button type="button" class="remove" [attr.aria-label]="item.label+' ausziehen'" (click)="remove(item.id)">×</button> }
           </div>
         }
+      </div>
+        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollClothes(clothesRail,1)" aria-label="Kleidung vor">›</button> }
       </div>
     </aside>
   </div>

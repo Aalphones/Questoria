@@ -8,7 +8,8 @@ import { NarrationService } from '../../../services/narration.service';
 import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
-import { PointerInput, inRect, swipeAxis, touchSlop } from './pointer-input';
+import { PointerInput, inRect, touchSlop } from './pointer-input';
+import { lifted, scrollRail } from './palette-drag';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
@@ -88,7 +89,7 @@ export class Assembly {
   protected readonly cursor = signal<readonly [number, number]>([.5,.5]);
   protected readonly ghost = signal<{ x: number; y: number } | null>(null);
   private swallowClick = false;
-  private drag: { x:number; y:number; offsetX:number; offsetY:number; part:BoardPart; touch:boolean; nativeAxis:'horizontal'|'vertical'|null; placed?:Placement } | null = null;
+  private drag: { x:number; y:number; offsetX:number; offsetY:number; part:BoardPart; touch:boolean; lifted:boolean; placed?:Placement } | null = null;
   private history: { placed: readonly Placement[]; cuts: readonly number[] }[] = [];
   private future: typeof this.history = [];
   private serial = 0;
@@ -200,9 +201,9 @@ export class Assembly {
     if (['grid','contour','free_mount'].includes(config.mode) &&
       this.requiredSlots().length===this.slotList().length && checkBoard(config,this.placed())) this.check();
   }
-  protected usePlaced(placement: Placement): void {
+  protected usePlaced(placement: Placement,event?:MouseEvent): void {
     const slot = this.slotList().find(s => s.id === placement.slot);
-    if (this.swallowClick) { this.swallowClick = false; return; }
+    if (this.swallowClick) { this.swallowClick = false; if(event&&event.detail>0)return; }
     if (this.selected() && slot && this.sequence()) { this.chooseSlot(slot); return; }
     this.remove(placement);
   }
@@ -269,13 +270,15 @@ export class Assembly {
       if (slot) this.chooseSlot(slot);
     }
   }
-  protected clickPart(part: BoardPart): void {
-    if (this.swallowClick) { this.swallowClick = false; return; }
+  protected scrollTray=scrollRail;
+  protected clickPart(part: BoardPart,event?:MouseEvent): void {
+    if (this.swallowClick) { this.swallowClick = false; if(event&&event.detail>0)return; }
     if (this.selected() !== part.id) this.select(part);
   }
   protected startDrag(event: PointerEvent, part: BoardPart): void {
     if (this.pause.isOpen() || this.done() || !this.gesture.start(event)) return;
     this.swallowClick = false;
+    if(event.cancelable)event.preventDefault();
     this.stopReturn();
     const tray=(event.currentTarget as HTMLElement).closest<HTMLElement>('.tray');
     const horizontal=tray && getComputedStyle(tray).display==='flex';
@@ -283,8 +286,8 @@ export class Assembly {
     const rect=this.board()?.nativeElement.getBoundingClientRect();
     const offset=touch?Math.min(24,Math.max(14,(horizontal ? (rect?.height ?? 170)*(part.h??.19) : (rect?.width??250)*(part.w??.16))*.18)):0;
     this.drag = {x:event.clientX,y:event.clientY,offsetX:horizontal?0:-offset,offsetY:horizontal?-offset:0,
-      touch,part,nativeAxis:touch?(horizontal?'horizontal':'vertical'):null};
-    // A native tray scroll starts on the same tile but must not change its selection.
+      touch,part,lifted:false};
+    if(this.selected()!==part.id)this.select(part);
   }
   protected startPlacedDrag(event: PointerEvent, placement: Placement): void {
     if(event.isPrimary&&!this.gesture.active)this.swallowClick=false;
@@ -292,7 +295,7 @@ export class Assembly {
     const part=this.part(placement.part),rect=this.board()?.nativeElement.getBoundingClientRect();
     if (!part || !rect || !this.gesture.start(event)) return;
     this.swallowClick=false; this.stopReturn();
-    this.drag={x:event.clientX,y:event.clientY,part,touch:event.pointerType==='touch',nativeAxis:null,
+    this.drag={x:event.clientX,y:event.clientY,part,touch:event.pointerType==='touch',lifted:false,
       offsetX:rect.left+placement.x*rect.width-event.clientX,
       offsetY:rect.top+placement.y*rect.height-event.clientY,placed:placement};
   }
@@ -312,12 +315,10 @@ export class Assembly {
   protected dragMove(event: PointerEvent): void {
     if (!this.gesture.owns(event) || !this.drag || this.pause.isOpen()) return;
     const drag=this.drag;
-    if (!this.ghost()) {
+    if (!drag.lifted) {
       const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-      if (Math.hypot(dx,dy)<=8) return;
-      const axis=swipeAxis(dx,dy);
-      // First intentional motion away from the scrolling rail grabs the tile. Along the rail the OS scrolls.
-      if (drag.nativeAxis && (!axis || axis===drag.nativeAxis)) return;
+      if(!lifted(dx,dy))return;
+      drag.lifted=true;
       const previous=drag.placed;
       if (previous) { this.selected.set(previous.part); this.angle.set(previous.angle);
         this.scale.set(previous.scale);this.mirrored.set(previous.mirror); }
@@ -342,9 +343,9 @@ export class Assembly {
     if (!this.gesture.owns(event) || !this.drag) return;
     if (this.pause.isOpen()) { this.abortDrag();return; }
     this.dragMove(event);
-    const drag=this.drag,moved=!!this.ghost(),previous=drag.placed;
-    const p=this.activePart(),pos=this.dragLogical(this.dragPoint(event)) ??
-      (drag.touch&&!drag.placed?this.dragLogical({x:event.clientX,y:event.clientY}):undefined),target=this.snapped();
+    const drag=this.drag,moved=drag.lifted,previous=drag.placed;
+    const p=this.activePart(),rawPos=this.dragLogical({x:event.clientX,y:event.clientY});
+    const pos=rawPos ? (this.dragLogical(this.dragPoint(event))??rawPos) : undefined,target=this.snapped();
     this.drag=null;this.snapped.set(null);this.gesture.release();
     if (!moved || !p) { this.ghost.set(null);return; }
     this.swallowClick=true;
@@ -356,7 +357,7 @@ export class Assembly {
       this.placed.update(state=>state.map(row=>row.id===previous.id?{...row,x,y}:row));
       this.placedFeedback('Versetzt!');return;
     }
-    if (slot && previous && this.sequence()) {
+    if (pos && slot && previous && this.sequence()) {
       const current=this.placed(),next=rearrangePlacement(this.config(),current,previous.id,slot.id);
       if (next!==current) {
         this.remember(); this.placed.set(next); this.placedFeedback('Umgeordnet!');return;
@@ -369,7 +370,7 @@ export class Assembly {
     this.returning.set(true);
     this.ghost.set({x:drag.x+drag.offsetX,y:drag.y+drag.offsetY});
     this.returnTimer=setTimeout(()=>this.stopReturn(),180);
-    this.notice.set(previous ? 'Dieser Platz lässt sich nicht tauschen.' : 'Zieh das Teil näher ans Ziel oder wähle den Platz direkt.');
+    this.notice.set(null);
   }
   private placedFeedback(message:string):void {
     this.ghost.set(null);this.selected.set(null);this.sound.play('collect');pulseHaptic(12);this.notice.set(message);

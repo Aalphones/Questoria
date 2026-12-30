@@ -48,7 +48,7 @@
                 [style.height.%]="(item.h ?? .19)*extent(item)*placement.scale*100"
                 [style.z-index]="10+(item.layer ?? 1)"
                 [style.transform]="'translate(-50%, -50%) rotate(' + placement.angle + 'deg) scaleX(' + (placement.mirror ? -1 : 1) + ')'"
-                [attr.aria-label]="item.label + (free() || sequence() ? ' verschieben oder entfernen' : ' entfernen')" (click)="usePlaced(placement)">
+                [attr.aria-label]="item.label + (free() || sequence() ? ' verschieben oder entfernen' : ' entfernen')" (click)="usePlaced(placement,$event)">
                 @if (item.crop) {
                   <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
                     [style.background-position]="cropPosition(item)"></span>
@@ -66,11 +66,13 @@
           }
         </div>
       </div>
-      <div class="tray" role="group" aria-label="Teileablage">
+      <div class="tray-shell">
+        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,-1)" aria-label="Teileablage zurück">‹</button> }
+      <div #pieceRail class="tray" role="group" aria-label="Teileablage">
         @for (item of tray(); track item.id) {
           <button type="button" class="piece" [class.selected]="selected() === item.id" [disabled]="done()"
             [attr.aria-pressed]="selected() === item.id" [attr.aria-label]="item.label"
-            (click)="clickPart(item)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
+            (click)="clickPart(item,$event)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
             (pointerup)="endDrag($event)" (pointercancel)="cancelDrag($event)" (lostpointercapture)="cancelDrag($event)">
             @if (item.crop) {
               <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
@@ -82,6 +84,8 @@
           </button>
         }
         @if (tray().length === 0) { <span aria-label="Alle Teile verwendet">✓</span> }
+      </div>
+        @if (tray().length>4) { <button type="button" class="rail-scroll" (click)="scrollTray(pieceRail,1)" aria-label="Teileablage vor">›</button> }
       </div>
       </div>
       @if (ghost(); as drag) {

@@ -21,13 +21,13 @@ button:disabled {opacity:.55;}
 .body-slot span {border-radius:50%;background:#18494e;color:white;font-size:1.35rem;display:grid;place-items:center;width:1.5rem;height:1.5rem;}
 .body-slot.snapped {border:3px solid #7dffb4;background:#89ef9f40;box-shadow:0 0 1rem #fff;}
 .instruction {position:absolute;top:.3rem;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;margin:0;padding:.6rem;background:#193e42e8;color:#fff4d9;border-radius:.8rem;z-index:120;max-height:40%;overflow:auto;}
-.wardrobe {display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;gap:.35rem;padding:.3rem;background:#234b4cc7;border-radius:.6rem;}
+.wardrobe {display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;gap:.35rem;padding:.3rem;background:#234b4c85;border-radius:.6rem;}
 .categories {display:flex;gap:.2rem;overflow-x:auto;min-width:0;touch-action:pan-x;}
 .categories button {white-space:nowrap;font-size:.87rem;padding:.2rem .4rem;}
 .categories button[aria-pressed=true] {background:#ffcf74;}
 .clothes {display:grid;grid-template-columns:repeat(auto-fit,minmax(4.6rem,1fr));align-content:start;gap:.4rem;overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:.15rem;}
 .item {position:relative;min-width:0;}
-.garment-choice {position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;min-width:44px;min-height:44px;padding:.18rem;touch-action:pan-y;}
+.garment-choice {position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;min-width:44px;min-height:44px;padding:.18rem;touch-action:none;}
 .garment-choice img {width:100%;height:100%;object-fit:contain;pointer-events:none;}
 .garment-choice.selected {border:3px solid #d88f26;background:#fff4a8;}
 .garment-choice.worn {background:#dcf4ce;border-color:#40885c;}
@@ -40,6 +40,9 @@ button:disabled {opacity:.55;}
   .wardrobe {grid-template-rows:auto auto;padding:.25rem .25rem max(.25rem,env(safe-area-inset-bottom));}
   .clothes {display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;gap:.3rem;}
   .item {flex:0 0 clamp(4.3rem,17vw,6rem);}
-  .garment-choice {touch-action:pan-x;}
+  .garment-choice {touch-action:none;}
 }
 @media(prefers-reduced-motion:reduce){.garment.inserted{animation:none;}}
+
+.clothes-shell{display:flex;flex-direction:column;min-height:0;min-width:0;gap:.2rem;}.clothes-shell .clothes{flex:1;}.rail-scroll{flex:none;padding:0;}
+@media(orientation:portrait),(max-width:680px){.clothes-shell{flex-direction:row;align-items:center;}.clothes-shell .clothes{min-width:0;}}

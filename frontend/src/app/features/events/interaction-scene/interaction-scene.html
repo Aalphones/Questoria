@@ -1,4 +1,4 @@
-<section class="panel">
+<section class="panel" [style.--scene-bg]="'url(' + url(scene().background) + ')'">
     <header class="task-hud">
       @if (action(); as active) {
         <button type="button" class="task-label" (click)="promptOpen.set(!promptOpen())" [attr.aria-expanded]="promptOpen()" [attr.aria-label]="active.prompt">{{ active.label }} <span aria-hidden="true">ⓘ</span></button>
@@ -35,7 +35,9 @@
       }
       @if (((hint() || config().help === 'always') && action()?.id === a.id) || currentTarget()?.id === a.id) {
         <div class="zone" [class.zone--engaged]="currentTarget()?.id === a.id" [style.left.%]="a.zone.x * 100" [style.top.%]="a.zone.y * 100"
-          [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100"></div>
+          [style.width.%]="a.zone.width * 100" [style.height.%]="a.zone.height * 100">
+          @if (!touching()) { <span aria-hidden="true" style="position:absolute;top:-.8rem;right:.1rem;background:#204a50;color:#fff4db;border-radius:.5rem;padding:.1rem .25rem;font-weight:bold">{{ a.gesture==='stroke'?'↔':a.gesture==='hold'?'◷':'↓' }}</span> }
+        </div>
       }
     }
     @for (particle of particles(); track particle.id) {
@@ -44,7 +46,7 @@
     @if (cursor(); as pos) {
       <div class="tool-cursor" [class.tool-cursor--active]="currentTarget() !== undefined && currentTarget() !== null" [attr.data-effect]="currentTarget()?.effect"
         [style.left.%]="100 * pos.x" [style.top.%]="100 * pos.y">
-        @if (currentTool().sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
+        @if (currentTool().sprite; as sprite) { <img [src]="url(sprite)" alt="" draggable="false"> }
         @else { <span>✦</span> }
         @if (touching()?.gesture === 'hold' || touching()?.gesture === 'stroke') {
           <svg class="tool-meter" viewBox="0 0 42 42" aria-hidden="true">
@@ -67,16 +69,20 @@
     @if (notice()) { <p class="scene-notice" role="status">{{ notice() }}</p> }
   </div>
   <div class="dock">
-  <nav class="tool-list"  aria-label="Werkzeuge">
+  <div class="tool-rail">
+    @if (tools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,-1)" aria-label="Weitere Werkzeuge zurück">‹</button> }
+    <nav #toolsRail class="tool-list" aria-label="Werkzeuge">
     @for (tool of tools(); track tool.id) {
-      <button type="button" [class.suggested]="action()?.tool===tool.id" [attr.aria-label]="tool.label" [attr.title]="tool.label" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id)"
+      <button type="button" [class.suggested]="action()?.tool===tool.id" [attr.aria-label]="tool.label" [attr.title]="tool.label" [attr.aria-pressed]="currentTool().id === tool.id" (click)="select(tool.id,$event)"
         (pointerdown)="toolStart($event, tool.id)" (pointermove)="pointerMove($event)"
         (pointerup)="pointerEnd($event)" (pointercancel)="pointerCancel($event)" (lostpointercapture)="pointerCancel($event)">
-        @if (tool.sprite; as sprite) { <img [src]="url(sprite)" alt=""> }
+        @if (tool.sprite; as sprite) { <img [src]="url(sprite)" alt="" draggable="false"> }
         <span [class.sr-only]="tool.sprite">{{ tool.label }}</span>
       </button>
     }
   </nav>
+    @if (tools().length>4) { <button type="button" class="rail-scroll" (click)="scrollTools(toolsRail,1)" aria-label="Weitere Werkzeuge vor">›</button> }
+  </div>
   <div class="scene-controls">
   @if (config().mode !== 'guided') {
     <nav class="choices" aria-label="Mögliche Aufgaben">
@@ -111,4 +117,10 @@
   </footer>
   </div>
 </div>
+  @if (carry(); as pos) {
+    <div class="tool-cursor carried-tool" [style.left.px]="pos.x" [style.top.px]="pos.y" aria-hidden="true">
+      @if (currentTool().sprite;as sprite) { <img [src]="url(sprite)" alt="" draggable="false"> }
+      @else { <span>✦</span> }
+    </div>
+  }
 </section>

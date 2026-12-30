@@ -68,7 +68,7 @@ button:disabled { cursor: default; }
 /* Rail scrolls in its long axis; a perpendicular gesture lifts the part. Keep the unzoomed board entirely visible. */
 .scroll-board { touch-action:pan-x pan-y; overscroll-behavior:contain; }
 .tray { touch-action:pan-y; overscroll-behavior:contain; }
-.piece { touch-action:pan-y; }
+.piece { touch-action:none; }
 .placed { touch-action:manipulation; }
 .placed.movable { touch-action:none; }
 .slot { touch-action:manipulation; }
@@ -109,4 +109,9 @@ button:disabled { cursor: default; }
   .tools {max-height:24cqh;padding-bottom:max(.25rem,env(safe-area-inset-bottom));}
 }
 
-@media(orientation:portrait),(max-width:680px){.tray,.piece{touch-action:pan-x}.tray{flex-wrap:nowrap;justify-content:flex-start;}}
+@media(orientation:portrait),(max-width:680px){.tray{touch-action:pan-x}.piece{touch-action:none}.tray{flex-wrap:nowrap;justify-content:flex-start;}}
+
+.tray-shell{display:flex;flex-direction:column;min-width:0;min-height:0;gap:.2rem;background:#c7af9166;border-radius:.5rem;}
+.tray-shell .tray{flex:1;background:transparent;border:0;}
+.rail-scroll{min-width:44px;min-height:44px;padding:0;flex:none;}
+@media(orientation:portrait),(max-width:680px){.tray-shell{flex-direction:row;align-items:center;}.tray-shell .tray{min-width:0;}}
