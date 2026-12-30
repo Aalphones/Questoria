@@ -22,15 +22,16 @@ RATE = 16_000
 TAIL_GRACE_SECONDS = 0.6
 TAIL_LIMIT_SECONDS = 0.5
 SOUND_THRESHOLD_DB = -40
+CUT_PAUSE_SECONDS = 0.1
 NUMBERS = {word: str(value) for value, word in enumerate(
     "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf".split())}
-# Gleich klingende Formen, die keine Spracherkennung unterscheiden kann.
-HOMOPHONES = {"dass": "das"}
+# Gleich klingende Schreibungen. Andere Lautfolgen wie "der Punze" bleiben Fehler.
+EQUIVALENT_SPELLINGS = {"dass": "das", "rappunzel": "rapunzel"}
 
 
 def words(text: str) -> list[str]:
     found = re.findall(r"[a-zäöü0-9]+", text.lower().replace("ß", "ss"))
-    return [NUMBERS.get(word, HOMOPHONES.get(word, word)) for word in found]
+    return [NUMBERS.get(word, EQUIVALENT_SPELLINGS.get(word, word)) for word in found]
 
 
 def differences(expected: str, heard: str) -> list[str]:
@@ -67,6 +68,10 @@ class SpeechCheck:
         self.model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8", local_files_only=True)
 
     def problems(self, recording: Path, expected: str) -> list[str]:
+        problems, _ = self.inspect(recording, expected)
+        return problems
+
+    def inspect(self, recording: Path, expected: str) -> tuple[list[str], float | None]:
         command = ["ffmpeg", "-v", "error", "-i", str(recording), "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"]
         pcm = subprocess.run(command, check=True, capture_output=True, timeout=60).stdout
         samples = np.frombuffer(pcm, np.float32)
@@ -74,12 +79,23 @@ class SpeechCheck:
             samples, language="de", beam_size=5, temperature=0.0,
             condition_on_previous_text=False, word_timestamps=True)
         spoken = [word for segment in segments for word in (segment.words or [])]
-        found = differences(expected, " ".join(word.word.strip() for word in spoken))
+        transcript = [word.word.strip() for word in spoken]
+        found = differences(expected, " ".join(transcript))
         if spoken:
             tail = sound_after(samples, spoken[-1].end + TAIL_GRACE_SECONDS)
             if tail > TAIL_LIMIT_SECONDS:
                 found.append(f"{tail:.1f} s Ton nach dem letzten Wort")
-        return found
+
+        # Nur hinter einer vollständigen, korrekten Ansage mit messbarer Pause schneiden.
+        if found:
+            for index in range(1, len(spoken)):
+                last_end = spoken[index - 1].end
+                cut = last_end + CUT_PAUSE_SECONDS
+                if cut > spoken[index].start or differences(expected, " ".join(transcript[:index])):
+                    continue
+                if not sound_after(samples[:round(cut * RATE)], last_end):
+                    return found, cut
+        return found, None
 
 
 def main() -> int:

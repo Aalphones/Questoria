@@ -123,14 +123,9 @@ tatsächlich gemeldeten Stimmen. HTTP Martin ist nur bei erreichbarer lokaler
 Voices-Liste verfügbar. Die lokale Hörprüfung und tatsächliche Laufzeitprobe
 bleiben beim Betreiber.
 
-Ab Worker 1.1.2 wird jede Orpheus-Aufnahme per Spracherkennung wortgenau
-geprüft ([check_speech.py](../../data/_authoring/voice-tools/check_speech.py),
-faster-whisper small auf der CPU). Fehlende, falsche oder zusätzliche Wörter und
-Ton nach dem letzten Wort verwerfen den Versuch; nach vier Versuchen scheitert
-der Auftrag mit generation_speech_mismatch samt Gehörtem. Ohne lokales
-Erkennungsmodell meldet der Worker keine Orpheus-Stimme. Die Erkennung irrt auch
-selbst, besonders bei kurzen Befehlen und Eigennamen: dann Text umformulieren
-oder eine andere Stimme wählen.
+Ab Worker 1.1.2 wird jede Orpheus-Aufnahme per Spracherkennung wortgenau geprüft ([check_speech.py](../../data/_authoring/voice-tools/check_speech.py), faster-whisper small auf der CPU). Gleich klingende Schreibungen wie „Rappunzel“ werden gezielt abgeglichen. Zusätzliche Wörter nach einem vollständigen Solltext können an einer messbaren Pause entfernt werden. Die gekürzte Aufnahme wird erneut geprüft. Verbleibende fehlende, falsche oder zusätzliche Wörter und Ton nach dem letzten Wort verwerfen den Versuch.
+
+Scheitert eine mehrsätzige Aufnahme, versucht der Worker einzelne Sätze mit der gewählten Stimme, prüft sie vor dem Zusammensetzen und prüft das Ergebnis erneut. Kurze Silben mit abgesetzten Strichen wie „Ra – pun – zel“ werden einzeln erzeugt, mit Pausen zusammengesetzt und zusammen geprüft. Scheitern alle Versuche, meldet der Worker `generation_speech_mismatch` samt Abweichung. Ohne lokales Erkennungsmodell meldet der Worker keine Orpheus-Stimme.
 
 ### Wiederholte Medienzustellung (ab 1.1.3)
 
