@@ -26,6 +26,10 @@
 
 ## Bindung im Lauf
 
+Abenteuer und Helden-RPG nutzen denselben Missionsstart. Nur die in `data_pool_ids` genannten Pools kommen für einen persönlichen Satz infrage. Missionen ohne Pools und direkte Einzelspiele starten ohne Abfrage. Verlässt der Spieler die Mission während der Abfrage, darf deren Antwort keinen Lauf mehr starten.
+
+Beim Fortsetzen lädt das Spiel die gespeicherten Satzversionen. Fehlt die Bindung, bleiben die Standardaufgaben auch dann erhalten, wenn inzwischen ein Satz aktiv ist. Die Mehrfachauswahl speichert die ursprünglichen Antwortindizes, die erste bestätigte Auswahl, die Zahl der Versuche und den Lösungsstatus in `cursor.interaction`. Zusammen mit Seed, gezogenen Werten und restlichen IDs bleibt damit auch eine unbestätigte Teilwahl der gleichen Aufgabe zugeordnet. Erst ein neuer Lauf übernimmt einen Satzwechsel.
+
 - Nur ein neuer Lauf fragt die für das eigene Profil und Release aktiven Aufgabensätze ab. Sein unveränderliches `taskSets`-Mapping (`pool_id` → `set_id`) liegt mit Seed, Ziehzustand und Aufgabenfortschritt im Spielstand. Die Versionen der tatsächlich gespielten Sätze sind nicht mit der gegenwärtig aktiven Auswahl gleichzusetzen.
 - Spielstandformat **7**, Wirtschaftsformat weiterhin 5. Spielstände 2–6 ohne Bindungen werden normalisiert; alte Tabs dürfen einen bereits gespeicherten Stand 7 nicht durch einen älteren Stand überschreiben. Ein Fortsetzen oder Zwischenspeichern darf keine Bindung austauschen oder entfernen. Solange ein persönlicher Lauf gesichert ist, bleibt auch sein Release erhalten; danach gilt die normale Release-Übernahme.
 - Bei fehlender Verbindung vor dem Start gelten Standardaufgaben mit Hinweis; bei einem bereits gebundenen, nicht abrufbaren Satz gibt es den Rückweg statt einer neuen, inkonsistenten Ziehung. Abruf ist an Profil, Welt und Release gebunden, Sitzungswechsel leeren den Poolcache.

@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
   viewChild,
@@ -15,9 +16,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, catchError, firstValueFrom, forkJoin, map, of, startWith, switchMap, timeout } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import type { TaskSetBindings } from '../../services/personal-task-sets';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import { resolveData } from './resolve-data';
@@ -101,6 +102,7 @@ import { StagePause } from './stage-pause';
 export class EpisodeScreen {
   private readonly content = inject(ContentService);
   private readonly gameState = inject(GameStateService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly progressService = inject(ProgressService);
   private readonly achievementService = inject(AchievementService);
@@ -495,23 +497,28 @@ export class EpisodeScreen {
     this.completion.set('open');
     this.missedGoal.set(null);
     this.taskSetNotice.set(false);
-    const start=(sets?:TaskSetBindings)=>{
-      if(request!==this.startRequest||this.gameState.playerKey()!==profile||this.themeId()!==theme||
-        this.episodeId()!==episodeId||this.world()?.release_id!==world.release_id)return;
-      this.run.startAt(theme,episodeId,world.release_id,episode.events.length,previous,resume,episode.rounds,sets);
+    const start = (sets?: TaskSetBindings, fallback = false): void => {
+      if (
+        request !== this.startRequest || this.gameState.playerKey() !== profile ||
+        this.themeId() !== theme || this.episodeId() !== episodeId ||
+        this.world()?.release_id !== world.release_id
+      ) return;
+      if (fallback) {
+        console.warn('Persönliche Aufgaben nicht erreichbar. Neuer Lauf mit Standardaufgaben.');
+        this.taskSetNotice.set(true);
+      }
+      this.run.startAt(theme, episodeId, world.release_id, episode.events.length, previous, resume, episode.rounds, sets);
     };
-    // Resuming never consults today's active assignment, including an old
-    // standard run without a personal binding. It must keep its exact draws.
-    if(resume || !episode.data_pool_ids?.length){start();return;}
+    // Auch ein alter Lauf ohne Bindung behält seine ursprüngliche Ziehung.
+    if (resume || !episode.data_pool_ids?.length) {
+      start();
+      return;
+    }
     this.run.configure();
-    void firstValueFrom(this.content.getActiveTaskSets(world,profile,episode.data_pool_ids).pipe(
-      timeout({first:12000}),
-      catchError(()=>{
-        console.warn('Persönliche Aufgaben nicht erreichbar; neuer Lauf mit Standardaufgaben.');
-        if(request===this.startRequest)this.taskSetNotice.set(true);
-        return of(undefined);
-      }),
-    )).then(start).catch(()=>undefined); // session closed while loading
+    // Nach dem Verlassen darf eine späte Antwort keinen gespeicherten Lauf ersetzen.
+    this.content.getActiveTaskSets(world, profile, episode.data_pool_ids)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (sets) => start(sets), error: () => start(undefined, true) });
   }
 
   protected reloadApp(): void {

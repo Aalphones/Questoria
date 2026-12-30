@@ -16,7 +16,7 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 | 6 | [Medien zu einer Welt für alle Nutzer](phase-6-medien.md) | heikel | complete |
 | 6a | [Betreiber bearbeitet fremde Welten](phase-6a-fremde-welten.md) | heikel | complete |
 | 7 | [Aufgabensätze prüfen und aktivieren](phase-7-aufgabensaetze.md) | heikel | complete |
-| 8 | [Mit persönlichen Aufgaben spielen](phase-8-spielen.md) | heikel | pending |
+| 8 | [Mit persönlichen Aufgaben spielen](phase-8-spielen.md) | heikel | complete |
 | 9 | [Beispiel, Toolkit und lokale Abnahme](phase-9-abnahme.md) | standard | pending |
 | 10 | [Auslieferung und Lauf aus Claude und ChatGPT](phase-10-betrieb.md) | standard | pending |
 
@@ -75,7 +75,7 @@ Sitzung und eigenes Profil wie in `StatisticsController::requireOwnProfile`. Es 
 
 - `POST /api/profiles/{profileId}/learning-results` mit `{run_id, world_id, release_id, episode_id, status, results: [...]}`, höchstens 50 Ergebnisse. Ein Ergebnis ist `{step, round, item?, event_type, set_id?, entries?, question?, given?, expected?, correct, retries, duration_ms, mode, audio_failed?, occurred_at}`, `occurred_at` als ISO-8601 mit Zeitzone (`toISOString()`). Antwort `{"ok": true}`. Wiederholung ist wirkungslos.
 - `GET /api/profiles/{profileId}/task-sets?world_id=…&release_id=…` → `{"sets": [{"pool_id", "set_id"}]}`, nur aktive und zu diesem Release passende.
-- `GET /api/profiles/{profileId}/task-sets/{setId}` → `{"id": <pool_id>, "entries": [...]}` wie eine Pool-Antwort.
+- `GET /api/profiles/{profileId}/task-sets/{setId}?world_id=…&release_id=…` → `{"id": <pool_id>, "entries": [...]}` wie eine Pool-Antwort.
 
 ### MCP-Werkzeuge
 

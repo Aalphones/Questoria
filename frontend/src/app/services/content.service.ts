@@ -15,6 +15,7 @@ import {
   takeUntil,
   tap,
   throwError,
+  timeout,
 } from 'rxjs';
 
 import type {
@@ -337,7 +338,7 @@ export class ContentService {
     if(this.preview.active() || pools.length===0 || profileId<=0)return of(undefined);
     return this.inSession(this.http.get<unknown>(`/api/profiles/${profileId}/task-sets`,{
       params:{world_id:release.world_id,release_id:release.release_id},
-    })).pipe(map(raw=>selectTaskSets(raw,pools)));
+    })).pipe(timeout({ first: 12_000 }), map(raw => selectTaskSets(raw, pools)));
   }
 
   /** Versions are immutable and profile-scoped. A failed bound fetch is never
@@ -347,7 +348,8 @@ export class ContentService {
     const key=JSON.stringify([profileId,release.world_id,release.release_id,setId,poolId]),known=this.taskSets.get(key);
     if(known!==undefined)return known;
     const pool=this.inSession(this.http.get<unknown>(`/api/profiles/${profileId}/task-sets/${encodeURIComponent(setId)}`,{params:{world_id:release.world_id,release_id:release.release_id}})).pipe(
-      map(raw=>boundTaskPool(raw,poolId)),
+      timeout({ first: 12_000 }),
+      map(raw => boundTaskPool(raw, poolId)),
       tap({error:()=>this.taskSets.delete(key)}),
       shareReplay({bufferSize:1,refCount:false}),
     );

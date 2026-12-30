@@ -1,5 +1,7 @@
 # Phase 8 · Mit persönlichen Aufgaben spielen
 
+Stand 30.12.2026 · complete · Spielabnahme ausstehend
+
 ## Kontext
 
 [Kontrakt](README.md) (Routen) · A/services/{content.service,run-store.service,world-actions,savegame-codec,data-draw}.ts, A/features/episode/{episode,episode-run}.ts, A/models/{game-state,savegame,world-actions}.types.ts, [ADR-031](../../decisions/031-spielstandrevisionen.md), [ADR-034](../../decisions/034-spielstand-und-konflikte.md).
@@ -22,8 +24,12 @@ Ein Lauf speichert gezogene Werte und je Ziehplatz die restlichen Element-IDs (`
 - [ ] Neuer Satz während eines Laufs mit Runden und `shuffle`: Der Lauf endet mit den alten Aufgaben, auch nach Neuladen und auf einem zweiten Gerät. Der nächste Lauf nutzt die neuen.
 - [ ] Ohne Netz beim Start erscheinen Standardaufgaben oder die übliche Lademeldung, keine leere Bühne.
 - [ ] Sterne, Belohnung und Wiederholungsschutz sind mit und ohne Satz gleich. Alte Spielstände laden unverändert.
-- [ ] `npm run lint` und `npm run build` sind grün.
+- [x] `npm run lint` und `npm run build` sind grün.
 
 ## Report-Back
+
+Abgleich vom 30.12.2026 mit dem ausgelieferten Stand. Die Bindung war bereits im gemeinsamen Missionsstart vorhanden. Der Abruf endet jetzt beim Verlassen der Mission. Auch das Laden einer gebundenen Version hat das bestehende Zeitlimit von zwölf Sekunden und führt bei Zeitüberschreitung zum Rückweg. Der Server vergleicht vor dem Schreiben unter Revisionssperre die Spielstandversion und weist ältere Tabs mit `update_required` zurück.
+
+Lokale Prüfung mit Reducer, Codec und Ziehung für Version 7 mit persönlichem Satz und Version 6 mit Standardpool. Nach dem Einlesen und Fortsetzen blieben unbestätigte Teilwahl, Ziehzustand und nächste Ziehung erhalten. Der Neustart übernahm Satz B ohne alte Auswahl. PHP-Poolprobe, Angular-Typprüfung, Lint und Produktionsbuild erfolgreich, mit CSS-Budgetwarnungen. Die offenen Kästchen betreffen die Spielabnahme.
 
 Implementiert: Laufbindung, Versionssperre (7), altes Release bis Laufabschluss, exakte per-Origin-Lernprotokolle, profil-/releasebezogener Zugriff. Technische Browserregel-Probe mit echtem Reducer/Codec/Draw und zwei Profil-Versionen: unveränderte Bindung bei Resume, Neuladen und simulierter zweiter Geräte-Lesesicht; neue Version erst im nächsten Lauf; Drop/Wechsel und neues Release abgelehnt. Version 6 ohne Bindung bleibt lesbar. PHP-Probe bestätigt gültige Bindung und Ablehnung fehlerhafter IDs, zwei persönliche Herkunftsziele und Profiltrennung. `ngc` erfolgreich. Kein manueller Spieltest und keine Auslieferung; echte Mehrgeräte-/OAuth-, Netzwerk- und Produktprüfungen stehen aus.
