@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, e
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
-import { MobileBoardDrag, type DragGhost } from '../mobile-board-drag';
+import { CardHandDrag, resolveCardDrop, targetFromElement, type HandDragGhost, type HandDragSource, type DuelDropDecision } from './card-drop';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay, type Unit, legalMoves, restoreReplay, validDeck, rowPower, points, locationRevealed, MAX_MOVES } from './card-duel.rules';
@@ -17,7 +17,7 @@ interface VanishedCard { uid:string; card:string; x:number; y:number; width:numb
   selector:'qst-card-duel',
   imports:[NgTemplateOutlet],
   templateUrl:'./card-duel.html',
-  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss','./card-duel-visual.scss','./card-duel-visual-board.scss','./card-duel-visual-responsive.scss'],
+  styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss','./card-duel-visual.scss','./card-duel-visual-board.scss','./card-duel-visual-responsive.scss','./card-duel-drop.scss'],
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill','[class.direct]':'direct()'},
 })
@@ -30,8 +30,9 @@ export class CardDuel {
   readonly deckStarted=output<readonly string[]>();
   readonly movePlayed=output<Move>();
   readonly animationChanged=output<boolean>();
-  protected readonly dragGhost=signal<DragGhost|null>(null);
-  private readonly touchDrag:MobileBoardDrag<{index:number;id:string}>;
+  protected readonly dragGhost=signal<HandDragGhost|null>(null);
+  protected readonly handScroll=signal({previous:false,next:false,vertical:false});
+  private readonly touchDrag:CardHandDrag;
   protected readonly direct=computed(()=>this.externalReplay()!==null);
   private readonly replay=computed(()=>this.externalReplay()??this.saved());
   private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -87,14 +88,22 @@ export class CardDuel {
   protected readonly guide=computed(()=>{
     if(this.state().phase==='over')return '';
     if(this.state().turn===1)return 'Gegner spielt …';
+    if(this.dragGhost())return this.dragGhost()!.decision?'Hier loslassen':'Ziehe zum leuchtenden Ziel';
     if(this.placement()!==null)return 'Tippe die markierte Zielkarte.';
+    if(this.selected()!==null&&!this.options().length)return 'Noch nicht spielbar';
+    if(this.selected()!==null&&this.isMatching())return 'Auf Ablage oder passendes Siegel';
     if(this.selected()!==null){const a=this.own().hand[this.selected()!];if(a&&this.profile()==='pokemon'){
       const kind=this.card(a).creature_kind;return kind==='energy'?'Tippe eine eigene Kreatur für Energie.':kind==='evolution'?'Tippe die passende Kreatur.':'Tippe auf die Bank.';
     }return this.profile()==='lorcana'?'Tinte hinzufügen oder Figur spielen.':'Tippe einen leuchtenden Platz.';}
     if(this.attacking()!==null){if(this.profile()==='pokemon'){const u=this.own().board.find(v=>v.uid===this.attacking());return u?'⚡ '+this.energyText(u)+' / '+(this.card(u.card).attack_energy?.join('+')??'–'):'Angriff oder Wechsel wählen.';}return this.profile()==='lorcana'?'Sterne sammeln oder benutzten Gegner antippen.':'Ziel wählen.';}
     if(this.profile()==='pokemon'&&!this.own().board.some(u=>u.row==='active'))return 'Wähle deine neue aktive Kreatur auf der Bank.';
     if(this.profile()==='lorcana'&&!this.own().charged)return 'Eine deiner Karten als Tinte verwenden.';
-    return this.isMatching()?'Passende Karte wählen':'Karte oder Figur wählen';
+    if(!this.moves().some(m=>m.kind==='play'||m.kind==='charge'||m.kind==='attack'||m.kind==='quest'||m.kind==='promote'||m.kind==='retreat')){
+      if(this.hasAction('draw'))return 'Vom Stapel ziehen';
+      if(this.hasAction('pass')&&!this.hasAction('end'))return 'Runde passen';
+      if(this.hasAction('end'))return this.profile()==='snap'?'Aufdecken':'Zug beenden';
+    }
+    return 'Karte ziehen oder antippen';
   });
   protected readonly cueIcon=computed(()=>this.state().turn===1?'◷':this.placement()!==null?'◎':this.attacking()!==null?'⚔':this.selected()!==null?'➜':this.profile()==='lorcana'&&!this.own().charged?'◇':'▤');
   protected readonly inspectCard=computed(()=>{const id=this.detail();return id?this.config().cards.find(c=>c.id===id)??null:null});
@@ -133,21 +142,27 @@ export class CardDuel {
 
     const host=this.host;
     const detach=new BoardNavigation(host).attach();
-    this.touchDrag=new MobileBoardDrag(host,g=>this.dragGhost.set(g),v=>{
-      if(this.locked()||this.own().hand[v.index]!==v.id||!this.isPlayable(v.index))return false;
-      this.choose(v.index);return true;
-    },(v,hit)=>{
-      if(this.locked()||this.own().hand[v.index]!==v.id||!this.isPlayable(v.index))return;
-      const unit=hit.closest<HTMLElement>('[data-duel-unit]')?.dataset['duelUnit'];
-      const row=hit.closest<HTMLElement>('[data-duel-row]')?.dataset['duelRow'];
-      if(unit){
-        const choices=this.options().filter(m=>m.kind==='play'&&m.target===unit);
-        const exact=choices.find(m=>m.kind==='play'&&m.row===row);
-        if(exact)this.move(exact);
-        else if(choices.length===1)this.move(choices[0]);
-        else if(row)this.place(row);
-      }else if(hit.closest('[data-duel-discard]'))this.discard();
-      else if(row)this.place(row);
+    this.touchDrag=new CardHandDrag(host,g=>this.dragGhost.set(g),source=>{
+      if(!this.validDragSource(source))return false;
+      this.choose(source.index);return true;
+    },(source,hit)=>{
+      if(!this.validDragSource(source))return null;
+      const target=targetFromElement(hit);
+      return target?resolveCardDrop(this.moves(),source.index,target):null;
+    },(source,decision)=>this.acceptDrop(source,decision),()=>this.clearDragSelection());
+    effect(onCleanup=>{
+      const phase=this.state().phase;
+      const count=this.own().hand.length; // refresh when cards are dealt or leave the tray
+      let observer:ResizeObserver|undefined;
+      const update=()=>{
+        if(phase==='deck'||!count){this.handScroll.set({previous:false,next:false,vertical:false});return;}
+        const hand=this.host.querySelector<HTMLElement>('.hand');
+        if(!hand)return;
+        this.updateHandScroll();
+        if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>this.updateHandScroll());observer.observe(hand);}
+      };
+      const timer=setTimeout(update,0);
+      onCleanup(()=>{clearTimeout(timer);observer?.disconnect();});
     });
     inject(DestroyRef).onDestroy(()=>this.touchDrag.destroy());
     inject(DestroyRef).onDestroy(()=>{detach();clearTimeout(this.timer)});
@@ -160,6 +175,7 @@ export class CardDuel {
     if(raw===this.priorRaw&&config.seed===this.priorSeed){if(!this.animating())this.shown.set(canonical);return}
     const oldRaw=this.priorRaw,oldSeed=this.priorSeed;
     this.priorRaw=raw;this.priorSeed=config.seed;
+    this.touchDrag.cancel();
     clearTimeout(this.timer);this.queue=[];
     // A resumed/migrated game opens at the saved state without re-playing history.
     if(oldRaw===undefined||!raw||oldSeed!==config.seed){
@@ -298,8 +314,34 @@ export class CardDuel {
   protected chargeSelected():void{const m=this.quickOptions().find(m=>m.kind==='charge');if(m)this.move(m);}
   protected action(kind:'draw'|'end'|'pass'){const move=this.moves().find(m=>m.kind===kind);if(move)this.move(move)}
   protected hasAction(kind:'draw'|'end'|'pass'):boolean{return this.moves().some(m=>m.kind===kind)}
-  protected drop(event:DragEvent,row:string){event.preventDefault();this.place(row)}
-  protected drag(event:DragEvent,index:number){if(this.locked()||!this.nativeDrag(index)){event.preventDefault();return}this.choose(index);event.dataTransfer?.setData('text/plain',String(index))}
+  private validDragSource(source:HandDragSource):boolean{
+    return !this.locked()&&!this.helpOpen()&&!this.inspectOpen()&&
+      this.own().hand[source.index]===source.id&&this.isPlayable(source.index)&&!this.finished;
+  }
+  private clearDragSelection():void{
+    this.selected.set(null);this.placement.set(null);this.attacking.set(null);
+  }
+  private acceptDrop(source:HandDragSource,decision:DuelDropDecision):void{
+    if(!this.validDragSource(source)||this.selected()!==source.index){this.clearDragSelection();return;}
+    if(decision.kind==='move'){this.move(decision.move);return;}
+    if(decision.kind==='target'){this.placement.set(decision.row);this.announcement.set('Zielkarte wählen');return;}
+    this.announcement.set('Siegel wählen');
+  }
+  protected updateHandScroll():void{
+    const hand=this.host.querySelector<HTMLElement>('.hand');if(!hand)return;
+    const vertical=typeof matchMedia==='function'&&matchMedia('(orientation:landscape) and (max-height:500px)').matches;
+    const offset=vertical?hand.scrollTop:hand.scrollLeft;
+    const maximum=vertical?hand.scrollHeight-hand.clientHeight:hand.scrollWidth-hand.clientWidth;
+    const next={previous:offset>2,next:offset<maximum-2,vertical};
+    const before=this.handScroll();if(before.previous!==next.previous||before.next!==next.next||before.vertical!==next.vertical)this.handScroll.set(next);
+  }
+  protected scrollHand(direction:-1|1):void{
+    const hand=this.host.querySelector<HTMLElement>('.hand');if(!hand)return;
+    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const vertical=this.handScroll().vertical;
+    const distance=Math.max(50,(vertical?hand.clientHeight:hand.clientWidth)*.85)*direction;
+    hand.scrollBy({top:vertical?distance:0,left:vertical?0:distance,behavior:reduced?'instant':'smooth'});
+  }
   protected displayScore(side:0|1):number{const p=this.state().sides[side];return this.isMatching()?p.hand.length:this.profile()==='pokemon'?p.prizeCount??0:this.config().quest_goal!==undefined?p.quest??0:['rows','gwent','snap'].includes(this.profile())?points(this.config(),p):p.endurance}
   protected card(id:string){return this.config().cards.find(c=>c.id===id)!}
   protected asset(id:string){return this.content.assetUrl(this.context(),id)}
@@ -318,12 +360,10 @@ export class CardDuel {
     else this.saved.set(JSON.stringify({deck:this.draft(),actions:[]} satisfies Replay));
   }
   protected touchStart(event:PointerEvent,index:number,id:string){
-    this.touchDrag.resetClick(event);
-    const left=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (orientation:landscape) and (max-height:500px)').matches;
-    if(!this.locked()&&this.isPlayable(index))this.touchDrag.start(event,{index,id},this.card(id).label,left?'left':'up')
+    const source={index,id};
+    if(this.validDragSource(source))this.touchDrag.start(event,source);
   }
-  protected nativeDrag(index:number){return this.isPlayable(index)&&(typeof matchMedia!=='function'||matchMedia('(pointer:fine)').matches)}
-  protected tapCard(event:MouseEvent,index:number){if(!this.touchDrag.click(event))return;if(this.selected()===index){this.toggleInspect();return;}this.choose(index)}
+  protected tapCard(index:number){if(this.selected()===index){this.toggleInspect();return;}this.choose(index)}
   protected choose(index:number){if(this.locked())return;this.inspectOpen.set(false);this.attacking.set(null);this.placement.set(null);this.selected.set(index);this.detail.set(this.own().hand[index])}
   protected attack(unit:Unit){if(this.locked())return;if(this.attacking()===unit.uid){this.toggleInspect();return;}this.inspectOpen.set(false);this.selected.set(null);this.placement.set(null);this.attacking.set(unit.uid);this.detail.set(unit.card)}
   protected name(uid:string){const u=[...this.own().board,...this.enemy().board].find(u=>u.uid===uid);return u?this.card(u.card).label:uid}

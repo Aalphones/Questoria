@@ -1,0 +1,39 @@
+/* A hand card is a dedicated pointer handle, not a native scrolling gesture.
+   Hand paging has separate 44px controls and native scrollbar/background scroll. */
+:host .visual-duel .hand-card,
+:host .visual-duel .hand-card img{touch-action:none!important;user-select:none;-webkit-user-drag:none}
+.visual-duel .hand-card.playable{cursor:grab}
+.visual-duel.card-dragging .hand-card.playable{cursor:grabbing}
+.visual-duel .hand-tray{display:grid;min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.visual-duel .hand-tray.hand-overflow{grid-template-columns:44px minmax(0,1fr) 44px;gap:.12rem}
+.visual-duel .hand-tray .hand{grid-column:1;min-width:0;min-height:0;scrollbar-width:thin}
+.visual-duel .hand-tray.hand-overflow .hand{grid-column:2;grid-row:1;justify-content:flex-start}
+.visual-duel .hand-page{display:grid;place-items:center;align-self:center;justify-self:center;min-width:44px;min-height:44px;width:44px;padding:0;border:1px solid #9dbbb9;background:#183c4d;color:#ffe4a3;border-radius:.45rem;font-size:1.55rem;font-weight:800;touch-action:manipulation}
+.visual-duel .hand-page.previous{grid-column:1;grid-row:1}
+.visual-duel .hand-page.next{grid-column:3;grid-row:1}
+.visual-duel .hand-page:disabled{opacity:.3}
+.visual-duel [data-duel-zone].drop-allowed{outline:2px solid #9cebc1;outline-offset:-2px;border-radius:.4rem;background-color:#215b4e80}
+.visual-duel.card-dragging [data-duel-zone].drop-allowed{box-shadow:inset 0 0 .7rem #99ffcc70}
+.visual-duel.card-dragging [data-duel-unit].targetable,
+.visual-duel.card-dragging [data-duel-charge].allowed,
+.visual-duel.card-dragging [data-duel-zone].allowed{outline:2px solid #ffe27f;outline-offset:-2px;box-shadow:0 0 .5rem #ffde8799}
+.visual-duel .card-ghost{position:fixed;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.15rem;
+ width:clamp(3.4rem,13vmin,6rem);height:clamp(4.5rem,17vmin,8rem);padding:.2rem;
+ pointer-events:none;z-index:1000;background:#f7dca7;border:2px solid #bd5360;color:#142d3c;box-shadow:0 .4rem .8rem #0009;
+ transform:translate(-50%,-115%);border-radius:.5rem;line-height:1;font-size:.72rem;text-align:center}
+.visual-duel .card-ghost img{width:100%;height:100%;object-fit:contain;min-height:0}
+.visual-duel .card-ghost strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.visual-duel .card-ghost>span{position:absolute;bottom:.1rem;right:.1rem;display:grid;place-items:center;width:1.25rem;height:1.25rem;background:#9d3347;color:#fff4db;font-size:1rem;font-weight:900;border-radius:50%}
+.visual-duel .card-ghost.valid-drop{border-color:#52d39f}
+.visual-duel .card-ghost.valid-drop>span{background:#187b50}
+.visual-duel .card-ghost.pending-drop{border-color:#ffcd6d}
+.visual-duel .card-ghost.pending-drop>span{background:#9e691f}
+@media (orientation:landscape) and (max-height:500px){
+ .visual-duel .card-dock .hand-tray{grid-row:2;height:100%;min-height:0;overflow:hidden}
+ .visual-duel .card-dock .actions{grid-row:3}
+ .visual-duel .hand-tray.hand-vertical.hand-overflow{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:repeat(2,minmax(0,1fr))}
+ .visual-duel .hand-tray.hand-vertical.hand-overflow .hand{grid-column:1;grid-row:1/3;min-height:0;max-height:none;overflow-y:auto}
+ .visual-duel .hand-tray.hand-vertical .previous{grid-column:2;grid-row:1;align-self:start}
+ .visual-duel .hand-tray.hand-vertical .next{grid-column:2;grid-row:2;align-self:end}
+ .visual-duel .hand-page{font-size:1.05rem}
+}
