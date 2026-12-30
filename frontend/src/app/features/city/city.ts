@@ -45,6 +45,7 @@ import { GameSound } from '../../services/game-sound.service';
 import { ideaRows, type IdeaAction, type IdeaRow } from '../../services/idea.rules';
 import { inventoryEntries, type InventoryEntry } from '../../services/inventory.rules';
 import { ContentError } from '../../ui/content-error/content-error';
+import { Icon } from '../../ui/icon/icon';
 import { GameMenu } from '../../ui/game-menu/game-menu';
 import { RoundButton } from '../../ui/round-button/round-button';
 import type { StockItem } from '../../ui/stock-bar/stock-bar';
@@ -87,6 +88,7 @@ import { StoreSheet } from './store-sheet/store-sheet';
     GameMenu,
     IdeaBoard,
     InventorySheet,
+    Icon,
     LegendWindow,
     Price,
     RoundButton,
@@ -132,6 +134,9 @@ export class City {
   protected readonly isMenuOpen = signal(false);
   protected readonly isGameMenuOpen = signal(false);
   protected readonly isPlan = signal(false);
+  private readonly candidateIds=signal<readonly string[]>([]);
+  protected readonly candidates=computed(()=>this.candidateIds().flatMap(id=>this.scene.things().filter(thing=>thing.id===id)));
+
   protected readonly isInfluence = signal(false);
   protected readonly isBrowsingIdeas = signal(false);
   protected readonly ideaFocus = signal<string | null>(null);
@@ -419,9 +424,13 @@ export class City {
     this.feedback.canvas = () => this.canvas();
   }
 
-  protected press({ cell, thingId }: CityHit): void {
+  protected press({ cell, thingId, alternatives }: CityHit): void {
     this.cursor.set(null);
     this.feedback.clear();
+    this.candidateIds.set([]);
+    if(alternatives&&alternatives.length>1&&this.rebuild.mode()==='look'&&this.tool()==='look'){
+      this.hand.put();this.isMenuOpen.set(false);this.candidateIds.set(alternatives);return;
+    }
     if (thingId !== null) {
       this.pickThing(thingId);
 
@@ -438,7 +447,8 @@ export class City {
   }
 
   /** Öffnet das Fenster. Was im Haus bereitliegt, kommt gleich mit. */
-  protected pickThing(id: string): void {
+  protected pickThing(id: string, collect=true): void {
+    this.candidateIds.set([]);
     const thing = this.scene.things().find((entry: CityThing) => entry.id === id);
     if (thing === undefined) return;
     this.isMenuOpen.set(false);
@@ -449,20 +459,32 @@ export class City {
     }
     this.hand.put({ kind: thing.isLandmark ? 'landmark' : 'building', id });
     this.revealAboveWindow(thing);
-    if (thing.ready > 0) void this.feedback.collect([id]);
+    if (collect&&!this.isPlan()&&thing.ready > 0) void this.feedback.collect([id]);
   }
 
   protected pickFromList(id: string): void {
     this.feedback.clear();
-    this.pickThing(id);
+    this.pickThing(id,false);
+    this.focusSelected();
     this.canvas()?.focus();
   }
 
   protected openList(): void {
-    this.buildingList()?.open();
+    this.candidateIds.set([]);this.buildingList()?.open();
+  }
+  protected candidateWorld(id:string):string{return this.scene.worldOf(cityOwner(id))?.world.title??''}
+  protected pickCandidate(id:string):void {this.pickThing(id,false);this.focusSelected()}
+  protected closeCandidates():void{this.candidateIds.set([])}
+  protected togglePlan():void{this.closeCandidates();this.isPlan.update(v=>!v)}
+  protected zoomIn():void{this.canvas()?.zoomIn()}
+  protected zoomOut():void{this.canvas()?.zoomOut()}
+  protected focusSelected():void{
+    const id=this.selectedId(),thing=this.scene.things().find(t=>t.id===id);
+    if(thing)this.revealAboveWindow(thing,true);
   }
 
   protected centerDistrict(id: string): void {
+    this.closeCandidates();
     const district = this.scene.ground()?.districts.find((entry) => entry.id === id);
     if (district === undefined) return;
     this.hand.put();
@@ -481,6 +503,7 @@ export class City {
   }
 
   protected openMenu(): void {
+    this.closeCandidates();
     this.feedback.clear();
     this.hand.put();
     this.hand.forgetLast();
@@ -603,6 +626,7 @@ export class City {
 
   /** Legt weg, was in der Hand ist, sonst das Fenster und zuletzt das Baumenü. */
   protected cancel(): void {
+    if(this.candidateIds().length){this.closeCandidates();return;}
     if (this.isBrowsingIdeas()) {
       this.closeIdeas();
 
@@ -672,6 +696,7 @@ export class City {
   }
 
   protected startMode(mode: 'rebuild' | 'demolish'): void {
+    this.closeCandidates();
     this.feedback.clear();
     this.road.drop();
     this.hand.put();
@@ -797,11 +822,11 @@ export class City {
   }
 
   /** Erst wenn das Fenster steht, ist bekannt, wie viel Stadt es verdeckt. */
-  private revealAboveWindow({ x, y, width, height }: CityThing): void {
+  private revealAboveWindow({ id, x, y, width, height }: CityThing,enlarge=false): void {
     afterNextRender(
       () => {
         const top = this.windowElement()?.nativeElement.getBoundingClientRect().top;
-        this.canvas()?.reveal({ x, y, columns: width, rows: height }, top);
+        this.canvas()?.revealThing(id,{ x, y, columns: width, rows: height },top,enlarge);
       },
       { injector: this.injector },
     );

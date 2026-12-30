@@ -38,3 +38,6 @@
     text-align: end;
   }
 }
+.building-list__search{display:flex;align-items:center;gap:.4rem;padding:.35rem 0;position:sticky;top:0;background:var(--look-ground);z-index:2}
+.building-list__search input{min-width:0;flex:1;min-height:44px;padding:.45rem;border:1px solid var(--look-text);border-radius:.4rem;font:inherit;font-size:16px;background:var(--look-paper);color:var(--look-on-paper)}
+.building-list__entry{min-height:44px;touch-action:manipulation}

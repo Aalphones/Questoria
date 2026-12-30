@@ -4,7 +4,8 @@
     <qst-round-button icon="close" label="Schließen" (pressed)="close()" />
   </header>
 
-  @for (group of districtGroups(); track group.id) {
+  <label class="building-list__search"><qst-icon name="search" /><input #queryInput type="search" [value]="query()" (input)="query.set(queryInput.value)" aria-label="Viertel oder Gebäude suchen" placeholder="Viertel oder Gebäude suchen" autocomplete="off"></label>
+  @for (group of filteredDistrictGroups(); track group.id) {
     <h3 class="building-list__title">{{ group.name }}</h3>
     <ul class="building-list__entries">
       @for (district of group.districts; track district.id) {
@@ -23,12 +24,12 @@
       <li>
         <button type="button" class="building-list__entry" (click)="choose(entry.id)">
           <strong><qst-icon name="home" />{{ entry.name }}</strong>
-          <span class="building-list__state">{{ entry.state }}</span>
+          <span class="building-list__state">{{ entry.state }} @if(entry.worldName){· {{entry.worldName}}}</span>
           <qst-benefits class="building-list__benefits" [release]="entry.release" [benefits]="entry.benefits" />
         </button>
       </li>
     } @empty {
-      <li>Hier steht noch nichts. Tippe auf „Bauen“.</li>
+      <li>{{query()?"Keine passenden Gebäude.":"Hier steht noch nichts. Tippe auf Bauen."}}</li>
     }
   </ul>
 </dialog>

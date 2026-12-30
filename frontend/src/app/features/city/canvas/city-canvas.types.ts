@@ -25,6 +25,7 @@ export interface CityHit {
   readonly cell: Cell;
   /** Das vorderste Bauwerk, dessen Bild an der Stelle nicht durchsichtig ist. */
   readonly thingId: string | null;
+  readonly alternatives?: readonly string[];
 }
 
 /** Was ein Finger auf der freien Fläche tut: schieben, einen Umriss setzen oder Straße ziehen. */

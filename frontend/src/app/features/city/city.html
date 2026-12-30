@@ -53,13 +53,37 @@
         />
       }
 
+      @if (!isBrowsingIdeas() && !isMenuOpen() && !isGameMenuOpen()) {
+        <div class="city__view-controls" aria-label="Stadtansicht">
+          <button type="button" class="view-control" [attr.aria-pressed]="isPlan()" [attr.aria-label]="isPlan()?'Gebäudeansicht zeigen':'Flachen Grundflächenplan zeigen'" (click)="togglePlan()"><qst-icon [name]="isPlan()?'eye':'city'" /><span>{{isPlan()?'3D':'Plan'}}</span></button>
+          @if(tool()==='look' && rebuild.mode()==='look'){
+            <button type="button" class="view-control" aria-label="Viertel und Gebäude finden" aria-haspopup="dialog" (click)="openList()"><qst-icon name="search" /><span>Finden</span></button>
+          }
+          <button type="button" class="view-control zoom-control" aria-label="Ansicht verkleinern" (click)="zoomOut()">−</button>
+          <button type="button" class="view-control zoom-control" aria-label="Ansicht vergrößern" (click)="zoomIn()">+</button>
+          @if(selectedId()!==null){<button type="button" class="view-control" aria-label="Gewähltes Gebäude in den sichtbaren Bereich holen" (click)="focusSelected()"><qst-icon name="move" /><span>Fokus</span></button>}
+        </div>
+      }
+      @if(candidates().length>0){
+        <section class="city__candidates" aria-label="Überlappende Gebäude">
+          <header><strong>Welches Gebäude?</strong><button type="button" class="view-control" aria-label="Auswahl schließen" (click)="closeCandidates()"><qst-icon name="close"/></button></header>
+          <div class="candidate-list">
+            @for(thing of candidates();track thing.id){
+              <button type="button" (click)="pickCandidate(thing.id)">
+                @if(thing.image){<img [src]="thing.image" alt="">}
+                <strong>{{thing.name}}</strong><small>{{candidateWorld(thing.id)}} · {{thing.width}} × {{thing.height}} Felder</small><small>Feld {{thing.x+1}}, {{thing.y+1}}</small>
+              </button>
+            }
+          </div>
+        </section>
+      }
       @if (placing(); as held) {
         <div class="city__tip">
           <strong>{{ held.name }}</strong>
           @if (held.option; as option) {
             <qst-price [release]="option.world" [costs]="option.costs" />
           }
-          <span>Ziehe das Gebäude auf einen freien Platz.</span>
+          <span>Tippe auf einen Platz oder ziehe das Gebäude. Bestätige erst danach.</span>
           @if (isPlacingLegendary()) {
             <span>Seine Boni gelten allen Gebäuden dieser Welt, egal wo es steht.</span>
           }
@@ -104,6 +128,7 @@
             />
           } @else if (legend(); as legendView) {
             <qst-legend-window
+              #window
               [release]="selectionWorld()?.world ?? view.world"
               [view]="legendView"
               [isBusy]="feedback.isSaving()"
@@ -148,7 +173,7 @@
               [storedCount]="storedCount()"
               [isPlan]="isPlan()"
               (inventoryOpened)="inventorySheet.open()"
-              (planToggled)="isPlan.set(!isPlan())"
+              (planToggled)="togglePlan()"
               [isInfluence]="isInfluence()"
               (influenceToggled)="isInfluence.set(!isInfluence())"
               (undone)="leaveMode()"

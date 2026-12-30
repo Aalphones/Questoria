@@ -21,6 +21,7 @@ import { contains, type Cell } from '../../../services/city.rules';
 import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
 import type { CellMark, CityGhost, CityHit, CityTool } from './city-canvas.types';
+import { cityHitChoices, fitCityBox, footprintBox, freeScreen, isBoxVisible } from './city-focus';
 import { CityGestures, type CityCursor } from './city-gestures';
 import { CityPainter, type CityScene } from './city-painter';
 import { readCityPalette } from './city-palette';
@@ -146,7 +147,7 @@ export class CityCanvas {
   private camera: Camera = { x: 0, y: 0, zoom: 1 };
   private hasStarted = false;
   private velocity: Point = { x: 0, y: 0 };
-  private glide: { readonly from: Point; readonly to: Point; readonly startedAt: number } | null = null;
+  private glide: { readonly from: Camera; readonly to: Camera; readonly startedAt: number } | null = null;
   private ownDrag: OwnDrag | null = null;
   private frameHandle = 0;
   private lastFrameAt = 0;
@@ -182,9 +183,9 @@ export class CityCanvas {
           : { x: selected.x, y: selected.y, columns: selected.width, rows: selected.height },
       marks: this.marks(),
       cursor: this.cursor(),
-      showsGrid: this.isBuilding(),
+      showsGrid: this.isBuilding() || this.isPlan(),
       swept: this.swept(),
-      showsBubbles: !this.isBuilding(),
+      showsBubbles: !this.isBuilding() && !this.isPlan(),
       showsPlan: this.isPlan(),
       showsInfluence: this.isInfluence(),
     };
@@ -239,6 +240,22 @@ export class CityCanvas {
     if (!isFree) this.glideTo(target, Math.min(height * FOCUS.y, floor - reach));
   }
 
+  revealThing(id:string,area:CityArea,coveredFrom=Infinity,enlarge=false):void{
+    if(!this.isReady())return;
+    const floor=coveredFrom-this.host.nativeElement.getBoundingClientRect().top;
+    const free=freeScreen(this.view,floor);
+    const thing=this.things().find(t=>t.id===id);
+    const box=this.isPlan()||!thing?footprintBox(area):(this.painter?.thingBounds(thing)??footprintBox(area));
+    if(!enlarge&&isBoxVisible(this.camera,this.view,box,free))return;
+    const to=clampCamera(fitCityBox(this.camera,this.view,box,free,enlarge),this.ground());
+    this.velocity={x:0,y:0};this.glide=null;
+    if(this.isMotionReduced)this.camera=to;
+    else this.glide={from:this.camera,to,startedAt:performance.now()};
+    this.requestDraw();
+  }
+  zoomIn():void{this.velocity={x:0,y:0};this.zoomBy(KEY_ZOOM)}
+  zoomOut():void{this.velocity={x:0,y:0};this.zoomBy(1/KEY_ZOOM)}
+
   startSite(id: string): void {
     this.painter?.startSite(id, performance.now());
     this.requestDraw();
@@ -285,7 +302,7 @@ export class CityCanvas {
       pan: (deltaX: number, deltaY: number) => this.moveCamera(panned(this.camera, deltaX, deltaY)),
       zoom: (factor: number, anchor: Point) => this.moveCamera(zoomed(this.camera, this.view, factor, anchor)),
       coast: (velocity: Point) => this.coast(velocity),
-      isHot: (point: Point) => this.thingUnder(point) !== null || this.painter?.bubbleAt(this.camera, point) !== null,
+      isHot: (point: Point) => this.thingUnder(point) !== null || (!this.isPlan() && this.painter?.bubbleAt(this.camera, point) != null),
       cursorChanged: (cursor: CityCursor) => this.pointer.set(cursor),
     }).attach(canvas);
     const observer = new ResizeObserver(() => this.resize(canvas));
@@ -356,7 +373,7 @@ export class CityCanvas {
     } else if (this.tool() === 'road') {
       this.ownDrag = { kind: 'road', last: cell };
       this.strokeMoved.emit([cell]);
-    } else if (this.painter?.bubbleAt(this.camera, point)) {
+    } else if (!this.isPlan() && this.painter?.bubbleAt(this.camera, point)) {
       this.ownDrag = { kind: 'bubbles' };
       this.sweep(point);
     } else return false;
@@ -407,10 +424,15 @@ export class CityCanvas {
     } else if (this.tool() === 'road') {
       this.strokeMoved.emit([cell]);
       this.strokeEnded.emit();
-    } else if (this.painter?.bubbleAt(this.camera, point)) {
+    } else if (!this.isPlan() && this.painter?.bubbleAt(this.camera, point)) {
       this.sweep(point);
       this.sweepEnded.emit();
-    } else this.pressed.emit({ cell, thingId: this.thingUnder(point) });
+    } else if(!this.isBuilding()){
+      const world=fromScreen(this.camera,this.view,point);
+      const footprint=closedDistrictAt(this.ground(),cell)===null?thingAt(this.things(),cell)?.id??null:null;
+      const candidates=cityHitChoices(this.painter?.visibleThingsAt(world)??[],footprint,this.isPlan());
+      this.pressed.emit({cell,thingId:candidates[0]??null,...(candidates.length>1?{alternatives:candidates}: {})});
+    }else this.pressed.emit({ cell, thingId: this.thingUnder(point) });
   }
 
   private cellUnder(point: Point): Cell {
@@ -421,7 +443,7 @@ export class CityCanvas {
   private thingUnder(point: Point): string | null {
     const world = fromScreen(this.camera, this.view, point);
     const cell = cellAt(world);
-    const painted = this.painter?.thingAt(world) ?? null;
+    const painted = this.isPlan()?null:this.painter?.thingAt(world) ?? null;
     if (painted !== null) return painted;
     if (closedDistrictAt(this.ground(), cell) !== null) return null;
 
@@ -497,7 +519,7 @@ export class CityCanvas {
       this.camera = {
         x: from.x + (to.x - from.x) * eased,
         y: from.y + (to.y - from.y) * eased,
-        zoom: this.camera.zoom,
+        zoom: from.zoom+(to.zoom-from.zoom)*eased,
       };
       if (share === 1) this.glide = null;
     } else if (this.isCoasting()) {

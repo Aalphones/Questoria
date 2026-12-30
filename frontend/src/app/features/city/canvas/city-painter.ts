@@ -21,6 +21,7 @@ import {
   type Point,
   type Size,
 } from './city-projection';
+import type { WorldBox } from './city-focus';
 import { spriteBox } from './city-sprite-box';
 import { CitySprites } from './city-sprites';
 import { CityWaterLife } from './city-water-life';
@@ -189,6 +190,18 @@ export class CityPainter {
     }
 
     return null;
+  }
+
+  thingBounds(thing:CityThing):WorldBox{
+    const drawn=this.drawn.find(d=>d.thing.id===thing.id)??this.boxOf(thing);
+    return {x:drawn.x,y:drawn.y,width:drawn.width,height:drawn.height};
+  }
+  /** All opaque sprite hits; edit mode retains its stricter hit rule. */
+  visibleThingsAt({x,y}:Point):string[]{
+    return [...this.drawn].reverse().filter(d=>{
+      const u=(x-d.x)/d.width,v=(y-d.y)/d.height;
+      return d.url!==null&&u>=0&&u<1&&v>=0&&v<1&&this.sprites.isOpaque(d.url,u,v);
+    }).map(d=>d.thing.id);
   }
 
   /** Das vorderste Bauwerk, dessen Bild am Weltpunkt nicht durchsichtig ist. */
@@ -461,7 +474,7 @@ export class CityPainter {
   }
 
   /** Grundflächen mit Zeichen. Den Umriss selbst färbt schon `drawCells`. */
-  private drawPlan(camera: Camera, { things, ghost, movingId }: CityScene): void {
+  private drawPlan(camera: Camera, { things, ghost, movingId, selected, cursor }: CityScene): void {
     const { context, palette } = this;
     const fills: Readonly<Record<PlanKind, string>> = {
       home: palette.planHome,
@@ -479,7 +492,15 @@ export class CityPainter {
       context.fillStyle = fills[plan];
       context.fillRect(x, y, width, height);
       context.strokeRect(x, y, width, height);
+      context.save();context.lineWidth=.025;context.strokeStyle=palette.grid;context.beginPath();
+      for(let column=x+1;column<x+width;column++){context.moveTo(column,y);context.lineTo(column,y+height)}
+      for(let row=y+1;row<y+height;row++){context.moveTo(x,row);context.lineTo(x+width,row)}
+      context.stroke();context.restore();
     }
+    if(selected){context.lineWidth=.14;context.strokeStyle=palette.cursorOuter;context.strokeRect(selected.x,selected.y,selected.columns,selected.rows);
+      context.lineWidth=.065;context.strokeStyle=palette.cursorInner;context.strokeRect(selected.x,selected.y,selected.columns,selected.rows)}
+    if(cursor){context.strokeStyle=palette.cursorOuter;context.lineWidth=.14;context.strokeRect(cursor.x,cursor.y,1,1);
+      context.strokeStyle=palette.cursorInner;context.lineWidth=.065;context.strokeRect(cursor.x,cursor.y,1,1)}
     this.useWorld(camera);
     this.drawn = standing.map((thing: CityThing): Drawn => {
       const { x, y, width, height } = thing;
@@ -488,7 +509,7 @@ export class CityPainter {
       const left = toWorld(x, y + height);
       const right = toWorld(x + width, y);
       const center = centerOf({ x, y, columns: width, rows: height });
-      if (width > 1) this.drawPlanSign(center, PLAN_SIGNS[thing.plan]);
+      if (width > 1 || height > 1) this.drawPlanSign(center, PLAN_SIGNS[thing.plan]);
       else {
         context.fillStyle = palette.planSign;
         context.beginPath();

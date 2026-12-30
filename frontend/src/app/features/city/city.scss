@@ -151,3 +151,33 @@
     }
   }
 }
+
+/* Always reachable city view controls, independent of the build/menu mode. */
+.city__view-controls{
+  align-self:flex-end;display:flex;flex-flow:row wrap;justify-content:flex-end;gap:4px;
+  max-width:calc(100% - 12px);margin-inline-end:max(6px,env(safe-area-inset-right));
+  pointer-events:auto
+}
+.view-control{
+  display:inline-flex;align-items:center;justify-content:center;gap:.22rem;min-width:44px;min-height:44px;
+  background:var(--look-ground);color:var(--look-text);border:1px solid var(--look-text);border-radius:8px;
+  padding:.25rem .4rem;font:inherit;font-size:clamp(.65rem,2.5vw,.85rem);touch-action:manipulation;cursor:pointer
+}
+.view-control[aria-pressed='true']{outline:2px solid var(--look-primary);outline-offset:-2px}
+.view-control qst-icon{width:20px;height:20px}.zoom-control{font-size:1.55rem;font-weight:bold}
+.view-control:focus-visible{outline:3px solid var(--look-focus-inner);outline-offset:2px}
+.city__candidates{
+  position:absolute;bottom:calc(5rem + env(safe-area-inset-bottom));inset-inline:max(.4rem,env(safe-area-inset-left));z-index:5;
+  margin:auto;max-width:28rem;pointer-events:auto;background:var(--look-ground);color:var(--look-text);
+  border:1px solid var(--look-text);border-radius:.7rem;padding:.4rem
+}
+.city__candidates header{display:flex;justify-content:space-between;align-items:center}
+.candidate-list{display:flex;overflow-x:auto;gap:.35rem;touch-action:pan-x pinch-zoom}
+.candidate-list button{display:grid;min-width:95px;min-height:70px;gap:.1rem;flex:0 0 7rem;align-content:center;
+  border:1px solid var(--look-text);color:var(--look-text);background:var(--look-ground);border-radius:.4rem;padding:.3rem;touch-action:manipulation}
+.candidate-list img{width:100%;height:44px;object-fit:contain}.candidate-list small{font-size:.72rem}
+@media(pointer:coarse){
+ .city__window--thing{max-block-size:45dvh}
+ .city__view-controls{gap:3px}
+ .city__view-controls .view-control{padding:.2rem .3rem}
+}

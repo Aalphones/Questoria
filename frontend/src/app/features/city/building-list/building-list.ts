@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 
 import type { WorldRelease } from '../../../models/content.types';
 import type { Benefit, PlacedView } from '../../../services/base-view.rules';
 import type { CityThing, DistrictView } from '../../../services/city-view.rules';
+import { cityOwner } from '../../../services/city-catalog.rules';
 import { Icon } from '../../../ui/icon/icon';
 import { RoundButton } from '../../../ui/round-button/round-button';
 import { Benefits } from '../benefits/benefits';
@@ -11,6 +12,7 @@ interface ListEntry {
   readonly id: string;
   readonly name: string;
   readonly state: string;
+  readonly worldName:string;
   readonly benefits: readonly Benefit[];
   readonly release: WorldRelease;
 }
@@ -48,12 +50,14 @@ export class BuildingList {
   readonly chosen = output<string>();
   readonly districtChosen = output<string>();
 
-  protected readonly entries = computed<readonly ListEntry[]>(() => [
+  protected readonly query=signal('');
+  private readonly allEntries = computed<readonly ListEntry[]>(() => [
     ...this.placed().map(
       (view): ListEntry => ({
         id: view.instance.id,
         name: view.name,
         state: placedState(view),
+        worldName:this.districtGroups().find(g=>g.id===view.world.world_id)?.name??'',
         benefits: view.benefits,
         release: view.world,
       }),
@@ -65,13 +69,23 @@ export class BuildingList {
           id,
           name,
           state: isGrey ? 'im geschlossenen Viertel' : 'noch eine Ruine',
+          worldName:this.districtGroups().find(g=>g.id===cityOwner(id))?.name??'',
           benefits: [],
           release: this.release(),
         }),
       ),
   ]);
 
+  protected readonly entries=computed(()=>{
+    const q=this.query().trim().toLocaleLowerCase('de');
+    return q?this.allEntries().filter(e=>(e.name+' '+e.state+' '+e.worldName).toLocaleLowerCase('de').includes(q)):this.allEntries();
+  });
+  protected readonly filteredDistrictGroups=computed(()=>{
+    const q=this.query().trim().toLocaleLowerCase('de');
+    return this.districtGroups().map(group=>({...group,districts:group.districts.filter(d=>!q||(group.name+' '+d.name).toLocaleLowerCase('de').includes(q))})).filter(g=>g.districts.length>0);
+  });
   open(): void {
+    this.query.set('');
     this.dialog().nativeElement.showModal();
   }
 

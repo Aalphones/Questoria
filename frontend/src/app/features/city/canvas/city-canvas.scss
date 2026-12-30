@@ -82,3 +82,10 @@
     }
   }
 }
+/* A place-then-confirm flow can be completed without reaching the ghost or
+   hitting a tiny control near a tall sprite. Keep the desktop contextual bar. */
+@media(pointer:coarse){
+ .city-canvas__confirm{inset-inline-start:max(.4rem,env(safe-area-inset-left));inset-inline-end:max(.4rem,env(safe-area-inset-right));
+  inset-block-start:auto;inset-block-end:calc(4.5rem + env(safe-area-inset-bottom));translate:none;justify-content:center;z-index:4}
+ .city-canvas__sign{min-width:44px;min-height:44px;touch-action:manipulation;flex:0 1 auto;padding:.3rem .6rem}
+}
