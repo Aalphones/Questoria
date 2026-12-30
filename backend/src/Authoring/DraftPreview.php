@@ -45,7 +45,7 @@ final readonly class DraftPreview
      * Vorschau des eigenen Entwurfs (`$draft`) oder, mit `$contribution`, der eingereichten Revision eines Beitrags
      * zur eigenen Welt. Der Link gehört immer dem Aufrufer; der Mitwirkende sieht die Vorschau des Owners nicht.
      */
-    public function create(?string $draft, ?string $contribution, int $revision, ?string $mission): array
+    public function create(?string $draft, ?string $contribution, int $revision, ?string $mission, mixed $strategyProbe = null): array
     {
         $this->access->requireScope('preview:read');
         if (($draft === null) === ($contribution === null)) {
@@ -54,6 +54,7 @@ final readonly class DraftPreview
         if ($mission !== null && ($mission === '' || rtrim($mission) !== $mission)) {
             throw new DraftError('not_found', '/mission_id');
         }
+        $probe = $strategyProbe === null ? null : StrategyProbe::check($strategyProbe, $mission);
         $actor = $this->access->actorId;
         self::purge();
         $releases = new Releases($this->access);
@@ -68,7 +69,7 @@ final readonly class DraftPreview
             $packager = static fn () => $releases->packageContribution($row, $view, $revision);
         }
 
-        return $releases->transaction(function () use ($packager, $revision, $mission, $actor) {
+        return $releases->transaction(function () use ($packager, $revision, $mission, $actor, $probe) {
             // Gleiche Kontosperre für Quote und Anlage, damit zwei Aufrufe das Limit nicht gemeinsam überschreiten.
             self::query('SELECT id FROM users WHERE id = ? FOR UPDATE', [$actor]);
             $active = (int) self::query(
@@ -90,7 +91,7 @@ final readonly class DraftPreview
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP() + INTERVAL ' . self::MINUTES . ' MINUTE)',
                 [
                     $hash, $actor, $manifest['world_id'], $manifest['draft_id'], $revision, $package['package_id'], $mission,
-                    json_encode($package['report'], JSON_THROW_ON_ERROR),
+                    json_encode($package['report'] + ($probe === null ? [] : ['strategy_probe' => $probe]), JSON_THROW_ON_ERROR),
                 ],
             );
             if ($actor !== $this->access->accountId) {
@@ -127,7 +128,8 @@ final readonly class DraftPreview
             'preview_id' => $previewId, 'draft_id' => $link['draft_id'], 'revision' => (int) $link['revision'],
             'expires_at' => gmdate(DATE_ATOM, strtotime($link['expires_at'] . ' UTC')), 'expired' => (bool) $link['expired'],
             'stale' => (int) $current !== (int) $link['revision'],
-            'validation' => $validation, 'client_errors' => $errors,
+            'validation' => $validation, 'client_errors' => array_values(array_filter($errors, static fn ($report) => $report['kind'] !== 'strategy_probe')),
+            'strategy_probe_reports' => array_values(array_filter($errors, static fn ($report) => $report['kind'] === 'strategy_probe')),
         ];
         if ($link['mission_id'] !== null) {
             $result['mission_id'] = $link['mission_id'];
@@ -146,7 +148,7 @@ final readonly class DraftPreview
             throw new ApiException(404, 'Nicht gefunden');
         }
         $row = self::query(
-            'SELECT l.token_hash, l.world_id, l.package_id, l.mission_id, l.expires_at, p.manifest_hash
+            'SELECT l.token_hash, l.world_id, l.package_id, l.mission_id, l.expires_at, l.validation, p.manifest_hash
              FROM preview_links l JOIN preview_packages p ON p.package_id = l.package_id
              WHERE l.token_hash = ? AND l.user_id = ? AND l.expires_at > UTC_TIMESTAMP()',
             [self::hash($token), $user],

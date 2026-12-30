@@ -1,5 +1,12 @@
 @if (failed()) {
   <qst-content-error message="Diese Vorschau ist abgelaufen oder nicht für dich bestimmt." />
+} @else if (probe(); as result) {
+  <main><h1>Technischer Strategiebericht</h1><p>Keine Spielerfortschritte oder Belohnungen verändert.</p>
+    <dl><dt>Phase</dt><dd>{{result.phase}}</dd><dt>Ticks / Befehle</dt><dd>{{result.tick}} / {{result.sequence}}</dd><dt>Gebäude / Einheiten</dt><dd>{{result.structures}} / {{result.troops}}</dd><dt>Wiederherstellung</dt><dd>{{result.replay_ok ? 'Identisch' : 'Abweichung'}}</dd><dt>Größe</dt><dd>{{result.bytes}} Byte</dd></dl>
+    @for (failure of result.rejected; track failure.step){<p>Schritt {{failure.step + 1}}: {{failure.reason}}</p>}
+  </main>
+} @else if (probeError(); as message) {
+  <qst-content-error [message]="message" />
 } @else {
   <p role="status">Vorschau wird geladen …</p>
 }

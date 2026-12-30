@@ -301,7 +301,7 @@ final readonly class AuthorTools
             $writes['decide_report'] = ['report_id action reason asset_id?', 'Als Betreiber eine Meldung entscheiden. Sperrgrund für die Welt ist für den Owner sichtbar. Für Medien asset_id angeben. Entsperren mit derselben report_id.'];
             $specs['list_releases'] = ['world_id cursor?', 'Veröffentlichte Versionen der eigenen Welt auflisten'];
             $specs['get_preview_report'] = ['preview_id', 'Prüfbericht und vom Vorschau-Spiel gemeldete Fehler eines eigenen Vorschau-Links lesen'];
-            $writes['preview_draft'] = ['draft_id? contribution_id? revision mission_id?', 'Vollständig geprüften Stand des eigenen Entwurfs als Vorschau-Link für 60 Minuten bereitstellen. Mit contribution_id statt draft_id die eingereichte Revision eines Beitrags zur eigenen Welt ansehen (zusätzlich Recht contribution:review). Spielstand und Erfolge werden dabei nicht gespeichert. Link vertraulich behandeln.'];
+            $writes['preview_draft'] = ['draft_id? contribution_id? revision mission_id? strategy_probe?', 'Vollständig geprüften Stand des eigenen Entwurfs als Vorschau-Link für 60 Minuten bereitstellen. Mit contribution_id statt draft_id die eingereichte Revision eines Beitrags zur eigenen Welt ansehen (zusätzlich Recht contribution:review). Spielstand und Erfolge werden dabei nicht gespeichert. Optional strategy_probe für begrenzten, reinen TypeScript-Strategieablauf ohne Profil; öffnet einen technischen Bericht. Link vertraulich behandeln.'];
             $writes['submit_for_review'] = ['draft_id revision validation_hash summary', 'Vollständig geprüften Entwurf zur Veröffentlichung einreichen'];
             $writes['publish_release'] = ['review_id approved_revision idempotency_key', 'Geprüfte Revision für Spieler aktivieren und Entwurf schließen'];
             $writes['rollback_release'] = ['world_id release_id reason idempotency_key', 'Eine veröffentlichte Version der eigenen Welt wieder aktivieren'];
@@ -362,6 +362,9 @@ final readonly class AuthorTools
     private static function property(string $key, string $name): array
     {
         $string = ['type' => 'string'];
+        if ($key === 'strategy_probe') {
+            return \App\Authoring\StrategyProbe::schema();
+        }
         if ($key === 'files') {
             return ['type' => 'array', 'minItems' => 1, 'maxItems' => self::UPLOAD_BATCH_LIMIT, 'items' => self::uploadFileSchema($name)];
         }
@@ -604,7 +607,7 @@ final readonly class AuthorTools
             },
             'validate_draft' => (new DraftValidator($access))->validate($draft, $a['revision'], $a['level'], $a['detailed'] ?? false),
             'export_draft' => (new LocalPreview($access))->export($draft, $a['revision'], $a['hash']),
-            'preview_draft' => (new DraftPreview($access))->create($draft, $a['contribution_id'] ?? null, $a['revision'], $a['mission_id'] ?? null),
+            'preview_draft' => (new DraftPreview($access))->create($draft, $a['contribution_id'] ?? null, $a['revision'], $a['mission_id'] ?? null, $a['strategy_probe'] ?? null),
             'get_preview_report' => (new DraftPreview($access))->report($a['preview_id']),
             'submit_for_review' => (new ReleaseWorkflow($access))->submit($draft, $a['revision'], $a['validation_hash'], $a['summary']),
             'publish_release' => (new ReleaseWorkflow($access))->publish($a['review_id'], $a['approved_revision'], $a['idempotency_key']),

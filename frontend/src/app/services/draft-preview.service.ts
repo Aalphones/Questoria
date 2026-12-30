@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
+import type { StrategyProbePlan } from './strategy-core/creator-probe';
 
 const STORAGE_KEY = 'questoria.draft-preview.v1';
 const API = '/api/draft-preview';
@@ -16,6 +17,7 @@ export interface DraftPreviewSession {
   readonly release_id: string;
   readonly mission_id: string | null;
   readonly expires_at: string;
+  readonly strategy_probe?: StrategyProbePlan;
 }
 
 interface PreviewInfo {
@@ -23,6 +25,7 @@ interface PreviewInfo {
   release_id: string;
   mission_id?: string;
   expires_at: string;
+  strategy_probe?: StrategyProbePlan;
 }
 
 /**
@@ -55,6 +58,7 @@ export class DraftPreviewService {
           release_id: info.release_id,
           mission_id: info.mission_id ?? null,
           expires_at: info.expires_at,
+          strategy_probe: info.strategy_probe,
         };
         this.storage?.setItem(STORAGE_KEY, JSON.stringify(session));
         this.session.set(session);
@@ -167,6 +171,7 @@ export class DraftPreviewService {
           release_id: value.release_id,
           mission_id: typeof value.mission_id === 'string' ? value.mission_id : null,
           expires_at: value.expires_at,
+          strategy_probe: value.strategy_probe,
         };
       }
     } catch {

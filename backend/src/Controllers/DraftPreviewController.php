@@ -55,6 +55,10 @@ final class DraftPreviewController
             'expires_at' => gmdate(DATE_ATOM, strtotime($link['expires_at'] . ' UTC')),
         ];
 
+        $validation = json_decode($link['validation'], true, flags: JSON_THROW_ON_ERROR);
+        if (isset($validation['strategy_probe'])) {
+            $info['strategy_probe'] = $validation['strategy_probe'];
+        }
         return $link['mission_id'] === null ? $info : $info + ['mission_id' => $link['mission_id']];
     }
 
