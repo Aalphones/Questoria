@@ -1,3 +1,4 @@
+import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
 /** Deterministic side-view hill driving; all persistent rewards come from
  * replaying the recorded inputs, never from a browser-provided wallet. */
 export interface HillPoint { readonly x:number; readonly y:number; }
@@ -14,6 +15,8 @@ export interface HillConfig {
   readonly vehicle_animation?:{readonly run:readonly {readonly sprite:string}[];readonly jump?:{readonly sprite:string};readonly ground_anchor?:number;};
   readonly background_asset_id?:string;
   readonly vehicle_label?:string;
+  readonly sound_profile?:VehicleSoundProfile;
+  readonly music_asset_id?:string;
   readonly vehicle_kind?:'wheeled'|'mount';
   readonly upgrade_labels?:Readonly<Partial<Record<HillPart,string>>>;
   readonly gas_label?:string;
@@ -74,9 +77,10 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     !finite(raw['goal'],20,2000)||!Array.isArray(raw['track'])||raw['track'].length<2||raw['track'].length>128||
     (raw['initial_coins']!==undefined&&!int(raw['initial_coins'],0,HILL_MAX_COINS))||
     (raw['max_ticks']!==undefined&&!int(raw['max_ticks'],600,10800))||
-    !asset(raw['vehicle_asset_id'])||!asset(raw['background_asset_id'])||!animation(raw['vehicle_animation'])||
+    !asset(raw['music_asset_id'])||!asset(raw['vehicle_asset_id'])||!asset(raw['background_asset_id'])||!animation(raw['vehicle_animation'])||
     !optionalLabel(raw['vehicle_label'])||!optionalLabel(raw['gas_label'])||!optionalLabel(raw['boost_label'])||
     raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
+    raw['sound_profile']!==undefined&&!isVehicleSoundProfile(raw['sound_profile'])||
     raw['vehicle_kind']!==undefined&&raw['vehicle_kind']!=='wheeled'&&raw['vehicle_kind']!=='mount'||
     raw['allow_upgrades']!==undefined&&typeof raw['allow_upgrades']!=='boolean'||
     raw['brake_control']!==undefined&&typeof raw['brake_control']!=='boolean'||

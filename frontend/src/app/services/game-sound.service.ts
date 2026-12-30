@@ -33,6 +33,8 @@ const BUTTONS = 'qst-main-button, qst-round-button';
  * Spielgeräusche: die Dateien der Welt aus `world.sounds`, sonst kurze, im Browser erzeugte Töne.
  * Vor der ersten Berührung und bei ausgeschaltetem Ton bleibt es still.
  */
+export interface DynamicSoundVoice { update(rate:number,level:number):void; stop():void; readonly ended:boolean }
+
 @Service()
 export class GameSound {
   private readonly document = inject(DOCUMENT);
@@ -43,6 +45,7 @@ export class GameSound {
   private readonly narration = inject(NarrationService);
   private readonly preview = inject(DraftPreviewService);
   /** Klingende Stimmen mit ihrem Ausgang, die älteste zuerst. */
+  private readonly dynamicVoices = new Set<DynamicSoundVoice>();
   private readonly voices = new Map<AudioScheduledSourceNode, AudioNode>();
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly loading = new Map<string, Promise<AudioBuffer | null>>();
@@ -144,7 +147,33 @@ export class GameSound {
     this.beep(context, pitch, TONE_SECONDS);
   }
 
+  /** A cancellable authored SFX voice with continuously adjustable pitch and gain.
+   * Start only if its owner still owns the request after decoding. */
+  async dynamicVoice(url:string,loop:boolean,rate:number,level:number,valid:()=>boolean):Promise<DynamicSoundVoice|null>{
+    const context=this.output.running();
+    if(!context||!this.narration.soundOn()||!valid())return null;
+    const buffer=this.buffers.get(url)??await this.load(context,url);
+    if(!buffer||this.output.running()!==context||!this.narration.soundOn()||!valid())return null;
+    const source=context.createBufferSource(), gain=context.createGain();
+    source.buffer=buffer;source.loop=loop;
+    source.playbackRate.value=rate;gain.gain.value=0;
+    if(this.master===null){this.master=context.createGain();this.master.gain.value=this.speakingLevel();this.master.connect(context.destination);}
+    source.connect(gain);gain.connect(this.master);
+    let ended=false;
+    const finish=()=>{if(ended)return;ended=true;source.disconnect();gain.disconnect();this.dynamicVoices.delete(voice);};
+    const voice:DynamicSoundVoice={
+      get ended(){return ended;},
+      update:(r,g)=>{if(!ended){const now=context.currentTime;source.playbackRate.setTargetAtTime(r,now,.045);gain.gain.setTargetAtTime(g,now,.045);}},
+      stop:()=>{if(!ended){try{source.stop();}catch{/* already ended */}finish();}},
+    };
+    source.addEventListener('ended',finish,{once:true});
+    while(this.dynamicVoices.size>=8)this.dynamicVoices.values().next().value?.stop();
+    this.dynamicVoices.add(voice);
+    try{source.start();voice.update(rate,level);}catch{voice.stop();return null;}
+    return voice;
+  }
   stop(): void {
+    for(const voice of [...this.dynamicVoices])voice.stop();
     for (const source of [...this.voices.keys()]) this.end(source);
   }
 

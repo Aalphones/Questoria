@@ -11,6 +11,7 @@
       "notes": [
         "Geschlossene Kurslinie aus 4–24 waypoints in Metern; Streckenränder, Tore, sichere Mittellinie und Mindestabstände werden berechnet. Tore entstehen in Segmentmitten und zählen genau einmal in Fahrtrichtung. Keine erzwungenen Fragen.",
         "1–4 eigene Fahrzeuge mit speed, acceleration, brake, steering, grip, mass und Farbe, optional sprite. Breite/Höhe 30–240 m, road_width 6–14 m, Runden 1–9, time_limit 30–900 s. mode race mit 1–3 KI, training/time_trial ohne KI. Optionale Zeitmarke target_ms, ai_skill 0.5–1.",
+        "Optional pro Fahrzeug sound_profile mit mode engine (nahtloses loop_asset_id) oder hooves (einzelnes step_asset_id); brake_asset_id, landing_asset_id, crash_asset_id sind SFX. music_asset_id pro Kurs ersetzt die Weltmusik während der Fahrt leise und nutzt den vorhandenen Musikschalter. Tempo, Gas, Bremsung und Bodenkontakt steuern den Klang, Pause stoppt ihn.",
         "Rampen mit radius/impulse, Hindernisse mit radius/height/label, optional Tickperiode/active/phase. Drei-Sekunden-Startcountdown, 60-Hz-Fahrphysik unabhängig vom Rendering, Bremsen, Rückwärts, Drift, Grip, Trägheit, abseits der Straße langsamer, Strecke begrenzt. KI verwendet dieselben Bewegungs-/Kollisionsregeln, Autos untereinander weich/nicht blockierend.",
         "Tastatur (Pfeile/WASD/Leer-/Umschalttaste), Controller (Stick/Trigger), parallele Touch-Pedale und Analoglenkfeld. Linkshändig, sanfte Lenkung, weniger Details wählbar. Geschützte optionale Hintergrund-/Sprite-Schichten, Kamera folgt dem Auto, Mini-Map.",
         "Pause und Wiederaufnahme des Missionszustands, Wiederholung ohne Altbeute, reguläres Ziel liefert einmalige Missionsfortsetzung; persönliche Bestzeiten pro Fahrzeug/Release/Profil lokal auf dem Gerät. Keine öffentliche Rangliste.",
@@ -11613,6 +11614,7 @@
         "track: aufsteigende Gelände-Stützpunkte in Metern, Start x=0, Ziel ≤ letztem x; Steigung ≤1,4. coins relativ zum Boden, 0–8 Meter. Physik läuft deterministisch in 60Hz, keine Lernabfrage.",
         "garage_id ist ein stabiler Spieler-Garage-Schlüssel innerhalb der Welt. Motor/Reifen/Nitro sind abstrahierte Leistungswerte; upgrade_labels, vehicle_label, gas_label, boost_label und vehicle_kind mount/wheeled gestalten die Oberfläche. initial_upgrades statt Pflichtkauf in einer einzelnen Mission; initial_coins nur bei neuer Garage.",
         "mode distance ist für Abenteuer-Missionen, endless nur in single_game. Upgrades und gesammelte Münzen werden aus dem Eingabe-Replay geprüft; kein frei gesetzter Münzstand.",
+        "Optional sound_profile analog Micro Rally direkt in der Bergfahrt-Konfiguration; echte Motorlast bei Steigung, Hufschlag-Frequenz nach Geschwindigkeit, keine Hufe im Sprung. Optionale music_asset_id. Nur echte SFX/ Musik-Assets des Releases referenzieren.",
         "vehicle_animation.run (1–12 sprite-Frames) animiert echte Radbewegung oder Beine anhand der zurückgelegten Strecke; jump optional, ground_anchor setzt den gemeinsamen Bodenkontakt 0.5–1."
       ],
       "examples": {

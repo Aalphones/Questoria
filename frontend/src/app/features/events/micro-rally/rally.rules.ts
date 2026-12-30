@@ -1,3 +1,4 @@
+import {isVehicleSoundProfile,type VehicleSoundProfile} from '../../../services/vehicle-audio.rules';
 /** Authored closed courses and the shared fixed-step, two-dimensional RC simulation. */
 export const DT = 1 / 60;
 export const TICK_MS = 1000 / 60;
@@ -9,7 +10,7 @@ export interface Point { readonly x: number; readonly y: number }
 export interface Vehicle {
   readonly id: string; readonly name: string; readonly speed: number; readonly acceleration: number;
   readonly brake: number; readonly steering: number; readonly grip: number; readonly mass: number;
-  readonly color: string; readonly sprite?: string;
+  readonly color: string; readonly sprite?: string; readonly sound_profile?:VehicleSoundProfile;
 }
 export interface Obstacle extends Point {
   readonly radius: number; readonly height: number; readonly label: string;
@@ -25,7 +26,7 @@ export interface RallyConfig {
   readonly opponents: number; readonly time_limit: number; readonly vehicles: readonly Vehicle[];
   readonly obstacles?: readonly Obstacle[]; readonly ramps?: readonly Ramp[]; readonly scenery?: readonly Scenery[];
   readonly surface_zones?: readonly SurfaceZone[];
-  readonly background?: string; readonly theme?: 'garden' | 'workbench' | 'courtyard';
+  readonly music_asset_id?:string; readonly background?: string; readonly theme?: 'garden' | 'workbench' | 'courtyard';
   readonly target_ms?: number; readonly ai_skill?: number;
 }
 export interface RallyInputBatch { readonly input: DriverInput; readonly count: number }
@@ -90,11 +91,12 @@ function inCourse(raw:unknown,width:number,height:number,margin=0):raw is Point 
 /** Reject degenerate, self-crossing and overlapping lanes; hazards cannot obstruct the gates. */
 export function isRallyConfig(raw:unknown):raw is RallyConfig {
   if(!object(raw))return false;
-  const {id,title,mode,width,height,road_width:road,waypoints,laps,opponents,time_limit:limit,vehicles,obstacles,ramps,scenery,theme,target_ms,ai_skill,background,surface_zones}=raw;
+  const {id,title,mode,width,height,road_width:road,waypoints,laps,opponents,time_limit:limit,vehicles,obstacles,ramps,scenery,theme,target_ms,ai_skill,background,surface_zones,music_asset_id}=raw;
   if(!identifier(id)||!text(title)||!['training','time_trial','race'].some(m=>m===mode)||!integer(width,30,240)||!integer(height,30,240)||
      !finite(road,6,14)||!integer(laps,1,9)||!integer(opponents,0,3)||((mode==='race')!==(opponents>0))||
      !integer(limit,30,900)||!Array.isArray(waypoints)||waypoints.length<4||waypoints.length>24||
      !waypoints.every(p=>inCourse(p,width,height,road/2+3))||!Array.isArray(vehicles)||vehicles.length<1||vehicles.length>4||
+     (music_asset_id!==undefined&&!text(music_asset_id,200))||
      (theme!==undefined&&!['garden','workbench','courtyard'].some(t=>t===theme))||
      (target_ms!==undefined&&!integer(target_ms,1000,limit*1000))||
      (ai_skill!==undefined&&!finite(ai_skill,.5,1))||(background!==undefined&&!text(background,255)))return false;
@@ -116,7 +118,7 @@ export function isRallyConfig(raw:unknown):raw is RallyConfig {
       !finite(v['speed'],7,18)||!finite(v['acceleration'],3,12)||!finite(v['brake'],6,18)||
       !finite(v['steering'],1.4,3.8)||!finite(v['grip'],2,12)||!finite(v['mass'],.65,2)||
       typeof v['color']!=='string'||!/^#[0-9a-fA-F]{6}$/.test(v['color'])||
-      (v['sprite']!==undefined&&!text(v['sprite'],255)))return false;
+      (v['sprite']!==undefined&&!text(v['sprite'],255))||(v['sound_profile']!==undefined&&!isVehicleSoundProfile(v['sound_profile'])))return false;
     ids.add(v['id']);
   }
   if(track.length*laps/Math.min(...vehicles.map(v=>Number(v.speed)))>limit-3)return false;

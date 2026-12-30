@@ -3,6 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import type { EventContext } from '../../../models/event-runtime.types';
 import type { WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
+import {VehicleAudio} from '../../../services/vehicle-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { InputModeService, pulseHaptic } from '../../../services/input-mode.service';
 import { ProfileService } from '../../../services/profile.service';
@@ -24,6 +25,7 @@ const NEUTRAL:DriverInput={steer:0,throttle:0,brake:0,drift:false};
 export class MicroRally {
   private readonly content=inject(ContentService);
   private readonly sound=inject(GameSound);
+  private readonly audio=new VehicleAudio(id=>this.content.assetUrl(this.context(),id));
   private readonly profile=inject(ProfileService);
   protected readonly inputMode=inject(InputModeService);
   private readonly run=inject(EpisodeRun,{optional:true});
@@ -214,7 +216,7 @@ export class MicroRally {
     if(this.core.result==='running')this.active.set(true);
   }
   protected pause():void{
-    this.wantsRun=false;this.clearControls();this.active.set(false);this.countdown.set(0);this.countdownStart=0;this.resetClock();
+    this.audio.stop();this.audio.pauseMusic();this.wantsRun=false;this.clearControls();this.active.set(false);this.countdown.set(0);this.countdownStart=0;this.resetClock();
     if(this.core&&this.started())this.checkpoint();
   }
   protected visibility():void{if(document.hidden)this.pause()}
@@ -409,12 +411,14 @@ export class MicroRally {
   private readonly loop=(now:number):void=>{
     this.frame=requestAnimationFrame(this.loop);
     this.menuController();
+    this.audio.music(this.config().music_asset_id,this.started()&&this.core?.result==='running',!this.active()||this.waiting()||!!this.stagePause?.isOpen()||document.hidden);
     if(this.active()&&this.core&&!this.waiting()&&!this.stagePause?.isOpen()){
       if(this.countdown()>0){
         if(!this.countdownStart)this.countdownStart=now;
         const remaining=Math.max(0,Math.ceil(3-(now-this.countdownStart)/1000));
         if(remaining!==this.countdown())this.zone.run(()=>this.countdown.set(remaining));
         const preview=this.core;
+        this.audio.update(this.config().vehicles[preview.vehicle]?.sound_profile,{active:false,speed:0,maxSpeed:1,throttle:0,brake:0,grounded:false},0);
         this.renderer?.draw(this.track(),preview,this.reduced());
         return;
       }
@@ -426,10 +430,14 @@ export class MicroRally {
         this.core=stepRace(this.track(),old,input);
         if(this.externalState()!==null)this.addBatch(input);
         const next=this.core;
+        const car=next.cars[0],prior=old.cars[0],vehicle=this.config().vehicles[next.vehicle];
+        this.audio.update(vehicle.sound_profile,{active:true,speed:Math.hypot(car.vx,car.vy),maxSpeed:vehicle.speed,throttle:input.throttle,brake:input.brake,grounded:car.z<=0,slip:input.drift?Math.abs(input.steer):0},TICK_MS/1000);
+        if(prior.z>0&&car.z<=0&&prior.vz< -1)this.audio.event('landing',Math.min(1,-prior.vz/10));
         if(next.cars[0].crossed!==old.cars[0].crossed)this.zone.run(()=>{this.sound.play('gate_right');this.feedback(12)});
-        if(next.cars[0].collisions>old.cars[0].collisions)this.zone.run(()=>{this.sound.play('gate_wrong');this.feedback(30)});
+        if(next.cars[0].collisions>old.cars[0].collisions){this.audio.event('crash');this.zone.run(()=>{this.sound.play('gate_wrong');this.feedback(30)});}
         if(next.ticks%6===0||next.result!=='running')this.zone.run(()=>this.state.set(next));
         if(next.result!=='running'){
+          this.audio.finish(false);
           this.zone.run(()=>{
             this.wantsRun=false;this.active.set(false);this.clearControls();this.checkpoint();
             if(this.externalState()===null)this.recordBest();
@@ -438,7 +446,7 @@ export class MicroRally {
         }
         if(next.ticks%(this.externalState()===null?120:240)===0)this.zone.run(()=>this.checkpoint());
       }
-    }
+    }else this.audio.update(this.config().vehicles[this.core?.vehicle??this.selected()]?.sound_profile,{active:false,speed:0,maxSpeed:1,throttle:0,brake:0,grounded:false},0);
     const state=this.core??this.state();
     if(this.started()&&state)this.renderer?.draw(this.track(),state,this.reduced());
   };

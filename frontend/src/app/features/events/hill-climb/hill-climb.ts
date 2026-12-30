@@ -4,6 +4,7 @@ import type { WorldRelease } from '../../../models/content.types';
 import { ContentService } from '../../../services/content.service';
 import { InputModeService } from '../../../services/input-mode.service';
 import { pulseHaptic } from '../../../services/haptics';
+import {VehicleAudio} from '../../../services/vehicle-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
@@ -29,6 +30,7 @@ export class HillClimb {
   readonly sessionFinished=output<{session:string;distance:number}>();
   private readonly sound=inject(GameSound);
   private readonly content=inject(ContentService);
+  private readonly audio=new VehicleAudio(id=>this.content.assetUrl(this.context(),id));
   private readonly run=inject(EpisodeRun,{optional:true});
   private readonly stage=inject(StagePause,{optional:true});
   private readonly finishStep=this.run?.bindFinish(()=>this.context().output);
@@ -152,7 +154,7 @@ export class HillClimb {
     event.preventDefault();if(down)this.keys.add(event.code);else this.keys.delete(event.code);
   }
   protected pause():void{
-    this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
+    this.audio.stop();this.audio.pauseMusic();this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
     this.last=0;this.accumulator=0;
   }
   protected resume():void{if(this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
@@ -174,6 +176,7 @@ export class HillClimb {
       }
     }
     this.gamepadAction=action;
+    this.audio.music(this.config().music_asset_id,this.core?.phase==='driving',this.paused()||!!this.stage?.isOpen()||document.hidden||this.busy());
     const elapsed=this.last?Math.min(120,time-this.last):0;this.last=time;
     if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()){
       this.accumulator+=elapsed;
@@ -184,15 +187,16 @@ export class HillClimb {
         this.accumulator-=HILL_TICK_MS;this.driveTicks++;
         const before=this.core,coins=this.wallet.coins;
         const next=stepHill(this.config(),this.wallet,this.core,input);this.core=next.state;this.wallet=next.garage;
+        this.audio.update(this.config().sound_profile,{active:true,speed:this.core.vx,maxSpeed:14+this.wallet.engine*1.5,throttle:Number(input.gas),brake:Number(input.brake),grounded:this.core.grounded,boost:this.core.boost,load:Math.max(0,Math.sin(this.core.angle))*Number(input.gas)},HILL_TICK_MS/1000);
         if(this.wallet.coins>coins){this.sound.play('collect');this.feedback(18);this.publish();}
-        if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);}
+        if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);this.audio.event('landing',Math.min(1,Math.abs(before.vy)/10));}
         if(this.core.ticks%120===0)this.checkpoint();
         if(this.core.phase!=='driving'){
-          this.publish();this.checkpoint();this.clearControls();this.sound.play(this.core.phase==='won'?'gate_right':'gate_wrong');this.feedback(32);break;
+          this.audio.finish(this.core.phase==='crashed');this.publish();this.checkpoint();this.clearControls();this.sound.play(this.core.phase==='won'?'gate_right':'gate_wrong');this.feedback(32);break;
         }
       }
       if(time-this.lastHud>=85){this.lastHud=time;this.publish();}
-    }else this.accumulator=0;
+    }else{this.accumulator=0;this.audio.update(this.config().sound_profile,{active:false,speed:0,maxSpeed:1,throttle:0,brake:0,grounded:false},0);}
     if(this.core)this.renderer?.draw(this.core);
     this.frame=requestAnimationFrame(this.loop);
   };

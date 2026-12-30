@@ -13738,9 +13738,31 @@
         }
       ]
     },
+    "vehicle_audio_asset": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.(?:mp3|ogg|wav|m4a)$"
+    },
+    "vehicle_sound_profile": {
+      "type": "object",
+      "properties": {
+        "mode": {"enum": ["engine", "hooves"]},
+        "loop_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
+        "step_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
+        "brake_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
+        "landing_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
+        "crash_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"}
+      },
+      "required": ["mode"],
+      "additionalProperties": false,
+      "if": {"properties": {"mode": {"const": "engine"}}},
+      "then": {"required": ["loop_asset_id"], "not": {"required": ["step_asset_id"]}},
+      "else": {"required": ["step_asset_id"], "not": {"required": ["loop_asset_id"]}}
+    },
     "micro_rally_config": {
       "type": "object",
       "properties": {
+        "music_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "id": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
@@ -13824,6 +13846,7 @@
           "items": {
             "type": "object",
             "properties": {
+              "sound_profile": {"$ref": "#/$defs/vehicle_sound_profile"},
               "id": {
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
@@ -23093,6 +23116,8 @@
     "hill_climb_config": {
       "type": "object",
       "properties": {
+        "sound_profile": {"$ref": "#/$defs/vehicle_sound_profile"},
+        "music_asset_id": {"$ref": "#/$defs/vehicle_audio_asset"},
         "question": {
           "type": "string",
           "minLength": 1,
