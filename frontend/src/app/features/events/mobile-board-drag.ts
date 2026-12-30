@@ -1,5 +1,6 @@
 /** Pointer drag for horizontally scrollable card/skill trays and dedicated reorder handles.
- * A tap remains a native click; a horizontal swipe remains native scrolling.
+ * A tap remains a native click. Directional trays keep their native scroll gestures;
+ * dedicated free-drag cards can opt into mouse and pointer-driven movement.
  * Only one pointer can commit a move. A second touch cancels, leaving pinch zoom to the browser.
  */
 export interface DragGhost { readonly x:number; readonly y:number; readonly label:string }
@@ -21,18 +22,18 @@ export class MobileBoardDrag<T> {
   private swallowed:{source:HTMLElement;until:number}|null=null;
   constructor(private readonly host:HTMLElement,private readonly ghost:(value:DragGhost|null)=>void,
     private readonly choose:(value:T)=>boolean,private readonly commit:(value:T,target:Element)=>void,
-    private readonly direction:DragDirection='up'){}
+    private readonly direction:DragDirection='up',private readonly allowMouse=false){}
   resetClick(event:PointerEvent):void { if(event.isPrimary&&!this.session)this.swallowed=null; }
   start(event:PointerEvent,value:T,label:string,direction=this.direction):void {
     this.resetClick(event);
-    if(event.pointerType==='mouse'||!event.isPrimary){
+    if((event.pointerType==='mouse'&&!this.allowMouse)||!event.isPrimary){
       if(this.session&&event.pointerType!=='mouse')this.cancel();
       return;
     }
     const source=event.currentTarget;
     if(!(source instanceof HTMLElement)||this.session||event.button!==0)return;
     const doc=this.host.ownerDocument;
-    this.session={id:event.pointerId,source,value,label,x:event.clientX,y:event.clientY,direction,active:false};
+    this.session={id:event.pointerId,source,value,label,x:event.clientX,y:event.clientY,direction:event.pointerType==='mouse'?'free':direction,active:false};
     // Document listeners also cover engines where pointer capture is unavailable or fails.
     doc.addEventListener('pointermove',this.move,{capture:true,passive:false});
     doc.addEventListener('pointerup',this.end,true);
@@ -43,10 +44,10 @@ export class MobileBoardDrag<T> {
     doc.defaultView?.addEventListener('blur',this.cancel);
     try{source.setPointerCapture(event.pointerId)}catch{/* document fallback */}
   }
-  click(event:MouseEvent):boolean {
+  click(event:MouseEvent,includeOtherTargets=false):boolean {
     const s=this.swallowed;
     // Keyboard/controller/synthetic clicks must remain usable.
-    if(event.detail!==0&&s&&event.currentTarget===s.source&&performance.now()<s.until){
+    if(event.detail!==0&&s&&(event.currentTarget===s.source||includeOtherTargets)&&performance.now()<s.until){
       this.swallowed=null;event.preventDefault();event.stopPropagation();return false;
     }
     return true;

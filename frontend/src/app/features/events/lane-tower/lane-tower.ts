@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { DataValue } from '../../../models/dynamic-data.types';
 import { InputModeService } from '../../../services/input-mode.service';
@@ -45,6 +45,11 @@ export class LaneTower {
   protected readonly state=signal<TowerState|null>(null);
   protected readonly selected=signal<number|null>(null);
   protected readonly dragGhost=signal<DragGhost|null>(null);
+  protected readonly hoverTile=signal<string|null>(null);
+  private readonly palette=viewChild<ElementRef<HTMLElement>>('palette');
+  protected readonly trayOverflow=signal(false);
+  protected readonly trayBack=signal(false);
+  protected readonly trayForward=signal(false);
   private readonly touchDrag:MobileBoardDrag<number>;
   protected readonly shovel=signal(false);
   protected readonly paused=signal(false);
@@ -61,19 +66,36 @@ export class LaneTower {
   protected readonly secondsToWave=computed(()=>Math.max(0,Math.ceil(((this.nextWave()?.at??0)-(this.state()?.tick??0))/10)));
   protected readonly defenders=computed(()=>this.config().defenders.map((d,i)=>({...d,index:i})));
   protected readonly active=computed(()=>['running','planning'].includes(this.state()?.phase??''));
+  protected readonly canInteract=computed(()=>this.active()&&!this.paused()&&!this.stage.isOpen()&&!this.settingsOpen());
   private finished=false;
   constructor(){
     const destroy=inject(DestroyRef);
     const host=this.host;
     destroy.onDestroy(new BoardNavigation(host).attach());
-    this.touchDrag=new MobileBoardDrag(host,g=>this.dragGhost.set(g),index=>{
-      const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return false;
+    this.touchDrag=new MobileBoardDrag(host,g=>{
+      this.dragGhost.set(g);
+      this.hoverTile.set(g?this.targetTile(this.document.elementFromPoint(g.x,g.y))?.dataset['towerTile']??null:null);
+    },index=>{
+      const s=this.state();if(!s||!this.canInteract()||this.document.hidden||this.unavailable(index,s))return false;
       this.choose(index);return true;
     },(index,hit)=>{
-      const tile=hit.closest<HTMLElement>('[data-tower-tile]'),coords=tile?.dataset['towerTile']?.split(':').map(Number);
-      if(!coords||coords.length!==2||this.selected()!==index)return;
+      const coords=this.targetTile(hit)?.dataset['towerTile']?.split(':').map(Number);
+      if(!coords||coords.length!==2||this.selected()!==index||!this.canInteract()||this.document.hidden)return;
       const [lane,depth]=coords;if(!Number.isInteger(lane)||!Number.isInteger(depth))return;
       this.tap(lane,depth);
+    },'free',true);
+    effect(()=>{
+      if(!this.canInteract())untracked(()=>this.touchDrag.cancel());
+    });
+    effect(onCleanup=>{
+      const el=this.palette()?.nativeElement;
+      if(!el)return;
+      const read=()=>this.updateTray();
+      const observer=new ResizeObserver(read);
+      observer.observe(el);
+      for(const child of el.children)observer.observe(child);
+      read();
+      onCleanup(()=>observer.disconnect());
     });
     destroy.onDestroy(()=>this.touchDrag.destroy());
     this.run.trackInteraction({towerState:this.saved});
@@ -139,7 +161,7 @@ export class LaneTower {
   protected laneEnemies(lane:number){return this.state()?.enemies.filter(e=>e.lane===lane)??[];}
   protected shots(lane:number){return this.state()?.projectiles?.filter(p=>p.lane===lane)??[];}
   protected laneFlashes(lane:number){return this.flashes().filter(f=>f.lane===lane);}
-  protected canPlace(lane:number,depth:number){const s=this.state(),type=this.selected();return !!s&&type!==null&&!placementProblem(this.config(),s,type,lane,depth);}
+  protected canPlace(lane:number,depth:number){const s=this.state(),type=this.selected();return this.canInteract()&&!!s&&type!==null&&!placementProblem(this.config(),s,type,lane,depth);}
   protected warning(lane:number){return this.warnedLanes().has(lane)&&(this.state()?.phase==='planning'||this.secondsToWave()<=5);}
   private feedback(old:TowerState,next:TowerState):TowerFlash[]{
     const c=this.config(),fx:TowerFlash[]=[],tick=next.tick;
@@ -156,13 +178,29 @@ export class LaneTower {
     return [...this.flashes().filter(f=>Number(f.id.split(':').at(-1))>=tick-5),...fx].slice(-60);
   }
   protected visitors(lane:number,depth:number){return this.state()?.enemies.filter(e=>e.lane===lane&&Math.floor((e.position-1)/100)===depth)??[];}
-  protected touchStart(event:PointerEvent,index:number):void{
-    const s=this.state(),left=typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (orientation:landscape) and (max-height:500px)').matches;
-    if(s&&this.active()&&!this.stage.isOpen()&&!this.unavailable(index,s))this.touchDrag.start(event,index,this.config().defenders[index].label,left?'left':'up');
+  private targetTile(hit:Element|null):HTMLElement|null{
+    const tile=hit?.closest<HTMLElement>('[data-tower-tile]');
+    return tile&&this.host.contains(tile)?tile:null;
   }
-  protected tapDefender(event:MouseEvent,index:number):void{if(this.touchDrag.click(event))this.choose(index)}
-  protected choose(index:number):void{const s=this.state();if(!s||!this.active()||this.stage.isOpen()||this.unavailable(index,s))return;this.selected.set(index);this.shovel.set(false);this.inform('');this.haptic(9);}
-  protected chooseShovel():void{if(!this.active()||this.stage.isOpen())return;this.touchDrag.cancel();this.shovel.set(true);this.selected.set(null);this.inform('');this.haptic(9);}
+  protected updateTray():void{
+    const el=this.palette()?.nativeElement;if(!el)return;
+    const max=Math.max(0,el.scrollWidth-el.clientWidth);
+    this.trayOverflow.set(max>2);this.trayBack.set(el.scrollLeft>2);this.trayForward.set(el.scrollLeft<max-2);
+  }
+  protected scrollTray(direction:number):void{
+    const el=this.palette()?.nativeElement;if(el)el.scrollBy({left:direction*Math.max(44,el.clientWidth*.8),behavior:'instant'});
+  }
+  protected dragStart(event:PointerEvent,index:number):void{
+    const s=this.state();
+    if(s&&this.canInteract()&&!this.document.hidden&&!this.unavailable(index,s))this.touchDrag.start(event,index,this.config().defenders[index].label);
+  }
+  protected tapDefender(event:MouseEvent,index:number):void{if(this.touchDrag.click(event,true))this.choose(index)}
+  protected tilePointerDown(event:PointerEvent):void{this.touchDrag.resetClick(event);}
+  protected tileClick(event:MouseEvent,lane:number,depth:number):void{
+    if(this.touchDrag.click(event,true))this.tap(lane,depth);
+  }
+  protected choose(index:number):void{const s=this.state();if(!s||!this.canInteract()||this.unavailable(index,s))return;this.selected.set(index);this.shovel.set(false);this.inform('');this.haptic(9);}
+  protected chooseShovel():void{if(!this.canInteract())return;this.touchDrag.cancel();this.shovel.set(true);this.selected.set(null);this.inform('');this.haptic(9);}
   protected unavailable(index:number,s:TowerState):string{
     const d=this.config().defenders[index];
     if((d.unlock_wave??1)>this.wave())return 'Ab Welle '+d.unlock_wave;
@@ -177,7 +215,7 @@ export class LaneTower {
   }
   protected tap(lane:number,depth:number):void{
     const s=this.state(), type=this.selected();
-    if(!s||!this.active()||this.stage.isOpen())return;
+    if(!s||!this.canInteract()||this.document.hidden)return;
     if(this.shovel()){
       const next=remove(this.config(),s,lane,depth);
       this.update(next);if(next===s)this.inform('Hier steht keine Figur.');else{this.inform('');this.haptic(12);this.sound.play('tap');}return;

@@ -21,9 +21,9 @@
           <div class="lane-strip" [class.warning]="warning(lane)" [style.--lane]="lane+1" aria-hidden="true"></div>
           <div class="guard" [class.spent]="!s.guards[lane]" [style.--lane]="lane+1" [attr.aria-label]="'Bahn '+(lane+1)+(s.guards[lane]?' geschützt':' Schutz verbraucht')"><span aria-hidden="true">{{s.guards[lane]?'⛨':'◇'}}</span></div>
           @for(depth of depths();track depth){
-            <button type="button" class="tile" [class.staggered]="(lane+depth)%2===1" [class.water]="ground(lane,depth)==='water'" [class.blocked]="ground(lane,depth)==='blocked'" [class.placeable]="canPlace(lane,depth)" [class.remove-mode]="shovel()&&units(lane,depth).length"
+            <button type="button" class="tile" [class.staggered]="(lane+depth)%2===1" [class.water]="ground(lane,depth)==='water'" [class.blocked]="ground(lane,depth)==='blocked'" [class.placeable]="canPlace(lane,depth)" [class.drop-ok]="hoverTile()===lane+':'+depth&&canPlace(lane,depth)" [class.drop-no]="hoverTile()===lane+':'+depth&&!canPlace(lane,depth)" [class.remove-mode]="shovel()&&units(lane,depth).length"
               [style.--lane]="lane+1" [style.--column]="depth+2" [style.--portrait-row]="config().depth-depth"
-              [disabled]="!active()||paused()" [attr.data-tower-tile]="lane+':'+depth" [attr.aria-label]="cellLabel(lane,depth)" (click)="tap(lane,depth)">
+              [disabled]="!canInteract()" [attr.data-tower-tile]="lane+':'+depth" [attr.aria-label]="cellLabel(lane,depth)" (pointerdown)="tilePointerDown($event)" (click)="tileClick($event,lane,depth)">
               @for(p of units(lane,depth);track p.type){
                 @let d=config().defenders[p.type];
                 <span class="unit" [attr.data-role]="d.role" [class.support]="d.role==='support'" [title]="d.label">
@@ -62,10 +62,11 @@
     </div>
     @if(active()){
       <div class="tower-dock">
-        <div class="palette" aria-label="Verteidiger">
+        @if(trayOverflow()){<button type="button" class="tray-arrow" [disabled]="!trayBack()||!canInteract()" (click)="scrollTray(-1)" aria-label="Vorherige Verteidiger">‹</button>}
+        <div #palette class="palette" aria-label="Verteidiger" (scroll)="updateTray()">
           @for(d of defenders();track d.id){
-            <button type="button" class="defender-card" [class.selected]="selected()===d.index" [class.locked]="!!unavailable(d.index,s)" [disabled]="!!unavailable(d.index,s)||paused()"
-              [attr.aria-pressed]="selected()===d.index" [attr.aria-label]="d.label+', '+d.cost+' '+config().resource_label+', '+roleText(d.index)+(unavailable(d.index,s)?', '+unavailable(d.index,s):'')" [title]="d.label+' · '+roleText(d.index)" (pointerdown)="touchStart($event,d.index)" (click)="tapDefender($event,d.index)">
+            <button type="button" class="defender-card" [class.selected]="selected()===d.index" [class.locked]="!!unavailable(d.index,s)" [disabled]="!!unavailable(d.index,s)||!canInteract()"
+              [attr.aria-pressed]="selected()===d.index" [attr.aria-label]="d.label+', '+d.cost+' '+config().resource_label+', '+roleText(d.index)+(unavailable(d.index,s)?', '+unavailable(d.index,s):'')" [title]="d.label+' · '+roleText(d.index)" (pointerdown)="dragStart($event,d.index)" (click)="tapDefender($event,d.index)">
               <span class="card-icon" aria-hidden="true">{{roleIcon(d)}}</span>
               <span class="card-art">@if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt="" draggable="false">}@else{<b class="unit-glyph">{{roleIcon(d)}}</b>}</span>
               <strong class="cost"><span>✦</span>{{d.cost}}</strong>
@@ -74,6 +75,7 @@
             </button>
           }
         </div>
+        @if(trayOverflow()){<button type="button" class="tray-arrow" [disabled]="!trayForward()||!canInteract()" (click)="scrollTray(1)" aria-label="Weitere Verteidiger">›</button>}
         <div class="dock-bar">
           <button type="button" class="shovel" [class.selected]="shovel()" [attr.aria-pressed]="shovel()" (click)="chooseShovel()" [attr.aria-label]="s.phase==='planning'?'Figur zurücknehmen':'Figur entfernen'">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 3 3-1 6 6-2 2-3-3-3 3 5 5 3-3 2 2-3 6-6 2-4-4 2-6 3-3z"/></svg>
@@ -91,7 +93,7 @@
         <button class="primary" (click)="settings()">Fertig</button>
       </section></div>
     }
-    @if(dragGhost();as g){<span class="drag-ghost" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">
+    @if(dragGhost();as g){<span class="drag-ghost" [class.over-board]="hoverTile()!==null" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">
       @if(selected()!==null){@let d=defenders()[selected()!];@if(d.sprite_asset_id){<img [src]="url(d.sprite_asset_id)" alt="">}@else{<b>{{roleIcon(d)}}</b>}}
     </span>}
   </section>
