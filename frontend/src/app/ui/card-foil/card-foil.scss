@@ -1,0 +1,92 @@
+:host { display:inline-block; max-width:100%; min-width:0; }
+.card-station {
+  display: inline-block;
+  max-width: 100%;
+  perspective: 900px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  cursor: default;
+  --foil-angle: 115deg;
+}
+.card-face {
+  --foil-x: var(--pointer-foil-x, var(--motion-foil-x, 48%));
+  --foil-y: var(--pointer-foil-y, var(--motion-foil-y, 40%));
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: clamp(.35rem, 1vw, .65rem);
+  box-shadow: 0 1rem 2rem #05141b99, 0 0 0 1px #fff3cc55;
+  transform-origin: center;
+  transition: box-shadow 280ms ease-out;
+  vertical-align: middle;
+}
+.card-face img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: var(--card-foil-max-height, min(58dvh, 30rem));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.card-station.holographic { cursor: grab; }
+.card-station.holographic:active { cursor: grabbing; }
+.holographic.tilting .card-face {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.015) !important;
+  box-shadow: 0 1.5rem 2.6rem #07161da0, 0 0 0 1px #fffadbc0;
+  transition: transform 65ms linear, box-shadow 120ms ease-out;
+}
+.holo-spectrum,.holo-texture,.holo-specular,.holo-sparks {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.holographic .holo-spectrum,.holographic .holo-texture,.holographic .holo-specular,.holographic .holo-sparks { display: block; }
+.holo-spectrum {
+  background: linear-gradient(var(--foil-angle),
+    transparent 16%, #f9acbb 28%, #ffdf86 40%, #aaf2da 49%, #89c9ff 57%, #dcabff 66%, transparent 83%);
+  background-size: 195% 195%;
+  background-position: var(--foil-x) var(--foil-y);
+  mix-blend-mode: soft-light;
+  opacity: .43;
+}
+.holo-texture {
+  background:
+    repeating-linear-gradient(124deg, #fff5 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(36deg, transparent 0 5px, #dbfaff66 5px 6px, transparent 6px 11px);
+  mask-image: radial-gradient(ellipse at var(--foil-x) var(--foil-y), #000 0%, #0009 27%, transparent 67%);
+  mix-blend-mode: screen;
+  opacity: .19;
+}
+.holo-specular {
+  background:
+    radial-gradient(ellipse at var(--foil-x) var(--foil-y), #fffce9c0 0%, #fff8cc40 12%, transparent 48%),
+    linear-gradient(var(--foil-angle), transparent 34%, #f0fbff08 42%, #fffceaa0 49%, #e1fbff42 52%, transparent 65%);
+  background-size: 100% 100%, 220% 220%;
+  background-position: center, var(--foil-x) var(--foil-y);
+  mix-blend-mode: screen;
+  opacity: .45;
+  transition: opacity 180ms ease-out;
+}
+.holo-sparks {
+  background-image:
+    radial-gradient(ellipse at 18% 29%, #fff 0 .45px, #fff4 1px, transparent 3px),
+    radial-gradient(ellipse at 74% 24%, #fffbe6 0 .7px, transparent 2.8px),
+    radial-gradient(ellipse at 55% 78%, #fff 0 .5px, transparent 3.2px),
+    radial-gradient(ellipse at 30% 67%, #e0ffff 0 .7px, transparent 2.5px);
+  background-size: 41px 53px, 67px 71px, 79px 87px, 59px 47px;
+  mask-image: radial-gradient(ellipse at var(--foil-x) var(--foil-y), #000, #0005 39%, transparent 68%);
+  mix-blend-mode: screen;
+  opacity: .8;
+}
+.holographic.tilting .holo-spectrum { opacity: .72; }
+.holographic.tilting .holo-texture { opacity: .32; }
+.holographic.tilting .holo-specular { opacity: .77; }
+@media (prefers-reduced-motion: reduce) {
+  .holographic.tilting .card-face {transform:none!important;transition:none}
+  .holographic .holo-spectrum,.holographic .holo-texture,.holographic .holo-specular,.holographic .holo-sparks { display:none;animation:none;transition:none; }
+}

@@ -4,9 +4,8 @@
 
 <h1 class="visually-hidden">Deine Welten</h1>
 
-<qst-night-bar title="Galaxie" cityLabel="Meine Stadt" [cityLink]="cityLink()"
+<qst-night-bar title="Galaxie" cityLabel="Meine Stadt" [cityLink]="cityLink()" [collectionLink]="['/sammlung']"
   homeLabel="Zurück zur Heimatwelt" (menuPressed)="isMenuOpen.set(true)" (homePressed)="showHome()" />
-<a class="album-link" routerLink="/sammlung" aria-label="Mein Trophäenzimmer">✦ <span>Trophäenzimmer</span></a>
 <qst-game-menu [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
 
 <div class="main-hub__stage">

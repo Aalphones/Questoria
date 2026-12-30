@@ -23,6 +23,9 @@ export class NightBar {
   readonly cityLink = input<readonly string[] | null>(null);
   readonly cityLabel = input('Stadt');
   readonly cityParams = input<Readonly<Record<string, string>> | null>(null);
+  /** Optional collection navigation, in the same stripe as the city. */
+  readonly collectionLink = input<readonly string[] | null>(null);
+  readonly collectionLabel = input('Trophäenzimmer');
   /** Ohne Ziel meldet der Heimat-Knopf den Druck. */
   readonly homeLink = input<readonly string[] | null>(null);
   readonly homeLabel = input('Zur Galaxie');

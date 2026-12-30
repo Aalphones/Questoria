@@ -1,4 +1,4 @@
-<div class="night-bar" [class.night-bar--stocked]="stock().length > 0">
+<div class="night-bar" [class.night-bar--stocked]="stock().length > 0" [class.night-bar--collection]="collectionLink() !== null">
   @if (backLink(); as target) {
     <a class="night-bar__edge" [routerLink]="target" [attr.aria-label]="backLabel()" [title]="backLabel()">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="night-bar__line" d="M15 4 7 12l8 8" /></svg>
@@ -28,6 +28,9 @@
     }
     @if (cityLink(); as target) {
       <a class="night-bar__city" [routerLink]="target" [queryParams]="cityParams()">{{ cityLabel() }}</a>
+    }
+    @if (collectionLink(); as target) {
+      <a class="night-bar__city night-bar__collection" [routerLink]="target">{{ collectionLabel() }}</a>
     }
     @if (backLink()) {
       <button type="button" class="night-bar__menu" aria-label="Menü" title="Menü" aria-haspopup="dialog" (click)="menuPressed.emit()">

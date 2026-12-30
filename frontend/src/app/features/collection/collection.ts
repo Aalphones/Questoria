@@ -11,7 +11,7 @@ import { DraftPreviewService } from '../../services/draft-preview.service';
 import { GameStateService } from '../../services/game-state.service';
 import { ProgressService } from '../../services/progress.service';
 import { entryStep } from '../../services/world-type.rules';
-import { RouterLink } from '@angular/router';
+import { CardFoil } from '../../ui/card-foil/card-foil';
 import { Icon } from '../../ui/icon/icon';
 import { ImageSlot } from '../../ui/image-slot/image-slot';
 import { RoundButton } from '../../ui/round-button/round-button';
@@ -22,7 +22,7 @@ interface AlbumLoad {readonly owner:number|null;readonly status:'loading'|'ready
 const PAGE_SIZE=12;
 @Component({
   selector:'qst-collection',
-  imports:[RouterLink,Icon,ImageSlot,RoundButton],
+  imports:[Icon,ImageSlot,RoundButton,CardFoil],
   templateUrl:'./collection.html',
   styleUrl:'./collection.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
@@ -132,19 +132,22 @@ export class Collection {
   }
   protected tilt(event:PointerEvent):void {
     const target=event.currentTarget as HTMLElement;
+    if(!event.isPrimary || (event.pointerType==='touch' && event.buttons===0))return;
     if(this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const rect=target.getBoundingClientRect();
     const x=Math.max(-1,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width)*2-1));
     const y=Math.max(-1,Math.min(1,(event.clientY-rect.top)/Math.max(1,rect.height)*2-1));
-    target.style.setProperty('--tilt-x',(-y*3.5)+'deg');
-    target.style.setProperty('--tilt-y',(x*5)+'deg');
+    target.style.setProperty('--tilt-x',(-y*8)+'deg');
+    target.style.setProperty('--tilt-y',(x*10)+'deg');
     target.style.setProperty('--foil-x',((x+1)*50)+'%');
     target.style.setProperty('--foil-y',((y+1)*50)+'%');
+    target.style.setProperty('--foil-angle',(115+x*30-y*15)+'deg');
     target.classList.add('tilting');
   }
   protected untilt(event:PointerEvent):void {
     const target=event.currentTarget as HTMLElement;
-    target.classList.remove('tilting');target.style.removeProperty('--tilt-x');target.style.removeProperty('--tilt-y');
+    target.classList.remove('tilting');
+    for(const variable of ['--tilt-x','--tilt-y','--foil-x','--foil-y','--foil-angle'])target.style.removeProperty(variable);
   }
   protected open(item:Collectible,dialog:HTMLDialogElement):void{if(Date.now()-this.lastSwipe<350)return;this.selected.set(item);dialog.showModal();}
 }

@@ -412,7 +412,7 @@
         "/id": "Unveränderliche Kennung aus register_animation_recipe oder get_animation_recipe. Importoperation einmal je Welt anwenden; kein local_id.",
         "/tracks": "1–6 verschiedene Eigenschaften, je 2–12 geordnete Schlüsselwerte von 0 bis 1. Keine CSS- oder Script-Texte.",
         "/tracks/*/keys": "Werte je Eigenschaft begrenzt; optisch wiederholte Schlüssel mindestens 170ms auseinander.",
-        "/tracks/*/keys/*/value": "translate_x/y -150 bis 150 Prozent der eigenen Bildgröße, rotate -1440 bis 1440 Grad, scale 0.25 bis 3, opacity 0 bis 1, brightness 0.5 bis 1.5. In Strategieeffekten bleibt die Position fest.",
+        "/tracks/*/keys/*/value": "translate_x/y -150 bis 150 Prozent der eigenen Bildgröße, rotate -1440 bis 1440 Grad, rotate_x/y -30 bis 30 Grad perspektivische Neigung, foil_x/y 0 bis 100 Prozent Reflexionspunkt (wird von Karten-Foil-Oberflächen interpretiert), scale 0.25 bis 3, opacity 0 bis 1, brightness 0.5 bis 1.5. In Strategieeffekten bleibt die Position fest.",
         "/duration_ms": "100–20000ms, rein visuelle Zeit; keine Änderung von Spielregeln.",
         "/iterations": "1–32 oder infinite, Bewegung endet mit der Szene.",
         "/direction": "normal, reverse, alternate.",

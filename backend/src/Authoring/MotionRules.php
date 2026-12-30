@@ -9,7 +9,7 @@ use App\Mcp\ContentSchemaCatalog;
 /** A recipe is entirely numeric and media-free; a release can snapshot it without a global runtime dependency. */
 final class MotionRules
 {
-    public const BOUNDS = ['translate_x' => [-150,150], 'translate_y' => [-150,150], 'rotate' => [-1440,1440], 'scale' => [.25,3], 'opacity' => [0,1], 'brightness' => [.5,1.5]];
+    public const BOUNDS = ['translate_x' => [-150,150], 'translate_y' => [-150,150], 'rotate' => [-1440,1440], 'rotate_x' => [-30,30], 'rotate_y' => [-30,30], 'foil_x' => [0,100], 'foil_y' => [0,100], 'scale' => [.25,3], 'opacity' => [0,1], 'brightness' => [.5,1.5]];
 
     /** Canonical key order, normalized metadata; byte-identical recipe = stable ID. */
     public static function canonical(array $definition): array

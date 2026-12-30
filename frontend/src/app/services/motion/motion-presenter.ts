@@ -5,7 +5,7 @@ import {motionTransform, resolveMotion, sampleMotion, type MotionCatalog, type M
 /** Asset-local, presentation-only motion. Apply to a plain decorative image or
  * inner visual element, not a clickable container, hit box, or existing transform. */
 @Directive({selector:'[qstMotion]',host:{
-  '[style.transform]':'transform()', '[style.opacity]':'opacity()', '[style.filter]':'filter()',
+  '[style.transform]':'transform()', '[style.opacity]':'opacity()', '[style.filter]':'filter()', '[style.--motion-foil-x]':'foilX()', '[style.--motion-foil-y]':'foilY()',
 }})
 export class MotionPresenter {
   readonly qstMotion=input<string|undefined>();
@@ -21,6 +21,8 @@ export class MotionPresenter {
   private readonly pose=computed(()=>sampleMotion(this.recipe(),this.elapsed(),this.reduced()));
   protected readonly transform=computed(()=>this.recipe()&&!this.reduced()?motionTransform(this.pose()):null);
   protected readonly opacity=computed(()=>this.recipe()&&!this.reduced()?this.pose().opacity:null);
+  protected readonly foilX=computed(()=>this.recipe()&&!this.reduced()?this.pose().foilX+'%':null);
+  protected readonly foilY=computed(()=>this.recipe()&&!this.reduced()?this.pose().foilY+'%':null);
   protected readonly filter=computed(()=>this.recipe()&&!this.reduced()?'brightness('+this.pose().brightness+')':null);
 
   constructor(){

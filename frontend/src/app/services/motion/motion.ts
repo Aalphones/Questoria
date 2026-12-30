@@ -1,11 +1,11 @@
 /** Declarative, bounded visual-only recipes. Never evaluates scripts, CSS or user supplied URLs. */
-export type MotionProperty='translate_x'|'translate_y'|'rotate'|'scale'|'opacity'|'brightness';
+export type MotionProperty='translate_x'|'translate_y'|'rotate'|'rotate_x'|'rotate_y'|'scale'|'opacity'|'brightness'|'foil_x'|'foil_y';
 export type MotionEasing='linear'|'ease_in'|'ease_out'|'ease_in_out';
 export interface MotionTrack {readonly property:MotionProperty;readonly easing?:MotionEasing;readonly keys:readonly {readonly at:number;readonly value:number}[]}
 export interface MotionRecipe {readonly id:string;readonly name:string;readonly tags:readonly string[];readonly duration_ms:number;readonly delay_ms?:number;readonly iterations:number|'infinite';readonly direction:'normal'|'reverse'|'alternate';readonly easing:MotionEasing;readonly tracks:readonly MotionTrack[]}
 export type MotionCatalog=Readonly<Record<string,MotionRecipe>>;
-export interface MotionPose {x:number;y:number;rotation:number;scale:number;opacity:number;brightness:number}
-const propertyBounds:Record<MotionProperty,readonly [number,number]>={translate_x:[-150,150],translate_y:[-150,150],rotate:[-1440,1440],scale:[.25,3],opacity:[0,1],brightness:[.5,1.5]};
+export interface MotionPose {x:number;y:number;rotation:number;tiltX:number;tiltY:number;scale:number;opacity:number;brightness:number;foilX:number;foilY:number}
+const propertyBounds:Record<MotionProperty,readonly [number,number]>={translate_x:[-150,150],translate_y:[-150,150],rotate:[-1440,1440],rotate_x:[-30,30],rotate_y:[-30,30],foil_x:[0,100],foil_y:[0,100],scale:[.25,3],opacity:[0,1],brightness:[.5,1.5]};
 const easingNames:MotionEasing[]=['linear','ease_in','ease_out','ease_in_out'];
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const isObj=(v:unknown):boolean=>record(v);
@@ -41,6 +41,8 @@ export const BUILTIN_MOTIONS:MotionCatalog=Object.freeze(Object.fromEntries([
  preset('lightning','Sanfter Lichtblitz',['lightning','weather'],700,1,'normal','ease_out',[keys('opacity',[.25,1,0],[0,.25,1]),keys('brightness',[1,1.4,1])]),
  preset('fade_in','Einblenden',['fade','entrance'],650,1,'normal','ease_out',[keys('opacity',[0,1])]),
  preset('impact','Aufleuchten',['impact','fx'],350,1,'normal','ease_out',[keys('scale',[.7,1.3,1]),keys('opacity',[1,.8,0])]),
+ preset('card_foil','Karten-Aufglänzen',['card','foil','entrance'],1800,1,'normal','ease_in_out',[keys('rotate_x',[0,-7,4,0]),keys('rotate_y',[-10,9,-4,0]),keys('scale',[.97,1.02,1]),keys('brightness',[1,1.12,1]),keys('foil_x',[8,85,48]),keys('foil_y',[36,60,40])]),
+ preset('card_foil_idle','Holografisches Kartenschweben',['card','foil','idle'],7600,'infinite','normal','ease_in_out',[keys('rotate_x',[0,-3,2,0]),keys('rotate_y',[0,4,-4,0]),keys('foil_x',[48,85,15,48]),keys('foil_y',[40,65,35,40])]),
 ].map(r=>[r.id,r])));
 const validated=new WeakMap<object,boolean>();
 function validCached(value:unknown):value is MotionRecipe{
@@ -50,7 +52,7 @@ export function resolveMotion(id:unknown,catalog?:MotionCatalog):MotionRecipe|un
  if(!motionId(id))return undefined;const r=Object.hasOwn(BUILTIN_MOTIONS,id)?BUILTIN_MOTIONS[id]:catalog&&Object.hasOwn(catalog,id)?catalog[id]:undefined;
  return r?.id===id&&validCached(r)?r:undefined;
 }
-const neutral=():MotionPose=>({x:0,y:0,rotation:0,scale:1,opacity:1,brightness:1});
+const neutral=():MotionPose=>({x:0,y:0,rotation:0,tiltX:0,tiltY:0,scale:1,opacity:1,brightness:1,foilX:48,foilY:40});
 const ease=(t:number,e:MotionEasing)=>e==='ease_in'?t*t:e==='ease_out'?1-(1-t)*(1-t):e==='ease_in_out'?t*t*(3-2*t):t;
 export function sampleMotion(recipe:MotionRecipe|undefined,ms:number,reduced=false):MotionPose{
  const pose=neutral();if(!validCached(recipe)||reduced||!Number.isFinite(ms))return pose;
@@ -63,9 +65,9 @@ export function sampleMotion(recipe:MotionRecipe|undefined,ms:number,reduced=fal
  for(const t of recipe.tracks){
    const right=t.keys.findIndex(k=>k.at>=phase),a=t.keys[Math.max(0,right-1)],b=t.keys[Math.max(0,right)];
    const value=a===b?a.value:a.value+(b.value-a.value)*ease((phase-a.at)/(b.at-a.at),t.easing??recipe.easing);
-   switch(t.property){case 'translate_x':pose.x=value;break;case 'translate_y':pose.y=value;break;case 'rotate':pose.rotation=value;break;case 'scale':pose.scale=value;break;case 'opacity':pose.opacity=value;break;case 'brightness':pose.brightness=value;break;}
+   switch(t.property){case 'translate_x':pose.x=value;break;case 'translate_y':pose.y=value;break;case 'rotate':pose.rotation=value;break;case 'rotate_x':pose.tiltX=value;break;case 'rotate_y':pose.tiltY=value;break;case 'foil_x':pose.foilX=value;break;case 'foil_y':pose.foilY=value;break;case 'scale':pose.scale=value;break;case 'opacity':pose.opacity=value;break;case 'brightness':pose.brightness=value;break;}
  }
  return pose;
 }
 /** Caller chooses the anchor; translation is local to the already sized artwork. */
-export function motionTransform(p:MotionPose):string{return `translate(${p.x}%, ${p.y}%) rotate(${p.rotation}deg) scale(${p.scale})`;}
+export function motionTransform(p:MotionPose):string{return `translate(${p.x}%, ${p.y}%) rotate(${p.rotation}deg) scale(${p.scale})`+(p.tiltX||p.tiltY?` perspective(900px) rotateX(${p.tiltX}deg) rotateY(${p.tiltY}deg)`:'');}

@@ -234,7 +234,7 @@
   @if(inspectOpen()){ @if(inspectCard();as inspected){
     <div class="card-overlay" role="dialog" aria-modal="true" aria-label="Karteninformation" (keydown.escape)="closeInspect()">
       <div class="card-inspector"><button class="close-inspector" type="button" (click)="closeInspect()" aria-label="Schließen">×</button>
-        @if(inspected.sprite;as src){<img [src]="asset(src)" alt="">}<h3>{{inspected.label}}</h3>
+        @if(inspected.sprite;as src){<qst-card-foil [src]="asset(src)"/>}<h3>{{inspected.label}}</h3>
         <span class="stat-badges">@for(stat of cardStats(inspected.id);track $index){<span [attr.data-stat]="stat.kind" [style.--stat-color]="stat.color??null">{{stat.icon}} {{stat.value}}</span>}</span>
         @if(inspected.description){<p>{{inspected.description}}</p>}@if(detailsFor()){<p>{{detailsFor()}}</p>}
         @if(inspected.attack_energy?.length){<p>⚡ Angriff: {{inspected.attack_energy?.join(' + ')}}</p>}

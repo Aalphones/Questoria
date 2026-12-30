@@ -117,6 +117,10 @@
     color: var(--night-on-accent);
   }
 
+  &__collection {
+    border-inline-start: 1px solid rgb(0 0 0 / 22%);
+  }
+
   &__menu {
     inline-size: var(--night-bar);
     background: var(--night-ink);
@@ -145,5 +149,44 @@
       border-end-start-radius: 0.5em;
       font-size: 0.85em;
     }
+  }
+}
+
+
+// The two galaxy destinations remain adjacent, even when the viewport is
+// narrow: text wraps rather than clipping, and both edge controls keep 44px.
+@media (max-width: 700px) {
+  .night-bar--collection {
+    min-block-size: 44px;
+
+    .night-bar__edge {
+      inline-size: 44px;
+      min-block-size: 44px;
+    }
+
+    .night-bar__title {
+      flex: 0 0 auto;
+      max-inline-size: 25%;
+      padding-inline: .35rem .7rem;
+      font-size: clamp(.85rem, 3.65vw, 1.15rem);
+    }
+
+    .night-bar__city {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      padding-inline: .25rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: center;
+      line-height: 1.05;
+      font-size: clamp(.82rem, 3.8vw, 1.15rem);
+    }
+  }
+}
+
+@media (max-width: 335px) {
+  .night-bar--collection .night-bar__title {
+    max-inline-size: 23%;
+    padding-inline: .3rem .5rem;
   }
 }

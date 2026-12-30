@@ -375,6 +375,230 @@
           ]
         }
       ]
+    },
+    {
+      "id": "builtin_card_foil",
+      "name": "Karten-Aufglänzen",
+      "tags": [
+        "card",
+        "foil",
+        "entrance"
+      ],
+      "duration_ms": 1800,
+      "iterations": 1,
+      "direction": "normal",
+      "easing": "ease_in_out",
+      "tracks": [
+        {
+          "property": "rotate_x",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 0.3333333333333333,
+              "value": -7
+            },
+            {
+              "at": 0.6666666666666666,
+              "value": 4
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "rotate_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": -10
+            },
+            {
+              "at": 0.3333333333333333,
+              "value": 9
+            },
+            {
+              "at": 0.6666666666666666,
+              "value": -4
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "scale",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0.97
+            },
+            {
+              "at": 0.5,
+              "value": 1.02
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "brightness",
+          "keys": [
+            {
+              "at": 0,
+              "value": 1
+            },
+            {
+              "at": 0.5,
+              "value": 1.12
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "foil_x",
+          "keys": [
+            {
+              "at": 0,
+              "value": 8
+            },
+            {
+              "at": 0.5,
+              "value": 85
+            },
+            {
+              "at": 1,
+              "value": 48
+            }
+          ]
+        },
+        {
+          "property": "foil_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": 36
+            },
+            {
+              "at": 0.5,
+              "value": 60
+            },
+            {
+              "at": 1,
+              "value": 40
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_card_foil_idle",
+      "name": "Holografisches Kartenschweben",
+      "tags": [
+        "card",
+        "foil",
+        "idle"
+      ],
+      "duration_ms": 7600,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "ease_in_out",
+      "tracks": [
+        {
+          "property": "rotate_x",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 0.3333333333333333,
+              "value": -3
+            },
+            {
+              "at": 0.6666666666666666,
+              "value": 2
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "rotate_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 0.3333333333333333,
+              "value": 4
+            },
+            {
+              "at": 0.6666666666666666,
+              "value": -4
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "foil_x",
+          "keys": [
+            {
+              "at": 0,
+              "value": 48
+            },
+            {
+              "at": 0.3333333333333333,
+              "value": 85
+            },
+            {
+              "at": 0.6666666666666666,
+              "value": 15
+            },
+            {
+              "at": 1,
+              "value": 48
+            }
+          ]
+        },
+        {
+          "property": "foil_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": 40
+            },
+            {
+              "at": 0.3333333333333333,
+              "value": 65
+            },
+            {
+              "at": 0.6666666666666666,
+              "value": 35
+            },
+            {
+              "at": 1,
+              "value": 40
+            }
+          ]
+        }
+      ]
     }
   ],
   "$defs": {
@@ -453,6 +677,10 @@
                   "translate_x",
                   "translate_y",
                   "rotate",
+                  "rotate_x",
+                  "rotate_y",
+                  "foil_x",
+                  "foil_y",
                   "scale",
                   "opacity",
                   "brightness"
