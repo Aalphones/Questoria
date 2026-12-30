@@ -92,7 +92,7 @@ export class HeroRpg {
   protected readonly resourceRows=computed(()=>this.inventory('resources'));
   protected readonly itemRows=computed(()=>this.inventory('items'));
   constructor(){
-    const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
+    const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,true).attach();
     inject(DestroyRef).onDestroy(detach);
   }
   protected select(tab:Tab){this.selected.set(tab);this.notice.set('');this.detailHero.set(null);}
