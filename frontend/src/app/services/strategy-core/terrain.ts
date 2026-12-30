@@ -9,17 +9,26 @@ export type Movement = 'land'|'water'|'air'|'underground';
 export type Level = 0|1;
 export interface NavCell extends Cell {level?:Level}
 export interface TerrainTile extends Cell {surface:Surface;height:number;biome?:string;buildable?:boolean;tunnel?:boolean;sprite_asset_id?:string}
-export interface MovementProfile {unit:string;kind:Movement;max_slope?:number;siege_bonus?:number}
+export interface MovementProfile {unit:string;kind:Movement;max_slope?:number;siege_bonus?:number;width?:number;seat_cost?:number;
+  transport?:{capacity:number;profiles:Movement[];range:number;loss:'retreat'|'loss'}}
+export type FormationPattern='spread'|'line'|'column'|'wedge'|'square';
+export type Heading='north'|'east'|'south'|'west';
+export interface WaypointOrder {points:NavCell[];loop:boolean;next:number}
 export interface Fortification {building:string;kind:'wall'|'gate'|'ramp'|'tower'|'bridge';build_on?:Surface[];armor?:number;repair?:{amount:number;costs:Material[]};weapon?:{damage:number;range:number;attack_ticks:number;projectile_ticks:number;crew_required?:boolean}}
 export interface Passage {from:NavCell;to:NavCell;profiles:Movement[]}
-export interface StrategyTerrain {tiles:TerrainTile[];movement:MovementProfile[];fortifications:Fortification[];passages?:Passage[];collapse:'retreat'|'loss'}
+export interface StrategyTerrain {tiles:TerrainTile[];movement:MovementProfile[];fortifications:Fortification[];passages?:Passage[];formations?:FormationPattern[];collapse:'retreat'|'loss'}
 export type TerrainCommand =
  | {kind:'fortify';seq:number;segments:{type:string;x:number;y:number}[]}
  | {kind:'gate';seq:number;structure:string;open:boolean}
  | {kind:'repair';seq:number;structure:string}
- | {kind:'formation';seq:number;troops:string[];x:number;y:number;level?:Level};
+ | {kind:'formation';seq:number;troops:string[];x:number;y:number;level?:Level;pattern?:FormationPattern;heading?:Heading}
+ | {kind:'embark';seq:number;carrier:string;passengers:string[]}
+ | {kind:'disembark';seq:number;carrier:string;passengers:string[]}
+ | {kind:'waypoints';seq:number;troop:string;points:NavCell[];loop:boolean};
 const surfaces:Surface[]=['land','water','rock'];
 const kinds:Movement[]=['land','water','air','underground'];
+const patterns:FormationPattern[]=['spread','line','column','wedge','square'];
+const headings:Heading[]=['north','east','south','west'];
 const forts:Fortification['kind'][]=['wall','gate','ramp','tower','bridge'];
 const int=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -61,17 +70,22 @@ export function initialTerrainStructure(c:StrategyConfig,type:string):{open?:boo
 }
 export function isTerrainConfig(c:StrategyConfig):boolean{
   const t=c.terrain;if(t===undefined)return true;
-  if(!object(t)||!keys(t,['tiles','movement','fortifications','passages','collapse'])||
+  if(!object(t)||!keys(t,['tiles','movement','fortifications','passages','formations','collapse'])||
     !['retreat','loss'].includes(t.collapse)||!Array.isArray(t.tiles)||t.tiles.length>400||
     !Array.isArray(t.movement)||t.movement.length>12||!Array.isArray(t.fortifications)||t.fortifications.length>12||
-    (t.passages!==undefined&&(!Array.isArray(t.passages)||t.passages.length>64)))return false;
+    (t.passages!==undefined&&(!Array.isArray(t.passages)||t.passages.length>64))||
+    (t.formations!==undefined&&(!Array.isArray(t.formations)||!t.formations.length||new Set(t.formations).size!==t.formations.length||t.formations.some(p=>!patterns.includes(p)))))return false;
   if(!t.tiles.every(p=>object(p)&&keys(p,['x','y','surface','height','biome','buildable','tunnel','sprite_asset_id'])&&inside(c,p)&&
     surfaces.includes(p.surface)&&int(p.height,0,9)&&(p.biome===undefined||typeof p.biome==='string'&&p.biome.trim().length>0&&p.biome.length<=80)&&
     (p.buildable===undefined||typeof p.buildable==='boolean')&&(p.tunnel===undefined||typeof p.tunnel==='boolean')&&
     (p.sprite_asset_id===undefined||typeof p.sprite_asset_id==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|jpe?g|avif)$/i.test(p.sprite_asset_id)))||
     new Set(t.tiles.map(p=>key(p))).size!==t.tiles.length)return false;
-  if(!t.movement.every(m=>object(m)&&keys(m,['unit','kind','max_slope','siege_bonus'])&&c.units.some(u=>u.id===m.unit)&&kinds.includes(m.kind)&&
-    (m.max_slope===undefined||int(m.max_slope,0,9))&&(m.siege_bonus===undefined||int(m.siege_bonus,0,900)))||
+  if(!t.movement.every(m=>object(m)&&keys(m,['unit','kind','max_slope','siege_bonus','width','seat_cost','transport'])&&c.units.some(u=>u.id===m.unit)&&kinds.includes(m.kind)&&
+    (m.max_slope===undefined||int(m.max_slope,0,9))&&(m.siege_bonus===undefined||int(m.siege_bonus,0,900))&&
+    (m.width===undefined||int(m.width,1,3))&&(m.seat_cost===undefined||int(m.seat_cost,1,12))&&
+    (m.transport===undefined||(object(m.transport)&&keys(m.transport,['capacity','profiles','range','loss'])&&int(m.transport.capacity,1,12)&&
+      Array.isArray(m.transport.profiles)&&m.transport.profiles.length>0&&m.transport.profiles.length<=4&&new Set(m.transport.profiles).size===m.transport.profiles.length&&
+      m.transport.profiles.every(k=>kinds.includes(k))&&int(m.transport.range,1,3)&&['retreat','loss'].includes(m.transport.loss))))||
     new Set(t.movement.map(m=>m.unit)).size!==t.movement.length)return false;
   if(!t.fortifications.every(f=>{
     if(!object(f)||!keys(f,['building','kind','build_on','armor','repair','weapon'])||!forts.includes(f.kind)||
@@ -88,10 +102,18 @@ export function isTerrainConfig(c:StrategyConfig):boolean{
     new Set(p.profiles).size===p.profiles.length&&p.profiles.every(k=>kinds.includes(k))))return false;
   return true;
 }
+export function troopWidth(c:StrategyConfig,type:string):number{return c.terrain?profileFor(c,type).width??1:1;}
+export function troopFootprint(c:StrategyConfig,type:string,p:NavCell):NavCell[]{
+  const width=troopWidth(c,type),out:NavCell[]=[];
+  for(let dy=0;dy<width;dy++)for(let dx=0;dx<width;dx++)out.push({x:p.x+dx,y:p.y+dy,level:level(p)});
+  return out;
+}
+export function isEmbarked(u:Troop):boolean{return !!u.embarkedOn;}
+export function terrainTroopOccupies(c:StrategyConfig,u:Troop,p:Cell):boolean{
+  return !isEmbarked(u)&&troopFootprint(c,u.type,u).some(q=>same(q,p));
+}
 export function validTerrainSpawn(c:StrategyConfig,unit:string,p:Cell):boolean{
-  if(groundBlocked(c,p))return false;
-  if(!c.terrain)return true;
-  return surfacePassable(c,{structures:[],tick:0},profileFor(c,unit),p);
+  return troopFootprint(c,unit,p).every(q=>!groundBlocked(c,q)&&(!c.terrain||surfacePassable(c,{structures:[],tick:0},profileFor(c,unit),q)));
 }
 function surfacePassable(c:StrategyConfig,s:Pick<StrategyState,'structures'|'tick'>,profile:MovementProfile,p:NavCell,respectOverlay=true):boolean{
   if(!inside(c,p)||respectOverlay&&scenarioCellBlocked(s,p))return false;
@@ -116,17 +138,22 @@ function layerKind(c:StrategyConfig,u:Troop):string{
 }
 export function canOccupy(c:StrategyConfig,s:StrategyState,u:Troop,p:NavCell):boolean{
   const profile=profileFor(c,u.type);
-  if(!surfacePassable(c,s,profile,p))return false;
+  const area=troopFootprint(c,u.type,p);
+  if(!area.every(q=>surfacePassable(c,s,profile,q)))return false;
   const occupancy=profile.kind==='air'||profile.kind==='underground'?profile.kind:level(p)===1?'upper':'ground';
-  return !s.troops.some(q=>q.id!==u.id&&q.hp>0&&same(q,p)&&layerKind(c,q)===occupancy);
+  return !s.troops.some(q=>q.id!==u.id&&q.hp>0&&!isEmbarked(q)&&layerKind(c,q)===occupancy&&
+    area.some(cell=>terrainTroopOccupies(c,q,cell)));
 }
 function edges(c:StrategyConfig,s:StrategyState,u:Troop,p:NavCell):NavCell[]{
-  const profile=profileFor(c,u.type),l=level(p),source=terrainAt(c,p);
+  const profile=profileFor(c,u.type),l=level(p);
   const next:NavCell[]=[];
   for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
     const to={x:p.x+dx,y:p.y+dy,level:l};
-    if(profile.kind==='land'&&l===0&&Math.abs(source.height-terrainAt(c,to).height)>(profile.max_slope??1)&&
-      !['bridge','ramp'].includes(readyFort(c,s,p)?.kind??'')&&!['bridge','ramp'].includes(readyFort(c,s,to)?.kind??''))continue;
+    if(profile.kind==='land'&&l===0&&troopFootprint(c,u.type,p).some(from=>{
+      const dest={x:from.x+dx,y:from.y+dy};
+      return Math.abs(terrainAt(c,from).height-terrainAt(c,dest).height)>(profile.max_slope??1)&&
+        !['bridge','ramp'].includes(readyFort(c,s,from)?.kind??'')&&!['bridge','ramp'].includes(readyFort(c,s,dest)?.kind??'');
+    }))continue;
     next.push(to);
   }
   if(profile.kind==='land'&&readyFort(c,s,p)?.kind==='ramp')next.push({...p,level:l===0?1:0});
@@ -154,7 +181,24 @@ export function movementRoute(c:StrategyConfig,s:StrategyState,u:Troop,target:Na
   return null;
 }
 export function terrainMove(u:Troop,p:NavCell):void{u.x=p.x;u.y=p.y;u.level=level(p);}
-export function terrainDestination(u:Troop,p:NavCell):Troop{return {...u,targetX:p.x,targetY:p.y,targetLevel:level(p)};}
+export function terrainDestination(u:Troop,p:NavCell):Troop{
+  const {waypointOrder,...rest}=u;void waypointOrder;
+  return {...rest,targetX:p.x,targetY:p.y,targetLevel:level(p)};
+}
+export function nextWaypoint(u:Troop):void{
+  const order=u.waypointOrder;if(!order||needsTerrainMove(u))return;
+  const next=order.next+1;
+  if(next>=order.points.length&&!order.loop){delete u.waypointOrder;return;}
+  const index=next%order.points.length,p=order.points[index];
+  u.waypointOrder={...order,next:index};u.targetX=p.x;u.targetY=p.y;u.targetLevel=level(p);
+}
+export function terrainDistance(c:StrategyConfig,u:Troop,target:Structure|Troop):number{
+  const source=troopWidth(c,u.type),b='ready' in target?c.buildings.find(d=>d.id===target.type):undefined;
+  const w=b?.width??troopWidth(c,target.type),h=b?.height??troopWidth(c,target.type);
+  return Math.max(0,target.x-u.x-source+1,u.x-(target.x+w-1))+
+    Math.max(0,target.y-u.y-source+1,u.y-(target.y+h-1))+
+    Math.abs(level(u)-('ready' in target?0:level(target)));
+}
 export function needsTerrainMove(u:Troop):boolean{return u.x!==u.targetX||u.y!==u.targetY||level(u)!==(u.targetLevel??0);}
 export function terrainApproach(c:StrategyConfig,s:StrategyState,u:Troop,target:Structure|Troop,range:number):NavCell[]|null{
   return terrainApproachTargets(c,s,u,[target],range);
@@ -163,9 +207,9 @@ export function terrainApproachTargets(c:StrategyConfig,s:StrategyState,u:Troop,
   const candidates:NavCell[]=[];
   for(const target of targets){
     const definition='ready' in target?c.buildings.find(b=>b.id===target.type):undefined;
-    const w=definition?.width??1,h=definition?.height??1;
-    for(let y=Math.max(0,target.y-range);y<Math.min(c.rows,target.y+h+range);y++)for(let x=Math.max(0,target.x-range);x<Math.min(c.columns,target.x+w+range);x++){
-      const d=Math.max(0,target.x-x,x-(target.x+w-1))+Math.max(0,target.y-y,y-(target.y+h-1));
+    const w=definition?.width??troopWidth(c,target.type),h=definition?.height??troopWidth(c,target.type),width=troopWidth(c,u.type);
+    for(let y=Math.max(0,target.y-range-width+1);y<Math.min(c.rows,target.y+h+range);y++)for(let x=Math.max(0,target.x-range-width+1);x<Math.min(c.columns,target.x+w+range);x++){
+      const d=Math.max(0,target.x-x-width+1,x-(target.x+w-1))+Math.max(0,target.y-y-width+1,y-(target.y+h-1));
       if(d<=range)for(const l of [0,1] as const)if(d+Math.abs(l-('ready' in target?0:level(target)))<=range)candidates.push({x,y,level:l});
     }
   }
@@ -194,14 +238,14 @@ export function terrainDamage(c:StrategyConfig,u:Troop,target:Structure|Troop,ba
 export function resolveCollapse(c:StrategyConfig,s:StrategyState):void{
   if(!c.terrain)return;
   for(const u of s.troops){
-    if(surfacePassable(c,s,profileFor(c,u.type),u,false))continue;
+    if(isEmbarked(u)||troopFootprint(c,u.type,u).every(q=>surfacePassable(c,s,profileFor(c,u.type),q,false)))continue;
     if(c.terrain.collapse==='loss'){u.hp=0;continue;}
     const points:Cell[]=[];
     for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)points.push({x,y});
     points.sort((a,b)=>Math.abs(a.x-u.x)+Math.abs(a.y-u.y)-Math.abs(b.x-u.x)-Math.abs(b.y-u.y)||a.y-b.y||a.x-b.x);
     const safe=points.find(p=>canOccupy(c,s,u,p));
     if(!safe){u.hp=0;continue;}
-    terrainMove(u,safe);u.targetX=safe.x;u.targetY=safe.y;u.targetLevel=0;
+    terrainMove(u,safe);u.targetX=safe.x;u.targetY=safe.y;u.targetLevel=0;delete u.waypointOrder;
   }
   s.troops=s.troops.filter(u=>u.hp>0);
 }
@@ -209,8 +253,8 @@ export function towerFire(c:StrategyConfig,s:StrategyState):void{
   for(const b of s.structures){
     const f=fortFor(c,b.type),weapon=f?.weapon;
     if(!weapon||b.ready>s.tick||(b.fortReady??0)>s.tick||s.bolts.length>=100)continue;
-    if(weapon.crew_required&&!s.troops.some(u=>u.side===b.side&&same(u,b)&&level(u)===1))continue;
-    const target=[...s.troops,...s.structures].filter(e=>e.side!==b.side&&Math.abs(e.x-b.x)+Math.abs(e.y-b.y)<=weapon.range)
+    if(weapon.crew_required&&!s.troops.some(u=>!isEmbarked(u)&&u.side===b.side&&same(u,b)&&level(u)===1))continue;
+    const target=[...s.troops,...s.structures].filter(e=>e.side!==b.side&&('ready' in e||!isEmbarked(e))&&Math.abs(e.x-b.x)+Math.abs(e.y-b.y)<=weapon.range)
       .sort((a,z)=>(Math.abs(a.x-b.x)+Math.abs(a.y-b.y))-(Math.abs(z.x-b.x)+Math.abs(z.y-b.y))||(a.id<z.id?-1:a.id>z.id?1:0))[0];
     if(!target)continue;
     const damage=Math.max(1,weapon.damage-('ready' in target?(fortFor(c,target.type)?.armor??0):0));
@@ -218,15 +262,99 @@ export function towerFire(c:StrategyConfig,s:StrategyState):void{
     b.fortReady=s.tick+weapon.attack_ticks;
   }
 }
+
+export function passengerIds(s:StrategyState,carrier:string):string[]{return s.troops.filter(u=>u.embarkedOn===carrier).map(u=>u.id);}
+export function usedSeats(c:StrategyConfig,s:StrategyState,carrier:string):number{
+  return s.troops.filter(u=>u.embarkedOn===carrier).reduce((n,u)=>n+(profileFor(c,u.type).seat_cost??1),0);
+}
+function landingPoints(c:StrategyConfig,at:Troop,range:number):NavCell[]{
+  const width=troopWidth(c,at.type),points:NavCell[]=[];
+  const distance=(p:Cell)=>Math.max(0,at.x-p.x,p.x-(at.x+width-1))+Math.max(0,at.y-p.y,p.y-(at.y+width-1));
+  for(let y=Math.max(0,at.y-range);y<=Math.min(c.rows-1,at.y+width-1+range);y++)for(let x=Math.max(0,at.x-range);x<=Math.min(c.columns-1,at.x+width-1+range);x++)
+    if(distance({x,y})<=range)points.push({x,y,level:0});
+  return points.sort((a,b)=>distance(a)-distance(b)||a.y-b.y||a.x-b.x);
+}
+export function embarkReason(c:StrategyConfig,s:StrategyState,carrier:Troop,passenger:Troop):string|null{
+  const transport=profileFor(c,carrier.type).transport,profile=profileFor(c,passenger.type);
+  if(!transport||isEmbarked(carrier)||isEmbarked(passenger)||carrier.id===passenger.id||passenger.side!==carrier.side||level(carrier)!==0||level(passenger)!==0||
+    profile.transport||!transport.profiles.includes(profile.kind))return 'unavailable';
+  if(terrainDistance(c,carrier,passenger)>transport.range)return 'route';
+  if(usedSeats(c,s,carrier.id)+(profile.seat_cost??1)>transport.capacity)return 'limit';
+  return null;
+}
+function boardPassenger(u:Troop,carrier:Troop):Troop{
+  return {...terrainDestination(u,carrier),x:carrier.x,y:carrier.y,level:0,embarkedOn:carrier.id};
+}
+function landPassenger(u:Troop,p:NavCell):Troop{
+  const {embarkedOn,...rest}=u;void embarkedOn;
+  return {...terrainDestination(rest,p),x:p.x,y:p.y,level:level(p)};
+}
+export function syncPassengers(c:StrategyConfig,s:StrategyState,previous:readonly Troop[]):void{
+  if(!c.terrain)return;
+  // A passenger is never an independent combatant while aboard, and a destroyed
+  // carrier either loses the manifest or evacuates lawful ground per its profile.
+  for(const u of [...s.troops]){
+    if(!u.embarkedOn)continue;
+    const carrier=s.troops.find(v=>v.id===u.embarkedOn&&v.hp>0);
+    if(carrier){u.x=carrier.x;u.y=carrier.y;u.targetX=carrier.x;u.targetY=carrier.y;continue;}
+    const removed=previous.find(v=>v.id===u.embarkedOn),transport=removed&&profileFor(c,removed.type).transport;
+    if(!removed||!transport||transport.loss==='loss'){u.hp=0;continue;}
+    const p=landingPoints(c,removed,transport.range).find(p=>canOccupy(c,s,u,p));
+    if(!p){u.hp=0;continue;}
+    const landed=landPassenger(u,p);s.troops=s.troops.map(v=>v.id===u.id?landed:v);
+  }
+  s.troops=s.troops.filter(u=>u.hp>0);
+}
+function formationOffset(index:number,pattern:FormationPattern,heading:Heading):Cell{
+  const lateral=index===0?0:Math.ceil(index/2)*(index%2?1:-1);
+  let x=0,y=0;
+  if(pattern==='line')x=lateral;
+  else if(pattern==='column')y=index;
+  else if(pattern==='wedge'){x=lateral;y=Math.ceil(index/2);}
+  else if(pattern==='square'){x=index%3-1;y=Math.floor(index/3);}
+  const rotated=heading==='east'?{x:-y,y:x}:heading==='south'?{x:-x,y:-y}:heading==='west'?{x:y,y:-x}:{x,y};
+  return rotated;
+}
 export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainCommand):Decision {
   const deny=(reason:string):Decision=>({ok:false,reason});
   if(!c.terrain)return deny('unavailable');
+  if(cmd.kind==='embark'||cmd.kind==='disembark'){
+    if(!Array.isArray(cmd.passengers)||!cmd.passengers.length||cmd.passengers.length>12||new Set(cmd.passengers).size!==cmd.passengers.length)return deny('limit');
+    const carrier=s.troops.find(u=>u.id===cmd.carrier&&u.side==='player'),transport=carrier&&profileFor(c,carrier.type).transport;
+    if(!carrier||!transport||isEmbarked(carrier))return deny('unavailable');
+    let next={...s,troops:[...s.troops]};
+    for(const id of cmd.passengers){
+      const u=next.troops.find(v=>v.id===id&&v.side===carrier.side);if(!u)return deny('unavailable');
+      if(cmd.kind==='embark'){
+        const problem=embarkReason(c,next,carrier,u);if(problem)return deny(problem);
+        next={...next,troops:next.troops.map(v=>v===u?boardPassenger(u,carrier):v)};
+      }else{
+        if(u.embarkedOn!==carrier.id)return deny('unavailable');
+        const point=landingPoints(c,carrier,transport.range).find(p=>canOccupy(c,next,u,p));
+        if(!point)return deny('route');
+        next={...next,troops:next.troops.map(v=>v===u?landPassenger(u,point):v)};
+      }
+    }
+    return {ok:true,state:next};
+  }
+  if(cmd.kind==='waypoints'){
+    const u=s.troops.find(u=>u.id===cmd.troop&&u.side==='player'&&!isEmbarked(u));
+    if(!u||!Array.isArray(cmd.points)||!cmd.points.length||cmd.points.length>8||typeof cmd.loop!=='boolean'||!cmd.points.every(p=>inside(c,p)&&levelValid(p)))return deny('route');
+    let from=u;
+    for(const point of [...cmd.points,...(cmd.loop?[cmd.points[0]]:[])]){
+      if(movementRoute(c,s,from,point)===null)return deny('route');
+      from={...from,x:point.x,y:point.y,level:level(point)};
+    }
+    const route={points:cmd.points.map(p=>({x:p.x,y:p.y,level:level(p)})),loop:cmd.loop,next:0};
+    const first=terrainDestination(u,route.points[0]);
+    return {ok:true,state:{...s,troops:s.troops.map(v=>v===u?{...first,waypointOrder:route}:v)}};
+  }
   if(cmd.kind==='gate'||cmd.kind==='repair'){
     const b=s.structures.find(b=>b.id===cmd.structure&&b.side==='player'&&b.ready<=s.tick);if(!b)return deny('unavailable');
     const f=fortFor(c,b.type);if(!f)return deny('unavailable');
     if(cmd.kind==='gate'){
       if(f.kind!=='gate'||typeof cmd.open!=='boolean'||b.open===cmd.open)return deny('unavailable');
-      if(!cmd.open&&s.troops.some(u=>same(u,b)&&level(u)===0&&profileFor(c,u.type).kind==='land'))return deny('occupied');
+      if(!cmd.open&&s.troops.some(u=>terrainTroopOccupies(c,u,b)&&level(u)===0&&profileFor(c,u.type).kind==='land'))return deny('occupied');
       if(!cmd.open&&s.logistics?.carriers.some(u=>same(u,b)))return deny('occupied');
       return {ok:true,state:{...s,structures:s.structures.map(x=>x===b?{...x,open:cmd.open}:x)}};
     }
@@ -237,17 +365,21 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     return {ok:true,state:{...s,resources:paid.resources,structures:s.structures.map(x=>x===b?{...x,hp:Math.min(max,b.hp+repair.amount)}:x)}};
   }
   if(cmd.kind==='formation'){
-    if(!Array.isArray(cmd.troops)||cmd.troops.length<1||cmd.troops.length>12||new Set(cmd.troops).size!==cmd.troops.length||!inside(c,cmd)||!levelValid(cmd))return deny('route');
-    const units=cmd.troops.map(id=>s.troops.find(u=>u.id===id&&u.side==='player'));
+    if(!Array.isArray(cmd.troops)||cmd.troops.length<1||cmd.troops.length>12||new Set(cmd.troops).size!==cmd.troops.length||!inside(c,cmd)||!levelValid(cmd)||(cmd.pattern!==undefined&&!(c.terrain.formations??patterns).includes(cmd.pattern))||(cmd.heading!==undefined&&!headings.includes(cmd.heading)))return deny('route');
+    const units=cmd.troops.map(id=>s.troops.find(u=>u.id===id&&u.side==='player'&&!isEmbarked(u)));
     if(units.some(u=>!u))return deny('unavailable');
     const points:NavCell[]=[];
     for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)points.push({x,y,level:level(cmd)});
     points.sort((a,b)=>Math.abs(a.x-cmd.x)+Math.abs(a.y-cmd.y)-Math.abs(b.x-cmd.x)-Math.abs(b.y-cmd.y)||a.y-b.y||a.x-b.x);
     const assigned=new Map<string,NavCell>(),used=new Set<string>();
-    for(const u of units as Troop[]){
+    for(const [index,u] of (units as Troop[]).entries()){
       const planned={...s,troops:s.troops.filter(q=>q.id===u.id||!cmd.troops.includes(q.id))};
-      const p=points.find(p=>!used.has(key(p))&&movementRoute(c,planned,u,p)!==null);
-      if(!p)return deny('route');assigned.set(u.id,p);used.add(key(p));
+      const offset=formationOffset(index,cmd.pattern??c.terrain.formations?.[0]??'spread',cmd.heading??'north');
+      const preferred={x:cmd.x+offset.x,y:cmd.y+offset.y};
+      const candidates=[...points].sort((a,b)=>Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)-Math.abs(b.x-preferred.x)-Math.abs(b.y-preferred.y)||a.y-b.y||a.x-b.x);
+      const p=candidates.find(p=>troopFootprint(c,u.type,p).every(q=>!used.has(key(q)))&&movementRoute(c,planned,u,p)!==null);
+      if(!p)return deny('route');assigned.set(u.id,p);
+      for(const q of troopFootprint(c,u.type,p))used.add(key(q));
     }
     return {ok:true,state:{...s,troops:s.troops.map(u=>assigned.has(u.id)?terrainDestination(u,assigned.get(u.id)!):u)}};
   }
@@ -260,7 +392,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     const d=c.buildings.find(b=>b.id===p.type),f=fortFor(c,p.type);
     if(!d||!f||!['wall','gate'].includes(f.kind)||!(d.requires_research??[]).every(r=>s.research?.completed.includes(r)))return deny('unavailable');
     if(!buildGround(c,p.type,p,s))return deny('terrain');
-    if(structureAt(c,s,p)||s.troops.some(u=>same(u,p)))return deny('occupied');
+    if(structureAt(c,s,p)||s.troops.some(u=>terrainTroopOccupies(c,u,p)))return deny('occupied');
     costs.push(...d.costs);
     const id='spawn-'+(s.nextId+structures.length);
     if([...s.structures,...s.troops].some(e=>e.id===id))return deny('limit');
@@ -282,7 +414,9 @@ export function validTerrainRecord(cmd:TerrainCommand):boolean{
   switch(cmd.kind){
     case 'gate':return shortId(cmd.structure)&&typeof cmd.open==='boolean';
     case 'repair':return shortId(cmd.structure);
-    case 'formation':return cell(cmd)&&Array.isArray(cmd.troops)&&cmd.troops.length>0&&cmd.troops.length<=12&&cmd.troops.every(shortId)&&new Set(cmd.troops).size===cmd.troops.length;
+    case 'embark':case 'disembark':return shortId(cmd.carrier)&&Array.isArray(cmd.passengers)&&cmd.passengers.length>0&&cmd.passengers.length<=12&&cmd.passengers.every(shortId)&&new Set(cmd.passengers).size===cmd.passengers.length;
+    case 'waypoints':return shortId(cmd.troop)&&typeof cmd.loop==='boolean'&&Array.isArray(cmd.points)&&cmd.points.length>0&&cmd.points.length<=8&&cmd.points.every(p=>object(p)&&cell(p));
+    case 'formation':return cell(cmd)&&(cmd.pattern===undefined||patterns.includes(cmd.pattern))&&(cmd.heading===undefined||headings.includes(cmd.heading))&&Array.isArray(cmd.troops)&&cmd.troops.length>0&&cmd.troops.length<=12&&cmd.troops.every(shortId)&&new Set(cmd.troops).size===cmd.troops.length;
     case 'fortify':return Array.isArray(cmd.segments)&&cmd.segments.length>0&&cmd.segments.length<=20&&cmd.segments.every(p=>object(p)&&cell(p)&&shortId(p.type));
   }
 }

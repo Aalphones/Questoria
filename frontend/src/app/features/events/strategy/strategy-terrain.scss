@@ -13,3 +13,9 @@
 .line-controls button,.fort-controls button,.formation-control{min-height:44px;padding:.3rem .6rem;border-radius:.5rem;background:#365d43;border:1px solid #9acc9c;color:#fcf1d0}
 .line-controls button:disabled,.fort-controls button:disabled{opacity:.55}
 .line-controls small{color:#ffd4b1}
+
+.terrain-orders{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;font-size:.8rem;padding:.2rem}
+.terrain-orders button{min-height:44px;background:#365d43;color:#fcf1d0;border:1px solid #9acc9c;border-radius:.45rem;padding:.25rem .4rem}
+.terrain-orders button.active{background:#e8c66c;color:#153a30}
+.entity.embark-target{outline:2px solid #b6eaa0}
+.passenger-badge{position:absolute;left:2%;bottom:18%;background:#102e27df;color:#f4df9c;border-radius:.25rem;font-size:.7rem;padding:.1rem .25rem;z-index:5}

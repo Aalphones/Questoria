@@ -9148,8 +9148,7 @@
         "Lokale Träger mit carrier_sprite_asset_id, Gebäude mit sprite_asset_id, jeweils echte passende Weltmedien (sprite). logistics_lab verweist auf wiederverwendbare Nachtatelier-Medien; vor Veröffentlichung im Zielkontext kopieren und ggf. IDs ersetzen. Keine Pflicht für andere Strategieprofile.",
         "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum.",
         "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau.",
-        "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege."
-      ,
+        "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege.",
         "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe."
       ],
       "examples": {
@@ -10936,6 +10935,13 @@
                           "side": "player",
                           "x": 1,
                           "y": 6
+                        },
+                        {
+                          "id": "shore",
+                          "type": "guard",
+                          "side": "player",
+                          "x": 3,
+                          "y": 0
                         }
                       ],
                       "protect": "home",
@@ -11009,11 +11015,20 @@
                           },
                           {
                             "unit": "ship",
-                            "kind": "water"
+                            "kind": "water",
+                            "transport": {
+                              "capacity": 2,
+                              "profiles": [
+                                "land"
+                              ],
+                              "range": 1,
+                              "loss": "retreat"
+                            }
                           },
                           {
                             "unit": "scout",
-                            "kind": "air"
+                            "kind": "air",
+                            "width": 2
                           },
                           {
                             "unit": "miner",
@@ -11074,7 +11089,14 @@
                             ]
                           }
                         ],
-                        "collapse": "retreat"
+                        "collapse": "retreat",
+                        "formations": [
+                          "spread",
+                          "line",
+                          "column",
+                          "wedge",
+                          "square"
+                        ]
                       }
                     }
                   }

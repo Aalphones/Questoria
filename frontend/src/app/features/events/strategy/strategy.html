@@ -33,11 +33,11 @@
               @if(b.ready>s.tick||b.training){<span class="build-progress">⏳</span>}
             </button>
           }
-          @for(u of visibleTroops();track u.id){
-            <button class="entity unit" [class.enemy]="u.side==='enemy'" [class.selected]="selected()===u.id||groupSelected(u.id)" [class.upper-unit]="u.level===1" [class.hit]="hits().has(u.id)" [class.ability-target]="abilityTarget(u)"
-              [style.left.%]="(u.x+.5)/config().columns*100" [style.top.%]="(u.y+.5)/config().rows*100" (click)="pointerEntity($event,u.id)" [attr.aria-label]="name(u.type)">
+          @for(u of mapTroops(s);track u.id){
+            <button class="entity unit" [class.enemy]="u.side==='enemy'" [class.selected]="selected()===u.id||groupSelected(u.id)" [class.upper-unit]="u.level===1" [class.ability-target]="abilityTarget(u)" [class.embark-target]="boarding()&&!boardingReason(u)" [class.hit]="hits().has(u.id)"
+              [style.left.%]="(u.x+troopSize(u)/2)/config().columns*100" [style.top.%]="(u.y+troopSize(u)/2)/config().rows*100" [style.width.%]="troopSize(u)>1?troopSize(u)/config().columns*100:null" [style.height.%]="troopSize(u)>1?troopSize(u)/config().rows*100:null" (click)="pointerEntity($event,u.id)" [attr.aria-label]="name(u.type)">
               @if(entitySprite(u);as src){<img [src]="src" alt="">}@else{<span class="unit-art">{{symbol(u)}}</span>}@if(u.level===1){<span class="upper-badge" aria-label="Auf der Mauer">↑</span>}
-              <span class="health"><i [style.width.%]="hp(u)"></i></span>
+              <span class="health"><i [style.width.%]="hp(u)"></i></span>@if(transportFor(u);as transport){<span class="passenger-badge" [title]="'Plätze belegt: '+transportSeats(u)+'/'+transport.capacity">↥ {{transportSeats(u)}}/{{transport.capacity}}</span>}
             </button>
           }
           @for(m of fogMemory();track m.id){<span class="remembered" [style.left.%]="(m.x+.5)/config().columns*100" [style.top.%]="(m.y+.5)/config().rows*100" aria-label="Zuletzt gesehen">◇</span>}
@@ -156,7 +156,12 @@
         @if(heroDefinition();as h){<div class="hero-rank">✦ Lv. {{selectedHeroLevel()}} <small>{{selectedHeroProgress()?.xp??0}} XP</small><span>◇ {{selectedHeroProgress()?.loot?.length??0}}</span></div><div class="choices">@for(t of h.talents;track t.id){<button class="choice" [disabled]="paused()||writing()||!talentAvailable(t)" (click)="chooseTalent(t)"><i>✧</i><b>{{t.label}}</b><small>Lv. {{t.level}}</small></button>}</div>}
         @if(troopAbilities().length){<div class="choices">@for(a of troopAbilities();track a.id){<button class="choice" [class.active]="selectedAbility()===a.id" [disabled]="paused()||writing()||cooldown(a)>0" (click)="selectAbility(a)" [attr.aria-label]="a.label"><i>{{a.effect==='heal'?'♥':a.effect==='shield'?'⛨':a.effect==='slow'?'◷':'⚡'}}</i><b>{{a.label}}</b>@if(cooldown(a)){<small>{{secondsFor(cooldown(a))}}s</small>}</button>}</div>}
         @if(modernizationOptions().length){<div class="choices">@for(m of modernizationOptions();track m.id){<button class="choice" [disabled]="paused()||writing()" (click)="modernize(m)"><i>↑</i><b>{{m.label}}</b></button>}</div>}
-        @if(e.side==='player'){<div class="move-hint">→ Ziel</div>@if(config().terrain&&'targetX' in e){<button class="formation-control" [class.active]="grouping()" (click)="beginGroup(e)">{{grouping()?'Auswahl: '+group().length:'Gruppe bilden'}}</button>}}@else{<div class="move-hint">◆ {{relationName()}}</div>}
+@if(e.side==='player'){<div class="move-hint">→ Ziel oder Gegner</div>@if(config().terrain&&'targetX' in e){<button class="formation-control" [class.active]="grouping()" (click)="beginGroup(e)">{{grouping()?'Auswahl: '+group().length:'Gruppe bilden'}}</button>
+          @if(grouping()){<div class="terrain-orders">@for(f of formationPatterns();track f){<button [class.active]="formationPattern()===f" (click)="formationPattern.set(f)">{{formationLabel(f)}}</button>}@for(h of headings();track h){<button [class.active]="formationHeading()===h" [attr.aria-label]="h" (click)="formationHeading.set(h)">{{h==='north'?'↑':h==='east'?'→':h==='south'?'↓':'←'}}</button>}</div>}
+          <div class="terrain-orders"><button [class.active]="editingRoute()" (click)="routeEdit()">↝ Wegpunkte</button>@if(e.waypointOrder){<button (click)="stopRoute(e)">■ Stopp</button>}</div>
+          @if(editingRoute()){<div class="terrain-orders"><span>{{plannedRoute().length}}/8</span><button [disabled]="!plannedRoute().length" (click)="removeWaypoint()">−</button><button [disabled]="!plannedRoute().length" (click)="sendRoute(false)">✓ Route</button><button [disabled]="!plannedRoute().length" (click)="sendRoute(true)">↻ Patrouille</button></div>}
+          @if(transportFor(e);as transport){<div class="terrain-orders"><span>↥ {{transportSeats(e)}}/{{transport.capacity}}</span><button [class.active]="boarding()" (click)="toggleBoarding()">Einsteigen</button>@for(id of aboard(e);track id){<button (click)="disembark(e,[id])">↓ {{passengerName(id)}}</button>}@if(aboard(e).length>1){<button (click)="disembark(e,aboard(e))">Alle aussteigen</button>}</div>}
+        }}@else{<div class="move-hint">◆ {{relationName()}}</div>}
       }@else{
         <div class="dock-title"><strong>🔨 Bauen</strong>@if(buildKind()){<button (click)="buildKind.set(null);cancelLine()" aria-label="Bauauswahl aufheben">×</button>}</div>
         @if(buildKind()&&fortification(buildKind()!)?.kind==='wall'){

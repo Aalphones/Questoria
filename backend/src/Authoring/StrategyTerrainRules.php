@@ -40,6 +40,16 @@ final class StrategyTerrainRules
         return ($tile['buildable'] ?? true) && $tile['surface'] === 'land';
     }
 
+    public static function unitWidth(array $c, string $type): int
+    {
+        foreach ($c['terrain']['movement'] ?? [] as $movement) {
+            if ($movement['unit'] === $type) {
+                return $movement['width'] ?? 1;
+            }
+        }
+        return 1;
+    }
+
     public static function unitGround(array $c, string $type, array $p): bool
     {
         if (!isset($c['terrain'])) {
@@ -84,6 +94,12 @@ final class StrategyTerrainRules
             if (!isset($units[$key])) {
                 throw new DraftError('unknown_reference', "$path/terrain/movement");
             }
+            if (isset($m['transport']) && count($m['transport']['profiles']) !== count(array_unique($m['transport']['profiles']))) {
+                throw new DraftError('duplicate', "$path/terrain/movement/transport/profiles");
+            }
+        }
+        if (isset($terrain['formations']) && count($terrain['formations']) !== count(array_unique($terrain['formations']))) {
+            throw new DraftError('duplicate', "$path/terrain/formations");
         }
         $forts = VariantRules::unique($terrain['fortifications'], 'building', "$path/terrain/fortifications");
         foreach ($forts as $key => $fort) {

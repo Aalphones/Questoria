@@ -2293,7 +2293,22 @@ auf verschiedene erreichbare Nachbarziele und warten bei Engpässen; neue
 Wege werden pro Bewegung aus dem aktuellen Zustand berechnet. Befehle,
 Befestigungszustände und Ebene sind Teil der deterministischen Wiederholung.
 Das unveröffentlichte MCP-Beispiel `crossing_lab` zeigt alle Rollen.
-Ohne das Modul gilt der bisherige Bewegungs- und Bauvertrag unverändert.
+Bewegungsprofile können `width` 1–3 Felder (quadratische Grundfläche)
+und optional `seat_cost` 1–12 definieren. Der gesamte Fußabdruck muss für
+Boden, Steigung und andere Einheiten legal sein, dieselbe Breite bestimmt
+Startplätze und Kampfdistanz. `transport` definiert `capacity` Sitzplätze
+(1–12), zugelassene `profiles`, `range` (1–3 Felder) für Ein-/Ausstieg und
+`loss` (retreat/loss bei Carrierverlust). Benutzer wählen das Transportmittel,
+tippen einzuladende eigene Figuren oder die Ausstiegsaktion an. Passagiere
+behalten ID, Gesundheit und Typ; an Bord haben sie keinen eigenen
+Kampf-/Bewegungsauftrag. Mehrereinheitenbefehle werden vollständig geprüft
+oder verworfen. Carrierverlust evakuiert nur auf legale freie Felder.
+`formations` bietet die auswählbaren Muster spread/line/column/wedge/square
+(default alle); Formation und Ausrichtung wählen verschiedene erreichbare
+Zielfelder. Bis zu acht Wegpunkte, einmalig oder als Patrouille, werden in
+Reihenfolge gespeichert und erneut berechnet; bei temporärem Hindernis
+wartet der Auftrag, Stoppen ersetzt ihn. Ohne das Modul gilt der bisherige
+Bewegungs- und Bauvertrag unverändert.
 
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
 `lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine
