@@ -23,7 +23,7 @@ foreach(['fixture','civic-fixture','logistics-fixture','research-fixture','econo
 $reject=static function(array $x) use($check):void{try{$check($x);}catch(DraftError){return;}throw new RuntimeException('Bad tactics accepted');};
 $bad=$c;$bad['tactics']['safe_points'][]=$bad['tactics']['safe_points'][0];$reject($bad);
 $bad=$c;$bad['tactics']['safe_points'][0]['x']=99;$reject($bad);
-$bad=$c;$bad['scale']='large';$reject($bad);
+$large=$c;$large['scale']='large';$check($large);$bad=$large;$bad['operations']=[];$reject($bad);
 $bad=$c;$bad['tactics']['replan_ticks']=-1;$reject($bad);
 $validator=(new ReflectionClass(SavegameValidator::class))->newInstanceWithoutConstructor();$method=new ReflectionMethod(SavegameValidator::class,'strategyCheckpoint');
 foreach(['/tmp/questoria-tactics-checkpoint.json','/tmp/questoria-tactics-ai-checkpoint.json','/tmp/questoria-opponent-local-checkpoint.json'] as $file){$method->invoke($validator,file_get_contents($file));}
