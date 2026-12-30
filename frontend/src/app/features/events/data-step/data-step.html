@@ -40,16 +40,13 @@
     }
   </section>
 
-  <div class="actions">
-    @if (phase === 'covered') {
-      @if (display()?.trigger === 'delay') {
-        <span class="wait" role="status" aria-label="Wird aufgedeckt"><span aria-hidden="true">✦</span></span>
-      }
-    } @else {
-      <qst-main-button [text]="phase === 'blocked' ? 'Weiter' : side.button ?? 'Weiter'" icon="next" (pressed)="next()" />
-    }
-    @if (narration.soundOn() && canSpeak(side)) {
-      <button type="button" class="sound-button" aria-label="Vorlesen" (click)="speak(side)">♪</button>
-    }
-  </div>
+  @if (phase === 'covered' && display()?.trigger === 'delay') {
+    <span class="wait" role="status" aria-label="Wird aufgedeckt"><span aria-hidden="true">✦</span></span>
+  }
+  @if (narration.soundOn() && canSpeak(side)) {
+    <details class="qst-game-options">
+      <summary aria-label="Optionen">⚙</summary>
+      <button type="button" class="sound-button" (click)="speak(side)">Vorlesen</button>
+    </details>
+  }
 }

@@ -1,16 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import type { MissionData } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
-import { MainButton } from '../../../ui/main-button/main-button';
+import { DOCUMENT } from '@angular/common';
+import { VisibleDelay } from '../../../ui/reward-stage/visible-delay';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import type { DisplayData, Face } from './presentation';
 
 @Component({
   selector: 'qst-data-step',
-  imports: [MainButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-step.html',
   styleUrl: './data-step.scss',
@@ -27,6 +27,16 @@ export class DataStep implements OnInit {
   protected readonly narration = inject(NarrationService);
   protected readonly phase = this.run.cursor()?.phase;
   private wasPaused = false;
+  private readonly doc = inject(DOCUMENT);
+  private readonly hidden = signal(this.doc.hidden);
+  private readonly rendered = signal(false);
+  private readonly imagesReady = signal(false);
+  private readonly imageDeadline = new VisibleDelay(() => { this.imagesReady.set(true); });
+  private readonly advance = new VisibleDelay(() => {
+    if (this.menu.isOpen() || this.doc.hidden || this.narration.spokenLine()) return false;
+    this.finish({ kind: 'story' });
+    return true;
+  });
   protected readonly display = computed(() => {
     const config = this.config();
     return 'presentation' in config ? config.presentation : null;
@@ -42,15 +52,37 @@ export class DataStep implements OnInit {
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const visibility = () => this.hidden.set(this.doc.hidden);
+    this.doc.addEventListener('visibilitychange', visibility);
+    this.destroy.onDestroy(() => {
+      this.doc.removeEventListener('visibilitychange', visibility);
+      this.advance.destroy();
+      this.imageDeadline.destroy();
+    });
     afterNextRender(() => {
       const face = this.face();
       if (!face) return;
       const element = host.nativeElement;
       (element.querySelector('button') ?? element.querySelector<HTMLElement>('[tabindex]'))?.focus();
       if (face.sound || this.narration.mode() === 'listen') this.speak(face);
+      const images = Array.from(element.querySelectorAll('img'));
+      if (images.every(img => img.complete)) this.imagesReady.set(true);
+      else {
+        const settled = () => {
+          if (!this.destroy.destroyed && images.every(img => img.complete)) this.imagesReady.set(true);
+        };
+        for (const img of images) {
+          img.addEventListener('load', settled, {once:true});
+          img.addEventListener('error', settled, {once:true});
+        }
+      }
+      this.imageDeadline.reset(3500);
+      const words = face.items.reduce((sum, item) => sum + (item.text?.trim().split(/\s+/).filter(Boolean).length ?? 0), 0);
+      this.advance.reset(Math.max(2000, 1000 + words * 330, 1000 + (face.layers?.length ?? face.items.length) * 400));
+      this.rendered.set(true);
     });
     effect(onCleanup => {
-      const paused = this.menu.isOpen();
+      const paused = this.menu.isOpen() || this.hidden();
       const config = this.display();
       if (paused) {
         this.narration.pause();
@@ -68,6 +100,17 @@ export class DataStep implements OnInit {
         const timer = setTimeout(() => this.uncover(), Math.max(0, due - Date.now()));
         onCleanup(() => clearTimeout(timer));
       }
+    });
+    effect(cleanup => {
+      if (!this.rendered() || this.imagesReady() || this.menu.isOpen() || this.hidden()) return;
+      this.imageDeadline.resume();
+      cleanup(() => this.imageDeadline.pause());
+    });
+    effect(cleanup => {
+      if (!this.rendered() || !this.imagesReady() || this.menu.isOpen() || this.hidden() || this.narration.spokenLine()) return;
+      if (this.phase !== 'visible' && this.phase !== 'blocked') return;
+      this.advance.resume();
+      cleanup(() => this.advance.pause());
     });
     this.destroy.onDestroy(() => this.narration.stop());
   }
@@ -109,10 +152,7 @@ export class DataStep implements OnInit {
   }
 
   protected uncover(): void {
-    if (!this.destroy.destroyed && !this.menu.isOpen() && this.phase === 'covered') this.run.present('visible');
+    if (!this.destroy.destroyed && !this.menu.isOpen() && !this.doc.hidden && this.phase === 'covered') this.run.present('visible');
   }
 
-  protected next(): void {
-    if (!this.menu.isOpen()) this.finish({ kind: 'story' });
-  }
 }
