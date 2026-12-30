@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
@@ -13,6 +14,7 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, railIndex,touchSlop } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -42,6 +44,10 @@ const WRONG_FEEDBACK_MS = 900;
 })
 export class NumberLine {
   private readonly sound = inject(GameSound);
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly railScroll=new EdgeDragScroll();
+  private railPointer:{id:number;source:HTMLElement;x:number;y:number;threshold:number}|null=null;
+  protected readonly railDragging=signal(false);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -109,20 +115,72 @@ export class NumberLine {
 
   constructor() {
     this.run.trackInteraction({ foundValue: this.foundValue, mistakeCount: this.mistakeCount });
-    this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
+    this.destroyRef.onDestroy(() => {clearTimeout(this.wrongTimeout);this.endRail();});
   }
 
   protected moveMarker(event: Event): void {
     const index = (event.target as HTMLInputElement).valueAsNumber;
     const field = this.fields()[index];
-    if (field && !this.solved()) this.cursor.set(field.value);
+    if (field && !this.solved()) {this.cursor.set(field.value);this.revealMarker();}
   }
 
+  protected railDown(event:PointerEvent):void {
+    if(this.solved()||this.railPointer||!startPointer(event))return;
+    const source=event.currentTarget as HTMLElement;
+    this.railPointer={id:event.pointerId,source,x:event.clientX,y:event.clientY,threshold:touchSlop(event.pointerType)};
+    if(!capturePointer(source,event.pointerId)){this.endRail();return;}
+
+  }
+  protected railMove(event:PointerEvent):void {
+    const p=this.railPointer;
+    if(p?.id!==event.pointerId)return;
+    const point={x:event.clientX,y:event.clientY};
+    if(!this.railDragging()){
+      const dx=Math.abs(point.x-p.x),dy=Math.abs(point.y-p.y);
+      if(dx<p.threshold||dx<dy)return;
+      this.railDragging.set(true);
+      this.railScroll.begin(p.source,p=>this.moveRail(p));
+    }
+    this.railScroll.move(point);this.moveRail(point);
+  }
+  private moveRail(point:DragPoint):void {
+    const p=this.railPointer;
+    if(!p)return;
+    const rect=p.source.getBoundingClientRect();
+    const field=this.fields()[railIndex(point.x,rect.left,rect.width,this.fields().length)];
+    if(field)this.cursor.set(field.value);
+  }
+  protected railUp(event:PointerEvent):void {
+    if(this.railPointer?.id!==event.pointerId)return;
+    this.moveRail({x:event.clientX,y:event.clientY});this.endRail();
+  }
+  protected railCancel(event:PointerEvent):void{
+    if(this.railPointer?.id===event.pointerId)this.endRail();
+  }
+  private endRail():void{
+    const p=this.railPointer;this.railPointer=null;this.railDragging.set(false);this.railScroll.stop();
+    if(p)releasePointer(p.source,p.id);
+  }
+  protected stepMarker(direction:number):void{
+    if(this.solved()||this.railPointer!==null)return;
+    const fields=this.fields(),index=Math.max(0,Math.min(fields.length-1,this.cursorIndex()+direction));
+    this.cursor.set(fields[index].value);this.revealMarker();
+  }
+  private revealMarker():void{
+    const scroll=this.host.querySelector<HTMLElement>('.number-line__scroll');
+    const track=this.host.querySelector<HTMLElement>('.number-line__track');
+    if(!scroll||!track)return;
+    const x=track.offsetWidth*this.cursorPercent()/100;
+    const relative=track.getBoundingClientRect().left-scroll.getBoundingClientRect().left+x;
+    const margin=28;
+    if(relative<margin)scroll.scrollLeft+=relative-margin;
+    else if(relative>scroll.clientWidth-margin)scroll.scrollLeft+=relative-scroll.clientWidth+margin;
+  }
   protected landMarker(): void {
     this.pickField(this.fields()[this.cursorIndex()].value);
   }
-  protected pickField(value: number): void {
-    if (this.solved()) {
+  protected pickField(value: number,event?:MouseEvent): void {
+    if (this.solved()||this.railPointer!==null||event&&event.detail>0&&'isPrimary' in event&&!(event as PointerEvent).isPrimary) {
       return;
     }
 

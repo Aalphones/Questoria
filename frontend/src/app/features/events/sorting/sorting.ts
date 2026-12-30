@@ -88,6 +88,8 @@ export class Sorting {
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
+  protected readonly tapOnly=signal(false);
+  protected toggleTapOnly():void {if(!this.pickPlace.pointerActive)this.tapOnly.update(v=>!v);}
   protected readonly placedCount = computed(() => Object.keys(this.placements()).length);
   protected readonly totalCount = computed(() => this.playedItems().length);
   protected readonly solved = computed<boolean>(() => this.openItems().length === 0);

@@ -96,6 +96,11 @@ export class LightSequence {
     this.isRepeat() || this.guided() ? (this.stage() === 'answering' ? 'Du spielst' : 'Hörbereit') : 'Du spielst');
   protected readonly playingRecording = signal(false);
   protected readonly instrument = computed(() => this.config().instrument_background !== undefined);
+  protected readonly padBank=signal(this.document.defaultView?.matchMedia('(pointer:coarse) and (max-width:48rem)').matches??false);
+  protected readonly scenePads=computed(()=>this.instrument()&&!this.padBank());
+  protected readonly useHitShape=computed(()=>!this.instrument()||this.scenePads());
+  protected togglePadBank():void {this.padBank.update(v=>!v);}
+
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
   protected readonly signals = computed(() => signalViews(this.config().signals));
@@ -189,7 +194,7 @@ export class LightSequence {
 
   protected pointerPad(event: PointerEvent, view:LightSignalView):void {
     if(event.button !== 0) return;
-    if(view.hit_shape){
+    if(view.hit_shape && this.useHitShape()){
       const shape=(event.currentTarget as HTMLElement).querySelector('.light-sequence__light');
       const area=shape?.getBoundingClientRect();
       if(!area||!area.width||!area.height||!hitPad(view,(event.clientX-area.left)*100/area.width,(event.clientY-area.top)*100/area.height))return;

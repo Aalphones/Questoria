@@ -6,8 +6,8 @@
   [notice]="notice()"
   (next)="finish()"
 >
-  <div class="word-match__board">
-    <p class="pair-progress" role="status">{{ matchCount() }} / {{ config().pairs.length }} Paare · Wörter ziehen oder antippen</p>
+  <div class="word-match__board" [class.tap-only]="tapOnly()">
+    <div class="pair-progress"><span role="status">{{ matchCount() }} / {{ config().pairs.length }} Paare</span> <button type="button" class="tap-mode" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Nur tippen' }}</button></div>
     <div class="word-match__rows">
       <ul class="word-match__row">
         @for (tile of imageTiles(); track tile.pairIndex; let position = $index) {
@@ -22,7 +22,7 @@
               [disabled]="tile.locked"
               [attr.data-word-target]="tile.pairIndex"
               [class.drop-hover]="drag()?.hover === tile.pairIndex"
-              (click)="pickImage(tile.pairIndex)"
+              (click)="pickImage($event,tile.pairIndex)"
             >
               <span class="word-match__frame">
                 <qst-image-slot
@@ -60,7 +60,7 @@
               [disabled]="card.locked"
               [class.dragging]="drag()?.index === card.pairIndex"
               [style.translate]="drag()?.index === card.pairIndex ? drag()?.x + 'px ' + drag()?.y + 'px' : null"
-              (pointerdown)="wordDown($event, card.pairIndex)" (pointermove)="wordMove($event)" (pointerup)="wordUp($event)" (pointercancel)="wordCancel()" (lostpointercapture)="wordCancel()"
+              (pointerdown)="wordDown($event, card.pairIndex)" (pointermove)="wordMove($event)" (pointerup)="wordUp($event)" (pointercancel)="wordCancel($event)" (lostpointercapture)="wordCancel($event)"
               (click)="pickWord($event, card.pairIndex)"
             >
               <span class="word-match__label">{{ card.word }}</span>

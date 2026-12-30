@@ -63,3 +63,14 @@ function normalize(value: string, caseSensitive: boolean): string {
 
   return caseSensitive ? trimmed : trimmed.toLowerCase();
 }
+
+/** In-place edits on the game's keypad follow the native selection/caret. */
+export function keypadEdit(value:string,start:number|null,end:number|null,key:string|null):{value:string;caret:number}{
+  const a=Math.max(0,Math.min(value.length,start??value.length));
+  const b=Math.max(a,Math.min(value.length,end??a));
+  if(key===null){
+    const from=a===b?Math.max(0,a-1):a;
+    return {value:value.slice(0,from)+value.slice(b),caret:from};
+  }
+  return {value:value.slice(0,a)+key+value.slice(b),caret:a+key.length};
+}

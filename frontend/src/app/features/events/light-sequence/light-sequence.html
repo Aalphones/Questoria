@@ -41,8 +41,11 @@
     </ol>
     }
 
-    <div class="light-sequence__signals" [class.instrument]="instrument()" role="group" aria-label="Klangflächen">
-      @if(config().instrument_background; as background){<img class="instrument-image" [src]="imageUrl(background)" alt="">}
+    @if (instrument()) {
+      <button type="button" class="pad-toggle" [attr.aria-pressed]="padBank()" (click)="togglePadBank()">{{ padBank() ? 'Instrument anzeigen' : 'Große Spielflächen' }}</button>
+    }
+    <div class="light-sequence__signals" [class.instrument]="scenePads()" [class.pad-bank]="instrument()&&padBank()" role="group" aria-label="Klangflächen">
+      @if(scenePads() && config().instrument_background; as background){<img class="instrument-image" [src]="imageUrl(background)" alt="">}
       @for (view of signals(); track view.id) {
         <button
           type="button"
@@ -50,14 +53,14 @@
           [class.light-sequence__signal--lit]="lit()?.id === view.id || showHint()===view.id"
           [class.light-sequence__signal--pressed]="pressed().includes(view.id)"
           [attr.aria-disabled]="locked() || null"
-          [class.positioned]="view.x !== undefined && view.y !== undefined"
-          [class.geometric]="view.hit_shape"
-          [style.left.%]="view.x" [style.top.%]="view.y" [style.width.%]="view.size"
+          [class.positioned]="scenePads() && view.x !== undefined && view.y !== undefined"
+          [class.geometric]="useHitShape() && view.hit_shape"
+          [style.left.%]="scenePads() ? view.x : null" [style.top.%]="scenePads() ? view.y : null" [style.width.%]="scenePads() ? view.size : null"
           [style.--signal-color]="view.color"
           (pointerdown)="pointerPad($event,view)" (click)="keyboardPad($event,view)"
         >
           <span
-            [style.clip-path]="view.clip"
+            [style.clip-path]="useHitShape() ? view.clip : null"
             [class]="'light-sequence__light light-sequence__light--' + view.shape"
             [class.light-sequence__light--cutout]="view.image" [style.--signal-color]="view.color"
             aria-hidden="true"
@@ -83,15 +86,15 @@
   </div>
 
   @if ((isRepeat() || guided()) && !solved()) {
-    <qst-main-button task-card-action text="Noch einmal zeigen" [disabled]="locked()" (pressed)="show()" />
+    <qst-main-button task-card-action text="↻ Zeigen" [disabled]="locked()" (pressed)="show()" />
   }
-  @if(guided() && !solved()){<qst-main-button task-card-action text="Tempo wechseln" (pressed)="slower()"/>}
-  @if(countMode() && !solved()){<qst-main-button task-card-action text="Ein Tipp zurück" (pressed)="undoTap()"/>}
+  @if(guided() && !solved()){<qst-main-button task-card-action text="Tempo" (pressed)="slower()"/>}
+  @if(countMode() && !solved()){<qst-main-button task-card-action text="↶ Zurück" (pressed)="undoTap()"/>}
   @if(countMode() && !solved()){<qst-main-button task-card-action text="Prüfen" (pressed)="checkTapCount()"/>}
   @if(free()){
-    <qst-main-button task-card-action text="Aufnahme hören" [disabled]="recordCount()===0 || playingRecording()" (pressed)="replayRecording()"/>
+    <qst-main-button task-card-action text="▶ Hören" [disabled]="recordCount()===0 || playingRecording()" (pressed)="replayRecording()"/>
   }
   @if(free()){
-    <qst-main-button task-card-action text="Aufnahme leeren" (pressed)="clearRecording()"/>
+    <qst-main-button task-card-action text="✕ Leeren" (pressed)="clearRecording()"/>
   }
 </qst-task-card>

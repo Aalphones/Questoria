@@ -1,20 +1,20 @@
 <qst-task-card [tag]="tag()" [question]="questionText()" [questionAudioUrl]="questionAudioUrl()"
   [solved]="solved()" [notice]="notice()" (next)="finish()">
-  <div class="workbench">
+  <div class="workbench" [class.tap-only]="tapOnly()">
     @if (quantity(); as q) {
       <div class="workbench-meter" role="status">
         @if (reserve() !== null) { <span>Vorrat: {{ quantityText(reserve() ?? 0) }}</span> }
         @if (q.show_values !== false) { <span>Auf dem Tisch: {{ quantityText(groupTotal()) }}</span> }
-        <small>Stücke zwischen den Schalen ziehen oder antippen.</small>
+        <button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Nur tippen' }}</button>
       </div>
       <div class="groups">
         @for (group of q.groups; track $index; let i = $index) {
           <section class="quantity" [attr.data-quantity-group]="i" [class.selected]="selectedGroup() === i" [class.drop-hover]="carrying()?.target === i && carrying()?.source !== i">
             <h3>{{ group.label }} @if (q.show_values !== false) { <span>{{ values()[i] }}</span> }</h3>
-            <div class="tokens" [style.grid-template-columns]="'repeat(' + (group.columns ?? 5) + ', minmax(1.7rem, 1fr))'">
+            <div class="tokens" [style.grid-template-columns]="'repeat(' + (group.columns ?? 5) + ', minmax(2.75rem, 1fr))'">
               @for (slot of indexes(group.capacity); track slot) {
                 <button class="token" type="button" [class.filled]="slot < values()[i]"
-                  [disabled]="solved()" (pointerdown)="tokenDown($event, i, slot)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken()" (lostpointercapture)="cancelToken()"
+                  [disabled]="solved()" (pointerdown)="tokenDown($event, i, slot)" (pointermove)="tokenMove($event)" (pointerup)="tokenUp($event)" (pointercancel)="cancelToken($event)" (lostpointercapture)="cancelToken($event)"
                   [attr.aria-label]="group.label + ': ' + (slot < values()[i] ? 'Stück entfernen' : 'Stück hinzufügen')"
                   (click)="tokenTap($event, i, slot)">
                   @if (slot < values()[i]) {
@@ -30,8 +30,8 @@
               <button type="button" [disabled]="solved() || values()[i] >= group.capacity" (click)="adjustGroup(i, 1)" [attr.aria-label]="group.label + ': eines hinzufügen'">+</button>
               @if (q.groups.length > 1) {
                 <button type="button" [disabled]="solved() || (selectedGroup() === null && values()[i] === 0)"
-                  [attr.aria-pressed]="selectedGroup() === i" (click)="chooseGroup(i)">
-                  {{ selectedGroup() === i ? 'Abbrechen' : selectedGroup() !== null ? 'Hierhin' : 'Verschieben' }}
+                  [attr.aria-pressed]="selectedGroup() === i" [attr.aria-label]="selectedGroup() === i ? 'Verschieben abbrechen' : selectedGroup() !== null ? 'Hierhin verschieben' : 'Stücke verschieben'" (click)="chooseGroup(i)">
+                  {{ selectedGroup() === i ? '✕' : selectedGroup() !== null ? '↓ Hierhin' : '↔' }}
                 </button>
               }
             </div>
@@ -58,13 +58,14 @@
         <button type="button" [class.selected]="selectedOption() === -1" [disabled]="solved()" [attr.aria-pressed]="selectedOption() === -1"
           (click)="selectedOption.set(-1)">Radierer</button>
       </div>
-      <div class="controls" aria-label="Rastergröße">
+      <div class="controls" aria-label="Rastergröße und Bedienung">
         <button type="button" [disabled]="zoom() <= 100" (click)="changeZoom(-25)" aria-label="Raster verkleinern">−</button>
         <span>{{ zoom() }} %</span>
         <button type="button" [disabled]="zoom() >= 175" (click)="changeZoom(25)" aria-label="Raster vergrößern">+</button>
+        <button type="button" [attr.aria-pressed]="gridPan()" (click)="toggleGridPan()">{{ gridPan() ? '✎ Malen' : '✋ Verschieben' }}</button>
       </div>
-      <div class="grid-scroll">
-        <div class="board" (pointermove)="paintMove($event)" (pointerup)="paintEnd()" (pointercancel)="paintEnd()" (lostpointercapture)="paintEnd()" [class.wall]="g.topology === 'wall'" [style.--board-cell-size]="(2.75 * zoom() / 100) + 'rem'">
+      <div class="grid-scroll" [class.pan-mode]="gridPan()">
+        <div class="board" (pointermove)="paintMove($event)" (pointerup)="paintEnd($event)" (pointercancel)="paintEnd($event)" (lostpointercapture)="paintEnd($event)" [class.wall]="g.topology === 'wall'" [style.--board-cell-size]="(2.75 * zoom() / 100) + 'rem'">
           @for (row of gridRows(); track $index; let rowIndex = $index) {
             <div class="row">
               @for (index of row; track index; let colIndex = $index) {
@@ -95,7 +96,7 @@
         @case ('clock') {
           <div class="clock-area">
             <button type="button" class="clock" aria-label="Uhrzeiger drehen" [disabled]="solved()"
-              (click)="dialClick($event)" (pointerdown)="dialStart($event)" (pointermove)="dialMove($event)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()"
+              (click)="dialClick($event)" (pointerdown)="dialStart($event)" (pointermove)="dialMove($event)" (pointerup)="dialRelease($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)"
               (keydown.arrowleft)="clockStep(-1); $event.preventDefault()" (keydown.arrowright)="clockStep(1); $event.preventDefault()">
               <svg viewBox="0 0 200 200" aria-hidden="true">
                 <circle cx="100" cy="100" r="95" />
@@ -138,17 +139,17 @@
         }
         @case ('thermometer') {
           <div class="vessel-scale">
-            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()" aria-hidden="true"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="vessel thermometer direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" aria-hidden="true"><div [style.height.%]="rulerPercent(amount())"></div></div>
             <div class="scale-labels">
-              @for (tick of ticks(); track tick) { <span [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
+              @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
             </div>
           </div>
         }
         @case ('fill') {
           <div class="vessel-scale">
-            <div class="vessel direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()" aria-hidden="true"><div [style.height.%]="rulerPercent(amount())"></div></div>
+            <div class="vessel direct-scale" (pointerdown)="scaleDown($event,true)" (pointermove)="scaleMove($event,true)" (pointerup)="scaleRelease($event,true)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" aria-hidden="true"><div [style.height.%]="rulerPercent(amount())"></div></div>
             <div class="scale-labels">
-              @for (tick of ticks(); track tick) { <span [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
+              @for (tick of ticks(); track tick) { <span [class.edge-tick]="$first || $last" [style.bottom.%]="rulerPercent(tick)">{{ format(tick) }}</span> }
             </div>
           </div>
         }
@@ -159,13 +160,13 @@
           </div>
         }
         @default {
-          <div class="ruler direct-scale" (pointerdown)="scaleDown($event,false)" (pointermove)="scaleMove($event,false)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()" aria-hidden="true">
+          <div class="ruler direct-scale" (pointerdown)="scaleDown($event,false)" (pointermove)="scaleMove($event,false)" (pointerup)="scaleRelease($event,false)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" aria-hidden="true">
             @if (t.instrument === 'ruler' && t.measure !== undefined) {
               <div class="workpiece" [style.width.%]="rulerPercent(t.measure)"></div>
             }
             <div class="marker" [style.left.%]="rulerPercent(amount())"></div>
             @for (tick of ticks(); track tick) {
-              <div class="tick" [style.left.%]="rulerPercent(tick)"><span>{{ format(tick) }}</span></div>
+              <div class="tick" [class.edge-tick]="$first || $last" [style.left.%]="rulerPercent(tick)"><span>{{ format(tick) }}</span></div>
             }
           </div>
         }
@@ -174,16 +175,17 @@
       @if (t.instrument !== 'clock' && !t.denominations?.length) {
         <div class="controls instrument-controls">
           <button type="button" [disabled]="solved() || amount() === t.min" (click)="setAmount(amount() - t.increment)">−</button>
-          <input type="range" [min]="t.min" [max]="t.max" [step]="t.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (input)="slide($event)" />
+          <input type="range" [min]="t.min" [max]="t.max" [step]="t.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (pointerdown)="sliderDown($event)" (pointerup)="dialEnd($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" (input)="slide($event)" (change)="sliderChanged()" />
           <button type="button" [disabled]="solved() || amount() === t.max" (click)="setAmount(amount() + t.increment)">+</button>
         </div>
       }
       @if (t.denominations?.length) {
+        <div class="controls"><button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Nur tippen' }}</button></div>
         <div class="palette">
           @for (piece of t.denominations; track $index) {
             <div class="piece">
               @if (piece.image) { <img [src]="asset(piece.image)" alt="" /> }
-              <button type="button" class="denomination" [disabled]="solved() || amount() + piece.value > t.max || values()[$index] >= 100" (pointerdown)="pieceDown($event,$index)" (pointermove)="pieceMove($event)" (pointerup)="pieceUp($event)" (pointercancel)="cancelPiece()" (lostpointercapture)="cancelPiece()" (click)="pieceTap($event,$index)" [attr.aria-label]="piece.label + ' hinzufügen'">
+              <button type="button" class="denomination" [disabled]="solved() || amount() + piece.value > t.max || values()[$index] >= 100" (pointerdown)="pieceDown($event,$index)" (pointermove)="pieceMove($event)" (pointerup)="pieceUp($event)" (pointercancel)="cancelPiece($event)" (lostpointercapture)="cancelPiece($event)" (click)="pieceTap($event,$index)" [attr.aria-label]="piece.label + ' hinzufügen'">
                 {{ piece.label }}
               </button><span>{{ values()[$index] }} Stück</span>
               <button type="button" [disabled]="solved() || values()[$index] === 0" (click)="adjustPiece($index, -1)" [attr.aria-label]="piece.label + ' entfernen'">−</button>
@@ -206,13 +208,13 @@
         </div>
       }
     }
-    @if (!solved()) {
-      <div class="actions">
-        <button type="button" [disabled]="!canUndo()" (click)="undo()">Rückgängig</button>
-        <button type="button" (click)="reset()">Neu beginnen</button>
-        @if (config().hint) { <button type="button" (click)="hint()">Tipp</button> }
-        <button class="confirm" type="button" (click)="confirm()">{{ config().free_play ? 'Fertig' : 'Prüfen' }}</button>
-      </div>
-    }
   </div>
+  @if (!solved()) {
+    <div task-card-action class="actions">
+      <button type="button" [disabled]="!canUndo()" (click)="undo()" aria-label="Rückgängig" title="Rückgängig">↶</button>
+      <button type="button" (click)="reset()" aria-label="Neu beginnen" title="Neu beginnen">↺</button>
+      @if (config().hint) { <button type="button" (click)="hint()" aria-label="Tipp" title="Tipp">?</button> }
+      <button class="confirm" type="button" (click)="confirm()">{{ config().free_play ? 'Fertig' : 'Prüfen' }}</button>
+    </div>
+  }
 </qst-task-card>

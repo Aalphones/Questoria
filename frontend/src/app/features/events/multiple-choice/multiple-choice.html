@@ -55,7 +55,7 @@
     </ul>
   </div>
   @if(multi() && !solved()){
-    <button task-card-action type="button" class="hear-option" [disabled]="selectionCount()===0" (click)="clearSelections()">Auswahl leeren</button>
+    <button task-card-action type="button" class="hear-option" [disabled]="selectionCount()===0" (click)="clearSelections()" aria-label="Auswahl leeren">↺</button>
   }
   @if(multi() && !solved()){
     <button task-card-action type="button" class="hear-option confirm" [disabled]="selectionCount()===0" (click)="confirm()">Prüfen ({{ selectionCount() }})</button>

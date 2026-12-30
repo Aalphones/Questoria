@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -16,6 +16,8 @@ import { Command, executable, LABELS, LogicConfig, NetworkConfig, neighbor, netw
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LogicPath {
+  private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private commandScrollFrame:number|null=null;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -28,6 +30,9 @@ export class LogicPath {
   protected readonly question = computed(() => this.narration.textFor(this.config().question, this.config().question_simple));
   protected readonly questionAudio = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
   protected readonly labels = LABELS;
+  protected readonly commandIcons:Readonly<Record<Command,string>>={
+    forward:'↑',back:'↓',left:'↶',right:'↷',north:'↑',east:'→',south:'↓',west:'←',act:'✦',twice:'2×',if_blocked:'?→',
+  };
   protected readonly commands = signal<readonly Command[]>([]);
   protected readonly commandHistory = signal<readonly (readonly Command[])[]>([]);
   protected readonly rotations = signal<readonly number[]>([]);
@@ -72,7 +77,7 @@ export class LogicPath {
 
   constructor() {
     this.run.trackInteraction({ commands: this.commands, rotations: this.rotations, mistakes: this.mistakes, solved: this.solved });
-    inject(DestroyRef).onDestroy(() => this.pause());
+    inject(DestroyRef).onDestroy(() => {this.pause();if(this.commandScrollFrame!==null)this.host.ownerDocument.defaultView?.cancelAnimationFrame(this.commandScrollFrame);});
   }
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
   protected add(cmd: Command): void {
@@ -81,6 +86,15 @@ export class LogicPath {
     this.commandHistory.update(items => [...items.slice(-39), this.commands()]);
     this.commands.update(items => [...items, cmd]);
     this.invalidate();
+    const view=this.host.ownerDocument.defaultView;
+    if(view){
+      if(this.commandScrollFrame!==null)view.cancelAnimationFrame(this.commandScrollFrame);
+      this.commandScrollFrame=view.requestAnimationFrame(()=>{
+        this.commandScrollFrame=null;
+        const strip=this.host.querySelector<HTMLElement>('.command-list');
+        if(strip)strip.scrollLeft=strip.scrollWidth;
+      });
+    }
   }
   protected remove(index: number): void {
     if (this.playing() || this.solved()) return;

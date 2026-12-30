@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal,viewChild } from '@angular/core';
 
 import { TextInputConfig } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
@@ -10,7 +10,7 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { KeypadKey, keypadKeys, matchesAcceptedAnswer } from './text-input.types';
+import { KeypadKey, keypadKeys, keypadEdit,matchesAcceptedAnswer } from './text-input.types';
 
 /**
  * Eventtyp `text_input`: eine Frage, ein Eingabefeld, ein Prüfen-Knopf.
@@ -36,6 +36,8 @@ export class TextInput {
   readonly config = input.required<TextInputConfig>();
   readonly context = input.required<EventContext>();
 
+  private readonly field=viewChild<ElementRef<HTMLInputElement>>('answerField');
+  private composing=false;
   private readonly retries = signal(0);
   private readonly firstAnswer = signal('');
   protected readonly value = signal('');
@@ -85,20 +87,30 @@ export class TextInput {
   }
 
   protected press(char: string): void {
-    this.enter(this.value() + char);
+    this.editKeypad(char);
     this.sound.play('tap');
   }
 
-  protected clear(): void { this.enter(''); }
+  protected clear(): void { this.enter('');const field=this.field()?.nativeElement;if(field){field.value='';field.setSelectionRange(0,0);} }
 
   protected erase(): void {
-    this.enter(this.value().slice(0, -1));
+    this.editKeypad(null);
+  }
+
+  protected compositionStart():void {this.composing=true;}
+  protected compositionEnd(event:CompositionEvent):void {this.composing=false;this.onInput(event);}
+  private editKeypad(key:string|null):void{
+    if(this.solved())return;
+    const field=this.field()?.nativeElement;
+    const edit=keypadEdit(this.value(),field?.selectionStart??null,field?.selectionEnd??null,key);
+    this.enter(edit.value);
+    if(field){field.value=edit.value;field.setSelectionRange(edit.caret,edit.caret);}
   }
 
   protected check(event?: Event): void {
     event?.preventDefault();
 
-    if (this.solved()) {
+    if (this.solved()||this.composing) {
       return;
     }
 

@@ -20,6 +20,7 @@ import { PickPlaceTarget } from './pick-place.types';
 @Service()
 export class PickPlace {
   /** Ziele melden sich selbst an, weil nur sie ihr eigenes Element kennen. */
+  private owner: {pointerId:number;itemId:string}|null=null;
   private readonly targets = new Map<string, PickPlaceTarget>();
 
   /** Der angetippte Gegenstand, der auf sein Ziel wartet — `null`, wenn nichts aufgehoben ist. */
@@ -30,6 +31,22 @@ export class PickPlace {
 
   /** Das Ziel unter dem ziehenden Finger — färbt sich ein, damit sichtbar ist, wo losgelassen wird. */
   readonly hoveredTargetId = signal<string | null>(null);
+
+  beginPointer(pointerId:number,itemId:string):boolean {
+    if(this.owner!==null)return false;
+    this.owner={pointerId,itemId};
+    return true;
+  }
+  ownsPointer(pointerId:number,itemId:string):boolean {
+    return this.owner?.pointerId===pointerId&&this.owner.itemId===itemId;
+  }
+  get pointerActive():boolean { return this.owner!==null; }
+  endPointer(pointerId:number,itemId:string):void {
+    if(!this.ownsPointer(pointerId,itemId))return;
+    this.owner=null;
+    this.draggedItemId.set(null);
+    this.hoveredTargetId.set(null);
+  }
 
   registerTarget(targetId: string, target: PickPlaceTarget): void {
     this.targets.set(targetId, target);
@@ -74,17 +91,11 @@ export class PickPlace {
    */
   targetIdAt(clientX: number, clientY: number): string | null {
     for (const [targetId, target] of this.targets) {
-      const bounds = target.element.getBoundingClientRect();
-
-      const isInside =
-        clientX >= bounds.left &&
-        clientX <= bounds.right &&
-        clientY >= bounds.top &&
-        clientY <= bounds.bottom;
-
-      if (isInside) {
-        return targetId;
-      }
+      if(target.element.matches(':disabled,[aria-disabled="true"]'))continue;
+      // elementsFromPoint sees targets below the translated dragged object,
+      // but never invisible portions clipped by a scrolling container.
+      const hits=target.element.ownerDocument.elementsFromPoint(clientX,clientY);
+      if(hits.some(hit=>target.element===hit||target.element.contains(hit)))return targetId;
     }
 
     return null;

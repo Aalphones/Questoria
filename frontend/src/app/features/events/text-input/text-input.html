@@ -12,6 +12,8 @@
       <span class="code-lamp" aria-hidden="true">{{ solved() ? '✓' : isMissed() ? '↺' : '✦' }}</span>
     <input
       id="text-input-field"
+      #answerField
+      enterkeyhint="done"
       class="text-input__field"
       [class.text-input__field--wrong]="isMissed()"
       type="text"
@@ -20,7 +22,7 @@
       autocapitalize="off"
       [disabled]="solved()"
       [value]="value()"
-      (input)="onInput($event)"
+      (input)="onInput($event)" (compositionstart)="compositionStart()" (compositionend)="compositionEnd($event)"
     />
     </div>
 

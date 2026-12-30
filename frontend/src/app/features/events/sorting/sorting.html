@@ -7,7 +7,7 @@
   (next)="finish()"
 >
   <div class="sorting__board">
-    <div class="sort-progress" role="status"><span>Sortiert: {{ placedCount() }} / {{ totalCount() }}</span><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
+    <div class="sort-progress"><span role="status">{{ placedCount() }} / {{ totalCount() }} sortiert</span><button type="button" class="tap-mode" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? '↔ Ziehen' : '☝ Nur tippen' }}</button><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
     <ul class="sorting__supply" aria-label="Gegenstände zum Einsortieren">
       @for (item of openItems(); track item.id) {
         <li class="sorting__slot">
@@ -16,7 +16,7 @@
             class="sorting__item"
             [class.sorting__item--selected]="item.state === 'selected'"
             [class.sorting__item--wrong]="item.state === 'wrong'"
-            [qstPickSource]="item.id"
+            [qstPickSource]="item.id" [qstPickDragEnabled]="!tapOnly()"
           >
             @if (item.imageUrl; as imageUrl) {
               <span class="sorting__item-frame">

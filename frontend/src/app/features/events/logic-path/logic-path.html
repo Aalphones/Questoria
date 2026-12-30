@@ -25,24 +25,13 @@
       <div class="robot-status" role="status">Schritte {{ state()?.steps ?? 0 }} / {{ r.max_steps }} @if (state()?.keys) { · Schlüssel ✓ } @if (state()?.blocked) { · Weg blockiert }</div>
       <div class="command-list" aria-label="Befehlskette">
         @for (cmd of commands(); track $index; let i = $index) {
-          <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ labels[cmd] }} ×</button>
+          <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ commandIcons[cmd] }} ×</button>
         } @empty { <p>Lege Pfeile in die Befehlskette.</p> }
       </div>
-      <div class="controls">
-        @for (cmd of r.commands; track cmd) {
-          <button type="button" [disabled]="solved() || playing() || commands().length >= r.max_commands" (click)="add(cmd)">{{ labels[cmd] }}</button>
-        }
-      </div>
-      <div class="controls">
-        <button type="button" [disabled]="solved() || playing()" (click)="start()">▶ Start</button>
-        <button type="button" [disabled]="!playing()" (click)="pause()">Ⅱ Pause</button>
-        <button type="button" [disabled]="solved() || playing()" (click)="step()">Einzelschritt</button>
-        <button type="button" [disabled]="solved()" (click)="restart()">Stopp / Neustart</button>
-        <button type="button" [disabled]="solved() || playing() || !commandHistory().length" (click)="undo()">Rückgängig</button>
-      </div>
+
     }
     @if (network(); as n) {
-      <div class="grid" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
+      <div class="logic-stage"><div class="grid" [style.--columns]="n.columns" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
         @for (cell of n.cells; track $index; let i = $index) {
           <button type="button" class="tile pipe" [class.powered]="liveFlow().includes(i)" [class.connected]="flow().includes(i)" [class.goal]="cell.goal"
             [disabled]="solved() || cell.fixed" (click)="turn(i)" [attr.aria-label]="'Kachel ' + (i+1) + ': ' + (cell.source ? 'Quelle ' : cell.goal ? 'Ziel ' : cell.switch ? 'Schalter ' : 'Leitung ') + 'Anschlüsse ' + ports(i)">
@@ -58,13 +47,35 @@
             @if (cell.switch) { <span>Schalter</span> }
           </button>
         }
-      </div>
+      </div></div>
       <div class="robot-status" role="status">Verbundene Ziele: {{ connectedGoals() }} / {{ goalCount() }} </div>
-      <div class="controls"><button type="button" [disabled]="solved()" (click)="start()">Fluss prüfen</button><button type="button" [disabled]="solved() || !turnHistory().length" (click)="undo()">Rückgängig</button></div>
     }
-    <div class="controls">
-      <button type="button" [disabled]="solved()" (click)="reset()">Zurücksetzen</button>
-      @if (config().hint !== false) { <button type="button" [disabled]="solved() || playing()" (click)="help()">Tipp</button> }
-    </div>
   </section>
+  @if (!solved()) {
+    <div task-card-action class="logic-toolbar">
+      @if (robot(); as r) {
+        <div class="controls">
+          @for (cmd of r.commands; track cmd) {
+            <button type="button" class="command-key" [disabled]="playing() || commands().length >= r.max_commands" (click)="add(cmd)" [attr.aria-label]="labels[cmd]" [attr.title]="labels[cmd]">{{ commandIcons[cmd] }}</button>
+          }
+        </div>
+        <div class="controls">
+          @if (playing()) { <button type="button" (click)="pause()" aria-label="Pause">Ⅱ</button> }
+          @else { <button type="button" class="logic-run" (click)="start()">▶ Start</button> }
+          <button type="button" [disabled]="playing()" (click)="step()" aria-label="Einzelschritt" title="Einzelschritt">▸|</button>
+          <button type="button" (click)="restart()" aria-label="Stopp / Neustart" title="Stopp / Neustart">■</button>
+          <button type="button" [disabled]="playing() || !commandHistory().length" (click)="undo()" aria-label="Rückgängig" title="Rückgängig">↶</button>
+          <button type="button" (click)="reset()" aria-label="Befehlskette zurücksetzen" title="Befehlskette zurücksetzen">↺</button>
+          @if (config().hint !== false) { <button type="button" [disabled]="playing()" (click)="help()" aria-label="Tipp" title="Tipp">?</button> }
+        </div>
+      } @else {
+        <div class="controls">
+          <button type="button" class="logic-run" (click)="start()">Fluss prüfen</button>
+          <button type="button" [disabled]="!turnHistory().length" (click)="undo()" aria-label="Rückgängig" title="Rückgängig">↶</button>
+          <button type="button" (click)="reset()" aria-label="Zurücksetzen" title="Zurücksetzen">↺</button>
+          @if (config().hint !== false) { <button type="button" (click)="help()" aria-label="Tipp" title="Tipp">?</button> }
+        </div>
+      }
+    </div>
+  }
 </qst-task-card>

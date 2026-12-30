@@ -42,12 +42,14 @@
 
   &__keypad {
     display: grid;
-    grid-template-columns: repeat(3, var(--size-frame-main));
+    inline-size:min(100%,21rem);
+    grid-template-columns:repeat(3,minmax(44px,1fr));
     gap: var(--space-2);
 
     // Quer fehlt die Höhe: zwei Zeilen statt fünf.
     @media (orientation: landscape) {
-      grid-template-columns: repeat(7, var(--size-frame-touch));
+      inline-size:min(100%,32rem);
+      grid-template-columns:repeat(7,minmax(44px,1fr));
     }
   }
 
@@ -55,6 +57,7 @@
     @include task.tile;
 
     min-block-size: var(--size-frame-touch);
+    touch-action:manipulation;
 
     &--erase {
       grid-column: auto;
@@ -67,7 +70,7 @@
 }
 
 
-.code-reader { display:flex; align-items:center; gap:.7rem; border: 3px solid var(--look-line); border-radius: 1rem; padding:.45rem; background:var(--look-surface); color:var(--look-on-surface); box-shadow:0 4px 0 var(--look-line); }
+.code-reader { inline-size:min(100%,29rem); display:flex; align-items:center; gap:.7rem; border: 3px solid var(--look-line); border-radius: 1rem; padding:.45rem; background:var(--look-surface); color:var(--look-on-surface); box-shadow:0 4px 0 var(--look-line); }
 .code-reader .text-input__field { min-width:0; width:100%; margin:0; letter-spacing:.04em; font-variant-numeric:tabular-nums; }
 .code-lamp {flex:0 0 auto; display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--look-primary);color:var(--look-on-primary);font-weight:bold;font-size:1.4rem;}
 .code-reader.unlocked { border-color:var(--color-answer-correct-border); animation:reader-ok .42s ease-out; }

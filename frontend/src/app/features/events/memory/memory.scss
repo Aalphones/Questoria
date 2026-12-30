@@ -106,3 +106,5 @@
 @keyframes pair-star { from { scale:.35; rotate:-24deg; } to { scale:1; rotate:0deg; } }
 @keyframes pair-collect { 45% { scale:1.07; filter:drop-shadow(0 0 8px var(--look-primary)); } }
 @media(prefers-reduced-motion:reduce) { .memory__back,.memory__face{transition:none;} .memory__pairs .collected,.memory__card--matched { animation:none; } .memory__card:not(.memory__card--open):active { scale:1; } }
+
+@container(max-height:12rem){.memory__pairs{gap:.25rem;padding:0;}.memory__pairs span{inline-size:1.3rem;block-size:1.3rem;font-size:.95rem;}.memory__table .memory__board{block-size:max(4rem,calc(100cqh - 1.8rem));grid-auto-rows:clamp(var(--size-touch-target),calc((100cqh - 1.8rem - (var(--memory-rows) - 1)*var(--memory-gap))/var(--memory-rows)),var(--memory-card-max));}}

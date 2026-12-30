@@ -1,13 +1,14 @@
-import { Directive, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { Directive, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 
 import { PickPlace } from './pick-place';
-import { DRAG_THRESHOLD_PX } from './pick-place.types';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop } from './pointer-drag';
 
 /** Wo der Finger aufgesetzt hat — Bezugspunkt für die Verschiebung beim Ziehen. */
 interface DragStart {
   readonly pointerId: number;
   readonly clientX: number;
   readonly clientY: number;
+  readonly threshold:number;
 }
 
 /**
@@ -26,7 +27,7 @@ interface DragStart {
 @Directive({
   selector: '[qstPickSource]',
   host: {
-    '[style.touch-action]': "'none'",
+    '[style.touch-action]': "qstPickDragEnabled() ? 'none' : 'manipulation'",
     '[style.translate]': 'dragTranslate()',
     '[class.pick-source--dragging]': 'isDragging()',
     '[class.pick-source--selected]': 'isSelected()',
@@ -34,16 +35,20 @@ interface DragStart {
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
     '(pointerup)': 'onPointerUp($event)',
-    '(pointercancel)': 'onPointerCancel()',
-    '(click)': 'onClick()',
+    '(pointercancel)': 'onPointerCancel($event)',
+    '(lostpointercapture)': 'onPointerCancel($event)',
+    '(click)': 'onClick($event)',
   },
 })
 export class PickSource {
   private readonly pickPlace = inject(PickPlace);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly autoScroll=new EdgeDragScroll();
+  constructor(){inject(DestroyRef).onDestroy(()=>this.endGesture());}
 
   /** Die id des Gegenstands — dieselbe, die das Ziel später gemeldet bekommt. */
   readonly itemId = input.required<string>({ alias: 'qstPickSource' });
+  readonly qstPickDragEnabled=input(true);
 
   private readonly dragStart = signal<DragStart | null>(null);
   private readonly dragOffset = signal<{ readonly x: number; readonly y: number } | null>(null);
@@ -71,88 +76,76 @@ export class PickSource {
   });
 
   protected onPointerDown(event: PointerEvent): void {
-    // Bleibt die Sperre von der vorigen Geste stehen — weil manche Browser nach
-    // einem Ziehen mit eingefangenem Finger gar kein `click` mehr schicken —,
-    // verschluckte sie den nächsten echten Tipp. Der `click` der vorigen Geste
-    // ist zu diesem Zeitpunkt längst durch, das Zurücksetzen ist also sicher.
+    if(!this.qstPickDragEnabled()){if(startPointer(event))this.suppressNextClick=false;return;}
+    if(!startPointer(event)||!this.pickPlace.beginPointer(event.pointerId,this.itemId())){
+      // A second finger can never take the item from the first.
+      if(!this.dragStart())this.suppressNextClick=true;
+      return;
+    }
     this.suppressNextClick = false;
-
     this.dragStart.set({
-      pointerId: event.pointerId,
-      clientX: event.clientX,
-      clientY: event.clientY,
+      pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY,
+      threshold:touchSlop(event.pointerType),
     });
+    if(!capturePointer(this.hostElement.nativeElement,event.pointerId)){this.suppressNextClick=true;this.endGesture();}
+  }
 
-    // Ohne das Einfangen verliert das Element den Finger, sobald er seine
-    // Fläche verlässt — und das tut er bei jedem Ziehen sofort.
-    this.hostElement.nativeElement.setPointerCapture(event.pointerId);
+  private update(point:DragPoint):void {
+    const start=this.dragStart();
+    if(!start)return;
+    const delta=this.autoScroll.delta;
+    this.dragOffset.set({x:point.x-start.clientX+delta.x,y:point.y-start.clientY+delta.y});
+    this.pickPlace.hoveredTargetId.set(this.pickPlace.targetIdAt(point.x,point.y));
   }
 
   protected onPointerMove(event: PointerEvent): void {
-    const start = this.dragStart();
-
-    if (start === null || start.pointerId !== event.pointerId) {
-      return;
+    const start=this.dragStart();
+    if(!start||start.pointerId!==event.pointerId||!this.pickPlace.ownsPointer(event.pointerId,this.itemId()))return;
+    const point={x:event.clientX,y:event.clientY};
+    if(!this.isDragging()){
+      if(Math.hypot(point.x-start.clientX,point.y-start.clientY)<start.threshold)return;
+      this.pickPlace.draggedItemId.set(this.itemId());
+      this.autoScroll.begin(this.hostElement.nativeElement,p=>this.update(p));
     }
-
-    const offsetX = event.clientX - start.clientX;
-    const offsetY = event.clientY - start.clientY;
-    const distance = Math.hypot(offsetX, offsetY);
-
-    if (distance < DRAG_THRESHOLD_PX && !this.isDragging()) {
-      return;
-    }
-
-    this.pickPlace.draggedItemId.set(this.itemId());
-    this.dragOffset.set({ x: offsetX, y: offsetY });
-    this.pickPlace.hoveredTargetId.set(this.pickPlace.targetIdAt(event.clientX, event.clientY));
+    this.autoScroll.move(point);
+    this.update(point);
   }
 
   protected onPointerUp(event: PointerEvent): void {
-    const start = this.dragStart();
-
-    // Ein zweiter Finger auf derselben Kachel darf die laufende Geste nicht
-    // beenden — Kinderhände liegen selten einzeln auf einem Tablet.
-    if (start !== null && start.pointerId !== event.pointerId) {
-      return;
-    }
-
-    const wasDragging = this.isDragging();
-    const targetId = this.pickPlace.hoveredTargetId();
-
+    if(this.dragStart()?.pointerId!==event.pointerId)return;
+    // Some mobile browsers deliver a final release position without prior move.
+    this.onPointerMove(event);
+    const wasDragging=this.isDragging();
+    const targetId=wasDragging?this.pickPlace.targetIdAt(event.clientX,event.clientY):null;
     this.endGesture();
-
-    if (!wasDragging) {
-      return;
-    }
-
-    this.suppressNextClick = true;
-
-    if (targetId !== null) {
-      this.pickPlace.place(targetId, this.itemId());
-    }
+    if(!wasDragging)return;
+    this.suppressNextClick=true;
+    if(targetId!==null)this.pickPlace.place(targetId,this.itemId());
   }
 
-  protected onPointerCancel(): void {
+  protected onPointerCancel(event:PointerEvent):void {
+    if(this.dragStart()?.pointerId!==event.pointerId)return;
+    this.suppressNextClick=true;
     this.endGesture();
   }
 
-  /** Der Tipp-Weg: aufheben, oder wieder hinlegen, wenn schon aufgehoben. */
-  protected onClick(): void {
-    if (this.suppressNextClick) {
-      this.suppressNextClick = false;
-
+  protected onClick(event:MouseEvent):void {
+    if(event.detail>0&&(this.suppressNextClick||this.pickPlace.pointerActive||('isPrimary' in event&&!(event as PointerEvent).isPrimary))){
+      this.suppressNextClick=false;
       return;
     }
-
     this.pickPlace.toggleSelection(this.itemId());
   }
 
   /** Setzt alles zurück, was nur während einer Geste gilt — der Gegenstand springt zurück. */
   private endGesture(): void {
+    const start=this.dragStart();
     this.dragStart.set(null);
     this.dragOffset.set(null);
-    this.pickPlace.draggedItemId.set(null);
-    this.pickPlace.hoveredTargetId.set(null);
+    this.autoScroll.stop();
+    if(start){
+      this.pickPlace.endPointer(start.pointerId,this.itemId());
+      releasePointer(this.hostElement.nativeElement,start.pointerId);
+    }
   }
 }

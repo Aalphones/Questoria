@@ -17,6 +17,7 @@ import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -96,8 +97,11 @@ export class WordMatch {
   /** Der Hinweis bleibt bis zum nächsten richtigen Paar, die rote Markierung nur kurz. */
   private readonly isMissed = signal(false);
 
+  protected readonly tapOnly=signal(false);
+  protected toggleTapOnly():void{if(this.pointer===null)this.tapOnly.update(v=>!v);}
   protected readonly drag = signal<{ index: number; x: number; y: number; hover: number | null } | null>(null);
-  private pointer: { id: number; index: number; x: number; y: number } | null = null;
+  private pointer: { id: number; index: number; x: number; y: number; source:HTMLElement; threshold:number } | null = null;
+  private readonly dragScroll=new EdgeDragScroll();
   private suppressClick = false;
   protected readonly matchCount = computed(() => this.matchedPairs().length);
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -167,13 +171,13 @@ export class WordMatch {
   /** Vor dieser Aufgabe abgeschlossene Aufgaben — daraus werden die Fortschrittspunkte. */
 
   constructor() {
-    this.destroyRef.onDestroy(()=>this.stopSound?.());
+    this.destroyRef.onDestroy(()=>{this.stopSound?.();this.endWord();});
     this.run.trackInteraction({ matchedPairs: this.matchedPairs, selectedImage: this.selectedImage, selectedWord: this.selectedWord, mistakeCount: this.mistakeCount });
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
 
-  protected pickImage(pairIndex: number): void {
-    if (this.isLocked(pairIndex)) {
+  protected pickImage(event:MouseEvent,pairIndex: number): void {
+    if (this.isLocked(pairIndex) || this.pointer!==null || (event.detail>0&&'isPrimary' in event&&!(event as PointerEvent).isPrimary)) {
       return;
     }
 
@@ -197,27 +201,36 @@ export class WordMatch {
     if(pair.audio_path) this.narration.speak(pair.word,this.content.assetUrl(this.context(),pair.audio_path));
   }
   protected wordDown(event: PointerEvent, index: number): void {
-    if (event.button !== 0 || !event.isPrimary || this.isLocked(index)) return;
+    if(this.tapOnly()){if(startPointer(event))this.suppressClick=false;return;}
+    if (!startPointer(event) || this.pointer || this.isLocked(index)) return;
     this.suppressClick = false;
-    this.pointer = { id: event.pointerId, index, x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    const source=event.currentTarget as HTMLElement;
+    this.pointer = { id: event.pointerId, index, x: event.clientX, y: event.clientY, source, threshold:touchSlop(event.pointerType) };
+    if(!capturePointer(source,event.pointerId)){this.suppressClick=true;this.endWord();}
+  }
+  private updateDrag(point:DragPoint):void {
+    const p=this.pointer;
+    if(!p)return;
+    const delta=this.dragScroll.delta;
+    const hover=pointedElement(this.host.ownerDocument,point.x,point.y,'[data-word-target]',this.host);
+    this.drag.set({index:p.index,x:point.x-p.x+delta.x,y:point.y-p.y+delta.y,hover:hover?Number(hover.dataset['wordTarget']):null});
   }
   protected wordMove(event: PointerEvent): void {
     const p = this.pointer;
     if (!p || p.id !== event.pointerId) return;
-    const x = event.clientX - p.x, y = event.clientY - p.y;
-    if (!this.drag() && Math.hypot(x, y) < 8) return;
-    const hover = Array.from(this.host.querySelectorAll<HTMLElement>('[data-word-target]')).find(el => {
-      const r = el.getBoundingClientRect();
-      return !el.hasAttribute('disabled') && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
-    });
-    this.drag.set({ index: p.index, x, y, hover: hover ? Number(hover.dataset['wordTarget']) : null });
+    const point={x:event.clientX,y:event.clientY};
+    if (!this.drag()) {
+      if(Math.hypot(point.x-p.x,point.y-p.y)<p.threshold)return;
+      this.dragScroll.begin(p.source,point=>this.updateDrag(point));
+    }
+    this.dragScroll.move(point);
+    this.updateDrag(point);
   }
   protected wordUp(event: PointerEvent): void {
     if (this.pointer?.id !== event.pointerId) return;
     this.wordMove(event);
     const drag = this.drag();
-    this.wordCancel();
+    this.endWord();
     if (!drag) return;
     this.suppressClick = true;
     if (drag.hover !== null && !this.isLocked(drag.hover)) {
@@ -225,9 +238,17 @@ export class WordMatch {
       this.resolveAttempt(drag.hover, drag.index);
     }
   }
-  protected wordCancel(): void { this.pointer = null; this.drag.set(null); }
+  protected wordCancel(event:PointerEvent):void {
+    if(this.pointer?.id!==event.pointerId)return;
+    this.suppressClick=true;
+    this.endWord();
+  }
+  private endWord():void{
+    const p=this.pointer;this.pointer=null;this.drag.set(null);this.dragScroll.stop();
+    if(p)releasePointer(p.source,p.id);
+  }
   protected pickWord(event: MouseEvent, pairIndex: number): void {
-    if (event.detail > 0 && this.suppressClick) { this.suppressClick = false; return; }
+    if (event.detail > 0 && (this.suppressClick || this.pointer!==null || ('isPrimary' in event&&!(event as PointerEvent).isPrimary))) { this.suppressClick = false; return; }
 
     if (this.isLocked(pairIndex)) {
       return;

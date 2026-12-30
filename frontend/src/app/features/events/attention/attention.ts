@@ -5,6 +5,7 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { GameSound } from '../../../services/game-sound.service';
+import { startPointer,capturePointer,releasePointer,touchSlop } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
@@ -31,6 +32,8 @@ export class Attention {
   protected readonly mistakes = signal(0);
   protected readonly paused = signal(false);
   protected readonly slow = signal(false);
+  protected readonly calmMode=signal(false);
+  protected toggleCalm():void {this.calmMode.update(v=>!v);}
   protected readonly showAll = signal(false);
   protected readonly elapsedMs = signal(0);
   protected readonly clockRunning = signal(false);
@@ -41,6 +44,9 @@ export class Attention {
   protected readonly hint = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly waiting = signal(false);
+  protected readonly heldTarget=signal<string|null>(null);
+  private targetPointer:{id:number;item:Stimulus;source:HTMLElement;x:number;y:number;slop:number}|null=null;
+  private suppressTap=false;
   protected readonly missedId = signal<string | null>(null);
   protected readonly roundTargetCount = computed(() => expected(this.config(), this.round()).length);
   protected readonly slots = computed(() => this.round().items.map((item, index) => ({ item, visible: this.visible(index) })));
@@ -48,7 +54,7 @@ export class Attention {
   private missTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly round = computed(() => this.config().rounds[Math.min(this.roundIndex(), this.config().rounds.length - 1)]);
   protected readonly visibleItems = computed(() => this.round().items.filter((_, index) => this.visible(index)));
-  protected readonly motionStopped = computed(() => this.paused() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
+  protected readonly motionStopped = computed(() => this.paused() || this.calmMode() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
   protected readonly averageMs = computed(() => {
     const times = this.responseTimes();
     return times.length ? Math.round(times.reduce((sum, item) => sum + item, 0) / times.length) : null;
@@ -61,7 +67,7 @@ export class Attention {
   constructor() {
     this.run.trackInteraction({ roundIndex: this.roundIndex, selected: this.selected, answers: this.answers, mistakes: this.mistakes });
     const tick = setInterval(() => this.tick(), 100);
-    inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); clearTimeout(this.missTimer); clearInterval(tick); });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); clearTimeout(this.missTimer); clearInterval(tick);this.releaseTarget(); });
   }
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
   protected startAfterQuestion(): void {
@@ -97,6 +103,41 @@ export class Attention {
   }
   protected hear(item: Stimulus): void { this.narration.speak(item.label, item.audio_path ? this.url(item.audio_path) : undefined); }
   protected eligible(id: string): boolean { return canSelect(this.config(), this.round(), this.selected(), id); }
+  protected targetDown(event:PointerEvent,item:Stimulus):void {
+    if(!startPointer(event)||this.targetPointer||this.solved()||this.paused()||this.waiting())return;
+    this.suppressTap=false;
+    const source=event.currentTarget as HTMLElement;
+    this.targetPointer={id:event.pointerId,item,source,x:event.clientX,y:event.clientY,slop:touchSlop(event.pointerType)*1.5};
+    if(!capturePointer(source,event.pointerId)){this.releaseTarget();return;}
+    this.heldTarget.set(item.id);
+  }
+  protected targetMove(event:PointerEvent):void {
+    const p=this.targetPointer;
+    if(p?.id!==event.pointerId)return;
+    if(Math.hypot(event.clientX-p.x,event.clientY-p.y)>p.slop){
+      this.suppressTap=true;this.releaseTarget();
+    }
+  }
+  protected targetUp(event:PointerEvent):void {
+    const p=this.targetPointer;
+    if(p?.id!==event.pointerId)return;
+    this.suppressTap=true;
+    const moved=Math.hypot(event.clientX-p.x,event.clientY-p.y)>p.slop;
+    this.releaseTarget();
+    if(!moved)this.tap(p.item);
+  }
+  protected targetCancel(event:PointerEvent):void {
+    if(this.targetPointer?.id!==event.pointerId)return;
+    this.suppressTap=true;this.releaseTarget();
+  }
+  private releaseTarget():void {
+    const p=this.targetPointer;this.targetPointer=null;this.heldTarget.set(null);
+    if(p)releasePointer(p.source,p.id);
+  }
+  protected targetClick(event:MouseEvent,item:Stimulus):void {
+    if(event.detail>0&&(this.suppressTap||this.targetPointer!==null||('isPrimary'in event&&!(event as PointerEvent).isPrimary))){this.suppressTap=false;return;}
+    this.tap(item);
+  }
   protected tap(item: Stimulus): void {
     if (this.solved() || this.paused() || this.waiting() || !this.visibleItems().some(candidate => candidate.id === item.id)) return;
     if (!this.eligible(item.id)) { this.miss(item.id); return; }
@@ -118,6 +159,7 @@ export class Attention {
     }, delay);
   }
   protected togglePause(): void {
+    this.releaseTarget();
     this.paused.update(value => !value);
     if (this.paused() && this.waiting()) { clearTimeout(this.timer); this.waiting.set(false); }
   }
@@ -133,6 +175,7 @@ export class Attention {
     this.mistakes.update(n => n + 1); this.notice.set('Schau auf die Regel. Probiere es noch einmal.');
   }
   private nextRound(): void {
+    this.releaseTarget();
     this.missedId.set(null);
     this.roundIndex.update(n => n + 1); this.selected.set([]); this.hint.set(false);
     this.showAll.set(false); this.elapsedMs.set(0); this.responseStarted = 0;

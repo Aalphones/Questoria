@@ -3,6 +3,7 @@ import { EventContext } from '../../../models/event-runtime.types';
 import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { EdgeDragScroll, DragPoint, startPointer, capturePointer, releasePointer, touchSlop, pointedElement } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
@@ -39,15 +40,22 @@ export class MathWorkbench {
   protected readonly zoom = signal(100);
   protected readonly hand = signal<'hour' | 'minute'>('minute');
   private activePointer: number | null = null;
+  private instrumentSource:HTMLElement|null=null;
+  private sliderActive=false;
+  private readonly dragScroll=new EdgeDragScroll();
+  protected readonly gridPan=signal(false);
+  protected readonly tapOnly=signal(false);
+  protected toggleTapOnly():void{if(!this.gestureBusy)this.tapOnly.update(v=>!v);}
   private gestureRecorded = false;
   private dialPrevious: number | null = null;
   private dialRaw = 0;
   private gridPointer: number | null = null;
+  private gridSource:HTMLElement|null=null;
   private gridRecorded = false;
   private gridLast = -1;
-  private quantityPointer: { id: number; source: number; x: number; y: number } | null = null;
+  private quantityPointer: { id: number; source: number; x: number; y: number; element:HTMLElement; threshold:number } | null = null;
   private suppressTokenClick = false;
-  private piecePointer: {id:number; index:number; x:number;y:number} | null = null;
+  private piecePointer: {id:number; index:number; x:number;y:number;element:HTMLElement;threshold:number} | null = null;
   private suppressPieceClick = false;
   protected readonly movingPiece = signal<{ index:number;x:number;y:number;over:boolean } | null>(null);
   protected readonly carrying = signal<{ source: number; x: number; y: number; target: number | null } | null>(null);
@@ -119,6 +127,11 @@ export class MathWorkbench {
   constructor() {
     const navigation = new BoardNavigation(this.host);
     inject(DestroyRef).onDestroy(navigation.attach());
+    inject(DestroyRef).onDestroy(()=>{this.endToken();this.endPiece();this.endPaint();this.endInstrument();this.dragScroll.stop();});
+    const finishSlider=(event:PointerEvent):void=>{if(this.sliderActive)this.dialEnd(event);};
+    this.host.ownerDocument.addEventListener('pointerup',finishSlider);
+    this.host.ownerDocument.addEventListener('pointercancel',finishSlider);
+    inject(DestroyRef).onDestroy(()=>{this.host.ownerDocument.removeEventListener('pointerup',finishSlider);this.host.ownerDocument.removeEventListener('pointercancel',finishSlider);});
     this.run.trackInteraction({
       mathValues: this.saved, mathUndo: this.previous, mathFirst: this.firstAnswer,
       mathMistakes: this.mistakes, mathSolved: this.solved,
@@ -140,6 +153,12 @@ export class MathWorkbench {
     return this.content.assetUrl(this.context(), id);
   }
 
+  private get gestureBusy():boolean {
+    return this.activePointer!==null||this.gridPointer!==null||this.quantityPointer!==null||this.piecePointer!==null;
+  }
+  private physicalClickBlocked(event:MouseEvent):boolean {
+    return event.detail>0&&(this.gestureBusy||('isPrimary' in event&&!(event as PointerEvent).isPrimary));
+  }
   private change(next: readonly number[], record = true): boolean {
     if (this.solved() || next.every((value, i) => value === this.values()[i])) return false;
     if (record) this.previous.update(history => [...history.slice(-9), this.values()]);
@@ -149,7 +168,7 @@ export class MathWorkbench {
   }
 
   protected undo(): void {
-    if (this.solved()) return;
+    if (this.solved()||this.gestureBusy) return;
     const history = this.previous();
     if (!history.length) return;
     this.saved.set(history[history.length - 1]);
@@ -158,13 +177,14 @@ export class MathWorkbench {
   }
 
   protected reset(): void {
+    if(this.gestureBusy)return;
     this.change(this.initial());
     this.selectedGroup.set(null);
   }
 
   protected adjustGroup(index: number, difference: number): void {
     const config = this.quantity();
-    if (!config) return;
+    if (!config||this.gestureBusy) return;
     const next = [...this.values()];
     next[index] += difference;
     if (quantityValid(config, next)) { if (this.change(next)) this.sound.play('tap'); }
@@ -172,7 +192,7 @@ export class MathWorkbench {
   }
 
   protected chooseGroup(index: number): void {
-    if (this.solved()) return;
+    if (this.solved()||this.gestureBusy) return;
     const source = this.selectedGroup();
     if (source === null) {
       if (this.values()[index] > 0) this.selectedGroup.set(index);
@@ -191,34 +211,51 @@ export class MathWorkbench {
   }
 
   protected tokenDown(event: PointerEvent, index: number, slot: number): void {
+    if (this.solved() || !startPointer(event) || this.gestureBusy) return;
     this.suppressTokenClick = false;
-    if (this.solved() || event.button !== 0 || !event.isPrimary || slot >= this.values()[index]) return;
-    this.quantityPointer = { id: event.pointerId, source: index, x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if(this.tapOnly())return;
+    if(slot >= this.values()[index])return;
+    const element=event.currentTarget as HTMLElement;
+    this.quantityPointer = { id:event.pointerId, source:index, x:event.clientX, y:event.clientY,element,threshold:touchSlop(event.pointerType) };
+    if(!capturePointer(element,event.pointerId)){this.suppressTokenClick=true;this.endToken();}
+  }
+  private updateToken(point:DragPoint):void {
+    const start=this.quantityPointer;
+    if(!start)return;
+    const target=pointedElement(this.host.ownerDocument,point.x,point.y,'[data-quantity-group]',this.host);
+    this.carrying.set({source:start.source,x:point.x,y:point.y,target:target?Number(target.dataset['quantityGroup']):null});
   }
   protected tokenMove(event: PointerEvent): void {
     const start = this.quantityPointer;
     if (!start || start.id !== event.pointerId) return;
-    if (!this.carrying() && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8) return;
-    const target = Array.from(this.host.querySelectorAll<HTMLElement>('[data-quantity-group]')).find(el => {
-      const rect = el.getBoundingClientRect();
-      return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
-    });
-    this.carrying.set({ source: start.source, x: event.clientX, y: event.clientY, target: target ? Number(target.dataset['quantityGroup']) : null });
+    const point={x:event.clientX,y:event.clientY};
+    if (!this.carrying()) {
+      if(Math.hypot(point.x-start.x,point.y-start.y)<start.threshold)return;
+      this.dragScroll.begin(start.element,p=>this.updateToken(p));
+    }
+    this.dragScroll.move(point);
+    this.updateToken(point);
   }
   protected tokenUp(event: PointerEvent): void {
     if (this.quantityPointer?.id !== event.pointerId) return;
     this.tokenMove(event);
     const held = this.carrying();
-    this.cancelToken();
+    this.endToken();
     if (!held) return;
     this.suppressTokenClick = true;
     if (held.target !== null && held.source !== held.target) this.transfer(held.source, held.target);
     this.selectedGroup.set(null);
   }
-  protected cancelToken(): void { this.quantityPointer = null; this.carrying.set(null); }
+  protected cancelToken(event:PointerEvent):void {
+    if(this.quantityPointer?.id!==event.pointerId)return;
+    this.suppressTokenClick=true;this.endToken();
+  }
+  private endToken():void {
+    const p=this.quantityPointer;this.quantityPointer=null;this.carrying.set(null);
+    if(p){this.dragScroll.stop();releasePointer(p.element,p.id);}
+  }
   protected tokenTap(event: MouseEvent, index: number, slot: number): void {
-    if (event.detail > 0 && this.suppressTokenClick) { this.suppressTokenClick = false; return; }
+    if (this.physicalClickBlocked(event)||event.detail>0&&this.suppressTokenClick) { this.suppressTokenClick = false; return; }
     this.adjustGroup(index, slot < this.values()[index] ? -1 : 1);
   }
 
@@ -236,27 +273,49 @@ export class MathWorkbench {
       this.sound.play('tap');
     }
   }
+  protected toggleGridPan():void {
+    if(this.gridPointer!==null)this.endPaint();
+    this.gridPan.update(v=>!v);
+  }
   protected paintDown(event: PointerEvent, index: number): void {
-    if (event.button !== 0 || !event.isPrimary || this.solved()) return;
-    this.gridPointer = event.pointerId; this.gridLast = index; this.gridRecorded = false;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if(this.gridPan()||!startPointer(event)||this.gestureBusy||this.solved())return;
+    const source=event.currentTarget as HTMLElement;
+    this.gridPointer=event.pointerId;this.gridSource=source;this.gridLast=index;this.gridRecorded=false;
+    if(!capturePointer(source,event.pointerId)){this.endPaint();return;}
+    this.dragScroll.begin(source,p=>this.updatePaint(p));
+    this.dragScroll.move({x:event.clientX,y:event.clientY});
     this.fillCell(index);
   }
-  protected paintMove(event: PointerEvent): void {
-    if (this.gridPointer !== event.pointerId) return;
-    const element = this.host.ownerDocument.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-grid-index]');
-    if (!element || !this.host.contains(element)) return;
-    const index = Number(element.dataset['gridIndex']);
-    if (index !== this.gridLast) {
-      const config = this.grid();
-      const cells = config && config.topology !== 'wall' ? strokeCells(this.gridLast, index, config.columns) : [index];
-      this.gridLast = index;
-      for (const cell of cells) this.fillCell(cell);
+  private updatePaint(point:DragPoint):void {
+    if(this.gridPointer===null)return;
+    const element=pointedElement(this.host.ownerDocument,point.x,point.y,'[data-grid-index]',this.host);
+    if(!element)return;
+    const index=Number(element.dataset['gridIndex']);
+    if(index!==this.gridLast){
+      const config=this.grid();
+      const cells=config&&config.topology!=='wall'?strokeCells(this.gridLast,index,config.columns):[index];
+      this.gridLast=index;
+      for(const cell of cells)this.fillCell(cell);
     }
   }
-  protected paintEnd(): void { this.gridPointer = null; this.gridRecorded = false; this.gridLast = -1; }
+  protected paintMove(event: PointerEvent): void {
+    if(this.gridPointer!==event.pointerId)return;
+    const point={x:event.clientX,y:event.clientY};
+    this.dragScroll.move(point);
+    this.updatePaint(point);
+  }
+  protected paintEnd(event:PointerEvent):void {
+    if(this.gridPointer!==event.pointerId)return;
+    if(event.type==='pointerup')this.paintMove(event);
+    this.endPaint();
+  }
+  private endPaint():void {
+    const pointer=this.gridPointer,source=this.gridSource;
+    this.gridPointer=null;this.gridSource=null;this.gridRecorded=false;this.gridLast=-1;
+    if(pointer!==null&&source){this.dragScroll.stop();releasePointer(source,pointer);}
+  }
   protected cellClick(event: MouseEvent, index: number): void {
-    if (event.detail === 0) this.fillCell(index);
+    if(event.detail===0)this.fillCell(index);
   }
   protected countOption(option: number): number {
     return this.values().filter(value => value === option).length;
@@ -297,7 +356,7 @@ export class MathWorkbench {
   }
   protected adjustPiece(index: number, difference: number): void {
     const config = this.tool();
-    if (!config?.denominations?.length) return;
+    if (!config?.denominations?.length||this.gestureBusy) return;
     const next = [...this.values()];
     next[index] += difference;
     if (piecesValid(config, next)) { if(this.change(next)) this.sound.play('collect'); }
@@ -305,56 +364,82 @@ export class MathWorkbench {
   }
 
   protected pieceDown(event: PointerEvent, index:number):void {
-    this.suppressPieceClick = false;
-    if (this.solved() || event.button!==0 || !event.isPrimary) return;
-    this.piecePointer={id:event.pointerId,index,x:event.clientX,y:event.clientY};
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if(this.solved()||!startPointer(event)||this.gestureBusy)return;
+    this.suppressPieceClick=false;
+    if(this.tapOnly())return;
+    const element=event.currentTarget as HTMLElement;
+    this.piecePointer={id:event.pointerId,index,x:event.clientX,y:event.clientY,element,threshold:touchSlop(event.pointerType)};
+    if(!capturePointer(element,event.pointerId)){this.suppressPieceClick=true;this.endPiece();}
+  }
+  private updatePiece(point:DragPoint):void {
+    const p=this.piecePointer;
+    if(!p)return;
+    const over=!!pointedElement(this.host.ownerDocument,point.x,point.y,'[data-piece-target]',this.host);
+    this.movingPiece.set({index:p.index,x:point.x,y:point.y,over});
   }
   protected pieceMove(event:PointerEvent):void {
     const p=this.piecePointer;
-    if (!p || p.id!==event.pointerId) return;
-    if(!this.movingPiece() && Math.hypot(event.clientX-p.x,event.clientY-p.y)<8) return;
-    const r=this.host.querySelector('[data-piece-target]')?.getBoundingClientRect();
-    const over=!!r && event.clientX>=r.left && event.clientX<=r.right && event.clientY>=r.top && event.clientY<=r.bottom;
-    this.movingPiece.set({index:p.index,x:event.clientX,y:event.clientY,over});
+    if(!p||p.id!==event.pointerId)return;
+    const point={x:event.clientX,y:event.clientY};
+    if(!this.movingPiece()){
+      if(Math.hypot(point.x-p.x,point.y-p.y)<p.threshold)return;
+      this.dragScroll.begin(p.element,point=>this.updatePiece(point));
+    }
+    this.dragScroll.move(point);this.updatePiece(point);
   }
   protected pieceUp(event:PointerEvent):void {
     if(this.piecePointer?.id!==event.pointerId)return;
     this.pieceMove(event);
     const piece=this.movingPiece();
-    this.cancelPiece();
+    this.endPiece();
     if(!piece)return;
     this.suppressPieceClick=true;
     if(piece.over)this.adjustPiece(piece.index,1);
   }
-  protected cancelPiece():void {this.piecePointer=null;this.movingPiece.set(null);}
+  protected cancelPiece(event:PointerEvent):void{
+    if(this.piecePointer?.id!==event.pointerId)return;
+    this.suppressPieceClick=true;this.endPiece();
+  }
+  private endPiece():void {
+    const p=this.piecePointer;this.piecePointer=null;this.movingPiece.set(null);
+    if(p){this.dragScroll.stop();releasePointer(p.element,p.id);}
+  }
   protected pieceTap(event:MouseEvent,index:number):void {
-    if(event.detail>0 && this.suppressPieceClick){this.suppressPieceClick=false;return;}
+    if(this.physicalClickBlocked(event)||event.detail>0&&this.suppressPieceClick){this.suppressPieceClick=false;return;}
     this.adjustPiece(index,1);
   }
+  protected sliderDown(event:PointerEvent):void{
+    if(!startPointer(event)||this.gestureBusy||this.solved())return;
+    this.activePointer=event.pointerId;this.gestureRecorded=false;
+    this.sliderActive=true;this.instrumentSource=event.currentTarget as HTMLElement;
+    // Keep the browser's native capture of the slider thumb.
+  }
+  protected sliderChanged():void { if(this.sliderActive)this.endInstrument(); }
   protected slide(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     this.setAmount(inputElement.valueAsNumber);
   }
   protected dialStart(event: PointerEvent): void {
-    if (this.solved()) return;
-    if (event.button !== 0 || !event.isPrimary) return;
+    if(this.solved()||!startPointer(event)||this.gestureBusy)return;
     this.gestureRecorded = false;
     this.dialPrevious = null;
     this.activePointer = event.pointerId;
-    const rect=(event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.instrumentSource=event.currentTarget as HTMLElement;
+    const rect=this.instrumentSource.getBoundingClientRect();
     const x=(event.clientX-rect.left)*200/rect.width-100,y=(event.clientY-rect.top)*200/rect.height-100;
     const hour=this.amount()*Math.PI/360, minute=this.amount()*Math.PI/30;
     const hourDist=Math.hypot(x-47*Math.sin(hour),y+47*Math.cos(hour));
     const minuteDist=Math.hypot(x-67*Math.sin(minute),y+67*Math.cos(minute));
-    if (Math.min(hourDist,minuteDist) <= 16) this.hand.set(hourDist < minuteDist ? 'hour':'minute');
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if (Math.min(hourDist,minuteDist) <= 30) this.hand.set(hourDist < minuteDist ? 'hour':'minute');
+    if(!capturePointer(this.instrumentSource,event.pointerId)){this.endInstrument();return;}
     this.dialMove(event);
   }
   protected dialMove(event: PointerEvent): void {
     if (this.activePointer !== event.pointerId || this.solved()) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const angle = (Math.atan2(event.clientX - rect.left - rect.width / 2, rect.top + rect.height / 2 - event.clientY) + Math.PI * 2) % (Math.PI * 2);
+    const offsetX=event.clientX-rect.left-rect.width/2,offsetY=event.clientY-rect.top-rect.height/2;
+    if(Math.hypot(offsetX,offsetY)<Math.min(rect.width,rect.height)*.12)return;
+    const angle = (Math.atan2(offsetX,-offsetY) + Math.PI * 2) % (Math.PI * 2);
     const value = this.amount();
     if (this.hand() === 'hour') {
       const hour = Math.round(angle / (Math.PI * 2) * 12) % 12;
@@ -369,15 +454,29 @@ export class MathWorkbench {
       this.setAmount(this.dialRaw);
     }
   }
-  protected dialEnd(): void {
-    this.activePointer = null; this.gestureRecorded = false; this.dialPrevious = null;
+  protected dialRelease(event:PointerEvent):void{
+    if(this.activePointer!==event.pointerId)return;
+    this.dialMove(event);this.endInstrument();
+  }
+  protected scaleRelease(event:PointerEvent,vertical:boolean):void{
+    if(this.activePointer!==event.pointerId)return;
+    this.scaleMove(event,vertical);this.endInstrument();
+  }
+  protected dialEnd(event:PointerEvent):void{
+    if(this.activePointer!==event.pointerId)return;
+    this.endInstrument();
+  }
+  private endInstrument():void{
+    const source=this.instrumentSource,pointer=this.activePointer;
+    this.instrumentSource=null;this.activePointer=null;this.sliderActive=false;this.gestureRecorded=false;this.dialPrevious=null;
+    if(source&&pointer!==null)releasePointer(source,pointer);
   }
   protected scaleDown(event: PointerEvent, vertical: boolean): void {
-    if (this.solved() || event.button !== 0 || !event.isPrimary || this.tool()?.denominations?.length) return;
-    this.activePointer = event.pointerId;
-    this.gestureRecorded = false;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    this.scaleMove(event, vertical);
+    if(this.solved()||!startPointer(event)||this.gestureBusy||this.tool()?.denominations?.length)return;
+    this.activePointer=event.pointerId;this.gestureRecorded=false;
+    this.instrumentSource=event.currentTarget as HTMLElement;
+    if(!capturePointer(this.instrumentSource,event.pointerId)){this.endInstrument();return;}
+    this.scaleMove(event,vertical);
   }
   protected scaleMove(event: PointerEvent, vertical: boolean): void {
     if (this.activePointer !== event.pointerId || this.solved()) return;
@@ -405,7 +504,7 @@ export class MathWorkbench {
   }
 
   protected confirm(): void {
-    if (this.solved()) return;
+    if (this.solved()||this.gestureBusy) return;
     const config = this.config(), values = this.values();
     if (config.free_play) {
       this.solved.set(true);

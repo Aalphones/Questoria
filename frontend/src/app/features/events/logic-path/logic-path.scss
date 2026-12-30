@@ -1,6 +1,6 @@
 :host { display: block; min-height: 0; }
 .logic { display: grid; gap: .45rem; width: min(94vw, 46rem); max-height: 72dvh; overflow-y: auto; margin: auto; padding: .5rem; border-radius: 1rem; background: #f9f0d8ed; color: #173442; }
-.grid { display: grid; width: min(70vw, 44dvh, 30rem); margin: auto; gap: 2px; }
+.grid { display:grid; width:min(100%,max(13rem,48dvh),34rem);min-width:calc(var(--columns,1)*2.75rem); margin:auto; gap:2px; }
 .tile { aspect-ratio: 1; display: grid; place-items: center; position: relative; border: 1px solid #31534f; border-radius: .2rem; background: #d4dfca; color: #173442; font-size: clamp(.85rem, 3vw, 1.8rem); padding: 0; }
 .wall { background: repeating-linear-gradient(45deg, #64726f, #64726f 5px, #455951 5px, #455951 10px); }
 .goal { background: #f4d284; }
@@ -8,11 +8,11 @@
 .robot { position: absolute; width: 75%; height: 75%; object-fit: contain; }
 .direction { position: absolute; bottom: 0; font-size: 1rem; color: #0c4665; text-shadow: 0 0 3px white; }
 .controls, .command-list { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
-button { min-height: 44px; border: 1px solid #31534f; border-radius: .5rem; padding: .3rem .6rem; font-size: .9rem; color: #173442; background: #fffaf0; cursor: pointer; }
+button { min-height: 44px; border: 1px solid #31534f; border-radius: .5rem; padding: .3rem .6rem; font:inherit; font-size:var(--font-size-frame-small); color: #173442; background: #fffaf0; cursor:pointer; touch-action:manipulation;min-width:44px; }
 button:focus-visible { outline: 3px solid #1669a2; outline-offset: 1px; }
 button:disabled { opacity: .7; cursor: default; }
-.command-list { min-height: 2rem; padding: .3rem; background: #cadccc; border-radius: .4rem; }
-.pipe { padding: 0; min-height: 0; background: #e4eee2; }
+.command-list { justify-content:flex-start; flex-wrap:nowrap; min-height: 2.75rem; overflow-x:auto; touch-action:pan-x pan-y; padding: .3rem; background: #cadccc; border-radius: .4rem; }
+.pipe { padding: 0; min-height:2.75rem; min-width:2.75rem; background: #e4eee2; }
 .pipe svg { width: 100%; height: 100%; grid-area: 1/1; stroke: #53645f; fill: #53645f; stroke-width: 7; }
 .pipe.powered svg { stroke: #148368; fill: #148368; }
 .pipe span { grid-area: 1/1; z-index: 1; padding: .1rem; background: #fff9da; font-size: .6rem; }
@@ -22,9 +22,9 @@ button:disabled { opacity: .7; cursor: default; }
 
 
 .logic {width:min(96cqw,65rem);max-height:unset;background:var(--look-paper);color:var(--look-on-paper);}
-.logic-stage {display:grid;justify-items:center;position:relative;}
-.robot-grid {position:relative;gap:0;width:min(100%,55dvh,34rem);}
-.robot-grid .tile {min-height:0;border-radius:.22rem;cursor:pointer;}
+.logic-stage {display:grid;justify-items:start;position:relative;overflow:auto;max-width:100%;min-width:0;touch-action:pan-x pan-y;}
+.robot-grid {position:relative;gap:0;}
+.robot-grid .tile {min-height:2.75rem;min-width:2.75rem;border-radius:.22rem;cursor:pointer;}
 .robot-motion {position:absolute;translate:-50% -50%;width:calc(86% / var(--columns));height:calc(86% / var(--rows));pointer-events:none;z-index:3;display:grid;place-items:center;transition:left .34s cubic-bezier(.15,.7,.25,1),top .34s cubic-bezier(.15,.7,.25,1);}
 .robot-motion img {display:block;max-width:90%;max-height:90%;object-fit:contain;filter:drop-shadow(0 3px 2px color-mix(in srgb,var(--look-line) 60%,transparent));}
 .robot-motion .direction {position:absolute;inset:auto 0 5%;font-size:clamp(.65rem,2vw,1.3rem);text-align:center;transition:transform .28s ease;}
@@ -38,3 +38,5 @@ button:disabled { opacity: .7; cursor: default; }
 @keyframes power-stream {to{stroke-dashoffset:-16;}}
 @keyframes robot-block {30%,70%{translate:-.14rem 0;}50%{translate:.14rem 0;}}
 @media(prefers-reduced-motion:reduce){.robot-motion,.robot-motion .direction,.pipe svg{transition:none;}.pipe.powered svg path,.robot-motion.blocked img,.robot-motion.blocked .robot-fallback{animation:none;}}
+
+.logic-toolbar{display:grid;gap:.3rem;min-width:0;align-content:end}.logic-toolbar .controls{justify-content:flex-end;gap:.25rem}.command-key{font-size:1.35rem;font-weight:700}.logic-run{background:var(--look-primary);color:var(--look-on-primary);font-weight:700}.command-list button{flex:0 0 auto;}

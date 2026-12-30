@@ -1,0 +1,109 @@
+/** Shared by the card and workbench drag gestures; never persists a pointer. */
+export interface DragPoint { readonly x:number; readonly y:number; }
+export function startPointer(event:PointerEvent):boolean {
+  return event.isPrimary && event.button===0;
+}
+export function ownsPointer(id:number|null|undefined,event:Pick<PointerEvent,'pointerId'>):boolean {
+  return id!==null && id!==undefined && id===event.pointerId;
+}
+export function capturePointer(element:HTMLElement,id:number):boolean {
+  try { element.setPointerCapture(id); return true; }
+  catch { return false; } // Pointer already cancelled (e.g. OS gesture).
+}
+/** Only the pointer owner may release/cancel an in-progress gesture. */
+export function releasePointer(element:HTMLElement,id:number):void {
+  try { if(element.hasPointerCapture(id)) element.releasePointerCapture(id); }
+  catch { /* OS/browser already cancelled. */ }
+}
+export function touchSlop(pointerType:string):number {
+  return pointerType==='touch' ? 12 : 7;
+}
+/** Use painted, currently visible elements, not a stale/offscreen DOM rectangle. */
+export function pointedElement<T extends HTMLElement>(doc:Document,x:number,y:number,selector:string,root:HTMLElement):T|null {
+  for(const candidate of doc.elementsFromPoint(x,y)) {
+    const target=candidate.closest<T>(selector);
+    if(target && root.contains(target) && !target.matches(':disabled,[aria-disabled="true"]')) return target;
+  }
+  return null;
+}
+interface ScrollOrigin { readonly el:HTMLElement; readonly left:number; readonly top:number; }
+
+/** Signed edge velocity, with a gentle ramp and an explicit inside/near-edge band. */
+export function edgeVelocity(point:number,start:number,end:number,band=42):number {
+  if(end-start<8) return 0;
+  const edge=Math.min(band,(end-start)/3);
+  if(point < start-edge || point > end+edge) return 0;
+  if(point<start+edge) return -Math.min(1,(start+edge-point)/edge)*12;
+  if(point>end-edge) return Math.min(1,(point-end+edge)/edge)*12;
+  return 0;
+}
+
+/** One animation-frame loop per active drag. Supports nested x/y scrolling.
+ * The cumulative scroll delta keeps a translated source under the finger;
+ * hover hit testing happens again after scroll even if the finger is stationary.
+ */
+export class EdgeDragScroll {
+  private origins:readonly ScrollOrigin[]=[];
+  private point:DragPoint|null=null;
+  private frame:number|null=null;
+  private refresh:((p:DragPoint)=>void)|null=null;
+  private view:Window|null=null;
+
+  begin(source:HTMLElement,refresh:(p:DragPoint)=>void):void {
+    this.stop();
+    this.view=source.ownerDocument.defaultView;
+    const entries:ScrollOrigin[]=[];
+    for(let el=source.parentElement; el; el=el.parentElement){
+      const style=this.view?.getComputedStyle(el);
+      if(!style) continue;
+      if(/auto|scroll/.test(style.overflowX+' '+style.overflowY))
+        entries.push({el,left:el.scrollLeft,top:el.scrollTop});
+    }
+    this.origins=entries;
+    this.refresh=refresh;
+  }
+  get delta():DragPoint {
+    return this.origins.reduce((p,{el,left,top})=>({x:p.x+el.scrollLeft-left,y:p.y+el.scrollTop-top}),{x:0,y:0});
+  }
+  move(point:DragPoint):void {
+    this.point=point;
+    if(this.frame===null&&this.view) this.frame=this.view.requestAnimationFrame(()=>this.tick());
+  }
+  stop():void {
+    if(this.frame!==null)this.view?.cancelAnimationFrame(this.frame);
+    this.frame=null;this.origins=[];this.point=null;this.refresh=null;this.view=null;
+  }
+  private tick():void {
+    this.frame=null;
+    const p=this.point,w=this.view;
+    if(!p||!w)return;
+    let xMoved=false,yMoved=false;
+    for(const {el} of this.origins){
+      if(!el.isConnected)continue;
+      const rect=el.getBoundingClientRect();
+      let left=Math.max(0,rect.left),top=Math.max(0,rect.top),right=Math.min(w.innerWidth,rect.right),bottom=Math.min(w.innerHeight,rect.bottom);
+      // Ancestors with an overflow clip narrow the visible edge region.
+      for(let outer=el.parentElement;outer;outer=outer.parentElement){
+        const style=w.getComputedStyle(outer),r=outer.getBoundingClientRect();
+        if(/auto|scroll|hidden|clip/.test(style.overflowX)){left=Math.max(left,r.left);right=Math.min(right,r.right);}
+        if(/auto|scroll|hidden|clip/.test(style.overflowY)){top=Math.max(top,r.top);bottom=Math.min(bottom,r.bottom);}
+      }
+      const style=w.getComputedStyle(el);
+      const oldX=el.scrollLeft,oldY=el.scrollTop;
+      if(!xMoved&&el.scrollWidth>el.clientWidth&&/auto|scroll/.test(style.overflowX)&&p.y>=top-42&&p.y<=bottom+42)
+        el.scrollLeft+=edgeVelocity(p.x,left,right);
+      if(!yMoved&&el.scrollHeight>el.clientHeight&&/auto|scroll/.test(style.overflowY)&&p.x>=left-42&&p.x<=right+42)
+        el.scrollTop+=edgeVelocity(p.y,top,bottom);
+      xMoved||=el.scrollLeft!==oldX;yMoved||=el.scrollTop!==oldY;
+      if(xMoved&&yMoved)break;
+    }
+    if(xMoved||yMoved)this.refresh?.(p);
+    if((xMoved||yMoved)&&this.view&&this.point)this.frame=this.view.requestAnimationFrame(()=>this.tick());
+  }
+}
+
+/** Maps a visible rail to discrete tick centers, regardless of native slider skin. */
+export function railIndex(x:number,left:number,width:number,count:number):number {
+  if(count<=1||width<=0)return 0;
+  return Math.max(0,Math.min(count-1,Math.floor((x-left)/width*count)));
+}
