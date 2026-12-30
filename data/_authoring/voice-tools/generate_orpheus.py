@@ -136,6 +136,9 @@ class OrpheusEngine:
         input_ids = self.build_prompt(voice, text)
         attention_mask = torch.ones_like(input_ids)
         max_new_tokens = estimate_new_token_budget(text, settings.max_new_tokens)
+        # Ein Wiederholungsversuch bekommt mehr Luft, falls die Stimme langsam spricht und abgeschnitten wurde.
+        extra = int(getattr(settings, "extra_seconds", 0) * AUDIO_TOKENS_PER_SECOND)
+        max_new_tokens = min(max_new_tokens + extra, settings.max_new_tokens)
 
         with torch.inference_mode():
             generated = self.model.generate(

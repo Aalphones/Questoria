@@ -131,8 +131,14 @@ async function speech(input, dir) {
   const useTorchKokoro = input.engine === 'kokoro' && input.voice !== 'martin';
   const python = join(tools, useTorchKokoro ? '.venv-kokoro' : '.venv-orpheus', 'Scripts/python.exe');
   const target = join(dir, 'voice.mp3');
-  await run(python, [join(tools, 'generate_line.py'), '--engine', input.engine,
-    '--voice=' + input.voice, '--text=' + input.prompt, '--out', target], { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
+  try {
+    await run(python, [join(tools, 'generate_line.py'), '--engine', input.engine,
+      '--voice=' + input.voice, '--text=' + input.prompt, '--out', target], { ...options, env: {...options.env, HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} });
+  } catch (error) {
+    // Code 3: jeder Versuch hatte fehlende, falsche oder zusätzliche Wörter.
+    if (error.code !== 3) throw error;
+    throw new RenderError('speech_mismatch', /abgewiesen: (.*)/.exec(String(error.stderr))?.[1].trim() ?? '');
+  }
   return { bytes: await readFile(target), role: 'voice', extension: 'mp3', mime: 'audio/mpeg', model: input.engine };
 }
 
@@ -187,9 +193,9 @@ async function processNext(call, type, profile, report, capability) {
         || ['RATE_LIMITED', 'expired_upload', 'incomplete_upload'].includes(code);
     let reason = step + '_' + (/^[a-zA-Z0-9_]+$/.test(code ?? '') ? code : 'failed');
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
-    if (code === 'sprite_preflight') reason = (reason + ': ' + error.message).slice(0, 500);
+    if (code === 'sprite_preflight' || code === 'speech_mismatch') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
-    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'speech_unavailable', 'render_uncertain', 'backend_busy', 'backend_unreachable'];
+    const known = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch','render_uncertain', 'backend_busy', 'backend_unreachable'];
     await report({ stage: 'error', job_id: job.job_id,
       code: known.includes(code) ? code : step === 'delivery' ? 'delivery_failed' : 'generation_failed' });
     await call('fail_job', { job_id: job.job_id, reason, retryable });
@@ -242,7 +248,7 @@ async function main() {
     if (Date.now() < retryTelemetryAfter) return;
     try {
       await call('report_worker', {
-        version: '1.1.1',
+        version: '1.1.2',
         platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
         types: ['scene_compile', ...(availableSpeech.voices.length ? ['speech'] : []), 'image', ...Object.keys(availableAudio)],
         models: ['Krea2', 'Flux2', ...availableSpeech.models, 'scene', ...Object.keys(availableAudio).map(type => audioModels[type])],

@@ -9,9 +9,10 @@ def available(module):
     return importlib.util.find_spec(module) is not None
 
 
-def snapshot(model):
+def snapshot(model, *patterns):
+    # Nur die benötigten Dateien verlangen: ein fehlendes README macht ein Modell sonst "unvollständig".
     from huggingface_hub import snapshot_download
-    return Path(snapshot_download(model, local_files_only=True))
+    return Path(snapshot_download(model, local_files_only=True, allow_patterns=list(patterns)))
 
 
 def complete_weights(path):
@@ -29,14 +30,16 @@ def main():
     result = []
     try:
         if route == "orpheus":
-            if all(available(name) for name in ("torch", "transformers", "snac", "numpy", "soundfile", "huggingface_hub")):
-                model = snapshot("SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1")
-                snac = snapshot("hubertsiuzdak/snac_24khz")
-                if complete_weights(model) and complete_weights(snac) and any((model / x).is_file() for x in ("tokenizer.json", "tokenizer.model")):
+            if all(available(name) for name in ("torch", "transformers", "snac", "numpy", "soundfile", "huggingface_hub", "faster_whisper")):
+                model = snapshot("SebastianBodza/Kartoffel_Orpheus-3B_german_natural-v0.1", "*.json", "*.safetensors", "tokenizer.model")
+                snac = snapshot("hubertsiuzdak/snac_24khz", "config.json", "pytorch_model.bin")
+                # Ohne Spracherkennung wird keine Aufnahme geprüft, also auch keine Stimme gemeldet.
+                whisper = snapshot("Systran/faster-whisper-small", "config.json", "model.bin", "tokenizer.json", "vocabulary.*")
+                if (whisper / "model.bin").is_file() and complete_weights(model) and complete_weights(snac) and any((model / x).is_file() for x in ("tokenizer.json", "tokenizer.model")):
                     result = "Jakob Anton Julian Jan Alexander Emil Ben Elias Felix Jonas Noah Maximilian Sophie Marie Mia Maria Sophia Lina Lea".split()
         elif route == "kokoro":
             if all(available(name) for name in ("kokoro", "torch", "numpy", "soundfile", "huggingface_hub")):
-                model = snapshot("hexgrad/Kokoro-82M")
+                model = snapshot("hexgrad/Kokoro-82M", "config.json", "kokoro-v1_0.pth")
                 if (model / "config.json").is_file() and (model / "kokoro-v1_0.pth").is_file():
                     result = [p.stem for p in (model / "voices").glob("*.pt") if p.is_file() and p.stat().st_size > 0]
         elif route == "http":

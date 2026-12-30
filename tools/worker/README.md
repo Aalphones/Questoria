@@ -35,9 +35,9 @@ Den ausgegebenen Link im Browser öffnen und am selben Konto anmelden, das die A
 
 Server zuerst auf Migration 055 aktualisieren, anschließend laufenden Worker-Auftrag abwarten, Worker stoppen und neu starten. Keine Modelle automatisch herunterladen. Die frühere manuelle ComfyUI-Erzeugung nutzt dieselben Abläufe:
 
-- Musik: [ACE-Step 1.5 Checkpoint, offizielle Vorlage](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/audio_ace_step_1_5_checkpoint.json), identische Knotenverbindungen als gekürzter API-Graph im Modul audio.mjs; Standarddatei ace_step_1.5_turbo_aio.safetensors, 8 Schritte, Batch 1, instrumental. Dauer 78–198 s (durch die tatsächlichen Knotengrenzen gedeckelt, mindestens 3 s Überlänge) rendert 60–180 s fertige Schleife. 18 s Puffer hält das ACE-Outro möglichst aus der Schleife. Eine Stille von mindestens 2,5 s im verwendeten Abschnitt verwirft den Take ohne automatisches Neurendern.
+- Musik: [ACE-Step 1.5 Checkpoint, offizielle Vorlage](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/audio_ace_step_1_5_checkpoint.json), identische Knotenverbindungen als gekürzter API-Graph im Modul audio.mjs; Standarddatei ace_step_1.5_turbo_aio.safetensors, 8 Schritte, Batch 1, instrumental. Dauer 78–198 s (durch die tatsächlichen Knotengrenzen gedeckelt, mindestens 3 s Überlänge) rendert 60–180 s fertige Schleife. Aus den 18 s Puffer wählt [loop.mjs](loop.mjs) den Startpunkt so, dass leises Intro und Ausklang wegfallen, beide Enden gleich laut sind und die Naht ruhig liegt. Eine Stille von mindestens 2,5 s in der Schleife verwirft den Take ohne automatisches Neurendern.
 - Geräusche: die bereits lokal erprobte [Stable Audio 3 Medium API-Vorlage](../../data/_authoring/audio-prompts/geraeusch.json), stable_audio_3_medium.safetensors und t5gemma_b_b_ul2.safetensors, 8 Schritte, Batch 1. 1–2 s.
-- FFmpeg/FFprobe mit libmp3lame, loudnorm, acrossfade, silenceremove, silencedetect im Suchpfad. Ausgabe immer MP3 44,1 kHz, 128 kbit/s, -18 LUFS Zielpegel, ohne prompt-/workflow-Metadaten. Musik wird mit einem linearen 3-s-Crossfade überblendet (keine zusätzliche Anhebung bei stark korrelierten Signalen), SFX am Beginn entstummt; Rückgabe ist ein noch zu hörendes Medium, keine automatische Inhaltsfreigabe.
+- FFmpeg/FFprobe mit libmp3lame, ebur128, volume, silenceremove, loudnorm im Suchpfad. Ausgabe immer MP3 44,1 kHz, 128 kbit/s, -18 LUFS Zielpegel, ohne prompt-/workflow-Metadaten. Musik bekommt eine 3-s-Überblendung gleicher Leistung und **einen** festen Verstärkungsfaktor, nichts wird im Verlauf nachgeregelt; reicht die Spitze nicht, bleibt das Stück leiser. An der fertigen MP3 werden Lautheit, Spitze und Naht gemessen und im Terminal ausgegeben; über 3 dB Pegelsprung zwischen letzter und erster Sekunde scheitert der Auftrag mit audio_loop_seam. SFX werden am Beginn entstummt. Rückgabe ist ein noch zu hörendes Medium, keine automatische Inhaltsfreigabe.
 
 Die lokalen Modellnamen können optional in tools/worker/audio-profile.json (nicht Git) angepasst werden. Beispiel:
 
@@ -120,3 +120,12 @@ unvollständige Modelle bleiben unerreichbar; die Queue filtert nach den
 tatsächlich gemeldeten Stimmen. HTTP Martin ist nur bei erreichbarer lokaler
 Voices-Liste verfügbar. Die lokale Hörprüfung und tatsächliche Laufzeitprobe
 bleiben beim Betreiber.
+
+Ab Worker 1.1.2 wird jede Orpheus-Aufnahme per Spracherkennung wortgenau
+geprüft ([check_speech.py](../../data/_authoring/voice-tools/check_speech.py),
+faster-whisper small auf der CPU). Fehlende, falsche oder zusätzliche Wörter und
+Ton nach dem letzten Wort verwerfen den Versuch; nach vier Versuchen scheitert
+der Auftrag mit generation_speech_mismatch samt Gehörtem. Ohne lokales
+Erkennungsmodell meldet der Worker keine Orpheus-Stimme. Die Erkennung irrt auch
+selbst, besonders bei kurzen Befehlen und Eigennamen: dann Text umformulieren
+oder eine andere Stimme wählen.
