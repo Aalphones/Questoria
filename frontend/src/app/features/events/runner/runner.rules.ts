@@ -3,9 +3,10 @@ export const TICK_MS = 50;
 export const MAX_TROOP = 200;
 export type Profile = 'ground' | 'flight' | 'troop';
 export type Command = 'left' | 'right' | 'up' | 'down' | 'action' | 'boost';
-export type PieceKind = 'pickup' | 'ring' | 'hurdle' | 'overhang' | 'block' | 'enemy' | 'gate' | 'ally';
+export type PieceKind = 'pickup' | 'ring' | 'hurdle' | 'overhang' | 'block' | 'enemy' | 'gate' | 'ally' | 'module';
 export interface Piece {
   readonly lane: number;
+  readonly module_id?:string;
   readonly altitude?: number;
   readonly kind: PieceKind;
   readonly label?: string;
@@ -28,7 +29,10 @@ export interface RunnerAnimation {
   readonly fire?: readonly RunnerFrameMedia[];
 }
 export interface RunnerCurve { readonly at: number; readonly offset: number }
+export type ModulePattern='pulse'|'rapid'|'surge';
+export interface TroopModule {id:string;label:string;pattern:ModulePattern;sprite?:string;projectile?:RunnerFrameMedia}
 export interface RunnerConfig {
+ readonly troop_modules?:{initial:string;loadouts:readonly TroopModule[]};
   readonly profile: Profile;
   readonly title: string;
   readonly length: number;
@@ -80,24 +84,26 @@ const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.m
 const allowed: Record<Profile, readonly PieceKind[]> = {
   ground: ['pickup', 'hurdle', 'overhang', 'block'],
   flight: ['pickup', 'ring', 'block', 'enemy'],
-  troop: ['pickup', 'block', 'enemy', 'gate', 'ally'],
+  troop: ['pickup', 'block', 'enemy', 'gate', 'ally','module'],
 };
 /** Toy-bot energy pulses. Target identity is immutable once fired; no renderer-dependent hits. */
-export interface TroopPulse { readonly target:number; readonly at:number; readonly power:number }
-export interface TroopCombat { readonly damage:Readonly<Record<string,number>>; readonly pulses:readonly TroopPulse[]; readonly cooldown:number }
+export interface TroopPulse { readonly target:number; readonly at:number; readonly power:number; readonly module?:string }
+export interface TroopCombat { readonly damage:Readonly<Record<string,number>>; readonly pulses:readonly TroopPulse[]; readonly cooldown:number;readonly module?:string }
 const emptyCombat=():TroopCombat=>({damage:{},pulses:[],cooldown:0});
 export function readTroopCombat(raw:unknown):TroopCombat|null{
   if(typeof raw!=='string'||raw.length>4096)return null;
   try{
     const v:unknown=JSON.parse(raw);
-    if(!object(v)||Object.keys(v).length!==3||!object(v['damage'])||!Array.isArray(v['pulses'])||
-      v['pulses'].length>12||!integer(v['cooldown'],0,6))return null;
+    if(!object(v)||Object.keys(v).some(k=>!['damage','pulses','cooldown','module'].includes(k))||!object(v['damage'])||!Array.isArray(v['pulses'])||
+      v['pulses'].length>12||!integer(v['cooldown'],0,9)||(v['module']!==undefined&&!moduleId(v['module'])))return null;
     const damage=v['damage'],pulses=v['pulses'];
     if(Object.keys(damage).length>24||Object.entries(damage).some(([k,n])=>! /^([0-9]|[1-9][0-9]{1,2})$/.test(k)||Number(k)>599||!integer(n,0,200)))return null;
-    if(pulses.some(p=>!object(p)||Object.keys(p).length!==3||!integer(p['target'],0,599)||!integer(p['at'],0,240000)||!integer(p['power'],1,100)))return null;
-    return {damage:damage as Record<string,number>,pulses:pulses as TroopPulse[],cooldown:v['cooldown']};
+    if(pulses.some(p=>!object(p)||Object.keys(p).some(k=>!['target','at','power','module'].includes(k))||(p['module']!==undefined&&!moduleId(p['module']))||!integer(p['target'],0,599)||!integer(p['at'],0,240000)||!integer(p['power'],1,100)))return null;
+    return {damage:damage as Record<string,number>,pulses:pulses as TroopPulse[],cooldown:v['cooldown'],...(typeof v['module']==='string'?{module:v['module']}: {})};
   }catch{return null}
 }
+const moduleId=(v:unknown):v is string=>typeof v==='string'&&/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(v)&&!['__proto__','constructor','prototype'].includes(v);
+export const activeModule=(c:RunnerConfig,s:RunnerState)=>c.troop_modules?.loadouts.find(m=>m.id===(troopCombat(s).module??c.troop_modules?.initial));
 export const troopCombat=(state:RunnerState):TroopCombat=>readTroopCombat(state.troopCombat)??emptyCombat();
 export const enemyKey=(row:number,lane:number):number=>row*3+lane;
 export function enemyHealth(piece:Piece,row:number,combat:TroopCombat):number{
@@ -107,6 +113,8 @@ export function validTroopRestore(config:RunnerConfig,state:RunnerState):boolean
   if(state.troopCombat===undefined)return true;
   if(config.profile!=='troop')return false;
   const combat=readTroopCombat(state.troopCombat);if(!combat)return false;
+  const allowedModule=(id:string|undefined)=>id===undefined||!!config.troop_modules?.loadouts.some(m=>m.id===id);
+  if(!allowedModule(combat.module)||combat.pulses.some(p=>!allowedModule(p.module)))return false;
   const validTarget=(key:number):Piece|undefined=>Math.floor(key/3)>=state.row
     ?config.rows[Math.floor(key/3)]?.pieces.find(p=>p.kind==='enemy'&&p.lane===key%3):undefined;
   return Object.entries(combat.damage).every(([key,damage])=>{
@@ -119,11 +127,12 @@ export function gateCount(current: number, operation: Piece['operation'], amount
   return clamp(count, 1, max);
 }
 export function pieceLabel(piece: Piece): string {
+  if(piece.kind==='module')return piece.label??'✦ '+piece.module_id;
   if (piece.kind === 'gate') {
     const symbol = { add: '+', multiply: '×', subtract: '−', divide: '÷' };
     return symbol[piece.operation ?? 'add'] + piece.amount;
   }
-  return piece.label ?? ({ pickup: 'Fundstück', ring: 'Ring', hurdle: 'Springen', overhang: 'Rutschen', block: 'Ausweichen', enemy: 'Gegner', gate: 'Tor', ally: 'Verstärkung' }[piece.kind] +
+  return piece.label ?? ({ pickup: 'Fundstück', ring: 'Ring', hurdle: 'Springen', overhang: 'Rutschen', block: 'Ausweichen', enemy: 'Gegner', gate: 'Tor', ally: 'Verstärkung',module:'Modul' }[piece.kind] +
     (piece.amount && ['pickup', 'ring', 'enemy', 'ally'].includes(piece.kind) ? ' ' + piece.amount : ''));
 }
 /** Every row must admit a safe route. Spacing allows even the outer lane/height changes before the next row.
@@ -144,6 +153,8 @@ export function isRunnerConfig(value: unknown): value is RunnerConfig {
       checkpoints.some((at, i) => !integer(at, 1, length - 1) || (i > 0 && at <= checkpoints[i-1])))) return false;
   const frame = (entry:unknown):boolean => object(entry)&&text(entry['sprite'],255)&&Object.keys(entry).length===1;
   const frames = (entries:unknown,max:number):boolean => Array.isArray(entries)&&entries.length>=1&&entries.length<=max&&entries.every(frame);
+  const modules=value['troop_modules'];
+  if(modules!==undefined&&(!object(modules)||profile!=='troop'||Object.keys(modules).some(k=>!['initial','loadouts'].includes(k))||!moduleId(modules['initial'])||!Array.isArray(modules['loadouts'])||modules['loadouts'].length<1||modules['loadouts'].length>8||modules['loadouts'].some(m=>!object(m)||Object.keys(m).some(k=>!['id','label','pattern','sprite','projectile'].includes(k))||!moduleId(m['id'])||!text(m['label'],60)||!['pulse','rapid','surge'].includes(String(m['pattern']))||(m['sprite']!==undefined&&!text(m['sprite'],255))||(m['projectile']!==undefined&&!frame(m['projectile'])))||new Set(modules['loadouts'].map(m=>m['id'])).size!==modules['loadouts'].length||!modules['loadouts'].some(m=>m['id']===modules['initial'])))return false;
   const animation=value['player_animation'];
   if(animation!==undefined&&(!object(animation)||Object.keys(animation).some(k=>!['idle','run','jump','slide','flight','fire'].includes(k))||
     ['idle','jump','slide'].some(k=>animation[k]!==undefined&&!frame(animation[k]))||
@@ -179,6 +190,8 @@ export function isRunnerConfig(value: unknown): value is RunnerConfig {
       const pos = Number(lane) + 3 * Number(altitude ?? 0);
       if (occupied.has(pos)) return false;
       occupied.add(pos);
+      if(kind==='module'){gates++;if(!moduleId(p['module_id'])||!object(modules)||!Array.isArray(modules['loadouts'])||!modules['loadouts'].some(m=>m['id']===p['module_id'])||amount!==undefined)return false;}
+      else if(p['module_id']!==undefined)return false;
       if (kind === 'gate') {
         gates++;
         if (!['add', 'subtract', 'multiply', 'divide'].some(op => op === operation) ||
@@ -223,6 +236,8 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
   const distance = Math.min(config.length * 100, previous.distance + config.speed * (boost > 0 ? 8 : 5));
   const maxTeam = config.max_troop ?? MAX_TROOP;
   const combat=team?troopCombat(previous):null;
+  let module=combat?.module??config.troop_modules?.initial;
+  const pattern=config.troop_modules?.loadouts.find(m=>m.id===module)?.pattern??'pulse';
   const damage:Record<string,number>={...(combat?.damage??{})};
   const pulses:TroopPulse[]=[];
   let cooldown=Math.max(0,(combat?.cooldown??0)-1);
@@ -232,11 +247,13 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
       const targetRow=config.rows[Math.floor(pulse.target/3)];
       const target=targetRow?.pieces.find(p=>p.kind==='enemy'&&p.lane===pulse.target%3);
       if(!target||Math.floor(pulse.target/3)<row||(damage[pulse.target]??0)>=(target.amount??1))continue;
-      const at=pulse.at+config.speed*5+140;
+      const fired=config.troop_modules?.loadouts.find(m=>m.id===pulse.module)?.pattern??'pulse';
+      const at=pulse.at+config.speed*5+(fired==='rapid'?220:fired==='surge'?100:140);
       if(at>=targetRow.at*100){
         const hp=target.amount??1,remaining=hp-(damage[pulse.target]??0);
         damage[pulse.target]=Math.min(hp,(damage[pulse.target]??0)+pulse.power);
         if(remaining>0&&damage[pulse.target]===hp){enemies++;score+=5}
+        if(fired==='surge')for(const v of targetRow.pieces.filter(v=>v.kind==='enemy'&&Math.abs(v.lane-target.lane)===1)){const k=enemyKey(Math.floor(pulse.target/3),v.lane),max=v.amount??1,old=damage[k]??0;damage[k]=Math.min(max,old+Math.ceil(pulse.power*.45));if(old<max&&damage[k]===max){enemies++;score+=5;}}
       }else pulses.push({...pulse,at});
     }
     // A volley flies forward along the selected lane. A gate or solid block in that lane
@@ -245,11 +262,11 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
       const range=Math.max(18,config.speed*4)*100;
       for(let i=row;i<config.rows.length&&config.rows[i].at*100-previous.distance<=range;i++){
         const ahead=config.rows[i],target=ahead.pieces.find(p=>p.lane===lane);
-        if(target?.kind==='gate'||target?.kind==='block')break;
+        if(target?.kind==='gate'||target?.kind==='module'||target?.kind==='block')break;
         const key=enemyKey(i,lane);
         if(ahead.at*100<=distance||target?.kind!=='enemy'||(damage[key]??0)>=(target.amount??1))continue;
         // A visible volley represents the formation: a bigger troop supplies more energy.
-        pulses.push({target:key,at:distance,power:Math.max(1,Math.ceil(troop/2))});cooldown=6;break;
+        pulses.push({target:key,at:distance,power:Math.max(1,Math.min(100,Math.ceil(troop*(pattern==='rapid'?.35:pattern==='surge'?.9:.5)))),...(module?{module}:{})});cooldown=pattern==='rapid'?3:pattern==='surge'?9:6;break;
       }
     }
   }
@@ -263,7 +280,8 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
       if (piece.resource_id) collected = { ...collected, [piece.resource_id]: (Object.hasOwn(collected, piece.resource_id) ? collected[piece.resource_id] : 0) + amount };
     } else if (piece.kind === 'gate') {
       gates++; troop = gateCount(troop, piece.operation, piece.amount ?? 0, maxTeam);
-    } else if (piece.kind === 'ally') {
+    } else if(piece.kind==='module'){module=piece.module_id;cooldown=0;gates++;}
+    else if (piece.kind === 'ally') {
       troop = clamp(troop + (piece.amount ?? 1), 1, maxTeam);
     } else if ((piece.kind === 'hurdle' && jump > 0) || (piece.kind === 'overhang' && slide > 0)) {
       score += 1;
@@ -281,7 +299,7 @@ export function advance(config: RunnerConfig, previous: RunnerState, commands: r
   }
   // Retire past rows/pulses, including skipped opponents. This bounds save size independently of track length.
   const snapshot=team?JSON.stringify({damage:Object.fromEntries(Object.entries(damage).filter(([key])=>Math.floor(Number(key)/3)>=row)),
-    pulses:pulses.filter(p=>Math.floor(p.target/3)>=row),cooldown}):undefined;
+    pulses:pulses.filter(p=>Math.floor(p.target/3)>=row),cooldown,...(module?{module}:{})}):undefined;
   const result = health <= 0 ? 'failed' : distance < config.length * 100 ? 'running' :
     pickups >= (config.required_collect ?? 0) && (!team||enemies>=(config.required_enemies??0)) ? 'success' : 'failed';
   return { lane, altitude, health, troop, score, pickups, hits, gates, enemies, row, collected, distance,

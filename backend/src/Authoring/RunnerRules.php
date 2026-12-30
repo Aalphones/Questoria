@@ -10,7 +10,7 @@ final class RunnerRules
     private const PIECES = [
         'ground' => ['pickup', 'hurdle', 'overhang', 'block'],
         'flight' => ['pickup', 'ring', 'block', 'enemy'],
-        'troop' => ['pickup', 'block', 'enemy', 'gate', 'ally'],
+        'troop' => ['pickup', 'block', 'enemy', 'gate', 'ally', 'module'],
     ];
 
     public static function check(array $config, string $path): void
@@ -25,6 +25,16 @@ final class RunnerRules
         }
         if ($profile !== 'troop' && (isset($config['troop_projectile']) || isset($config['required_enemies']) || isset($config['player_animation']['fire']))) {
             throw new DraftError('invalid_value', "$path/profile", hint: 'Impulsbild, Feueranimation und Gegnerziel nur beim Tor-Läufer.');
+        }
+        $modules = $config['troop_modules'] ?? null;
+        $moduleIds = [];
+        if ($modules !== null) {
+            if ($profile !== 'troop') throw new DraftError('invalid_value', "$path/troop_modules");
+            foreach ($modules['loadouts'] as $entry) {
+                if (isset($moduleIds[$entry['id']])) throw new DraftError('duplicate', "$path/troop_modules/loadouts");
+                $moduleIds[$entry['id']] = true;
+            }
+            if (!isset($moduleIds[$modules['initial']])) throw new DraftError('invalid_value', "$path/troop_modules/initial");
         }
         $enemyCount = 0;
         $lastCurve = null;
@@ -63,6 +73,10 @@ final class RunnerRules
                 if ($kind === 'enemy') {
                     ++$enemyCount;
                 }
+                if ($kind === 'module') {
+                    ++$gates;
+                    if (!isset($moduleIds[$piece['module_id'] ?? '']) || $amount !== null) throw new DraftError('invalid_value', "$pointer/module_id");
+                } elseif (isset($piece['module_id'])) throw new DraftError('invalid_value', "$pointer/module_id");
                 if ($kind === 'gate') {
                     ++$gates;
                     $operation = $piece['operation'] ?? null;

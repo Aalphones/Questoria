@@ -1,4 +1,4 @@
-import { gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
+import { activeModule, gateCount, pieceLabel, troopCombat, enemyHealth, type Piece, type RunnerConfig, type RunnerFrameMedia, type RunnerState } from './runner.rules';
 import { curveOffset, RunnerProjection, type ProjectionPoint, type RunnerFrame } from './runner-projection';
 
 interface Draw { readonly z:number; readonly draw:()=>void }
@@ -79,7 +79,7 @@ export class RunnerRenderer{
           continue;
         }
         const passed=row.at<=s.distance/100&&d<0;
-        if(passed&&['pickup','ring','ally'].includes(piece.kind))continue;
+        if(passed&&['pickup','ring','ally','module'].includes(piece.kind))continue;
         actors.push({z:row.at,draw:()=>this.piece(g,p,point,piece,s,passed)});
       }
     }
@@ -101,10 +101,11 @@ export class RunnerRenderer{
           g.beginPath();g.ellipse(q.x,q.y-p.bodyHeight*q.scale*.44,radius,radius*.8,0,0,tau);g.stroke();g.restore();
         }});
       }
-      const sprite=this.image(c.troop_projectile?.sprite);
+      
       for(const pulse of combat.pulses){
         const lane=pulse.target%3,z=pulse.at/100;
-        actors.push({z,draw:()=>this.troopPulse(g,p,z,lane,pulse.power,sprite)});
+        const mod=c.troop_modules?.loadouts.find(m=>m.id===pulse.module),sprite=this.image(mod?.projectile?.sprite??c.troop_projectile?.sprite);
+        actors.push({z,draw:()=>this.troopPulse(g,p,z,lane,pulse.power,sprite,mod?.pattern)});
       }
     }
     if(c.length-f.distance<=p.range&&c.length>=f.distance-1.5){
@@ -246,6 +247,9 @@ export class RunnerRenderer{
         rect(g,x-w/2,bar-w*.065,w,w*.13,2,'#ed9842');
         for(let j=0;j<4;j++)rect(g,x-w/2+j*w/4,bar-w*.065,w*.11,w*.13,1,'#ffe0a2');break;
       }
+      case 'module':{
+        const mod=p.config.troop_modules?.loadouts.find(m=>m.id===piece.module_id),art=this.image(mod?.sprite);
+        const top=y-h*1.1;rect(g,x-w*.45,top,w*.9,h*.94,7,'#7857b9');if(art)this.fit(g,art,x,y-h*.13,h*.65,w*.7);else this.label(g,'✦',x,y-h*.5,w*.8,h*.4,'#ffecb4');this.label(g,mod?.label??'Modul',x,top,w*.9,h*.18,'#fff2bc');break;}
       case 'gate':{
         const top=y-h*1.18,gateW=q.laneWidth*.84;
         const positive=piece.operation==='add'||piece.operation==='multiply';
@@ -287,14 +291,15 @@ export class RunnerRenderer{
     rect(g,x-w/2,barY,Math.max(1,w*hp/max),Math.max(4,h*.09),2,hp/max>.35?'#f0a75c':'#f97575');
     this.label(g,String(hp),x,barY-h*.13,Math.max(w,30),h*.18,'#ffb79b');
   }
-  private troopPulse(g:CanvasRenderingContext2D,p:RunnerProjection,z:number,lane:number,power:number,art:HTMLImageElement|null):void{
+  private troopPulse(g:CanvasRenderingContext2D,p:RunnerProjection,z:number,lane:number,power:number,art:HTMLImageElement|null,pattern?:string):void{
+    const color=pattern==='surge'?'#dcaaff':pattern==='rapid'?'#ffeb83':'#64dbff';
     const count=Math.min(5,Math.max(1,Math.ceil(power/3)));
     for(let i=0;i<count;i++){
       const lateral=(i-(count-1)/2)*.12,point=p.at(z-i*.20,lane+lateral),h=p.bodyHeight*point.scale;
       const x=point.x,y=point.y-h*.42;
       const tail=p.at(z-i*.20-.75,lane+lateral);
-      line(g,{x:tail.x,y:tail.y-p.bodyHeight*tail.scale*.42},{x,y},Math.max(1,h*.045),'#7aebff90');
-      oval(g,x,y,Math.max(2,h*.075),Math.max(2,h*.075),'#64dbff80');
+      line(g,{x:tail.x,y:tail.y-p.bodyHeight*tail.scale*.42},{x,y},Math.max(1,h*.045),color+'90');
+      oval(g,x,y,Math.max(2,h*.075),Math.max(2,h*.075),color+'80');
       if(art)this.fit(g,art,x,y+h*.09,h*.18,h*.19);
       else oval(g,x,y,Math.max(1.5,h*.042),Math.max(1.5,h*.042),'#eaffff');
     }
@@ -387,7 +392,7 @@ export class RunnerRenderer{
         if(firePose||pose)this.fit(g,(firePose||pose)!,x,y,size,size*.78);else this.person(g,x,y,size,moving?f.stride+i*.53:0,0,0,'#e3bd67',heroArt);
         if(firing&&row===0){oval(g,x,y-size*.72,size*.13,size*.13,'#75e4ff99');oval(g,x,y-size*.72,size*.055,size*.055,'#edffff')}
       }
-      this.label(g,String(s.troop)+' im Trupp',ground.x,ground.y+h*.19,Math.max(110,p.nearLane*.9),17,'#ffefa1');
+      this.label(g,String(s.troop)+' im Trupp'+(activeModule(c,s)?' · '+activeModule(c,s)!.label:''),ground.x,ground.y+h*.19,Math.max(110,p.nearLane*.9),17,'#ffefa1');
       return;
     }
     const lift=f.jump*h*1.22;

@@ -13514,7 +13514,8 @@
                         "minimum": 0,
                         "maximum": 2
                       },
-                      "kind": {
+                      "module_id": {"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},
+                        "kind": {
                         "enum": [
                           "pickup",
                           "ring",
@@ -13523,7 +13524,8 @@
                           "block",
                           "enemy",
                           "gate",
-                          "ally"
+                          "ally",
+                          "module"
                         ]
                       },
                       "label": {
@@ -13588,6 +13590,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 600
+          },
+          "troop_modules": {
+            "type":"object","required":["initial","loadouts"],"additionalProperties":false,
+            "properties":{"initial":{"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},"loadouts":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","required":["id","label","pattern"],"additionalProperties":false,"properties":{"id":{"type":"string","pattern":"^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"},"label":{"type":"string","minLength":1,"maxLength":60},"pattern":{"enum":["pulse","rapid","surge"]},"sprite":{"$ref":"#/$defs/relativeMedia"},"projectile":{"type":"object","required":["sprite"],"additionalProperties":false,"properties":{"sprite":{"$ref":"#/$defs/relativeMedia"}}}}}}}
           },
           "troop_projectile": {
             "type": "object",
