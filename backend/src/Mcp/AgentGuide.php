@@ -100,7 +100,7 @@ final readonly class AgentGuide
                 $result['text'] .= "\nZuerst search_assets: passende Medien wiederverwenden; Hintergrund, transparente Sprites und Ton getrennt halten.";
             }
             if (in_array('request_asset_generation', $this->visible, true)) {
-                $result['text'] .= ' request_asset_generation beauftragt nur die unterstützten Bild- und Sprachtypen. Krea-2-Rendergrenze und Worker-Fähigkeiten beachten; keine Musik-/SFX-Jobs erfinden.';
+                $result['text'] .= ' request_asset_generation beauftragt Bilder, Sprache und bei geeigneter lokal geprüfter Worker-Fähigkeit auch Musik und Geräusche. Krea-2-Rendergrenze und Worker-Fähigkeiten beachten.';
             }
             if (in_array('prepare_asset_upload', $this->visible, true)) {
                 $result['text'] .= ' Eigene bzw. berechtigte vorhandene Musik und Effekte mit prepare_asset_upload und passender Rolle (music/sfx) einreichen; das Schema zeigt die Medienverweise.';
