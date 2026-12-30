@@ -148,8 +148,14 @@ final class SavegameValidator
                     return false;
                 }
                 $kind = $move['kind'] ?? null;
-                if (in_array($kind, ['end', 'pass'], true)) {
+                if (in_array($kind, ['end', 'pass', 'draw'], true)) {
                     return count($move) === 1;
+                }
+                if ($kind === 'charge') {
+                    return count($move) === 2 && is_int($move['index'] ?? null) && $move['index'] >= 0 && $move['index'] <= 11;
+                }
+                if ($kind === 'quest') {
+                    return count($move) === 2 && $validId($move['uid'] ?? null);
                 }
                 if ($kind === 'play') {
                     return array_diff(array_keys($move), ['kind', 'index', 'row', 'target']) === [] && is_int($move['index'] ?? null)

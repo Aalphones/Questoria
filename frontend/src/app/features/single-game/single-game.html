@@ -23,7 +23,7 @@
     }
     @if(duel();as game){
       @if(context();as ctx){
-        <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" />
+        <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" (animationChanged)="cardAnimating.set($event)" />
       }
     }
     @if(rally();as game){
@@ -31,7 +31,7 @@
         <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" (restartRequested)="again()" />
       }
     }
-    @if(!starting() && match()?.phase==='finished'){
+    @if(!starting() && match()?.phase==='finished' && !cardAnimating()){
       <section class="summary" aria-live="polite">
         <h2>Partie beendet</h2>
         @if(match()?.gains?.length){<ul>@for(gain of match()?.gains;track $index){<li>{{gain}}</li>}</ul>}
@@ -42,7 +42,7 @@
     @if(!starting() && match()?.phase==='active'){
       <div class="abandon">
         @if(confirmAbandon()){<span>Diese Partie endet ohne Belohnung.</span><button (click)="confirmAbandon.set(false)">Weiterspielen</button>}
-        <button [disabled]="busy()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>
+        <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>
       </div>
     }
   </main>

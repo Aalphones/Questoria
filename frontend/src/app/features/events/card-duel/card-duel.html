@@ -1,72 +1,116 @@
-<section class="duel">
-  <header><h2>{{ config().title }}</h2><p>{{ config().profile === 'rows' ? 'Gewinne mehr Reihen als dein Gegner.' : 'Setze Karten ein und senke die Ausdauer deines Gegners.' }}</p></header>
+<section class="duel" [class.matching]="isMatching()">
+  <header class="duel-head">
+    <div><small>DUELLARENA</small><h2>{{ config().title }}</h2></div>
+    @if(state().phase!=='deck'){
+      <div class="turn" [class.opponent]="state().turn===1" role="status">{{state().phase==='over'?'Partie beendet':state().turn===1?'Gegner spielt …':'Dein Zug'}}</div>
+    }
+  </header>
   @if(state().phase==='deck'){
-    <div class="deck">
-      <h3>Dein Deck ({{ draft().length }}/{{ config().player_deck.length }})</h3>
-      @for(c of config().cards;track c.id){
-        @if(config().deckbuilding || amount(c.id)>0){
-          <article>
-            @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}
-            <strong>{{ c.label }}</strong><span>⚡{{c.cost}} · Stärke {{c.power}} · Leben {{c.health}}</span>
-            <p>{{c.description}}</p>@if(!unlocked(c.id)){<p>Diese Duellkarte musst du dir noch erspielen.</p>}<div>
-            @if(config().deckbuilding){<button (click)="change(c.id,-1)" [disabled]="!amount(c.id)" [attr.aria-label]="c.label+' entfernen'">−</button>}
-            {{amount(c.id)}}×
-            @if(config().deckbuilding){<button (click)="change(c.id,1)" [disabled]="!unlocked(c.id) || amount(c.id)>=config().max_copies || draft().length>=config().player_deck.length" [attr.aria-label]="c.label+' hinzufügen'">+</button>}
-            </div>
-          </article>
-        }
+    <div class="setup">
+      <h3>{{isMatching()?'Lege alle Handkarten ab':config().profile==='rows'?'Erobere mehr Reihen':'Überliste den Gegner'}}</h3>
+      <p>{{isMatching()?'Gleiche Siegel oder Zahlen passen zusammen. Ziehe bei Bedarf vom gemeinsamen Stapel.':config().profile==='rows'?'Spare Karten für die nächsten Runden. Passen beendet deine Teilnahme an der aktuellen Runde.':'Karten einsetzen, Gegner herausfordern und Ausdauer senken.'}}</p>
+      @if(config().deckbuilding){
+        <h3>Dein Deck ({{ draft().length }}/{{ config().player_deck.length }})</h3>
+        <div class="deck">
+          @for(c of config().cards;track c.id){
+            <article class="card">
+              @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}
+              <strong>{{ c.label }}</strong>
+              @if(isMatching()){<span>{{sealName(c.seal)}} · {{effectText(c.id)}}</span>}
+              @else{<span>⚡{{c.cost}} · Stärke {{c.power}} · Leben {{c.health}}</span>}
+              <p>{{c.description || effectText(c.id)}}</p>
+              @if(!unlocked(c.id)){<small>Noch gesperrt</small>}
+              <div class="deck-step">
+                <button (click)="change(c.id,-1)" [disabled]="!amount(c.id)" [attr.aria-label]="c.label+' entfernen'">−</button>
+                {{amount(c.id)}}×
+                <button (click)="change(c.id,1)" [disabled]="!unlocked(c.id) || amount(c.id)>=config().max_copies || draft().length>=config().player_deck.length" [attr.aria-label]="c.label+' hinzufügen'">+</button>
+              </div>
+            </article>
+          }
+        </div>
       }
+      <button class="primary" [disabled]="locked() || !valid()" (click)="start()">Karten mischen &amp; losspielen</button>
     </div>
-    <button class="primary" [disabled]="busy() || !valid()" (click)="start()">Duell beginnen</button>
   } @else {
-    <div class="score" aria-live="polite">
-      <span>Du {{own().wins}} : {{enemy().wins}} Gegner</span>
-      <span>Runde {{state().round}} · Zug {{state().turns}}/{{config().max_turns}}</span>
-      <span>⚡{{own().energy}} · Gegnerkarten {{enemy().hand.length}}</span>
-      @if(config().profile==='endurance'){<span>Ausdauer {{own().endurance}} : {{enemy().endurance}}</span>}
-      <span>Stapel {{own().deck.length}} · Ablage {{own().discard.length}}</span>
+    <div class="score">
+      <div class="player-score"><small>GEGNER</small><strong>{{displayScore(1)}}</strong>
+        <span>{{enemy().wins}} Rundensiege · {{enemy().hand.length}} Handkarten</span>
+        <div class="backs" aria-hidden="true">@for(id of enemy().hand;track $index){<i></i>}</div>
+      </div>
+      <div class="round-status"><b>Runde {{state().round}}</b><span>Zug {{state().turns}} / {{config().max_turns}}</span>
+      @if(config().profile==='endurance'){<span>⚡ {{own().energy}} / 20</span>}</div>
+      <div class="player-score own-score"><small>DU</small><strong>{{displayScore(0)}}</strong>
+        <span>{{own().wins}} Rundensiege · {{own().hand.length}} Handkarten</span>
+        @if(config().profile!=='matching'){<span>Stapel {{own().deck.length}} · Ablage {{own().discard.length}}</span>}
+      </div>
     </div>
-    <div class="board">
-      @for(row of config().rows;track row.id){
-        <section class="row"><h3>{{row.label}} · {{rowPower(own(),row.id)}} : {{rowPower(enemy(),row.id)}}</h3>
-          <div class="units enemy">
-            @for(u of enemy().board;track u.uid){@if(u.row===row.id){
-              <button (click)="detail.set(u.card)" class="unit" [attr.aria-label]="'Gegner '+card(u.card).label">
-                @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
-                <strong>{{card(u.card).label}}</strong><span>{{u.power+u.boost}} / {{u.health}} @if(u.shield){· Schild {{u.shield}}}</span>
-              </button>
-            }}
-          </div>
-          <div class="units own">
-            @for(u of own().board;track u.uid){@if(u.row===row.id){
-              <button (click)="attack(u)" class="unit" [class.chosen]="attacking()===u.uid">
-                @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
-                <strong>{{card(u.card).label}}</strong><span>{{u.power+u.boost}} / {{u.health}} @if(u.shield){· Schild {{u.shield}}} @if(u.exhausted){· Müde}</span>
-              </button>
-            }}
-          </div>
-        </section>
-      }
-    </div>
-    @if(state().phase==='over'){
-      <section class="result" aria-live="polite"><h3>{{state().winner===0?'Sieg!':state().winner===1?'Niederlage':'Unentschieden'}}</h3>
-      @if(!direct()){<button (click)="retry()">Erneut spielen</button>@if(state().winner===0 || config().allow_loss){<button class="primary" (click)="complete()">Weiter</button>}}</section>
+    <div class="feedback" aria-live="polite">{{announcement() || 'Wähle eine Karte aus deiner Hand.'}}</div>
+    @if(isMatching()){
+      <div class="table">
+        <button class="pile stock" [disabled]="locked()||!hasAction('draw')" (click)="action('draw')"><span class="card-back">✦</span><strong>{{state().matching?.stock?.length ?? 0}}</strong><span>Nachziehen</span></button>
+        <div class="pile"><small>OFFENE ABLAGE</small>
+          @if(topCard();as id){
+            <button class="card top" (click)="discard()" [class.chosen]="options().length>0" [disabled]="locked()">
+              @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
+              <strong>{{card(id).label}}</strong><span>{{effectText(id)}}</span>
+            </button>
+          }
+          <b>Aktives Siegel: {{sealName(state().matching?.seal)}}</b>
+        </div>
+        <div class="seals">
+          @for(seal of config().rows;track seal.id){<button class="seal" [class.allowed]="canPlace(seal.id)" [disabled]="locked()||!canPlace(seal.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,seal.id)" (click)="place(seal.id)">{{seal.label}}</button>}
+        </div>
+      </div>
     }@else{
-      <h3>Deine Hand</h3><div class="hand">
+      <div class="board">
+        @for(row of config().rows;track row.id){
+          <section class="row"><h3>{{row.label}} <b>{{rowPower(enemy(),row.id)}} : {{rowPower(own(),row.id)}}</b></h3>
+            <div class="units enemy">
+              @for(u of enemy().board;track u.uid){@if(u.row===row.id){
+                <button class="unit card" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [disabled]="locked()" (click)="target(u)" [attr.aria-label]="'Gegner '+card(u.card).label">
+                  @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
+                  <strong>{{card(u.card).label}}</strong><span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} @if(u.shield){· ⛨ {{u.shield}}}</span>
+                </button>
+              }}
+            </div>
+            <button class="place" [class.allowed]="canPlace(row.id)" [class.chosen]="placement()===row.id" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)">+ Karte hier spielen · {{row.capacity}} Plätze</button>
+            <div class="units own">
+              @for(u of own().board;track u.uid){@if(u.row===row.id){
+                <button class="unit card" [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [class.chosen]="attacking()===u.uid" [class.tired]="u.exhausted" [disabled]="locked()" (click)="ownUnit(u)">
+                  @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}
+                  <strong>{{card(u.card).label}}</strong><span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} @if(u.shield){· ⛨ {{u.shield}}} @if(u.exhausted){· Müde}</span>
+                </button>
+              }}
+            </div>
+          </section>
+        }
+      </div>
+    }
+    @if(state().phase==='over'){
+      <section class="result" aria-live="polite">
+        <div class="medal">{{state().winner===0?'✦':state().winner===1?'◇':'＝'}}</div>
+        <h3>{{state().winner===0?'Sieg!':state().winner===1?'Niederlage':'Unentschieden'}}</h3>
+        @if(!direct()){<button [disabled]="locked()" (click)="retry()">Erneut spielen</button>@if(state().winner===0 || config().allow_loss){<button [disabled]="locked()" class="primary" (click)="complete()">Weiter</button>}}
+      </section>
+    }@else{
+      <div class="hand-title"><h3>Deine Hand</h3><span>{{own().hand.length}} Karten</span></div>
+      <div class="hand">
         @for(id of own().hand;track $index){
-          <button class="unit" (click)="choose($index)" [class.chosen]="selected()===$index">
+          <button class="card hand-card" [class.playable]="isPlayable($index)" [class.chosen]="selected()===$index"
+             [draggable]="isPlayable($index)" (dragstart)="drag($event,$index)" [disabled]="locked()" (click)="choose($index)" [attr.aria-pressed]="selected()===$index">
             @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
-            <strong>{{card(id).label}}</strong><span>⚡{{card(id).cost}} · {{card(id).power}} / {{card(id).health}}</span>
+            <strong>{{card(id).label}}</strong>
+            @if(isMatching()){<span>{{sealName(card(id).seal)}} · {{effectText(id)}}</span>}
+            @else{<span>⚡{{card(id).cost}} · ⚔ {{card(id).power}} · ♥ {{card(id).health}}</span><small>{{effectText(id)}}</small>}
           </button>
         }
       </div>
-      @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description}}</aside>}
+      @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description||effectText(id)}}</aside>}
       <div class="actions">
-        @for(m of options();track $index){<button [disabled]="busy()" (click)="move(m)">{{describe(m)}}</button>}
-        <button [disabled]="busy()" class="primary" (click)="endMove()">Zug beenden</button>
-        @if(config().profile==='rows'){<button [disabled]="busy()" (click)="endMove(true)">Runde passen</button>}
+        @for(m of options();track $index){<button [disabled]="locked()" (click)="move(m)">{{describe(m)}}</button>}
+        @if(hasAction('end')){<button [disabled]="locked()" class="primary" (click)="action('end')">Zug beenden</button>}
+        @if(hasAction('pass')){<button [disabled]="locked()" (click)="action('pass')">Runde passen</button>}
       </div>
-      <p class="log" aria-live="polite">{{state().log.slice(-2).join(' · ')}}</p>
     }
   }
 </section>

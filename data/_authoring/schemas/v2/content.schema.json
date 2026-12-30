@@ -17549,7 +17549,8 @@
         "profile": {
           "enum": [
             "rows",
-            "endurance"
+            "endurance",
+            "matching"
           ]
         },
         "rows": {
@@ -17729,6 +17730,34 @@
                 },
                 "minItems": 0,
                 "maxItems": 4
+              },
+              "seal": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "match_action": {
+                "enum": [
+                  "skip",
+                  "draw_two",
+                  "wild"
+                ]
+              },
+              "quest_points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
               }
             },
             "required": [
@@ -17806,7 +17835,7 @@
         "max_turns": {
           "type": "integer",
           "minimum": 2,
-          "maximum": 24
+          "maximum": 80
         },
         "rounds_to_win": {
           "type": "integer",
@@ -17844,6 +17873,24 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200
+        },
+        "row_play_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "round_draw": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "charge_from_hand": {
+          "type": "boolean"
+        },
+        "quest_goal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": [

@@ -32,6 +32,7 @@ export class SingleGame {
   protected readonly match=computed(()=>this.stats().match);
   protected readonly setup=signal(false);
   protected readonly busy=signal(false);
+  protected readonly cardAnimating=signal(false);
   protected readonly error=signal('');
   protected readonly confirmAbandon=signal(false);
   protected readonly starting=computed(()=>this.setup()||!this.match()||this.match()?.phase==='abandoned');

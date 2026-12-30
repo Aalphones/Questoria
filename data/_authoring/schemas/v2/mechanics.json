@@ -7485,7 +7485,7 @@
     "card_duel": {
       "since": 2,
       "placement": "inline",
-      "summary": "Deterministisches Kartenduell gegen Computergegner mit Reihen, Deckbau, Ausdauer, Kartenkosten und deklarativen Kartenwirkungen.",
+      "summary": "Taktisches Kartenduell: Reihen, Ausdauer/Sternpunkte oder gemeinsamer Zug-/Ablagestapel mit Siegeln und Zahlen.",
       "combines": [
         "Story-Ausgabe optional über outputs; Reward-Events bleiben im bestehenden Missionsablauf."
       ],
@@ -7493,7 +7493,9 @@
         "Reihenprofil: Punkte pro Reihe, mehr gewonnene Reihen entscheiden die Runde. Ausdauerprofil: Karten greifen nach einer Runde Wartezeit an; nur Gegner derselben Reihe blockieren direkten Angriff. Maximal 256 Aktionen; gleicher Seed und gleiche Eingaben liefern gleiche Partie.",
         "Kartenwirkung: play, turn_start, turn_end, destroy. Ziele: self, eigene/gegnerische Einheit als Auswahl beim Ausspielen, alle Freunde/Gegner, Spieler. Schaden, Heilung, Bonus, Schild, Betäubung, Karten ziehen und Energie. Kosten und Bedingungen werden geprüft; Ketten sind auf sechs Ebenen begrenzt.",
         "Deckbau nutzt ausschließlich die definierte Kartenliste und vorgegebene Deckgröße/Kopiengrenze. Optionale unlock_item_id verweist auf einen erspielten Weltgegenstand; Startdeck stets frei verfügbar. Kein Kauf, keine externe Kartenmarke. Niederlage/Unentschieden erlauben Wiederholung; Weiter nur bei Sieg, außer allow_loss:true (bewusst alternativer Storyabschluss).",
-        "Ergebnisse duel_won, duel_draw, player_score, opponent_score, rounds, player_points, opponent_points. Die laufende Partie wird aus Seed und Spieleraktionen rekonstruiert. Medien als Sprite referenzieren."
+        "Ergebnisse duel_won, duel_draw, player_score, opponent_score, rounds, player_points, opponent_points. Die laufende Partie wird aus Seed und Spieleraktionen rekonstruiert. Medien als Sprite referenzieren.",
+        "Reihen: optionale row_play_limit (automatisches Zugende) und round_draw. Ausdauer: charge_from_hand (einmal je Zug eine Karte für dauerhafte Energie ablegen), quest_goal und quest_points erlauben Alternativen zum Angriff. matching: rows sind benannte Siegel, rank ist die Zahl, match_action ist skip/draw_two/wild. Beide Decks werden zu einem Vorrat, Ablage wird außer der obersten Karte bei Bedarf neu gemischt. Einer der Startkarten muss neutral sein. Die gezogene Karte darf noch im selben Zug gespielt werden.",
+        "Kurze Beispiele: kleine Hand, knappe Rundenzahl und 6–12 Züge. Originale Regeln, keine Markenkarten. Bestehende rows/endurance ohne neue Optionen werden unverändert ausgewertet."
       ],
       "examples": {
         "waldwacht": {
@@ -7721,6 +7723,434 @@
                       "max_rounds": 1,
                       "endurance": 15,
                       "seed": 713
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "kurze_reihen": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Waldwacht – kurzer Taktikzug",
+                      "profile": "rows",
+                      "rows": [
+                        {
+                          "id": "brook",
+                          "label": "Bach",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "hill",
+                          "label": "Hügel",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "forest",
+                          "label": "Wald",
+                          "capacity": 3
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "owl",
+                          "label": "Eule",
+                          "description": "Verstärkt die eigene Karte beim Ausspielen.",
+                          "cost": 1,
+                          "power": 3,
+                          "health": 3,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "boost",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "fox",
+                          "label": "Fuchs",
+                          "description": "Trifft eine gegnerische Karte.",
+                          "cost": 2,
+                          "power": 4,
+                          "health": 2,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "selected_enemy",
+                              "kind": "damage",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "oak",
+                          "label": "Eiche",
+                          "description": "Erhält einen Schutzschild.",
+                          "cost": 2,
+                          "power": 2,
+                          "health": 4,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "shield",
+                              "amount": 2
+                            }
+                          ]
+                        }
+                      ],
+                      "player_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "opponent_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "max_copies": 3,
+                      "initial_hand": 3,
+                      "deckbuilding": true,
+                      "energy": 3,
+                      "energy_growth": 1,
+                      "draw_per_turn": 0,
+                      "max_turns": 8,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 15,
+                      "seed": 342,
+                      "row_play_limit": 1,
+                      "round_draw": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "sternpfad": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Sternenpfad – sammeln oder kämpfen",
+                      "profile": "endurance",
+                      "rows": [
+                        {
+                          "id": "brook",
+                          "label": "Bach",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "hill",
+                          "label": "Hügel",
+                          "capacity": 3
+                        },
+                        {
+                          "id": "forest",
+                          "label": "Wald",
+                          "capacity": 3
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "owl",
+                          "label": "Eule",
+                          "description": "Verstärkt die eigene Karte beim Ausspielen.",
+                          "cost": 1,
+                          "power": 3,
+                          "health": 3,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "boost",
+                              "amount": 2
+                            }
+                          ],
+                          "quest_points": 2
+                        },
+                        {
+                          "id": "fox",
+                          "label": "Fuchs",
+                          "description": "Trifft eine gegnerische Karte.",
+                          "cost": 2,
+                          "power": 4,
+                          "health": 2,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "selected_enemy",
+                              "kind": "damage",
+                              "amount": 2
+                            }
+                          ],
+                          "quest_points": 2
+                        },
+                        {
+                          "id": "oak",
+                          "label": "Eiche",
+                          "description": "Erhält einen Schutzschild.",
+                          "cost": 2,
+                          "power": 2,
+                          "health": 4,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "shield",
+                              "amount": 2
+                            }
+                          ],
+                          "quest_points": 2
+                        }
+                      ],
+                      "player_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "opponent_deck": [
+                        "owl",
+                        "owl",
+                        "fox",
+                        "oak",
+                        "oak",
+                        "fox"
+                      ],
+                      "max_copies": 3,
+                      "initial_hand": 3,
+                      "deckbuilding": true,
+                      "energy": 3,
+                      "energy_growth": 1,
+                      "draw_per_turn": 1,
+                      "max_turns": 8,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 8,
+                      "seed": 342,
+                      "charge_from_hand": true,
+                      "quest_goal": 4
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "siegelfest": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Siegelfest",
+                      "profile": "matching",
+                      "rows": [
+                        {
+                          "id": "sonne",
+                          "label": "Sonne ☀",
+                          "capacity": 1
+                        },
+                        {
+                          "id": "welle",
+                          "label": "Welle ≋",
+                          "capacity": 1
+                        },
+                        {
+                          "id": "blatt",
+                          "label": "Blatt ✿",
+                          "capacity": 1
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "sonne1",
+                          "label": "Sonne 1",
+                          "seal": "sonne",
+                          "rank": 1,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "sonne2",
+                          "label": "Sonne 2",
+                          "seal": "sonne",
+                          "rank": 2,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "sonne3",
+                          "label": "Sonne 3",
+                          "seal": "sonne",
+                          "rank": 3,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "welle1",
+                          "label": "Welle 1",
+                          "seal": "welle",
+                          "rank": 1,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "welle2",
+                          "label": "Welle 2",
+                          "seal": "welle",
+                          "rank": 2,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "welle3",
+                          "label": "Welle 3",
+                          "seal": "welle",
+                          "rank": 3,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "blatt1",
+                          "label": "Blatt 1",
+                          "seal": "blatt",
+                          "rank": 1,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "blatt2",
+                          "label": "Blatt 2",
+                          "seal": "blatt",
+                          "rank": 2,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "blatt3",
+                          "label": "Blatt 3",
+                          "seal": "blatt",
+                          "rank": 3,
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "joker",
+                          "label": "Sternwechsel",
+                          "match_action": "wild",
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "pause",
+                          "label": "Wellenpause",
+                          "seal": "welle",
+                          "rank": 4,
+                          "match_action": "skip",
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        },
+                        {
+                          "id": "regen",
+                          "label": "Blätterregen",
+                          "seal": "blatt",
+                          "rank": 4,
+                          "match_action": "draw_two",
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1
+                        }
+                      ],
+                      "player_deck": [
+                        "sonne1",
+                        "sonne2",
+                        "sonne3",
+                        "welle1",
+                        "welle2",
+                        "welle3",
+                        "blatt1",
+                        "blatt2",
+                        "blatt3",
+                        "joker",
+                        "pause",
+                        "regen"
+                      ],
+                      "opponent_deck": [
+                        "sonne1",
+                        "sonne2",
+                        "sonne3",
+                        "welle1",
+                        "welle2",
+                        "welle3",
+                        "blatt1",
+                        "blatt2",
+                        "blatt3",
+                        "joker",
+                        "pause",
+                        "regen"
+                      ],
+                      "max_copies": 3,
+                      "initial_hand": 3,
+                      "deckbuilding": false,
+                      "energy": 3,
+                      "energy_growth": 1,
+                      "draw_per_turn": 1,
+                      "max_turns": 16,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 15,
+                      "seed": 342
                     }
                   }
                 ]
