@@ -1213,6 +1213,53 @@
                   },
                   "hide_after": {
                     "type": "boolean"
+                  },
+                  "motion": {
+                    "type": "object",
+                    "properties": {
+                      "waypoints": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "duration_ms": {
+                              "type": "integer",
+                              "minimum": 100,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "duration_ms"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 24
+                      },
+                      "during": {
+                        "type": "string",
+                        "enum": [
+                          "follow",
+                          "disabled"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "waypoints"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -1388,6 +1435,53 @@
                       },
                       "hide_after": {
                         "type": "boolean"
+                      },
+                      "motion": {
+                        "type": "object",
+                        "properties": {
+                          "waypoints": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                "duration_ms": {
+                                  "type": "integer",
+                                  "minimum": 100,
+                                  "maximum": 10000
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "duration_ms"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 1,
+                            "maxItems": 24
+                          },
+                          "during": {
+                            "type": "string",
+                            "enum": [
+                              "follow",
+                              "disabled"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "waypoints"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -1577,6 +1671,53 @@
                           },
                           "hide_after": {
                             "type": "boolean"
+                          },
+                          "motion": {
+                            "type": "object",
+                            "properties": {
+                              "waypoints": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "duration_ms": {
+                                      "type": "integer",
+                                      "minimum": 100,
+                                      "maximum": 10000
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "duration_ms"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 24
+                              },
+                              "during": {
+                                "type": "string",
+                                "enum": [
+                                  "follow",
+                                  "disabled"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "waypoints"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -2965,6 +3106,29 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 1
+              },
+              "hit_shape": {
+                "type": "string",
+                "enum": [
+                  "circle",
+                  "polygon",
+                  "rectangle"
+                ]
+              },
+              "hit_polygon": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 3,
+                "maxItems": 24
               }
             },
             "required": [
@@ -3146,6 +3310,29 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 1
+                      },
+                      "hit_shape": {
+                        "type": "string",
+                        "enum": [
+                          "circle",
+                          "polygon",
+                          "rectangle"
+                        ]
+                      },
+                      "hit_polygon": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "minItems": 3,
+                        "maxItems": 24
                       }
                     },
                     "required": [

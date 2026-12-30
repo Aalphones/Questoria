@@ -1005,7 +1005,7 @@
       ],
       "notes": [
         "Ab Version 2 auch inline: Frage, Aufnahme, Bild, Ziele und Trefferzahl aus einem Datenpool einsetzbar. Keine Ausgaben.",
-        "Neue optionale Modi search, explore (ungewertet) und listen_find. Kreis oder Rechteck/Polygon, required:false kennzeichnet freiwillige Hotspots; max_zoom, image_aspect, audio_path, sound_asset_id und layer mit separaten Objekt-Spriteframes."
+        "Neue optionale Modi search, explore (ungewertet) und listen_find. Kreis oder Rechteck/Polygon, required:false kennzeichnet freiwillige Hotspots; max_zoom, image_aspect, audio_path, sound_asset_id und layer mit separaten Objekt-Spriteframes. motion.waypoints verschiebt das Sprite und seine Trefferzone in normierten Bildkoordinaten, during disabled sperrt sie während des Weges; hide_after entfernt sie."
       ],
       "defaults": {
         "/find_count": "alle Ziele bei find_all, sonst 1"
@@ -1607,7 +1607,7 @@
         "Jeder Fehltipp kostet den Stern, noch einmal zeigen kostet nichts.",
         "Eingesetzte Folgen müssen IDs aus signals enthalten.",
         "answer enthält je Platz die zuerst getippte Signal-ID.",
-        "free_play, guided_melody und rhythm erlauben 2–24 Pads, Folgen bis 64; count_taps nutzt genau ein Pad, die wiederholte ID in sequence definiert die erwartete Anzahl; optionale Sample-ID, Farbe, Position und Tastaturbindung. Freies Spiel ist ungewertet; Rhythmus nutzt großzügige Toleranz."
+        "free_play, guided_melody und rhythm erlauben 2–24 Pads, Folgen bis 64; count_taps nutzt genau ein Pad, die wiederholte ID in sequence definiert die erwartete Anzahl; optionale Sample-ID, Farbe, Position, Tastaturbindung und hit_shape plus hit_polygon (lokale Pad-Prozente). Freies Spiel ist ungewertet; Rhythmus nutzt großzügige Toleranz."
       ],
       "defaults": {
         "/start_length": 2

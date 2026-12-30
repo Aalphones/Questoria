@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { bindGamepadFocus } from '../scene-media/gamepad-focus';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import type { StorybookConfig, StorybookSegment } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -49,6 +50,9 @@ export class Storybook {
   private stopTurn?: () => void;
   private touchStart?: number;
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const gamepad = bindGamepadFocus(host);
+    inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     afterNextRender(() => {
       this.auto.set(this.config().auto ?? true);

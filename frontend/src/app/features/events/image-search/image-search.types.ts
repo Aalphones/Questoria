@@ -1,4 +1,4 @@
-import { ImageSearchConfig, SearchTarget } from '../../../models/content.types';
+import { ImageSearchConfig, SceneMotionPoint, ScenePoint, SearchTarget } from '../../../models/content.types';
 
 /**
  * Taugt die aufgelöste Konfiguration überhaupt als Bildsuche? Ohne diese
@@ -40,7 +40,15 @@ function isSearchTarget(target: unknown): target is SearchTarget {
     typeof candidate?.label === 'string' &&
     typeof candidate?.x === 'number' &&
     typeof candidate?.y === 'number' &&
-    typeof candidate?.radius === 'number'
+    typeof candidate?.radius === 'number' &&
+    (candidate.motion === undefined || (
+      candidate.layer !== undefined &&
+      Array.isArray(candidate.motion.waypoints) &&
+      candidate.motion.waypoints.length >= 1 && candidate.motion.waypoints.length <= 24 &&
+      (candidate.motion.during === undefined || ['follow','disabled'].includes(candidate.motion.during)) &&
+      candidate.motion.waypoints.every(p => [p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100) &&
+        Number.isInteger(p.duration_ms) && p.duration_ms>=100 && p.duration_ms<=10000)
+    ))
   );
 }
 
@@ -75,4 +83,27 @@ export function hitTarget(
       return Math.hypot(deltaX, deltaY) <= target.radius;
     }) ?? null
   );
+}
+
+/** Bewegung und Treffermitte teilen sich dieselben Bildprozent-Koordinaten. */
+export function motionPosition(start: ScenePoint, points: readonly SceneMotionPoint[], elapsed: number): ScenePoint {
+  let from = start;
+  let left = Math.max(0,elapsed);
+  for (const point of points) {
+    if (left <= point.duration_ms) {
+      const t = left / point.duration_ms;
+      return {x:from.x+(point.x-from.x)*t,y:from.y+(point.y-from.y)*t};
+    }
+    left -= point.duration_ms;
+    from = point;
+  }
+  return {x:from.x,y:from.y};
+}
+
+/** Polygonpunkte sind absolute Bildkoordinaten, der Mittelpunkt bewegt sich relativ zur Sprite-Mitte. */
+export function translatedTarget(target: SearchTarget, position: ScenePoint | undefined): SearchTarget {
+  if (!target.layer || !position) return target;
+  const dx=position.x-target.layer.x,dy=position.y-target.layer.y;
+  return {...target,x:target.x+dx,y:target.y+dy,
+    ...(target.polygon ? {polygon:target.polygon.map(([x,y])=>[x+dx,y+dy] as const)} : {})};
 }

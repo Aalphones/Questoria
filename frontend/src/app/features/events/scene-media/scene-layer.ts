@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
-import type { SceneLayer } from '../../../models/content.types';
+import type { SceneLayer, ScenePoint } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 
 @Component({
   selector: 'qst-scene-layer',
-  template: `<img alt="" draggable="false" [src]="url()" [style.left.%]="layer().x"
-    [style.top.%]="layer().y" [style.width.%]="layer().width" [style.height.%]="layer().height">`,
+  template: `<img alt="" draggable="false" [src]="url()" [style.left.%]="position()?.x ?? layer().x"
+    [style.top.%]="position()?.y ?? layer().y" [style.width.%]="layer().width" [style.height.%]="layer().height">`,
   styles: [`:host{display:contents} img{position:absolute;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%)}`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SceneLayerView {
   readonly layer = input.required<SceneLayer>();
   readonly context = input.required<EventContext>();
+  readonly position = input<ScenePoint>();
   readonly active = input(false);
   readonly loop = input(false);
   readonly activation = input(0);

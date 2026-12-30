@@ -1630,7 +1630,14 @@ weiterhin x/y/radius (Prozent), optional `shape: "rectangle"` mit width/height o
 `sound_asset_id` (sfx) sind unabhängig. `layer` definiert ein eigenes Objekt mit
 `sprite`, x/y (Mitte), width/height (Prozent) und optional `frames` aus sprite/duration_ms.
 Hintergrund bei beweglichen Objekten **ohne statisch eingebranntes Objekt** erzeugen.
-`hide_after` blendet Ziel und Objekt nach der Animation aus. Freies Erkunden direkt inline anlegen.
+`hide_after` blendet Ziel und Objekt nach der Animation aus. Mit `motion` am Ziel
+kann sich die separate Ebene über `waypoints` bewegen: pro Wegpunkt x/y (Bildprozent,
+Mitte des Sprites) und duration_ms (100–10000); maximal 24 Wegpunkte.
+`motion.during: "follow"` (Standard) bewegt die Treffermitte und ein etwaiges Polygon
+mit der Ebene, `"disabled"` sperrt Pointer- und zugängliche Zieltreffer während
+der Bewegung. Einmal beendete Wege bleiben am Endpunkt, erneute Entdeckung spielt
+dort die Medien; bei hide_after bleibt das Objekt verborgen. Reduzierte Bewegung
+setzt ohne Zwischenbewegung an den Endpunkt. Freies Erkunden direkt inline anlegen.
 
 **Klangwerkstatt:** `light_sequence` behält die beiden alten Modi. Neue Modi
 `free_play` (keine Bewertung, sequence darf leer sein), `guided_melody` (visuelle Hilfe,
@@ -1641,7 +1648,11 @@ Tippanzahl prüfen und korrigieren, ohne Zeitdruck) eignet sich für Silben und 
 Sonst 2–24 Pads, Folgen bis 64; `step_ms` 150–3000. Pads dürfen
 `sound_asset_id` (sfx), `shape`, `color` (#RRGGBB), `key` (eindeutige Taste),
 `x`/`y`/`size` (Prozent) definieren. Mit `instrument_background` (background)
-müssen die Pads positioniert sein. Ohne Sample erklingt der vorhandene Signalton.
+müssen die Pads positioniert sein. Optional `hit_shape: "circle"`, `"rectangle"`
+oder `"polygon"` mit 3–24 `hit_polygon`-Punkten (Prozent innerhalb des Pad-Quadrats,
+nicht des Gesamtbildes) setzt dieselbe sichtbare und anklickbare Kontur; Tastatur-
+und Controller-Bestätigung funktionieren über den fokussierbaren Pad-Button.
+Ohne Sample erklingt der vorhandene Signalton.
 Es gibt keine eingebauten Musikwerke. Freies Spiel direkt inline, Aufzeichnung und
 Replay bleiben lokal in der laufenden Aktivität. Für Audio-Zuordnung können
 `multiple_choice.options[*].sound_asset_id` oder audio_path, ein
@@ -1670,6 +1681,11 @@ paper cream/white/dark, layout single/spread/comic, Seitenlayout und text_positi
 Ohne Ton/bei Fehler gibt es eine Lesedauer. Zurück, Weiter, Pause/Fortsetzen, Replay,
 Automatik aus, Text ein/aus und Überspringen sind jederzeit sichtbar. Buchseiten bleiben
 eine normale Erzählsequenz; verpflichtende Aufgaben stehen als eigene Events davor/danach.
+Für ein interaktives Bilderbuch zuerst `storybook` (Einleitung), dann
+`interaction_scene` (eine eigenständige Mitmachhandlung), danach ein weiteres
+`storybook` (Fortsetzung) in der gleichen Mission anordnen. Das Überspringen
+eines Buchabschnitts überspringt damit niemals die echte Handlung. Standard-Gamepads:
+Steuerkreuz/Stick bewegt den sichtbaren Fokus, A bestätigt den fokussierten Button.
 
 ---
 

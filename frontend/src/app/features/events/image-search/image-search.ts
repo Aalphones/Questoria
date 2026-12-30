@@ -1,7 +1,9 @@
+import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   afterNextRender,
   computed,
   inject,
@@ -9,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { ImageSearchConfig, SearchTarget } from '../../../models/content.types';
+import { ImageSearchConfig, ScenePoint, SearchTarget } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
@@ -20,7 +22,7 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { GameSound } from '../../../services/game-sound.service';
 import { SceneLayerView } from '../scene-media/scene-layer';
-import { hitTarget } from './image-search.types';
+import { hitTarget, motionPosition, translatedTarget } from './image-search.types';
 
 /** Bezugsseitenverhältnis der Suchfläche — passend zum Rest der App. */
 const IMAGE_ASPECT_RATIO = 16 / 9;
@@ -63,7 +65,7 @@ export class ImageSearch {
   protected readonly zoom = signal(1);
   protected readonly pan = signal({x:0,y:0});
   protected readonly explore = computed(() => this.config().mode === 'explore');
-  protected readonly advanced = computed(() => this.config().mode !== undefined || this.config().max_zoom !== undefined || this.config().image_aspect !== undefined);
+  protected readonly advanced = computed(() => this.config().mode !== undefined || this.config().max_zoom !== undefined || this.config().image_aspect !== undefined || this.config().targets.some(target=>target.motion!==undefined));
   protected readonly aspect = computed(() => this.config().image_aspect ?? IMAGE_ASPECT_RATIO);
   protected readonly activations = signal<Readonly<Record<number, number>>>({});
   protected readonly activated = signal<readonly number[]>([]);
@@ -74,6 +76,10 @@ export class ImageSearch {
   private pinchDistance = 0;
   private origin = {x:0,y:0};
   private animationTimers = new Map<number,ReturnType<typeof setTimeout>>();
+  private motionFrames = new Map<number,number>();
+  private readonly position = signal<Readonly<Record<number,ScenePoint>>>({});
+  protected readonly moving = signal<readonly number[]>([]);
+  private readonly motionCompleted = signal<readonly number[]>([]);
   protected readonly foundIndexes = signal<readonly number[]>([]);
   protected readonly missCount = signal(0);
   protected readonly missMarker = signal<{ readonly x: number; readonly y: number } | null>(null);
@@ -101,7 +107,7 @@ export class ImageSearch {
     const found = this.foundIndexes();
 
     return this.config().targets.map((target: SearchTarget, index: number) => ({
-      target,
+      target: translatedTarget(target,this.targetPosition(index)),
       index,
       found: found.includes(index),
     }));
@@ -138,7 +144,10 @@ export class ImageSearch {
 
 
   constructor() {
-    this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden });
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const gamepad = bindGamepadFocus(host);
+    inject(DestroyRef).onDestroy(gamepad);
+    this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden, motionCompletedTargets:this.motionCompleted });
     const onResize = ():void => this.resetView();
     window.addEventListener('resize',onResize);
     afterNextRender(() => {
@@ -146,7 +155,7 @@ export class ImageSearch {
         if (target.sound_asset_id) this.sound.preload(this.url(target.sound_asset_id));
       }
     });
-    this.destroyRef.onDestroy(() => {window.removeEventListener('resize',onResize);clearTimeout(this.missMarkerTimeout); for(const timer of this.animationTimers.values())clearTimeout(timer); this.stopSound?.(); this.narration.stop();});
+    this.destroyRef.onDestroy(() => {window.removeEventListener('resize',onResize);clearTimeout(this.missMarkerTimeout); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
   }
 
   /** Fängt Tipps auf die Bildfläche — egal ob auf einem unsichtbaren Ziel oder daneben. */
@@ -166,7 +175,7 @@ export class ImageSearch {
 
   /** Tastatur-Weg: ein Ziel aus der unsichtbaren Liste — Enter zählt als Tipp genau darauf. */
   protected pickTarget(index: number): void {
-    if ((this.solved() && !this.explore()) || this.hidden().includes(index)) {
+    if ((this.solved() && !this.explore()) || !this.available(index)) {
       return;
     }
 
@@ -189,8 +198,8 @@ export class ImageSearch {
   }
 
   private registerTap(xPercent: number, yPercent: number): void {
-    const targets = this.config().targets;
-    const hit = hitTarget(targets.filter((_, i) => !this.hidden().includes(i) && !this.animationTimers.has(i)), xPercent, yPercent, 1 / this.aspect());
+    const visible = this.targetViews().filter(view=>this.available(view.index));
+    const hit = hitTarget(visible.map(view=>view.target), xPercent, yPercent, 1 / this.aspect());
 
     if (hit === null) {
       if (!this.explore()) this.registerMiss(xPercent, yPercent);
@@ -198,7 +207,8 @@ export class ImageSearch {
       return;
     }
 
-    const index = targets.indexOf(hit);
+    const index = visible.find(view=>view.target===hit)?.index;
+    if(index===undefined)return;
 
     if(this.config().mode==='listen_find' && hit.required===false) this.registerMiss(xPercent,yPercent);
     this.activate(index);
@@ -210,7 +220,7 @@ export class ImageSearch {
     if (sound) {this.stopSound?.(); this.stopSound = this.sound.playFile(this.url(sound),true);}
   }
   protected resetView(): void {this.zoom.set(1); this.pan.set({x:0,y:0});}
-  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.info.set('');for(const timer of this.animationTimers.values())clearTimeout(timer);this.animationTimers.clear();this.stopSound?.();this.narration.stop();}
+  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.motionCompleted.set([]);this.position.set({});this.moving.set([]);this.info.set('');this.cancelMotion();this.stopSound?.();this.narration.stop();}
   protected changeZoom(multiplier:number, element: HTMLElement, x?: number,y?: number): void {
     const before = this.zoom();
     const after = Math.max(1,Math.min(this.config().max_zoom ?? 4,before*multiplier));
@@ -266,6 +276,53 @@ export class ImageSearch {
     const dx=el.clientWidth*(this.zoom()-1)/2,dy=el.clientHeight*(this.zoom()-1)/2;
     this.pan.set({x:Math.max(-dx,Math.min(dx,x)),y:Math.max(-dy,Math.min(dy,y))});
   }
+  protected targetPosition(index:number):ScenePoint|undefined {
+    const current=this.position()[index];
+    if(current) return current;
+    const points=this.config().targets[index].motion?.waypoints;
+    if(this.motionCompleted().includes(index) && points?.length) return points[points.length-1];
+    return undefined;
+  }
+
+  protected available(index:number):boolean {
+    if(this.hidden().includes(index))return false;
+    const target=this.config().targets[index];
+    // Ein gänzlich verschwundenes Objekt hat weder Pointer- noch Tastatur-Treffer.
+    // Ohne Bewegungspfad behält hide_after das bisherige Verhalten.
+    if(target.hide_after && !target.motion && this.animationTimers.has(index))return false;
+    if(target.motion?.during==='disabled' && (this.moving().includes(index)||this.animationTimers.has(index)))return false;
+    return true;
+  }
+
+  private cancelMotion():void {
+    for(const frame of this.motionFrames.values()) cancelAnimationFrame(frame);
+    for(const timer of this.animationTimers.values()) clearTimeout(timer);
+    this.motionFrames.clear();
+    this.animationTimers.clear();
+  }
+
+  private startMotion(index:number):number {
+    const target=this.config().targets[index];
+    if(!target.layer || !target.motion || this.motionCompleted().includes(index)||this.moving().includes(index))return 0;
+    const {waypoints}=target.motion;
+    const duration=waypoints.reduce((sum,point)=>sum+point.duration_ms,0);
+    const start=performance.now();
+    const reduce=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.moving.update(items=>[...items,index]);
+    const tick=(now:number):void=>{
+      const elapsed=reduce?duration:Math.min(duration,Math.max(0,now-start));
+      const position=motionPosition(target.layer!,waypoints,elapsed);
+      this.position.update(positions=>({...positions,[index]:position}));
+      if(elapsed>=duration){
+        this.motionCompleted.update(items=>[...items,index]);
+        this.moving.update(items=>items.filter(i=>i!==index));
+        this.motionFrames.delete(index);
+      }else this.motionFrames.set(index,requestAnimationFrame(tick));
+    };
+    tick(start);
+    return reduce?0:duration;
+  }
+
   private activate(index:number):void {
     const target=this.config().targets[index];
     if(!this.foundIndexes().includes(index) && target.required !== false) this.markFound(index);
@@ -275,9 +332,11 @@ export class ImageSearch {
     this.stopSound?.();
     if(target.description || target.audio_path) this.narration.speak(target.description ?? target.label,target.audio_path ? this.url(target.audio_path):undefined);
     if(target.sound_asset_id) this.stopSound=this.sound.playFile(this.url(target.sound_asset_id),true);
-    clearTimeout(this.animationTimers.get(index));
-    if(target.hide_after){
-      const duration=target.layer?.frames?.reduce((sum,f)=>sum+f.duration_ms,0) ?? 0;
+    const durationMotion=this.startMotion(index);
+    // Während einer laufenden, sichtbaren Bewegung kann erneut gehört werden,
+    // ohne den Weg oder die Ausblendzeit springen zu lassen.
+    if(target.hide_after && !this.animationTimers.has(index)){
+      const duration=Math.max(durationMotion,target.layer?.frames?.reduce((sum,f)=>sum+f.duration_ms,0) ?? 0);
       this.animationTimers.set(index,setTimeout(()=>{this.hidden.update(items=>[...items,index]);this.animationTimers.delete(index);},duration));
     }
   }

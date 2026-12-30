@@ -76,6 +76,9 @@ final class VariantRules
                 throw new DraftError('invalid_value', "$path/mode", hint: 'Freies Erkunden direkt als Missionsschritt anlegen.');
             }
             foreach ($c['targets'] as $i => $target) {
+                if (isset($target['motion']) && !isset($target['layer'])) {
+                    throw new DraftError('missing_value', "$path/targets/$i/layer", hint: 'Ein bewegliches Motiv als separate Sprite-Ebene aufnehmen.');
+                }
                 if (($target['shape'] ?? '') === 'rectangle' && (!isset($target['width'], $target['height']))) {
                     throw new DraftError('missing_value', "$path/targets/$i/width", hint: 'Rechteckbreite und -höhe angeben.');
                 }
@@ -154,6 +157,22 @@ final class VariantRules
         }
         $keys = [];
         foreach ($c['signals'] as $i => $signal) {
+            $polygon = $signal['hit_polygon'] ?? null;
+            if (($signal['hit_shape'] ?? '') === 'polygon') {
+                if ($polygon === null) {
+                    throw new DraftError('missing_value', "$path/signals/$i/hit_polygon");
+                }
+                $area = 0;
+                foreach ($polygon as $j => [$x, $y]) {
+                    [$nextX, $nextY] = $polygon[($j + 1) % count($polygon)];
+                    $area += $x * $nextY - $y * $nextX;
+                }
+                if (abs($area) <= 1) {
+                    throw new DraftError('invalid_value', "$path/signals/$i/hit_polygon", hint: 'Ein Polygon mit nichtleerer Fläche angeben.');
+                }
+            } elseif ($polygon !== null) {
+                throw new DraftError('invalid_value', "$path/signals/$i/hit_polygon", hint: 'Nur mit hit_shape polygon verwenden.');
+            }
             if (isset($signal['key'])) {
                 $key = mb_strtolower($signal['key']);
                 if (isset($keys[$key])) {

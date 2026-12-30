@@ -44,11 +44,13 @@
           [class.light-sequence__signal--pressed]="pressed().includes(view.id)"
           [attr.aria-disabled]="locked() || null"
           [class.positioned]="view.x !== undefined && view.y !== undefined"
+          [class.geometric]="view.hit_shape"
           [style.left.%]="view.x" [style.top.%]="view.y" [style.width.%]="view.size"
           [style.--signal-color]="view.color"
           (pointerdown)="pointerPad($event,view)" (click)="keyboardPad($event,view)"
         >
           <span
+            [style.clip-path]="view.clip"
             [class]="'light-sequence__light light-sequence__light--' + view.shape"
             [class.light-sequence__light--cutout]="view.image" [style.--signal-color]="view.color"
             aria-hidden="true"

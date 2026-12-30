@@ -602,7 +602,18 @@ export interface SceneLayer {
   height: number;
   frames?: readonly SceneFrame[];
 }
+export interface ScenePoint {
+  x: number;
+  y: number;
+}
+export interface SceneMotionPoint extends ScenePoint {
+  duration_ms: number;
+}
 export interface SearchTarget {
+  motion?: {
+    waypoints: readonly SceneMotionPoint[];
+    during?: 'follow' | 'disabled';
+  };
   id?: string;
   description?: string;
   audio_path?: string;
@@ -751,6 +762,8 @@ export interface MemoryConfig {
 }
 
 export interface LightSignal {
+  hit_shape?: 'circle' | 'polygon' | 'rectangle';
+  hit_polygon?: readonly (readonly [number, number])[];
   sound_asset_id?: string;
   shape?: 'circle' | 'triangle' | 'square' | 'diamond' | 'hexagon';
   color?: string;

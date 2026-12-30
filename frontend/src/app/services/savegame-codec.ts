@@ -166,6 +166,7 @@ function readInteraction(value: unknown) {
       case 'foundIndexes':
       case 'exploredTargets':
       case 'hiddenTargets':
+      case 'motionCompletedTargets':
       case 'matched':
       case 'seen':
         check(Array.isArray(field));

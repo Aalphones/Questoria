@@ -25,7 +25,7 @@
 
     @for(view of targetViews(); track view.index) {
       @if(view.target.layer; as layer) {
-        @if(!hidden().includes(view.index)) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="!!activations()[view.index]" [activation]="activations()[view.index] ?? 0"/> }
+        @if(!hidden().includes(view.index)) { <qst-scene-layer [layer]="layer" [context]="context()" [position]="targetPosition(view.index)" [active]="!!activations()[view.index]" [activation]="activations()[view.index] ?? 0"/> }
       }
     }
     @for (view of targetViews(); track view.index) {
@@ -59,7 +59,7 @@
       <li>
         <button
           type="button"
-          [disabled]="hidden().includes(view.index) || (!explore() && solved())"
+          [disabled]="!available(view.index) || (!explore() && solved())"
           (click)="pickTarget(view.index)"
         >
           {{ view.target.label }}

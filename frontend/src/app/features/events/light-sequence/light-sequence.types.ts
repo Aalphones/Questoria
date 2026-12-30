@@ -19,6 +19,9 @@ export interface LightSignalView {
   readonly y?: number;
   readonly size?: number;
   readonly key?: string;
+  readonly hit_shape?: LightSignal['hit_shape'];
+  readonly hit_polygon?: readonly (readonly [number, number])[];
+  readonly clip?: string;
 }
 
 /** Ein Platz der Reihe über den Signalen. */
@@ -69,7 +72,10 @@ function isLightSignal(value: unknown): value is LightSignal {
   const signal = value as Partial<LightSignal>;
   return typeof signal.id === 'string' && signal.id !== '' &&
     typeof signal.label === 'string' && signal.label.trim() !== '' &&
-    (signal.image === undefined || (typeof signal.image === 'string' && signal.image !== ''));
+    (signal.image === undefined || (typeof signal.image === 'string' && signal.image !== '')) &&
+    (signal.hit_shape === undefined || ['circle','polygon','rectangle'].includes(signal.hit_shape)) &&
+    (signal.hit_shape !== 'polygon' || (Array.isArray(signal.hit_polygon) && validPadPolygon(signal.hit_polygon))) &&
+    (signal.hit_polygon === undefined || signal.hit_shape === 'polygon');
 }
 
 export function signalViews(signals: readonly LightSignal[]): readonly LightSignalView[] {
@@ -82,6 +88,8 @@ export function signalViews(signals: readonly LightSignal[]): readonly LightSign
     sound_asset_id: signal.sound_asset_id,
     color: signal.color,
     x: signal.x, y: signal.y, size: signal.size, key: signal.key,
+    hit_shape:signal.hit_shape, hit_polygon:signal.hit_polygon,
+    clip: padClip(signal),
   }));
 }
 
@@ -97,4 +105,34 @@ export function lightPlaces(
     signal: signals.find((signal: LightSignalView) => signal.id === id) ?? null,
     isNext: index === next,
   }));
+}
+
+function validPadPolygon(points: readonly (readonly [number,number])[]):boolean {
+  if(points.length<3||points.length>24||!points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=100)))return false;
+  const area=points.reduce((sum,p,i)=>{const next=points[(i+1)%points.length];return sum+p[0]*next[1]-p[1]*next[0];},0);
+  return Math.abs(area)>1;
+}
+
+function padClip(signal:LightSignal):string|undefined {
+  if(signal.hit_shape==='circle')return 'circle(50%)';
+  if(signal.hit_shape==='polygon'&&signal.hit_polygon&&validPadPolygon(signal.hit_polygon))
+    return 'polygon('+signal.hit_polygon.map(([x,y])=>x+'% '+y+'%').join(',')+')';
+  if(signal.hit_shape==='rectangle')return 'inset(0)';
+  return undefined;
+}
+
+/** Pointer trifft exakt dieselbe lokal normalisierte Zone, die das CSS zeichnet. */
+export function hitPad(view:LightSignalView,x:number,y:number):boolean {
+  if(x<0||x>100||y<0||y>100)return false;
+  if(view.hit_shape==='circle')return Math.hypot(x-50,y-50)<=50;
+  if(view.hit_shape==='polygon'&&view.hit_polygon){
+    let inside=false;
+    const points=view.hit_polygon;
+    for(let i=0,j=points.length-1;i<points.length;j=i++){
+      const [a,b]=points[i], [c,d]=points[j];
+      if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+    }
+    return inside;
+  }
+  return true;
 }

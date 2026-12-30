@@ -1,9 +1,11 @@
+import { bindGamepadFocus } from '../scene-media/gamepad-focus';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   signal,
@@ -20,7 +22,7 @@ import { MainButton } from '../../../ui/main-button/main-button';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
-import { DEFAULT_START_LENGTH, lightPlaces, signalViews } from './light-sequence.types';
+import { DEFAULT_START_LENGTH, hitPad, lightPlaces, signalViews } from './light-sequence.types';
 import type { LightSignalView } from './light-sequence.types';
 
 const LIGHT_ON_MS = 600;
@@ -140,6 +142,9 @@ export class LightSequence {
   });
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const gamepad = bindGamepadFocus(host);
+    inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ reached: this.reached, answers: this.answers, mistakes: this.mistakes, rhythmTapCount:this.taps });
 
     afterNextRender(()=> {
@@ -176,6 +181,11 @@ export class LightSequence {
 
   protected pointerPad(event: PointerEvent, view:LightSignalView):void {
     if(event.button !== 0) return;
+    if(view.hit_shape){
+      const shape=(event.currentTarget as HTMLElement).querySelector('.light-sequence__light');
+      const area=shape?.getBoundingClientRect();
+      if(!area||!area.width||!area.height||!hitPad(view,(event.clientX-area.left)*100/area.width,(event.clientY-area.top)*100/area.height))return;
+    }
     this.tap(view);
   }
   protected keyboardPad(event: MouseEvent, view:LightSignalView):void {

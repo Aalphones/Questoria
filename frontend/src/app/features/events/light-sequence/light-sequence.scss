@@ -262,3 +262,10 @@
 .instrument .positioned.light-sequence__signal--lit .light-sequence__light {opacity:1;}
 
 .light-sequence__places.long {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(1.15rem,2rem));grid-auto-columns:auto;max-height:25vh;overflow-y:auto;}
+
+// Der Button ist die zugängliche Fokusfläche. Nur der sichtbare, beschnittene
+// Pad-Körper empfängt Pointer. Überlappende Boundingboxen erzeugen keine Geistertreffer.
+.light-sequence__signal.geometric {pointer-events:none;}
+.light-sequence__signal.geometric .light-sequence__light {pointer-events:auto;}
+.light-sequence__signal.geometric:focus-visible {outline:3px solid var(--look-focus-inner);outline-offset:3px;}
+.instrument .light-sequence__signal.positioned.geometric {min-width:0;}
