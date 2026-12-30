@@ -13,6 +13,15 @@ Ziel: Das Spiel wählt ohne KI leichtere oder schwerere Aufgaben und wiederholt 
 
 Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`, T = `data/_authoring`.
 
+## Umplanung 30.12.2026
+
+Von Sascha entschieden, geht Kontrakt und Phasendateien vor.
+
+- Phase 11 und 12 laufen in einer Station.
+- Es wird nur knapp geprüft: Lint, Build, neue Migration an der Wegwerf-Datenbank, die drei Stufenfälle per Probeskript. Kein Browser-Durchspielen.
+- Es entstehen keine Beispiel-, Probe- oder Testwelten; die Lernwelt wird nicht aktualisiert.
+- Phase 14 ist der Abschluss aller drei Pläne: Toolkit für Stufen, Hilfen und `spoken_everything`, Auslieferung aller offenen Stände seit `7c85e7bf` (Backend vor Frontend, ohne Sicherung, Migrationen per Diagnose prüfen), Pläne archivieren, `STATE.md`, Masterplan § 9, Glossar, Code-Map. Der Lauf aus Claude und ChatGPT und der Gerätetest werden als offene Abnahme notiert.
+
 ## Kontrakt
 
 **Abgleich 30.12.2026 mit `942ff53`.** Phase 11 erweitert das vorhandene Lernprotokoll und den Leitfaden aus Migration 052 mit der nächsten freien Migration nach den Aufgabensätzen. Phase 12 bindet Stufen und fällige Wiederholungen an denselben Lauf wie `taskSets`. Beim Fortsetzen bleiben Aufgaben, Reihenfolge und Teilantworten erhalten, auch bei geänderter Regel. Direktpartien ohne Missionspools sowie freie Aktionen ohne Lernziel beeinflussen die Anpassung nicht. Phase 13 unterscheidet im Lernstand Lesen, Hören und Hilfen und prüft die Rechte getrennt vom Bearbeiten fremder Welten. Phase 14 prüft das private Folgerelease der Lernwelt mit Stadtbeitrag und bereits vorhandenen Spielständen.

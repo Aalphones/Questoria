@@ -17,10 +17,14 @@ Ziel: Eine Welt bringt Standardaufgaben mit. Claude oder ChatGPT liest per MCP d
 | 6a | [Betreiber bearbeitet fremde Welten](phase-6a-fremde-welten.md) | heikel | complete |
 | 7 | [Aufgabensätze prüfen und aktivieren](phase-7-aufgabensaetze.md) | heikel | complete |
 | 8 | [Mit persönlichen Aufgaben spielen](phase-8-spielen.md) | heikel | complete |
-| 9 | [Beispiel, Toolkit und lokale Abnahme](phase-9-abnahme.md) | standard | pending |
-| 10 | [Auslieferung und Lauf aus Claude und ChatGPT](phase-10-betrieb.md) | standard | pending |
+| 9 | [Beispiel, Toolkit und lokale Abnahme](phase-9-abnahme.md) | standard | gestrichen |
+| 10 | [Auslieferung und Lauf aus Claude und ChatGPT](phase-10-betrieb.md) | standard | gestrichen, Auslieferung in Phase 14 |
 
 Die Phasen laufen nacheinander. Jede liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md), [AGENTS.md](../../../AGENTS.md) und die dort genannten Konventionen. B steht für `backend/src/`, A für `frontend/src/app/`, T für `data/_authoring/`.
+
+## Umplanung 30.12.2026
+
+Von Sascha entschieden, geht allen älteren Abschnitten vor. Phase 9 (Beispiele, Probewelten, lokaler Gesamtlauf) und Phase 10 als eigene Abnahme entfallen. Die Auslieferung übernimmt [Phase 14](../2026-12-28_lernprofile/phase-14-auslieferung.md). Der Lauf aus Claude und ChatGPT und der Gerätetest bleiben offene Abnahme. Der offene Befund zu fehlenden Städten in den M3-Beispielen wird nicht bearbeitet.
 
 ## Abgleich 30.12.2026
 

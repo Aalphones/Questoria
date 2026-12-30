@@ -5,16 +5,20 @@ Stand 28.12.2026. Konzepte: [Lexoria](../2026-12-24_lexoria/Lexoria.md), [Numeri
 | Nr. | Phase | Komplexität | Stand |
 |---|---|---|---|
 | 15 | [Alles ist hörbar](phase-15-hoerbar.md) | heikel (Wiedergabe, Autostart und Tippflächen greifen in jeden Eventtyp) | pending |
-| 16 | [Lauschlichtung `sound_hunt`](phase-16-sound-hunt.md) | standard | pending |
-| 17 | [`word_loom` und `scene_instruction`](phase-17-word-scene.md) | standard | pending |
-| 18 | [`split_tray` und `ten_frame_dock`](phase-18-split-tenframe.md) | standard | pending |
-| 19 | [`mirror_tiles`](phase-19-mirror.md) | standard | pending |
-| 20 | [Stimmen und Figuren aussuchen (Sascha)](phase-20-proben.md) | standard | pending |
-| 21 | [Flüsterwald bauen](phase-21-lexoria.md) | standard | pending |
-| 22 | [Zählwiesen bauen](phase-22-numeria.md) | standard | pending |
-| 23 | [Veröffentlichen und abnehmen](phase-23-abnahme.md) | standard | pending |
+| 16 | [Lauschlichtung `sound_hunt`](phase-16-sound-hunt.md) | standard | gestrichen |
+| 17 | [`word_loom` und `scene_instruction`](phase-17-word-scene.md) | standard | gestrichen |
+| 18 | [`split_tray` und `ten_frame_dock`](phase-18-split-tenframe.md) | standard | gestrichen |
+| 19 | [`mirror_tiles`](phase-19-mirror.md) | standard | gestrichen |
+| 20 | [Stimmen und Figuren aussuchen (Sascha)](phase-20-proben.md) | standard | gestrichen |
+| 21 | [Flüsterwald bauen](phase-21-lexoria.md) | standard | gestrichen |
+| 22 | [Zählwiesen bauen](phase-22-numeria.md) | standard | gestrichen |
+| 23 | [Veröffentlichen und abnehmen](phase-23-abnahme.md) | standard | gestrichen |
 
 Phase 21 und 22 laufen parallel: Sie schreiben nur per MCP in getrennte Welten. Die Codephasen laufen nacheinander, weil sie dieselben Dateien ändern. Jede Phase liest diese Datei, die eigene Phase, offene [Befunde](FINDINGS.md) und [AGENTS.md](../../../AGENTS.md). A = `frontend/src/app`, B = `backend/src`.
+
+## Umplanung 30.12.2026
+
+Von Sascha entschieden, geht allen folgenden Abschnitten samt Abnahmekriterien vor. Von diesem Plan bleibt nur Phase 15 („Alles ist hörbar“). Die sechs neuen Eventtypen (Phasen 16 bis 19) werden nicht gebaut; die allgemeinen Werkzeuge auf master reichen. Lexoria, Numeria, Stimm- und Figurenproben und die private Probewelt (Phasen 20 bis 23) entfallen hier, Sascha lässt die Welten anderweitig ergänzen. Phase 15 wird nur mit Lint und Build geprüft, ohne Probemission.
 
 ## Abgleich 30.12.2026
 
