@@ -61,6 +61,19 @@ export interface CityMembership {
   readonly share: CityShare;
 }
 
+/** Ein bearbeitbarer Entwurf, niemals ein Lagergegenstand. Revisionen werden bei einer Änderung erhöht. */
+export interface AssemblyProject {
+  readonly revision: number;
+  readonly result: string;
+  readonly updatedBy: string;
+}
+
+export interface AssemblyProjectWrite {
+  readonly slot: string;
+  readonly expectedRevision: number;
+  readonly result: string;
+}
+
 export interface WorldProgress {
   readonly version: 5;
   readonly releaseId: string | null;
@@ -71,6 +84,8 @@ export interface WorldProgress {
   readonly blueprints: readonly string[];
   readonly medals: readonly string[];
   readonly cards: readonly string[];
+  /** Spielerbezogene Werkstatt-Projekte je stabiler Autoren-ID. */
+  readonly assemblyProjects?: Readonly<Record<string, AssemblyProject>>;
   readonly completedMissions: readonly string[];
   readonly receipts: readonly string[];
   readonly unlockedAreas: readonly string[];

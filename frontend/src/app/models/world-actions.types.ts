@@ -8,8 +8,9 @@ import type {
   Requirement,
 } from './economy.types';
 import type { EventType } from './content.types';
+import type { BoardConfig } from '../features/events/assembly/assembly.rules';
 import { SavegameRun, WorldSave } from './savegame.types';
-import type { CityShare, WorldProgress } from './world-progress.types';
+import type { AssemblyProjectWrite, CityShare, WorldProgress } from './world-progress.types';
 
 /** Genau dieser Speicherschritt eines Laufs. Ein anderer Stand gehört einem anderen Gerät oder Tab. */
 export interface RunToken {
@@ -46,6 +47,7 @@ export type WorldActionInput =
   | {
       readonly type: 'run_saved';
       readonly run: Omit<SavegameRun, 'step'>;
+      readonly assemblyProject?: AssemblyProjectWrite;
       /** Der Lauf, der dabei ersetzt oder fortgeschrieben wird. */
       readonly expected: RunToken | null;
     }
@@ -167,6 +169,8 @@ export interface Discovery {
 
 export interface MissionRule {
   readonly eventCount: number;
+  /** Nur autorisierte Projekt-Speicherstellen, mit den Regeln für Replay. */
+  readonly assemblyProjects?: Readonly<Record<string, BoardConfig>>;
   /** Typen der Schritte in Reihenfolge. Ältere Projektionen nennen sie nicht. */
   readonly eventTypes?: readonly EventType[];
   readonly objectives?: readonly Objective[];

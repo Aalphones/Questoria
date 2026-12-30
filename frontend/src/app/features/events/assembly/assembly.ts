@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild, ElementRef } from '@angular/core';
+import type { AssemblyProjectWrite } from '../../../models/world-progress.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
@@ -7,8 +8,8 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
 import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
-import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard,
-  isAvailable, isSequence, matches, metricValue, nearestSlot, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
+  isAvailable, isSequence, matches, metricValue, nearestSlot, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
 @Component({
   selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +41,11 @@ export class Assembly {
   protected readonly assistance = signal<'full'|'outline'|'none'>('full');
   protected readonly notice = signal<string | null>(null);
   protected readonly preview = signal(false);
+  protected readonly projectMessage = signal<string | null>(null);
+  private opening: readonly Placement[] = [];
+  private projectRevision = 0;
+  protected mayStore = false;
+  protected readonly storageBlocked = signal(false);
   protected readonly zoom = signal(1);
   protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
   protected readonly metrics = computed(() => (this.config().metrics ?? []).map(metric => ({
@@ -64,8 +70,25 @@ export class Assembly {
     effect(() => {
       const config = this.config();
       untracked(() => {
+        const stored = config.store_slot ? this.run.project(config.store_slot) : undefined;
+        this.projectRevision = stored?.revision ?? 0;
+        const priorDefinition = stored && projectDefinition(stored.result);
+        this.mayStore = !!config.store_slot && (!stored ||
+          (priorDefinition?.definitionId === config.definition_id &&
+            priorDefinition?.definitionRevision === config.definition_revision));
+        const source = config.restore_slot ? this.run.project(config.restore_slot) : undefined;
+        const restored = source ? restoredBoard({ ...config, restore:source.result }) : restoredBoard(config);
+        this.opening = restored ?? initialState(config);
+        if (source && restored) this.projectMessage.set('Projekt ' + config.restore_slot + ', Revision ' + source.revision + ', geöffnet.');
+        else if (source) this.projectMessage.set('Diese Projektversion ist nicht kompatibel. Der alte Entwurf bleibt erhalten.');
+        else if (config.restore_slot) this.projectMessage.set('Noch kein gespeichertes Projekt auf diesem Platz.');
+        if (stored && !this.mayStore) this.projectMessage.set('Speicherplatz enthält eine andere Definitionsversion. Sie wird nicht überschrieben.');
+        if (this.mayStore) {
+          const info = 'Beim Weitergehen wird Projekt ' + config.store_slot + ' im Spielstand gespeichert.';
+          this.projectMessage.set([this.projectMessage(), info].filter(Boolean).join(' '));
+        }
         if (!this.started()) {
-          this.placed.set(restoredBoard(config) ?? initialState(config));
+          this.placed.set(this.opening);
           this.started.set(true);
         }
         this.assistance.set(config.assistance ?? (config.mode === 'free_mount' ? 'none' : 'full'));
@@ -81,6 +104,13 @@ export class Assembly {
   protected audio(id?: string): string | undefined { return id ? this.url(id) : undefined; }
   protected part(id: string): BoardPart | undefined { return this.partList().find(part => part.id === id); }
   protected point(slot: BoardSlot): readonly [number, number] { return slotPosition(slot, this.placed(), this.partList()); }
+  protected targetClip(slot: BoardSlot): string {
+    return slot.polygon ? 'polygon(' + slot.polygon.map(([x,y])=>100*x+'% '+100*y+'%').join(',') + ')' : 'none';
+  }
+  protected targetTransform(slot: BoardSlot): string {
+    const parent=parentOf(slot,this.placed());
+    return 'translate(-50%,-50%) rotate('+(parent?.angle ?? 0)+'deg) scaleX('+(parent?.mirror ? -1 : 1)+')';
+  }
   protected count(part: BoardPart): number { return availableCount(part, this.placed()); }
   protected fit(slot: BoardSlot): boolean {
     const part = this.activePart();
@@ -167,7 +197,7 @@ export class Assembly {
     this.selected.set(null);
   }
   protected reset(): void {
-    this.remember(); this.placed.set(restoredBoard(this.config()) ?? initialState(this.config())); this.cuts.set([]); this.selected.set(null);
+    this.remember(); this.placed.set(this.opening); this.cuts.set([]); this.selected.set(null);
   }
   protected toggleCut(index: number): void {
     if (this.done()) return;
@@ -241,9 +271,49 @@ export class Assembly {
       this.attempts.update(n => n+1); this.notice.set('Noch nicht ganz richtig. Du kannst ändern und erneut prüfen.');
       return;
     }
+    if (!this.ensureStorage()) return;
     this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
     this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
     this.sound.play('gate_right');
+  }
+  protected saveDraft(): void {
+    if (this.done() || !this.config().allow_incomplete || !this.mayStore || !this.ensureStorage()) return;
+    this.done.set(true);
+    this.notice.set('Entwurf wird ohne Lagerware gespeichert.');
+  }
+  private ensureStorage(): boolean {
+    const config=this.config();
+    if (!this.mayStore || !config.store_slot) return true;
+    const result=assemblyResult(config,this.placed());
+    const projects={ ...this.run.projects(), [config.store_slot]: {
+      revision:this.projectRevision+1,result,updatedBy:'00000000-0000-0000-0000-000000000000',
+    } };
+    if (assemblyProjectBytes(result)<=MAX_ASSEMBLY_RESULT_BYTES && Object.keys(projects).length<=MAX_ASSEMBLY_PROJECTS &&
+      assemblyProjectBytes(projects)<=MAX_ASSEMBLY_PROJECT_BYTES) {
+      this.storageBlocked.set(false);
+      return true;
+    }
+    this.storageBlocked.set(true);
+    this.notice.set('Der Projektkatalog ist voll oder dieser Entwurf zu groß. Verkleinere ihn oder beende ausdrücklich ohne Speichern.');
+    return false;
+  }
+  protected continueWithoutProject(): void {
+    if (!this.storageBlocked()) return;
+    if (!this.config().allow_incomplete && !checkBoard(this.config(),this.placed())) {
+      this.notice.set('Prüfe zuerst die neue Zusammenstellung.');
+      this.storageBlocked.set(false); return;
+    }
+    this.mayStore=false;
+    this.storageBlocked.set(false);
+    this.done.set(true);
+    this.notice.set('Der aktuelle Entwurf wird nicht im Projektkatalog gespeichert.');
+  }
+  private projectWrite(): AssemblyProjectWrite | undefined {
+    const config=this.config();
+    return this.mayStore && config.store_slot ? {
+      slot:config.store_slot, expectedRevision:this.projectRevision,
+      result:assemblyResult(config,this.placed()),
+    } : undefined;
   }
   protected finish(): void {
     if (!this.done()) return;
@@ -252,15 +322,17 @@ export class Assembly {
     const answer = this.segment() ? this.cuts().map(String) : arrangementAnswer(this.config(),this.placed());
     if (this.free() || ['assembly','guided_assembly','configuration'].includes(this.config().mode)) {
       const output = this.context().output;
+      const project = this.projectWrite();
+      const fields = project ? { assemblyProject: project } : {};
       if (output?.type.type === 'object' && Object.hasOwn(output.type.fields,'assembly_result')) {
         const previous = this.run.data() ?? { context: EMPTY_CONTEXT, draws: {} };
         const value = { assembly_result: assemblyResult(this.config(),this.placed()),
           ...(Object.hasOwn(output.type.fields,'completed') ? { completed:true } : {}) };
         try {
           const data = { ...previous, context: writeOutput(previous.context,output,value) };
-          this.finishStep({ kind:'story',data });
+          this.finishStep({ kind:'story',data,...fields });
         } catch { this.run.dataError.set(true); }
-      } else this.finishStep({ kind:'story' });
+      } else this.finishStep({ kind:'story',...fields });
     } else this.finishStep({ kind:'scored',correctFirstTry:retries===0,retries,answer });
   }
   protected clip(part: BoardPart): string { return cropClip(part); }

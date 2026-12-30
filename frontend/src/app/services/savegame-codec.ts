@@ -7,6 +7,7 @@ import {
 import type { DataObject, DataValue } from '../models/dynamic-data.types';
 import type { CityArea } from '../models/economy.types';
 import type {
+  AssemblyProject,
   BuildingInstance,
   CityMembership,
   CityShare,
@@ -14,6 +15,7 @@ import type {
   ProductionState,
   WorldProgress,
 } from '../models/world-progress.types';
+import { assemblyProjectBytes, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition } from '../features/events/assembly/assembly.rules';
 import { MAX_PARCELS } from './city-land.rules';
 import { MAX_ORDERS, MAX_ROADS, MAX_STORED, parseCell } from './city.rules';
 import { readValues } from './data-context';
@@ -424,6 +426,19 @@ function readCity(value: unknown): CityMembership {
   };
 }
 
+function readAssemblyProjects(value: unknown): Record<string, AssemblyProject> {
+  const values = record(value);
+  check(Object.keys(values).length <= MAX_ASSEMBLY_PROJECTS && Object.keys(values).every(isProjectSlot));
+  check(assemblyProjectBytes(value) <= MAX_ASSEMBLY_PROJECT_BYTES);
+  return dictionary(values, entry => {
+    const { revision, result, updatedBy } = record(entry, ['revision','result','updatedBy']);
+    check(typeof result === 'string' && !!projectDefinition(result));
+    const number = count(revision);
+    check(number > 0);
+    return { revision:number,result,updatedBy:id(updatedBy) };
+  });
+}
+
 function readWorld(value: unknown, version: number): WorldProgress {
   const world = record(version === 1 && value === undefined ? { version } : value, [
     'version',
@@ -443,11 +458,12 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? []
       : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
     ...(version < 4 ? [] : ['stored', 'removedRoads', 'city']),
+    ...(version < 5 ? [] : ['assemblyProjects']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
   const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
-  const { stored, removedRoads, city } = world;
+  const { stored, removedRoads, city, assemblyProjects } = world;
   const { buildings = [] } = record(base, ['buildings']);
   const instances = listOf(buildings, Infinity, (entry: unknown) =>
     readBuilding(entry, version < 4 ? count : integer),
@@ -493,6 +509,7 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? {}
       : { removedRoads: [...new Set(listOf(removedRoads, MAX_ROADS, cell))] }),
     ...(city === undefined ? {} : { city: readCity(city) }),
+    ...(assemblyProjects === undefined ? {} : { assemblyProjects: readAssemblyProjects(assemblyProjects) }),
   };
 }
 

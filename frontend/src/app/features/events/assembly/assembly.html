@@ -1,6 +1,7 @@
 <qst-task-card tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
   [notice]="notice()" [solved]="done()" [fill]="true" (next)="finish()">
   <div class="workspace">
+    @if (projectMessage(); as message) { <p class="project-message" role="status">{{ message }}</p> }
     @if (segment()) {
       <div class="segment-row" aria-label="Zeichen trennen">
         @for (letter of config().segments ?? []; track $index; let i = $index; let last = $last) {
@@ -24,6 +25,7 @@
           @for (slot of activeSlots(); track slot.id) {
             <button type="button" class="slot" [class.invisible]="assistance() === 'none' && !sequence()"
               [class.guided]="assistance() === 'full' && fit(slot)" [disabled]="done()"
+              [style.clip-path]="targetClip(slot)" [style.transform]="targetTransform(slot)"
               [style.left.%]="point(slot)[0]*100" [style.top.%]="point(slot)[1]*100"
               [style.width.%]="(slot.w ?? .16)*100" [style.height.%]="(slot.h ?? .19)*100"
               [attr.aria-label]="slot.label ?? ('Platz ' + slot.id)" (click)="chooseSlot(slot)">
@@ -112,6 +114,8 @@
           }
         }
         <button type="button" (click)="hint()">Tipp</button>
+        @if (storageBlocked()) { <button type="button" (click)="continueWithoutProject()">Ohne Projektspeicherung abschließen</button> }
+        @if (config().allow_incomplete && mayStore) { <button type="button" (click)="saveDraft()">Als Entwurf speichern</button> }
         <button type="button" class="check" (click)="check()">{{ free() ? 'Fertig' : 'Prüfen' }}</button>
       </div>
     }

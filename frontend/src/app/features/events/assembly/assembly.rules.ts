@@ -26,6 +26,8 @@ export interface BoardSlot {
   readonly w?: number;
   readonly h?: number;
   readonly radius?: number;
+  /** Optional normalized polygon inside the slot's w/h rectangle. */
+  readonly polygon?: readonly (readonly [number,number])[];
   readonly accept?: readonly string[];
   readonly tags?: readonly string[];
   readonly angle?: number;
@@ -63,6 +65,9 @@ export interface BoardConfig {
   readonly definition_id?: string;
   readonly definition_revision?: number;
   readonly restore?: string;
+  readonly store_slot?: string;
+  readonly restore_slot?: string;
+  readonly allow_incomplete?: boolean;
   readonly question: string;
   readonly question_simple?: string;
   readonly question_audio_path?: string;
@@ -201,6 +206,34 @@ export function checkBoard(config: BoardConfig, state: readonly Placement[]): bo
   });
 }
 
+function segmentDistance(x: number,y: number,a: readonly [number,number],b: readonly [number,number]): number {
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const denominator=dx*dx+dy*dy;
+  const t=denominator === 0 ? 0 : Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/denominator));
+  return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);
+}
+
+export function targetDistance(x: number,y: number,slot: BoardSlot,state: readonly Placement[],
+  parts: readonly BoardPart[]): number {
+  const [sx,sy]=slotPosition(slot,state,parts);
+  if (!slot.polygon?.length) return Math.hypot(x-sx,y-sy);
+  const parent=parentOf(slot,state), rad=(parent?.angle ?? 0)*Math.PI/180;
+  const polygon=slot.polygon.map(([u,v]): readonly [number,number] => {
+    const xx=(u-.5)*(slot.w ?? .16)*(parent?.mirror ? -1 : 1);
+    const yy=(v-.5)*(slot.h ?? .19);
+    return [sx+xx*Math.cos(rad)-yy*Math.sin(rad),sy+xx*Math.sin(rad)+yy*Math.cos(rad)];
+  });
+  let inside=false;
+  let distance=Infinity;
+  for (let i=0,j=polygon.length-1;i<polygon.length;j=i++) {
+    const a=polygon[i],b=polygon[j];
+    if (!a || !b) continue;
+    if ((a[1]>y)!==(b[1]>y) && x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]) inside=!inside;
+    distance=Math.min(distance,segmentDistance(x,y,a,b));
+  }
+  return inside ? 0 : distance;
+}
+
 export function nearestSlot(x: number, y: number, part: BoardPart, angle: number,
   state: readonly Placement[], config: BoardConfig): BoardSlot | undefined {
   const parts = partsFor(config);
@@ -209,9 +242,10 @@ export function nearestSlot(x: number, y: number, part: BoardPart, angle: number
     (isSequence(config) || state.filter(p => p.slot === s.id).length < (s.capacity ?? 1)))
     .map(slot => {
       const [sx, sy] = slotPosition(slot, state, parts);
-      return { slot, distance: Math.hypot(sx - x, sy - y) };
-    }).filter(row => row.distance <= (row.slot.radius ?? config.snap ?? .12))
+      return { slot, distance: Math.hypot(sx-x,sy-y), target: targetDistance(x,y,slot,state,parts) };
+    }).filter(row => row.target <= (row.slot.radius ?? config.snap ?? (row.slot.polygon ? .04 : .12)))
     .sort((a, b) => a.distance - b.distance);
+  if (candidates[0] && candidates[1] && Math.abs(candidates[0].distance-candidates[1].distance)<.005) return undefined;
   return candidates[0]?.slot;
 }
 
@@ -296,5 +330,26 @@ export function restoredBoard(config: BoardConfig): readonly Placement[] | undef
       result = [...result,{ id:p.id,part:p.part,slot:p.slot,x,y,angle:p.angle,scale:p.scale,mirror:p.mirror }];
     }
     return result;
+  } catch { return undefined; }
+}
+
+export const MAX_ASSEMBLY_PROJECTS = 24;
+export const MAX_ASSEMBLY_PROJECT_BYTES = 96 * 1024;
+export const MAX_ASSEMBLY_RESULT_BYTES = 24 * 1024;
+export function isProjectSlot(id: unknown): id is string {
+  return typeof id === 'string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(id) &&
+    !['__proto__','constructor','prototype'].includes(id);
+}
+export function assemblyProjectBytes(projects: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(projects)).length;
+}
+export function projectDefinition(result: string): { definitionId: string; definitionRevision: number } | undefined {
+  try {
+    if (assemblyProjectBytes(result) > MAX_ASSEMBLY_RESULT_BYTES) return undefined;
+    const value = JSON.parse(result) as Record<string, unknown>;
+    if (value['schema_version'] !== 1 || typeof value['definition_id'] !== 'string' ||
+      !Number.isSafeInteger(value['definition_revision']) || Number(value['definition_revision'])<1 ||
+      !Array.isArray(value['instances']) || value['instances'].length > 96) return undefined;
+    return { definitionId:value['definition_id'], definitionRevision:Number(value['definition_revision']) };
   } catch { return undefined; }
 }

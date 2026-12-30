@@ -32,6 +32,7 @@ import { applyBaseCommand, openBase, repairItem } from './economy.rules';
 import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
 import { deriveRunSeed } from './variation';
+import { assemblyProjectBytes, assemblyResult, checkBoard, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition, restoredBoard } from '../features/events/assembly/assembly.rules';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
 const RECENT_LIMIT = 3;
@@ -297,11 +298,43 @@ function applyAction(
       if (state.run && rules?.missions && !followsContent(state.run, run, rules, worldProgress)) {
         return reject('invalid', 'run.pendingRewards');
       }
+      let nextWorld = worldProgress;
+      if (input.assemblyProject) {
+        const { slot, expectedRevision, result } = input.assemblyProject;
+        const mission = rules?.missions?.[run.episodeId];
+        const config = state.run && mission?.assemblyProjects?.[state.run.eventIndex];
+        if (!config || config.store_slot !== slot || !isProjectSlot(slot) || typeof result !== 'string'
+          || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || !projectDefinition(result)) {
+          return reject('invalid', 'worldProgress.assemblyProjects');
+        }
+        const instances = restoredBoard({ ...config, restore: result });
+        if (!instances || (!config.allow_incomplete && !checkBoard(config, instances))) {
+          return reject('invalid', 'worldProgress.assemblyProjects.' + slot);
+        }
+        const canonical = assemblyResult(config, instances);
+        const projects = worldProgress.assemblyProjects ?? {};
+        const existing = Object.hasOwn(projects, slot) ? projects[slot] : undefined;
+        const oldDefinition = existing && projectDefinition(existing.result);
+        if (existing && (!oldDefinition || oldDefinition.definitionId !== config.definition_id ||
+          oldDefinition.definitionRevision !== config.definition_revision)) {
+          return reject('invalid', 'worldProgress.assemblyProjects.' + slot);
+        }
+        if (existing?.result !== canonical) {
+          if ((existing?.revision ?? 0) !== expectedRevision) return reject('run', 'worldProgress.assemblyProjects.' + slot);
+          const updated = { ...projects, [slot]: { revision: expectedRevision+1, result: canonical, updatedBy: action.id } };
+          if (Object.keys(updated).length > MAX_ASSEMBLY_PROJECTS ||
+            assemblyProjectBytes(updated) > MAX_ASSEMBLY_PROJECT_BYTES) {
+            return reject('invalid', 'worldProgress.assemblyProjects');
+          }
+          nextWorld = { ...worldProgress, assemblyProjects: updated };
+        }
+      }
       const step = expected?.runId === run.runId ? expected.step + 1 : 1;
       return done({
         ...save,
         state: {
           ...state,
+          worldProgress: nextWorld,
           run: { ...run, step, ...(run.releaseId ? { stepRevision: action.id } : {}) },
         },
         episodeId: run.episodeId,

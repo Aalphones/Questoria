@@ -158,6 +158,7 @@ final class DraftGraph
             array_push($warnings, ...ClimbRules::mission($mission, $objects, "/mission/$id"));
             DataFlow::check($steps, $objects, $mission['data_pool_ids'] ?? [], $mission['rounds'] ?? null);
         }
+        AssemblyRules::projects($objects['mission'] ?? []);
         // Eigenständige Dialoge haben keinen Missionskontext, aus dem sie lesen könnten.
         foreach ($objects['dialog'] ?? [] as $id => $dialog) {
             DataFlow::check(["/dialog/$id" => $dialog]);

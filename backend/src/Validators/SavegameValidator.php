@@ -85,8 +85,52 @@ final class SavegameValidator
         if ($progressVersion >= 4) {
             $this->sharedCity($progress['stored'] ?? [], $progress['removedRoads'] ?? [], $progress['city'] ?? null);
         }
+        if ($progressVersion >= 5) {
+            $this->assemblyProjects($progress['assemblyProjects'] ?? []);
+        }
 
         return $release;
+    }
+
+    /** Werkstatt-Entwürfe sind keine Waren. Nur Form, Anzahl und Größe werden gespeichert. */
+    private function assemblyProjects(mixed $value): void
+    {
+        if (!is_array($value) || ($value && array_is_list($value)) || count($value) > 24
+            || strlen(json_encode($value, JSON_THROW_ON_ERROR)) > 98304) {
+            throw new ApiException(422, 'Werkstatt-Katalog ungültig oder zu groß');
+        }
+        foreach ($value as $slot => $project) {
+            $result = $project['result'] ?? null;
+            if (!is_string($slot) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $slot)
+                || in_array($slot, ['__proto__', 'constructor', 'prototype'], true)
+                || !is_array($project) || count($project) !== 3
+                || !is_int($project['revision'] ?? null) || $project['revision'] < 1
+                || !is_string($project['updatedBy'] ?? null) || $project['updatedBy'] === ''
+                || !is_string($result) || strlen(json_encode($result, JSON_THROW_ON_ERROR)) > 24576) {
+                throw new ApiException(422, 'Ungültiges Werkstatt-Projekt');
+            }
+            $data = json_decode($result, true);
+            if (!is_array($data) || ($data['schema_version'] ?? null) !== 1
+                || !is_string($data['definition_id'] ?? null) || !is_int($data['definition_revision'] ?? null)
+                || $data['definition_revision'] < 1 || !self::isListOf($data['instances'] ?? null, 96, self::isAssemblyPlacement(...))) {
+                throw new ApiException(422, 'Ungültiges Werkstatt-Ergebnis');
+            }
+        }
+    }
+
+    private static function isAssemblyPlacement(mixed $row): bool
+    {
+        if (!is_array($row) || !is_string($row['id'] ?? null) || !is_string($row['part'] ?? null)
+            || !is_string($row['slot'] ?? null) || !is_bool($row['mirror'] ?? null)) {
+            return false;
+        }
+        foreach (['x' => [0, 1], 'y' => [0, 1], 'angle' => [-360, 360], 'scale' => [.25, 2]] as $key => [$min, $max]) {
+            $value = $row[$key] ?? null;
+            if ((!is_int($value) && !is_float($value)) || $value < $min || $value > $max) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Nur Form und Menge. Ob Straße und Auftrag zur Welt passen, prüft der Browser. */

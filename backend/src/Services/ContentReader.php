@@ -113,6 +113,15 @@ final readonly class ContentReader
                 $result[$kind][$id]['eventCount'] = count($row['events']);
                 // Nur die Typen: daraus wählt die Karte das Symbol des Knotens.
                 $result[$kind][$id]['eventTypes'] = array_column($row['events'], 'type');
+                $workshops = array_filter($row['events'], static fn (array $event): bool => $event['type'] === 'assembly_composer'
+                    && isset($event['config']['store_slot']));
+                if ($workshops) {
+                    $result[$kind][$id]['assemblyProjects'] = (object) array_map(static function (array $event): array {
+                        $config = $event['config'];
+                        unset($config['restore'], $config['restore_slot'], $config['question_audio_path'], $config['audio_path']);
+                        return $config;
+                    }, $workshops);
+                }
                 // Vergabestellen nach Schritt. Der Browser prüft jede Vormerkung dagegen.
                 $result[$kind][$id]['awards'] = (object) array_filter(array_map(
                     static fn (array $event): mixed => $event['type'] === 'reward' ? self::award($event['config']) : null,

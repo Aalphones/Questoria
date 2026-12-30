@@ -12,6 +12,21 @@ final class AssemblyRules
     public static function check(string $type, array $config, string $path): void
     {
         $mode = $config['mode'];
+        if ($type === 'assembly_composer') {
+            if ((isset($config['store_slot']) || isset($config['restore_slot']))
+                && !isset($config['definition_id'], $config['definition_revision'])) {
+                throw new DraftError('missing_value', "$path/definition_id", hint: 'Gespeicherte Projekte brauchen eine feste Definition samt Revision.');
+            }
+            if (($config['allow_incomplete'] ?? false) && !isset($config['store_slot'])) {
+                throw new DraftError('missing_value', "$path/store_slot", hint: 'Nur ein Projektplatz kann unvollständige Entwürfe sichern.');
+            }
+            foreach (['store_slot', 'restore_slot'] as $field) {
+                if (isset($config[$field]) && in_array($config[$field], ['__proto__', 'constructor', 'prototype'], true)) {
+                    throw new DraftError('invalid_value', "$path/$field");
+                }
+            }
+        }
+
         if (isset($config['restore']) && is_string($config['restore'])) {
             $saved = json_decode($config['restore'], true);
             if (!is_array($saved) || ($saved['schema_version'] ?? null) !== 1
@@ -60,6 +75,20 @@ final class AssemblyRules
         $parents = [];
         foreach ($config['slots'] as $i => $slot) {
             $base = "$path/slots/$i";
+            if (isset($slot['polygon'])) {
+                $points = $slot['polygon'];
+                $area = 0.0;
+                foreach ($points as $j => $a) {
+                    $b = $points[($j + 1) % count($points)];
+                    if ($a === $b) {
+                        throw new DraftError('invalid_value', "$base/polygon", hint: 'Keine identischen angrenzenden Punkte.');
+                    }
+                    $area += $a[0] * $b[1] - $b[0] * $a[1];
+                }
+                if (abs($area) < 0.001) {
+                    throw new DraftError('invalid_value', "$base/polygon", hint: 'Zielpolygon mit sichtbarer Fläche angeben.');
+                }
+            }
             foreach ($slot['accept'] ?? [] as $id) {
                 if (!isset($parts[$id])) {
                     throw new DraftError('missing_reference', "$base/accept");
@@ -168,6 +197,31 @@ final class AssemblyRules
                 || ($type !== 'arrangement' && !self::matches($parts[$id], $slots[$slot]))) {
                 throw new DraftError('invalid_value', "$path/initial/$i");
             }
+        }
+    }
+
+    public static function projects(array $missions): void
+    {
+        $slots = [];
+        foreach ($missions as $id => $mission) {
+            foreach ($mission['events'] as $index => $event) {
+                if ($event['type'] !== 'assembly_composer') {
+                    continue;
+                }
+                $config = $event['config'];
+                if (!isset($config['store_slot'])) {
+                    continue;
+                }
+                $slot = $config['store_slot'];
+                $definition = [$config['definition_id'], $config['definition_revision']];
+                if (isset($slots[$slot]) && $slots[$slot] !== $definition) {
+                    throw new DraftError('invalid_value', "/mission/$id/events/$index/config/store_slot", hint: 'Ein Projektplatz hat genau eine Definitionsversion. Für incompatible Version einen neuen Platz wählen.');
+                }
+                $slots[$slot] = $definition;
+            }
+        }
+        if (count($slots) > 24) {
+            throw new DraftError('out_of_bounds', '/mission', hint: 'Höchstens 24 Projektplätze je Welt.');
         }
     }
 

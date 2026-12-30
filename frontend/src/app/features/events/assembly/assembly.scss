@@ -30,3 +30,5 @@ button:disabled { cursor: default; }
 .cut.active { background: #ffe086; border: 2px solid #805612; }
 .ghost { position: fixed; z-index: 9999; width: 4rem; height: 4rem; background: #fff4; pointer-events: none; transform: translate(-50%, -50%); }
 .cursor { pointer-events: none; font-size: 2rem; color: #005966; text-shadow: 0 0 3px #fff; z-index: 60; }
+
+.project-message { margin: 0; padding: .3rem .6rem; border-radius: .4rem; background: #e4f9ea; color: #145052; }
