@@ -1,13 +1,14 @@
 import { learningHaptic } from '../learning-haptic';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
-import { AttentionConfig, canSelect, expected, spawnAt, Stimulus } from './attention.rules';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { AttentionConfig, advanceAttentionClock, canonicalSignal, canSelect, expected, spawnAt, Stimulus } from './attention.rules';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { startPointer,capturePointer,releasePointer,touchSlop } from '../../../ui/pick-place/pointer-drag';
 import { TaskCard } from '../../../ui/task-card/task-card';
+import {StagePause} from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 
@@ -25,6 +26,7 @@ export class Attention {
   private readonly narration = inject(NarrationService);
   private readonly sound = inject(GameSound);
   private readonly run = inject(EpisodeRun);
+  private readonly stage=inject(StagePause);
   private readonly finishStep = this.run.bindFinish(() => this.context().output);
   readonly config = input.required<AttentionConfig>();
   readonly context = input.required<EventContext>();
@@ -32,7 +34,14 @@ export class Attention {
   protected readonly selected = signal<readonly string[]>([]);
   protected readonly answers = signal<readonly string[]>([]);
   protected readonly mistakes = signal(0);
-  protected readonly paused = signal(false);
+  protected readonly paused = this.stage.isOpen;
+  private readonly hidden=signal(this.document.hidden);
+  protected readonly optionsOpen=signal(false);
+  protected readonly helpOpen=signal(false);
+  protected optionsChanged(event:Event):void{const open=(event.target as HTMLDetailsElement).open;this.optionsOpen.set(open);if(!open)this.helpOpen.set(false);}
+  protected readonly goMode=computed(()=>this.config().mode==='go_no_go');
+  protected readonly canonicalOnly=computed(()=>this.goMode()&&this.config().rounds.every(r=>canonicalSignal(this.config(),r,r.items[0])!==null));
+  protected readonly interactionBlocked=computed(()=>this.paused()||this.hidden()||this.optionsOpen()||(this.goMode()&&(!this.clockRunning()||this.narration.spokenLine()!==null)));
   protected readonly slow = signal(false);
   protected readonly calmMode=signal(false);
   protected toggleCalm():void {this.calmMode.update(v=>!v);}
@@ -45,7 +54,7 @@ export class Attention {
   private lastTick = 0;
   protected readonly hint = signal(false);
   protected readonly notice = signal<string | null>(null);
-  protected readonly waiting = signal(false);
+  private dwellMs=0;
   protected readonly heldTarget=signal<string|null>(null);
   private targetPointer:{id:number;item:Stimulus;source:HTMLElement;x:number;y:number;slop:number}|null=null;
   private suppressTap=false;
@@ -56,26 +65,32 @@ export class Attention {
   private missTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly round = computed(() => this.config().rounds[Math.min(this.roundIndex(), this.config().rounds.length - 1)]);
   protected readonly visibleItems = computed(() => this.round().items.filter((_, index) => this.visible(index)));
-  protected readonly motionStopped = computed(() => this.paused() || this.calmMode() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
+  protected readonly motionStopped = computed(() => this.interactionBlocked() || this.calmMode() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
   protected readonly averageMs = computed(() => {
     const times = this.responseTimes();
     return times.length ? Math.round(times.reduce((sum, item) => sum + item, 0) / times.length) : null;
   });
   protected readonly solved = computed(() => this.roundIndex() >= this.config().rounds.length);
-  protected readonly question = computed(() => this.narration.textFor(this.config().question, this.config().question_simple));
-  protected readonly questionAudio = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly question = computed(() => this.canonicalOnly()?'Bei LOS tippen. Bei STOPP warten.':this.narration.textFor(this.config().question, this.config().question_simple));
+  protected readonly questionAudio = computed(() => {
+    // Previously authored voice remains useful unless it tells players to press a removed Wait control.
+    const outdated=this.canonicalOnly()&&/(?:drück\w*|klick\w*|tipp\w*)\s+(?:auf\s+)?[„"']?warten\b|warten[- ](?:taste|knopf|button)/i.test(this.config().question);
+    return outdated?undefined:questionAudioUrlOf(this.content,this.context(),this.config().question_audio_path);
+  });
 
   constructor() {
     this.run.trackInteraction({ roundIndex: this.roundIndex, selected: this.selected, answers: this.answers, mistakes: this.mistakes });
-    const tick = setInterval(() => this.tick(), 100);
-    inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); clearTimeout(this.missTimer); clearInterval(tick);this.releaseTarget(); });
+    const visibility=()=>{this.hidden.set(this.document.hidden);this.lastTick=performance.now();if(this.document.hidden){this.suppressTap=true;this.releaseTarget();}};
+    this.document.addEventListener('visibilitychange',visibility);
+    effect(()=>{const paused=this.paused(),spoken=this.narration.spokenLine(),options=this.optionsOpen();untracked(()=>{this.lastTick=performance.now();if(paused||spoken!==null||options){this.suppressTap=true;this.releaseTarget();}});});
+    const tick = setInterval(() => this.tick(), 50);
+    inject(DestroyRef).onDestroy(() => { this.document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missTimer); clearInterval(tick);this.releaseTarget(); });
   }
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
   protected startAfterQuestion(): void {
     if (this.solved()) return;
     this.clockRunning.set(true); this.lastTick = performance.now();
-    if (this.narration.mode() === 'listen') this.speak();
+    if (!this.canonicalOnly()&&this.narration.mode() === 'listen') this.speak();
   }
   protected visible(index: number): boolean {
     return this.showAll() || this.elapsedMs() >= spawnAt(this.round(), index);
@@ -84,12 +99,26 @@ export class Attention {
     const now = performance.now();
     const delta = Math.min(250, Math.max(0, now - this.lastTick));
     this.lastTick = now;
-    if (!this.clockRunning() || this.solved() || this.paused() || this.document.hidden) return;
-    this.elapsedMs.update(ms => ms + (this.slow() ? delta / 2 : delta));
+    if (!this.clockRunning() || this.solved() || this.paused() || this.document.hidden || this.optionsOpen() || this.narration.spokenLine()!==null) return;
+    const old=this.elapsedMs(),result=advanceAttentionClock(this.config(),this.round(),{elapsed:old,dwell:this.dwellMs},delta,true,this.showAll(),this.targetPointer!==null,this.slow());
+    this.elapsedMs.set(result.clock.elapsed);this.dwellMs=result.clock.dwell;
     if (this.round().duration_ms && this.elapsedMs() >= (this.round().duration_ms ?? 0)) this.showAll.set(true);
-    if (this.measure() && !this.waiting() && this.narration.spokenLine() === null && this.visibleItems().length) this.responseStarted += delta;
+    if (this.measure()&&this.visibleItems().length&&(!this.goMode()||this.roundTargetCount()>0))this.responseStarted+=delta;
+    if(result.withheld){this.answers.update(ids=>[...ids,'wait']);this.sound.play('gate_right');this.haptic(18);this.nextRound();}
   }
   protected showEverything(): void { this.showAll.set(true); }
+  protected repeatRule():void{
+    this.optionsOpen.set(false);
+    if(this.canonicalOnly())this.narration.speak(this.question(),this.questionAudio());else this.speak();
+  }
+  protected resetAttention():void{
+    // Deliberate reset abandons trial progress but must never erase mistakes
+    // for the existing scored outcome or replayed assistance flag.
+    this.optionsOpen.set(false);this.suppressTap=true;this.releaseTarget();clearTimeout(this.missTimer);this.missedId.set(null);
+    this.roundIndex.set(0);this.selected.set([]);this.answers.set([]);this.hint.set(false);this.showAll.set(false);
+    this.elapsedMs.set(0);this.dwellMs=0;this.responseStarted=0;this.responseTimes.set([]);this.notice.set(null);
+    this.startAfterQuestion();
+  }
   protected toggleSlow(): void { this.slow.update(v => !v); }
   protected toggleMeasurement(): void {
     this.measure.update(v => !v); this.responseStarted = 0;
@@ -103,10 +132,11 @@ export class Attention {
     const round = this.round();
     this.narration.speak(round.instruction, round.audio_path ? this.url(round.audio_path) : undefined);
   }
+  protected signalKind(item:Stimulus){return canonicalSignal(this.config(),this.round(),item);}
   protected hear(item: Stimulus): void { this.narration.speak(item.label, item.audio_path ? this.url(item.audio_path) : undefined); }
   protected eligible(id: string): boolean { return canSelect(this.config(), this.round(), this.selected(), id); }
   protected targetDown(event:PointerEvent,item:Stimulus):void {
-    if(!startPointer(event)||this.targetPointer||this.solved()||this.paused()||this.waiting())return;
+    if(!startPointer(event)||this.targetPointer||this.solved()||this.interactionBlocked())return;
     this.suppressTap=false;
     const source=event.currentTarget as HTMLElement;
     this.targetPointer={id:event.pointerId,item,source,x:event.clientX,y:event.clientY,slop:touchSlop(event.pointerType)*1.5};
@@ -141,32 +171,15 @@ export class Attention {
     this.tap(item);
   }
   protected tap(item: Stimulus): void {
-    if (this.solved() || this.paused() || this.waiting() || !this.visibleItems().some(candidate => candidate.id === item.id)) return;
+    if (this.solved() || this.interactionBlocked() || !this.visibleItems().some(candidate => candidate.id === item.id)) return;
     if (!this.eligible(item.id)) { this.miss(item.id); return; }
     this.recordResponse();
     this.selected.update(ids => [...ids, item.id]); this.answers.update(ids => [...ids, item.id]);
-    this.notice.set('Richtig!'); this.sound.play('gate_right');this.haptic(24);
+    this.notice.set(this.goMode()?null:'Richtig!'); this.sound.play('gate_right');this.haptic(24);
     if (this.selected().length === expected(this.config(), this.round()).length) this.nextRound();
   }
-  protected wait(): void {
-    if (this.solved() || this.paused() || this.waiting() || !this.visibleItems().length) return;
-    if (expected(this.config(), this.round()).length > 0) { this.miss(); return; }
-    this.recordResponse();
-    const delay = this.round().wait_ms ?? 0;
-    if (!delay) { this.answers.update(ids => [...ids, 'wait']); this.nextRound(); return; }
-    this.waiting.set(true);
-    this.notice.set('Gut aufgepasst. Warte kurz.');
-    this.timer = setTimeout(() => {
-      this.waiting.set(false); this.answers.update(ids => [...ids, 'wait']); this.nextRound();
-    }, delay);
-  }
-  protected togglePause(): void {
-    this.releaseTarget();
-    this.paused.update(value => !value);
-    if (this.paused() && this.waiting()) { clearTimeout(this.timer); this.waiting.set(false); }
-  }
   protected assist(): void {
-    this.showEverything(); this.hint.set(true); this.mistakes.update(n => n + 1); this.narration.markAssisted();
+    this.optionsOpen.set(false);this.showEverything(); this.hint.set(true); this.mistakes.update(n => n + 1); this.narration.markAssisted();
     this.notice.set(expected(this.config(), this.round()).length ? 'Das passende Zeichen ist markiert.' : 'Hier ist Warten richtig.');
   }
   private miss(id?: string): void {
@@ -174,14 +187,16 @@ export class Attention {
     this.missedId.set(id ?? 'wait');
     this.missTimer = setTimeout(() => this.missedId.set(null), 420);
     this.sound.play('gate_wrong');this.haptic(12);
-    this.mistakes.update(n => n + 1); this.notice.set('Schau auf die Regel. Probiere es noch einmal.');
+    this.mistakes.update(n => n + 1);
+    if(this.goMode()){this.dwellMs=0;this.lastTick=performance.now();}
+    this.notice.set(this.goMode()?(this.canonicalOnly()?'STOPP – nicht tippen.':'Noch einmal.'):'Schau auf die Regel. Probiere es noch einmal.');
   }
   private nextRound(): void {
     this.releaseTarget();
-    this.missedId.set(null);
+    clearTimeout(this.missTimer);this.missedId.set(null);this.dwellMs=0;
     this.roundIndex.update(n => n + 1); this.selected.set([]); this.hint.set(false);
     this.showAll.set(false); this.elapsedMs.set(0); this.responseStarted = 0;
-    this.notice.set(this.solved() ? 'Alles geschafft!' : 'Nächste Regel!');
+    this.notice.set(this.goMode()?null:this.solved()?'Alles geschafft!':'Nächste Regel!');
     this.startAfterQuestion();
   }
   protected finish(): void {

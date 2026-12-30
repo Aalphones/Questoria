@@ -77,3 +77,28 @@ export function isAttentionConfig(value: unknown): value is AttentionConfig {
     return c.mode === 'go_no_go' ? ids.length === 1 : expected(c, round).length > 0;
   });
 }
+
+/** A stop is an inhibition task, never another button. Only actual visible,
+ * unpaused logical milliseconds count toward an automatic successful wait. */
+export const DEFAULT_WAIT_MS=1000;
+export interface AttentionClock {readonly elapsed:number;readonly dwell:number;}
+export function advanceAttentionClock(c:AttentionConfig,round:AttentionRound,clock:AttentionClock,delta:number,active:boolean,allVisible:boolean,held:boolean,slow=false):{clock:AttentionClock;withheld:boolean}{
+  if(!active)return {clock,withheld:false};
+  const step=Math.min(250,Math.max(0,Number.isFinite(delta)?delta:0))/(slow?2:1);
+  const elapsed=clock.elapsed+step;
+  if(c.mode!=='go_no_go'||expected(c,round).length!==0||held)return {clock:{elapsed,dwell:clock.dwell},withheld:false};
+  const spawn=allVisible?0:spawnAt(round,0);
+  const visible=Math.max(0,elapsed-Math.max(spawn,clock.elapsed));
+  const dwell=clock.dwell+visible;
+  return {clock:{elapsed,dwell},withheld:dwell>=(round.wait_ms??DEFAULT_WAIT_MS)};
+}
+export type CanonicalSignal='stop'|'go';
+/** Labels/tags must explicitly name a traffic signal and agree with the
+ * authored rule. Generic attention exercises never receive answer-colouring. */
+export function canonicalSignal(c:AttentionConfig,round:AttentionRound,item:Stimulus):CanonicalSignal|null{
+  if(c.mode!=='go_no_go'||round.items.length!==1)return null;
+  const words=[item.label,...item.tags].map(s=>s.trim().toLocaleLowerCase('de-DE'));
+  const stop=words.some(s=>s==='stopp'||s==='stop'),go=words.some(s=>s==='los'||s==='go');
+  if(stop===go)return null;
+  return stop&&expected(c,round).length===0?'stop':go&&expected(c,round).includes(item.id)?'go':null;
+}

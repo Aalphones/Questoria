@@ -16372,6 +16372,7 @@
                 "maxItems": 20
               },
               "wait_ms": {
+                "description": "Go/No-go: sichtbare, ungepauste Wartezeit bis zum automatischen Erfolg, Standard 1000 ms; kein Warten-Knopf.",
                 "type": "integer",
                 "minimum": 500,
                 "maximum": 10000
