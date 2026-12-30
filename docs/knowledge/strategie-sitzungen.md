@@ -1,0 +1,11 @@
+# Strategie: Solo-Sitzungen
+
+Questoria bleibt ein Solospiel. Netzwerkgegner und separate Multiplayer-Server sind nicht Bestandteil des Betriebs. Kampagne/Abenteuer nutzen dieselbe Simulation wie `single_game.kind: strategy_simulation` für direkt spielbare Welten ohne künstliche Kapitel oder Missionen.
+
+* `flow` fehlt oder ist `{ "mode": "realtime" }`: Zeit läuft ausschließlich während der aktiven, sichtbaren Partie. Pause, Hintergrund und Wiederaufnahme erzeugen keine nachträglichen Spielticks.
+* `flow: { "mode": "turn_based", "ticks_per_round": 20, "action_budget": 3 }`: während der Planungsphase bleiben Spielzeit und Welt unverändert. Drei zulässige Befehle können eingereiht werden; Runde beendet die Planung und simuliert exakt 20 Ticks (oder bis zum Ergebnis). Die Werte sind konfigurierbar.
+* `sandbox: true` ist ein direktes, bounded freies Spiel ohne reguläre Sieg-/Niederlagenabrechnung und Stadtbelohnung; autorisierte Spielzeit ist die konfigurierte Dauer, keine endlose Serversimulation. Win-/Loss-Paketlisten sind leer; kein Draw-Paket. Bestehende Zieldefinitionen werden im Sandbox-Modus nicht ausgewertet.
+* Direktpartien behalten Release-ID, Partienummer, Simulations-Snapshot und geordnete Befehlsfolge. Ein lokaler Journalzug darf genau einen Befehl, eine korrekte Zeitspanne oder nur die Ansicht ändern. Veraltete Befehle, fremde Releases, Sprünge, geänderte Vorgeschichte und unzulässige Zustandsübergänge werden verworfen. Beim Anzeigen/Abrechnen eines Ergebnisses wird die gesamte Partie aus den freigegebenen Regeln erneut berechnet. Ergebnis, Zähler und Stadtbelohnung werden atomar im bestehenden World-Journal verbucht; Abbruch und Sandbox zahlen nichts aus. Die normale Offline-Synchronisation gilt unverändert.
+* Dies ist keine serverseitige Anti-Cheat-Autorität: PHP speichert und validiert die Form des Spielstands, die Gameplay-Regeln bleiben im deterministischen Browser-Kern. Ein absichtlich manipulierter Client ist kein vertrauenswürdiger Online-Matchserver; ein solcher wird für Questorias Solo-Konzept nicht benötigt.
+
+Alte Konfigurationen und gespeicherte Direktpartien anderer Spielarten bleiben kompatibel. Ein releasegebundener Strategie-Spielstand wird bei einem Regelversionswechsel nicht still überschrieben.

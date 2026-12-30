@@ -51,7 +51,7 @@ export type Bolt=DataObject & {
 export type RecordedCommand = Command & { tick: number };
 export interface StrategyState {
   version: 1; definition: string; tick: number; sequence: number; nextId: number;
-  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState; development?:DevelopmentState;
+  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null; research_open?:boolean;routes_open?:boolean;selected_tech?:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState; development?:DevelopmentState;
 }
 export type Command =
   | { kind: 'build'; seq: number; type: string; x: number; y: number }
@@ -355,7 +355,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
     const v=s as unknown as StrategyState;
     if(v.logistics===undefined&&v.scenario===undefined&&v.development===undefined&&value.length>24000)return null;
     if(v.version!==1||!id(v.definition)||!integer(v.tick,0,6000)||!integer(v.sequence,0,100000)||!integer(v.nextId,1,1000000)||!['active','won','lost','draw'].includes(v.phase)||!obj(v.resources)||Object.keys(v.resources).length>6||!Object.entries(v.resources).every(([k,n])=>id(k)&&integer(n,0,100000)))return null;
-    if(v.view!==null&&(!obj(v.view)||typeof v.view.zoom!=='number'||!Number.isFinite(v.view.zoom)||v.view.zoom<1||v.view.zoom>3||!integer(v.view.x,-10000,10000)||!integer(v.view.y,-10000,10000)||(v.view.selected!==null&&!id(v.view.selected))||(v.view.build!==null&&!id(v.view.build))))return null;
+    if(v.view!==null&&(!obj(v.view)||typeof v.view.zoom!=='number'||!Number.isFinite(v.view.zoom)||v.view.zoom<1||v.view.zoom>3||!integer(v.view.x,-10000,10000)||!integer(v.view.y,-10000,10000)||(v.view.selected!==null&&!id(v.view.selected))||(v.view.build!==null&&!id(v.view.build))||(v.view.research_open!==undefined&&typeof v.view.research_open!=='boolean')||(v.view.routes_open!==undefined&&typeof v.view.routes_open!=='boolean')||(v.view.selected_tech!==undefined&&v.view.selected_tech!==null&&!id(v.view.selected_tech))))return null;
     if(!Array.isArray(v.history)||v.history.length>MAX_COMMANDS||v.history.length!==v.sequence||
       !v.history.every((m,i)=>obj(m)&&integer(m.tick,0,v.tick)&&m.seq===i+1&&(i===0||m.tick>=v.history[i-1].tick)&&
         (m.kind==='build'?id(m.type)&&integer(m.x,0,19)&&integer(m.y,0,19):

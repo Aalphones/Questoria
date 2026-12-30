@@ -70,8 +70,8 @@ export class SingleGame {
       this.freshStrategy.set(true);this.setup.set(false);this.confirmAbandon.set(false);
     }
   }
-  protected strategyCommit=(next:string,notify:boolean):Promise<boolean>=>this.dispatch({
-    type:'single_game_strategy_checkpoint',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'','strategy_simulation'),replay:next
+  protected strategyCommit=(next:string,notify:boolean,expected:number):Promise<boolean>=>this.dispatch({
+    type:'single_game_strategy_checkpoint',serial:this.stats().serial,expected,replay:next
   },notify);
   protected strategyFlush=()=>this.actions.notifyPending(this.themeId());
   protected async raceStart(choice:{vehicle:number;assisted:boolean}){

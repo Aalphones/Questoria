@@ -4,7 +4,7 @@
   @if(context();as ctx){<qst-hill-single [game]="game" [context]="ctx" [title]="world()?.title??'Bergfahrt'" [hasCity]="hasCity()"/>}
 }@else{
   <main class="single-game" [class.card-surface]="faithfulActive()||strategyActive()" [class.strategy-shell]="strategy()" [class.rally-shell]="rally()">
-    <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
+    <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()&&!strategyActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
       @if(faithfulActive() || strategyActive() || (rally() && !starting() && match()?.phase==='active')){<div class="game-exit">
         @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Abbrechen'}}</button>

@@ -36,7 +36,7 @@ export class Strategy {
   readonly context = input.required<EventContext>();
   /** Direct worlds use the same rendered simulation and a local canonical journal adapter. */
   readonly externalState=input<string|null>(null);
-  readonly externalCommit=input<((next:string,notify:boolean)=>Promise<boolean>)|null>(null);
+  readonly externalCommit=input<((next:string,notify:boolean,expected:number)=>Promise<boolean>)|null>(null);
   readonly externalFlush=input<(()=>void)|null>(null);
   readonly directFresh=input(false);
   protected readonly direct=computed(()=>this.externalState()!==null);
@@ -149,6 +149,7 @@ export class Strategy {
   protected readonly protectedEntity = computed(() => this.state()?.structures.find(b=>b.id===this.config().protect));
   protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>e.side==='enemy'&&this.entityVisible(e)).length : 0);
   private pending: StrategyState | null = null;
+  private lastExternal:string|null=null;
   private destroyed = false;
   private completed = false;
   private lastSync = 0;
@@ -160,7 +161,7 @@ export class Strategy {
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host).attach());
     effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;});});
-    const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.flush();}};
+    const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.saveView();this.flush();}};
     this.doc.addEventListener('visibilitychange',hide);
     const timer=setInterval(()=>{
       const s=this.state();
@@ -169,16 +170,17 @@ export class Strategy {
     },250);
     destroy.onDestroy(()=>{this.destroyed=true;this.flush();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
     effect(()=>{
-      const external=this.externalState(),writing=this.writing(),current=this.state();
-      if(external===null||writing||!current||external===JSON.stringify(current))return;
+      const external=this.externalState(),writing=this.writing();
+      if(external===null||writing||external===this.lastExternal)return;
       untracked(()=>{
-        // While a local callback finishes, current may be the previous frame. Only
-        // adopt a distinct canonical checkpoint once no local write is in flight.
-        if(this.pending)return;
+        const current=this.state();
+        if(!current||this.pending)return; // initial load and in-flight writes have their own path
+        this.lastExternal=external;
         const next=restoreStrategy(this.config(),external);
         if(!next){this.paused.set(true);this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion.');return;}
+        if(JSON.stringify(next)===JSON.stringify(current))return;
         this.paused.set(true);this.state.set(next);this.queuedInput=null;
-        if(next.view){this.selected.set(next.view.selected);this.buildKind.set(next.view.build);this.camera.set({zoom:next.view.zoom,x:next.view.x,y:next.view.y});}
+        if(next.view){this.selected.set(next.view.selected);this.buildKind.set(next.view.build);this.camera.set({zoom:next.view.zoom,x:next.view.x,y:next.view.y});this.researchOpen.set(next.view.research_open??false);this.routesOpen.set(next.view.routes_open??false);this.selectedTech.set(next.view.selected_tech??null);}
       });
     });
     afterNextRender(()=>{
@@ -196,14 +198,18 @@ export class Strategy {
       this.gestures=gestures;
       const dispose=gestures.attach(view);
       destroy.onDestroy(dispose);
-      const prior=this.externalState()??this.run?.cursor()?.interaction?.['strategyState'];
+      const external=this.externalState();this.lastExternal=external;
+      const prior=external??this.run?.cursor()?.interaction?.['strategyState'];
       if(prior!==undefined){
         const restored=restoreStrategy(this.config(),prior);
         if(!restored){this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion. Er bleibt unverändert.');return;}
         this.state.set(restored);
         this.selected.set(restored.view?.selected??null);
         this.buildKind.set(restored.view?.build??null);
-        if(restored.view)this.camera.set({zoom:restored.view.zoom,x:restored.view.x,y:restored.view.y});
+        if(restored.view){
+          this.camera.set({zoom:restored.view.zoom,x:restored.view.x,y:restored.view.y});
+          this.researchOpen.set(restored.view.research_open??false);this.routesOpen.set(restored.view.routes_open??false);this.selectedTech.set(restored.view.selected_tech??null);
+        }
         if(this.direct()&&this.directFresh())this.paused.set(false);
 
       }else{
@@ -486,10 +492,13 @@ export class Strategy {
     const c=this.camera(),view=this.viewport().nativeElement.getBoundingClientRect(),zoom=Math.max(1,Math.min(3,c.zoom*factor)),d=zoom/c.zoom;
     this.camera.set(this.constrain(zoom,(c.x-(anchor.x-view.width/2))*d+(anchor.x-view.width/2),(c.y-(anchor.y-view.height/2))*d+(anchor.y-view.height/2)));
   }
+  private saveView():void{
+    const s=this.state();if(s&&s.phase==='active'&&!this.writing()&&!this.fault())void this.save(s,true);
+  }
   private flush():void{if(this.direct())this.externalFlush()?.();else this.run?.flushInteraction();}
-  protected menu():void{this.paused.set(true);this.flush();if(!this.direct())this.stage.isOpen.set(true);}
+  protected menu():void{this.paused.set(true);this.saveView();this.flush();if(!this.direct())this.stage.isOpen.set(true);}
   protected endRound():void{const s=this.state();if(!s||!this.turnBased()||this.writing()||this.paused()||this.fault()||this.stage.isOpen())return;const next=nextWorldRound(this.config(),s);if(next!==s)void this.save(next);}
-  protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused())this.flush();this.notice.set('');}}
+  protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused()){this.saveView();this.flush();}this.notice.set('');}}
   protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}
   protected retry():void{
     if(this.direct()||this.writing()||!['lost','draw'].includes(this.state()?.phase??'active'))return;
@@ -518,16 +527,18 @@ export class Strategy {
     this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.grouping.set(false);this.group.set([]);this.markOrder(cmd);}
     void this.save(result.state);
   }
-  private async save(next:StrategyState):Promise<void>{
+  private async save(next:StrategyState,forceNotify=false):Promise<void>{
     if(this.writing()||this.destroyed)return;
-    next={...next,view:{...this.camera(),selected:this.selected(),build:this.buildKind()}};
+    next={...next,view:{...this.camera(),selected:this.selected(),build:this.buildKind(),research_open:this.researchOpen(),routes_open:this.routesOpen(),selected_tech:this.selectedTech()}};
     const encoded=JSON.stringify(next);
     if(!readStrategySnapshot(encoded,this.config())){this.paused.set(true);this.fault.set('Dieser Stand konnte nicht sicher gelesen werden.');return;}
     this.writing.set(true);this.pending=next;this.canRetry.set(true);
     // Strict local journal every displayed batch; server sync at most every two seconds plus commands and final state.
-    const notify=next.phase!=='active'||next.tick===0||next.sequence!==this.state()?.sequence||performance.now()-this.lastSync>=2000;
+    const notify=forceNotify||next.phase!=='active'||next.tick===0||next.sequence!==this.state()?.sequence||performance.now()-this.lastSync>=2000;
     const callback=this.externalCommit();
-    const saved=this.direct()?await callback?.(encoded,notify)===true:await this.run?.commitInteraction({strategyState:encoded},notify)===true;
+    const previous=this.state();
+    const saved=this.direct()?await callback?.(encoded,notify,previous?previous.tick+previous.sequence:0)===true:await this.run?.commitInteraction({strategyState:encoded},notify)===true;
+    if(saved&&this.direct())this.lastExternal=this.externalState();
     if(saved&&notify)this.lastSync=performance.now();
     if(saved&&this.doc.hidden)this.flush();
     if(this.destroyed)return;
