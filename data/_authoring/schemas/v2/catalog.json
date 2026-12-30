@@ -342,6 +342,8 @@
         "/events/*/config/rows/*/pieces/*/resource_id": "Runner: vorhandene Ressourcen-ID dieser Welt; wiederholbar nach erfolgreichem Lauf.",
         "/events/*/config/rows/*/pieces/*/sprite": "Runner: optionales geschütztes Bild der Rolle sprite.",
         "/events/*/config/player_sprite": "Runner: optionales geschütztes Spielerbild der Rolle sprite.",
+        "/events/*/config/pages/*/layers/*/motion_id": "Reine Animation: builtin_* oder importierte motion_* Kennung aus search_animation_recipes. Ein Flugpfad und Bildfolge bleiben unabhängig.",
+        "/events/*/config/units/*/projectile_visual/motion_id": "Reine visuelle Rezept-ID aus dem Bewegungskatalog. Trefferzeit und Flugroute bleiben der Simulation vorbehalten.",
         "/events/*/config/player_animation": "Runner: idle/jump/slide je {sprite}, run/flight je 1–12 Frames {sprite} mit identischer Größe und Fuß-/Fluganker. Flug-Frames zeigen das ganze Fluggerät.",
         "/events/*/config/curves": "Runner: optionale Kurvenkontrollpunkte {at,offset}; aufsteigend in Metern, Abstand mindestens max(6,speed), Offset in Spurbreiten -1.5..1.5. [] = gerade, ohne Feld sanfte Standardkurven.",
         "/events/*/config/scenery/*/sprite": "Runner: optionale geschützte Kulissen-Sprites, dekorativ ohne Kollision.",
@@ -399,6 +401,18 @@
         "/id": "Stabile Objekt-ID verwenden. Bei Neuanlage id weglassen und local_id setzen.",
         "/icon_asset_id": "Icon dieser Welt mit Rolle achievement wählen.",
         "/rarity": "haeufig, selten oder legendaer wählen."
+      }
+    },
+    "motion": {
+      "reference_rules": {
+        "/id": "Unveränderliche Kennung aus register_animation_recipe oder get_animation_recipe. Importoperation einmal je Welt anwenden; kein local_id.",
+        "/tracks": "1–6 verschiedene Eigenschaften, je 2–12 geordnete Schlüsselwerte von 0 bis 1. Keine CSS- oder Script-Texte.",
+        "/tracks/*/keys": "Werte je Eigenschaft begrenzt; optisch wiederholte Schlüssel mindestens 170ms auseinander.",
+        "/tracks/*/keys/*/value": "translate_x/y -150 bis 150 Prozent der eigenen Bildgröße, rotate -1440 bis 1440 Grad, scale 0.25 bis 3, opacity 0 bis 1, brightness 0.5 bis 1.5. In Strategieeffekten bleibt die Position fest.",
+        "/duration_ms": "100–20000ms, rein visuelle Zeit; keine Änderung von Spielregeln.",
+        "/iterations": "1–32 oder infinite, Bewegung endet mit der Szene.",
+        "/direction": "normal, reverse, alternate.",
+        "/tags": "Suchbegriffe für andere Creator."
       }
     },
     "animation": {

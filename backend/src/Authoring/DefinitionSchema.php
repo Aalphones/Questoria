@@ -35,6 +35,7 @@ final readonly class DefinitionSchema
         $defs = $entry['schema']->{'$defs'};
         try {
             self::validate($defs, $kind, $definition, $path);
+            if ($kind === 'motion') { MotionRules::check($definition, $path); }
             if ($kind === DataPools::KIND) {
                 DataPools::check($definition, $path);
             }

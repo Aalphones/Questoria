@@ -383,6 +383,7 @@ export class EpisodeScreen {
           output: this.currentEvent()?.outputs?.[0],
           world_id: world.world_id,
           release_id: world.release_id,
+          motionCatalog: world.economy?.motion,
           difficultyLevelId: this.gameState.activeDifficultyLevel() ?? '',
           powers: this.powers(),
           ownedItems: this.progressService.worldProgressOf(this.themeId()).items,

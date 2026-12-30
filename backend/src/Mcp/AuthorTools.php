@@ -61,7 +61,9 @@ final readonly class AuthorTools
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules mechanic',
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types media_job_types '
-                . 'in_development',
+                . 'in_development animation_recipes',
+            'search_animation_recipes' => 'items next_cursor',
+            'get_animation_recipe', 'register_animation_recipe' => 'motion_id source recipe import_operation created',
             'get_agent_guide' => 'role scopes topics workflows development topic text',
             'get_worker_status' => 'items queue events measured_at',
             'report_worker' => 'worker_id',
@@ -145,8 +147,9 @@ final readonly class AuthorTools
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
                 'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'world_types', 'validation',
                 'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
-                'blocked', 'stale', 'cache_hit' => 'boolean',
-                'example', 'budget', 'mechanic', 'schema_hashes' => 'object',
+                'blocked', 'stale', 'cache_hit', 'created' => 'boolean',
+                'example', 'budget', 'mechanic', 'schema_hashes', 'recipe', 'animation_recipes' => 'object',
+                'import_operation' => ['object', 'null'],
                 'output_hash', 'output_asset_id' => ['string', 'null'],
                 'generator_version' => 'integer',
                 'block_reason' => ['string', 'null'],
@@ -497,7 +500,7 @@ final readonly class AuthorTools
         if (isset($args['category'])) {
             $info = array_intersect_key($info, array_flip(match ($args['category']) {
                 'events' => ['event_types', 'world_types'],
-                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes', 'world_types'],
+                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes', 'world_types', 'animation_recipes'],
                 default => [],
             }));
         }

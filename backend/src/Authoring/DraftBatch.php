@@ -121,7 +121,7 @@ final readonly class DraftBatch
             $field = match ($kind) {
                 'world' => 'theme_id',
                 'area', 'galaxy_entry', 'story_arc', 'story_fact', 'generator_preset' => 'id',
-                'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building', 'animation', DataPools::KIND => 'id',
+                'base', 'progression', 'resource', 'item', 'medal', 'blueprint', 'building', 'animation', 'motion', DataPools::KIND => 'id',
                 'mission' => 'episode_id',
                 'cards', 'arc_overview', 'world_bible', 'dialog', 'reward', 'pokemon_catch' => null,
                 default => 'event_id',

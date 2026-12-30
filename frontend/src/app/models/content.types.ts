@@ -1,3 +1,4 @@
+import type { MotionCatalog } from '../services/motion/motion';
 import type { SingleGameConfig } from '../features/single-game/single-game.types';
 import type { HeroRpgConfig } from '../features/hero-rpg/hero-rpg.types';
 import type { PlatformerSpell } from './gesture.types';
@@ -346,6 +347,7 @@ export interface Economy {
   readonly mission: Catalog<MissionRule>;
   /** Fehlt in Releases aus der Zeit vor den Folgen. */
   readonly animation?: Catalog<PictureSequence>;
+  readonly motion?: MotionCatalog;
   readonly resource: Catalog<Visible & { capacity: number }>;
   readonly item: Catalog<
     Visible & {
@@ -627,6 +629,7 @@ export interface SceneFrame {
   duration_ms: number;
 }
 export interface SceneLayer {
+  motion_id?:string;
   sprite: string;
   x: number;
   y: number;

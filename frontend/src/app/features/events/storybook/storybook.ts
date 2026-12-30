@@ -54,7 +54,7 @@ export class Storybook {
   protected readonly oldShot=signal<StorybookPage|null>(null);
   protected readonly oldElapsed=signal(0);
   protected readonly oldParallax=signal({x:0,y:0});
-  protected readonly motionOf=layerMotion;
+  protected readonly motionOf=(layer:Parameters<typeof layerMotion>[0],elapsed:number,reduced=false,pan={x:0,y:0})=>layerMotion(layer,elapsed,reduced,pan,this.context().motionCatalog);
   protected readonly impactOf=flightImpact;
   private cueStops: (()=>void)[]=[];
   private cueTime=-1;

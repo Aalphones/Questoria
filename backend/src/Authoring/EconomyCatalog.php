@@ -6,7 +6,7 @@ namespace App\Authoring;
 
 final class EconomyCatalog
 {
-    public const KINDS = ['resource', 'item', 'medal', 'blueprint', 'building', 'base', 'progression', 'animation'];
+    public const KINDS = ['resource', 'item', 'medal', 'blueprint', 'building', 'base', 'progression', 'animation', 'motion'];
 
     /** Gemeinsame Fremdschlüssel für Batch-Aliase, Diff und Graph. */
     public static function reference(string|int $key, string $list): ?string
@@ -35,6 +35,7 @@ final class EconomyCatalog
                 'card_id' => 'card',
                 'medal_id' => 'medal',
                 'animation_id' => 'animation',
+                'motion_id' => 'motion',
                 default => null,
             },
         };
@@ -43,6 +44,7 @@ final class EconomyCatalog
     /** @return list<array{code: string, path: string, hint: string}> Warnungen */
     public static function check(array $objects, string $world, array $maps, array $cards): array
     {
+        MotionRules::catalog($objects, $world);
         $root = $objects['world'][$world];
         $targets = $objects;
         $targets['area'] = $maps;

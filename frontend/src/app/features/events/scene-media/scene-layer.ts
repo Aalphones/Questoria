@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {resolveMotion,sampleMotion,motionTransform} from '../../../services/motion/motion';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal, computed, untracked } from '@angular/core';
 import type { SceneLayer, ScenePoint } from '../../../models/content.types';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -7,8 +8,8 @@ import { ContentService } from '../../../services/content.service';
   selector: 'qst-scene-layer',
   template: `<img alt="" draggable="false" [src]="url()" [style.left.%]="position()?.x ?? layer().x"
     [style.top.%]="position()?.y ?? layer().y" [style.width.%]="layer().width" [style.height.%]="layer().height"
-    [style.transform]="motion()?.transform ?? null" [style.opacity]="motion()?.opacity ?? null"
-    [style.filter]="motion()?.filter ?? null">`,
+    [style.transform]="displayMotion()?.transform ?? null" [style.opacity]="displayMotion()?.opacity ?? null"
+    [style.filter]="displayMotion()?.filter ?? null">`,
   styles: [`:host{display:contents} img{position:absolute;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%)}`],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -24,7 +25,23 @@ export class SceneLayerView {
   readonly motion = input<{transform:string;opacity:number;filter:string}>();
   private readonly content = inject(ContentService);
   protected readonly url = signal('');
+  private readonly elapsed=signal(0);
+  private readonly recipe=computed(()=>resolveMotion(this.layer().motion_id,this.context().motionCatalog));
+  private readonly reduced=signal(typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  protected readonly displayMotion=computed(()=>{
+    const explicit=this.motion();if(explicit)return explicit;const r=this.recipe();if(!r)return undefined;
+    const p=sampleMotion(r,this.clock()??this.elapsed(),this.reduced());return {transform:'translate(-50%, -50%) '+motionTransform(p),opacity:p.opacity,filter:'brightness('+p.brightness+')'};
+  });
   constructor() {
+    effect(()=>{this.layer();this.recipe();this.activation();this.elapsed.set(0);});
+    effect(cleanup=>{
+      if(!this.recipe()||!this.active()||this.motion()!==undefined||this.clock()!==undefined||this.reduced())return;
+      const recipe=this.recipe()!,end=recipe.iterations==='infinite'?Infinity:recipe.duration_ms*recipe.iterations+(recipe.delay_ms??0);
+      if(untracked(()=>this.elapsed())>=end)return;
+      let previous=performance.now(),frame=0;const tick=(now:number)=>{this.elapsed.update(t=>Math.min(end,t+Math.min(100,Math.max(0,now-previous))));previous=now;if(this.elapsed()<end)frame=requestAnimationFrame(tick);};
+      frame=requestAnimationFrame(tick);cleanup(()=>cancelAnimationFrame(frame));
+    });
+
     effect((cleanup) => {
       const layer = this.layer(), context = this.context();
       this.activation();

@@ -91,6 +91,7 @@ final readonly class ContentReader
             // required_path bleibt privat, Übergänge braucht der Browser für Altprofile.
             'progression' => ['areas', 'missions', 'transitions'],
             'mission' => ['objectives', 'first_clear_reward_ids', 'repeat_reward_ids', 'second_trophy_reward_ids', 'third_trophy_reward_ids','star_mode', 'optional', 'collectible', 'celebration', 'discovery'],
+            'motion' => ['tags','duration_ms','delay_ms','iterations','direction','easing','tracks'],
             'animation' => ['frames', 'still_asset_id', 'sound_asset_id', 'description', 'description_audio_path'],
             'reward' => ['resources', 'items', 'blueprint_ids', 'medal_ids', 'card_ids', 'image_asset_id', 'feedback_asset_id'],
         ];

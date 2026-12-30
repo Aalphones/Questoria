@@ -1,3 +1,4 @@
+import type {MotionCatalog} from '../services/motion/motion';
 import type { RosterWrite } from '../features/events/squad-battle/squad.rules';
 import type { WorldRelease } from './content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from './dynamic-data.types';
@@ -40,6 +41,8 @@ export type EventOutcome = (
 /** Was jede Event-Komponente über die Umgebung wissen darf — mehr nicht. */
 export interface EventContext extends WorldRelease {
   readonly difficultyLevelId: string;
+  /** Immutable recipe catalog from the current release. Shared built-ins need no catalog entry. */
+  readonly motionCatalog?:MotionCatalog;
   readonly output?: DataOutput;
   /** Kräfte aus geflickten Dingen. Leer in Welten ohne Atelier. */
   readonly powers: readonly ItemPower[];

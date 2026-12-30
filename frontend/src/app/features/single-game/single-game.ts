@@ -49,7 +49,7 @@ export class SingleGame {
   protected readonly freshStrategy=signal(false);
   protected readonly strategyActive=computed(()=>!!this.strategy()&&!this.starting()&&this.match()?.phase==='active');
   protected readonly rally=computed(()=>{const g=this.config();return g?.kind==='micro_rally'?g.config:null;});
-  protected readonly context=computed<EventContext|null>(()=>{const w=this.world();return w?{world_id:w.world_id,release_id:w.release_id,difficultyLevelId:'',powers:[],perks:NO_PERKS,ownedItems:this.inventory().items}:null});
+  protected readonly context=computed<EventContext|null>(()=>{const w=this.world();return w?{world_id:w.world_id,release_id:w.release_id,motionCatalog:w.economy?.motion,difficultyLevelId:'',powers:[],perks:NO_PERKS,ownedItems:this.inventory().items}:null});
   protected readonly ready=computed(()=>!!this.config()&&this.inventory().releaseId===this.world()?.release_id);
   protected readonly equipped=computed(()=>this.config()?.cosmetics?.find(c=>c.id===this.stats().equipped&&(!c.unlock_item_id||(this.inventory().items[c.unlock_item_id]??0)>0)));
   protected readonly hasCity=computed(()=>!!this.world()?.base_id);

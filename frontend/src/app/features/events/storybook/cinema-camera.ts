@@ -1,3 +1,4 @@
+import {resolveMotion,sampleMotion,motionTransform,type MotionCatalog} from '../../../services/motion/motion';
 import type { StorybookCameraPoint, StorybookCameraPreset, StorybookLayer, StorybookPage, ScenePoint } from '../../../models/content.types';
 
 const CENTER: StorybookCameraPoint = { x: .5, y: .5, zoom: 1 };
@@ -36,7 +37,7 @@ export function shotCamera(page: Pick<StorybookPage,'camera'|'camera_preset'>, r
 
 /** Motion local to the anchored sprite, not the screen. No scaling, frame resets or flicker.
  * One-shot entrance settles to the authored anchor. Looping motion shares the shot clock. */
-export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=false, parallax={x:0,y:0}) {
+export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=false, parallax={x:0,y:0}, catalog?:MotionCatalog) {
   const preset=layer.motion_preset??'static';
   const flight=flightPose(layer,elapsed,reduced);
   const depth=reduced ? 0 : clamp(layer.parallax_depth??0,-1,1);
@@ -44,11 +45,14 @@ export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=fals
   const dx=clamp(-parallax.x*depth*10000/Math.max(1,layer.width),-45,45);
   const dy=clamp(-parallax.y*depth*10000/Math.max(1,layer.height),-45,45);
   const neutral={transform:'translate(-50%, -50%)'+(depth?' translate('+dx+'%, '+dy+'%)':''),opacity:1,filter:'none'};
+  const recipe=resolveMotion(layer.motion_id,catalog),pose=sampleMotion(recipe,elapsed,reduced);
+  const applyMotion=(base:typeof neutral)=>recipe?{...base,transform:base.transform+' '+motionTransform(pose),opacity:base.opacity*pose.opacity,filter:'brightness('+pose.brightness+')'}:base;
   if(flight){
     const fx=(flight.x-layer.x)*100/Math.max(1,layer.width);
     const fy=(flight.y-layer.y)*100/Math.max(1,layer.height);
-    return {...neutral,transform:neutral.transform+' translate('+fx+'%, '+fy+'%)',opacity:flight.opacity};
+    return applyMotion({...neutral,transform:neutral.transform+' translate('+fx+'%, '+fy+'%)',opacity:flight.opacity});
   }
+  if(recipe)return applyMotion(neutral);
   if(reduced||preset==='static')return neutral;
   const entrance=preset.startsWith('slide_in_')||preset==='fade_in';
   const duration=Math.max(200,layer.motion_ms??(entrance?1100:preset==='bob'?1400:3600));

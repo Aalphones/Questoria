@@ -2,10 +2,563 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://questoria.info/schemas/v2/content.schema.json",
   "title": "Questoria M3 Content v2",
+  "x-motion-builtins": [
+    {
+      "id": "builtin_float",
+      "name": "Schweben",
+      "tags": [
+        "ambient",
+        "float"
+      ],
+      "duration_ms": 2200,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "ease_in_out",
+      "tracks": [
+        {
+          "property": "translate_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 0.5,
+              "value": -8
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_wobble",
+      "name": "Wackeln",
+      "tags": [
+        "wobble",
+        "idle"
+      ],
+      "duration_ms": 1000,
+      "iterations": 1,
+      "direction": "normal",
+      "easing": "ease_in_out",
+      "tracks": [
+        {
+          "property": "rotate",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 0.25,
+              "value": -5
+            },
+            {
+              "at": 0.5,
+              "value": 5
+            },
+            {
+              "at": 0.75,
+              "value": -3
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_pulse",
+      "name": "Sanftes Pulsieren",
+      "tags": [
+        "pulse",
+        "idle"
+      ],
+      "duration_ms": 1200,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "ease_in_out",
+      "tracks": [
+        {
+          "property": "scale",
+          "keys": [
+            {
+              "at": 0,
+              "value": 1
+            },
+            {
+              "at": 0.5,
+              "value": 1.08
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "brightness",
+          "keys": [
+            {
+              "at": 0,
+              "value": 1
+            },
+            {
+              "at": 0.5,
+              "value": 1.12
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_spin",
+      "name": "Drehung",
+      "tags": [
+        "spin",
+        "fx"
+      ],
+      "duration_ms": 1200,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "tracks": [
+        {
+          "property": "rotate",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 1,
+              "value": 360
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_flight",
+      "name": "Einflug A nach B",
+      "tags": [
+        "flight",
+        "move"
+      ],
+      "duration_ms": 1200,
+      "iterations": 1,
+      "direction": "normal",
+      "easing": "ease_out",
+      "tracks": [
+        {
+          "property": "translate_x",
+          "keys": [
+            {
+              "at": 0,
+              "value": -100
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "translate_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": 22
+            },
+            {
+              "at": 0.5,
+              "value": -10
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_rain",
+      "name": "Regentropfen",
+      "tags": [
+        "rain",
+        "weather"
+      ],
+      "duration_ms": 1600,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "tracks": [
+        {
+          "property": "translate_y",
+          "keys": [
+            {
+              "at": 0,
+              "value": -100
+            },
+            {
+              "at": 1,
+              "value": 100
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 0.15,
+              "value": 0.75
+            },
+            {
+              "at": 0.8,
+              "value": 0.75
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_lightning",
+      "name": "Sanfter Lichtblitz",
+      "tags": [
+        "lightning",
+        "weather"
+      ],
+      "duration_ms": 700,
+      "iterations": 1,
+      "direction": "normal",
+      "easing": "ease_out",
+      "tracks": [
+        {
+          "property": "opacity",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0.25
+            },
+            {
+              "at": 0.25,
+              "value": 1
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        },
+        {
+          "property": "brightness",
+          "keys": [
+            {
+              "at": 0,
+              "value": 1
+            },
+            {
+              "at": 0.5,
+              "value": 1.4
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_fade_in",
+      "name": "Einblenden",
+      "tags": [
+        "fade",
+        "entrance"
+      ],
+      "duration_ms": 650,
+      "iterations": 1,
+      "direction": "normal",
+      "easing": "ease_out",
+      "tracks": [
+        {
+          "property": "opacity",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "builtin_impact",
+      "name": "Aufleuchten",
+      "tags": [
+        "impact",
+        "fx"
+      ],
+      "duration_ms": 350,
+      "iterations": 1,
+      "direction": "normal",
+      "easing": "ease_out",
+      "tracks": [
+        {
+          "property": "scale",
+          "keys": [
+            {
+              "at": 0,
+              "value": 0.7
+            },
+            {
+              "at": 0.5,
+              "value": 1.3
+            },
+            {
+              "at": 1,
+              "value": 1
+            }
+          ]
+        },
+        {
+          "property": "opacity",
+          "keys": [
+            {
+              "at": 0,
+              "value": 1
+            },
+            {
+              "at": 0.5,
+              "value": 0.8
+            },
+            {
+              "at": 1,
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "$defs": {
+    "motionId": {
+      "type": "string",
+      "pattern": "^(?:motion_[0-9a-f]{32}|builtin_[a-z0-9_]{1,32})$"
+    },
+    "motion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^motion_[0-9a-f]{32}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 20000
+        },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "iterations": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            {
+              "const": "infinite"
+            }
+          ]
+        },
+        "direction": {
+          "enum": [
+            "normal",
+            "reverse",
+            "alternate"
+          ]
+        },
+        "easing": {
+          "enum": [
+            "linear",
+            "ease_in",
+            "ease_out",
+            "ease_in_out"
+          ]
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "property": {
+                "enum": [
+                  "translate_x",
+                  "translate_y",
+                  "rotate",
+                  "scale",
+                  "opacity",
+                  "brightness"
+                ]
+              },
+              "easing": {
+                "enum": [
+                  "linear",
+                  "ease_in",
+                  "ease_out",
+                  "ease_in_out"
+                ]
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "value": {
+                      "type": "number",
+                      "minimum": -1440,
+                      "maximum": 1440
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 2,
+                "maxItems": 12
+              }
+            },
+            "required": [
+              "property",
+              "keys"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tags",
+        "duration_ms",
+        "iterations",
+        "direction",
+        "easing",
+        "tracks"
+      ],
+      "additionalProperties": false,
+      "examples": [
+        {
+          "name": "Wackeln Beispiel",
+          "tags": [
+            "idle",
+            "wobble"
+          ],
+          "duration_ms": 1000,
+          "iterations": 1,
+          "direction": "normal",
+          "easing": "ease_in_out",
+          "tracks": [
+            {
+              "property": "rotate",
+              "keys": [
+                {
+                  "at": 0,
+                  "value": 0
+                },
+                {
+                  "at": 0.25,
+                  "value": -5
+                },
+                {
+                  "at": 0.5,
+                  "value": 5
+                },
+                {
+                  "at": 0.75,
+                  "value": -3
+                },
+                {
+                  "at": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ],
+          "id": "motion_e0a0284b728c52b0d01d44a171c082f3"
+        }
+      ]
+    },
     "strategyProjectileVisual": {
       "type": "object",
       "properties": {
+        "motion_id": {"$ref": "#/$defs/motionId"},
         "style": {
           "enum": [
             "arrow",
@@ -69,6 +622,7 @@
                     "sprite_asset_id"
                   ]
                 },
+                {"required":["motion_id"]},
                 {
                   "required": [
                     "trail"
@@ -122,6 +676,7 @@
     "strategyAreaVisual": {
       "type": "object",
       "properties": {
+        "motion_id": {"$ref": "#/$defs/motionId"},
         "style": {
           "enum": [
             "ring",
@@ -158,6 +713,7 @@
     "strategyAbilityAreaVisual": {
       "type": "object",
       "properties": {
+        "motion_id": {"$ref": "#/$defs/motionId"},
         "style": {
           "enum": [
             "ring",
@@ -18095,6 +18651,7 @@
     "storybook_layer": {
       "type": "object",
       "properties": {
+        "motion_id": {"$ref": "#/$defs/motionId"},
         "sprite": {
           "$ref": "#/$defs/file"
         },

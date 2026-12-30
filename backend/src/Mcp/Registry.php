@@ -26,6 +26,7 @@ final readonly class Registry
             ...(new AccountTools($grant))->tools(),
             ...(new LearningTools($grant))->tools(),
             ...(new WorkerTools($grant))->tools(),
+            ...(new MotionTools())->tools(),
             new Tool(
                 'get_agent_guide',
                 'Anleitung lesen',

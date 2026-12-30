@@ -184,7 +184,7 @@ export class Strategy {
   private readonly sound=inject(GameSound);
   protected readonly projectiles=new ProjectilePresentation(()=>this.config(),p=>this.visiblePoint(p),id=>this.sound.playFile(this.content.assetUrl(this.context(),id)),id=>{
     const s=this.state(),e=s&&[...s.troops,...s.structures].find(e=>e.id===id);return e&&this.entityVisible(e)?e:undefined;
-  });
+  },()=>this.context().motionCatalog);
   protected readonly projectileAreas=computed(()=>[...this.projectiles.areas(),...this.projectiles.abilityAreas()]);
   protected readonly otherImpacts=signal<readonly (Cell & {id:string})[]>([]);
   protected projectileAsset(id:string):string{return this.content.assetUrl(this.context(),id);}
