@@ -1,0 +1,119 @@
+<qst-task-card tag="Werkstatt" [question]="questionText()" [questionAudioUrl]="questionAudio()"
+  [notice]="notice()" [solved]="done()" [fill]="true" (next)="finish()">
+  <div class="workspace">
+    @if (segment()) {
+      <div class="segment-row" aria-label="Zeichen trennen">
+        @for (letter of config().segments ?? []; track $index; let i = $index; let last = $last) {
+          <span class="segment-tile">{{ letter }}</span>
+          @if (!last) {
+            <button type="button" class="cut" [class.active]="cuts().includes(i+1)" [disabled]="done()"
+              [attr.aria-label]="'Trennstelle ' + (i+1)" [attr.aria-pressed]="cuts().includes(i+1)"
+              (click)="toggleCut(i+1)">{{ cuts().includes(i+1) ? '❘' : '···' }}</button>
+          }
+        }
+      </div>
+    } @else {
+      <div class="scroll-board">
+        <div #board class="board" [style.aspect-ratio]="config().ratio ?? 1.6"
+          [style.width.%]="zoom()*100"
+          [style.background-image]="config().background ? 'url(' + url(config().background ?? '') + ')' : 'none'"
+          (click)="clickBoard($event)" (keydown.enter)="placeFree(cursor()[0],cursor()[1])" tabindex="0">
+          @if (config().illustration && (assistance() === 'full' || preview())) {
+            <img class="reference" [src]="url(config().illustration ?? '')" alt="" />
+          }
+          @for (slot of activeSlots(); track slot.id) {
+            <button type="button" class="slot" [class.invisible]="assistance() === 'none' && !sequence()"
+              [class.guided]="assistance() === 'full' && fit(slot)" [disabled]="done()"
+              [style.left.%]="point(slot)[0]*100" [style.top.%]="point(slot)[1]*100"
+              [style.width.%]="(slot.w ?? .16)*100" [style.height.%]="(slot.h ?? .19)*100"
+              [attr.aria-label]="slot.label ?? ('Platz ' + slot.id)" (click)="chooseSlot(slot)">
+              @if (sequence()) { {{ slot.label ?? '·' }} }
+            </button>
+          }
+          @for (placement of placed(); track placement.id) {
+            @if (part(placement.part); as item) {
+              <button type="button" class="placed" [disabled]="done()"
+                [style.left.%]="placement.x*100" [style.top.%]="placement.y*100"
+                [style.width.%]="(item.w ?? .16)*extent(item)*placement.scale*100"
+                [style.height.%]="(item.h ?? .19)*extent(item)*placement.scale*100"
+                [style.z-index]="10+(item.layer ?? 1)"
+                [style.transform]="'translate(-50%, -50%) rotate(' + placement.angle + 'deg) scaleX(' + (placement.mirror ? -1 : 1) + ')'"
+                [attr.aria-label]="item.label + ' entfernen'" (click)="usePlaced(placement)">
+                @if (item.crop) {
+                  <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
+                    [style.background-position]="cropPosition(item)"></span>
+                } @else if (item.image) {
+                  <img [src]="url(item.image)" [alt]="item.label" draggable="false" />
+                } @else { <span>{{ item.label }}</span> }
+              </button>
+            }
+          }
+          @if (free() && selected()) {
+            <span class="cursor" [style.left.%]="cursor()[0]*100" [style.top.%]="cursor()[1]*100">+</span>
+          }
+        </div>
+      </div>
+      <div class="tray" role="group" aria-label="Teileablage">
+        @for (item of tray(); track item.id) {
+          <button type="button" class="piece" [class.selected]="selected() === item.id" [disabled]="done()"
+            [attr.aria-pressed]="selected() === item.id" [attr.aria-label]="item.label"
+            (click)="clickPart(item)" (pointerdown)="startDrag($event,item)" (pointermove)="dragMove($event)"
+            (pointerup)="endDrag($event)" (pointercancel)="cancelDrag()" (lostpointercapture)="cancelDrag()">
+            @if (item.crop) {
+              <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
+                [style.background-position]="cropPosition(item)"></span>
+            } @else if (item.image) {
+              <img [src]="url(item.image)" [alt]="item.label" draggable="false" />
+            } @else { <span>{{ item.label }}</span> }
+            @if ((item.quantity ?? 1) > 1) { <small>×{{ count(item) }}</small> }
+          </button>
+        }
+        @if (tray().length === 0) { <p>Alle Teile verwendet.</p> }
+      </div>
+      @if (ghost(); as drag) {
+        @if (activePart(); as item) {
+          <div class="ghost" [style.left.px]="drag.x" [style.top.px]="drag.y">
+            @if (item.crop) { <span class="crop" [style.clip-path]="clip(item)" [style.background-image]="cropImage(item)" [style.background-size]="crop(item)"
+              [style.background-position]="cropPosition(item)"></span> }
+            @else if (item.image) { <img [src]="url(item.image)" alt="" /> }
+            @else { {{ item.label }} }
+          </div>
+        }
+      }
+      @if (metrics().length) {
+        <div class="metrics" role="status">@for (metric of metrics(); track $index) {
+          <span>{{ metric.label }}: {{ metric.value }} {{ metric.unit }}</span>
+        }</div>
+      }
+    }
+    @if (!done()) {
+      <div class="tools" role="group" aria-label="Werkzeuge">
+        <button type="button" (click)="undo()">↶ Rückgängig</button>
+        <button type="button" (click)="redo()">↷ Wiederholen</button>
+        <button type="button" (click)="reset()">Neu</button>
+        @if (!segment()) {
+          <button type="button" (click)="zoom.set(zoom() === 1 ? 1.5 : 1)">Zoom {{ zoom() === 1 ? '+' : '−' }}</button>
+          @if (activePart(); as item) {
+            @if ((item.angles?.length ?? 0)>1) { <button type="button" (click)="rotate()">Drehen {{ angle() }}°</button> }
+            @if ((item.scales?.length ?? 0)>1) { <button type="button" (click)="resize()">Größe ×{{ scale() }}</button> }
+            @if (item.mirror) { <button type="button" (click)="mirrored.set(!mirrored())">Spiegeln</button> }
+            @if (free()) {
+              <button type="button" aria-label="Position links" (click)="moveCursor(-.05,0)">←</button>
+              <button type="button" aria-label="Position rechts" (click)="moveCursor(.05,0)">→</button>
+              <button type="button" aria-label="Position oben" (click)="moveCursor(0,-.05)">↑</button>
+              <button type="button" aria-label="Position unten" (click)="moveCursor(0,.05)">↓</button>
+              <button type="button" (click)="placeFree(cursor()[0],cursor()[1])">Hier ablegen</button>
+            }
+          }
+          @if (config().change_assistance !== false) {
+            <button type="button" (click)="assistance.set(assistance() === 'full' ? 'outline' : assistance() === 'outline' ? 'none' : 'full')">
+              Hilfegrad: {{ assistance() === 'full' ? 'viel' : assistance() === 'outline' ? 'wenig' : 'keine' }}
+            </button>
+          }
+        }
+        <button type="button" (click)="hint()">Tipp</button>
+        <button type="button" class="check" (click)="check()">{{ free() ? 'Fertig' : 'Prüfen' }}</button>
+      </div>
+    }
+  </div>
+</qst-task-card>

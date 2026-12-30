@@ -809,6 +809,9 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `logic_path` | `LogicPath` | inline, V2, Roboterpfad und Leitungen. | ja |
 | `attention` | `Attention` | inline, V2, Reizfilter, Go/No-Go, Reihenfolge. | außer free |
 | `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nein |
+| `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | ja |
+| `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
+| `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | ja |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |

@@ -85,6 +85,8 @@ const RECORDERS: Readonly<Partial<Record<EventType, Recorder>>> = {
   multiple_choice: single(multipleChoice),
   text_input: single(textInput),
   number_line: single(numberLine),
+  puzzle: single(),
+  arrangement: single(),
   image_search: single(),
   sorting: single(),
   word_match: single(),

@@ -5,6 +5,7 @@ import { ClimbRule } from '../../models/world-actions.types';
 import { isLogicConfig } from '../events/logic-path/logic-path.rules';
 import { AttentionConfig, isAttentionConfig } from '../events/attention/attention.rules';
 import { isInteractionConfig } from '../events/interaction-scene/interaction-scene.types';
+import { validBoardConfig } from '../events/assembly/assembly.rules';
 import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -53,6 +54,9 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     logic_path: () => import('../events/logic-path/logic-path').then(module => module.LogicPath),
     attention: () => import('../events/attention/attention').then(module => module.Attention),
     interaction_scene: () => import('../events/interaction-scene/interaction-scene').then(module => module.InteractionScene),
+    puzzle: () => import('../events/assembly/assembly').then((module) => module.Assembly),
+    assembly_composer: () => import('../events/assembly/assembly').then((module) => module.Assembly),
+    arrangement: () => import('../events/assembly/assembly').then((module) => module.Assembly),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
@@ -104,6 +108,9 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   number_line: isNumberLineConfig,
   pokemon_catch: isPokemonCatchConfig,
   platformer: isPlatformerConfig,
+  puzzle: validBoardConfig,
+  assembly_composer: validBoardConfig,
+  arrangement: validBoardConfig,
   gesture: isGestureConfig,
   logic_path: isLogicConfig,
   attention: isAttentionConfig,

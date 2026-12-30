@@ -55,6 +55,9 @@ final class VariantRules
         if ($kind === 'interaction_scene') {
             InteractionRules::config($c, $path);
         }
+        if (in_array($kind, AssemblyRules::TYPES, true)) {
+            AssemblyRules::check($kind, $c, $path);
+        }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }

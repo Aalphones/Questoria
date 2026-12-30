@@ -488,6 +488,9 @@ export const EVENT_TYPES = [
   'number_line',
   'pokemon_catch',
   'platformer',
+  'puzzle',
+  'assembly_composer',
+  'arrangement',
   'gesture',
   'logic_path',
   'attention',
@@ -510,6 +513,8 @@ export const SCORED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
   'number_line',
   'logic_path',
   'attention',
+  'puzzle',
+  'arrangement',
 ]);
 
 export interface DialogueLine {

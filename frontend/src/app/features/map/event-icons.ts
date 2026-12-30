@@ -26,6 +26,9 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   logic_path: { name: 'Weg planen', path: 'M3 3h7v7H3zm11 11h7v7h-7zM14 4h7v7h-3V8h-5V5zM4 13h3v7h5v-3h-2v-3h5v9H4z' },
   attention: { name: 'Aufpassen', path: 'M2 12c4-7 8-8 10-8s6 1 10 8c-4 7-8 8-10 8S6 19 2 12zm10-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z' },
   interaction_scene: { name: 'Mitmachen', path: 'M6 3h4v10l2-2 2 2 2-1 3 2v5l-3 3H9l-5-7 2-2 2 2V3z' },
+  puzzle: { name: 'Puzzle', path: 'M2 3h7v4h4V3h9v8h-4v4h4v7H12v-4H8v4H2V12h4V8H2z' },
+  assembly_composer: { name: 'Werkstatt', path: 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z' },
+  arrangement: { name: 'Anordnen', path: 'M2 8h6v8H2zm7 0h6v8H9zm7 0h6v8h-6z' },
   gesture: { name: 'Zaubern', path: 'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z' },
   generate: { name: 'Zufall', path: 'M4 4h16v16H4zm3 3v3h3V7zm7 7v3h3v-3zm-3.500-3.500v3h3v-3z' },
   reveal: { name: 'Entdecken', path: 'M12 5c5 0 9 4 10 7-1 3-5 7-10 7S3 15 2 12c1-3 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
@@ -43,14 +46,14 @@ export function specialTitle(eventTypes: readonly EventType[] = []): string {
 export function levelIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
   const type = eventTypes.includes('platformer')
     ? 'platformer'
-    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture');
+    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture' || entry === 'assembly_composer');
 
   return type === undefined ? null : EVENT_ICONS[type];
 }
 
 /** Ein Spezialknoten zeigt, was außer dem Klettern darin steckt. */
 export function specialIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
-  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture');
+  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture' || entry === 'assembly_composer');
 
   return type === undefined ? levelIcon(eventTypes) : EVENT_ICONS[type];
 }

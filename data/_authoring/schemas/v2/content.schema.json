@@ -4334,591 +4334,6 @@
       },
       "additionalProperties": false
     },
-    "interaction_scene_config": {
-      "type": "object",
-      "properties": {
-        "mode": {
-          "enum": [
-            "guided",
-            "free",
-            "process"
-          ]
-        },
-        "start_scene": {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-          "not": {
-            "enum": [
-              "__proto__",
-              "constructor",
-              "prototype"
-            ]
-          }
-        },
-        "scenes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120,
-                "pattern": "\\S"
-              },
-              "background": {
-                "$ref": "#/$defs/relativeMedia"
-              },
-              "layers": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                      "not": {
-                        "enum": [
-                          "__proto__",
-                          "constructor",
-                          "prototype"
-                        ]
-                      }
-                    },
-                    "sprite": {
-                      "$ref": "#/$defs/relativeMedia"
-                    },
-                    "x": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
-                    },
-                    "y": {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 1
-                    },
-                    "width": {
-                      "type": "number",
-                      "minimum": 0.04,
-                      "maximum": 1
-                    },
-                    "height": {
-                      "type": "number",
-                      "minimum": 0.04,
-                      "maximum": 1
-                    },
-                    "when": {
-                      "type": "object",
-                      "properties": {
-                        "key": {
-                          "type": "string",
-                          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                          "not": {
-                            "enum": [
-                              "__proto__",
-                              "constructor",
-                              "prototype"
-                            ]
-                          }
-                        },
-                        "min": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 1000
-                        }
-                      },
-                      "required": [
-                        "key",
-                        "min"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "z": {
-                      "type": "integer",
-                      "minimum": -10,
-                      "maximum": 10
-                    },
-                    "idle": {
-                      "type": "object",
-                      "properties": {
-                        "frames": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "sprite": {
-                                "$ref": "#/$defs/relativeMedia"
-                              }
-                            },
-                            "required": [
-                              "sprite"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "minItems": 1,
-                          "maxItems": 24
-                        },
-                        "frame_ms": {
-                          "type": "integer",
-                          "minimum": 50,
-                          "maximum": 2000
-                        },
-                        "loop": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "frames"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "sprite",
-                    "x",
-                    "y",
-                    "width",
-                    "height"
-                  ],
-                  "additionalProperties": false
-                },
-                "minItems": 0,
-                "maxItems": 16
-              }
-            },
-            "required": [
-              "id",
-              "label",
-              "background",
-              "layers"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 8
-        },
-        "tools": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120,
-                "pattern": "\\S"
-              },
-              "sprite": {
-                "$ref": "#/$defs/relativeMedia"
-              }
-            },
-            "required": [
-              "id",
-              "label"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 12
-        },
-        "variables": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120,
-                "pattern": "\\S"
-              },
-              "initial": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 1000
-              },
-              "max": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000
-              }
-            },
-            "required": [
-              "id",
-              "label",
-              "initial",
-              "max"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 0,
-          "maxItems": 20
-        },
-        "actions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 120,
-                "pattern": "\\S"
-              },
-              "scene": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "prompt": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 400,
-                "pattern": "\\S"
-              },
-              "audio_path": {
-                "$ref": "#/$defs/relativeMedia"
-              },
-              "tool": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "zone": {
-                "type": "object",
-                "properties": {
-                  "x": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  },
-                  "y": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  },
-                  "width": {
-                    "type": "number",
-                    "minimum": 0.04,
-                    "maximum": 1
-                  },
-                  "height": {
-                    "type": "number",
-                    "minimum": 0.04,
-                    "maximum": 1
-                  }
-                },
-                "required": [
-                  "x",
-                  "y",
-                  "width",
-                  "height"
-                ],
-                "additionalProperties": false
-              },
-              "gesture": {
-                "enum": [
-                  "tap",
-                  "drop",
-                  "stroke",
-                  "hold"
-                ]
-              },
-              "goal": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 36
-              },
-              "optional": {
-                "type": "boolean"
-              },
-              "repeatable": {
-                "type": "boolean"
-              },
-              "after": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                  "not": {
-                    "enum": [
-                      "__proto__",
-                      "constructor",
-                      "prototype"
-                    ]
-                  }
-                },
-                "minItems": 0,
-                "maxItems": 24,
-                "uniqueItems": true
-              },
-              "requires": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "key": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                      "not": {
-                        "enum": [
-                          "__proto__",
-                          "constructor",
-                          "prototype"
-                        ]
-                      }
-                    },
-                    "min": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 1000
-                    }
-                  },
-                  "required": [
-                    "key",
-                    "min"
-                  ],
-                  "additionalProperties": false
-                },
-                "minItems": 0,
-                "maxItems": 20
-              },
-              "changes": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "key": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                      "not": {
-                        "enum": [
-                          "__proto__",
-                          "constructor",
-                          "prototype"
-                        ]
-                      }
-                    },
-                    "mode": {
-                      "enum": [
-                        "add",
-                        "set"
-                      ]
-                    },
-                    "value": {
-                      "type": "integer",
-                      "minimum": -1000,
-                      "maximum": 1000
-                    }
-                  },
-                  "required": [
-                    "key",
-                    "mode",
-                    "value"
-                  ],
-                  "additionalProperties": false
-                },
-                "minItems": 0,
-                "maxItems": 20
-              },
-              "next_scene": {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                "not": {
-                  "enum": [
-                    "__proto__",
-                    "constructor",
-                    "prototype"
-                  ]
-                }
-              },
-              "reaction": {
-                "type": "object",
-                "properties": {
-                  "frames": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "sprite": {
-                          "$ref": "#/$defs/relativeMedia"
-                        }
-                      },
-                      "required": [
-                        "sprite"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "minItems": 1,
-                    "maxItems": 24
-                  },
-                  "frame_ms": {
-                    "type": "integer",
-                    "minimum": 50,
-                    "maximum": 2000
-                  },
-                  "loop": {
-                    "type": "boolean"
-                  },
-                  "layer": {
-                    "type": "string",
-                    "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                    "not": {
-                      "enum": [
-                        "__proto__",
-                        "constructor",
-                        "prototype"
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "layer",
-                  "frames"
-                ],
-                "additionalProperties": false
-              },
-              "mask_remove": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
-                  "not": {
-                    "enum": [
-                      "__proto__",
-                      "constructor",
-                      "prototype"
-                    ]
-                  }
-                },
-                "minItems": 1,
-                "maxItems": 6,
-                "uniqueItems": true
-              },
-              "effect": {
-                "enum": [
-                  "clean",
-                  "foam",
-                  "water",
-                  "sparkle",
-                  "dust",
-                  "feed"
-                ]
-              },
-              "success": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200,
-                "pattern": "\\S"
-              },
-              "feedback_asset_id": {
-              "$ref": "#/$defs/relativeMedia"
-            },
-            "sound_asset_id": {
-                "$ref": "#/$defs/relativeMedia"
-              }
-            },
-            "required": [
-              "id",
-              "label",
-              "scene",
-              "prompt",
-              "tool",
-              "zone",
-              "gesture"
-            ],
-            "additionalProperties": false
-          },
-          "minItems": 1,
-          "maxItems": 24
-        },
-        "scene_choice": {
-          "type": "boolean"
-        },
-        "allow_skip": {
-          "type": "boolean"
-        },
-        "help": {
-          "enum": [
-            "always",
-            "on_request"
-          ]
-        },
-        "end_text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200,
-          "pattern": "\\S"
-        }
-      },
-      "required": [
-        "mode",
-        "start_scene",
-        "scenes",
-        "tools",
-        "variables",
-        "actions"
-      ],
-      "additionalProperties": false
-    },
     "gesture_config": {
       "type": "object",
       "properties": {
@@ -5842,7 +5257,10 @@
             "reveal",
             "compose",
             "logic_path",
-            "attention"
+            "attention",
+            "puzzle",
+            "assembly_composer",
+            "arrangement"
           ]
         },
         "config": {
@@ -6416,6 +5834,63 @@
             "properties": {
               "config": {
                 "$ref": "#/$defs/attention_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "puzzle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/puzzle_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "assembly_composer"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/assembly_composer_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "arrangement"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/arrangement_config"
               }
             }
           }
@@ -11387,6 +10862,591 @@
         }
       ]
     },
+    "interaction_scene_config": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "guided",
+            "free",
+            "process"
+          ]
+        },
+        "start_scene": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "background": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "layers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                      "not": {
+                        "enum": [
+                          "__proto__",
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    },
+                    "sprite": {
+                      "$ref": "#/$defs/relativeMedia"
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "width": {
+                      "type": "number",
+                      "minimum": 0.04,
+                      "maximum": 1
+                    },
+                    "height": {
+                      "type": "number",
+                      "minimum": 0.04,
+                      "maximum": 1
+                    },
+                    "when": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                          "not": {
+                            "enum": [
+                              "__proto__",
+                              "constructor",
+                              "prototype"
+                            ]
+                          }
+                        },
+                        "min": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "min"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "z": {
+                      "type": "integer",
+                      "minimum": -10,
+                      "maximum": 10
+                    },
+                    "idle": {
+                      "type": "object",
+                      "properties": {
+                        "frames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "sprite": {
+                                "$ref": "#/$defs/relativeMedia"
+                              }
+                            },
+                            "required": [
+                              "sprite"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 24
+                        },
+                        "frame_ms": {
+                          "type": "integer",
+                          "minimum": 50,
+                          "maximum": 2000
+                        },
+                        "loop": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "frames"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "sprite",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 16
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "background",
+              "layers"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "sprite": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "initial": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "initial",
+              "max"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "\\S"
+              },
+              "scene": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400,
+                "pattern": "\\S"
+              },
+              "audio_path": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "tool": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "zone": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0.04,
+                    "maximum": 1
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0.04,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ],
+                "additionalProperties": false
+              },
+              "gesture": {
+                "enum": [
+                  "tap",
+                  "drop",
+                  "stroke",
+                  "hold"
+                ]
+              },
+              "goal": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              "optional": {
+                "type": "boolean"
+              },
+              "repeatable": {
+                "type": "boolean"
+              },
+              "after": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                  "not": {
+                    "enum": [
+                      "__proto__",
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 0,
+                "maxItems": 24,
+                "uniqueItems": true
+              },
+              "requires": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                      "not": {
+                        "enum": [
+                          "__proto__",
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    },
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "min"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                      "not": {
+                        "enum": [
+                          "__proto__",
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    },
+                    "mode": {
+                      "enum": [
+                        "add",
+                        "set"
+                      ]
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": -1000,
+                      "maximum": 1000
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "mode",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "next_scene": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "reaction": {
+                "type": "object",
+                "properties": {
+                  "frames": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sprite": {
+                          "$ref": "#/$defs/relativeMedia"
+                        }
+                      },
+                      "required": [
+                        "sprite"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 24
+                  },
+                  "frame_ms": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 2000
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  },
+                  "layer": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                    "not": {
+                      "enum": [
+                        "__proto__",
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "layer",
+                  "frames"
+                ],
+                "additionalProperties": false
+              },
+              "mask_remove": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                  "not": {
+                    "enum": [
+                      "__proto__",
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 1,
+                "maxItems": 6,
+                "uniqueItems": true
+              },
+              "effect": {
+                "enum": [
+                  "clean",
+                  "foam",
+                  "water",
+                  "sparkle",
+                  "dust",
+                  "feed"
+                ]
+              },
+              "success": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "feedback_asset_id": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "sound_asset_id": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "scene",
+              "prompt",
+              "tool",
+              "zone",
+              "gesture"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "scene_choice": {
+          "type": "boolean"
+        },
+        "allow_skip": {
+          "type": "boolean"
+        },
+        "help": {
+          "enum": [
+            "always",
+            "on_request"
+          ]
+        },
+        "end_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "mode",
+        "start_scene",
+        "scenes",
+        "tools",
+        "variables",
+        "actions"
+      ],
+      "additionalProperties": false
+    },
     "logic_path_config": {
       "oneOf": [
         {
@@ -11801,6 +11861,669 @@
         "mode",
         "question",
         "rounds"
+      ],
+      "additionalProperties": false
+    },
+    "assembly_part": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "image": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0.03,
+          "maximum": 1
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0.03,
+          "maximum": 1
+        },
+        "angles": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -360,
+            "maximum": 360
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "scales": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 2
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "mirror": {
+          "type": "boolean"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": -100000,
+            "maximum": 100000
+          }
+        },
+        "layer": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "assembly_slot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0.03,
+          "maximum": 1
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0.03,
+          "maximum": 1
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.025,
+          "maximum": 0.35
+        },
+        "accept": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "angle": {
+          "type": "integer",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "parent": {
+          "$ref": "#/$defs/id"
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    },
+    "assembly_metric": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "operator": {
+          "enum": [
+            "sum",
+            "product",
+            "minimum",
+            "maximum"
+          ]
+        },
+        "min": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "max": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "puzzle_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question_simple": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "success": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "illustration": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "ratio": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "assistance": {
+          "enum": [
+            "full",
+            "outline",
+            "none"
+          ]
+        },
+        "change_assistance": {
+          "type": "boolean"
+        },
+        "snap": {
+          "type": "number",
+          "minimum": 0.025,
+          "maximum": 0.35
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_part"
+          },
+          "minItems": 1,
+          "maxItems": 48
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_slot"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "grid": {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "shape": {
+              "enum": [
+                "rect",
+                "tabs"
+              ]
+            }
+          },
+          "required": [
+            "rows",
+            "columns"
+          ],
+          "additionalProperties": false
+        },
+        "initial": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "$ref": "#/$defs/id"
+              },
+              "slot": {
+                "$ref": "#/$defs/id"
+              },
+              "angle": {
+                "type": "integer",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "part",
+              "slot"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_metric"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 2,
+            "maxItems": 12
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "mode": {
+          "enum": [
+            "grid",
+            "contour",
+            "free_mount"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "assembly_composer_config": {
+      "type": "object",
+      "properties": {
+        "definition_id": {
+          "$ref": "#/$defs/id"
+        },
+        "definition_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "restore": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question_simple": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "success": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "illustration": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "ratio": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "assistance": {
+          "enum": [
+            "full",
+            "outline",
+            "none"
+          ]
+        },
+        "change_assistance": {
+          "type": "boolean"
+        },
+        "snap": {
+          "type": "number",
+          "minimum": 0.025,
+          "maximum": 0.35
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_part"
+          },
+          "minItems": 1,
+          "maxItems": 48
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_slot"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "initial": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "$ref": "#/$defs/id"
+              },
+              "slot": {
+                "$ref": "#/$defs/id"
+              },
+              "angle": {
+                "type": "integer",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "part",
+              "slot"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_metric"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 2,
+            "maxItems": 12
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "mode": {
+          "enum": [
+            "assembly",
+            "guided_assembly",
+            "configuration",
+            "free_design"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "arrangement_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question_simple": {
+          "$ref": "#/$defs/dynamic_text"
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "success": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "illustration": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "ratio": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "assistance": {
+          "enum": [
+            "full",
+            "outline",
+            "none"
+          ]
+        },
+        "change_assistance": {
+          "type": "boolean"
+        },
+        "snap": {
+          "type": "number",
+          "minimum": 0.025,
+          "maximum": 0.35
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_part"
+          },
+          "minItems": 1,
+          "maxItems": 48
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_slot"
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "initial": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "$ref": "#/$defs/id"
+              },
+              "slot": {
+                "$ref": "#/$defs/id"
+              },
+              "angle": {
+                "type": "integer",
+                "minimum": -360,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "part",
+              "slot"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 48
+        },
+        "solutions": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 1,
+            "maxItems": 48
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assembly_metric"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "minItems": 2,
+            "maxItems": 12
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dynamic_text"
+          },
+          "minItems": 2,
+          "maxItems": 24
+        },
+        "cuts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 23
+            },
+            "minItems": 0,
+            "maxItems": 23
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "mode": {
+          "enum": [
+            "sequence",
+            "slots",
+            "repair",
+            "segment"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "question"
       ],
       "additionalProperties": false
     }

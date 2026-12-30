@@ -1,0 +1,279 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild, ElementRef } from '@angular/core';
+import { EventContext } from '../../../models/event-runtime.types';
+import { ContentService } from '../../../services/content.service';
+import { GameSound } from '../../../services/game-sound.service';
+import { NarrationService } from '../../../services/narration.service';
+import { EpisodeRun } from '../../episode/episode-run';
+import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
+import { TaskCard } from '../../../ui/task-card/task-card';
+import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard,
+  isAvailable, isSequence, matches, metricValue, nearestSlot, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
+
+@Component({
+  selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './assembly.html', styleUrl: './assembly.scss', host: { class: 'episode-stage-fill' },
+})
+export class Assembly {
+  readonly config = input.required<BoardConfig>();
+  readonly context = input.required<EventContext>();
+  private readonly content = inject(ContentService);
+  private readonly sound = inject(GameSound);
+  private readonly narration = inject(NarrationService);
+  private readonly run = inject(EpisodeRun);
+  private readonly finishStep = this.run.bindFinish(() => this.context().output);
+  private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  protected readonly placed = signal<readonly Placement[]>([]);
+  protected readonly cuts = signal<readonly number[]>([]);
+  protected readonly attempts = signal(0);
+  protected readonly assisted = signal(false);
+  protected readonly done = signal(false);
+  private readonly started = signal(false);
+  protected readonly partList = computed(() => partsFor(this.config()));
+  protected readonly slotList = computed(() => slotsFor(this.config()));
+  protected readonly activeSlots = computed(() => this.slotList().filter(slot => isAvailable(slot, this.placed())));
+  protected readonly tray = computed(() => this.partList().filter(part => availableCount(part, this.placed()) > 0));
+  protected readonly selected = signal<string | null>(null);
+  protected readonly angle = signal(0);
+  protected readonly scale = signal(1);
+  protected readonly mirrored = signal(false);
+  protected readonly assistance = signal<'full'|'outline'|'none'>('full');
+  protected readonly notice = signal<string | null>(null);
+  protected readonly preview = signal(false);
+  protected readonly zoom = signal(1);
+  protected readonly activePart = computed(() => this.partList().find(part => part.id === this.selected()));
+  protected readonly metrics = computed(() => (this.config().metrics ?? []).map(metric => ({
+    label: metric.label, value: metricValue(metric, this.partList(), this.placed()), unit: metric.unit,
+  })));
+  protected readonly free = computed(() => this.config().mode === 'free_design');
+  protected readonly segment = computed(() => this.config().mode === 'segment');
+  protected readonly sequence = computed(() => isSequence(this.config()));
+  protected readonly questionText = computed(() => this.narration.textFor(this.config().question,this.config().question_simple));
+  protected readonly questionAudio = computed(() => this.audio(this.config().question_audio_path));
+  protected readonly cursor = signal<readonly [number, number]>([.5,.5]);
+  protected readonly ghost = signal<{ x: number; y: number } | null>(null);
+  private swallowClick = false;
+  private drag: { pointer: number; x: number; y: number } | null = null;
+  private history: { placed: readonly Placement[]; cuts: readonly number[] }[] = [];
+  private future: typeof this.history = [];
+  private serial = 0;
+
+  constructor() {
+    this.run.trackInteraction({ placed: this.placed, cuts: this.cuts, attempts: this.attempts,
+      assisted: this.assisted, done: this.done, started: this.started });
+    effect(() => {
+      const config = this.config();
+      untracked(() => {
+        if (!this.started()) {
+          this.placed.set(restoredBoard(config) ?? initialState(config));
+          this.started.set(true);
+        }
+        this.assistance.set(config.assistance ?? (config.mode === 'free_mount' ? 'none' : 'full'));
+        this.serial = this.placed().length;
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.narration.stop());
+  }
+
+  protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
+  protected audio(id?: string): string | undefined { return id ? this.url(id) : undefined; }
+  protected part(id: string): BoardPart | undefined { return this.partList().find(part => part.id === id); }
+  protected point(slot: BoardSlot): readonly [number, number] { return slotPosition(slot, this.placed(), this.partList()); }
+  protected count(part: BoardPart): number { return availableCount(part, this.placed()); }
+  protected fit(slot: BoardSlot): boolean {
+    const part = this.activePart();
+    return !!part && matches(part, slot, this.angle()) &&
+      this.placed().filter(p => p.slot === slot.id).length < (slot.capacity ?? 1);
+  }
+  protected select(part: BoardPart): void {
+    this.selected.set(part.id);
+    this.angle.set(part.angles?.[0] ?? 0);
+    this.scale.set(part.scales?.[0] ?? 1);
+    this.mirrored.set(false);
+    if (part.audio_path) this.narration.speak(part.label, this.url(part.audio_path));
+  }
+  protected rotate(): void {
+    const angles = this.activePart()?.angles ?? [0];
+    const index = angles.indexOf(this.angle());
+    this.angle.set(angles[(index + 1) % angles.length] ?? 0);
+  }
+  protected resize(): void {
+    const scales = this.activePart()?.scales ?? [1];
+    this.scale.set(scales[(scales.indexOf(this.scale()) + 1) % scales.length] ?? 1);
+  }
+  protected chooseSlot(slot: BoardSlot): void {
+    const part = this.activePart();
+    if (!part || this.done()) return;
+    if (!isAvailable(slot, this.placed()) || (!this.sequence() && !matches(part, slot, this.angle()))) {
+      this.notice.set('Das Teil passt hier nicht. Probier einen anderen Platz oder drehe es.');
+      return;
+    }
+    const occupants = this.placed().filter(p => p.slot === slot.id);
+    if (occupants.length >= (slot.capacity ?? 1) && !this.sequence()) {
+      this.notice.set('Dieser Platz ist belegt. Entferne das alte Teil zuerst.');
+      return;
+    }
+    const [x, y] = this.point(slot);
+    this.remember();
+    let state = this.placed();
+    if (occupants.length >= (slot.capacity ?? 1)) {
+      for (const old of occupants) state = removeTree(old.id, state, this.slotList());
+    }
+    this.add(part, slot.id, x, y, state);
+  }
+  private add(part: BoardPart, slot: string, x: number, y: number, state: readonly Placement[]): void {
+    if (availableCount(part, state) < 1) return;
+    let id: string;
+    do { id = 'instance_' + ++this.serial; } while (state.some(row => row.id === id));
+    this.placed.set([...state, { id, part: part.id, slot, x, y,
+      angle: this.angle(), scale: this.scale(), mirror: this.mirrored() }]);
+    this.selected.set(null);
+    this.notice.set('Eingesetzt!');
+    this.sound.play('collect');
+  }
+  protected usePlaced(placement: Placement): void {
+    const slot = this.slotList().find(s => s.id === placement.slot);
+    if (this.selected() && slot && this.sequence()) { this.chooseSlot(slot); return; }
+    this.remove(placement);
+  }
+  protected remove(placement: Placement): void {
+    if (this.done()) return;
+    const before = this.placed();
+    const next = removeTree(placement.id, before, this.slotList());
+    this.remember(); this.placed.set(next);
+    const part = this.part(placement.part);
+    if (part) this.select(part);
+    this.notice.set(next.length < before.length - 1 ? 'Baugruppe gelöst.' : 'Teil entfernt.');
+  }
+  private remember(): void {
+    this.history.push({ placed: this.placed(), cuts: this.cuts() });
+    if (this.history.length > 48) this.history.shift();
+    this.future = [];
+  }
+  protected undo(): void {
+    const previous = this.history.pop();
+    if (!previous) return;
+    this.future.push({ placed: this.placed(), cuts: this.cuts() });
+    this.placed.set(previous.placed); this.cuts.set(previous.cuts);
+    this.selected.set(null);
+  }
+  protected redo(): void {
+    const next = this.future.pop();
+    if (!next) return;
+    this.history.push({ placed: this.placed(), cuts: this.cuts() });
+    this.placed.set(next.placed); this.cuts.set(next.cuts);
+    this.selected.set(null);
+  }
+  protected reset(): void {
+    this.remember(); this.placed.set(restoredBoard(this.config()) ?? initialState(this.config())); this.cuts.set([]); this.selected.set(null);
+  }
+  protected toggleCut(index: number): void {
+    if (this.done()) return;
+    this.remember();
+    this.cuts.update(cuts => cuts.includes(index) ? cuts.filter(item => item !== index) : [...cuts,index].sort((a,b) => a-b));
+  }
+  protected placeFree(x: number, y: number): void {
+    const part = this.activePart();
+    if (!part || !this.free() || this.done()) return;
+    const w = (part.w ?? .16) * this.scale() / 2, h = (part.h ?? .16) * this.scale() / 2;
+    this.remember();
+    this.add(part, '', Math.min(1-w, Math.max(w,x)), Math.min(1-h, Math.max(h,y)), this.placed());
+  }
+  protected moveCursor(dx: number, dy: number): void {
+    this.cursor.update(([x,y]) => [Math.max(0, Math.min(1,x+dx)), Math.max(0,Math.min(1,y+dy))]);
+  }
+  private logical(event: PointerEvent | MouseEvent): readonly [number,number] | undefined {
+    const rect = this.board()?.nativeElement.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return undefined;
+    const x = (event.clientX - rect.left) / rect.width, y = (event.clientY-rect.top)/rect.height;
+    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [x,y] : undefined;
+  }
+  protected clickBoard(event: MouseEvent): void {
+    const pos = this.logical(event);
+    if (pos && this.free() && event.target === this.board()?.nativeElement) this.placeFree(...pos);
+  }
+  protected clickPart(part: BoardPart): void {
+    if (this.swallowClick) { this.swallowClick = false; return; }
+    if (this.selected() !== part.id) this.select(part);
+  }
+  protected startDrag(event: PointerEvent, part: BoardPart): void {
+    if (!event.isPrimary || event.button !== 0 || this.done()) return;
+    this.swallowClick = false;
+    if (this.selected() !== part.id) this.select(part);
+    this.drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  protected dragMove(event: PointerEvent): void {
+    if (this.drag?.pointer !== event.pointerId) return;
+    if (Math.hypot(event.clientX-this.drag.x,event.clientY-this.drag.y)>8)
+      this.ghost.set({ x: event.clientX, y: event.clientY - 38 });
+  }
+  protected endDrag(event: PointerEvent): void {
+    if (this.drag?.pointer !== event.pointerId) return;
+    const moved = !!this.ghost();
+    this.drag = null; this.ghost.set(null);
+    const p = this.activePart(), pos = this.logical(event);
+    if (!moved || !p || !pos) return;
+    this.swallowClick = true;
+    const slot = nearestSlot(...pos,p,this.angle(),this.placed(),this.config());
+    if (slot) this.chooseSlot(slot);
+    else if (this.free()) this.placeFree(...pos);
+    else this.notice.set('Zieh das Teil näher ans Ziel oder wähle den Platz direkt.');
+  }
+  protected cancelDrag(): void { this.drag = null; this.ghost.set(null); }
+  protected hint(): void {
+    this.assisted.set(true);
+    if (this.config().illustration) this.preview.update(old => !old);
+    const slot = this.activeSlots().find(s => !this.placed().some(p => p.slot === s.id) && s.required !== false);
+    const part = slot && this.tray().find(p => matches(p,slot,slot.angle ?? p.angles?.[0] ?? 0));
+    if (part && slot) {
+      this.select(part); this.angle.set(slot.angle ?? part.angles?.[0] ?? 0);
+      this.notice.set('Tipp: ' + part.label + ' passt zu ' + (slot.label ?? slot.id) + '.');
+    } else if (this.segment()) this.notice.set('Tippe auf die Lücken zwischen den Zeichen.');
+  }
+  protected check(): void {
+    if (this.done()) return;
+    const correct = this.segment() ? this.config().cuts?.some(row => row.length === this.cuts().length &&
+      row.every((cut,i) => cut === this.cuts()[i])) : checkBoard(this.config(),this.placed());
+    if (!correct) {
+      this.attempts.update(n => n+1); this.notice.set('Noch nicht ganz richtig. Du kannst ändern und erneut prüfen.');
+      return;
+    }
+    this.done.set(true); this.notice.set(this.config().success ?? 'Geschafft!');
+    this.narration.speak(this.config().success ?? 'Geschafft!',this.audio(this.config().audio_path));
+    this.sound.play('gate_right');
+  }
+  protected finish(): void {
+    if (!this.done()) return;
+    this.narration.stop();
+    const retries = this.attempts() + Number(this.assisted());
+    const answer = this.segment() ? this.cuts().map(String) : arrangementAnswer(this.config(),this.placed());
+    if (this.free() || ['assembly','guided_assembly','configuration'].includes(this.config().mode)) {
+      const output = this.context().output;
+      if (output?.type.type === 'object' && Object.hasOwn(output.type.fields,'assembly_result')) {
+        const previous = this.run.data() ?? { context: EMPTY_CONTEXT, draws: {} };
+        const value = { assembly_result: assemblyResult(this.config(),this.placed()),
+          ...(Object.hasOwn(output.type.fields,'completed') ? { completed:true } : {}) };
+        try {
+          const data = { ...previous, context: writeOutput(previous.context,output,value) };
+          this.finishStep({ kind:'story',data });
+        } catch { this.run.dataError.set(true); }
+      } else this.finishStep({ kind:'story' });
+    } else this.finishStep({ kind:'scored',correctFirstTry:retries===0,retries,answer });
+  }
+  protected clip(part: BoardPart): string { return cropClip(part); }
+  protected extent(part: BoardPart): number { return 1+2*(part.crop?.[4] ?? 0); }
+  protected crop(part: BoardPart): string {
+    if (!part.crop) return '100% 100%';
+    const [, , columns, rows] = part.crop;
+    return (columns ?? 1)*100/this.extent(part) + '% ' + (rows ?? 1)*100/this.extent(part) + '%';
+  }
+  protected cropPosition(part: BoardPart): string {
+    const [x=0,y=0,c=1,r=1,t=0] = part.crop ?? [];
+    const width=c-this.extent(part),height=r-this.extent(part);
+    return 100*(width === 0 ? 0 : (x-t)/width)+'% '+100*(height === 0 ? 0 : (y-t)/height)+'%';
+  }
+  protected cropImage(part: BoardPart): string {
+    const image = this.config().illustration;
+    return part.crop && image ? 'url("' + this.url(image) + '")' : 'none';
+  }
+}

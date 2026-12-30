@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -44,6 +44,9 @@ final class DataFlow
             '/gates/*/question' => 'text', '/gates/*/question_audio_path' => 'voice', '/gates/*/answers/*/label' => 'text',
             '/gates/*/correct_index' => 'number', '/lines/*/text' => 'text',
         ],
+        'puzzle' => self::QUESTION + ['/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text'],
+        'assembly_composer' => self::QUESTION + ['/restore' => 'text', '/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text'],
+        'arrangement' => self::QUESTION + ['/parts/*/label' => 'text', '/slots/*/label' => 'text', '/metrics/*/label' => 'text', '/segments/*' => 'text'],
         'number_line' => self::QUESTION + [
             '/min' => 'number', '/max' => 'number', '/target' => 'number', '/step' => 'number', '/label_every' => 'number',
         ],
@@ -184,6 +187,9 @@ final class DataFlow
             return [];
         }
         $fields = ['completed' => 'boolean'];
+        if ($kind === 'assembly_composer') {
+            $fields['assembly_result'] = 'text';
+        }
         if ($isScored) {
             $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {
                 'text_input' => 'text',

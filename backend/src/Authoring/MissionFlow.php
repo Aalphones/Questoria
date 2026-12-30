@@ -461,6 +461,14 @@ final class MissionFlow
         if (in_array($type, ['dialog', 'reward', 'gesture', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
+        if ($type === 'assembly_composer') {
+            return $result + ['assembly_result' => json_encode([
+                'schema_version' => 1,
+                'definition_id' => $config['definition_id'] ?? '',
+                'definition_revision' => $config['definition_revision'] ?? 1,
+                'instances' => [], 'metrics' => [], 'valid' => false,
+            ], JSON_THROW_ON_ERROR)];
+        }
         if ($type === 'multiple_choice') {
             $answer = $choose(count($config['options']));
             $isCorrect = $answer === $config['correct_index'];
@@ -486,6 +494,11 @@ final class MissionFlow
         } else {
             $isCorrect = $choose(2) === 0;
             $rows = match ($type) {
+                'puzzle', 'arrangement' => match ($config['mode']) {
+                    'segment' => array_map('strval', $config['cuts'][0]),
+                    'grid' => array_map(static fn (int $i): string => 'tile_' . $i, range(0, $config['grid']['rows'] * $config['grid']['columns'] - 1)),
+                    default => $config['solutions'][0] ?? array_column($config['parts'] ?? [], 'id'),
+                },
                 'sorting' => array_slice(array_column($config['items'], 'id'), 0, $config['show_count'] ?? null),
                 'word_match' => array_keys($config['pairs']),
                 'memory' => range(1, count($config['pairs'])),
