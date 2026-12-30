@@ -9,9 +9,8 @@ import { feedbackText, rejectionText } from '../../../services/base-view.rules';
 import { cityId, cityOwner, localCityId } from '../../../services/city-catalog.rules';
 import { CitySceneService } from '../../../services/city-scene.service';
 import { leaveText } from '../../../services/city-view.rules';
-import { contentsOf } from '../../../services/city.rules';
+import { claimableCityIds } from '../../../services/city-collection.rules';
 import { GameSound } from '../../../services/game-sound.service';
-import { NarrationService } from '../../../services/narration.service';
 import { ProgressService } from '../../../services/progress.service';
 import type { CityCanvas } from '../canvas/city-canvas';
 import type { CityMessage } from '../city.types';
@@ -45,7 +44,6 @@ export class CityFeedback {
   private readonly scene = inject(CitySceneService);
   private readonly achievements = inject(AchievementService);
   private readonly progress = inject(ProgressService);
-  private readonly narration = inject(NarrationService);
   private readonly sound = inject(GameSound);
   private readonly window = inject(DOCUMENT).defaultView;
 
@@ -58,7 +56,9 @@ export class CityFeedback {
   /** Nur für Vorleseprogramme: was unter dem Feldzeiger liegt und was eingesammelt wurde. */
   readonly announcement = signal('');
   private readonly saving = signal(false);
-  readonly isSaving = computed(() => this.saving() || this.scene.loading());
+  private readonly harvesting=signal(false);
+  readonly isSaving = computed(() => this.saving() || this.harvesting() || this.scene.loading());
+  readonly collectableCount=computed(()=>this.scene.worlds().reduce((n,w)=>n+claimableCityIds(w.snapshot).length,0));
 
   /** Was gelungen ist, verschwindet von selbst. Eine Absage bleibt bis zum nächsten Handgriff. */
   private readonly messageExpiry = effect((onCleanup: (cleanup: () => void) => void) => {
@@ -85,34 +85,47 @@ export class CityFeedback {
   report(text: string, isOnlyCollected = false, kind: CityMessage['kind'] = 'done'): void {
     if (isOnlyCollected) this.announcement.set(text);
     else this.message.set({ kind, text });
-    if (this.narration.mode() === 'listen') this.narration.speak(text);
   }
 
   /**
    * Mehrere Züge gelten alle oder keiner. Häuser, für deren Inhalt kein Platz mehr ist, bleiben
    * deshalb draußen, solange wenigstens eines etwas abgeben kann. Sonst erklärt die Absage den Grund.
    */
-  async collect(ids: readonly string[]): Promise<void> {
-    for (const owner of new Set(ids.map(cityOwner))) {
-      await this.collectFrom(owner, ids.filter((id) => cityOwner(id) === owner).map(localCityId));
-    }
+  async collect(ids: readonly string[], all=false): Promise<void> {
+    if(this.isSaving())return;
+    this.harvesting.set(true);
+    let collected=0,failed=false;
+    try {
+      const unique=[...new Set(ids)];
+      for (const owner of new Set(unique.map(cityOwner))) {
+        const local=unique.filter(id=>cityOwner(id)===owner).map(localCityId);
+        for(let i=0;i<local.length;i+=32){
+          const result=await this.collectFrom(owner,local.slice(i,i+32),all);
+          if(result===null){failed=true;continue;}
+          collected+=new Set(result.flatMap(e=>e.type==='collected'?[e.instanceId]:[])).size;
+        }
+      }
+      if(all&&!failed){
+        const message=collected>0?`Aus ${collected} Gebäuden eingesammelt.`:'Gerade ist nichts abzuholen.';
+        this.report(message);this.announcement.set(message);
+      }
+    } finally { this.harvesting.set(false); }
   }
 
-  private async collectFrom(worldId: string, ids: readonly string[]): Promise<void> {
-    const settlement = this.scene.worldOf(worldId)?.snapshot.settlement;
-    const room = new Map(settlement?.free);
-    const fitting = ids.filter((id: string) => {
-      let isFitting = false;
-      for (const { resource_id, amount } of settlement ? contentsOf(settlement.world, id) : []) {
-        const free = room.get(resource_id) ?? 0;
-        if (free > 0) isFitting = true;
-        room.set(resource_id, Math.max(0, free - amount));
-      }
+  async collectAll():Promise<void>{
+    if(this.isSaving())return;
+    this.scene.refresh();
+    await this.collect(this.scene.worlds().flatMap(({world,snapshot})=>
+      claimableCityIds(snapshot).map(id=>cityId(world.world_id,id))),true);
+  }
 
-      return isFitting;
-    });
-    const chosen = fitting.length > 0 ? fitting : ids.slice(0, 1);
-    await this.runFor(worldId, ...chosen.map((id: string): BaseCommand => ({ type: 'collect', id })));
+  private async collectFrom(worldId:string,ids:readonly string[],all:boolean):Promise<readonly WorldEffect[]|null>{
+    const snapshot=this.scene.worldOf(worldId)?.snapshot;
+    if(!snapshot)return null;
+    const fitting=claimableCityIds(snapshot,ids);
+    const chosen=fitting.length>0?fitting:all?[]:ids.slice(0,1);
+    if(chosen.length===0)return [];
+    return this.execute(worldId,chosen.map((id):BaseCommand=>({type:'collect',id})),true);
   }
 
   /**
@@ -120,8 +133,12 @@ export class CityFeedback {
    * Wirkungen, `null` nach einer Absage.
    */
   async runFor(worldId: string, ...commands: readonly (BaseCommand | CityCommand)[]): Promise<readonly WorldEffect[] | null> {
+    return this.execute(worldId,commands,false);
+  }
+
+  private async execute(worldId:string,commands:readonly (BaseCommand|CityCommand)[],duringHarvest:boolean):Promise<readonly WorldEffect[]|null>{
     const before = this.scene.worldOf(worldId);
-    if (before === null || this.isSaving() || commands.length === 0) return null;
+    if (before === null || this.saving() || this.scene.loading() || (!duringHarvest&&this.harvesting()) || commands.length === 0) return null;
     const { world, rules, snapshot } = before;
     this.saving.set(true);
     const result = await this.scene.dispatch(worldId, ...commands).finally(() => {
@@ -161,6 +178,7 @@ export class CityFeedback {
   }
 
   private show(worldId: string, effects: readonly WorldEffect[]): void {
+    if(effects.some(e=>e.type==='collected'))this.sound.play('collect');
     for (const entry of effects) {
       switch (entry.type) {
         case 'building_constructed':
@@ -171,7 +189,6 @@ export class CityFeedback {
           break;
         case 'collected':
           this.canvas()?.showGain(cityId(worldId, entry.instanceId), `+${entry.amount}`);
-          this.sound.play('collect');
           break;
         case 'parcel_bought':
         case 'building_placed':

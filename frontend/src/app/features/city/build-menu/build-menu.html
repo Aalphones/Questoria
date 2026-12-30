@@ -108,12 +108,12 @@
       </button>
     </li>
   }
-  @for (card of cards(); track card.option.id) {
+  @for (card of cards(); track card.key) {
     <li class="build-menu__card" [class.build-menu__card--off]="card.option.blocker !== null">
       <button type="button" class="build-menu__pick" (click)="pick(card.option)">
-        <span class="build-menu__name">{{ card.option.name }}</span>
-        <span class="build-menu__world">{{ card.option.world.title }}</span>
-        <qst-image-slot class="build-menu__image" [src]="card.imageUrl" [label]="card.option.name" fit="contain" aria-hidden="true" />
+        <span class="build-menu__name">{{ card.name }}</span>
+        <span class="build-menu__world">{{ card.shared ? 'Wohnen' : card.option.world.title }}</span>
+        <qst-image-slot class="build-menu__image" [src]="card.imageUrl" [label]="card.name" fit="contain" aria-hidden="true" />
         @if (card.note; as note) {
           <span class="build-menu__costs">{{ note }}</span>
         } @else {
@@ -123,7 +123,7 @@
           <span class="visually-hidden">{{ blocker.text }}</span>
         }
       </button>
-      <button type="button" class="build-menu__info" [attr.aria-label]="'Info zu ' + card.option.name" (click)="asked.emit(card.option)">
+      <button type="button" class="build-menu__info" [attr.aria-label]="'Info zu ' + card.name" (click)="asked.emit(card.option)">
         <qst-icon name="info" />
         Info
       </button>

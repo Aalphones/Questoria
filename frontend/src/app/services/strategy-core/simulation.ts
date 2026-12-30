@@ -1,5 +1,6 @@
 import {applyPaintBatch,previewPaintBatch} from './grid-paint';
 import {validPaintRecord,type StrategyPaintCommand} from './strategy-paint';
+import { collectAmount, remainingCapacity } from './economic-primitives';
 import {fireHits,weatherMoveTicks} from './scenario-hazards';
 import {collectDue} from './combat-primitives';
 import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,updateFactionSight,factionVisibleMap,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
@@ -343,7 +344,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     if(b.ready>s.tick)continue;
     if((b.side==='player'||!!s.opponent||!!s.factions)&&d.produces&&d.interval_ticks&&b.nextProduction<=s.tick&&canWork(c,s,b,'production')){
       const resource=c.resources.find(r=>r.id===d.produces!.resource_id)!;
-      const balance=partyResource(s,b.side),old=balance[resource.id]??0,next=Math.min(resource.capacity,old+d.produces.amount);if(b.side==='player'){s.resources={...balance,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);}else{ putPartyResource(s,b.side,{...balance,[resource.id]:next});if(s.opponentLocal)s.opponentLocal={...s.opponentLocal,logistics:recordProduction(s.opponentLocal.logistics,b.id,resource.id,next-old)};const runtime=s.factions?.bots[b.side];if(runtime?.local)s.factions={...s.factions!,bots:{...s.factions!.bots,[b.side]:{...runtime,local:{...runtime.local,logistics:recordProduction(runtime.local.logistics,b.id,resource.id,next-old)}}}};}
+      const balance=partyResource(s,b.side),old=balance[resource.id]??0,next=old+collectAmount(d.produces.amount,remainingCapacity(resource.capacity,old));if(b.side==='player'){s.resources={...balance,[resource.id]:next};if(s.logistics)s.logistics=recordProduction(s.logistics,b.id,resource.id,next-old);}else{ putPartyResource(s,b.side,{...balance,[resource.id]:next});if(s.opponentLocal)s.opponentLocal={...s.opponentLocal,logistics:recordProduction(s.opponentLocal.logistics,b.id,resource.id,next-old)};const runtime=s.factions?.bots[b.side];if(runtime?.local)s.factions={...s.factions!,bots:{...s.factions!.bots,[b.side]:{...runtime,local:{...runtime.local,logistics:recordProduction(runtime.local.logistics,b.id,resource.id,next-old)}}}};}
       b.nextProduction=s.tick+d.interval_ticks;
     }
     if(b.training&&b.trainReady<=s.tick&&canWork(c,s,b,'training')&&troopLimit(c,s)){

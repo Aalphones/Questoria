@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, model, out
 
 import { groupOf } from '../../../services/base-view.rules';
 import { MENU_TABS, stateIcon, type MenuTab, type MenuTabView } from '../../../services/build-menu.rules';
-import { cityId, DEFAULT_CATALOG_FILTERS, filterCatalog, type CatalogEntry, type CatalogFilters } from '../../../services/city-catalog.rules';
+import { cityId, DEFAULT_CATALOG_FILTERS, filterCatalog, housingChoices, type CatalogEntry, type CatalogFilters } from '../../../services/city-catalog.rules';
 import type { RoadTool } from '../../../services/city-view.rules';
 import { ContentService } from '../../../services/content.service';
 import { Icon } from '../../../ui/icon/icon';
@@ -13,6 +13,9 @@ import { Price } from '../price/price';
 
 interface MenuCard {
   readonly option: CatalogEntry;
+  readonly key:string;
+  readonly name:string;
+  readonly shared:boolean;
   readonly imageUrl: string | null;
   readonly state: IconName | null;
   /** Was statt der Kosten dasteht, wenn die keine Rolle spielen. */
@@ -68,9 +71,9 @@ export class BuildMenu {
     const entries = this.options().filter(({ category }) => tab === 'all' || groupOf(category) === tab);
     const found = filterCatalog(entries, this.filters(), this.unlockedAt());
 
-    return found
-      .map((option): MenuCard => ({
-        option,
+    return housingChoices(found)
+      .map(({option,key,name,shared}): MenuCard => ({
+        option,key,name,shared,
         imageUrl: option.image === undefined ? null : this.content.assetUrl(option.world, option.image),
         state: stateIcon(option),
         note: option.blocker?.label === 'Steht schon' ? 'Steht schon' : null,

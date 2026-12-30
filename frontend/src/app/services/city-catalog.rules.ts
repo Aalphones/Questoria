@@ -1,3 +1,4 @@
+import { housingArchetypeKey } from './strategy-core/housing';
 import type { WorldContext } from '../models/content.types';
 import type { WorldRules } from '../models/world-actions.types';
 import { BUILDING_GROUPS, buildOptions, groupOf, type BaseSnapshot, type BuildOption } from './base-view.rules';
@@ -24,6 +25,8 @@ export interface CatalogEntry extends BuildOption {
   readonly tall: boolean;
   readonly unlocked: boolean;
   readonly built: boolean;
+  readonly housingKey?:string;
+  readonly housingTiers?:readonly number[];
 }
 
 export interface CatalogFilters {
@@ -54,8 +57,15 @@ export function catalogEntries(world: WorldContext, rules: WorldRules, snapshot:
     const { buildingId } = option;
     const rule = rules.buildings[buildingId];
     const requirement = rule.levels[0]?.requires;
+    const pureHome=(option.category===null||option.category==='home')&&!rule.legendary
+      && rule.levels.some(l=>(l.residents??0)>0)
+      && rule.levels.every(l=>!l.effects.production&&!l.effects.storage?.length&&!l.recipes?.length
+        &&!l.perks?.length&&!l.area&&!l.world_bonus&&!(l.workers??0));
+    const tiers=rule.levels.map(l=>({residents:l.residents??0,workers:l.workers??0,joy:l.joy??0}));
     return {
       ...option,
+      ...(pureHome?{category:'home' as const,housingTiers:tiers.map(t=>t.residents),
+        housingKey:housingArchetypeKey({width:rule.width,height:rule.height,road:!!rule.needs_road,water:!!rule.needs_water,tiers})}:{}),
       id: cityId(world.world_id, buildingId),
       world,
       description: world.economy?.building[buildingId]?.description ?? '',
@@ -100,7 +110,7 @@ export function filterCatalog(
     if (filters.affordable && entry.costs.some(({ have, amount }) => have < amount)) return false;
     if (filters.built && !entry.built) return false;
     const search = searchText([
-      entry.name, entry.description, kindOf(entry), entry.world.title, ...entry.costs.map(({ name }) => name),
+      entry.name, entry.description, kindOf(entry), entry.world.title, entry.housingKey?'Wohnhaus Wohnhäuser Einwohner Wohnen gemeinsame Stadt':'', ...entry.costs.map(({ name }) => name),
     ].join(' '));
     return words.every((word) => search.includes(word));
   });
@@ -114,5 +124,22 @@ export function filterCatalog(
       case 'unlocked': order = (unlockedAt.get(other.id) ?? 0) - (unlockedAt.get(one.id) ?? 0); break;
     }
     return order || collator.compare(one.name, other.name) || collator.compare(one.world.title, other.world.title);
+  });
+}
+
+/** One shared catalogue choice per compatible home tier. Keep concrete world option
+ * for cost, plan, limits and asset; never rewrite live building identities. */
+export function housingChoices(entries:readonly CatalogEntry[]){
+  const groups=new Map<string,CatalogEntry[]>();
+  for(const entry of entries){
+    const key=entry.housingKey?'home:'+entry.housingKey:entry.id;
+    const group=groups.get(key)??[];group.push(entry);groups.set(key,group);
+  }
+  return [...groups].map(([key,alternatives])=>{
+    const rank=(entry:CatalogEntry)=>entry.blocker===null?0:entry.unlocked?1:2;
+    const option=[...alternatives].sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id))[0];
+    const max=Math.max(0,...option.housingTiers??[]);
+    const shared=!!option.housingKey;
+    return {key,option,shared,alternatives,name:shared?`${option.width*option.height>1?'Wohngebäude':'Wohnhaus'} · ${max} Einwohner`:option.name};
   });
 }

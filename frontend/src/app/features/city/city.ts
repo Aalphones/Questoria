@@ -584,6 +584,13 @@ export class City {
     this.canvas()?.focus();
   }
 
+  protected readonly collectableCount=this.feedback.collectableCount;
+
+  protected async collectAll():Promise<void>{
+    if(this.rebuild.mode()!=='look'||this.tool()!=='look'||this.feedback.isSaving())return;
+    this.feedback.clear();await this.feedback.collectAll();
+  }
+
   protected async collectSelected(): Promise<void> {
     const selection = this.hand.selection();
     if (this.feedback.isSaving() || selection.kind !== 'building') return;

@@ -52,3 +52,18 @@ export function settleCappedCycle(
   const next=ready+Number(produced<room?produced:room);
   return {ready:next,remainder:next>=capacity?0:Number(elapsed%BigInt(period))};
 }
+
+/** Stable preflight of an atomic collection; a store is selected only when at least
+ * one unit can fit. Partial yields leave leftovers for the authoritative reducer. */
+export function claimableStores(stores:readonly {id:string;contents:readonly Material[]}[],free:ReadonlyMap<string,number>):string[]{
+  const room=new Map(free),seen=new Set<string>(),ids:string[]=[];
+  for(const store of stores){
+    if(seen.has(store.id))continue;seen.add(store.id);let accepted=false;
+    for(const row of store.contents){
+      const available=room.get(row.resource_id)??0,amount=collectAmount(row.amount,available);
+      if(amount>0){room.set(row.resource_id,available-amount);accepted=true;}
+    }
+    if(accepted)ids.push(store.id);
+  }
+  return ids;
+}

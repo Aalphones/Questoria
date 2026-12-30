@@ -1,3 +1,4 @@
+import { populationPool } from './housing';
 import {outageAt} from './scenario-hazards';
 import {isLarge} from './large-battlefield';
 import {allocateShortage} from './economic-primitives';
@@ -45,7 +46,7 @@ export function isEconomyConfig(c:StrategyConfig):boolean{
   return true;
 }
 export function jobFor(c:StrategyConfig,b:Structure):JobDefinition|undefined{return b.side==='player'||c.opponent?.local||c.factions?.parties.some(p=>p.side===b.side&&p.profile?.local)?c.economy?.jobs?.find(j=>j.building===b.type):undefined;}
-export function workforce(s:StrategyState):{total:number;assigned:number;free:number}{const total=Object.values(s.civic?.homes??{}).reduce((n,h)=>n+h.residents,0),assigned=Object.values(s.economy?.jobs??{}).reduce((n,j)=>n+j.workers,0);return {total,assigned,free:Math.max(0,total-assigned)};}
+export function workforce(s:StrategyState):{total:number;assigned:number;free:number}{const {total,assigned,free}=populationPool(Object.values(s.civic?.homes??{}).map(h=>h.residents),Object.values(s.economy?.jobs??{}).map(j=>j.workers));return {total,assigned,free};}
 export function initialEconomy(c:StrategyConfig,s:StrategyState):EconomyState{
   let free=workforce(s).total;const jobs:Record<string,JobState>={},tiers:Record<string,TierState>={},maintenance:Record<string,MaintenanceState>={};
   for(const b of s.structures){const j=b.side==='player'?jobFor(c,b):undefined;if(j){const workers=Math.min(free,j.initial);jobs[b.id]={workers};free-=workers;}if(b.side==='player'&&c.economy?.tiers?.some(t=>t.building===b.type))tiers[b.id]={level:0,good:0,bad:0};const m=c.economy?.maintenance?.find(m=>m.building===b.type);if(b.side==='player'&&m)maintenance[b.id]={next:m.interval_ticks,paid:true};}

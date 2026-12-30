@@ -1,3 +1,4 @@
+import { populationPool } from './strategy-core/housing';
 import type { CityArea } from '../models/economy.types';
 import type { Neighbour, WorldRules } from '../models/world-actions.types';
 import type { BuildingInstance, CityEffectArea, WorldProgress } from '../models/world-progress.types';
@@ -28,14 +29,9 @@ export interface CityTotals {
 export function cityTotals(world: WorldProgress, rules: WorldRules): CityTotals {
   const others = world.city === undefined ? [] : (rules.neighbourhood ?? []);
 
-  return others.reduce(
-    (sum: CityTotals, { share }: Neighbour): CityTotals => ({
-      residents: sum.residents + share.residents,
-      jobs: sum.jobs + share.jobs,
-      joy: sum.joy + share.joy,
-    }),
-    { residents: residents(world, rules), jobs: workers(world, rules), joy: joy(world, rules) },
-  );
+  const pool=populationPool([residents(world,rules),...others.map(n=>n.share.residents)],
+    [workers(world,rules),...others.map(n=>n.share.jobs)]);
+  return { residents:pool.total,jobs:pool.assigned,joy:others.reduce((sum,n)=>sum+n.share.joy,joy(world,rules)) };
 }
 
 export function joyPercent({ joy: joyful, residents: people }: Pick<CityTotals, 'joy' | 'residents'>): number {

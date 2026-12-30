@@ -1,3 +1,4 @@
+import { populationPool } from './strategy-core/housing';
 import {investmentRefund} from './strategy-core/ledger';
 import {buildingDimensions} from './strategy-core/structure-geometry';
 import type {
@@ -524,10 +525,8 @@ export function joy(world: WorldProgress, rules: WorldRules): number {
 /** Bewohner ohne Arbeit in der ganzen Stadt. Unter null fehlen welche. */
 export function freeResidents(world: WorldProgress, rules: WorldRules): number {
   const others = world.city === undefined ? [] : (rules.neighbourhood ?? []);
-  return others.reduce(
-    (sum, { share }) => sum + share.residents - share.jobs,
-    residents(world, rules) - workers(world, rules),
-  );
+  return populationPool([residents(world,rules),...others.map(n=>n.share.residents)],
+    [workers(world,rules),...others.map(n=>n.share.jobs)]).balance;
 }
 
 /**
