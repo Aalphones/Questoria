@@ -1,0 +1,31 @@
+/* Compact automatic arena: controls stay within the stage. */
+:host{height:100%;overflow:auto}
+.squad:has(.field){box-sizing:border-box;height:100%;max-width:none;display:flex;flex-direction:column;overflow:hidden;padding:.4rem;background:#172e32}
+.battle-top{flex:none;padding-inline-start:3.5rem;min-height:44px}
+.field{flex:1;min-height:0;gap:6%;align-items:center}
+.team{height:100%;align-content:center;min-height:0}.combat-row{flex-wrap:nowrap;align-items:center;gap:.2rem}
+.unit{flex:1;min-height:0;min-width:0;width:unset;max-width:9rem;padding:.1rem;gap:.15rem}
+.unit.front,.unit:not(.front){margin:0;transform:none}.combat-avatar{height:clamp(2rem,18vh,8rem)}
+.unit-health{font-size:clamp(.55rem,1.3vw,.8rem);box-sizing:border-box}.unit-health strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.energy{height:.3rem;accent-color:#f6cc50}.special{font-size:clamp(.55rem,1.4vw,.8rem);min-height:44px;width:100%;padding:.1rem}
+.special.ready{border-color:#ffde76;box-shadow:0 0 .45rem #ffd16688;background:#68501f}.special.queued,.auto-switch[aria-pressed=true]{background:#537345;border-color:#c5f8a0}
+.result{flex:none;padding:.25rem}.result h3{margin:.25rem}.squad:has(.field)>p{display:none}.cast-name{top:.25rem}
+@media (orientation:portrait){.field{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.team.foes{grid-row:1}.combat-avatar{height:clamp(2rem,15vh,7rem)}}
+
+/* Presentation only: authoritative move is replayed instantly, HP is revealed at impact. */
+.fx-layer{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+.flight{position:absolute;height:0;transform-origin:0 50%;color:#ffeac0;--travel:340ms}
+.flight i{position:absolute;top:-3px;left:0;width:18px;height:7px;border-radius:100%;background:white;box-shadow:0 0 6px 3px currentColor,-10px 0 10px 2px currentColor;animation:fly-bolt var(--travel) cubic-bezier(.28,.65,.6,1) both}
+.flight b{position:absolute;right:-12px;top:-12px;border:2px solid currentColor;width:24px;height:24px;border-radius:50%;box-shadow:0 0 12px currentColor;animation:fx-burst 420ms ease-out var(--travel) both}
+.flight.beam{color:#9edbff}.flight.beam i{width:100%;height:4px;transform-origin:left;animation:beam-cast var(--travel) ease-out both;background:linear-gradient(90deg,currentColor,#fff,currentColor);border-radius:50%;box-shadow:0 0 9px 3px currentColor}
+.flight.heal{color:#99ffb4}.flight.ward{color:#8ce5ff}.flight.hex{color:#ce91ff}
+.flight.heal i,.flight.ward i,.flight.hex i{height:12px;width:12px;top:-6px;border:2px solid currentColor;box-shadow:0 0 14px 5px currentColor;background:#fff9}
+.flight.ward b{border-width:3px;border-radius:35%}.flight.hex b{border-style:dashed}
+.fast .flight{--travel:140ms}.fast .flight b{animation-duration:240ms}
+.field.paused .flight i,.field.paused .flight b,.field.paused .combat-avatar img,.field.paused .combat-impact,.field.paused .unit.source .combat-avatar{animation-play-state:paused}
+.field.reduced .flight i{display:none}.field.reduced .flight b{animation:none;opacity:.8}
+.unit.impacted[data-effect="heal"] .combat-avatar::after,.unit.impacted[data-effect="regenerate"] .combat-avatar::after,.unit.impacted[data-effect="cleanse"] .combat-avatar::after{border-color:#9affbc;box-shadow:0 0 1rem #91ffb5}
+.unit.impacted[data-effect="shield"] .combat-avatar::after,.unit.impacted[data-effect="taunt"] .combat-avatar::after{border-color:#a1e5ff;box-shadow:0 0 1rem #60cfff}
+@keyframes fly-bolt{0%{left:0;opacity:0}15%{opacity:1}90%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes beam-cast{0%{opacity:0;transform:scaleX(0)}65%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+@keyframes fx-burst{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.2);opacity:0}}

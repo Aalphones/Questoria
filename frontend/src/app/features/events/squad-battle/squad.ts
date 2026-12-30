@@ -6,15 +6,21 @@ import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { BoardNavigation } from '../assembly/board-navigation';
-import { Ability, abilityDescription, actor, autoMove, autoBattleMove, basicAbility, readySpecial, available, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, impactPower, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
+import { Ability, abilityDescription, actor, autoBattleMove, basicAbility, readySpecial, available, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, impactPower, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
+
+interface Flight { key:string; x:number;y:number;length:number;angle:number;kind:string; }
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
- templateUrl:'./squad.html',styleUrl:'./squad.scss', host:{class:'episode-stage-fill'},
+ templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss'], host:{class:'episode-stage-fill'},
 })
 export class SquadBattle {
  readonly config=input.required<SquadConfig>(); readonly context=input.required<EventContext>();
  private readonly pause=inject(StagePause);
+ private readonly host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+ protected readonly flights=signal<Flight[]>([]);
+ protected readonly landed=signal(false);
+ protected readonly reduced=signal(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
  private readonly sound=inject(GameSound);
  private readonly document=inject(DOCUMENT);
  private readonly content=inject(ContentService); private readonly run=inject(EpisodeRun);
@@ -42,7 +48,7 @@ export class SquadBattle {
  protected readonly displayUnits=computed(()=>{
    const motion=this.motion(),b=this.displayBattle();
    return (b?.units??[]).map(u=>{
-    const impact=motion?.action.impacts.find(i=>i.key===u.key);
+    const impact=this.landed()?motion?.action.impacts.find(i=>i.key===u.key):undefined;
     return impact?{...u,hp:Math.max(0,u.hp+impact.health),shield:Math.max(0,u.shield+impact.shield)}:u;
    });
  });
@@ -69,10 +75,11 @@ export class SquadBattle {
    onCleanup(()=>clearTimeout(timer));
   });
   effect(onCleanup=>{
-   if(!this.motion()||this.pause.isOpen())return;
+   if(!this.motion()||this.pause.isOpen()||this.hidden())return;
    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const timer=setTimeout(()=>this.motion.set(null),reduced?50:this.fast()?270:600);
-   onCleanup(()=>clearTimeout(timer));
+   const hit=setTimeout(()=>this.landed.set(true),reduced?0:this.fast()?140:340);
+   const timer=setTimeout(()=>{this.motion.set(null);this.flights.set([]);this.landed.set(false);},reduced?100:this.fast()?380:780);
+   onCleanup(()=>{clearTimeout(timer);clearTimeout(hit);});
   });
   // When returning to a hidden/restored document the next deterministic move resumes, not a second move.
   const wake=()=>this.hidden.set(this.document.hidden);wake();
@@ -109,7 +116,7 @@ export class SquadBattle {
  protected heroName(id:string){return this.config().heroes.find(h=>h.id===id)?.name??id;}
  protected background(){const id=this.config().background;return id?'url("'+this.content.assetUrl(this.context(),id)+'")':null;}
  protected actionSource(u:Unit){return this.motion()?.action.actor===u.key;}
- protected impact(u:Unit):CombatImpact|undefined{return this.motion()?.action.impacts.find(v=>v.key===u.key);}
+ protected impact(u:Unit):CombatImpact|undefined{return this.landed()?this.motion()?.action.impacts.find(v=>v.key===u.key):undefined;}
  protected preview(u:Unit){const b=this.battle(),who=this.current(),a=who?.hero.abilities.find(x=>x.id===this.selection());return b&&who&&a&&this.canTarget(u)?impactPower(who,u,a):null;}
  protected readyReason(a:Ability){const u=this.current(),remaining=u?.cooldowns[a.id]??0;return remaining>0?'Noch '+remaining+' Züge':a.requires_tag?'Team-Tag '+a.requires_tag+' benötigt':'Bereit';}
  protected orderFrom(b:Battle){return b.order.slice(b.cursor).concat(b.order.slice(0,b.cursor));}
@@ -125,9 +132,20 @@ export class SquadBattle {
  protected chooseTarget(v:Unit){if(this.canTarget(v)&&this.selection())this.move({ability:this.selection()!,target:v.key});}
  private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||this.motion()||!b||!s)return;
   const next=play(this.config(),b,m);if(!next)return;
-  if(next.action)this.motion.set({before:b,action:next.action});
+  if(next.action){this.landed.set(false);this.flights.set(this.makeFlights(b,next.action,m));this.motion.set({before:b,action:next.action});}
   this.sound.play(next.action?.effect==='heal'||next.action?.effect==='shield'?'collect':'tap');
   this.selection.set(null);this.save({...s,moves:[...s.moves,m],queued:(s.queued??[]).filter(k=>k!==next.action?.actor)});
+ }
+ private makeFlights(b:Battle,action:CombatAction,m:Move):Flight[]{
+  const field=this.host.querySelector<HTMLElement>('.field');if(!field)return [];
+  const rect=field.getBoundingClientRect();
+  const centre=(key:string)=>{const u=field.querySelector<HTMLElement>('[data-unit="'+key+'"] .combat-avatar');const r=u?.getBoundingClientRect();return r?{x:r.x+r.width/2-rect.x,y:r.y+r.height*.46-rect.y}:null;};
+  const source=centre(action.actor);if(!source)return [];
+  const u=b.units.find(v=>v.key===action.actor)!;
+  const ability=u.hero.abilities.find(a=>a.id===m.ability)!;
+  const keys=ability.target.startsWith('all_')?targets(b,u,ability).map(v=>v.key):[m.target];
+  const kind=action.effect==='damage'?(m.ability===basicAbility(u).id?'bolt':'beam'):action.effect==='drain'?'beam': ['heal','regenerate','cleanse'].includes(action.effect)?'heal':['shield','taunt'].includes(action.effect)?'ward':'hex';
+  return keys.flatMap(key=>{const dest=centre(key);if(!dest)return [];const dx=dest.x-source.x,dy=dest.y-source.y;return [{key,x:source.x,y:source.y,length:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)*180/Math.PI,kind}];});
  }
  protected complete(){const s=this.session(),b=this.battle(),p=this.prep();if(!s||!p||b?.status!=='won'||this.motion()||this.submitting())return;
   this.submitting.set(true);

@@ -52,16 +52,3 @@ button:disabled:not(.unit){opacity:.55;cursor:default}
 @media(max-width:600px){.field{gap:4%;min-height:18rem;padding:.25rem}.team{min-width:0}.unit{width:clamp(4rem,21vw,6.1rem);min-height:8rem}.combat-avatar{height:4rem}.unit.front{margin-top:.35rem}.cast-name{top:1.65rem;max-width:96%;font-size:.8rem}.skillbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.combat-avatar img,.unit.source .combat-avatar,.unit.impacted .combat-avatar::after,.combat-impact,.cast-name{animation:none!important}}
 
-/* Compact automatic arena: controls stay within the stage. */
-:host{height:100%;overflow:auto}
-.squad:has(.field){box-sizing:border-box;height:100%;max-width:none;display:flex;flex-direction:column;overflow:hidden;padding:.4rem;background:#172e32}
-.battle-top{flex:none;padding-inline-start:3.5rem;min-height:44px}
-.field{flex:1;min-height:0;gap:6%;align-items:center}
-.team{height:100%;align-content:center;min-height:0}.combat-row{flex-wrap:nowrap;align-items:center;gap:.2rem}
-.unit{flex:1;min-height:0;min-width:0;width:unset;max-width:9rem;padding:.1rem;gap:.15rem}
-.unit.front,.unit:not(.front){margin:0;transform:none}.combat-avatar{height:clamp(2rem,18vh,8rem)}
-.unit-health{font-size:clamp(.55rem,1.3vw,.8rem);box-sizing:border-box}.unit-health strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.energy{height:.3rem;accent-color:#f6cc50}.special{font-size:clamp(.55rem,1.4vw,.8rem);min-height:44px;width:100%;padding:.1rem}
-.special.ready{border-color:#ffde76;box-shadow:0 0 .45rem #ffd16688;background:#68501f}.special.queued,.auto-switch[aria-pressed=true]{background:#537345;border-color:#c5f8a0}
-.result{flex:none;padding:.25rem}.result h3{margin:.25rem}.squad:has(.field)>p{display:none}.cast-name{top:.25rem}
-@media (orientation:portrait){.field{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.team.foes{grid-row:1}.combat-avatar{height:clamp(2rem,15vh,7rem)}}

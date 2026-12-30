@@ -38,13 +38,18 @@
    <div class="battle-controls"><button (click)="toggleAuto()" [attr.aria-pressed]="session()?.auto" class="auto-switch">⚡ AUTO {{session()?.auto?'AN':'AUS'}}</button>
     <button (click)="toggleFast()" [attr.aria-pressed]="fast()">{{fast()?'2×':'1×'}}</button></div>
   </div>
-  <div class="field" [class.animating]="!!motion()" [style.background-image]="background()">
+  <div class="field" [class.animating]="!!motion()" [class.paused]="pauseOpen()" [class.reduced]="reduced()" [style.background-image]="background()">
+   <div class="fx-layer" aria-hidden="true">
+     @for(fx of flights();track fx.key){
+      <span class="flight" [class]="fx.kind" [style.left.px]="fx.x" [style.top.px]="fx.y" [style.width.px]="fx.length" [style.transform]="'rotate('+fx.angle+'deg)'"><i></i><b></b></span>
+     }
+   </div>
    @if(motion();as frame){<div class="cast-name" role="status">{{frame.action.name}}</div>}
    @for (side of [allies(),enemies()]; track $index; let sideIndex=$index) {
     <div class="team" [class.foes]="sideIndex===1"><div class="combat-row">
     @for (u of side; track u.key) {
      <div class="unit" [class.front]="u.front" [class.knocked]="u.hp===0" [class.active]="!motion()&&current()?.key===u.key"
-      [class.source]="actionSource(u)" [class.impacted]="!!impact(u)" [attr.data-unit]="u.key">
+      [class.source]="actionSource(u)" [class.impacted]="!!impact(u)" [attr.data-effect]="motion()?.action?.effect" [attr.data-unit]="u.key">
       <span class="unit-health"><strong>{{u.hero.name}}</strong>
        <progress [max]="u.max" [value]="u.hp" [attr.aria-label]="u.hero.name+' Leben'"></progress>
        @if(u.shield){<progress class="shield-meter" [max]="u.max" [value]="u.shield" aria-label="Schild"></progress>}
