@@ -1,3 +1,4 @@
+import {resolveCarrierCollapse} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
 import type {StrategyConfig,StrategyState,Structure,Decision,Command} from './simulation';
 import {advanceLogistics,initialLogistics,isLogisticsConfig,logisticsCommand,readLogistics,reservedInbound,freeSpace,logisticsRouteStatus,type LogisticsState,type RouteDefinition,type RoutePlan} from './logistics';
@@ -37,6 +38,7 @@ export function initialOpponentLocal(c:StrategyConfig,s:StrategyState):OpponentL
 export function advanceOpponentLocal(c:StrategyConfig,s:StrategyState):StrategyState{
   const scope=opponentLocalView(c,s);if(!scope)return s;const cfg=scope.config;let v=scope.state;
   if(v.economy)v={...v,...advanceEconomy(cfg,v)};
+  if(cfg.terrain)resolveCarrierCollapse(cfg,v);
   v={...v,logistics:advanceLogistics(cfg,v)!};
   if(v.civic){v={...v,...advanceCivic(cfg,v)};if(v.economy)v.economy=reconcileEconomy(cfg,v);}
   return remember(s,v);
