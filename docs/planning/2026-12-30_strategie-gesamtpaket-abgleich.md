@@ -144,3 +144,26 @@ von 8 auf 11 kB: sechs komponentenlokale Styles liegen gemessen zwischen
 8,09 und 10,06 kB; ein größerer weiterhin endlicher Grenzwert verhindert,
 dass die zusätzliche Portrait-/Landscape-/Touch-Darstellung den Release
 blockiert. Die Warnungen bleiben sichtbar; kein unbegrenztes Budget.
+
+### Abschlussprüfung (13:53)
+- Alle 29 Strategie-Node-Proben, 21+ PHP-Strategieproben, Stadt-Raster und
+  Viewport, globale Motion-Rezepte (inklusive SQLite-Registry), Reward-Timer,
+  mobile Eingabe und Szenenregel-Proben bestanden auf integrierter Basis.
+  Der Finger-Folge-Test verwendet das tatsächlich am Window empfangene
+  Pointermove; die alte synthetische Test-Oberfläche hat Events nicht wie
+  ein Browser weitergeleitet. Neuer Test deckt diagonales Anheben, gehaltene
+  Geste, Loslassen und Richtungs-/Stärkewechsel ab.
+- Die Code-/Schema-Proben enthalten 19 für das Labor vorbereitete
+  Strategiekonfigurationen, alle in TypeScript und PHP validiert, alle
+  Startstände deterministisch wiederhergestellt. Fünf gezielte Ziele
+  (Held/Forschung, Schiff, Steg/Tunnel, Bauausbau, Fläche) technisch bis
+  Sieg simuliert. Kein manueller Spieltest und kein vorzeitiger Live-Release.
+- Erfolgsweiterleitung zusätzlich in Runner, Karten, Tower, Truppkampf,
+  Rally und Strategie an den gemeinsamen SolvedTransition gebunden; echte
+  Fehlversuche, freie Erkundung und bewusste Spielerauswahl bleiben.
+- Schatztruhe und Messflasche neu in echtem Raster gerendert, beide
+  Truhenposen körperlich gleich verankert, 512×512 RGBA-WebP; Flasche
+  240×272. Visuell geprüft, keine Vektor-Truhe mehr im RewardStage.
+- Produktionsbuild erfolgreich (Initial-Bundle 64,21 kB / geschätzt
+  17,91 kB Transfer, Komponentenstil-Warnungen bleiben), Angular ESLint
+  vollständig bestanden. PHP-Syntax aller geänderten Dateien bestanden.
