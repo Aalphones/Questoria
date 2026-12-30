@@ -173,6 +173,15 @@ export class City {
     });
   });
 
+  /** Only the lightweight town automatically chooses an initial zero-input recipe.
+   * Each explicit selection and existing save remains authoritative. */
+  private readonly startIdleProduction=effect(()=>{
+    const worlds=this.scene.worlds();
+    if(!worlds.length||this.feedback.isSaving()||this.rebuild.mode()!=='look'||
+      this.tool()!=='look'||this.isMenuOpen()||this.isPlan())return;
+    untracked(()=>void this.feedback.startIdleProduction());
+  });
+
   private readonly noteNewDistricts = effect(() => {
     const ground = this.scene.ground();
     if (ground === null) return;

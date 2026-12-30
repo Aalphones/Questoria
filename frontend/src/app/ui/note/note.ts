@@ -20,4 +20,5 @@ export class Note {
   readonly audioUrl = input<string>();
   /** Hochkant rücken Vorlesen und Beiwerk unter den Text. */
   readonly wraps = input(false);
+  readonly compact = input(false);
 }

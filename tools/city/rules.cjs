@@ -10,6 +10,9 @@ async function loadRules() {
     stdin: {
       contents: `export * from './services/city.rules';
         export * from './services/city-paint.rules';
+        export * from './services/city-collection.rules';
+        export * from './services/city-catalog.rules';
+        export * from './services/strategy-core/housing';
         export * from './services/city-work.rules';
         export * from './services/city-share.rules';
         export * from './services/economy.rules';

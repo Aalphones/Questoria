@@ -2,10 +2,22 @@
   <div class="note__body">
     <div aria-live="polite">
       <h2 class="note__title">{{ heading() }}</h2>
-      <p class="note__text">{{ text() }}</p>
+      @if (compact()) {
+        @if (text()) {
+          <details class="note__details">
+            <summary>Mehr erfahren</summary>
+            <p class="note__text">{{ text() }}</p>
+            <qst-read-aloud-button [text]="text()" [audioUrl]="audioUrl()" />
+          </details>
+        }
+      } @else {
+        <p class="note__text">{{ text() }}</p>
+      }
     </div>
     <ng-content />
   </div>
-  <qst-read-aloud-button [text]="text()" [audioUrl]="audioUrl()" />
+  @if (!compact()) {
+    <qst-read-aloud-button [text]="text()" [audioUrl]="audioUrl()" />
+  }
   <ng-content select="[noteAside]" />
 </section>

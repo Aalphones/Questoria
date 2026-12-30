@@ -94,27 +94,27 @@ export function productionOf(
   let stored: string | null = null;
   if (shownId !== undefined) {
     const amount = isMatching ? `${ready} von ${site?.capacity}` : `${ready}`;
-    stored = `Im Haus: ${amount} ${nameOf(shownId)}`;
+    stored = `${amount} ${nameOf(shownId)}`;
   }
 
   let status: string | null = null;
   if (order !== undefined && order.readyAtMs > nowMs) {
     status = `${order.units} ${nameOf(order.resourceId)} werden noch fertig. ${readyText(nowMs, order.readyAtMs)}`;
   } else if (order !== undefined) {
-    status = `${order.units} ${nameOf(order.resourceId)} sind fertig und warten aufs Abholen.`;
+    status = `${order.units} ${nameOf(order.resourceId)} fertig.`;
   } else if (site === undefined) {
-    status = 'Hier wird nichts mehr hergestellt. Hol ab, was noch da ist.';
+    status = 'Abholbereit.';
   } else if (active === undefined) {
-    status = 'Wähle, was hier entstehen soll.';
+    status = 'Produkt wählen.';
   } else if (ready > 0 && state?.resourceId !== active.resourceId) {
     status = `Erst abholen, dann beginnt ${nameOf(active.resourceId)}.`;
   } else if (isFull) {
-    status = 'Lager voll. Hol ab, dann geht es weiter.';
+    status = 'Lager voll.';
   } else if (!isCutOff && placed.missingResidents === 0) {
     const readyAtMs = nextReadyAtMs(world, site, instance.id);
     const amount = Math.min(site.units, site.capacity - ready);
     if (readyAtMs !== null) {
-      status = `In Arbeit: ${amount} ${nameOf(active.resourceId)}. ${readyText(nowMs, readyAtMs)}`;
+      status = `${amount} ${nameOf(active.resourceId)}: ${readyText(nowMs, readyAtMs)}`;
     }
   }
 

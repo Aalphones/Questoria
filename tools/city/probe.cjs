@@ -270,6 +270,41 @@ async function main() {
     player.deny(choose(shop, 'fehlt'), 'unknown', 'Art, die es dort nicht gibt');
   }
 
+  console.log('— Einfache gemeinsame Stadt');
+  {
+    const player=new Player();
+    const a=player.build('werkstatt',0,4),b=player.build('werkstatt',1,4);
+    const defaults=rules.idleCityProduction(player.view());
+    same(defaults.map(({recipeId})=>recipeId),['mahlen','mahlen'],'Stadt empfiehlt automatisch erstes gültiges Rezept');
+    for(const {id,recipeId} of defaults) player.do({type:'start_order',id,recipeId});
+    player.wait(5*HOUR);
+    same(rules.idleCityProduction(player.view()),[],'Nie eine bereits gewählte Produktion überschreiben');
+    const before=player.stock('mehl');
+    const ids=rules.claimableCityIds(player.view(),[a,b,a,b,'nonexistent']);
+    same(ids.length,2,'Sammeln dedupliziert stehende reife Gebäude');
+    for(const id of ids)player.do(collect(id));
+    same(player.stock('mehl')-before,12,'Bulkplan wird durch echten Sammelzug verbucht');
+    same(rules.claimableCityIds(player.view()),[],'Kein doppeltes Einsammeln');
+    const houseKey=rules.housingArchetypeKey({width:1,height:1,road:true,water:false,tiers:[{residents:4,workers:0,joy:0}]});
+    const oldHome={id:'a/house',housingKey:houseKey,housingTiers:[4],width:1,height:1,name:'Alt',blocker:{label:'Gesperrt'},unlocked:false};
+    const newHome={...oldHome,id:'b/home',name:'Neu',blocker:null,unlocked:true};
+    const workshop={...newHome,id:'b/workshop',housingKey:undefined,housingTiers:undefined,name:'Werkstatt'};
+    const different={...newHome,id:'c/large',housingKey:houseKey+'different',housingTiers:[8]};
+    const grouped=rules.housingChoices([oldHome,newHome,workshop,different]);
+    same(grouped.map(row=>row.option.id),['b/home','b/workshop','c/large'],'Nur kompatible Wohn-Archetypen zusammenfassen, konkrete baubare Quelle und Produktion erhalten');
+    same(rules.populationPool([4,3],[2,4]),{total:7,assigned:6,free:1,shortage:0,balance:1},'Gemeinsamer Einwohnerpool weltunabhängig');
+    const snapshot=player.view();
+    const mature={...snapshot,settlement:{...snapshot.settlement,free:new Map([['mehl',1]]),world:{...snapshot.settlement.world,production:{
+      [a]:{ready:4,resourceId:'mehl'},[b]:{ready:4,resourceId:'mehl'}
+    }}}};
+    same(rules.claimableCityIds(mature,[a,b]).length,1,'Teilabholung reserviert gemeinsames freies Lager nur einmal');
+    const pending={...mature,settlement:{...mature.settlement,world:{...mature.settlement.world,production:{},orders:{
+      [a]:{readyAtMs:mature.nowMs+100,units:1,resourceId:'mehl'},
+      [b]:{readyAtMs:mature.nowMs,units:1,resourceId:'mehl'}
+    }}}};
+    same(rules.claimableCityIds(pending,[a,b]),[b],'Unreife Altaufträge bleiben unberührt');
+  }
+
   console.log('— Abreißen');
   {
     const player = new Player();

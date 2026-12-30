@@ -56,3 +56,9 @@
     }
   }
 }
+
+.note__details summary {
+  cursor: pointer;
+  min-block-size: var(--size-frame-touch);
+  padding-block: 0.4em;
+}
