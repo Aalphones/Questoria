@@ -7795,7 +7795,7 @@
     "card_duel": {
       "since": 2,
       "placement": "inline",
-      "summary": "Taktisches Kartenduell: Reihen, Ausdauer/Sternpunkte oder gemeinsamer Zug-/Ablagestapel mit Siegeln und Zahlen.",
+      "summary": "Sieben eigenständige Kartenspiel-Regelprofile: bisherige Reihen, Ausdauer, Ablage plus Gesamtkraft-Runden, Kreaturen/Preiskarten, Tinte/Sternpunkte und simultane Ortsduelle.",
       "combines": [
         "Story-Ausgabe optional über outputs; Reward-Events bleiben im bestehenden Missionsablauf."
       ],
@@ -7805,7 +7805,11 @@
         "Deckbau nutzt ausschließlich die definierte Kartenliste und vorgegebene Deckgröße/Kopiengrenze. Optionale unlock_item_id verweist auf einen erspielten Weltgegenstand; Startdeck stets frei verfügbar. Kein Kauf, keine externe Kartenmarke. Niederlage/Unentschieden erlauben Wiederholung; Weiter nur bei Sieg, außer allow_loss:true (bewusst alternativer Storyabschluss).",
         "Ergebnisse duel_won, duel_draw, player_score, opponent_score, rounds, player_points, opponent_points. Die laufende Partie wird aus Seed und Spieleraktionen rekonstruiert. Medien als Sprite referenzieren.",
         "Reihen: optionale row_play_limit (automatisches Zugende) und round_draw. Ausdauer: charge_from_hand (einmal je Zug eine Karte für dauerhafte Energie ablegen), quest_goal und quest_points erlauben Alternativen zum Angriff. matching: rows sind benannte Siegel, rank ist die Zahl, match_action ist skip/draw_two/wild. Beide Decks werden zu einem Vorrat, Ablage wird außer der obersten Karte bei Bedarf neu gemischt. Einer der Startkarten muss neutral sein. Die gezogene Karte darf noch im selben Zug gespielt werden.",
-        "Kurze Beispiele: kleine Hand, knappe Rundenzahl und 6–12 Züge. Originale Regeln, keine Markenkarten. Bestehende rows/endurance ohne neue Optionen werden unverändert ausgewertet."
+        "Kurze Beispiele: kleine Hand, knappe Rundenzahl und 6–12 Züge. Originale Regeln, keine Markenkarten. Bestehende rows/endurance ohne neue Optionen werden unverändert ausgewertet.",
+        "gwent: zwei Rundensiege in maximal drei Runden, Gesamtkraft statt Reihenmehrheit, eine Karte pro Zug, dauerhafter Pass, Hand bleibt ohne neues Ziehen erhalten.",
+        "pokemon: rows active (1) und bench; creature_kind basic/evolution/energy, element, attack_energy, evolves_from, prize_goal. Energie einmal pro Zug anlegen, Entwicklung erst nach eigener erster Runde, nur Aktivplatz greift an, K. o. bringt Preiskarte. Startdeck vorgegeben.",
+        "lorcana: genau eine Zone; inkable und quest_points je Figur, quest_goal. Eine geeignete Karte pro Zug ins Tintenfass, Tinte zu Zugbeginn erneuern; neue Figuren warten, Sternpunkte konkurrieren mit Herausforderungen benutzter Gegner.",
+        "snap: genau drei Orte à vier Plätze, sechs Züge, Energie steigt 1–6, Karten bis Aufdecken verdeckt vormerken und zurücknehmen, beide Seiten decken auf. Optionale Ortsregeln first_boost/power_bonus/cost_limit plus amount."
       ],
       "examples": {
         "waldwacht": {
@@ -8461,6 +8465,546 @@
                       "max_rounds": 1,
                       "endurance": 15,
                       "seed": 342
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "gwent": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Wacht über den Sternenpass",
+                      "profile": "gwent",
+                      "rows": [
+                        {
+                          "id": "front",
+                          "label": "Vorhut",
+                          "capacity": 6
+                        },
+                        {
+                          "id": "range",
+                          "label": "Fernwacht",
+                          "capacity": 6
+                        },
+                        {
+                          "id": "support",
+                          "label": "Rückhalt",
+                          "capacity": 6
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "star",
+                          "label": "Sternwache",
+                          "cost": 0,
+                          "power": 4,
+                          "health": 5,
+                          "rows": [
+                            "front"
+                          ]
+                        },
+                        {
+                          "id": "pulse",
+                          "label": "Impulswache",
+                          "cost": 0,
+                          "power": 3,
+                          "health": 5,
+                          "rows": [
+                            "range"
+                          ]
+                        },
+                        {
+                          "id": "shield",
+                          "label": "Schildwache",
+                          "cost": 0,
+                          "power": 2,
+                          "health": 5,
+                          "rows": [
+                            "support"
+                          ]
+                        },
+                        {
+                          "id": "swirl",
+                          "label": "Wirbelwache",
+                          "cost": 0,
+                          "power": 3,
+                          "health": 5,
+                          "rows": [
+                            "front",
+                            "range"
+                          ]
+                        },
+                        {
+                          "id": "crystal",
+                          "label": "Kristallbanner",
+                          "cost": 0,
+                          "power": 1,
+                          "health": 5,
+                          "rows": [
+                            "support"
+                          ],
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "friends",
+                              "kind": "boost",
+                              "amount": 1
+                            }
+                          ]
+                        },
+                        {
+                          "id": "watch",
+                          "label": "Kommandant",
+                          "cost": 0,
+                          "power": 6,
+                          "health": 6,
+                          "rows": [
+                            "front"
+                          ]
+                        }
+                      ],
+                      "player_deck": [
+                        "star",
+                        "pulse",
+                        "shield",
+                        "swirl",
+                        "crystal",
+                        "watch",
+                        "pulse",
+                        "shield"
+                      ],
+                      "opponent_deck": [
+                        "shield",
+                        "pulse",
+                        "watch",
+                        "crystal",
+                        "swirl",
+                        "shield",
+                        "pulse",
+                        "star"
+                      ],
+                      "max_copies": 6,
+                      "initial_hand": 8,
+                      "deckbuilding": false,
+                      "energy": 1,
+                      "energy_growth": 0,
+                      "draw_per_turn": 0,
+                      "max_turns": 24,
+                      "rounds_to_win": 2,
+                      "max_rounds": 3,
+                      "endurance": 10,
+                      "seed": 154,
+                      "allow_loss": true,
+                      "row_play_limit": 1,
+                      "round_draw": 0,
+                      "carry_deck": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "pokemon": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Kristalltiere",
+                      "profile": "pokemon",
+                      "rows": [
+                        {
+                          "id": "active",
+                          "label": "Aktiv",
+                          "capacity": 1
+                        },
+                        {
+                          "id": "bench",
+                          "label": "Bank",
+                          "capacity": 5
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "spark",
+                          "label": "Lichtling",
+                          "cost": 0,
+                          "power": 2,
+                          "health": 4,
+                          "creature_kind": "basic",
+                          "element": "Licht",
+                          "attack_energy": [
+                            "Licht"
+                          ]
+                        },
+                        {
+                          "id": "glow",
+                          "label": "Lichtwächter",
+                          "cost": 0,
+                          "power": 5,
+                          "health": 7,
+                          "creature_kind": "evolution",
+                          "element": "Licht",
+                          "attack_energy": [
+                            "Licht",
+                            "Licht"
+                          ],
+                          "evolves_from": "spark"
+                        },
+                        {
+                          "id": "vortex",
+                          "label": "Wirbling",
+                          "cost": 0,
+                          "power": 2,
+                          "health": 4,
+                          "creature_kind": "basic",
+                          "element": "Wind",
+                          "attack_energy": [
+                            "Wind"
+                          ]
+                        },
+                        {
+                          "id": "light",
+                          "label": "Lichtenergie",
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1,
+                          "creature_kind": "energy",
+                          "element": "Licht"
+                        },
+                        {
+                          "id": "wind",
+                          "label": "Windenergie",
+                          "cost": 0,
+                          "power": 0,
+                          "health": 1,
+                          "creature_kind": "energy",
+                          "element": "Wind"
+                        }
+                      ],
+                      "player_deck": [
+                        "spark",
+                        "spark",
+                        "glow",
+                        "vortex",
+                        "light",
+                        "light",
+                        "light",
+                        "light",
+                        "wind",
+                        "wind",
+                        "wind",
+                        "glow"
+                      ],
+                      "opponent_deck": [
+                        "glow",
+                        "wind",
+                        "wind",
+                        "wind",
+                        "light",
+                        "light",
+                        "light",
+                        "light",
+                        "vortex",
+                        "glow",
+                        "spark",
+                        "spark"
+                      ],
+                      "max_copies": 6,
+                      "initial_hand": 5,
+                      "deckbuilding": false,
+                      "energy": 1,
+                      "energy_growth": 0,
+                      "draw_per_turn": 1,
+                      "max_turns": 24,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 10,
+                      "seed": 154,
+                      "allow_loss": true,
+                      "prize_goal": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "lorcana": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Sternenschreiber",
+                      "profile": "lorcana",
+                      "rows": [
+                        {
+                          "id": "story",
+                          "label": "Sternenpfad",
+                          "capacity": 6
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "guide",
+                          "label": "Lichtbote",
+                          "cost": 1,
+                          "power": 1,
+                          "health": 3,
+                          "inkable": true,
+                          "quest_points": 1
+                        },
+                        {
+                          "id": "runner",
+                          "label": "Wirbelkind",
+                          "cost": 1,
+                          "power": 2,
+                          "health": 2,
+                          "inkable": true,
+                          "quest_points": 1
+                        },
+                        {
+                          "id": "guard",
+                          "label": "Sternenwächter",
+                          "cost": 2,
+                          "power": 3,
+                          "health": 3,
+                          "inkable": false,
+                          "quest_points": 2
+                        },
+                        {
+                          "id": "maker",
+                          "label": "Kristallformer",
+                          "cost": 1,
+                          "power": 1,
+                          "health": 2,
+                          "inkable": true,
+                          "quest_points": 1
+                        },
+                        {
+                          "id": "shield",
+                          "label": "Schildhüter",
+                          "cost": 2,
+                          "power": 2,
+                          "health": 4,
+                          "inkable": true,
+                          "quest_points": 2
+                        }
+                      ],
+                      "player_deck": [
+                        "guide",
+                        "runner",
+                        "guard",
+                        "maker",
+                        "shield",
+                        "guide",
+                        "runner",
+                        "maker",
+                        "shield",
+                        "guide",
+                        "runner",
+                        "maker"
+                      ],
+                      "opponent_deck": [
+                        "maker",
+                        "runner",
+                        "guide",
+                        "shield",
+                        "maker",
+                        "runner",
+                        "guide",
+                        "shield",
+                        "maker",
+                        "guard",
+                        "runner",
+                        "guide"
+                      ],
+                      "max_copies": 6,
+                      "initial_hand": 5,
+                      "deckbuilding": false,
+                      "energy": 1,
+                      "energy_growth": 0,
+                      "draw_per_turn": 1,
+                      "max_turns": 24,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 10,
+                      "seed": 154,
+                      "allow_loss": true,
+                      "quest_goal": 4
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "snap": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "card_duel",
+                    "config": {
+                      "title": "Drei Sternenorte",
+                      "profile": "snap",
+                      "rows": [
+                        {
+                          "id": "gate",
+                          "label": "Sternentor",
+                          "capacity": 4,
+                          "rule": "first_boost",
+                          "amount": 2
+                        },
+                        {
+                          "id": "lab",
+                          "label": "Kristalllabor",
+                          "capacity": 4,
+                          "rule": "power_bonus",
+                          "amount": 1
+                        },
+                        {
+                          "id": "garden",
+                          "label": "Lichtgarten",
+                          "capacity": 4,
+                          "rule": "cost_limit",
+                          "amount": 3
+                        }
+                      ],
+                      "cards": [
+                        {
+                          "id": "sprout",
+                          "label": "Lichtling",
+                          "cost": 1,
+                          "power": 2,
+                          "health": 2
+                        },
+                        {
+                          "id": "pulse",
+                          "label": "Impuls",
+                          "cost": 1,
+                          "power": 1,
+                          "health": 3,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "self",
+                              "kind": "boost",
+                              "amount": 2
+                            }
+                          ]
+                        },
+                        {
+                          "id": "shield",
+                          "label": "Schild",
+                          "cost": 2,
+                          "power": 3,
+                          "health": 3
+                        },
+                        {
+                          "id": "swirl",
+                          "label": "Wirbelbot",
+                          "cost": 2,
+                          "power": 3,
+                          "health": 4
+                        },
+                        {
+                          "id": "crystal",
+                          "label": "Kristall",
+                          "cost": 3,
+                          "power": 4,
+                          "health": 4,
+                          "effects": [
+                            {
+                              "trigger": "play",
+                              "target": "friends",
+                              "kind": "boost",
+                              "amount": 1
+                            }
+                          ]
+                        },
+                        {
+                          "id": "guard",
+                          "label": "Wächter",
+                          "cost": 4,
+                          "power": 7,
+                          "health": 4
+                        }
+                      ],
+                      "player_deck": [
+                        "sprout",
+                        "pulse",
+                        "shield",
+                        "swirl",
+                        "crystal",
+                        "guard",
+                        "sprout",
+                        "pulse",
+                        "shield",
+                        "swirl",
+                        "crystal",
+                        "guard"
+                      ],
+                      "opponent_deck": [
+                        "guard",
+                        "crystal",
+                        "swirl",
+                        "shield",
+                        "pulse",
+                        "sprout",
+                        "guard",
+                        "crystal",
+                        "swirl",
+                        "shield",
+                        "pulse",
+                        "sprout"
+                      ],
+                      "max_copies": 6,
+                      "initial_hand": 3,
+                      "deckbuilding": false,
+                      "energy": 1,
+                      "energy_growth": 1,
+                      "draw_per_turn": 1,
+                      "max_turns": 6,
+                      "rounds_to_win": 1,
+                      "max_rounds": 1,
+                      "endurance": 10,
+                      "seed": 154,
+                      "allow_loss": true
                     }
                   }
                 ]

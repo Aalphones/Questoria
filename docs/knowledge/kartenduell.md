@@ -6,6 +6,9 @@ Mit `get_schema(card_duel, 2)` stehen zwei vollständige Beispiele bereit:
 Waldwacht (Reihenmehrheit) und Wächter der Quelle (Ausdauer-Duell).
 Die Beispiele sind Autorenkonfigurationen, keine veröffentlichten Missionen.
 
+Für vier zusätzliche, unabhängige Profile (Gesamtkraft/Gwent, Kreaturen, Tinte und Orte)
+siehe [Vier Regelprofile](kartenduell-vier-regelprofile.md).
+
 - Kartenkatalog und Decks sind getrennt. Deckbau kann aus dem Autorenkatalog
   Karten entfernen/hinzufügen; Deckgröße und Kopienlimit bleiben verbindlich.
   `unlock_item_id` verknüpft Karten mit erspielten Weltgegenständen (bestehende

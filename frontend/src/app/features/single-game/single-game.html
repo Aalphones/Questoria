@@ -1,8 +1,13 @@
 @if(!ready()){
   <qst-content-error message="Dieses Einzelspiel konnte nicht geladen oder gespeichert werden." />
 }@else{
-  <main class="single-game">
-    <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}</nav>
+  <main class="single-game" [class.card-surface]="faithfulActive()">
+    <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()&&!faithfulActive()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}
+      @if(faithfulActive()){<div class="game-exit">
+        @if(confirmAbandon()){<button (click)="confirmAbandon.set(false)">Bleiben</button>}
+        <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Abbrechen'}}</button>
+      </div>}
+    </nav>
     <header>
       @if(equipped()?.sprite;as src){<img [src]="asset(src)" alt="">}
       <h1>{{world()?.title}}</h1>
@@ -40,7 +45,7 @@
         @if(duel()){<button (click)="again()">Neue Partie</button>}
       </section>
     }
-    @if(!starting() && match()?.phase==='active'){
+    @if(!starting() && match()?.phase==='active' && !faithfulActive()){
       <div class="abandon">
         @if(confirmAbandon()){<span>Diese Partie endet ohne Belohnung.</span><button (click)="confirmAbandon.set(false)">Weiterspielen</button>}
         <button [disabled]="busy() || cardAnimating()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>

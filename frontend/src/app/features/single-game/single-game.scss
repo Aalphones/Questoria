@@ -10,3 +10,11 @@ button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{
 .equipped{outline:3px solid #92e4cf}
 button,a{min-height:44px;touch-action:manipulation}
 @media(pointer:coarse){.single-game{padding-inline:max(.45rem,env(safe-area-inset-left));padding-bottom:max(.45rem,env(safe-area-inset-bottom));gap:.45rem}nav,header,.abandon{gap:.4rem}.cosmetics button{min-height:48px}}
+.single-game.card-surface{height:100dvh;max-width:none;box-sizing:border-box;overflow:hidden;padding:.25rem;display:grid;grid-template-rows:auto minmax(0,1fr);gap:.25rem}
+.card-surface>header,.card-surface>.cosmetics,.card-surface>p[role=status]{display:none}
+.card-surface>p[role=alert]{position:absolute;z-index:10;inset:auto .5rem .5rem;background:#622b35;color:white;padding:.5rem;border-radius:.5rem}
+.card-surface nav{flex-wrap:nowrap;gap:.25rem;min-height:44px}
+.card-surface nav a,.card-surface nav button{min-height:44px;padding:.3rem .6rem;font-size:.86rem}
+.card-surface qst-card-duel{height:100%;min-height:0;min-width:0;display:grid}
+.game-exit{display:flex;gap:.25rem}
+@media(pointer:coarse){.single-game.card-surface{padding-top:max(.25rem,env(safe-area-inset-top));padding-bottom:max(.25rem,env(safe-area-inset-bottom))}}

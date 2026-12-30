@@ -1,4 +1,4 @@
-<section class="duel" [class.matching]="isMatching()" [style.--duel-rows]="config().rows.length">
+<section class="duel" [class.faithful]="faithful()" [attr.data-profile]="profile()" [class.in-play]="faithful()&&state().phase!=='deck'" [class.matching]="isMatching()" [style.--duel-rows]="config().rows.length">
   <header class="duel-head">
     <div><small>DUELLARENA</small><h2>{{ config().title }}</h2></div>
     @if(state().phase!=='deck'){
@@ -7,8 +7,8 @@
   </header>
   @if(state().phase==='deck'){
     <div class="setup">
-      <h3>{{isMatching()?'Lege alle Handkarten ab':config().profile==='rows'?'Erobere mehr Reihen':'Überliste den Gegner'}}</h3>
-      <p>{{isMatching()?'Gleiche Siegel oder Zahlen passen zusammen. Ziehe bei Bedarf vom gemeinsamen Stapel.':config().profile==='rows'?'Spare Karten für die nächsten Runden. Passen beendet deine Teilnahme an der aktuellen Runde.':'Karten einsetzen, Gegner herausfordern und Ausdauer senken.'}}</p>
+      @if(faithful()){<h3>{{purpose()}}</h3><div class="guide-steps">@for(hint of instructions();track hint;let i=$index){<article><b>{{i+1}}</b><span>{{hint}}</span></article>}</div>}@else{<h3>{{isMatching()?'Lege alle Handkarten ab':config().profile==='rows'?'Erobere mehr Reihen':'Überliste den Gegner'}}</h3>
+      <p>{{isMatching()?'Gleiche Siegel oder Zahlen passen zusammen. Ziehe bei Bedarf vom gemeinsamen Stapel.':config().profile==='rows'?'Spare Karten für die nächsten Runden. Passen beendet deine Teilnahme an der aktuellen Runde.':'Karten einsetzen, Gegner herausfordern und Ausdauer senken.'}}</p>}
       @if(config().deckbuilding){
         <h3>Dein Deck ({{ draft().length }}/{{ config().player_deck.length }})</h3>
         <div class="deck">
@@ -32,6 +32,93 @@
       <button class="primary" [disabled]="locked() || !valid()" (click)="start()">Karten mischen &amp; losspielen</button>
     </div>
   } @else {
+
+    @if(faithful()){
+      <div class="match-strip">
+        <div class="rival-stat"><span>Gegner</span><strong>
+          @if(profile()==='gwent'){⚔ {{displayScore(1)}} · ◆ {{enemy().wins}}/2}
+          @else if(profile()==='pokemon'){◆ {{enemy().prizes?.length}} · ▤ {{enemy().hand.length}}}
+          @else if(profile()==='lorcana'){✦ {{enemy().quest}}/{{config().quest_goal}} · ◇ {{enemy().ink?.length}}}
+          @else{⚔ {{displayScore(1)}}}
+        </strong>@if(profile()==='gwent'){<small>{{enemy().passed?'Passt':'▤ '+enemy().hand.length}}</small>}@if(profile()==='pokemon'){<small>Preiskarten übrig</small>}</div>
+        <div class="match-clock">
+          @if(profile()==='gwent'){Runde {{state().round}}/3}
+          @else if(profile()==='snap'){{{state().turns}}/6 · ⚡ {{own().energy}}}
+          @else if(profile()==='pokemon'){Zug {{state().turns}}}
+          @else{◇ {{own().energy}}/{{own().ink?.length}}}
+        </div>
+        <div class="own-stat"><span>Du</span><strong>
+          @if(profile()==='gwent'){⚔ {{displayScore(0)}} · ◆ {{own().wins}}/2}
+          @else if(profile()==='pokemon'){◆ {{own().prizes?.length}} · ▤ {{own().hand.length}}}
+          @else if(profile()==='lorcana'){✦ {{own().quest}}/{{config().quest_goal}}}
+          @else{⚔ {{displayScore(0)}}}
+        </strong>@if(profile()==='gwent'){<small>{{own().passed?'Passt':'▤ '+own().hand.length}}</small>}@if(profile()==='pokemon'){<small>Preiskarten übrig</small>}</div>
+      </div>
+      <div class="play-guide" aria-live="polite">{{guide()}}</div>
+      <ng-template #unit let-u let-side="side">
+        <button type="button" class="field-card card" [attr.data-duel-unit]="u.uid" [attr.data-duel-row]="u.row"
+          [class.hit]="changed().has(u.uid)" [class.targetable]="targetable(u.uid)" [class.can-act]="hasUnitAction(u)"
+          [class.chosen]="attacking()===u.uid" [class.exerted]="profile()==='lorcana'&&u.exhausted"
+          [class.drying]="profile()==='lorcana'&&!unitReady(u)&&!u.exhausted" [disabled]="locked()"
+          (click)="side===0?fillUnit(u):target(u)">
+          @if(card(u.card).sprite;as src){<img [src]="asset(src)" alt="">}@else{<span class="unit-emblem" aria-hidden="true">✦</span>}
+          <strong>{{card(u.card).label}}</strong>
+          @if(profile()==='pokemon'){<span>♥ {{u.health}} · ⚔ {{u.power}}</span><meter class="creature-health" [value]="u.health" [max]="card(u.card).health" aria-label="Lebenspunkte"></meter><small>⚡ {{energyText(u)}} / {{card(u.card).attack_energy?.join('+')}}</small>}
+          @else if(profile()==='lorcana'){<span>⚔ {{u.power+u.boost}} · ♥ {{u.health}} · ✦ {{card(u.card).quest_points}}</span>@if(u.exhausted){<i>Benutzt</i>}@else if(!unitReady(u)){<i>Neu</i>}}
+          @else{<span class="power-pill">{{u.power+u.boost}}</span>}
+        </button>
+      </ng-template>
+      @switch(profile()){
+        @case('gwent'){
+          <div class="faithful-board gwent-board">
+            @for(row of config().rows;track row.id){
+              <section class="battle-lane">
+                <header><span>{{row.label}}</span><strong>{{rowPower(enemy(),row.id)}} : {{rowPower(own(),row.id)}}</strong></header>
+                <div class="battle-rank foe">@for(u of boardUnits(1,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
+                <button class="lane-drop" [class.allowed]="canPlace(row.id)" [attr.data-duel-row]="row.id" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)">＋</button>
+                <div class="battle-rank ally">@for(u of boardUnits(0,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}</div>
+              </section>
+            }
+          </div>
+        }
+        @case('pokemon'){
+          <div class="faithful-board creature-board">
+            <div class="bench-row foe"><span class="zone-tag">Bank</span>@for(u of boardUnits(1,'bench');track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
+            <div class="active-arena">
+              <div class="active-slot foe">@for(u of boardUnits(1,'active');track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
+              <div class="arena-center"><span>⚔</span><small>Aktivplatz</small></div>
+              <div class="active-slot ally" data-duel-row="active">@for(u of boardUnits(0,'active');track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}</div>
+            </div>
+            <div class="bench-row ally" data-duel-row="bench"><span class="zone-tag">Bank</span>@for(u of boardUnits(0,'bench');track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}
+              <button class="slot-add" data-duel-row="bench" [class.allowed]="canPlace('bench')" [disabled]="locked()||!canPlace('bench')" (dragover)="$event.preventDefault()" (drop)="drop($event,'bench')" (click)="place('bench')" aria-label="Kreatur auf Bank spielen">＋</button>
+            </div>
+          </div>
+        }
+        @case('lorcana'){
+          <div class="faithful-board ink-board">
+            <div class="ink-field foe"><span class="zone-tag">Gegner</span>@for(u of boardUnits(1);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
+            <div class="ink-separator"><span>✦ Sternenpfad</span><span>◇ {{own().energy}} / {{own().ink?.length}}</span></div>
+            <div class="ink-field ally" [attr.data-duel-row]="config().rows[0].id">@for(u of boardUnits(0);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}
+              <button class="slot-add" [attr.data-duel-row]="config().rows[0].id" [class.allowed]="canPlace(config().rows[0].id)" [disabled]="locked()||!canPlace(config().rows[0].id)" (dragover)="$event.preventDefault()" (drop)="drop($event,config().rows[0].id)" (click)="place(config().rows[0].id)" aria-label="Figur spielen">＋</button>
+            </div>
+          </div>
+        }
+        @case('snap'){
+          <div class="faithful-board snap-board">
+            @for(row of config().rows;track row.id){
+              <section class="location" [attr.data-duel-row]="row.id" [class.location-win]="rowPower(own(),row.id)>rowPower(enemy(),row.id)">
+                <div class="location-cards foe">@for(u of boardUnits(1,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
+                <header><strong>{{rowPower(enemy(),row.id)}}</strong><div><b>{{row.label}}</b><small>{{rowRule(row)}}</small></div><strong>{{rowPower(own(),row.id)}}</strong></header>
+                <div class="location-cards ally">@for(u of boardUnits(0,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}
+                  @for(u of own().pending;track u.uid){@if(u.row===row.id){<button class="field-card pending" type="button" [disabled]="locked()" (click)="undo(u)" aria-label="Verdeckte Karte zurücknehmen"><span>✦</span><small>↶</small></button>}}
+                  @if(boardUnits(0,row.id).length+pendingAt(row.id)<row.capacity){<button class="slot-add" [attr.data-duel-row]="row.id" [class.allowed]="canPlace(row.id)" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)" [attr.aria-label]="'Karte an '+row.label+' legen'">＋</button>}
+                </div>
+              </section>
+            }
+          </div>
+        }
+      }
+    }@else{
     <div class="score">
       <div class="player-score"><small>GEGNER</small><strong>{{displayScore(1)}}</strong>
         <span>{{enemy().wins}} Rundensiege · {{enemy().hand.length}} Handkarten</span>
@@ -86,6 +173,7 @@
         }
       </div>
     }
+    }
     @if(state().phase==='over'){
       <section class="result" aria-live="polite">
         <div class="medal">{{state().winner===0?'✦':state().winner===1?'◇':'＝'}}</div>
@@ -94,7 +182,7 @@
       </section>
     }@else{
       <div class="card-dock">
-      <div class="hand-title"><h3>Deine Hand</h3><span>{{own().hand.length}} Karten</span></div>
+      <div class="hand-title"><h3>Deine Hand</h3><span>{{own().hand.length}} Karten @if(profile()==='lorcana'){· ◇ {{own().energy}}} @if(profile()==='snap'){· ⚡ {{own().energy}}}</span></div>
       <div class="hand">
         @for(id of own().hand;track $index){
           <button class="card hand-card" [class.playable]="isPlayable($index)" [class.chosen]="selected()===$index"
@@ -102,14 +190,14 @@
             @if(card(id).sprite;as src){<img [src]="asset(src)" alt="">}
             <strong>{{card(id).label}}</strong>
             @if(isMatching()){<span>{{sealName(card(id).seal)}} · {{effectText(id)}}</span>}
-            @else{<span>⚡{{card(id).cost}} · ⚔ {{card(id).power}} · ♥ {{card(id).health}}</span><small>{{effectText(id)}}</small>}
+            @else{<span>{{statText(id)}}</span>@if(!faithful()){<small>{{effectText(id)}}</small>}}
           </button>
         }
       </div>
-      @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description||effectText(id)}}</aside>}
+      @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description||effectText(id)}} @if(profile()==='pokemon'&&card(id).attack_energy?.length){ · Angriff braucht {{card(id).attack_energy?.join(' + ')}}}</aside>}
       <div class="actions">
         @for(m of quickOptions();track $index){<button [disabled]="locked()" (click)="move(m)">{{describe(m)}}</button>}
-        @if(hasAction('end')){<button [disabled]="locked()" class="primary" (click)="action('end')">Zug beenden</button>}
+        @if(hasAction('end')){<button [disabled]="locked()" class="primary" (click)="action('end')">{{profile()==='snap'?'Aufdecken':'Zug beenden'}}</button>}
         @if(hasAction('pass')){<button [disabled]="locked()" (click)="action('pass')">Runde passen</button>}
       </div>
       </div>

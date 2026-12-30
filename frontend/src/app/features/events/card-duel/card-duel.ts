@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -9,6 +10,7 @@ import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay
 
 @Component({
   selector:'qst-card-duel',
+  imports:[NgTemplateOutlet],
   templateUrl:'./card-duel.html',
   styleUrl:'./card-duel.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
@@ -45,6 +47,32 @@ export class CardDuel {
   private timer:ReturnType<typeof setTimeout>|undefined;
   private queue:DuelFrame[]=[];
   protected readonly locked=computed(()=>this.busy()||this.animating()||!!this.pause?.isOpen()||(this.shown()!==null&&this.shown()!==this.canonical()));
+  protected readonly profile=computed(()=>this.config().profile);
+  protected readonly faithful=computed(()=>['gwent','pokemon','lorcana','snap'].includes(this.profile()));
+  protected readonly purpose=computed(()=>({
+    gwent:'Gewinne zwei Runden durch höhere Gesamtstärke.',
+    pokemon:'Hol dir Preiskarten, indem deine aktive Kreatur die andere besiegt.',
+    lorcana:'Sammle als Erste oder Erster '+(this.config().quest_goal??20)+' Sternpunkte.',
+    snap:'Führe nach sechs Zügen an mehr Orten.'
+  })[this.profile() as 'gwent'|'pokemon'|'lorcana'|'snap']??'');
+  protected readonly instructions=computed(()=>({
+    gwent:['Eine Karte wählen, dann eine Reihe antippen.','Passen spart deine restlichen Karten für die nächste Runde.','Alle Reihen zählen zusammen.'],
+    pokemon:['Energiekarte antippen, dann die eigene Kreatur.','Grundkarten auf die Bank legen, Entwicklung auf eine passende Kreatur.','Aktive Kreatur wählen und angreifen. Besiegte Gegner bringen Preiskarten.'],
+    lorcana:['Eine geeignete Karte pro Zug ins Tintenfass legen.','Mit Tinte Figuren spielen; neue Figuren warten einen Zug.','Figur antippen → Sterne sammeln oder benutzte Gegner herausfordern.'],
+    snap:['Karte wählen und an einem von drei Orten verdeckt platzieren.','Mit „Aufdecken“ spielen beide Seiten ihre gewählten Karten aus.','Pro Zug wächst deine Energie. Zwei Orte gewinnen die Partie.']
+  })[this.profile() as 'gwent'|'pokemon'|'lorcana'|'snap']??[]);
+  protected readonly guide=computed(()=>{
+    if(this.state().phase==='over')return '';
+    if(this.state().turn===1)return 'Gegner spielt …';
+    if(this.placement()!==null)return 'Tippe die markierte Zielkarte.';
+    if(this.selected()!==null){const a=this.own().hand[this.selected()!];if(a&&this.profile()==='pokemon'){
+      const kind=this.card(a).creature_kind;return kind==='energy'?'Tippe eine eigene Kreatur für Energie.':kind==='evolution'?'Tippe die passende Kreatur.':'Tippe auf die Bank.';
+    }return this.profile()==='lorcana'?'Tinte hinzufügen oder Figur spielen.':'Tippe einen leuchtenden Platz.';}
+    if(this.attacking()!==null)return this.profile()==='pokemon'?'Angriff oder Wechsel wählen.':this.profile()==='lorcana'?'Sterne sammeln oder benutzten Gegner antippen.':'Ziel wählen.';
+    if(this.profile()==='pokemon'&&!this.own().board.some(u=>u.row==='active'))return 'Wähle deine neue aktive Kreatur auf der Bank.';
+    if(this.profile()==='lorcana'&&!this.own().charged)return 'Eine deiner Karten als Tinte verwenden.';
+    return this.announcement()||'Wähle eine Handkarte oder eine eigene Figur.';
+  });
   protected readonly isMatching=computed(()=>this.config().profile==='matching');
   protected readonly moves=computed(()=>this.state().turn===0?legalMoves(this.config(),this.state()):[]);
   protected readonly selected=signal<number|null>(null);
@@ -54,8 +82,8 @@ export class CardDuel {
   protected readonly own=computed(()=>this.state().sides[0]);
   protected readonly enemy=computed(()=>this.state().sides[1]);
   protected readonly valid=computed(()=>validDeck(this.config(),this.draft())&&this.draft().every(id=>this.unlocked(id)));
-  protected readonly options=computed(()=>this.moves().filter(m=>(m.kind==='play'||m.kind==='charge')?m.index===this.selected():(m.kind==='attack'||m.kind==='quest')?m.uid===this.attacking():false));
-  protected readonly quickOptions=computed(()=>this.options().filter(m=>m.kind==='charge'||m.kind==='quest'||(m.kind==='attack'&&!m.target)));
+  protected readonly options=computed(()=>this.moves().filter(m=>(m.kind==='play'||m.kind==='charge')?m.index===this.selected():(m.kind==='attack'||m.kind==='quest'||m.kind==='promote'||m.kind==='retreat')?m.uid===this.attacking():false));
+  protected readonly quickOptions=computed(()=>this.options().filter(m=>m.kind==='charge'||m.kind==='quest'||m.kind==='promote'||m.kind==='retreat'||(m.kind==='attack'&&(!m.target||this.profile()==='pokemon'))));
   protected readonly rowPower=rowPower;
   private finished=false;
   constructor(){
@@ -132,7 +160,29 @@ export class CardDuel {
   }
   protected sealName(seal?:string):string{return this.config().rows.find(r=>r.id===seal)?.label??'Joker'}
   protected topCard():string|undefined{return this.state().matching?.discard.at(-1)}
-  protected isPlayable(index:number):boolean{return this.moves().some(m=>m.kind==='play'&&m.index===index)}
+  protected isPlayable(index:number):boolean{return this.moves().some(m=>(m.kind==='play'||m.kind==='charge')&&m.index===index)}
+  protected unitReady(u:Unit):boolean{return this.profile()==='lorcana'?!u.exhausted&&(u.enteredTurn??0)<this.state().turns:!u.exhausted}
+  protected hasUnitAction(u:Unit):boolean{return this.moves().some(m=>('uid' in m&&m.uid===u.uid)||('target' in m&&m.target===u.uid))}
+  protected boardUnits(side:0|1,row?:string){return this.state().sides[side].board.filter(u=>row===undefined||u.row===row)}
+  protected energyText(u:Unit):string{return (u.attached??[]).map(id=>this.card(id).element).join(' · ')||'–'}
+  protected rowRule(row:DuelConfig['rows'][number]):string{return row.rule==='first_boost'?'Erste Karte +'+row.amount:row.rule==='power_bonus'?'Jede Karte +'+row.amount:row.rule==='cost_limit'?'Nur bis '+row.amount+' ⚡':''}
+  protected pendingAt(row:string):number{return this.own().pending?.filter(u=>u.row===row).length??0}
+  protected undo(u:Unit):void{const m=this.moves().find(m=>m.kind==='undo'&&m.uid===u.uid);if(m)this.move(m)}
+  protected fillUnit(u:Unit):void{
+    if(this.profile()==='pokemon'&&this.own().board.every(v=>v.row!=='active')){
+      const m=this.moves().find(m=>m.kind==='promote'&&m.uid===u.uid);if(m){this.move(m);return}
+    }this.ownUnit(u);
+  }
+  protected statText(id:string):string{
+    const c=this.card(id);
+    switch(this.profile()){
+      case 'gwent':return '⚔ '+c.power;
+      case 'snap':return '⚡ '+c.cost+'  ·  ⚔ '+c.power;
+      case 'lorcana':return (c.inkable?'◇ ':'')+c.cost+' · ⚔ '+c.power+' · ♥ '+c.health+' · ✦ '+c.quest_points;
+      case 'pokemon':return c.creature_kind==='energy'?'⚡ '+c.element:c.creature_kind==='evolution'?'↑ '+this.card(c.evolves_from!).label+' · ♥ '+c.health:'♥ '+c.health+' · ⚔ '+c.power;
+      default:return '⚡ '+c.cost+' · ⚔ '+c.power+' · ♥ '+c.health;
+    }
+  }
   protected canPlace(row:string):boolean{return this.options().some(m=>m.kind==='play'&&m.row===row)}
   protected targetable(uid:string):boolean{return this.options().some(m=>(m.kind==='play'||m.kind==='attack')&&m.target===uid&&
     (m.kind==='attack'||this.placement()===null||m.row===this.placement()))}
@@ -153,7 +203,7 @@ export class CardDuel {
   protected hasAction(kind:'draw'|'end'|'pass'):boolean{return this.moves().some(m=>m.kind===kind)}
   protected drop(event:DragEvent,row:string){event.preventDefault();this.place(row)}
   protected drag(event:DragEvent,index:number){if(this.locked()||!this.nativeDrag(index)){event.preventDefault();return}this.choose(index);event.dataTransfer?.setData('text/plain',String(index))}
-  protected displayScore(side:0|1):number{const p=this.state().sides[side];return this.isMatching()?p.hand.length:this.config().quest_goal!==undefined?p.quest??0:this.config().profile==='rows'?points(this.config(),p):p.endurance}
+  protected displayScore(side:0|1):number{const p=this.state().sides[side];return this.isMatching()?p.hand.length:this.profile()==='pokemon'?p.prizeCount??0:this.config().quest_goal!==undefined?p.quest??0:['rows','gwent','snap'].includes(this.profile())?points(this.config(),p):p.endurance}
   protected card(id:string){return this.config().cards.find(c=>c.id===id)!}
   protected asset(id:string){return this.content.assetUrl(this.context(),id)}
   protected unlocked(id:string){const item=this.card(id).unlock_item_id;return !item||(this.context().ownedItems?.[item]??0)>0}
@@ -180,9 +230,13 @@ export class CardDuel {
   protected attack(unit:Unit){if(this.locked())return;this.selected.set(null);this.placement.set(null);this.attacking.set(unit.uid);this.detail.set(unit.card)}
   protected name(uid:string){const u=[...this.own().board,...this.enemy().board].find(u=>u.uid===uid);return u?this.card(u.card).label:uid}
   protected describe(m:Move){
-    if(m.kind==='charge')return 'Für +1 Energie ablegen';
-    if(m.kind==='quest')return 'Sternpunkte sammeln';
+    if(m.kind==='charge')return this.profile()==='lorcana'?'◇ Tinte +1':'Für +1 Energie ablegen';
+    if(m.kind==='promote')return 'Aktivieren';
+    if(m.kind==='retreat')return 'Wechseln · 1 Energie';
+    if(m.kind==='undo')return 'Zurücknehmen';
+    if(m.kind==='quest')return '✦ Sterne sammeln';
     if(m.kind==='play')return (this.isMatching()?'Siegel: ':'In ')+this.config().rows.find(r=>r.id===m.row)?.label+(m.target?' → '+this.name(m.target):'');
+    if(m.kind==='attack'&&this.profile()==='pokemon')return '⚔ Angreifen';
     if(m.kind==='attack')return 'Angriff → '+(m.target?this.name(m.target):'Gegner');
     return m.kind==='pass'?'Runde passen':'Zug beenden';
   }

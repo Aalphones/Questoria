@@ -18118,7 +18118,11 @@
           "enum": [
             "rows",
             "endurance",
-            "matching"
+            "matching",
+            "gwent",
+            "pokemon",
+            "lorcana",
+            "snap"
           ]
         },
         "rows": {
@@ -18144,6 +18148,18 @@
                 "pattern": "\\S"
               },
               "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "rule": {
+                "enum": [
+                  "first_boost",
+                  "power_bonus",
+                  "cost_limit"
+                ]
+              },
+              "amount": {
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 6
@@ -18326,6 +18342,54 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 10
+              },
+              "inkable": {
+                "type": "boolean"
+              },
+              "creature_kind": {
+                "enum": [
+                  "basic",
+                  "evolution",
+                  "energy"
+                ]
+              },
+              "element": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "evolves_from": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "attack_energy": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                  "not": {
+                    "enum": [
+                      "__proto__",
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 1,
+                "maxItems": 6
               }
             },
             "required": [
@@ -18459,6 +18523,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        },
+        "prize_goal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
         }
       },
       "required": [

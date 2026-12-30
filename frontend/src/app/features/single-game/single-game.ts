@@ -39,6 +39,7 @@ export class SingleGame {
   protected readonly starting=computed(()=>this.setup()||!this.match()||this.match()?.phase==='abandoned');
   protected readonly replay=computed(()=>this.starting()?'':this.match()?.replay??'');
   protected readonly duel=computed(()=>{const g=this.config();return g?.kind==='card_duel'?duelFor(g,this.stats().serial+(this.starting()?1:0)):null});
+  protected readonly faithfulActive=computed(()=>!!this.duel()&&['gwent','pokemon','lorcana','snap'].includes(this.duel()!.profile)&&!this.starting()&&this.match()?.phase==='active');
   protected readonly rally=computed(()=>{const g=this.config();return g?.kind==='micro_rally'?g.config:null;});
   protected readonly context=computed<EventContext|null>(()=>{const w=this.world();return w?{world_id:w.world_id,release_id:w.release_id,difficultyLevelId:'',powers:[],perks:NO_PERKS,ownedItems:this.inventory().items}:null});
   protected readonly ready=computed(()=>!!this.config()&&this.inventory().releaseId===this.world()?.release_id);

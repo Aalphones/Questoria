@@ -84,3 +84,139 @@ button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:#ff
  .card-dock .actions button{flex:0 1 auto;white-space:normal;font-size:.78rem;padding:.35rem}
  .card-dock aside{font-size:.72rem}
 }
+
+/* Reference-specific stages. The entire core board stays in the viewport; only hand and
+   exceptionally crowded strips may scroll. No generic lane grid for the new profiles. */
+:host:has(.faithful.in-play){overflow:hidden;display:grid;min-height:0;min-width:0}
+.duel.faithful{width:100%;max-width:84rem;min-height:0;min-width:0;padding:clamp(.3rem,1vmin,.85rem);gap:clamp(.25rem,.8vmin,.6rem);box-sizing:border-box}
+.duel.faithful.in-play{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow:hidden}
+.faithful .duel-head{min-height:0;flex-wrap:nowrap}
+.faithful .duel-head small{display:none}
+.faithful .duel-head h2{font-size:clamp(.85rem,2.4vmin,1.35rem)}
+.faithful .turn{font-size:clamp(.68rem,1.7vmin,.95rem);white-space:nowrap}
+.guide-steps{display:grid;gap:.45rem}
+.guide-steps article{display:flex;align-items:center;gap:.65rem;background:#204553;padding:.65rem;border-radius:.55rem}
+.guide-steps b{display:grid;place-items:center;flex:0 0 2rem;aspect-ratio:1;border-radius:50%;background:#ffcb6f;color:#172c35}
+.match-strip{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.35rem;align-items:center;border:1px solid #ffffff25;border-radius:.65rem;background:#081621b8;text-align:center;padding:.3rem}
+.match-strip>div{display:grid;gap:.15rem;min-width:0}
+.match-strip span{font-size:.68rem;letter-spacing:.03em;opacity:.8}
+.match-strip strong{font-size:clamp(.84rem,2.5vmin,1.3rem);white-space:nowrap}
+.rival-stat{color:#ffd2ce}.own-stat{color:#b4ffdb}
+.match-clock{font-weight:bold;font-size:clamp(.75rem,2vmin,1rem);padding:.2rem .4rem;color:#ffe4a0}
+.play-guide{min-height:1.2em;line-height:1.15;text-align:center;font-size:clamp(.7rem,1.7vmin,.92rem);color:#ffe7a9;font-weight:600;white-space:normal}
+.faithful-board{min-height:0;min-width:0;overflow:hidden;position:relative;padding:.2rem;display:grid;gap:.3rem;border-radius:.75rem}
+.field-card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;align-content:center;justify-items:center;gap:.08rem;flex:0 0 clamp(3.2rem,10vmin,6.8rem);min-width:44px;min-height:44px;max-height:100%;padding:.17rem;font-size:clamp(.58rem,1.5vmin,.83rem);overflow:hidden;transition:opacity .15s,transform .15s}
+.field-card img,.unit-emblem{max-height:100%;height:100%;min-height:0;object-fit:contain;display:grid;place-items:center}
+.field-card strong,.field-card small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;line-height:1.08;font-size:inherit}
+.field-card>span:not(.power-pill){line-height:1.1;white-space:nowrap}
+.field-card .power-pill{position:absolute;right:.12rem;bottom:.12rem;background:#102936;color:#fff4bb;border-radius:.35rem;padding:.1rem .25rem;border:1px solid #e8c975;font-weight:bold;font-size:.95rem}
+.field-card.can-act{outline:2px solid #6de6bf;outline-offset:-2px}
+.field-card.targetable,.slot-add.allowed,.lane-drop.allowed{outline:2px solid #ffe480;box-shadow:0 0 .45rem #ffd66688;outline-offset:-2px}
+.zone-tag{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;opacity:.75;font-weight:bold;align-self:center}
+.slot-add,.lane-drop{min-height:44px;min-width:44px;font-size:1.35rem;font-weight:bold;color:#faffda;border:1px dashed #e2d9a788;background:#153e4777;padding:.2rem;cursor:pointer}
+.faithful .card-dock{position:relative;background:#0d2435ef;border:1px solid #ffffff28;border-radius:.55rem;padding:.3rem;display:grid;gap:.2rem;min-width:0}
+.faithful .hand-title{font-size:.7rem;line-height:1}
+.faithful .hand-title h3{font-size:inherit}
+.faithful .hand{padding:.25rem .25rem .35rem;max-height:min(20dvh,9rem);min-height:0;overflow-x:auto;overflow-y:hidden;gap:.35rem;justify-content:center}
+.faithful .hand-card{height:clamp(3.4rem,17dvh,8.5rem);min-width:4.2rem;min-height:44px;flex:0 0 clamp(4.5rem,12vmin,7rem);font-size:clamp(.66rem,1.5vmin,.85rem);grid-template-rows:minmax(0,1fr) auto auto;padding:.22rem}
+.faithful .hand-card img{height:100%;max-height:100%;object-fit:contain;min-height:0}
+.faithful .hand-card strong{white-space:nowrap;width:100%;overflow:hidden;text-overflow:ellipsis}
+.faithful .card-dock aside{font-size:.68rem;line-height:1.1;min-height:0;max-height:1.2em;white-space:nowrap;overflow-x:auto;text-align:center}
+.faithful .actions{gap:.3rem;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
+.faithful .actions button{min-width:44px;min-height:44px;padding:.3rem .6rem;font-size:clamp(.72rem,1.7vmin,.95rem);white-space:nowrap}
+.faithful .result{grid-column:1/-1;align-self:center;padding:.3rem}
+.gwent-board{grid-template-rows:repeat(var(--duel-rows),minmax(0,1fr));background:radial-gradient(ellipse at 60% 40%,#5f5b39,#293726 75%);border:1px solid #bcb47790}
+.battle-lane{display:grid;grid-template-columns:minmax(2.5rem,7vw) minmax(0,1fr) 44px minmax(0,1fr);gap:.25rem;align-items:stretch;min-height:0;border-bottom:1px solid #e5d7ab55;padding:.18rem}
+.battle-lane header{display:grid;place-content:center;gap:.15rem;text-align:center;font-size:clamp(.62rem,1.7vmin,.88rem);font-family:Georgia,serif;color:#f7dca0;min-width:0;overflow-wrap:anywhere}
+.battle-rank{min-height:0;display:flex;align-items:stretch;gap:.2rem;overflow-x:auto;border-radius:.35rem;padding:.12rem;scrollbar-width:thin}
+.battle-rank.foe{background:#46251f80}.battle-rank.ally{background:#1d443180}
+.battle-lane .lane-drop{align-self:center}
+.creature-board{grid-template-rows:minmax(0,.8fr) minmax(0,1.35fr) minmax(0,.8fr);background:radial-gradient(ellipse,#487b92,#183c58 75%);border:1px solid #70b8dd80}
+.bench-row{display:flex;gap:.25rem;align-items:stretch;overflow-x:auto;align-content:center;padding:.15rem;justify-content:center;scrollbar-width:thin;min-height:0}
+.bench-row.foe{background:#1d3e51}.bench-row.ally{background:#174d54}
+.active-arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.35rem;align-items:stretch;min-height:0}
+.active-slot{display:flex;justify-content:center;min-height:0;padding:.15rem;border:2px solid #cae8e088;border-radius:.7rem;background:#082a4088}
+.active-slot .field-card{flex:0 1 min(100%,9rem);width:100%}
+.arena-center{display:grid;place-content:center;justify-items:center;gap:.2rem;color:#d4ffff}.arena-center span{font-size:clamp(1.2rem,5vmin,3rem)}.arena-center small{font-size:.68rem}
+.ink-board{grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);background:radial-gradient(ellipse,#6a4e79,#342349 76%);border:1px solid #dcb4ed80}
+.ink-field{display:flex;justify-content:center;align-items:stretch;gap:.35rem;overflow-x:auto;padding:.2rem;min-height:0;scrollbar-width:thin}
+.ink-field.foe{background:#3a254a}.ink-field.ally{background:#4a3665}
+.ink-separator{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;color:#fff0ce;padding:.15rem .5rem;border-block:1px solid #eaccff55}
+.ink-field .field-card{flex-basis:clamp(3.5rem,13vmin,8rem);border-color:#b99dd4;background:linear-gradient(145deg,#fff1ed,#d1bbdf)}
+.ink-field .exerted{border-color:#a66b75;filter:saturate(.6);transform:rotate(-4deg);opacity:.85}
+.ink-field .exerted i,.ink-field .drying i{position:absolute;top:.12rem;right:.12rem;background:#482c58;color:#fff;padding:.15rem;border-radius:.2rem;font-size:.62rem;font-style:normal}
+.snap-board{grid-template-columns:repeat(3,minmax(0,1fr));background:#19243e;border:1px solid #95bcff80}
+.location{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);min-width:0;min-height:0;border-radius:.5rem;border:1px solid #7ba7cc77;padding:.15rem;background:linear-gradient(#1b3659,#0d213c);overflow:hidden}
+.location.location-win{border:2px solid #ffdd80;box-shadow:inset 0 0 .5rem #ffbc5855}
+.location header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.15rem;align-items:center;text-align:center;background:#15314e;border-block:1px solid #b7d5ff44;padding:.3rem .1rem}
+.location header strong{font-size:clamp(.85rem,2.7vmin,1.5rem);color:#fff3c6}
+.location header b,.location header small{display:block;overflow-wrap:anywhere;line-height:1.05;font-size:clamp(.62rem,1.5vmin,.9rem)}
+.location header small{opacity:.8;font-size:clamp(.55rem,1.2vmin,.72rem)}
+.location-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr));align-content:stretch;justify-items:stretch;gap:.15rem;min-height:0;overflow:hidden;padding:.15rem}
+.location .field-card{min-height:44px;min-width:0;max-width:100%;width:100%;background:linear-gradient(150deg,#5265a4,#203b63);color:white;border-color:#95b9de;font-size:.65rem}
+.location .field-card img{max-width:100%;width:100%}
+.location .field-card.pending{display:grid;place-content:center;background:repeating-linear-gradient(45deg,#162d4d 0 8px,#2c4d72 8px 16px);color:#ffe79e;border:1px dashed #ffe79e}
+.location .slot-add{width:100%;min-width:0}
+@media(min-width:900px) and (min-height:650px){
+ .faithful .duel-head{padding-inline:.4rem}
+ .faithful .match-strip{padding:.65rem}
+ .faithful .card-dock{padding:.6rem;gap:.4rem}
+ .faithful .hand-card{height:clamp(5rem,16dvh,9rem)}
+ .faithful .field-card{width:auto}
+ .gwent-board .battle-lane{grid-template-columns:8rem minmax(0,1fr) 52px minmax(0,1fr)}
+ .snap-board .location{padding:.45rem}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .faithful .duel-head .turn{font-size:.64rem}
+ .duel.faithful.in-play{gap:.2rem;padding:.25rem}
+ .faithful .hand{justify-content:flex-start}
+ .faithful .hand-card{height:clamp(3.8rem,13dvh,6.2rem);flex-basis:5rem}
+ .gwent-board .battle-lane{grid-template-columns:2.5rem minmax(0,1fr) 44px minmax(0,1fr)}
+ .field-card{flex-basis:3.4rem}
+ .active-arena{grid-template-columns:1fr auto 1fr}
+ .location .field-card strong{display:none}
+ .location header{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
+ .location header div{grid-column:1/-1;grid-row:1}
+ .location header strong:first-child{grid-column:1;grid-row:2}
+ .location header strong:last-child{grid-column:2;grid-row:2}
+ .location-cards{gap:.1rem;padding:0}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .duel.faithful.in-play{grid-template-columns:minmax(0,1fr) minmax(10rem,28%);grid-template-rows:auto auto auto minmax(0,1fr);gap:.2rem;padding:.2rem}
+ .faithful .duel-head,.faithful .match-strip,.faithful .play-guide{grid-column:1/-1}
+ .faithful .faithful-board{grid-column:1;grid-row:4}
+ .faithful .card-dock{grid-column:2;grid-row:4;grid-template-rows:auto minmax(0,1fr) auto auto;padding:.2rem;overflow:hidden}
+ .faithful .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;min-height:0;overflow-y:auto;overflow-x:hidden;justify-content:stretch;touch-action:pan-y pinch-zoom;padding:.1rem}
+ .faithful .hand-card{height:4rem;min-width:0;width:100%;flex:auto;touch-action:pan-y pinch-zoom}
+ .faithful .card-dock .actions{justify-content:flex-start}
+ .faithful .field-card{font-size:.57rem}
+ .faithful .hand-title,.faithful .card-dock aside{display:none}
+ .faithful .duel-head h2{font-size:.82rem}
+ .faithful .match-strip{padding:.1rem}
+ .faithful .match-strip span{display:none}
+ .faithful .play-guide{font-size:.65rem}
+ .faithful .location-cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(44px,1fr)}
+ .faithful .location .field-card strong{display:none}
+ .faithful .slot-add,.faithful .lane-drop{font-size:.9rem}
+}
+@media(min-height:600px){
+ .gwent-board .battle-lane{grid-template-columns:clamp(2.5rem,9vw,7.5rem) minmax(0,1fr) 44px;grid-template-rows:repeat(2,minmax(44px,1fr))}
+ .battle-lane header{grid-column:1;grid-row:1/3}
+ .battle-lane .battle-rank.foe{grid-column:2;grid-row:1}
+ .battle-lane .battle-rank.ally{grid-column:2;grid-row:2}
+ .battle-lane .lane-drop{grid-column:3;grid-row:2}
+}
+.match-strip small{font-size:.64rem;line-height:1.04;opacity:.8}
+.creature-board .field-card{grid-template-rows:minmax(0,1fr) auto auto auto auto}
+.creature-health{width:95%;height:.3rem;accent-color:#338d5c}
+@media (orientation:portrait) and (min-height:650px){
+ .creature-board{grid-template-rows:minmax(0,.8fr) minmax(0,1.9fr) minmax(0,.8fr)}
+ .active-arena{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:.15rem}
+ .active-slot{justify-content:center;max-width:65%;width:100%;justify-self:center}
+ .arena-center{display:flex;justify-content:center;align-items:center;gap:.3rem}
+ .arena-center span{font-size:1rem}
+ .active-slot .field-card{max-width:11rem}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .match-strip small{display:none}
+}
