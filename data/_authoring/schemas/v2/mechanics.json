@@ -3852,7 +3852,7 @@
     "reward": {
       "since": 1,
       "placement": "inline",
-      "summary": "Zeigt eine Sammelkarte oder ein Belohnungspaket und merkt es bis zum Missionsabschluss vor. Fest, aus einem Pool gelesen oder aus einer freigegebenen Auswahl gezogen.",
+      "summary": "Vollbild-Belohnung: Schatztruhe öffnen, Booster-Karten einzeln aufdecken oder Spotlight anzeigen; sichere bestehende Vergabe beim Missionsabschluss.",
       "combines": [
         "card_id oder reward_id aus einem Pool mit {\"$content\": {\"kind\": \"card\" bzw. \"reward\", \"id\"}} lesen.",
         "choice zieht aus card_ids und reward_ids (zusammen höchstens 50). pick random wählt aus Lauf, Schritt und Runde, listed nimmt den ersten Treffer der Liste. exclude_owned schließt vorhandene Karten und Pakete aus.",
@@ -3864,7 +3864,8 @@
         "Gutgeschrieben wird erst beim erfolgreichen Abschluss, alle Rundengewinne gemeinsam. Eine vorhandene Karte zählt nicht doppelt.",
         "Die Wahl aus choice wird gesichert, bevor sie angezeigt wird. Neuladen, Wiederholung und Gerätewechsel zeigen dieselbe Vergabe.",
         "Ist die Auswahl erschöpft, schließt der Schritt ohne Vergabe ab und zeigt eine entsprechende Meldung.",
-        "Karte und Paket stehen nur im Content. Ein abweichender Wert aus dem Browser wird abgelehnt."
+        "Karte und Paket stehen nur im Content. Ein abweichender Wert aus dem Browser wird abgelehnt.",
+        "V2: presentation ermöglicht chest (Schatztruhe), booster (Kartenpack) oder spotlight (direkte Einzelansicht). Ohne Angabe öffnet ein Paket eine Truhe, eine einzelne Karte erscheint direkt. Booster nutzt die tatsächlichen card_ids des vergebenen Pakets. Keine neue Zufallsziehung, kein Bezahlen."
       ],
       "examples": {
         "minimal": {
@@ -4030,6 +4031,65 @@
                         "pick": "random",
                         "exclude_owned": true
                       }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "chest": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "reward",
+                    "config": {
+                      "reward_id": "nachschub",
+                      "presentation": "chest"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "booster": {
+          "operations": [
+            {
+              "op": "upsert_content",
+              "kind": "reward",
+              "local_id": "@pack",
+              "definition": {
+                "package": {
+                  "name": "Sternenpack",
+                  "card_ids": [
+                    "kompass",
+                    "planet",
+                    "anker"
+                  ]
+                }
+              }
+            },
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "reward",
+                    "config": {
+                      "reward_id": "@pack",
+                      "presentation": "booster"
                     }
                   }
                 ]
