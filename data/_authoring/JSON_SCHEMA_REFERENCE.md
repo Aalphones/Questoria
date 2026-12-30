@@ -2626,3 +2626,7 @@ summiert die autorisierten Punkte aktuell erfüllter Teilziele, ohne Währung
 oder separate Belohnung zu erzeugen. Zyklische oder unbekannte Referenzen und
 unmögliche Schwellen werden abgelehnt. Alte Szenarien erhalten keine neuen
 gespeicherten Felder.
+
+### Optionale taktische Aufträge (strategy_simulation)
+
+`tactics` aktiviert Halten, verankerte Verteidigung, Begleitung eines Verbündeten und Rückzug. Eigene Sammelpunkte werden über tatsächlich erreichbare Wege angefahren; manuelle Bewegung ersetzt taktische Aufträge. `allow_disband` erlaubt freiwilliges Auflösen ohne Erstattung, nicht bei Transportern mit Passagieren. Die KI berücksichtigt erreichbare Schusspositionen, Deckung und den optionalen Rückzugsschwellenwert. Nur für kleine Karten, kein Mehrspieler, kein `scale: large`. Beispiel: `tactics_lab`.

@@ -5,8 +5,8 @@ import type {StrategyConfig,StrategyState,Troop} from './simulation';
 export const LARGE_MAP=128,LARGE_BUILDINGS=100,LARGE_TROOPS=200,LARGE_ENTITIES=300,LARGE_BLOCKED=4096,LARGE_COMMANDS=384,LARGE_BOLTS=300,LARGE_RAW=180000,LARGE_ZOOM=32;
 const SEARCH_QUOTA=16000,QUERY_QUOTA=2048;
 export const isLarge=(c:{scale?:unknown})=>c.scale==='large';
-export const largeCompatible=(c:StrategyConfig)=>['terrain','logistics','civic','economy','scenario','development','opponent','management','operations'].every(k=>!Object.hasOwn(c,k))&&!c.buildings.some(b=>b.construction!==undefined);
-export const largeSnapshotCompatible=(s:StrategyState)=>['terrainRuntime','logistics','civic','economy','scenario','development','opponent','enemyResources','management','operations','opponentLocal'].every(k=>!Object.hasOwn(s,k));
+export const largeCompatible=(c:StrategyConfig)=>['terrain','logistics','civic','economy','scenario','development','opponent','management','operations','tactics'].every(k=>!Object.hasOwn(c,k))&&!c.buildings.some(b=>b.construction!==undefined);
+export const largeSnapshotCompatible=(s:StrategyState)=>['terrainRuntime','logistics','civic','economy','scenario','development','opponent','enemyResources','management','operations','opponentLocal','tactics'].every(k=>!Object.hasOwn(s,k));
 export function largeTurnOffset(tick:number,count:number):number{
   if(count<=1)return 0;
   const gcd=(a:number,b:number):number=>b===0?a:gcd(b,a%b);let step=17;while(gcd(step,count)>1)step++;return (tick*step)%count;

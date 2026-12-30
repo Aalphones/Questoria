@@ -262,6 +262,19 @@ export function movementRoute(c:StrategyConfig,s:StrategyState,u:Troop,target:Na
   }
   return null;
 }
+/** One bounded BFS over existing movement edges, evaluating all reachable candidates.
+ * The biased score only chooses a destination; it never alters legal occupancy. */
+export function movementRouteToGoals(c:StrategyConfig,s:StrategyState,u:Troop,targets:readonly NavCell[],bias:(p:NavCell)=>number):{goal:NavCell;path:NavCell[]}|null{
+  const goals=new Map(targets.filter(p=>canOccupy(c,s,u,p)).map(p=>[key(p),p]));if(!goals.size)return null;
+  const start:NavCell={x:u.x,y:u.y,level:level(u)},queue=[{p:start,depth:0}],parents=new Map<string,NavCell|null>([[key(start),null]]);let best:NavCell|null=null,bestScore=Infinity;
+  for(let i=0;i<queue.length&&i<2*c.columns*c.rows;i++){
+    const {p,depth}=queue[i];if(goals.has(key(p))){const score=depth*100+bias(p);if(score<bestScore){best=p;bestScore=score;}}
+    for(const n of edges(c,s,u,p))if(!parents.has(key(n))&&canOccupy(c,s,u,n)){parents.set(key(n),p);queue.push({p:n,depth:depth+1});}
+  }
+  if(!best)return null;const path:NavCell[]=[];let at:NavCell|null=best;
+  while(at&&key(at)!==key(start)){path.push(at);at=parents.get(key(at))??null;}
+  return {goal:best,path:path.reverse()};
+}
 export function terrainMove(u:Troop,p:NavCell):void{u.x=p.x;u.y=p.y;u.level=level(p);}
 export function terrainDestination(u:Troop,p:NavCell):Troop{
   const {waypointOrder,...rest}=u;void waypointOrder;

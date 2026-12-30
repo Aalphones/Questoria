@@ -1,0 +1,168 @@
+{
+  "id": "labor_taktische_auftraege",
+  "title": "Unterwegs als Gruppe",
+  "instruction": "Wache wählen, Verhalten öffnen und eine Figur begleiten. Rückzug führt zum eigenen Sammelplatz.",
+  "columns": 10,
+  "rows": 7,
+  "duration_ticks": 800,
+  "blocked": [],
+  "resources": [
+    {
+      "id": "supply",
+      "label": "Vorräte",
+      "initial": 12,
+      "capacity": 40
+    }
+  ],
+  "buildings": [
+    {
+      "id": "home",
+      "label": "Lager",
+      "width": 1,
+      "height": 1,
+      "health": 120,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 6
+        }
+      ],
+      "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp"
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Wache",
+      "health": 100,
+      "move_ticks": 4,
+      "damage": 12,
+      "range": 1,
+      "attack_ticks": 8,
+      "projectile_ticks": 2,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 4
+        }
+      ],
+      "train_ticks": 22,
+      "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+    },
+    {
+      "id": "scout",
+      "label": "Kundschafter",
+      "health": 25,
+      "move_ticks": 8,
+      "damage": 2,
+      "range": 1,
+      "attack_ticks": 12,
+      "projectile_ticks": 3,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 3
+        }
+      ],
+      "train_ticks": 20,
+      "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "playerhome",
+      "type": "home",
+      "side": "player",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "enemyhome",
+      "type": "home",
+      "side": "enemy",
+      "x": 9,
+      "y": 6
+    }
+  ],
+  "starting_units": [
+    {
+      "id": "follower",
+      "type": "guard",
+      "side": "player",
+      "x": 1,
+      "y": 2
+    },
+    {
+      "id": "leader",
+      "type": "guard",
+      "side": "player",
+      "x": 2,
+      "y": 2
+    },
+    {
+      "id": "defense",
+      "type": "guard",
+      "side": "player",
+      "x": 2,
+      "y": 4
+    },
+    {
+      "id": "foe",
+      "type": "scout",
+      "side": "enemy",
+      "x": 5,
+      "y": 4
+    }
+  ],
+  "protect": "playerhome",
+  "goal": {
+    "kind": "defeat"
+  },
+  "tactics": {
+    "defend_radius": 3,
+    "escort_radius": 2,
+    "replan_ticks": 5,
+    "allow_disband": true,
+    "safe_points": [
+      {
+        "side": "player",
+        "x": 0,
+        "y": 2
+      },
+      {
+        "side": "enemy",
+        "x": 9,
+        "y": 4
+      }
+    ],
+    "bot_retreat_hp_percent": 60,
+    "cover_weight": 7
+  },
+  "scenario": {
+    "goals": [
+      {
+        "id": "survive",
+        "label": "Lager halten",
+        "kind": "time",
+        "amount": 400
+      },
+      {
+        "id": "safe",
+        "label": "Lager erhalten",
+        "kind": "alive",
+        "entity": "playerhome"
+      },
+      {
+        "id": "win",
+        "label": "Sieg",
+        "kind": "all",
+        "items": [
+          "survive",
+          "safe"
+        ]
+      }
+    ],
+    "win": "win"
+  }
+}

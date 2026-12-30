@@ -23930,6 +23930,86 @@
           ],
           "additionalProperties": false
         }
+,
+        "tactics": {
+          "type": "object",
+          "properties": {
+            "defend_radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "escort_radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "replan_ticks": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 120
+            },
+            "allow_disband": {
+              "type": "boolean"
+            },
+            "safe_points": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "enum": [
+                      "player",
+                      "enemy"
+                    ]
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 19
+                  },
+                  "level": {
+                    "enum": [
+                      0,
+                      1
+                    ]
+                  }
+                },
+                "required": [
+                  "side",
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "bot_retreat_hp_percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 90
+            },
+            "cover_weight": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "defend_radius",
+            "escort_radius",
+            "replan_ticks",
+            "allow_disband",
+            "safe_points"
+          ],
+          "additionalProperties": false
+        }
       },
       "required": [
         "id",
@@ -23949,7 +24029,7 @@
       ],
       "additionalProperties": false,
       "if": {"required": ["scale"], "properties": {"scale": {"const": "large"}}},
-      "then": {"not": {"anyOf": [{"required": ["terrain"]}, {"required": ["logistics"]}, {"required": ["civic"]}, {"required": ["economy"]}, {"required": ["scenario"]}, {"required": ["development"]}, {"required": ["opponent"]}, {"required": ["management"]}, {"required": ["operations"]}]}},
+      "then": {"not": {"anyOf": [{"required": ["terrain"]}, {"required": ["logistics"]}, {"required": ["civic"]}, {"required": ["economy"]}, {"required": ["scenario"]}, {"required": ["development"]}, {"required": ["opponent"]}, {"required": ["management"]}, {"required": ["operations"]}, {"required": ["tactics"]}]}},
       "else": {"properties": {
         "columns": {"maximum":20}, "rows": {"maximum":20},
         "blocked": {"maxItems":200,"items":{"properties":{"x":{"maximum":19},"y":{"maximum":19}}}},

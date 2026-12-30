@@ -233,6 +233,8 @@
         "/events/*/config/opponent/local": "Solo-Gegner: eigene Start-Routen/Rundfahrten und optional max_carriers; gemeinsame Kataloge und Marktpartner, separate lokale Lager, Einwohner, Arbeit und Geld.",
         "/events/*/config/logistics/starting_routes/*/reserve": "Mindestreserve der Ware am Quelllager plus Paketmenge darf dessen Kapazität nicht übersteigen.",
         "/events/*/config/logistics/starting_routes/*/fallbacks": "Bis drei alternative eigene Startlager-IDs mit ausreichender Kapazität; Reservierung wechselt nur bei tatsächlicher freier und erreichbarer Alternative.",
+        "/events/*/config/tactics/safe_points": "Taktische eigene Sammelpunkte pro Seite, erreichbar und gültige Ebene.",
+        "/events/*/config/tactics/defend_radius": "Radius der verankerten Verteidigung; verhindert unbegrenzte Verfolgung.",
         "/events/*/config/goal/destination": "Strategie delivery: eigenes Startgebäude mit Kapazität für goal.resource.",
         "/events/*/config/research/*/facility": "Strategie: vorhandener Gebäudetyp; fertiges eigenes Gebäude erforderlich.",
         "/events/*/config/research/*/requires": "Strategie: Forschungs-IDs derselben Partie; keine Zyklen, einschließlich Freischaltung des Forschungsgebäudes.",

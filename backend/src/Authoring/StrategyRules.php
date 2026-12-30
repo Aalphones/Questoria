@@ -10,7 +10,7 @@ final class StrategyRules
     public static function check(array $config, string $path): void
     {
         $large = ($config['scale'] ?? null) === 'large';
-        if (($large && array_intersect(['terrain','logistics','civic','economy','scenario','development','opponent','management','operations'], array_keys($config)) !== []) || ($large && array_any($config['buildings'], static fn (array $b): bool => isset($b['construction'])))
+        if (($large && array_intersect(['terrain','logistics','civic','economy','scenario','development','opponent','management','operations','tactics'], array_keys($config)) !== []) || ($large && array_any($config['buildings'], static fn (array $b): bool => isset($b['construction'])))
             || $config['columns'] > ($large ? 128 : 20) || $config['rows'] > ($large ? 128 : 20)
             || count($config['blocked']) > ($large ? 4096 : 200) || count($config['starting_buildings']) > ($large ? 100 : 20)
             || count($config['starting_units']) > ($large ? 200 : 20)) {
@@ -199,6 +199,7 @@ final class StrategyRules
         StrategyOpponentRules::check($config, $path, $resources, $buildings, $units);
         StrategyOperationsRules::check($config, $path, $resources, $buildings);
         StrategyManagementRules::check($config, $path, $resources, $buildings);
+        StrategyTacticsRules::check($config, $path);
         if (isset($config['scenario'])) {
             return; // Composite goals have independent semantic validation.
         }

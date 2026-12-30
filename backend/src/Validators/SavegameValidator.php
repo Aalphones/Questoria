@@ -187,10 +187,10 @@ final class SavegameValidator
         $value = json_decode($raw, true);
         $large = is_array($value) && ($value['scale'] ?? null) === 'large';
         if (is_array($value) && (array_key_exists('scale', $value) && !$large ||  $large && strlen($raw) > 180000
-            || $large && array_intersect(['terrainRuntime', 'logistics', 'civic', 'economy', 'scenario', 'development', 'opponent', 'management', 'operations', 'enemyResources', 'opponentLocal'], array_keys($value)) !== [])) $fail();
+            || $large && array_intersect(['terrainRuntime', 'logistics', 'civic', 'economy', 'scenario', 'development', 'opponent', 'management', 'operations', 'enemyResources', 'opponentLocal', 'tactics'], array_keys($value)) !== [])) $fail();
         $coord=$large?127:19; $entityCap=$large?300:40; $idCap=$large?2000000:1000000;
         if (!$large && is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value)
-            && !array_key_exists('management', $value) && !array_key_exists('operations', $value) && !array_key_exists('terrainRuntime', $value) && strlen($raw) > 24000
+            && !array_key_exists('management', $value) && !array_key_exists('operations', $value) && !array_key_exists('tactics', $value) && !array_key_exists('terrainRuntime', $value) && strlen($raw) > 24000
             && !(is_array($value['troops'] ?? null) && array_any($value['troops'], static fn (mixed $u): bool => is_array($u) && array_key_exists('level', $u)))
             && !(is_array($value['history'] ?? null) && array_any($value['history'], static fn (mixed $m): bool => is_array($m) && in_array($m['kind'] ?? '', ['fortify', 'formation', 'embark', 'disembark', 'waypoints', 'terrain_action'], true)))) {
             $fail();
@@ -199,7 +199,7 @@ final class SavegameValidator
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'scale', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime', 'opponentLocal']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'scale', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime', 'opponentLocal', 'tactics']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, $large ? 384 : 128)
             || !$int($value['nextId'] ?? null, 1, $idCap)
@@ -452,6 +452,18 @@ final class SavegameValidator
             foreach ($local as $key => $part) { $projected[$key] = $part; }
             $this->strategyCheckpoint(json_encode($projected, JSON_THROW_ON_ERROR));
         }
+        $tactics = $value['tactics'] ?? null;
+        if (array_key_exists('tactics', $value)) {
+            if (!is_array($tactics) || array_diff(array_keys($tactics), ['orders']) !== [] || !is_array($tactics['orders'] ?? null) || count($tactics['orders']) > 40) { $fail(); }
+            foreach ($tactics['orders'] as $unit => $order) {
+                if (!$id((string) $unit) || !is_array($order) || array_diff(array_keys($order), ['kind', 'anchor', 'target', 'nextPlan', 'status']) !== []
+                    || !in_array($order['kind'] ?? '', ['hold', 'defend', 'retreat', 'escort'], true) || !$int($order['nextPlan'] ?? null, 0, 6120)
+                    || !in_array($order['status'] ?? '', ['holding', 'moving', 'blocked'], true) || !is_array($order['anchor'] ?? null)
+                    || !$int($order['anchor']['x'] ?? null, 0, 19) || !$int($order['anchor']['y'] ?? null, 0, 19) || !$int($order['anchor']['level'] ?? null, 0, 1)
+                    || (($order['kind'] === 'escort') ? !$id($order['target'] ?? null) : array_key_exists('target', $order))
+                    || !array_any($value['troops'], static fn (mixed $troop): bool => is_array($troop) && ($troop['id'] ?? null) === (string) $unit && !isset($troop['embarkedOn']))) { $fail(); }
+            }
+        }
         foreach ($value['history'] as $index => $entry) {
             if (!is_array($entry) || (isset($entry['side']) && $entry['side'] !== 'player') || ($entry['seq'] ?? null) !== $index + 1
                 || !$int($entry['tick'] ?? null, 0, $value['tick'])
@@ -487,6 +499,13 @@ final class SavegameValidator
                     || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'side', ...$fields, ...($kind === 'diplomacy' ? ['relation'] : []), ...($kind === 'ability_area' ? ['x','y'] : [])]) !== []) {
                     $fail();
                 }
+            } elseif (in_array($kind, ['stance', 'escort', 'disband'], true)) {
+                $ids = $entry['troops'] ?? null;
+                $fields = $kind === 'stance' ? ['stance'] : ($kind === 'escort' ? ['target'] : []);
+                if ($tactics === null || !is_array($ids) || !array_is_list($ids) || count($ids) < 1 || count($ids) > 12 || !array_all($ids, $id) || count(array_unique($ids)) !== count($ids)
+                    || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'troops', ...$fields]) !== []
+                    || $kind === 'stance' && !in_array($entry['stance'] ?? '', ['normal', 'hold', 'defend', 'retreat'], true)
+                    || $kind === 'escort' && !$id($entry['target'] ?? null)) { $fail(); }
             } elseif ($kind === 'workforce') {
                 if ($economy === null || !$id($entry['site'] ?? null) || !$int($entry['workers'] ?? null, 0, 100)) { $fail(); }
             } elseif ($kind === 'itinerary') {

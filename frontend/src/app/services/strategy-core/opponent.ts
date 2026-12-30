@@ -1,3 +1,4 @@
+import {bestTacticalAttackPoint,tacticalOrder,tacticalSafeHere} from './tactics';
 import {fortFor} from './terrain';
 import {isOpponentLocalConfig, localBuildPriority, opponentLocalProposals, type OpponentLocalConfig} from './opponent-local';
 import {structureFootprint} from './structure-geometry';
@@ -106,11 +107,21 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
         const costs=segments.flatMap(()=>def.costs);if(budget(c,s,costs,true))proposals.push({score:205,key:'wall:'+f.building,cmd:{kind:'fortify',seq,segments}});
       }
     }}
-    if(a.aggression>0&&visible.length&&units.filter(u=>u.x===u.targetX&&u.y===u.targetY).length>=2){const group=units.filter(u=>u.x===u.targetX&&u.y===u.targetY).slice(0,4);const target=visible[0],p=adjacentCandidates(c,s,target,group[0],knownPositions)[0];if(p)proposals.push({score:45+a.aggression/2,key:'formation:'+target.id,cmd:{kind:'formation',seq,troops:group.map(u=>u.id),...p}});}
+    if(a.aggression>0&&visible.length&&units.filter(u=>u.x===u.targetX&&u.y===u.targetY&&!tacticalOrder(s,u)).length>=2){const group=units.filter(u=>u.x===u.targetX&&u.y===u.targetY&&!tacticalOrder(s,u)).slice(0,4);const target=visible[0],p=adjacentCandidates(c,s,target,group[0],knownPositions)[0];if(p)proposals.push({score:45+a.aggression/2,key:'formation:'+target.id,cmd:{kind:'formation',seq,troops:group.map(u=>u.id),...p}});}
   }
   // Tactics: wounded units retreat to a safe own building; healthy units pursue
   // only visible foes. When no foe is visible, explore reachable unseen frontier.
-  for(const u of units){const type=c.units.find(v=>v.id===u.type)!;if(u.x!==u.targetX||u.y!==u.targetY)continue;const retreat=u.hp*100<type.health*(100-a.risk)/2;
+  for(const u of units){const type=c.units.find(v=>v.id===u.type)!;if(u.embarkedOn)continue;const order=tacticalOrder(s,u),threshold=c.tactics?.bot_retreat_hp_percent??(100-a.risk)/2,retreat=u.hp*100<type.health*threshold;
+    if(c.tactics){
+      if(order?.kind==='retreat')continue;
+      if(retreat){if(order?.kind==='hold'&&tacticalSafeHere(c,s,u)&&!visible.some(v=>distance(v,u)<=3))continue;
+        proposals.push({score:250,key:'retreat:'+u.id,cmd:{kind:'stance',seq,troops:[u.id],stance:'retreat'}});continue;}
+      if(order?.kind==='defend'||order?.kind==='escort')continue;
+      if(u.x!==u.targetX||u.y!==u.targetY)continue;
+      if(a.aggression>0&&visible.length){const p=bestTacticalAttackPoint(c,s,u,visible);if(p&&(p.x!==u.x||p.y!==u.y||(p.level??0)!==(u.level??0)))proposals.push({score:45+a.aggression/2,key:'cover:'+u.id,cmd:{kind:'move',seq,troop:u.id,x:p.x,y:p.y,...(c.terrain?{level:p.level??0}:{})}});continue;}
+      if(a.aggression===0&&visible.length&&!order){proposals.push({score:60,key:'defend:'+u.id,cmd:{kind:'stance',seq,troops:[u.id],stance:'defend'}});continue;}
+    }
+    if(u.x!==u.targetX||u.y!==u.targetY)continue;
     if(retreat&&buildings.some(b=>distance(b,u)<=2)&&!visible.some(v=>distance(v,u)<=3))continue;
     const targets=retreat?[...buildings].sort((x,y)=>distance(u,x)-distance(u,y)):visible.filter(v=>distance(u,v)>type.range).sort((x,y)=>distance(u,x)-distance(u,y));
     if(retreat||a.aggression>0){for(const [i,target] of targets.entries())for(const [j,p] of adjacentCandidates(c,s,target,u,knownPositions).entries())proposals.push({score:(retreat?250:35+a.aggression/2)-i/10-j/100,key:'m:'+u.id+':'+i+':'+j,cmd:{kind:'move',seq,troop:u.id,...p}});}
