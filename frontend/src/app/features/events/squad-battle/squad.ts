@@ -64,7 +64,7 @@ export class SquadBattle {
    const world=this.run.rosterProgress(), prior=world?.heroRosters?.[c.roster_id];
    if(!this.prep()||this.session()?.started&&!this.battle()){
     const prep=prepare(c,prior,world?.resources??{},world?.items??{},[]);
-    if(prep)this.save({purchases:[],team:prep.roster.team,moves:[],started:true,auto:false,revision:prior?.revision??0});
+    if(prep)this.save({purchases:[],team:prep.roster.team,moves:[],started:false,auto:false,revision:prior?.revision??0});
     else this.message.set('Teamkonfiguration nicht kompatibel.');
    }
   });});
@@ -77,7 +77,7 @@ export class SquadBattle {
   effect(onCleanup=>{
    if(!this.motion()||this.pause.isOpen()||this.hidden())return;
    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const hit=setTimeout(()=>this.landed.set(true),reduced?0:this.fast()?140:340);
+   const frame=this.motion()!;const hit=setTimeout(()=>{if(!this.landed()){this.landed.set(true);this.sound.play(frame.action.effect==='heal'||frame.action.effect==='shield'?'collect':'tap');}},untracked(this.landed)?0:reduced?0:this.fast()?140:340);
    const timer=setTimeout(()=>{this.motion.set(null);this.flights.set([]);this.landed.set(false);},reduced?100:this.fast()?380:780);
    onCleanup(()=>{clearTimeout(timer);clearTimeout(hit);});
   });
@@ -104,9 +104,10 @@ export class SquadBattle {
  protected begin(){const s=this.session();if(s&&this.prep()){this.selection.set(null);this.message.set('');this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[]});}}
  protected retry(){const s=this.session();if(s){this.motion.set(null);this.selection.set(null);this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[],auto:false});}}
  protected prepareTeam(){this.preparing.set(true);}
+ protected rosterHeroes(){const p=this.prep();return this.config().heroes.filter(h=>p?.roster.team.includes(h.id));}
  protected specialReady(u:Unit){const b=this.battle();return !!b&&u.hp>0&&readySpecial(b,u);}
  protected queued(u:Unit){return this.session()?.queued?.includes(u.key)??false;}
- protected special(u:Unit){const s=this.session();if(!s||s.auto||!this.specialReady(u))return;const q=s.queued??[];this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
+ protected special(u:Unit){const s=this.session();if(!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
  protected toggleAuto(){const s=this.session();if(s)this.save({...s,auto:!s.auto});}
  protected description(a:Ability){return abilityDescription(a);}
  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
@@ -133,7 +134,6 @@ export class SquadBattle {
  private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||this.motion()||!b||!s)return;
   const next=play(this.config(),b,m);if(!next)return;
   if(next.action){this.landed.set(false);this.flights.set(this.makeFlights(b,next.action,m));this.motion.set({before:b,action:next.action});}
-  this.sound.play(next.action?.effect==='heal'||next.action?.effect==='shield'?'collect':'tap');
   this.selection.set(null);this.save({...s,moves:[...s.moves,m],queued:(s.queued??[]).filter(k=>k!==next.action?.actor)});
  }
  private makeFlights(b:Battle,action:CombatAction,m:Move):Flight[]{

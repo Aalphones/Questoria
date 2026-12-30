@@ -1,7 +1,7 @@
 <section class="squad" [class.fast]="fast()" [attr.inert]="pauseOpen()?'':null">
 
 @if (prep(); as p) {
- @if (preparing() || !session()?.started) {
+ @if (preparing()) {
  <div class="briefing"><span class="eyebrow">Begegnung vorbereiten</span><h3>Dein Team ({{p.roster.team.length}}/{{config().team_size}})</h3>
  <p>Die ersten zwei Plätze bilden die Vorderreihe. Wähle eine Figur zum Aufstellen oder Entfernen.</p></div>
  <div class="roster">
@@ -32,6 +32,11 @@
  <h3>Gegnerwellen</h3>
  <div class="wave-preview">@for (wave of config().waves; track $index) { <article><b>Welle {{$index+1}}</b><div>@for (h of wave; track h.id) {<span>@if(picture(h);as src){<img [src]="src" alt="">} <small>{{h.name}} · {{h.hp}} LP</small></span>}</div></article> }</div>
  <button class="primary" (click)="begin()">Kampf starten</button>
+ } @else if (!session()?.started) {
+  <div class="ready-screen" [style.background-image]="background()"><h2>{{config().title}}</h2>
+   <div class="ready-team">@for(h of rosterHeroes();track h.id){@if(picture(h);as src){<img [src]="src" [alt]="h.name">}@else{<span>{{h.name}}</span>}}</div>
+   <div class="battle-controls"><button (click)="prepareTeam()">Team</button><button class="primary" (click)="begin()">Kampf starten</button></div>
+  </div>
  } @else if (displayBattle(); as b) {
   <div class="battle-top">
    <b>Welle {{b.wave+1}} / {{config().waves.length}}</b>
