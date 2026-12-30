@@ -16,7 +16,7 @@ type Tab='campaign'|'heroes'|'team'|'equipment'|'inventory';
 
 @Component({
   selector:'qst-hero-rpg',imports:[RouterLink,ContentError],
-  templateUrl:'./hero-rpg.html',styleUrl:'./hero-rpg.scss',changeDetection:ChangeDetectionStrategy.OnPush,
+  templateUrl:'./hero-rpg.html',styleUrls:['./hero-rpg.scss','./hero-rpg-roster.scss'],changeDetection:ChangeDetectionStrategy.OnPush,
   host: { 'data-game-surface': '' },
 })
 export class HeroRpg {
@@ -31,10 +31,12 @@ export class HeroRpg {
   protected readonly busy=signal(false);
   protected readonly heroFilter=signal('all');
   protected readonly roleFilter=signal('all');
+  protected readonly detailHero=signal<string|null>(null);
+  protected readonly openChapter=signal<string|null>(null);
   protected readonly notice=signal('');
-  protected readonly tabs:readonly {id:Tab;name:string}[]=[
-    {id:'campaign',name:'Kampagne'},{id:'heroes',name:'Helden'},{id:'team',name:'Team'},
-    {id:'equipment',name:'Ausrüstung'},{id:'inventory',name:'Inventar'},
+  protected readonly tabs:readonly {id:Tab;name:string;icon:string}[]=[
+    {id:'campaign',name:'Kampagne',icon:'◈'},{id:'heroes',name:'Helden',icon:'✦'},{id:'team',name:'Team',icon:'♟'},
+    {id:'equipment',name:'Ausrüstung',icon:'⚙'},{id:'inventory',name:'Inventar',icon:'▣'},
   ];
   protected readonly config=computed(()=>{
     const w=this.world();
@@ -93,7 +95,10 @@ export class HeroRpg {
     const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
     inject(DestroyRef).onDestroy(detach);
   }
-  protected select(tab:Tab){this.selected.set(tab);this.notice.set('');}
+  protected select(tab:Tab){this.selected.set(tab);this.notice.set('');this.detailHero.set(null);}
+  protected toggleHero(h:Hero){this.detailHero.set(this.detailHero()===h.id?null:h.id);}
+  protected chapterOpen(id:string){return this.openChapter()===id||(this.openChapter()===null&&this.campaign().find(c=>c.state==='current')?.id===id);}
+  protected toggleChapter(id:string){this.openChapter.set(this.chapterOpen(id)?'closed':id);}
   protected picture(id?:string){const w=this.world();return w&&id?this.content.assetUrl(w,id):null;}
   protected description(a:Ability){return abilityDescription(a);}
   protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}

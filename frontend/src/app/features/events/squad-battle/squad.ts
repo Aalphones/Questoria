@@ -14,7 +14,7 @@ interface Flight { key:string; x:number;y:number;length:number;angle:number;kind
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
- templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss','./squad-prep.scss'], host:{class:'episode-stage-fill'},
+ templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss','./squad-prep.scss','./squad-controls.scss'], host:{class:'episode-stage-fill'},
 })
 export class SquadBattle {
  readonly config=input.required<SquadConfig>(); readonly context=input.required<EventContext>();
