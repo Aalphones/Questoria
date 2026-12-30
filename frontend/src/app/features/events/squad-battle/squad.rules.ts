@@ -33,11 +33,11 @@ export interface Roster { levels:Record<string,number>; team:string[]; revision:
 export interface RosterWrite { expectedRevision:number; team:string[]; purchases:Purchase[]; session:string }
 export type Purchase = { hero:string; kind:'recruit'|'train'|'rank' } | { hero:string; kind:'equip'; slot:string; item:string } | { hero:string; kind:'unequip'; slot:string };
 export interface Preparation { roster:Roster; resources:Record<string,number>; items:Record<string,number> }
-export interface Unit { rank:number; gear:string[]; key:string; hero:Hero; hp:number; max:number; shield:number; poison:number; weakness:number; taunt:number; expose:number; regeneration:number; cooldowns:Record<string,number>; front:boolean; side:'hero'|'enemy'; }
+export interface Unit { charge?:number; rank:number; gear:string[]; key:string; hero:Hero; hp:number; max:number; shield:number; poison:number; weakness:number; taunt:number; expose:number; regeneration:number; cooldowns:Record<string,number>; front:boolean; side:'hero'|'enemy'; }
 export interface CombatImpact {
  key:string; health:number; shield:number; status?:string;
 }
-export interface CombatAction { actor:string; name:string; effect:Effect; impacts:CombatImpact[]; }
+export interface CombatAction { actor:string; ability:string; name:string; effect:Effect; impacts:CombatImpact[]; }
 export interface Battle { units:Unit[]; wave:number; round:number; cursor:number; order:string[]; status:'playing'|'won'|'lost'; log:string; action?:CombatAction; }
 export interface Move { ability:string; target:string }
 export const validId=(x:unknown):x is string=>typeof x==='string' && /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(x) && !['__proto__','constructor','prototype'].includes(x);
@@ -141,7 +141,7 @@ export function impactPower(u:Unit,v:Unit,a:Ability):number {
  if(a.effect==='shield')return Math.min(Math.max(0,v.max-v.shield),power);
  return a.duration??2;
 }
-export function autoMove(b:Battle):Move|null {
+export function autoMove(b:Battle, filter:(a:Ability)=>boolean=()=>true):Move|null {
  const u=actor(b);if(!u)return null;
  const score=(a:Ability,v:Unit)=>{
    const power=impactPower(u,v,a);
@@ -157,12 +157,20 @@ export function autoMove(b:Battle):Move|null {
     case 'taunt':return v.taunt>0||v.hp<v.max*.5?0:Math.ceil(v.shield*.6+v.hp*.12);
    }
  };
- const candidates=u.hero.abilities.filter(a=>available(b,u,a)).flatMap(a=>{
+ const candidates=u.hero.abilities.filter(a=>available(b,u,a)&&filter(a)).flatMap(a=>{
    const ts=targets(b,u,a);
    return ts.map(t=>({ability:a.id,target:t.key,value:a.target.startsWith('all_')?ts.reduce((n,v)=>n+score(a,v),0):score(a,t)}));
  });
  candidates.sort((a,b)=>b.value-a.value||(a.ability<b.ability?-1:a.ability>b.ability?1:0)||(a.target<b.target?-1:a.target>b.target?1:0));
  return candidates[0]?{ability:candidates[0].ability,target:candidates[0].target}:null;
+}
+export function basicAbility(u:Unit){return u.hero.abilities.find(a=>a.cooldown===0&&!a.requires_tag&&a.effect==='damage'&&a.target==='enemy')!;}
+export function readySpecial(b:Battle,u:Unit){return (u.charge??0)>=100&&u.hero.abilities.some(a=>a.id!==basicAbility(u).id&&available(b,u,a)&&targets(b,u,a).length>0);}
+export function autoBattleMove(b:Battle,auto:boolean,queued:string[]):Move|null {
+ const u=actor(b);if(!u)return null;
+ if(u.side==='enemy')return autoMove(b);
+ const basic=basicAbility(u);
+ return ((auto||queued.includes(u.key))&&readySpecial(b,u)?autoMove(b,a=>a.id!==basic.id):null)??autoMove(b,a=>a.id===basic.id);
 }
 export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
  const active=actor(b),a=active?.hero.abilities.find(v=>v.id===m.ability);
@@ -184,6 +192,7 @@ export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
  }
  for(const id of Object.keys(u.cooldowns))u.cooldowns[id]=Math.max(0,u.cooldowns[id]-1);
  u.cooldowns[a.id]=a.cooldown;
+ u.charge=a.id===basicAbility(u).id?Math.min(100,(u.charge??0)+50):0;
  if(u.poison){u.hp=Math.max(0,u.hp-Math.max(1,Math.ceil(u.max*.08)));u.poison--;}
  u.weakness=Math.max(0,u.weakness-1);
  if(u.regeneration&&u.hp>0){u.hp=Math.min(u.max,u.hp+Math.ceil(u.max*.08));u.regeneration--;}
@@ -194,7 +203,7 @@ export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
    const health=v.hp-previous.hp,shield=v.shield-previous.shield;
    return health||shield||status?[{key:v.key,health,shield,...(status?{status}:{})}]:[];
  });
- const next:Battle={...b,units,action:{actor:u.key,name:a.label,effect:a.effect,impacts},log:u.hero.name+': '+a.label+' → '+keys.map(k=>units.find(v=>v.key===k)!.hero.name).join(', ')};
+ const next:Battle={...b,units,action:{actor:u.key,ability:a.id,name:a.label,effect:a.effect,impacts},log:u.hero.name+': '+a.label+' → '+keys.map(k=>units.find(v=>v.key===k)!.hero.name).join(', ')};
  if(!units.some(v=>v.hp>0&&v.side==='hero'))return {...next,status:'lost'};
  if(!units.some(v=>v.hp>0&&v.side==='enemy')){
   if(b.wave===c.waves.length-1)return {...next,status:'won'};
@@ -210,12 +219,12 @@ export function isPurchase(p:unknown):p is Purchase {
  const v=p as Purchase;
  return !!v&&validId(v.hero)&&(['recruit','train','rank'].includes(v.kind)||(v.kind==='equip'&&validId(v.slot)&&catalogId(v.item))||(v.kind==='unequip'&&validId(v.slot)));
 }
-export interface Session { purchases:Purchase[]; team:string[]; moves:Move[]; started:boolean; auto:boolean; revision:number }
+export interface Session { purchases:Purchase[]; team:string[]; moves:Move[]; started:boolean; auto:boolean; revision:number; queued?:string[] }
 export function readSession(s:unknown):Session|null {
  if(typeof s!=='string'||s.length>96000)return null;
  try{
  const v=JSON.parse(s) as Session;
- return !!v&&Array.isArray(v.purchases)&&v.purchases.length<=100&&v.purchases.every(isPurchase)&&Array.isArray(v.team)&&v.team.length<=5&&v.team.every(validId)&&unique(v.team)&&Array.isArray(v.moves)&&v.moves.length<=1000&&v.moves.every(m=>!!m&&validId(m.ability)&&validId(m.target))&&typeof v.started==='boolean'&&typeof v.auto==='boolean'&&int(v.revision,0,1e9)?v:null;
+ return !!v&&Array.isArray(v.purchases)&&v.purchases.length<=100&&v.purchases.every(isPurchase)&&Array.isArray(v.team)&&v.team.length<=5&&v.team.every(validId)&&unique(v.team)&&Array.isArray(v.moves)&&v.moves.length<=1000&&v.moves.every(m=>!!m&&validId(m.ability)&&validId(m.target))&&typeof v.started==='boolean'&&typeof v.auto==='boolean'&&int(v.revision,0,1e9)&&(v.queued===undefined||Array.isArray(v.queued)&&v.queued.length<=5&&v.queued.every(validId)&&unique(v.queued))?v:null;
  }catch{return null;}
 }
 export function replay(c:SquadConfig,r:Roster,moves:Move[]):Battle|null{

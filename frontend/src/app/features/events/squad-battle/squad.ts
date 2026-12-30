@@ -6,7 +6,7 @@ import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { BoardNavigation } from '../assembly/board-navigation';
-import { Ability, abilityDescription, actor, autoMove, available, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, impactPower, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
+import { Ability, abilityDescription, actor, autoMove, autoBattleMove, basicAbility, readySpecial, available, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, impactPower, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
@@ -25,6 +25,7 @@ export class SquadBattle {
  protected readonly message=signal('');
  protected readonly submitting=signal(false);
  protected readonly fast=signal(false);
+ protected readonly preparing=signal(false);
  private readonly hidden=signal(false);
  protected readonly motion=signal<{before:Battle;action:CombatAction}|null>(null);
  protected readonly prep=computed(()=>{
@@ -57,14 +58,14 @@ export class SquadBattle {
    const world=this.run.rosterProgress(), prior=world?.heroRosters?.[c.roster_id];
    if(!this.prep()||this.session()?.started&&!this.battle()){
     const prep=prepare(c,prior,world?.resources??{},world?.items??{},[]);
-    if(prep)this.save({purchases:[],team:prep.roster.team,moves:[],started:false,auto:false,revision:prior?.revision??0});
+    if(prep)this.save({purchases:[],team:prep.roster.team,moves:[],started:true,auto:false,revision:prior?.revision??0});
     else this.message.set('Teamkonfiguration nicht kompatibel.');
    }
   });});
   effect(onCleanup=>{
    const b=this.battle(),s=this.session(),u=this.current();
-   if(this.pause.isOpen()||this.hidden()||this.motion()||b?.status!=='playing'||!s||!u||(!s.auto&&u.side==='hero'))return;
-   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&!this.document.hidden&&this.battle()===b){const m=autoMove(b);if(m)this.move(m);}},this.fast()?120:250);
+   if(this.pause.isOpen()||this.hidden()||this.preparing()||this.motion()||b?.status!=='playing'||!s||!u)return;
+   const timer=setTimeout(()=>{if(!this.pause.isOpen()&&!this.document.hidden&&this.battle()===b){const latest=this.session();const m=autoBattleMove(b,!!latest?.auto,latest?.queued??[]);if(m)this.move(m);}},this.fast()?80:210);
    onCleanup(()=>clearTimeout(timer));
   });
   effect(onCleanup=>{
@@ -80,21 +81,25 @@ export class SquadBattle {
  }
  private save(s:Session){this.stored.set(JSON.stringify(s));}
  protected picture(hero:Hero){return hero.sprite?this.content.assetUrl(this.context(),hero.sprite):null;}
- protected pick(h:Hero){const s=this.session();if(!s||!this.prep()?.roster.levels[h.id]||s.started)return;
+ protected pick(h:Hero){const s=this.session();if(!s||!this.prep()?.roster.levels[h.id]||!this.preparing())return;
   const team=s.team.includes(h.id)?s.team.filter(id=>id!==h.id):[...s.team.slice(0,this.config().team_size-1),h.id];
   if(team.length&&team.length<=this.config().team_size)this.save({...s,team});
  }
- protected rotate(id:string){const s=this.session();if(!s||s.started)return;this.save({...s,team:[id,...s.team.filter(x=>x!==id)]});}
+ protected rotate(id:string){const s=this.session();if(!s||!this.preparing())return;this.save({...s,team:[id,...s.team.filter(x=>x!==id)]});}
  protected purchase(h:Hero,kind:'recruit'|'train'|'rank'){this.applyPurchase({hero:h.id,kind});}
  protected equip(h:Hero,g:Gear){this.applyPurchase({hero:h.id,kind:'equip',slot:g.slot,item:g.item_id});}
  protected unequip(h:Hero,slot:string){this.applyPurchase({hero:h.id,kind:'unequip',slot});}
- private applyPurchase(p:Purchase){const s=this.session(),world=this.run.rosterProgress(),c=this.config();if(!s||s.started)return;
+ private applyPurchase(p:Purchase){const s=this.session(),world=this.run.rosterProgress(),c=this.config();if(!s||!this.preparing())return;
   const purchases=[...s.purchases,p];
   if(prepare(c,world?.heroRosters?.[c.roster_id],world?.resources??{},world?.items??{},purchases,s.team))this.save({...s,purchases});
   else this.message.set('Die Voraussetzungen oder Materialien fehlen.');
  }
- protected begin(){const s=this.session();if(s&&this.prep()){this.selection.set(null);this.message.set('');this.save({...s,started:true,moves:[]});}}
- protected retry(){const s=this.session();if(s){this.motion.set(null);this.selection.set(null);this.save({...s,started:false,moves:[],auto:false});}}
+ protected begin(){const s=this.session();if(s&&this.prep()){this.selection.set(null);this.message.set('');this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[]});}}
+ protected retry(){const s=this.session();if(s){this.motion.set(null);this.selection.set(null);this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[],auto:false});}}
+ protected prepareTeam(){this.preparing.set(true);}
+ protected specialReady(u:Unit){const b=this.battle();return !!b&&u.hp>0&&readySpecial(b,u);}
+ protected queued(u:Unit){return this.session()?.queued?.includes(u.key)??false;}
+ protected special(u:Unit){const s=this.session();if(!s||s.auto||!this.specialReady(u))return;const q=s.queued??[];this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
  protected toggleAuto(){const s=this.session();if(s)this.save({...s,auto:!s.auto});}
  protected description(a:Ability){return abilityDescription(a);}
  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
@@ -122,7 +127,7 @@ export class SquadBattle {
   const next=play(this.config(),b,m);if(!next)return;
   if(next.action)this.motion.set({before:b,action:next.action});
   this.sound.play(next.action?.effect==='heal'||next.action?.effect==='shield'?'collect':'tap');
-  this.selection.set(null);this.save({...s,moves:[...s.moves,m]});
+  this.selection.set(null);this.save({...s,moves:[...s.moves,m],queued:(s.queued??[]).filter(k=>k!==next.action?.actor)});
  }
  protected complete(){const s=this.session(),b=this.battle(),p=this.prep();if(!s||!p||b?.status!=='won'||this.motion()||this.submitting())return;
   this.submitting.set(true);
