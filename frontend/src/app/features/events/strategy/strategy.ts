@@ -1,3 +1,4 @@
+import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
@@ -50,6 +51,8 @@ export class Strategy {
     const global=new Set([...c.buildings.flatMap(b=>[...b.costs.map(m=>m.resource_id),...(b.produces?[b.produces.resource_id]:[])]),...c.units.flatMap(u=>u.costs.map(m=>m.resource_id)),...(c.research??[]).flatMap(t=>t.costs.map(m=>m.resource_id))]);
     return c.resources.filter(r=>!local.has(r.id)||global.has(r.id)||c.civic?.currency===r.id);
   });
+  protected readonly scenarioTitle=computed(()=>this.config().scenario?.goals.find(g=>g.id===this.config().scenario?.win)?.label??null);
+  protected readonly scenarioProgress=computed(()=>this.state()?.scenario?.goals[this.config().scenario?.win??'']);
   protected readonly goalDelivered=computed(()=>this.state()?.logistics?.delivered[this.config().goal.destination??'']?.[this.config().goal.resource??'']??0);
   protected readonly selectedTech=signal<string|null>(null);
   protected readonly researchDetail=computed(()=>this.config().research?.find(t=>t.id===this.selectedTech())??null);
@@ -158,7 +161,7 @@ export class Strategy {
     const max=('ready' in e?this.config().buildings:this.config().units).find(d=>d.id===e.type)?.health??1;
     return Math.max(0,e.hp/max*100);
   }
-  protected blocked(p:Cell):boolean{return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y);}
+  protected blocked(p:Cell):boolean{const s=this.state();return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y)||!!s&&scenarioCellBlocked(s,p);}
   protected build(type:string):void{this.shipping.set(null);this.routesOpen.set(false);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
   protected select(id:string):void{this.researchOpen.set(false);this.routesOpen.set(false);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
@@ -324,7 +327,7 @@ export class Strategy {
   protected toggle():void{if(this.state()?.phase==='active'&&!this.fault()){this.paused.update(v=>!v);if(this.paused())this.run.flushInteraction();this.notice.set('');}}
   protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}
   protected retry():void{
-    if(this.writing()||this.state()?.phase!=='lost')return;
+    if(this.writing()||!['lost','draw'].includes(this.state()?.phase??'active'))return;
     this.paused.set(true);this.selected.set(null);this.buildKind.set(null);
     void this.save(initialStrategy(this.config()));
   }

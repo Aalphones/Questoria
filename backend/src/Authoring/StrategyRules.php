@@ -157,6 +157,10 @@ final class StrategyRules
         }
         StrategyLogisticsRules::check($config, $path, $resources, $buildings);
         StrategyCivicRules::check($config, $path, $resources, $buildings);
+        StrategyScenarioRules::check($config, $path);
+        if (isset($config['scenario'])) {
+            return; // Composite goals have independent semantic validation.
+        }
         $goal = $config['goal'];
         if (in_array($goal['kind'], ['delivery', 'population'], true)) {
             return; // Local delivery target validated by StrategyLogisticsRules.

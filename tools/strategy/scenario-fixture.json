@@ -1,0 +1,253 @@
+{
+  "id": "labor_furtwacht",
+  "title": "Die gesperrte Furt",
+  "instruction": "Warte, bis die Furt wieder frei ist. Bringe den Hüter auf das markierte Feld und halte es.",
+  "columns": 10,
+  "rows": 7,
+  "duration_ticks": 500,
+  "blocked": [
+    {
+      "x": 4,
+      "y": 0
+    },
+    {
+      "x": 4,
+      "y": 1
+    },
+    {
+      "x": 4,
+      "y": 5
+    },
+    {
+      "x": 4,
+      "y": 6
+    }
+  ],
+  "resources": [
+    {
+      "id": "supply",
+      "label": "Vorrat",
+      "initial": 8,
+      "capacity": 40
+    }
+  ],
+  "buildings": [
+    {
+      "id": "lantern",
+      "label": "Leuchtfeuer",
+      "width": 2,
+      "height": 2,
+      "health": 40,
+      "build_ticks": 100,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "label": "Vorratshof",
+      "width": 1,
+      "height": 1,
+      "health": 14,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 3
+        }
+      ],
+      "produces": {
+        "resource_id": "supply",
+        "amount": 2
+      },
+      "interval_ticks": 40
+    },
+    {
+      "id": "workshop",
+      "label": "Wachhaus",
+      "width": 1,
+      "height": 1,
+      "health": 18,
+      "build_ticks": 30,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 4
+        }
+      ],
+      "trains": [
+        "guard"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Hüter",
+      "health": 18,
+      "move_ticks": 5,
+      "damage": 4,
+      "range": 3,
+      "attack_ticks": 12,
+      "projectile_ticks": 6,
+      "costs": [
+        {
+          "resource_id": "supply",
+          "amount": 4
+        }
+      ],
+      "train_ticks": 25
+    },
+    {
+      "id": "drifter",
+      "label": "Schatten",
+      "health": 10,
+      "move_ticks": 8,
+      "damage": 2,
+      "range": 1,
+      "attack_ticks": 20,
+      "projectile_ticks": 4,
+      "costs": [],
+      "train_ticks": 25
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "home",
+      "type": "lantern",
+      "side": "player",
+      "x": 0,
+      "y": 2
+    },
+    {
+      "id": "barracks",
+      "type": "workshop",
+      "side": "player",
+      "x": 1,
+      "y": 5
+    }
+  ],
+  "starting_units": [
+    {
+      "id": "hero",
+      "type": "guard",
+      "side": "player",
+      "x": 2,
+      "y": 3
+    }
+  ],
+  "protect": "home",
+  "goal": {
+    "kind": "stockpile",
+    "resource": "supply",
+    "amount": 8
+  },
+  "scenario": {
+    "goals": [
+      {
+        "id": "safe",
+        "label": "Furt wieder frei",
+        "kind": "time",
+        "amount": 60
+      },
+      {
+        "id": "zone",
+        "label": "Ufer erreichen",
+        "kind": "occupy",
+        "side": "player",
+        "area": {
+          "x": 5,
+          "y": 3,
+          "width": 1,
+          "height": 1
+        },
+        "amount": 1
+      },
+      {
+        "id": "hold",
+        "label": "Ufer halten",
+        "kind": "hold",
+        "item": "zone",
+        "amount": 24,
+        "interruption": "reset"
+      },
+      {
+        "id": "shipment",
+        "label": "Nachschub erhalten",
+        "kind": "stockpile",
+        "resource": "supply",
+        "amount": 10
+      },
+      {
+        "id": "win",
+        "label": "Furt sichern",
+        "kind": "sequence",
+        "items": [
+          "safe",
+          "hold",
+          "shipment"
+        ]
+      },
+      {
+        "id": "lost",
+        "label": "Leuchtfeuer verloren",
+        "kind": "destroyed",
+        "entity": "home"
+      }
+    ],
+    "win": "win",
+    "lose": "lost",
+    "triggers": [
+      {
+        "id": "warn",
+        "at": 10,
+        "max": 1,
+        "action": {
+          "kind": "announce",
+          "label": "Hochwasser!",
+          "duration": 80,
+          "style": "warning"
+        }
+      },
+      {
+        "id": "flood",
+        "at": 20,
+        "max": 1,
+        "action": {
+          "kind": "block",
+          "cells": [
+            {
+              "x": 4,
+              "y": 2
+            },
+            {
+              "x": 4,
+              "y": 3
+            },
+            {
+              "x": 4,
+              "y": 4
+            }
+          ],
+          "duration": 40,
+          "label": "Furt gesperrt"
+        }
+      },
+      {
+        "id": "supply",
+        "at": 70,
+        "condition": "hold",
+        "max": 1,
+        "action": {
+          "kind": "grant",
+          "resource": "supply",
+          "amount": 2,
+          "label": "Nachschub angekommen"
+        }
+      }
+    ]
+  }
+}

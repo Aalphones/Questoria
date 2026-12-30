@@ -184,18 +184,18 @@ final class SavegameValidator
             $fail();
         }
         $value = json_decode($raw, true);
-        if (is_array($value) && !array_key_exists('logistics', $value) && strlen($raw) > 24000) {
+        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && strlen($raw) > 24000) {
             $fail();
         }
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
-            || !in_array($value['phase'] ?? '', ['active', 'won', 'lost'], true)) {
+            || !in_array($value['phase'] ?? '', ['active', 'won', 'lost', 'draw'], true)) {
             $fail();
         }
         $entities = static fn (mixed $v): bool => is_array($v) && array_is_list($v) && count($v) <= 40;
@@ -209,6 +209,45 @@ final class SavegameValidator
         foreach ($value['resources'] as $name => $amount) {
             if (!$id((string) $name) || !$int($amount, 0, 100000)) {
                 $fail();
+            }
+        }
+        if (array_key_exists('scenario', $value)) {
+            $scenario = $value['scenario'];
+            if (!is_array($scenario) || array_diff(array_keys($scenario), ['goals', 'triggerCounts', 'triggerLast', 'blocked', 'notices']) !== []
+                || !is_array($scenario['goals'] ?? null) || count($scenario['goals']) > 32
+                || !is_array($scenario['triggerCounts'] ?? null) || count($scenario['triggerCounts']) > 20
+                || !is_array($scenario['triggerLast'] ?? null) || count($scenario['triggerLast']) > 20
+                || !is_array($scenario['blocked'] ?? null) || !array_is_list($scenario['blocked']) || count($scenario['blocked']) > 128
+                || !is_array($scenario['notices'] ?? null) || !array_is_list($scenario['notices']) || count($scenario['notices']) > 8) {
+                $fail();
+            }
+            foreach ($scenario['goals'] as $key => $progress) {
+                if (!$id((string) $key) || !is_array($progress) || array_diff(array_keys($progress), ['value', 'complete']) !== []
+                    || !$int($progress['value'] ?? null, 0, 100000) || !is_bool($progress['complete'] ?? null)) {
+                    $fail();
+                }
+            }
+            foreach (['triggerCounts' => 20, 'triggerLast' => 6000] as $property => $maximum) {
+                foreach ($scenario[$property] as $key => $n) {
+                    if (!$id((string) $key) || !$int($n, 0, $maximum)) {
+                        $fail();
+                    }
+                }
+            }
+            foreach ($scenario['blocked'] as $block) {
+                if (!is_array($block) || array_diff(array_keys($block), ['x', 'y', 'until']) !== []
+                    || !$int($block['x'] ?? null, 0, 127) || !$int($block['y'] ?? null, 0, 127)
+                    || !$int($block['until'] ?? null, 1, 7200)) {
+                    $fail();
+                }
+            }
+            foreach ($scenario['notices'] as $notice) {
+                if (!is_array($notice) || array_diff(array_keys($notice), ['key', 'label', 'style', 'until']) !== []
+                    || !is_string($notice['key'] ?? null) || strlen($notice['key']) > 64
+                    || !is_string($notice['label'] ?? null) || mb_strlen($notice['label']) > 120 || trim($notice['label']) === ''
+                    || !in_array($notice['style'] ?? null, ['warning', 'info', 'success'], true) || !$int($notice['until'] ?? null, 1, 7200)) {
+                    $fail();
+                }
             }
         }
         $research = $value['research'] ?? null;

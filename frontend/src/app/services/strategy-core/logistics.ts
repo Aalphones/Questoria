@@ -1,3 +1,4 @@
+import {scenarioCellBlocked} from './scenario';
 import type { Material } from '../../models/economy.types';
 import type { DataObject } from '../../models/dynamic-data.types';
 import { aggregate } from '../material.rules';
@@ -113,7 +114,7 @@ export function logisticsCommand(c:StrategyConfig,s:StrategyState,cmd:LogisticsC
   return {ok:true,logistics:l};
 }
 function passable(c:StrategyConfig,s:StrategyState,p:Cell):boolean{
-  return p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&!s.structures.some(b=>contains(area(c,b),p));
+  return p.x>=0&&p.x<c.columns&&p.y>=0&&p.y<c.rows&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&!scenarioCellBlocked(s,p)&&!s.structures.some(b=>contains(area(c,b),p));
 }
 function borders(c:StrategyConfig,s:StrategyState,b:Structure):Cell[]{
   const a=area(c,b),points:Cell[]=[];

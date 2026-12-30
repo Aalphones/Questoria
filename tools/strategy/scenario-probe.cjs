@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const result=esbuild.buildSync({stdin:{contents:"export * from './services/strategy-core/simulation';export * from './services/strategy-core/scenario';export * from './services/strategy-core/economic-primitives';",resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
+const moduleObj={exports:{}};new Function('module','exports',result.outputFiles[0].text)(moduleObj,moduleObj.exports);const r=moduleObj.exports;
+const c=JSON.parse(fs.readFileSync(path.join(__dirname,'scenario-fixture.json'),'utf8'));assert(r.isStrategyConfig(c));
+let s=r.initialStrategy(c);for(let n=0;n<20;n++)s=r.advanceStrategy(c,s);
+assert.equal(s.scenario.triggerCounts.warn,1);assert.equal(s.scenario.triggerCounts.flood,1);assert(r.scenarioCellBlocked(s,{x:4,y:3}));
+assert.equal(r.command(c,s,{kind:'move',seq:1,troop:'hero',x:5,y:3}).reason,'route');
+const floodSnapshot=JSON.stringify(s);assert.deepEqual(r.restoreStrategy(c,floodSnapshot),s);
+for(let n=0;n<40;n++)s=r.advanceStrategy(c,s);assert.equal(s.tick,60);assert(!r.scenarioCellBlocked(s,{x:4,y:3}));
+const move=r.command(c,s,{kind:'move',seq:1,troop:'hero',x:5,y:3});assert(move.ok);s=move.state;
+let held=false;for(let n=0;n<200&&s.phase==='active';n++){s=r.advanceStrategy(c,s);if(s.scenario.goals.hold.value>0&&s.scenario.goals.hold.value<24)held=true;}
+assert(held);assert.equal(s.phase,'won');assert.equal(s.resources.supply,10);assert.equal(s.scenario.triggerCounts.supply,1);assert.equal(s.scenario.goals.win.value,3);
+assert.deepEqual(r.restoreStrategy(c,JSON.stringify(s)),s);const forged=JSON.parse(JSON.stringify(s));forged.scenario.triggerCounts.supply=2;assert.equal(r.restoreStrategy(c,JSON.stringify(forged)),null);
+const cyclic=structuredClone(c);cyclic.scenario.goals.find(g=>g.id==='hold').item='win';assert(!r.isStrategyConfig(cyclic));
+const invalid=structuredClone(c);invalid.scenario.triggers[1].action.cells[0].x=100;assert(!r.isStrategyConfig(invalid));
+const draw=structuredClone(c);draw.scenario.win='safe';draw.scenario.lose='safe';let d=r.initialStrategy(draw);for(let i=0;i<60;i++)d=r.advanceStrategy(draw,d);assert.equal(d.phase,'draw');
+assert.deepEqual(r.settleCappedCycle(2,30,270,100,3,7),{ready:7,remainder:0});assert.deepEqual([...r.allocateShortage([{id:'a',needed:3},{id:'b',needed:2}],4)],[['a',3],['b',1]]);
+fs.writeFileSync('/tmp/questoria-scenario-checkpoint.json',JSON.stringify(s));
+console.log('Scenario: timed flood and warning, blocked and restored route, hold + ordered goals, finite actual grant, simultaneous draw, replay and tamper; win tick '+s.tick+'. Shared city capacity and workforce verified.');

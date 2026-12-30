@@ -2425,3 +2425,25 @@ Abenteuer: `mode: distance` (Standard), Abschluss am Ziel. Endlosfahrt:
 `mode: endless` nur im bestehenden Single-Game-Welttyp. Das Höhenprofil wird
 periodisch gespiegelt, die Fahrt endet bei Unfall bzw. begrenzter Sicherheitszeit.
 Keine Übernahme frei behaupteter Münzen, Fahrzeugstufen oder Bestweiten.
+
+#### Optionale Szenarioziele und Kartenereignisse
+
+`strategy_simulation.config.scenario` definiert einen eigenen Sieg-/Niederlagenbaum
+über referenzierte Ziel-IDs. Kombiniere `all`, `any`, `sequence` und `hold`
+mit realen Mengen, Lieferung, Versorgung, Forschungsziel, Gebiet, Zeit und
+Entitäten. `sequence` verlangt die Schritte in der festgelegten Reihenfolge;
+`hold` zählt aktive Simulationsschritte und setzt bei Unterbrechung zurück
+oder pausiert nach Autorenregel. Gleichzeitiger Sieg/Niederlage ergibt
+standardmäßig Unentschieden. Die alte Einzelzieldefinition bleibt für bestehende
+Welten kompatibel; bei vorhandenem Szenario gelten dessen Ziele.
+
+Gebundene Auslöser (`at`, optionale Zielbedingung, `max`, Wiederholabstand)
+können kurze Hinweise, zeitweilig gesperrte Rasterfelder, zulässige
+Verstärkung oder einen definierten Nachschub auslösen. Keine Sofortschleifen;
+blockierte Verstärkung wartet auf ein freies Feld. Triggersperren gehören zum
+gespeicherten Partiezustand, nicht zu modifiziertem Content. Rezept-/Lagersystem,
+Zeit und Replay bleiben gemeinsame Regeln. Beispiel: `scenario_lab` über
+`get_schema("strategy_simulation", 2)`.
+
+Questoria ist ausschließlich ein Solospiel, einschließlich KI-Gegnern und
+KI-Handelspartnern. Multiplayer/Online-Lobbys sind nicht Teil des Produkts.
