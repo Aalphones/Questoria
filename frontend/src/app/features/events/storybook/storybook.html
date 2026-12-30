@@ -22,7 +22,7 @@
         </div>
       }
     </div>
-    @if ((textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed) && !turning()) {
+    @if ((textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine()) && !turning()) {
       <p class="cinema-caption" aria-live="polite">{{ segment().text }}</p>
     }
     <div class="cinema-bottom">
@@ -35,18 +35,17 @@
         <button type="button" aria-label="Vorheriges Bild" [disabled]="pageIndex()===0||turning()!==0" (click)="turn(-1)">⏮</button>
         <button type="button" aria-label="Dieses Bild wiederholen" [disabled]="turning()!==0" (click)="replay()">↶</button>
         <button type="button" [attr.aria-label]="paused()?'Fortsetzen':'Pause'" [attr.aria-pressed]="paused()" (click)="togglePause()">{{ paused() ? '▶' : '⏸' }}</button>
-        <button type="button" [attr.aria-label]="auto()?'Automatik ausschalten':'Automatik einschalten'" [attr.aria-pressed]="auto()" (click)="toggleAuto()">Auto</button>
+        <button type="button" [attr.aria-label]="auto()?'Automatik ausschalten':'Automatik einschalten'" [attr.aria-pressed]="auto()" (click)="toggleAuto()">↻</button>
         <button type="button" aria-label="Untertitel" [attr.aria-pressed]="textVisible()" (click)="toggleText()">CC</button>
         <button type="button" [disabled]="turning()!==0" [attr.aria-label]="pageIndex()+1===config().pages.length?'Schließen':'Nächstes Bild'" (click)="turn(1)">⏭</button>
-        <button type="button" class="cinema-skip" (click)="finish()">Überspringen</button>
-        @if (voice.autoplayBlocked()) { <button type="button" (click)="voice.unlock()">Ton starten</button> }
+        <button type="button" class="cinema-skip" aria-label="Geschichte überspringen" (click)="finish()">»</button>
+        @if (voice.autoplayBlocked()) { <button type="button" aria-label="Ton starten" (click)="voice.unlock()">♪</button> }
       </nav>
     </div>
   </section>
 } @else {
 <section class="book" [class.book--dark]="config().paper === 'dark'" [class.book--white]="config().paper === 'white'" aria-label="Bilderbuch">
-  <header><h2>{{ config().title }}</h2><span role="status">Seite {{ pageIndex() + 1 }} / {{ config().pages.length }}</span>
-    <button type="button" class="skip" (click)="finish()">Überspringen</button></header>
+  <header><h2>{{ config().title }}</h2><span role="status" [attr.aria-label]="'Seite '+(pageIndex()+1)+' von '+config().pages.length">{{pageIndex()+1}}/{{config().pages.length}}</span><button type="button" class="skip" aria-label="Buch überspringen" (click)="finish()">»</button></header>
   <div class="book-progress" aria-label="Lesefortschritt" role="progressbar" [attr.aria-valuenow]="readFraction()*100" aria-valuemin="0" aria-valuemax="100">
     <i [style.width.%]="readFraction()*100"></i>
   </div>
@@ -58,7 +57,7 @@
     <img class="illustration" [src]="url(page().illustration)" [alt]="page().alt ?? ''" draggable="false">
     @for (layer of page().layers ?? []; track $index) { <qst-scene-layer [layer]="layer" [context]="context()" [active]="!isPaused() && !turning()" [loop]="true"/> }
     </div>
-    @if (textVisible() && !turning()) {
+    @if ((textVisible() || !voice.soundOn() || voice.taskHearing().audioFailed || voice.autoplayBlocked() || !voice.spokenLine()) && !turning()) {
       @for (line of [segment()]; track segmentIndex()) {
         <p [class]="'overlay overlay--' + (page().text_position ?? 'bottom')" aria-live="polite">{{ line.text }}</p>
       }
@@ -93,15 +92,15 @@
   }
   <nav aria-label="Buchsteuerung">
     <div class="page-controls">
-      <button type="button" [disabled]="pageIndex() === 0 || turning() !== 0" (click)="turn(-1)">← Zurück</button>
-      <button type="button" (click)="togglePause()" [attr.aria-pressed]="paused()">{{ paused() ? 'Fortsetzen' : 'Pause' }}</button>
-      <button type="button" [disabled]="turning() !== 0" (click)="turn(1)">{{ pageIndex() + 1 === config().pages.length ? 'Schließen' : 'Weiter →' }}</button>
+      <button type="button" [disabled]="pageIndex() === 0 || turning() !== 0" (click)="turn(-1)" aria-label="Vorherige Seite">⏮</button>
+      <button type="button" (click)="togglePause()" [attr.aria-label]="paused()?'Fortsetzen':'Pause'" [attr.aria-pressed]="paused()">{{ paused() ? '▶' : '⏸' }}</button>
+      <button type="button" [disabled]="turning() !== 0" (click)="turn(1)" [attr.aria-label]="pageIndex()+1===config().pages.length?'Buch schließen':'Nächste Seite'">⏭</button>
     </div>
     <div class="reading-controls">
-      <button type="button" (click)="replay()" aria-label="Noch einmal hören">↶ Nochmal</button>
-      <button type="button" (click)="toggleAuto()" [attr.aria-pressed]="auto()">{{ auto() ? 'Auto an' : 'Auto aus' }}</button>
-      <button type="button" (click)="toggleText()" [attr.aria-pressed]="textVisible()">Text</button>
-      @if (voice.autoplayBlocked()) { <button type="button" (click)="voice.unlock()">Ton starten</button> }
+      <button type="button" (click)="replay()" aria-label="Noch einmal hören">↶</button>
+      <button type="button" (click)="toggleAuto()" aria-label="Automatische Wiedergabe" [attr.aria-pressed]="auto()">↻</button>
+      <button type="button" (click)="toggleText()" aria-label="Text anzeigen" [attr.aria-pressed]="textVisible()">CC</button>
+      @if (voice.autoplayBlocked()) { <button type="button" aria-label="Ton starten" (click)="voice.unlock()">♪</button> }
     </div>
   </nav>
 </section>

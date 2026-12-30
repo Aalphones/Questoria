@@ -33,7 +33,7 @@ export function isStorybookConfig(value: unknown): value is StorybookConfig {
   templateUrl: './storybook.html',
   styleUrl: './storybook.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {'(keydown.arrowleft)': 'turn(-1)', '(keydown.arrowright)': 'turn(1)'},
+  host: {class:'episode-stage-fill','(keydown.arrowleft)': 'turn(-1)', '(keydown.arrowright)': 'turn(1)'},
 })
 export class Storybook {
   readonly config = input.required<StorybookConfig>();
@@ -159,6 +159,7 @@ export class Storybook {
     this.run.trackInteraction({ pageIndex: this.pageIndex, segmentIndex: this.segmentIndex });
     afterNextRender(() => {
       this.auto.set(this.config().auto ?? true);
+      if(!this.cinematic())this.textVisible.set(this.config().captions ?? this.voice.mode()!=='listen');
       if(this.cinematic()){
         this.textVisible.set(this.config().captions ?? false);
         const musicId=this.config().music_asset_id;

@@ -75,3 +75,10 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } .stage--open .stage__rays { opacity: .12; } }
 
 .stage--paused, .stage--paused * { animation-play-state: paused !important; }
+.stage__hint{font-size:1.6rem;color:#ffd77c;animation:hint 1.2s ease-in-out infinite alternate;pointer-events:none}
+@keyframes hint {from{opacity:.55;translate:0 .2rem}to{opacity:1;translate:0 0}}
+.stage--single:not(:has(.stage__chest)) .stage__loot{flex:1;align-content:center;min-height:0}
+.stage--single:not(:has(.stage__chest)) .stage__tiles li{width:min(72vw,55dvh,24rem);background:transparent;border:0;padding:0;font-size:clamp(1rem,3vmin,1.3rem)}
+.stage--single:not(:has(.stage__chest)) .stage__tiles img,.stage--single:not(:has(.stage__chest)) .stage__symbol{height:min(38dvh,28rem);object-fit:contain;filter:drop-shadow(0 .6rem 1rem #020810aa)}
+.stage__flip--front{cursor:pointer}
+.stage__flip--front:active{transform:translateY(2px)}

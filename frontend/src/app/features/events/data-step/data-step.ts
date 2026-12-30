@@ -14,6 +14,7 @@ import type { DisplayData, Face } from './presentation';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-step.html',
   styleUrl: './data-step.scss',
+  host:{class:'episode-stage-fill'},
 })
 export class DataStep implements OnInit {
   readonly config = input.required<MissionData | DisplayData>();
@@ -95,6 +96,8 @@ export class DataStep implements OnInit {
     const labels = (face.layers ?? []).flatMap(layer => layer.label ? [layer.label] : []);
     return labels.length ? labels.join(', ') : 'Bild';
   }
+
+  protected canSpeak(face:Face):boolean{return !!face.sound || face.items.some(item=>!!item.text || item.hidden) || !!face.layers?.some(layer=>!!layer.label)}
 
   protected speak(face: Face): void {
     const words = [

@@ -19,7 +19,6 @@ import { NarrationService } from '../../../services/narration.service';
 import { StagePause } from '../../episode/stage-pause';
 import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
-import { ReadAloudButton } from '../../../ui/read-aloud-button/read-aloud-button';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StageFigure } from './dialog.types';
 import { mayAutoAdvance, visibleSubtitle, VoiceStatus } from './dialog-playback';
@@ -42,7 +41,7 @@ const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<s
  */
 @Component({
   selector: 'qst-dialog',
-  imports: [ImageSlot, ReadAloudButton, Icon],
+  imports: [ImageSlot, Icon],
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,8 +59,7 @@ export class Dialog {
   readonly context = input.required<EventContext>();
 
   private readonly lineIndex = signal(0);
-  protected readonly cinematic = computed(() => this.config().presentation === 'cinematic');
-  protected readonly modernControls = computed(() => this.cinematic() || this.config().auto_advance === true || this.config().subtitles !== undefined);
+  protected readonly cinematic = computed(() => this.config().presentation !== 'classic');
   protected readonly cinemaCaption = computed(() => this.cinematic() || this.config().subtitles !== undefined);
   protected readonly auto = linkedSignal(() => this.config().auto_advance === true);
   protected readonly paused = signal(false);
@@ -117,7 +115,7 @@ export class Dialog {
 
   protected readonly transition = computed(() => this.currentLine()?.transition ?? 'slide');
   protected readonly subtitleMode = computed(() => visibleSubtitle(
-    this.config().subtitles ?? 'full',
+    this.config().subtitles ?? (this.cinematic() ? 'hidden' : 'full'),
     this.voiceStatus() === 'playing' && !this.isSpeaking() ? 'idle' : this.voiceStatus(),
     this.narration.soundOn(), this.isPaused(), this.narration.mode() === 'read', this.fullSubtitle(),
   ));
@@ -302,7 +300,7 @@ export class Dialog {
     while(index>=0 && lines[index]?.position!==position)index--;
     // Cinematic staging brings the other speaking figure on screen before
     // their first utterance. Classic retains its original reveal behavior.
-    if(index<0 && this.cinematic())index=lines.findIndex(line=>line.position===position);
+    if(index<0 && this.config().presentation==='cinematic')index=lines.findIndex(line=>line.position===position);
     if(index>=0) {
       const line = lines[index];
       if (line !== undefined && line.position === position) {

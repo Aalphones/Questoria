@@ -14,6 +14,7 @@ import { EpisodeRun } from '../../episode/episode-run';
   imports: [RewardStage],
   templateUrl: './reward.html',
   styleUrl: './reward.scss',
+  host:{class:'episode-stage-fill'},
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Reward {

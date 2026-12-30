@@ -1,4 +1,4 @@
-<div class="stage" [class.stage--open]="isOpen()" [class.stage--summary]="summary()" [class.stage--paused]="paused()">
+<div class="stage" [class.stage--open]="isOpen()" [class.stage--summary]="summary()" [class.stage--paused]="paused()" [class.stage--single]="summary() && tiles().length===1">
   <div class="stage__rays" aria-hidden="true"></div>
   @if (presentation() === 'chest') {
     <button class="stage__object stage__chest" type="button" aria-label="Schatztruhe öffnen"
@@ -34,15 +34,15 @@
     </button>
   }
   @if (!isOpen()) {
-    <button type="button" class="stage__primary" [disabled]="loading()" (click)="open()">Öffnen</button>
+    <span class="stage__hint" aria-hidden="true">✦</span>
   } @else if (!canReveal()) {
     @if (animationDone()) { <p role="status">…</p> }
   } @else if (!summary()) {
     @if (current(); as card) {
     <div class="stage__turn">
       <p class="stage__counter">{{ index() + 1 }} / {{ cards().length }}</p>
-      <button type="button" class="stage__flip" [class.stage__flip--front]="revealed()" [disabled]="revealed()"
-        [attr.aria-label]="revealed() ? card.name : 'Karte umdrehen'" (click)="flip()">
+      <button type="button" class="stage__flip" [class.stage__flip--front]="revealed()" [disabled]="paused()"
+        [attr.aria-label]="revealed() ? card.name+'. Nächste Karte' : 'Karte umdrehen'" (click)="revealed()?next():flip()">
         <span class="stage__face stage__back">✦</span>
         @if (revealed()) {
           <span class="stage__face stage__front">
@@ -52,8 +52,7 @@
         }
       </button>
       <div class="stage__actions">
-        <button class="stage__secondary" type="button" (click)="showAll()">Alle aufdecken</button>
-        @if (revealed()) { <button class="stage__primary" type="button" (click)="next()">Weiter</button> }
+        <button class="stage__secondary" type="button" (click)="showAll()" aria-label="Alle Karten aufdecken">»</button>
       </div>
     </div>
     }
@@ -70,7 +69,7 @@
           </li>
         }
       </ul>
-      @if (preview()) { <small>Gutschrift beim Missionsabschluss</small> }
+      @if (preview()) { <small class="visually-hidden">Gutschrift beim Missionsabschluss</small> }
     </div>
     <button class="stage__primary" type="button" (click)="finished.emit()">Mitnehmen</button>
   }

@@ -172,3 +172,21 @@
 .wait span { animation: waiting 1.15s ease-in-out infinite alternate; color: var(--look-primary); }
 @keyframes waiting { to { opacity: .5; transform: scale(.85); } }
 @media(prefers-reduced-motion: reduce) { .wait span { animation: none; } }
+/* Image-led presentation: the original reference image remains large and anchored.
+   Authored frames, multiple cards and text-only layouts remain deliberate. */
+.single-visual .tile {
+  background:transparent;box-shadow:none;padding:0;gap:.3rem;color:#fff7ec;
+  img{max-block-size:min(72cqh,42rem);max-inline-size:min(88cqw,60rem);object-fit:contain;filter:drop-shadow(0 .3rem .6rem #0005)}
+  span{padding:.3rem .65rem;border-radius:.5rem;background:#102a2cad;max-width:90%}
+}
+.visual-reveal{
+  position:absolute;z-index:1;inset:0 0 4.5rem;display:grid;place-items:end center;
+  background:transparent;border:0;border-radius:0;padding:.3rem;cursor:pointer;touch-action:pan-y;
+}
+.reveal-chip{display:flex;align-items:center;gap:.45rem;background:#f7d28c;color:#142d37;border:1px solid #fff4bd;border-radius:2rem;min-height:44px;padding:.3rem .85rem;font:700 1rem var(--font-body);box-shadow:0 .25rem .8rem #0006}
+.reveal-chip i{font-style:normal;font-size:1.5rem;color:#775325;animation:waiting 1.15s ease-in-out infinite alternate}
+.sound-button{display:grid;place-items:center;min-height:44px;min-width:44px;border:1px solid #fff6cf;border-radius:50%;background:#102a38db;color:#fff5d6;font:700 1.5rem var(--font-body);cursor:pointer}
+.visual-reveal:focus-visible,.sound-button:focus-visible{outline:3px solid white;outline-offset:2px}
+.blocked{padding:.5rem;color:#fff9e6;background:#102a2cbb;border-radius:.6rem}
+.blocked span{font-size:2rem}.blocked p{margin:.25rem}
+@media(prefers-reduced-motion:reduce){.reveal-chip i{animation:none}}

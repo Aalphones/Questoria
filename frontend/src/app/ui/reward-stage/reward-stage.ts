@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { pulseHaptic } from '../../services/haptics';
 import { GameSound } from '../../services/game-sound.service';
 import { StagePause } from '../../features/episode/stage-pause';
 import { ReadAloudButton } from '../read-aloud-button/read-aloud-button';
@@ -66,6 +67,7 @@ export class RewardStage {
     this.openingRemaining = reduced ? 0 : 650;
     this.opening.set(true);
     this.sound.play('collect');
+    pulseHaptic(18);
     this.opened.emit();
   }
 
@@ -90,6 +92,7 @@ export class RewardStage {
     if (!this.ready() || !this.current() || this.revealed() || this.paused()) return;
     this.revealed.set(true);
     this.sound.play('collect');
+    pulseHaptic(18);
   }
 
   protected next(): void {

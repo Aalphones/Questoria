@@ -234,7 +234,7 @@
 /* Mobile: Only explicit navigation advances the story; keep the text scrollable. */
 @media (pointer: coarse), (max-width: 600px) {
   .dialog {
-    &__advance { display: none; }
+    &__advance { touch-action: manipulation; }
     &__controls {
       inset-inline: max(var(--size-frame-inline), env(safe-area-inset-left)) max(var(--size-frame-inline), env(safe-area-inset-right));
       inset-block-end: max(var(--size-frame-block-end), env(safe-area-inset-bottom));
@@ -273,14 +273,14 @@
   z-index:3;
   inset:auto 1rem calc(max(.5rem,env(safe-area-inset-bottom)) + 4rem);
   margin-inline:auto;
-  max-width:min(90%,40rem);
+  max-width:min(94%,44rem);
   max-height:32%;
   overflow:auto;
   touch-action:pan-y;
   color:#fff9e6;
-  background:#102a38e8;
-  border-radius:1rem;
-  padding:.45rem .8rem;
+  background:#071d2cbd;
+  border-radius:.5rem;
+  padding:.35rem .65rem;
   font-size:var(--font-size-frame-text);
   p {margin:0;overflow-wrap:anywhere;}
   strong {color:#ffd793;}
