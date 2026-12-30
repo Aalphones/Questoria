@@ -1,0 +1,22 @@
+@if(data();as d){
+  @for(o of d.offers;track o.id){
+    <span class="station-mark" [class.crowded]="waiting(o.id)>=o.max_queue*.8" [style.left.%]="(o.entry.x+.5)/config().columns*100" [style.top.%]="(o.entry.y+.1)/config().rows*100" [attr.aria-label]="o.label+': '+waiting(o.id)+' wartend, '+occupied(o.id)+' in Bedienung'">
+      @if(waiting(o.id)||occupied(o.id)){<span>♟ {{waiting(o.id)}}</span><progress [value]="occupied(o.id)" [max]="o.capacity*o.servers"></progress>}
+    </span>
+  }
+  @for(m of markers();track m.key){
+    <button class="visitor" type="button" [class.waiting]="m.waiting" [class.active]="selected()===m.first.id"
+      [style.left.%]="(m.first.x+.48)/config().columns*100" [style.top.%]="(m.first.y+.65)/config().rows*100"
+      (click)="$event.stopPropagation();selected.set(selected()===m.first.id?null:m.first.id)" [attr.aria-label]="label(m.first)+', '+m.count+' Gäste'">
+      @if(sprite(m.first);as image){<img [src]="image" alt="">}@else{<i>♟</i>}
+      @if(m.count>1){<b>{{m.count}}</b>}
+    </button>
+  }
+  @if(detail();as v){
+    <div class="visitor-detail">
+      <header><strong>{{label(v)}} · {{v.size}}</strong><button (click)="selected.set(null)" aria-label="Gastdetail schließen">×</button></header>
+      <div class="visitor-facts"><span>◈ {{v.budget/100}}</span><span>↳ {{target(v)}}</span><span>{{reason(v)}}</span></div>
+      @for(n of needs(v);track n.label){<label>{{n.label}} <progress [value]="n.value" [max]="n.max"></progress></label>}
+    </div>
+  }
+}

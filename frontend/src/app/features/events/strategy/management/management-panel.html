@@ -1,0 +1,54 @@
+@if(state().management && config().management){
+  <section class="management">
+    <div class="summary" aria-label="Betriebsübersicht">
+      <span title="Gäste"><i>♟</i><b>{{guestCount()}}</b></span>
+      <span title="Bedient"><i>✓</i><b>{{model().served}}</b></span>
+      <span title="Umsatz"><i>◈</i><b>{{money(model().revenue)}}</b></span>
+      <span title="Zufriedenheit"><i>☺</i><b>{{(model().served?model().satisfaction/model().served:0)|number:'1.0-0'}}</b></span>
+    </div>
+    <nav aria-label="Betrieb">
+      <button (click)="section.set('offers')" [attr.aria-pressed]="section()==='offers'" aria-label="Stationen">🎡</button>
+      <button (click)="section.set('tickets')" [attr.aria-pressed]="section()==='tickets'" aria-label="Tickets und Reservierungen">🎟</button>
+      <button (click)="section.set('finance')" [attr.aria-pressed]="section()==='finance'" aria-label="Finanzen und Verträge">◈</button>
+    </nav>
+    @if(section()==='offers'){
+      <div class="station-grid">
+        @for(o of data().offers;track o.id){
+          <button class="station" [class.active]="o.id===offer()?.id" (click)="selected.set(o.id)" [attr.aria-label]="o.label+', '+wait(o.id).waiting+' wartend, '+blockedLabel(model().offers[o.id].blocked)">
+            @if(stationImage(o);as image){<img [src]="image" alt="">}@else{<i>{{o.ticket_sale?'🎟':o.process?.length?'⚒':'▤'}}</i>}
+            <strong>{{o.label}}</strong>
+            <small>♟ {{wait(o.id).waiting}} · ◷ {{wait(o.id).forecast===null?'–':waitTime(o.id)}}</small>
+            <progress [value]="activeCount(o.id)" [max]="o.capacity*o.servers"></progress>
+            <span class="status" [attr.title]="blockedLabel(model().offers[o.id].blocked)">{{blocked(model().offers[o.id].blocked)}}</span>
+          </button>
+        }
+      </div>
+      @if(offer();as o){
+        <div class="control">
+          <button class="gate" [class.open]="model().offers[o.id].open" [disabled]="paused()" (click)="toggle(o)" [attr.aria-label]="model().offers[o.id].open?'Station schließen':'Station öffnen'">{{model().offers[o.id].open?'✓':'🔒'}}</button>
+          <button [disabled]="paused()||!!o.ticket_sale||jobs().length>0" (click)="adjust(o,-50)" aria-label="Preis senken">−</button>
+          <b>◈ {{money(price(o))}}</b>
+          <button [disabled]="paused()||!!o.ticket_sale||jobs().length>0" (click)="adjust(o,50)" aria-label="Preis erhöhen">+</button>
+        </div>
+        <div class="jobs">
+          @for(j of jobs();track j.id){<div class="job"><span>♟ {{j.places}} {{j.paused?'Ⅱ':''}}</span><progress [value]="(o.process?.[j.step]?.ticks??o.duration_ticks)-j.remaining" [max]="o.process?.[j.step]?.ticks??o.duration_ticks"></progress><button [disabled]="paused()" (click)="cancel(j.id)" aria-label="Auftrag stornieren und erstatten">×</button></div>}
+        </div>
+      }
+    }@else if(section()==='tickets'){
+      <div class="tickets">
+        @for(t of data().tickets??[];track t.id){<div class="ticket"><i>🎟</i><strong>{{t.label}}</strong><span>{{model().tickets[t.id].sold}}/{{t.quota}} · ✓ {{model().tickets[t.id].used}}</span><progress [value]="model().tickets[t.id].sold" [max]="t.quota"></progress></div>}
+        @for(r of data().reservations??[];track r.id){<div class="ticket"><i>◷</i><strong>{{offerLabel(r.offer)}}</strong><span>{{model().reservations[r.id]}}/{{r.places}}</span><progress [value]="model().reservations[r.id]" [max]="r.places"></progress></div>}
+      </div>
+    }@else{
+      <div class="finance"><span><small>Kasse</small><strong>{{money(state().resources[data().currency]??0)}}</strong></span><span><small>Umsatz</small><strong>{{money(model().revenue)}}</strong></span><span><small>Kosten</small><strong>{{money(model().expenses)}}</strong></span><span><small>Storno</small><strong>{{money(model().refunded)}}</strong></span></div>
+      <div class="contracts">
+        @for(c of data().contracts??[];track c.id){
+          <button [disabled]="paused()||model().contracts[c.id]==='done'||state().tick<c.due_tick||(c.requires_served??0)>model().served" (click)="contract(c.id)">
+            <i>{{model().contracts[c.id]==='done'?'✓':model().contracts[c.id]==='blocked'?'!':'◷'}}</i><strong>{{c.label}}</strong><small>{{c.direction==='income'?'+':'−'}}{{money(c.amount)}}</small>
+          </button>
+        }
+      </div>
+      <details><summary>Buchungen {{model().ledger.length}}</summary>@for(l of model().ledger.slice(-10).reverse();track l.ref){<div class="journal"><span>{{l.site}}</span><span>{{l.kind==='income'?'+':l.kind==='expense'?'−':'↶'}} {{money(l.amount)}}</span></div>}</details>
+    }
+  </section>
+}
