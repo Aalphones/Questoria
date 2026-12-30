@@ -650,7 +650,7 @@ final class SavegameValidator
                 if(!in_array($side,['enemy','ai2','ai3','ai4','ai5','ai6','ai7'],true)||!is_array($bot)||array_diff(array_keys($bot),['resources','brain','research','era','local'])!==[]||!is_array($bot['resources']??null)||count($bot['resources'])<1||count($bot['resources'])>6||!is_array($bot['brain']??null))$fail();
                 foreach($bot['resources'] as $k=>$n)if(!$id($k)||!$int($n,0,100000))$fail();
                 $brain=$bot['brain'];
-                if(array_diff(array_keys($brain),['nextThink','decisions','traded','lastAction'])!==[]||!$int($brain['nextThink']??null,0,6200)||!$int($brain['decisions']??null,0,6000)||!array_key_exists('lastAction',$brain)||($brain['lastAction']!==null&&!$id($brain['lastAction']))||!is_array($brain['traded']??null)||count($brain['traded'])>12)$fail();
+                if(array_diff(array_keys($brain),['nextThink','decisions','traded','lastAction'])!==[]||!$int($brain['nextThink']??null,0,$large?12200:6200)||!$int($brain['decisions']??null,0,$large?12000:6000)||!array_key_exists('lastAction',$brain)||($brain['lastAction']!==null&&!$id($brain['lastAction']))||!is_array($brain['traded']??null)||count($brain['traded'])>12)$fail();
                 foreach($brain['traded'] as $k=>$n)if(!$id($k)||!$int($n,0,100))$fail();
                 if(isset($value['development'])){
                     $r=$bot['research']??null;
@@ -662,7 +662,7 @@ final class SavegameValidator
                     $l=$bot['local'];
                     if(!is_array($l)||array_diff(array_keys($l),['logistics','civic','economy'])!==[]||!is_array($l['logistics']??null)||(isset($l['economy'])&&(!is_array($l['economy'])||($l['economy']['suppliers']??null)!==[])))$fail();
                     foreach(array_keys($l['logistics']['sites']??[]) as $site)if(!array_any($value['structures'],static fn(array $b):bool=>$b['id']===$site&&$b['side']===$side))$fail();
-                    $projected=$value;unset($projected['factions'],$projected['logistics'],$projected['civic'],$projected['economy']);$projected['resources']=$bot['resources'];$projected['sequence']=0;$projected['history']=[];$projected['view']=null;
+                    $projected=$value;unset($projected['factions'],$projected['logistics'],$projected['civic'],$projected['economy'],$projected['terrainRuntime']);$projected['resources']=$bot['resources'];$projected['sequence']=0;$projected['history']=[];$projected['view']=null;
                     foreach(['structures','troops','bolts'] as $kind)foreach($projected[$kind] as &$entity)$entity['side']=$entity['side']===$side?'player':'enemy';unset($entity);
                     foreach($l as $k=>$part)$projected[$k]=$part;
                     $this->strategyCheckpoint(json_encode($projected,JSON_THROW_ON_ERROR));

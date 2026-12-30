@@ -399,7 +399,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     if(large){delete u.navWait;delete u.navAside;}
     if(conduct.retreating)continue;
     const rangeTo=(e:Troop|Structure)=>c.terrain?terrainDistance(c,u,e):targetDistance(c,u,e);
-    const targets=entities?[]:[...s.troops,...s.structures].filter(e=>hostile(s,u.side,e.side)&&canSee(c,s,u.side,e)&&('ready' in e||!isEmbarked(e))&&allowedCombatTarget(c,u,e)).sort((a,b)=>rangeTo(a)-rangeTo(b)||(a.id<b.id?-1:a.id>b.id?1:0));
+    const targets=entities?[]:[...s.troops,...s.structures].filter(e=>hostile(s,u.side,e.side)&&(partyVisibility?partyVisibility.get(u.side)?.has(e.y*c.columns+e.x):canSee(c,s,u.side,e))&&('ready' in e||!isEmbarked(e))&&allowedCombatTarget(c,u,e)).sort((a,b)=>rangeTo(a)-rangeTo(b)||(a.id<b.id?-1:a.id>b.id?1:0));
     let target:Troop|Structure|undefined=c.terrain?.combat?targets.find(e=>rangeTo(e)<=d.range&&terrainCanAttack(c,s,u,e)):targets[0];
     if(entities){let closest=Infinity;for(const e of entities){if(!hostile(s,u.side,e.side)||(partyVisibility?!partyVisibility.get(u.side)?.has(e.y*c.columns+e.x):!canSee(c,s,u.side,e)))continue;const distance=rangeTo(e);if(distance<closest||distance===closest&&(!target||e.id<target.id)){closest=distance;target=e;}}}
     if(target&&rangeTo(target)<=d.range){
