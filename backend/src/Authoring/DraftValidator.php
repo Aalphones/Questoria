@@ -215,11 +215,12 @@ final readonly class DraftValidator
             if (is_array($value)) {
                 // Ein Suchbild in der Mission braucht dieselbe Bildrolle wie ein ausgelagertes.
                 $isInlineSearch = $kind === 'mission' && ($value['type'] ?? null) === 'image_search';
-                yield from self::media($value, $pointer, $isInlineSearch ? 'image_search' : $kind);
+                $isDirectRally = $kind === 'world' && $key === 'single_game' && ($value['kind'] ?? null) === 'micro_rally';
+                yield from self::media($value, $pointer, $isInlineSearch ? 'image_search' : ($isDirectRally ? 'micro_rally' : $kind));
                 continue;
             }
             $role = AssetValidator::ECONOMY_ROLES[$key] ?? match ($key) {
-                'background' => in_array($kind, ['mission', ClimbRules::TYPE], true) ? 'background' : 'map',
+                'background' => in_array($kind, ['mission', ClimbRules::TYPE, 'micro_rally'], true) ? 'background' : 'map',
                 'illustration', 'cover', 'sprite' => $key,
                 'logo' => 'cover',
                 'atelier_asset_id' => 'background',

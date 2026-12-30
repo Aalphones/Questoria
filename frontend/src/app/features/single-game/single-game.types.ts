@@ -89,7 +89,7 @@ export function resultFor(g:SingleGameConfig,serial:number,replay:string):MatchR
     const track=makeTrack(g.config),state=restoreRace(track,replay);
     if(!state||state.result==='running')return null;
     if(state.result==='timeout')return 'loss';
-    if(g.config.mode==='race')return rank(track,state)===1?'win':'loss';
+    if(g.config.mode==='race')return rank(track,state)===1&&(g.config.target_ms===undefined||Math.round(state.cars[0].finish*1000/60)<=g.config.target_ms)?'win':'loss';
     return g.config.target_ms===undefined||Math.round(state.cars[0].finish*1000/60)<=g.config.target_ms?'win':'loss';
   }
   const s=restoreReplay(duelFor(g,serial),replay);

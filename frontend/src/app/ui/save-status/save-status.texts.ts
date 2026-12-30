@@ -97,6 +97,16 @@ function labelOf(
   const mission = (episodeId: string): string => `Mission „${names.get(episodeId) ?? episodeId}“`;
 
   switch (input.type) {
+    case 'single_game_rally_start':
+    case 'single_game_rally_advance':
+      return 'Micro-Rallye gespielt';
+    case 'single_game_start':
+    case 'single_game_move':
+      return 'Einzelspiel gespielt';
+    case 'single_game_equip':
+      return 'Spieloptik ausgewählt';
+    case 'single_game_abandon':
+      return 'Partie beendet';
     case 'hero_prepared':
       return 'Heldenteam vorbereitet';
     case 'run_saved':
