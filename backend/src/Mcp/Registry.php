@@ -123,7 +123,7 @@ final readonly class Registry
 
             try {
                 if ($tool->scope === 'draft:write') {
-                    self::checkSource($args, '');
+                    self::checkSource($args, '', self::gesturePaths($tool->name, $args));
                 }
                 $result = ($tool->handler)($args);
                 \App\Development\WorkerTelemetry::observe($this->grant, $tool->name, $args, $result);
@@ -153,16 +153,67 @@ final readonly class Registry
         return ToolResult::error('UNKNOWN_CAPABILITY', 'Unbekanntes Werkzeug.', 'tools/list abrufen.');
     }
 
-    private static function checkSource(array $args, string $path): void
+    /** Nur die im Missionsschema definierten Zeichenpfade sind keine Dateiquellen. */
+    private static function gesturePaths(string $tool, array $args): array
+    {
+        $definitions = [];
+        if ($tool === 'upsert_mission') {
+            $definitions['/definition'] = $args['definition'];
+        } elseif ($tool === 'apply_changes') {
+            foreach ($args['operations'] as $i => $operation) {
+                if ($operation['op'] === 'upsert_mission') {
+                    $definitions["/operations/$i/definition"] = $operation['definition'];
+                }
+            }
+        }
+        $paths = [];
+        foreach ($definitions as $prefix => $definition) {
+            $events = $definition['events'] ?? null;
+            if (!is_array($events) || !array_is_list($events)) {
+                continue;
+            }
+            foreach ($events as $j => $event) {
+                if (!is_array($event)) {
+                    continue;
+                }
+                $configPath = "$prefix/events/$j/config";
+                if (($event['type'] ?? null) === 'gesture') {
+                    $paths["$configPath/path"] = true;
+                } elseif (($event['type'] ?? null) === 'platformer') {
+                    $spells = $event['config']['spells'] ?? null;
+                    if (is_array($spells) && array_is_list($spells)) {
+                        foreach ($spells as $k => $spell) {
+                            if (is_array($spell)) {
+                                $paths["$configPath/spells/$k/path"] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return $paths;
+    }
+
+    private static function isGesturePath(mixed $value): bool
+    {
+        return is_array($value) && array_is_list($value) && count($value) >= 2 && count($value) <= 64
+            && array_all($value, static fn ($point) => is_array($point) && array_is_list($point) && count($point) === 2
+                && array_all($point, static fn ($coordinate) => (is_int($coordinate) || is_float($coordinate))
+                    && is_finite((float) $coordinate) && $coordinate >= 0 && $coordinate <= 1));
+    }
+
+    private static function checkSource(array $args, string $path, array $gesturePaths): void
     {
         foreach ($args as $key => $value) {
             $pointer = $path . '/' . strtr((string) $key, ['~' => '~0', '/' => '~1']);
-            if (in_array($key, ['owner_id', 'file_path', 'path'], true)
+            if (in_array($key, ['owner_id', 'file_path'], true)
+                || ($key === 'path' && (!isset($gesturePaths[$pointer]) || !self::isGesturePath($value)))
                 || (is_string($value) && preg_match('~^(?:[a-zA-Z]:[\\\\/]|[\\\\/]|\.\.?[\\\\/]|file:)~i', $value))) {
                 throw new \App\Authoring\DraftError('invalid_source', $pointer);
             }
             if (is_array($value)) {
-                self::checkSource($value, $pointer);
+                self::checkSource($value, $pointer, $gesturePaths);
             }
         }
     }
