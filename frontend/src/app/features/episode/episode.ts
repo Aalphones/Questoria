@@ -93,6 +93,7 @@ import { StagePause } from './stage-pause';
   styleUrl: './episode.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [EpisodeRun, LearningTracker, StagePause],
+  host: { 'data-game-surface': '' },
 })
 export class EpisodeScreen {
   private readonly content = inject(ContentService);

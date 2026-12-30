@@ -1,5 +1,5 @@
 <section class="runner" [class.airborne]="config().profile==='flight'">
-  <div class="course" (pointerdown)="pointerDown($event)" (pointerup)="pointerUp($event)" (pointercancel)="cancelPointer()">
+  <div class="course" (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)" (pointercancel)="cancelPointer($event)" (lostpointercapture)="cancelPointer($event)">
     <canvas #canvas [attr.aria-label]="config().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
   </div>
   @if(state();as player){
@@ -23,13 +23,13 @@
     @if(feedback()){<output class="feedback" aria-live="polite">{{feedback()}}</output>}
     @if(player.result==='running'&&active()){
       <div class="controls">
-        <div class="control-group"><button type="button" class="arrow" (click)="move('left')" aria-label="Spur links">←</button><button type="button" class="arrow" (click)="move('right')" aria-label="Spur rechts">→</button></div>
+        <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links">←</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts">→</button></div>
         <button type="button" class="pause-button" (click)="freeze()" aria-label="Pause">Ⅱ</button>
         @if(config().profile!=='troop'){
           <div class="control-group actions">
-            <button type="button" (click)="move('up')">{{config().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>
-            <button type="button" (click)="move('down')">{{config().profile==='flight'?'↓ Tief':'↓ Rutschen'}}</button>
-            @if(config().profile==='flight'){<button type="button" (click)="move('action')">Impuls</button><button type="button" (click)="move('boost')">Boost</button>}
+            <button type="button" (pointerdown)="pressControl($event,'up')" (click)="activateControl($event,'up')">{{config().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>
+            <button type="button" (pointerdown)="pressControl($event,'down')" (click)="activateControl($event,'down')">{{config().profile==='flight'?'↓ Tief':'↓ Rutschen'}}</button>
+            @if(config().profile==='flight'){<button type="button" (pointerdown)="pressControl($event,'action')" (click)="activateControl($event,'action')">Impuls</button><button type="button" (pointerdown)="pressControl($event,'boost')" (click)="activateControl($event,'boost')">Boost</button>}
           </div>
         }
       </div>
@@ -37,7 +37,7 @@
       <div class="overlay">
         @if(player.result==='running'){
           <h3>{{player.distance?'Pausiert':config().profile==='flight'?'Bereit zum Abheben?':config().profile==='troop'?'Führe deinen Trupp!':'Auf die Plätze!'}}</h3>
-          <p>Wische auf der Strecke oder nutze die Pfeiltasten.</p>
+          <p>Wische auf der Strecke, nutze die großen Tasten oder die Pfeiltasten.</p>
           @if(config().profile==='flight'){<p>Höhen wechseln, durch Ringe fliegen. Leertaste: Impuls, X: Boost.</p>}
           @else if(config().profile==='ground'){<p>Weiche aus, spring über Hürden und rutsche unter Balken durch.</p>}
           @else{<p>Dein Trupp sendet automatisch Energieimpulse geradeaus. Wähle die besten Zahlentore und bleib auf der Spur eines Gegners, bis er verschwindet.</p>}

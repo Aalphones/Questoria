@@ -62,6 +62,7 @@ function amounts(entries: readonly { readonly amount: number; readonly name: str
   templateUrl: './atelier.html',
   styleUrl: './atelier.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class Atelier {
   private readonly content = inject(ContentService);

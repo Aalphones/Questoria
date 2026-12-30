@@ -47,6 +47,7 @@ export class MicroRally {
   protected readonly selected=signal(0);
   protected readonly leftHanded=signal(false);
   protected readonly assisted=signal(false);
+  protected readonly autoThrottle=signal(false);
   protected readonly keyboard=signal<'arrows'|'wasd'|'both'>('both');
   protected readonly reduced=signal(false);
   protected readonly best=signal(0);
@@ -68,6 +69,7 @@ export class MicroRally {
   private accumulator=0;
   private readonly keys=new Set<string>();
   private readonly pedals=new Map<number,Pedal>();
+  private readonly captures=new Map<number,HTMLElement>();
   private steerPointer:number|null=null;
   private steerValue=0;
   private startWasPressed=false;
@@ -186,21 +188,31 @@ export class MicroRally {
     if(code==='Space'&&event.target instanceof HTMLButtonElement)return;
     event.preventDefault();this.keys.add(code);
   }
-  protected pedal(event:PointerEvent,pedal:Pedal):void{
-    if(!this.active())return;event.preventDefault();this.pedals.set(event.pointerId,pedal);
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  private capture(event:PointerEvent):boolean{
+    if(event.button!==0||!(event.currentTarget instanceof HTMLElement))return false;
+    event.preventDefault();
+    try{event.currentTarget.setPointerCapture(event.pointerId)}catch{return false}
+    this.captures.set(event.pointerId,event.currentTarget);return true;
   }
-  protected release(event:PointerEvent):void{this.pedals.delete(event.pointerId)}
+  protected pedal(event:PointerEvent,pedal:Pedal):void{
+    if(!this.active()||!this.capture(event))return;
+    this.pedals.set(event.pointerId,pedal);
+  }
+  protected release(event:PointerEvent):void{this.pedals.delete(event.pointerId);this.captures.delete(event.pointerId)}
   protected steerDown(event:PointerEvent):void{
-    if(!this.active()||this.steerPointer!==null)return;
-    this.steerPointer=event.pointerId;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);this.steer(event);
+    if(!this.active()||this.steerPointer!==null||!this.capture(event))return;
+    this.steerPointer=event.pointerId;this.steer(event);
   }
   protected steer(event:PointerEvent):void{
     if(this.steerPointer!==event.pointerId)return;event.preventDefault();
     const box=(event.currentTarget as HTMLElement).getBoundingClientRect();this.steerValue=clamp((event.clientX-box.x-box.width/2)/(box.width*.42),-1,1);
   }
-  protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue=0}}
-  private clearControls():void{this.keys.clear();this.pedals.clear();this.steerPointer=null;this.steerValue=0}
+  protected steerRelease(event:PointerEvent):void{if(this.steerPointer===event.pointerId){this.steerPointer=null;this.steerValue=0;this.captures.delete(event.pointerId)}}
+  private clearControls():void{
+    this.keys.clear();this.pedals.clear();this.steerPointer=null;this.steerValue=0;
+    const captured=[...this.captures];this.captures.clear();
+    for(const [id,target] of captured)if(target.hasPointerCapture(id))target.releasePointerCapture(id);
+  }
   private resetClock():void{this.previous=0;this.accumulator=0}
   private bestKey():string{
     const context=this.context(),c=this.config(),vehicle=c.vehicles[this.selected()];
@@ -215,6 +227,7 @@ export class MicroRally {
     if(!this.best()||time<this.best()){this.best.set(time);try{localStorage.setItem(this.bestKey(),String(time))}catch{/* local storage can be disabled */}}
   }
   private rollback():void{
+    this.clearControls();
     this.core=this.canonical?restoreRace(this.track(),this.canonical):null;
     this.started.set(this.core!==null);this.state.set(this.core??startRace(this.track(),this.selected()));
     this.active.set(false);this.wantsRun=false;this.pending.set(false);clearTimeout(this.pendingTimer);this.batches=[];this.count=0;this.resetClock();
@@ -277,6 +290,7 @@ export class MicroRally {
       steer+=Number(value(15)>.5)-Number(value(14)>.5);
       throttle=Math.max(throttle,value(7),value(0));brake=Math.max(brake,value(6),value(1));drift||=value(2)>.5;
     }
+    if(this.autoThrottle()&&brake===0)throttle=1;
     const quantize=(v:number,lo:number,hi:number)=>Math.round(clamp(v,lo,hi)*100)/100;
     return {steer:quantize(steer*(this.assisted()?.72:1),-1,1),throttle:quantize(throttle,0,1),brake:quantize(brake,0,1),drift};
   }

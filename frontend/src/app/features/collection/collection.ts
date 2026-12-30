@@ -54,6 +54,7 @@ interface Drag {
   templateUrl: './collection.html',
   styleUrl: './collection.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class Collection {
   private readonly content = inject(ContentService);

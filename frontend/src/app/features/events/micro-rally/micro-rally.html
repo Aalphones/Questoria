@@ -5,7 +5,7 @@
       <div class="hud">
         <span>Runde {{lap()}}/{{config().laps}}</span>
         @if(config().mode==='race'){<span>Rang {{position()}}/{{s.cars.length}}</span>}
-        <span>{{format(s.ticks)}}</span><span>{{speed()}} km/h</span>@if(surface()){<span class="surface">{{surface()}}</span>}<span>Tor {{nextGate()}}/{{track().gates.length}}</span>
+        <span>{{format(s.ticks)}}</span><span>{{speed()}} km/h</span>@if(autoThrottle()){<span class="surface">AUTO-GAS</span>}@if(surface()){<span class="surface">{{surface()}}</span>}<span>Tor {{nextGate()}}/{{track().gates.length}}</span>
       </div>
     }
   </header>
@@ -54,13 +54,13 @@
   <div class="controls" [class.left-handed]="leftHanded()">
     <div class="steer" (pointerdown)="steerDown($event)" (pointermove)="steer($event)"
       (pointerup)="steerRelease($event)" (pointercancel)="steerRelease($event)" (lostpointercapture)="steerRelease($event)"
-      aria-label="Analoges Lenkrad. Links oder rechts halten."><span>←</span><span>Lenken</span><span>→</span></div>
+      role="group" aria-label="Analoges Lenkrad. Links oder rechts halten."><span>←</span><span>Lenken</span><span>→</span></div>
     <div class="pedals">
       <button type="button" (pointerdown)="pedal($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">Bremse</button>
       <button type="button" (pointerdown)="pedal($event,'drift')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">Drift</button>
       <button class="gas" type="button" (pointerdown)="pedal($event,'throttle')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">Gas</button>
     </div>
-    <button type="button" (click)="pause()" [disabled]="!active()">Pause</button>
+    <button type="button" class="pause-button" (click)="pause()" [disabled]="!active()" aria-label="Pause">Ⅱ</button>
   </div>
   @if(!active()&&!waiting()){
     <details class="settings">
@@ -68,6 +68,7 @@
       <p>Pfeile oder WASD: lenken, Gas und Bremse/Rückwärts. Leertaste: Drift. Controller: Stick, Trigger, X/B und Start. Wisch-/Druckfeld und Pedale funktionieren gleichzeitig.</p>
       <label>Tasten <select [value]="keyboard()" (change)="changeKeyboard($event)"><option value="both">Pfeile & WASD</option><option value="arrows">Pfeile</option><option value="wasd">WASD</option></select></label>
       <label><input type="checkbox" [checked]="leftHanded()" (change)="leftHanded.set(!leftHanded())"> Linkshändig</label>
+      <label><input type="checkbox" [checked]="autoThrottle()" (change)="autoThrottle.set(!autoThrottle())"> Automatisch Gas (Bremse hat Vorrang)</label>
       <label><input type="checkbox" [checked]="assisted()" (change)="assisted.set(!assisted())"> Sanfte Lenkung</label>
       <label><input type="checkbox" [checked]="reduced()" (change)="reduced.set(!reduced())"> Weniger Bewegung/Details</label>
     </details>

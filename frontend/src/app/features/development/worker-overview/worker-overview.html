@@ -105,7 +105,7 @@
       @if (copyMessage()) { <span role="status">{{ copyMessage() }}</span> }
     </div>
     <p>Maximal 200 Ereignisse pro Verbindung und 7 Tage Historie, die Anzeige enthält die jüngsten 500. Routinepolls werden zusammengefasst. Keine Rohprompts, Tokens, Pfade oder URLs.</p>
-    <ol class="workers__logs">
+    <ol class="workers__logs" data-selectable>
       @for (event of eventList(); track event.id) {
         <li>
           <details>

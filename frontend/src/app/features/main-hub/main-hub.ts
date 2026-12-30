@@ -33,7 +33,7 @@ import { WorldPanel } from './world-panel/world-panel';
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(keydown.escape)': 'closeSearch()' },
+  host: { 'data-game-surface': '', '(keydown.escape)': 'closeSearch()' },
 })
 export class MainHub {
   private readonly content = inject(ContentService);

@@ -97,6 +97,7 @@ import { StoreSheet } from './store-sheet/store-sheet';
   styleUrl: './city.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    'data-game-surface': '',
     '(window:offline)': 'feedback.showOffline()',
     '(document:keydown.escape)': 'onEscape($event)',
   },

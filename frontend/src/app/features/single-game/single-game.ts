@@ -16,6 +16,7 @@ import { duelFor, EMPTY_SINGLE_GAME, isSingleGameConfig, stepCount, type RallyIn
 @Component({
   selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class SingleGame {
   readonly themeId=input.required<string>();

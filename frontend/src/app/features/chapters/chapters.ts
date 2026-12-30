@@ -47,6 +47,7 @@ interface LegendaryCard {
   templateUrl: './chapters.html',
   styleUrl: './chapters.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class Chapters {
   private readonly content = inject(ContentService);

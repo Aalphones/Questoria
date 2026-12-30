@@ -13,6 +13,7 @@ import { renderMarkdown } from './render-markdown';
   // Die Stile gelten dem erzeugten HTML und bleiben unter dem Block `.markdown-view`.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-selectable': '' },
 })
 export class MarkdownView {
   readonly source = input.required<string>();

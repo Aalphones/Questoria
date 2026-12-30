@@ -22,6 +22,7 @@ import { DifficultyPicker } from '../difficulty-picker/difficulty-picker';
   templateUrl: './level-select.html',
   styleUrl: './level-select.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class LevelSelect {
   private readonly router = inject(Router);

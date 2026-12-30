@@ -26,6 +26,32 @@
     font-family: var(--font-body);
     font-size: var(--font-size-root);
     line-height: var(--line-height-body);
+    // App statt Dokument: langes Drücken soll nicht versehentlich Text markieren.
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  // Safari/iOS blendet beim langen Drücken sonst trotz user-select ein Link-/Bild-Menü ein.
+  // Nur Spieloberflächen; Admin-Ansichten behalten ihre normalen Browser-Menüs.
+  :where([data-game-surface], [data-game-surface] *) {
+    -webkit-touch-callout: none;
+  }
+
+  :where([data-game-surface]) :where(button, a, [role='button'], summary) {
+    touch-action: manipulation;
+  }
+
+  :where([data-game-surface]) :where(img:not([draggable='true'])) {
+    -webkit-user-drag: none;
+  }
+
+  // Texteingabe und ausdrücklich kopierbare Ausgaben bleiben auswählbar.
+  :where(input, textarea, select, [contenteditable]:not([contenteditable='false']),
+    [contenteditable]:not([contenteditable='false']) *, pre, pre *, code, code *,
+    samp, kbd, [data-selectable], [data-selectable] *) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
   }
 
   h1,

@@ -17,6 +17,7 @@ type Tab='campaign'|'heroes'|'team'|'equipment'|'inventory';
 @Component({
   selector:'qst-hero-rpg',imports:[RouterLink,ContentError],
   templateUrl:'./hero-rpg.html',styleUrl:'./hero-rpg.scss',changeDetection:ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class HeroRpg {
   private readonly content=inject(ContentService);

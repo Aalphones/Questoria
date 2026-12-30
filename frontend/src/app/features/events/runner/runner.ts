@@ -42,7 +42,7 @@ export class Runner {
   private frame = 0;
   private lastFrame = 0;
   private accum = 0;
-  private pointer: { id: number; x: number; y: number } | null = null;
+  private readonly pointers = new Map<number, {x:number;y:number;used:boolean}>();
   private previousGamepad: readonly boolean[] = [];
   private submitted = false;
   constructor() {
@@ -71,7 +71,7 @@ export class Runner {
     inject(DestroyRef).onDestroy(() => {
       cancelAnimationFrame(this.frame);this.renderer?.dispose();
       this.commands = [];
-      this.pointer = null;
+      this.pointers.clear();
     });
   }
   protected move(command: Command): void {
@@ -91,31 +91,47 @@ export class Runner {
     event.preventDefault();
     if (!event.repeat) this.move(cmd);
   }
+  protected pressControl(event:PointerEvent,command:Command):void{
+    if(event.button!==0)return;
+    // Touch commands are immediate. Preserve focus by not cancelling mouse presses.
+    if(event.pointerType==='touch')event.preventDefault();
+    this.move(command);
+  }
+  protected activateControl(event:MouseEvent,command:Command):void{
+    // Keyboard/assistive clicks have no pointer press; pointer clicks must not double-fire.
+    if(event.detail===0)this.move(command);
+  }
   protected pointerDown(event: PointerEvent): void {
-    if (!this.active() || this.pointer) return;
-    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if (!this.active() || this.pointers.size>=2 || event.button!==0) return;
+    const target=event.currentTarget as HTMLElement;
+    try{target.setPointerCapture(event.pointerId)}catch{return}
+    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,used:false});
+  }
+  protected pointerMove(event:PointerEvent):void{
+    const pointer=this.pointers.get(event.pointerId);
+    if(!pointer||pointer.used)return;
+    const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+    pointer.used=true;
+    this.move(Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy<0?'up':'down'));
   }
   protected pointerUp(event: PointerEvent): void {
-    const pointer = this.pointer;
-    this.pointer = null;
-    if (!pointer || pointer.id !== event.pointerId) return;
-    const dx = event.clientX - pointer.x, dy = event.clientY - pointer.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) {
-      this.move('action'); return;
-    }
-    this.move(Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy < 0 ? 'up' : 'down'));
+    const pointer=this.pointers.get(event.pointerId);
+    if(!pointer)return;
+    this.pointerMove(event);
+    this.pointers.delete(event.pointerId);
+    if(!pointer.used)this.move('action');
   }
-  protected cancelPointer(): void { this.pointer = null; }
+  protected cancelPointer(event:PointerEvent):void{this.pointers.delete(event.pointerId)}
   protected start(): void {
     if (this.stagePause.isOpen() || this.state()?.result !== 'running') return;
     this.feedback.set('');
-    this.commands = []; this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
+    this.commands = []; this.pointers.clear(); this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
     this.active.set(true);
   }
   protected freeze(): void {
     if (!this.active()) return;
-    this.active.set(false); this.commands = []; this.pointer = null; this.accum = 0; this.lastFrame = 0; this.save();
+    this.active.set(false); this.commands = []; this.pointers.clear(); this.accum = 0; this.lastFrame = 0; this.save();
   }
   protected visibility(): void { if (document.hidden) this.freeze(); }
   protected retry(): void {

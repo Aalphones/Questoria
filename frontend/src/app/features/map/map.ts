@@ -73,6 +73,7 @@ const ARROW_STEPS: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowUp: 
   templateUrl: './map.html',
   styleUrl: './map.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'data-game-surface': '' },
 })
 export class MapScreen {
   private readonly content = inject(ContentService);
