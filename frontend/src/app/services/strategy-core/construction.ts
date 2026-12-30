@@ -57,7 +57,7 @@ export function validStructureConstruction(b:Structure,c?:StrategyConfig):boolea
     new Set(b.invested.map(m=>m.resource_id)).size!==b.invested.length))return false;
   return true;
 }
-type LocalCarrier={x:number;y:number;source:string;target:string};
+interface LocalCarrier{x:number;y:number;source:string;target:string}
 function enemyCarriers(s:StrategyState):readonly LocalCarrier[]{
   const local=(s as unknown as {opponentLocal?:{logistics?:{carriers?:LocalCarrier[]};carriers?:LocalCarrier[]};opponent?:{local?:{logistics?:{carriers?:LocalCarrier[]};carriers?:LocalCarrier[]}}});
   return local.opponentLocal?.logistics?.carriers??local.opponentLocal?.carriers??local.opponent?.local?.logistics?.carriers??local.opponent?.local?.carriers??[];
