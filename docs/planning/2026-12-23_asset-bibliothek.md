@@ -70,3 +70,8 @@ Abzweigung, identische Byteerkennung, Fuzzy-/Stil-/Herkunftsfilter, Rechte für 
 Versionen/Vorschau, Grant/Widerruf, Hardlink und unveränderte Quell-/Zieldateien,
 anhaltende lokale Nutzung nach Widerruf und verbotene Weitergabe entlang einer
 Kopierkette. Bestehende Asset-Upload- und Metadaten-Regression bleibt abgedeckt.
+
+Zusätzlich in einer leeren MariaDB 11.8.9/InnoDB-Datenbank die unveränderte Migration
+059 zwischen `tools/assets/version-mariadb-probe-before.sql` und
+`tools/assets/version-mariadb-probe-after.sql` ausgeführt: sechs echte CHECK-
+Assertionen für Version, Elternreferenz, Freigabe, Widerruf, Kopie und Herkunft bestanden.
