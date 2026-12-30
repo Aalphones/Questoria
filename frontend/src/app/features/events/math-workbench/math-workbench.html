@@ -47,8 +47,13 @@
         <button type="button" [class.selected]="selectedOption() === -1" [disabled]="solved()" [attr.aria-pressed]="selectedOption() === -1"
           (click)="selectedOption.set(-1)">Radierer</button>
       </div>
+      <div class="controls" aria-label="Rastergröße">
+        <button type="button" [disabled]="zoom() <= 100" (click)="changeZoom(-25)" aria-label="Raster verkleinern">−</button>
+        <span>{{ zoom() }} %</span>
+        <button type="button" [disabled]="zoom() >= 175" (click)="changeZoom(25)" aria-label="Raster vergrößern">+</button>
+      </div>
       <div class="grid-scroll">
-        <div class="board" [class.wall]="g.topology === 'wall'">
+        <div class="board" [class.wall]="g.topology === 'wall'" [style.--board-cell-size]="(2.75 * zoom() / 100) + 'rem'">
           @for (row of gridRows(); track $index; let rowIndex = $index) {
             <div class="row">
               @for (index of row; track index; let colIndex = $index) {
@@ -79,7 +84,7 @@
         @case ('clock') {
           <div class="clock-area">
             <button type="button" class="clock" aria-label="Uhrzeiger drehen" [disabled]="solved()"
-              (pointerdown)="dialStart($event)" (pointermove)="dialMove($event)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()"
+              (click)="dialClick($event)" (pointerdown)="dialStart($event)" (pointermove)="dialMove($event)" (pointerup)="dialEnd()" (pointercancel)="dialEnd()"
               (keydown.arrowleft)="clockStep(-1); $event.preventDefault()" (keydown.arrowright)="clockStep(1); $event.preventDefault()">
               <svg viewBox="0 0 200 200" aria-hidden="true">
                 <circle cx="100" cy="100" r="95" />

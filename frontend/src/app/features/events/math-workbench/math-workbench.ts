@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
+import { BoardNavigation } from '../assembly/board-navigation';
 import {
   GridConfig, InstrumentConfig, MathConfig, QuantityConfig, gridSolved, gridValid, instrumentSolved,
   instrumentValid, isGrid, isInstrument, isQuantity, quantitySolved, quantityValid, total, weight, pieceAmount, piecesValid,
@@ -32,6 +33,7 @@ export class MathWorkbench {
   private readonly previous = signal<readonly (readonly number[])[]>([]);
   protected readonly selectedGroup = signal<number | null>(null);
   protected readonly selectedOption = signal(0);
+  protected readonly zoom = signal(100);
   protected readonly hand = signal<'hour' | 'minute'>('minute');
   private activePointer: number | null = null;
   private firstAnswer = signal<readonly number[] | null>(null);
@@ -86,6 +88,8 @@ export class MathWorkbench {
   });
 
   constructor() {
+    const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+    inject(DestroyRef).onDestroy(navigation.attach());
     this.run.trackInteraction({
       mathValues: this.saved, mathUndo: this.previous, mathFirst: this.firstAnswer,
       mathMistakes: this.mistakes, mathSolved: this.solved,
@@ -176,6 +180,10 @@ export class MathWorkbench {
     this.selectedGroup.set(null);
   }
 
+  protected changeZoom(delta: number): void {
+    this.zoom.update(zoom => Math.min(175, Math.max(100, zoom + delta)));
+  }
+
   protected fillCell(index: number): void {
     const config = this.grid();
     if (!config || this.solved() || config.cells[index].locked) return;
@@ -250,6 +258,11 @@ export class MathWorkbench {
   }
   protected dialEnd(): void {
     this.activePointer = null;
+  }
+  protected dialClick(event: MouseEvent): void {
+    // Tastatur- und Gamepad-Aktivierung des Zeigers; Maus/Touch dreht bereits
+    // über Pointer-Ereignisse und darf nicht noch einen Schritt machen.
+    if (event.detail === 0) this.clockStep(1);
   }
   protected clockStep(direction: number): void {
     const config = this.tool();

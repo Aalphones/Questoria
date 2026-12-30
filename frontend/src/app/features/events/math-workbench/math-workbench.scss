@@ -41,10 +41,10 @@ h3 { margin: 0 0 .4rem; display: flex; justify-content: space-between; gap: .25r
 .palette span { display: block; border-bottom: 4px solid transparent; }
 .board { width: max-content; min-width: 100%; }
 .row { display: flex; justify-content: center; gap: .2rem; margin-bottom: .2rem; }
-.cell { display: grid; align-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: .1rem; }
+.cell { display: grid; align-content: center; min-width: var(--board-cell-size, 2.75rem); min-height: var(--board-cell-size, 2.75rem); padding: .1rem; }
 .cell span { border-radius: .2rem; background: var(--look-paper); color: #172b37; padding: .1rem .25rem; text-shadow: 0 0 3px white, 0 0 1px white; }
 .cell.locked { border-style: double; border-width: 3px; }
-.grid-scroll { overflow: auto; max-width: 100%; }
+.grid-scroll { overflow: auto; max-width: 100%; scroll-padding: .25rem; }
 .chart div { display: grid; grid-template-columns: minmax(5rem, 1fr) 3fr; align-items: center; }
 .chart i { display: block; background: var(--look-primary); min-height: .8rem; }
 .readout { font-size: 1.5rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
