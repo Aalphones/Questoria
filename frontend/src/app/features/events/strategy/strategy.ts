@@ -27,7 +27,8 @@ import {
 } from '../../../services/strategy-core/simulation';
 import {actionsLeft, nextWorldRound, roundOf} from '../../../services/strategy-core/session';
 import { EpisodeRun } from '../../episode/episode-run';
-import { StrategyGestures } from './strategy-gestures';
+import { StrategyGestures, type PointerInput, type Marquee } from './strategy-gestures';
+import { MAX_GROUP, rectangleSelection, extendSelection, toggleSelection, brushSelection, cleanControlGroups } from './strategy-selection';
 import { approachTarget } from './strategy-target';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
@@ -35,7 +36,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',imports:[OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,6 +71,17 @@ export class Strategy {
   protected readonly wallEnd=signal<Cell|null>(null);
   protected readonly gateKind=signal<string|null>(null);
   protected readonly grouping=signal(false);
+  protected readonly mouseMode=signal(typeof matchMedia==='undefined'||!matchMedia('(pointer:coarse)').matches);
+  protected readonly touchControls=computed(()=>!this.mouseMode()||this.inputMode.touchOverride());
+  protected readonly band=signal<Marquee|null>(null);
+  protected readonly brushMode=signal(false);
+  private readonly brushPreview=signal<readonly string[]>([]);
+  protected readonly quickGroupsOpen=signal(false);
+  protected readonly assigningGroup=signal(false);
+  protected readonly controlGroups=signal<Record<string,string[]>>({});
+  protected readonly slots=['1','2','3','4','5','6','7','8','9'];
+  protected readonly groupUnits=computed(()=>{const s=this.state();return s?this.mapTroops(s).filter(u=>u.side==='player'&&this.group().includes(u.id)):[];});
+
   protected readonly formationPattern=signal<FormationPattern>('spread');
   protected readonly formationHeading=signal<Heading>('north');
   protected readonly editingRoute=signal(false);
@@ -178,13 +190,16 @@ export class Strategy {
   private completed = false;
   private lastSync = 0;
   private gestures:StrategyGestures|null=null;
-  private queuedInput:{run:()=>void;selected:string|null;build:string|null}|null=null;
+  private queuedInput:{run:()=>void;selected:string|null;build:string|null;group:string}|null=null;
 
   constructor(){
     const destroy=inject(DestroyRef);
     const host=inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     destroy.onDestroy(new BoardNavigation(host).attach());
     effect(()=>{if(this.stage.isOpen()||this.paused())untracked(()=>{this.gestures?.reset();this.queuedInput=null;});});
+    effect(()=>{const s=this.state();if(s)untracked(()=>this.pruneSelection(s));});
+    const keys=(event:KeyboardEvent)=>this.controlKey(event,host);
+    this.doc.addEventListener('keydown',keys);destroy.onDestroy(()=>this.doc.removeEventListener('keydown',keys));
     const hide=()=>{if(this.doc.hidden){this.paused.set(true);this.saveView();this.flush();}};
     this.doc.addEventListener('visibilitychange',hide);
     const timer=setInterval(()=>{
@@ -204,18 +219,18 @@ export class Strategy {
         if(!next){this.paused.set(true);this.fault.set('Der gespeicherte Partiestand passt nicht zur Regelversion.');return;}
         if(JSON.stringify(next)===JSON.stringify(current))return;
         this.paused.set(true);this.state.set(next);this.queuedInput=null;
-        if(next.view){this.selected.set(next.view.selected);this.buildKind.set(next.view.build);this.camera.set({zoom:next.view.zoom,x:next.view.x,y:next.view.y});this.researchOpen.set(next.view.research_open??false);this.routesOpen.set(next.view.routes_open??false);this.selectedTech.set(next.view.selected_tech??null);}
+        if(next.view){this.selected.set(next.view.selected);this.buildKind.set(next.view.build);this.camera.set({zoom:next.view.zoom,x:next.view.x,y:next.view.y});this.researchOpen.set(next.view.research_open??false);this.routesOpen.set(next.view.routes_open??false);this.selectedTech.set(next.view.selected_tech??null);this.restoreGroups(next);}
       });
     });
     afterNextRender(()=>{
       const view=this.viewport().nativeElement;
       const gestures=new StrategyGestures({
-        tap:point=>{
-          const rect=view.getBoundingClientRect(),map=this.board().nativeElement.getBoundingClientRect();
-          const x=Math.floor((rect.left+point.x-map.left)/map.width*this.config().columns);
-          const y=Math.floor((rect.top+point.y-map.top)/map.height*this.config().rows);
-          if(x>=0&&y>=0&&x<this.config().columns&&y<this.config().rows)this.tap({x,y});
-        },
+        tap:(point,input)=>{const p=this.mapCell(point);if(p)this.pointerTap(p,input);},
+        order:point=>{const p=this.mapCell(point);if(p)this.issueOrder(p);},
+        marquee:(box,complete)=>this.marqueeSelection(box,complete),
+        touchMarquee:()=>this.brushMode(),
+        brush:(segment,complete)=>this.brushSelection(segment,complete),
+        mode:mouse=>{this.mouseMode.set(mouse);if(mouse)this.brushMode.set(false);},
         pan:(x,y)=>this.shiftCamera(x,y),
         zoom:(factor,anchor)=>this.zoomCamera(factor,anchor),
       });
@@ -279,7 +294,7 @@ export class Strategy {
     return this.config().terrain?base+' · '+({land:'Land',water:'Wasser',rock:'Fels'} as const)[t.surface]+
       ' · Höhe '+t.height+(t.biome?' · '+t.biome:'')+(t.tunnel?' · Tunnel':'')+(t.buildable===false?' · kein Baugrund':'')+(t.owner&&t.owner!=='neutral'?' · '+(t.owner==='player'?'Eigenes Gebiet':'Gegnerisches Gebiet'):'')+(t.cover?' · Deckung '+t.cover:'')+(t.blocks_sight?' · Sichtblockade':''):base;
   }
-  protected clearSelection():void{this.selected.set(null);this.group.set([]);this.grouping.set(false);this.clearTools();}
+  protected clearSelection():void{this.selected.set(null);this.group.set([]);this.grouping.set(false);this.brushMode.set(false);this.brushPreview.set([]);this.clearTools();}
   protected clearTools():void{this.editingRoute.set(false);this.plannedRoute.set([]);this.boarding.set(false);this.terrainAction.set(null);}
   protected operationsFor(u:Troop){return this.config().terrain?.operations?.filter(o=>o.units.includes(u.type))??[];}
   protected chooseTerrainAction(id:string):void{
@@ -334,15 +349,87 @@ export class Strategy {
   }
   protected gate(b:Structure):void{const s=this.state();if(s)this.apply({kind:'gate',seq:s.sequence+1,structure:b.id,open:!b.open});}
   protected repair(b:Structure):void{const s=this.state();if(s)this.apply({kind:'repair',seq:s.sequence+1,structure:b.id});}
-  protected beginGroup(u:Troop):void{
-    this.clearTools();this.grouping.update(v=>!v);this.formationPattern.set(this.formationPatterns()[0]??'spread');this.group.set(this.grouping()?[u.id]:[]);this.notice.set(this.grouping()?'Eigene Figuren wählen, dann Ziel antippen.':'');
+  private ownUnits(s:StrategyState):Troop[]{return this.mapTroops(s).filter(u=>u.side==='player'&&u.hp>0);}
+  private eligible(s:StrategyState):Set<string>{return new Set(this.ownUnits(s).map(u=>u.id));}
+  private currentSelection():string[]{const s=this.state();if(!s)return [];const valid=this.eligible(s);return (this.group().length?this.group():[this.selected()??'']).filter(id=>valid.has(id));}
+  private pruneSelection(s:StrategyState):void{
+    const valid=this.eligible(s),next=this.group().filter(id=>valid.has(id));if(next.length!==this.group().length){this.group.set(next);if(this.grouping())this.selected.set(next[0]??null);}
+    const cleaned=cleanControlGroups(this.controlGroups(),valid);if(JSON.stringify(cleaned)!==JSON.stringify(this.controlGroups()))this.controlGroups.set(cleaned);
   }
-  protected groupSelected(id:string):boolean{return this.group().includes(id);}
-  private groupToggle(id:string):void{
-    this.group.update(v=>v.includes(id)?v.filter(x=>x!==id):v.length<12?[...v,id]:v);
+  private restoreGroups(s:StrategyState):void{
+    const valid=this.eligible(s);this.controlGroups.set(cleanControlGroups(s.view?.groups??{},valid));
+    const ids=extendSelection([],s.view?.selection?.filter(id=>valid.has(id))??[],false);this.group.set(ids);this.grouping.set(ids.length>0);if(ids.length)this.selected.set(ids[0]);
   }
-  protected build(type:string):void{this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
-  protected select(id:string):void{this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  private selection(ids:readonly string[],group=true):void{
+    this.clearTools();this.cancelLine();this.selectedEncounter.set(null);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.shipping.set(null);this.buildKind.set(null);
+    if(!this.formationPatterns().includes(this.formationPattern()))this.formationPattern.set(this.formationPatterns()[0]??'spread');
+    this.group.set(group?ids.slice(0,MAX_GROUP):[]);this.grouping.set(group&&ids.length>0);this.selected.set(ids[0]??null);this.notice.set('');
+  }
+  protected beginGroup(u?:Troop):void{
+    if(this.grouping()){this.clearSelection();return;}
+    const ids=this.currentSelection();this.selection(u?[u.id]:ids,true);this.grouping.set(true);this.notice.set('Einheiten wählen, dann Ziel antippen.');
+  }
+  protected groupSelected(id:string):boolean{return this.group().includes(id)||this.brushPreview().includes(id);}
+  protected groupToggle(id:string):void{const ids=toggleSelection(this.currentSelection(),id);this.selection(ids,true);this.grouping.set(true);if(ids.length===MAX_GROUP)this.notice.set(MAX_GROUP+' Einheiten gewählt.');}
+  protected toggleBrush():void{
+    this.brushPreview.set([]);const next=!this.brushMode();this.brushMode.set(next);if(next){const ids=this.currentSelection();this.selection(ids,true);this.grouping.set(true);this.notice.set('Über eigene Einheiten streichen.');}
+  }
+  protected selectSame():void{const s=this.state(),u=this.selectedTroop();if(!s||!u||u.side!=='player')return;this.selection(this.ownUnits(s).filter(x=>x.type===u.type).map(x=>x.id),true);}
+  protected toggleQuickGroups():void{this.quickGroupsOpen.update(x=>!x);this.assigningGroup.set(false);}
+  protected assignMode():void{this.assigningGroup.update(x=>!x);}
+  protected groupSlot(slot:string):void{if(this.assigningGroup()){this.assignSlot(slot);this.assigningGroup.set(false);}else this.recallSlot(slot,false);}
+  private assignSlot(slot:string):void{
+    const ids=this.currentSelection();if(!ids.length){this.notice.set('Zuerst Einheiten auswählen.');return;}
+    this.controlGroups.update(g=>({...g,[slot]:ids}));this.notice.set('Gruppe '+slot+' · '+ids.length);this.saveView();
+  }
+  private recallSlot(slot:string,extend:boolean):void{
+    const s=this.state();if(!s)return;const valid=this.eligible(s),ids=(this.controlGroups()[slot]??[]).filter(id=>valid.has(id));if(!ids.length){this.notice.set('Gruppe '+slot+' ist leer.');return;}
+    this.selection(extendSelection(this.currentSelection(),ids,extend),true);this.brushMode.set(false);this.quickGroupsOpen.set(false);this.notice.set('Gruppe '+slot+' · '+ids.length);
+  }
+  private controlKey(event:KeyboardEvent,host:HTMLElement):void{
+    const s=this.state(),target=event.target;if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen()||event.repeat||event.isComposing||event.altKey||event.metaKey||!host.isConnected)return;
+    if(target instanceof Element&&target.closest('input,textarea,select,[contenteditable=true]'))return;
+    const active=this.doc.activeElement;if(active&&active!==this.doc.body&&!host.contains(active))return;
+    const code=event.code.match(/^(?:Digit|Numpad)([1-9])$/)?.[1];
+    if(code){event.preventDefault();if(event.ctrlKey)this.assignSlot(code);else this.recallSlot(code,event.shiftKey);return;}
+    if(event.ctrlKey)return;
+    if(event.key==='+'||event.key==='='){event.preventDefault();this.zoomBy(1.3);}else if(event.key==='-'){event.preventDefault();this.zoomBy(1/1.3);}else if(event.key==='0'){event.preventDefault();this.overview();}
+    else if(event.key==='Escape'){this.clearSelection();this.quickGroupsOpen.set(false);this.gestures?.reset();}
+    else if(event.key.toLowerCase()==='g'){event.preventDefault();this.beginGroup();}
+    else if(event.key.toLowerCase()==='t'){event.preventDefault();this.selectSame();}
+  }
+  private mapPoint(point:Cell):Cell{
+    const rect=this.viewport().nativeElement.getBoundingClientRect(),map=this.board().nativeElement.getBoundingClientRect();return {x:(rect.left+point.x-map.left)/map.width*this.config().columns,y:(rect.top+point.y-map.top)/map.height*this.config().rows};
+  }
+  private mapCell(point:Cell):Cell|null{const q=this.mapPoint(point),p={x:Math.floor(q.x),y:Math.floor(q.y)};return p.x>=0&&p.y>=0&&p.x<this.config().columns&&p.y<this.config().rows?p:null;}
+  private marqueeSelection(box:Marquee|null,complete:boolean):void{
+    if(!box){this.band.set(null);return;}this.band.set(box);if(!complete)return;const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
+    const ids=rectangleSelection(this.config(),this.mapTroops(s),{from:this.mapPoint(box.from),to:this.mapPoint(box.to)});
+    this.selection(extendSelection(this.currentSelection(),ids,box.extend),true);if(ids.length>MAX_GROUP)this.notice.set('Maximal '+MAX_GROUP+' Einheiten pro Gruppe.');
+  }
+  private brushSelection(segment:{from:Cell;to:Cell}|null,complete:boolean):void{
+    if(!segment){this.brushPreview.set([]);return;}const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
+    this.brushPreview.update(v=>extendSelection(v,brushSelection(this.config(),this.mapTroops(s),this.mapPoint(segment.from),this.mapPoint(segment.to)),true));
+    if(complete){this.selection(extendSelection(this.currentSelection(),this.brushPreview(),true),true);this.brushMode.set(false);this.brushPreview.set([]);}
+  }
+  private pointerTap(p:Cell,input:PointerInput):void{
+    if(!input.mouse){if(this.brushMode()){const s=this.state(),u=s&&this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p));if(u)this.groupToggle(u.id);return;}this.tap(p);return;}
+    const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
+    if(this.buildKind()||this.terrainAction()||this.editingRoute()||this.boarding()||this.selectedAbility()||this.shipping()){this.tap(p);return;}
+    const own=this.ownUnits(s).find(u=>terrainTroopOccupies(this.config(),u,p)&&(u.level??0)===(this.upperLayer()?1:0));
+    if(input.shift){if(own)this.groupToggle(own.id);return;}
+    const hit=own??this.mapTroops(s).find(u=>terrainTroopOccupies(this.config(),u,p))??s.structures.find(b=>this.entityVisible(b)&&contains(footprintAt(b,this.width(b),this.height(b)),p));
+    if(hit)this.select(hit.id);else this.clearSelection();
+  }
+  private issueOrder(p:Cell):void{
+    const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
+    if(this.writing()){this.queueInput(()=>this.issueOrder(p));return;}const ids=this.currentSelection();if(!ids.length)return;
+    const enemy=[...this.mapTroops(s),...s.structures].find(e=>hostile(s,'player',e.side)&&this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):terrainTroopOccupies(this.config(),e,p)));
+    if(ids.length===1){const u=s.troops.find(x=>x.id===ids[0])!;const target=enemy?approachTarget(this.config(),s,u,enemy):{...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{})};if(!target){this.notice.set('Kein freier Weg zum Gegner.');return;}this.apply({kind:'move',seq:s.sequence+1,troop:u.id,...target});return;}
+    this.apply({kind:'formation',seq:s.sequence+1,troops:ids,...p,...(this.config().terrain?{level:this.upperLayer()?1 as const:0 as const}:{}),pattern:this.formationPattern(),heading:this.formationHeading(),...(enemy?{target:enemy.id}:{})});
+  }
+  protected build(type:string):void{this.brushMode.set(false);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected select(id:string):void{this.brushMode.set(false);this.selectedEncounter.set(null);this.clearTools();this.cancelLine();this.grouping.set(false);this.group.set([]);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
@@ -371,7 +458,7 @@ export class Strategy {
     if(this.grouping()){
       const own=this.mapTroops(s).find(u=>terrainTroopOccupies(this.config(),u,p)&&u.side==='player'&&(u.level??0)===(this.upperLayer()?1:0));
       if(own){this.groupToggle(own.id);return;}
-      if(this.group().length){this.apply({kind:'formation',seq:s.sequence+1,troops:[...this.group()],...p,level:this.upperLayer()?1:0,pattern:this.formationPattern(),heading:this.formationHeading()});return;}
+      if(this.group().length){this.issueOrder(p);return;}
     }
     const unit=this.entity();
     if(this.config().terrain&&unit&&'targetX' in unit&&unit.side==='player'){
@@ -541,12 +628,12 @@ export class Strategy {
   private queueInput(run:()=>void):void{
     // One explicit input while a short local journal write is in flight.
     // Never replay it against a different selection or after pause/failure.
-    this.queuedInput={run,selected:this.selected(),build:this.buildKind()};
+    this.queuedInput={run,selected:this.selected(),build:this.buildKind(),group:this.group().join(',')};
   }
   private flushInput():void{
     const pending=this.queuedInput;this.queuedInput=null;
     if(pending&&!this.paused()&&!this.stage.isOpen()&&!this.fault()&&
-      pending.selected===this.selected()&&pending.build===this.buildKind()&&(!pending.selected||!!this.entity()))pending.run();
+      pending.group===this.group().join(',')&&pending.selected===this.selected()&&pending.build===this.buildKind()&&(!pending.selected||!!this.entity()))pending.run();
   }
   private targetEntity(s:StrategyState,hit:Troop|Structure):void{
     const ability=this.selectedAbility(),unit=this.selectedTroop();
@@ -593,7 +680,7 @@ export class Strategy {
   protected retrySave():void{if(this.pending&&!this.writing())void this.save(this.pending);}
   protected retry():void{
     if(this.direct()||this.writing()||!['lost','draw'].includes(this.state()?.phase??'active'))return;
-    this.paused.set(true);this.selected.set(null);this.buildKind.set(null);this.cancelLine();this.grouping.set(false);this.group.set([]);this.clearTools();
+    this.paused.set(true);this.selected.set(null);this.buildKind.set(null);this.cancelLine();this.grouping.set(false);this.group.set([]);this.controlGroups.set({});this.brushMode.set(false);this.clearTools();
     void this.save(initialStrategy(this.config(),this.campaign()));
   }
   protected done():void{if(this.state()?.phase==='won'&&!this.writing()&&!this.completed){this.completed=true;this.finish?.({kind:'story'});}}
@@ -622,12 +709,12 @@ export class Strategy {
     const result=command(this.config(),s,cmd);
     if(!result.ok){this.notice.set(({turn_budget:'Keine Aktionen übrig. Runde beenden.',terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
-    this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.grouping.set(false);this.group.set([]);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
+    this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build'||cmd.kind==='fortify'){this.buildKind.set(null);this.cancelLine();}if(cmd.kind==='formation'){this.brushMode.set(false);this.markOrder(cmd);}if(cmd.kind==='waypoints'){this.editingRoute.set(false);this.plannedRoute.set([]);}if(cmd.kind==='embark')this.notice.set('An Bord.');if(cmd.kind==='terrain_action'){this.markOrder(cmd);this.terrainAction.set(null);}
     void this.save(result.state);
   }
   private async save(next:StrategyState,forceNotify=false):Promise<void>{
     if(this.writing()||this.destroyed)return;
-    next={...next,view:{...this.camera(),selected:this.selected(),build:this.buildKind(),research_open:this.researchOpen(),routes_open:this.routesOpen(),selected_tech:this.selectedTech()}};
+    next={...next,view:{...this.camera(),selected:this.selected(),build:this.buildKind(),research_open:this.researchOpen(),routes_open:this.routesOpen(),selected_tech:this.selectedTech(),selection:[...this.group()],groups:this.controlGroups()}};
     const encoded=JSON.stringify(next);
     if(!readStrategySnapshot(encoded,this.config())){this.paused.set(true);this.fault.set('Dieser Stand konnte nicht sicher gelesen werden.');return;}
     this.writing.set(true);this.pending=next;this.canRetry.set(true);

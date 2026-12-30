@@ -1,0 +1,11 @@
+.map-viewport,.map-viewport *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.selection-band{position:absolute;z-index:8;pointer-events:none;border:2px solid #edffb2;background:#b9fa7540;box-shadow:0 0 7px #12281b;box-sizing:border-box}
+.map-group-tools{position:absolute;top:7px;left:7px;display:flex;gap:4px;z-index:7}
+.group-tool,.quick-group-header button,.quick-group-slots button{border:1px solid #a3c8ae;border-radius:10px;background:#1d393bed;min-width:44px;min-height:44px;font-size:1.15rem;color:#f6f1dc}
+.group-tool.active,.quick-group-header .active{border-color:#ffe08c;background:#577863;box-shadow:inset 0 0 0 1px #ffe08c}
+.quick-group-panel{position:absolute;top:55px;left:7px;z-index:9;background:#183539f2;border:1px solid #a3c8ae;border-radius:12px;padding:6px;max-width:min(220px,70%);box-shadow:0 4px 12px #0007}
+.quick-group-header{display:flex;justify-content:space-between;gap:4px;margin-bottom:4px}.quick-group-header button:first-child{font-size:.84rem;padding:0 8px}
+.quick-group-slots{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:4px}.quick-group-slots button{display:grid;place-items:center;line-height:1}.quick-group-slots small{font-size:.65rem;opacity:.85}.quick-group-slots .empty{opacity:.68}
+.group-dock-tools{display:flex;gap:3px;flex-wrap:wrap}.group-dock-tools button{min-height:44px;flex:1;padding:3px 6px;border-radius:7px;background:#315753;border:1px solid #688f7e;font-size:.78rem}
+.selection-portraits{display:flex;gap:3px;flex-wrap:wrap;max-height:110px;overflow:auto;align-content:start}.selection-portraits button{width:42px;height:42px;border-radius:8px;background:#456b64;border:1px solid #688f7e;padding:3px}.selection-portraits img{width:100%;height:100%;object-fit:contain}.selection-portraits i{font-size:1.5rem;color:#ffe08c;font-style:normal}.group-formation summary{min-height:35px;display:grid;align-items:center;font-size:.8rem;cursor:pointer}
+@media (orientation:portrait){.selection-portraits{max-height:46px;flex-wrap:nowrap;overflow-x:auto}.selection-portraits button{flex:0 0 42px}.group-dock-tools{flex-wrap:nowrap}}

@@ -28,7 +28,7 @@ export type TerrainCommand =
  | {kind:'fortify';seq:number;segments:{type:string;x:number;y:number}[]}
  | {kind:'gate';seq:number;structure:string;open:boolean}
  | {kind:'repair';seq:number;structure:string}
- | {kind:'formation';seq:number;troops:string[];x:number;y:number;level?:Level;pattern?:FormationPattern;heading?:Heading}
+ | {kind:'formation';seq:number;troops:string[];x:number;y:number;level?:Level;pattern?:FormationPattern;heading?:Heading;target?:string}
  | {kind:'embark';seq:number;carrier:string;passengers:string[]}
  | {kind:'disembark';seq:number;carrier:string;passengers:string[]}
  | {kind:'waypoints';seq:number;troop:string;points:NavCell[];loop:boolean}
@@ -416,6 +416,36 @@ export function readTerrainRuntime(value:unknown,tick:number,c?:StrategyConfig):
 }
 export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainCommand,actor:'player'|'enemy'='player'):Decision {
   const deny=(reason:string):Decision=>({ok:false,reason});
+  if(cmd.kind==='formation'){
+    const allowed=c.terrain?.formations??patterns;
+    if(!Array.isArray(cmd.troops)||cmd.troops.length<1||cmd.troops.length>12||new Set(cmd.troops).size!==cmd.troops.length||!inside(c,cmd)||!levelValid(cmd)||(!c.terrain&&level(cmd)!==0)||(cmd.pattern!==undefined&&!allowed.includes(cmd.pattern))||(cmd.heading!==undefined&&!headings.includes(cmd.heading)))return deny('route');
+    const units=cmd.troops.map(id=>s.troops.find(u=>u.id===id&&u.side===actor&&u.hp>0&&!isEmbarked(u)));
+    if(units.some(u=>!u))return deny('unavailable');
+    const enemy=cmd.target===undefined?undefined:[...s.troops,...s.structures].find(e=>e.id===cmd.target&&e.hp>0&&hostile(s,actor,e.side)&&canSee(c,s,actor,e)&&('ready' in e||!isEmbarked(e)));
+    if(cmd.target!==undefined&&!enemy)return deny('target');
+    const points:NavCell[]=[];
+    for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)for(const l of (enemy&&c.terrain?[0,1] as const:[level(cmd)]))points.push({x,y,level:l});
+    const assigned=new Map<string,NavCell>(),used=new Set<string>();
+    for(const [index,u] of (units as Troop[]).entries()){
+      const planned={...s,troops:s.troops.filter(q=>q.id===u.id||!cmd.troops.includes(q.id))};
+      const offset=formationOffset(index,cmd.pattern??allowed[0]??'spread',cmd.heading??'north');
+      const preferred={x:(enemy?.x??cmd.x)+offset.x,y:(enemy?.y??cmd.y)+offset.y};
+      const range=c.units.find(d=>d.id===u.type)?.range??0;
+      const enemyRange=(p:NavCell)=>enemy?terrainDistance(c,{...u,...p},enemy):0;
+      const candidates=[...points].sort((a,b)=>{
+        if(enemy){const da=enemyRange(a),db=enemyRange(b);const inA=da<=range,inB=db<=range;if(inA!==inB)return inA?-1:1;if(!inA&&da!==db)return da-db;}
+        return Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)-Math.abs(b.x-preferred.x)-Math.abs(b.y-preferred.y)||a.y-b.y||a.x-b.x||level(a)-level(b);
+      });
+      // Single bounded flood-fill; choose distinct reachable destinations. Prefer
+      // a firing position for a visible hostile target, else stage nearby.
+      const start={x:u.x,y:u.y,level:level(u)},queue:NavCell[]=[start],reachable=new Set<string>([key(start)]);
+      for(let i=0;i<queue.length&&i<2*c.columns*c.rows;i++)for(const n of edges(c,planned,u,queue[i]))if(!reachable.has(key(n))&&canOccupy(c,planned,u,n)){reachable.add(key(n));queue.push(n);}
+      const p=candidates.find(p=>reachable.has(key(p))&&canOccupy(c,planned,u,p)&&troopFootprint(c,u.type,p).every(q=>!used.has(key(q))));
+      if(!p)return deny('route');assigned.set(u.id,p);
+      for(const q of troopFootprint(c,u.type,p))used.add(key(q));
+    }
+    return {ok:true,state:{...s,troops:s.troops.map(u=>{const p=assigned.get(u.id);return p?(c.terrain?terrainDestination(u,p):{...u,targetX:p.x,targetY:p.y}):u;})}};
+  }
   if(!c.terrain)return deny('unavailable');
   if(cmd.kind==='terrain_action'){
     const engineer=s.troops.find(u=>u.id===cmd.troop&&u.side===actor),action=c.terrain.operations?.find(o=>o.id===cmd.operation),runtime=s.terrainRuntime;
@@ -477,25 +507,6 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     const paid=debit(s.resources,repair.costs,k=>c.resources.some(r=>r.id===k));
     if(!paid.ok)return deny(paid.error);
     return {ok:true,state:{...s,resources:paid.resources,structures:s.structures.map(x=>x===b?{...x,hp:Math.min(max,b.hp+repair.amount)}:x)}};
-  }
-  if(cmd.kind==='formation'){
-    if(!Array.isArray(cmd.troops)||cmd.troops.length<1||cmd.troops.length>12||new Set(cmd.troops).size!==cmd.troops.length||!inside(c,cmd)||!levelValid(cmd)||(cmd.pattern!==undefined&&!(c.terrain.formations??patterns).includes(cmd.pattern))||(cmd.heading!==undefined&&!headings.includes(cmd.heading)))return deny('route');
-    const units=cmd.troops.map(id=>s.troops.find(u=>u.id===id&&u.side===actor&&!isEmbarked(u)));
-    if(units.some(u=>!u))return deny('unavailable');
-    const points:NavCell[]=[];
-    for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)points.push({x,y,level:level(cmd)});
-    points.sort((a,b)=>Math.abs(a.x-cmd.x)+Math.abs(a.y-cmd.y)-Math.abs(b.x-cmd.x)-Math.abs(b.y-cmd.y)||a.y-b.y||a.x-b.x);
-    const assigned=new Map<string,NavCell>(),used=new Set<string>();
-    for(const [index,u] of (units as Troop[]).entries()){
-      const planned={...s,troops:s.troops.filter(q=>q.id===u.id||!cmd.troops.includes(q.id))};
-      const offset=formationOffset(index,cmd.pattern??c.terrain.formations?.[0]??'spread',cmd.heading??'north');
-      const preferred={x:cmd.x+offset.x,y:cmd.y+offset.y};
-      const candidates=[...points].sort((a,b)=>Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)-Math.abs(b.x-preferred.x)-Math.abs(b.y-preferred.y)||a.y-b.y||a.x-b.x);
-      const p=candidates.find(p=>troopFootprint(c,u.type,p).every(q=>!used.has(key(q)))&&movementRoute(c,planned,u,p)!==null);
-      if(!p)return deny('route');assigned.set(u.id,p);
-      for(const q of troopFootprint(c,u.type,p))used.add(key(q));
-    }
-    return {ok:true,state:{...s,troops:s.troops.map(u=>assigned.has(u.id)?terrainDestination(u,assigned.get(u.id)!):u)}};
   }
   const segments=cmd.segments;
   if(!Array.isArray(segments)||segments.length<1||segments.length>20||

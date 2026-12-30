@@ -58,7 +58,7 @@ export type Bolt=DataObject & {
 export type RecordedCommand = Command & { tick: number };
 export interface StrategyState {
   version: 1; definition: string; tick: number; sequence: number; nextId: number;
-  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null; research_open?:boolean;routes_open?:boolean;selected_tech?:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState; development?:DevelopmentState; opponent?:OpponentState; enemyResources?:Balances; terrainRuntime?:TerrainRuntime;management?:ManagementState;operations?:OperationsState;opponentLocal?:OpponentLocalState;
+  phase: 'active' | 'won' | 'lost' | 'draw'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null; research_open?:boolean;routes_open?:boolean;selected_tech?:string|null; selection?:string[];groups?:Record<string,string[]> } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState; scenario?:ScenarioState; economy?:EconomyState; development?:DevelopmentState; opponent?:OpponentState; enemyResources?:Balances; terrainRuntime?:TerrainRuntime;management?:ManagementState;operations?:OperationsState;opponentLocal?:OpponentLocalState;
 }
 export type Command =
   | { kind: 'build'; seq: number; type: string; x: number; y: number }
@@ -331,7 +331,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
         }else{
           const route=pathTo(u,{x:u.targetX,y:u.targetY},p=>free(c,s,p,u.id),c.columns*c.rows);
           if(route?.[0]){u.x=route[0].x;u.y=route[0].y;}
-          else{u.targetX=u.x;u.targetY=u.y;}
+          else{const latest=[...s.history].reverse().find(m=>m.kind==='formation'?m.troops.includes(u.id):m.kind==='move'&&m.troop===u.id);if(latest?.kind!=='formation'){u.targetX=u.x;u.targetY=u.y;}}
         }
         u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);
       }
@@ -399,6 +399,8 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
     if(v.operations===undefined&&v.management===undefined&&v.terrainRuntime===undefined&&v.logistics===undefined&&v.scenario===undefined&&v.development===undefined&&v.opponent===undefined&&!c?.terrain&&!(Array.isArray(v.troops)&&v.troops.some(u=>obj(u)&&u.level!==undefined))&&!(Array.isArray(v.history)&&v.history.some(m=>obj(m)&&['fortify','formation','embark','disembark','waypoints','terrain_action'].includes(String(m.kind))))&&value.length>24000)return null;
     if(v.version!==1||!id(v.definition)||!integer(v.tick,0,6000)||!integer(v.sequence,0,100000)||!integer(v.nextId,1,1000000)||!['active','won','lost','draw'].includes(v.phase)||!obj(v.resources)||Object.keys(v.resources).length>6||!Object.entries(v.resources).every(([k,n])=>id(k)&&integer(n,0,100000)))return null;
     if(v.view!==null&&(!obj(v.view)||typeof v.view.zoom!=='number'||!Number.isFinite(v.view.zoom)||v.view.zoom<1||v.view.zoom>3||!integer(v.view.x,-10000,10000)||!integer(v.view.y,-10000,10000)||(v.view.selected!==null&&!id(v.view.selected))||(v.view.build!==null&&!id(v.view.build))||(v.view.research_open!==undefined&&typeof v.view.research_open!=='boolean')||(v.view.routes_open!==undefined&&typeof v.view.routes_open!=='boolean')||(v.view.selected_tech!==undefined&&v.view.selected_tech!==null&&!id(v.view.selected_tech))))return null;
+    const selection=(x:unknown):x is string[]=>Array.isArray(x)&&x.length<=12&&x.every(id)&&new Set(x).size===x.length;
+    if(v.view&&(v.view.selection!==undefined&&!selection(v.view.selection)||v.view.groups!==undefined&&(!obj(v.view.groups)||Object.keys(v.view.groups).length>9||!Object.entries(v.view.groups).every(([slot,ids])=>/^[1-9]$/.test(slot)&&selection(ids)))))return null;
     if(!Array.isArray(v.history)||v.history.length>MAX_COMMANDS||v.history.length!==v.sequence||
       !v.history.every((m,i)=>obj(m as unknown)&&integer(m.tick,0,v.tick)&&m.seq===i+1&&(!('side' in m)||m.side===undefined||m.side==='player')&&(i===0||m.tick>=v.history[i-1].tick)&&
         (m.kind==='build'?id(m.type)&&integer(m.x,0,19)&&integer(m.y,0,19):
