@@ -20,6 +20,7 @@ export interface HillConfig {
   readonly mode?:'distance'|'endless';
   readonly initial_upgrades?:Readonly<Partial<Record<HillPart,number>>>;
   readonly allow_upgrades?:boolean;
+  readonly brake_control?:boolean;
 }
 export interface HillGarage { readonly coins:number;readonly engine:number;readonly tires:number;readonly nitro:number; }
 export type HillPart='engine'|'tires'|'nitro';
@@ -71,6 +72,7 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
     raw['vehicle_kind']!==undefined&&raw['vehicle_kind']!=='wheeled'&&raw['vehicle_kind']!=='mount'||
     raw['allow_upgrades']!==undefined&&typeof raw['allow_upgrades']!=='boolean'||
+    raw['brake_control']!==undefined&&typeof raw['brake_control']!=='boolean'||
     raw['initial_upgrades']!==undefined&&(!record(raw['initial_upgrades'])||!['engine','tires','nitro'].every(key=>{const n=(raw['initial_upgrades'] as Record<string,unknown>)[key];return n===undefined||int(n,0,HILL_MAX_LEVEL);}))||
     raw['upgrade_labels']!==undefined&&(!record(raw['upgrade_labels'])||!['engine','tires','nitro'].every(key=>optionalLabel((raw['upgrade_labels'] as Record<string,unknown>)[key]))))return false;
   const track=raw['track'];

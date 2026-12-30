@@ -17,7 +17,7 @@ const PARTS:readonly {id:HillPart;label:string;icon:string}[]=[{id:'engine',labe
   selector:'qst-hill-climb',templateUrl:'./hill-climb.html',styleUrl:'./hill-climb.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill',role:'group','[attr.aria-label]':'config().question','(window:keydown)':'key($event,true)',
-    '(window:keyup)':'key($event,false)','(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
+    '(window:keyup)':'key($event,false)','(window:pointerup)':'release($event)','(window:pointercancel)':'release($event)','(window:orientationchange)':'pause()','(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
 })
 export class HillClimb {
   readonly config=input.required<HillConfig>();
@@ -126,7 +126,7 @@ export class HillClimb {
     if(event.button!==0||this.core?.phase!=='driving'||this.paused()||this.stage?.isOpen()||this.busy()||this.pointers.has(event.pointerId))return;
     event.preventDefault();
     const el=event.currentTarget as HTMLElement;
-    try{el.setPointerCapture(event.pointerId);}catch{return;}
+    try{el.setPointerCapture(event.pointerId);}catch{/* Window-level pointerup/cancel still releases this pedal. */}
     this.pointers.set(event.pointerId,{pedal,el});this.syncPedals();this.feedback();
   }
   protected release(event:PointerEvent):void{

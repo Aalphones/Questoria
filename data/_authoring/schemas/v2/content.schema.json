@@ -19867,6 +19867,9 @@
         },
         "allow_upgrades": {
           "type": "boolean"
+        },
+        "brake_control": {
+          "type": "boolean"
         }
       },
       "required": [

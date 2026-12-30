@@ -17,9 +17,9 @@
         </div>
         @if(inputMode.showTouchControls()){
           <div class="pedals">
-            <button type="button" class="brake pedal" [class.pressed]="pedalBrake()" aria-label="Bremsen" title="Bremse"
-              (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><span aria-hidden="true">▰</span></button>
             <div class="drive-pedals">
+            @if(config().brake_control === true){<button type="button" class="brake pedal" [class.pressed]="pedalBrake()" aria-label="Bremsen" title="Bremse"
+              (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><span aria-hidden="true">▰</span></button>}
               @if(garage().nitro>0){
                 <button type="button" class="boost pedal" [class.pressed]="pedalNitro()" [disabled]="s.nitroLeft===0"
                   [attr.aria-label]="boostLabel()" [attr.title]="boostLabel()"
@@ -32,6 +32,7 @@
                   <span class="boost-meter" aria-hidden="true"><i [style.height.%]="boostPercent()"></i></span>
                 </button>
               }
+            </div>
               <button type="button" class="gas pedal" [class.pressed]="pedalGas()||autoGas()" [attr.aria-label]="gasLabel()" [attr.title]="gasLabel()"
                 (pointerdown)="hold($event,'gas')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
                 @if(config().vehicle_kind==='mount'){
@@ -40,7 +41,6 @@
                   <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="4" width="30" height="56" rx="9" fill="#d9e8d8" stroke="#34564b" stroke-width="3"/><path stroke="#34564b" stroke-width="3" stroke-linecap="round" d="M24 15h16M24 24h16M24 33h16M24 42h16M24 51h16"/></svg>
                 }
               </button>
-            </div>
           </div>
         }@else{
           <div class="key-hints" aria-label="Steuerung">
