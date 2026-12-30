@@ -126,7 +126,13 @@
           <p class="episode__note">Das Ereignis wird geladen …</p>
         } @else if (eventComponent.value(); as eventComponentType) {
           @for (slot of eventSlot(); track slot) {
-            <ng-container *ngComponentOutlet="eventComponentType; inputs: eventInputs()" />
+            @if (immersiveStage()) {
+              <div class="episode__presentation-event">
+                <ng-container *ngComponentOutlet="eventComponentType; inputs: eventInputs()" />
+              </div>
+            } @else {
+              <ng-container *ngComponentOutlet="eventComponentType; inputs: eventInputs()" />
+            }
           }
         }
       </div>
