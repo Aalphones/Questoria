@@ -61,6 +61,8 @@ wird bei einer Freigabe ebenfalls geprüft. Keine Erweiterung des Shared-Webspac
    bzw. optional ihr verknüpftes Vorschaubild; befristete Leseadresse prüft das Recht erneut.
 5. Alte Fassung im neuen Entwurf: deren Asset-ID auswählen, regulär validieren und
    publizieren. Die Version der bisherigen veröffentlichten Welt wird niemals geändert.
+   Mit set_asset_version_archived kann eine alte Fassung in der normalen Suche
+   ausgeblendet und wiederhergestellt werden. Die exakte ID und Historie bleiben erreichbar.
 
 ## Abnahme
 
@@ -73,5 +75,5 @@ Kopierkette. Bestehende Asset-Upload- und Metadaten-Regression bleibt abgedeckt.
 
 Zusätzlich in einer leeren MariaDB 11.8.9/InnoDB-Datenbank die unveränderte Migration
 059 zwischen `tools/assets/version-mariadb-probe-before.sql` und
-`tools/assets/version-mariadb-probe-after.sql` ausgeführt: sechs echte CHECK-
+`tools/assets/version-mariadb-probe-after.sql` ausgeführt: acht echte CHECK-
 Assertionen für Version, Elternreferenz, Freigabe, Widerruf, Kopie und Herkunft bestanden.

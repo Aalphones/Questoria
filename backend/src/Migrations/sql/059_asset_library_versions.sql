@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS asset_library_versions (
   credit VARCHAR(255) NOT NULL,
   note VARCHAR(500) NOT NULL,
   created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  archived_at DATETIME(6) NULL,
   UNIQUE (family_id, version_no),
   FOREIGN KEY (asset_id) REFERENCES world_assets(asset_id),
   FOREIGN KEY (parent_asset_id) REFERENCES world_assets(asset_id),

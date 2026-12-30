@@ -19,7 +19,7 @@ final readonly class AssetVersions
 
     private const SELECT = "SELECT a.asset_id,a.world_id,a.owner_id,a.roles,a.origin,a.license,a.metadata,a.status,
                LOWER(HEX(a.sha256)) AS sha256, v.family_id,v.version_no,v.parent_asset_id,v.source_asset_id,
-               v.preview_asset_id,v.source_ref,v.credit,v.note,v.created_at
+               v.preview_asset_id,v.source_ref,v.credit,v.note,v.created_at,v.archived_at
            FROM world_assets a JOIN worlds w ON w.world_id=a.world_id
            JOIN users u ON u.id=a.owner_id
            LEFT JOIN asset_library_versions v ON v.asset_id=a.asset_id
@@ -80,7 +80,7 @@ final readonly class AssetVersions
             'metadata_hash' => AssetKeywords::revision($meta),'needs_keywords' => $meta['needs_keywords'] ?? empty($meta['tags'])];
         if ($item['family_id'] !== null) {
             $out['library'] = ['family_id' => $item['family_id'],'version' => (int)$item['version_no'],
-                'preview_asset_id' => $item['preview_asset_id'],'credit' => $item['credit'],'created_at' => $item['created_at']];
+                'preview_asset_id' => $item['preview_asset_id'],'credit' => $item['credit'],'created_at' => $item['created_at'], 'archived' => $item['archived_at'] !== null];
             if ($own) {
                 $out['library'] += ['parent_asset_id' => $item['parent_asset_id'],'source_asset_id' => $item['source_asset_id'],
                     'source_ref' => $item['source_ref'],'note' => $item['note']];
@@ -89,7 +89,7 @@ final readonly class AssetVersions
         return $out;
     }
 
-    public function list(?string $role, array $tags, string $query, ?string $style, ?string $origin, ?string $asset, ?string $cursor): array
+    public function list(?string $role, array $tags, string $query, ?string $style, ?string $origin, ?string $asset, ?string $cursor, bool $includeArchived = false): array
     {
         $this->access->requireScope(Scopes::READ);
         if ($role !== null) {
@@ -99,7 +99,7 @@ final readonly class AssetVersions
         $tags = AssetKeywords::tags($tags);
         $q = Connection::pdo()->prepare(self::SELECT.' AND v.asset_id IS NOT NULL AND
             (a.owner_id=? OR EXISTS(SELECT 1 FROM asset_library_grants g WHERE g.asset_id=a.asset_id AND g.grantee_id=? AND g.active=1))'.
-            ($asset === null ? '' : ' AND a.asset_id=?').' ORDER BY v.family_id,v.version_no');
+            ($asset === null ? '' : ' AND a.asset_id=?').($includeArchived ? '' : ' AND v.archived_at IS NULL').' ORDER BY v.family_id,v.version_no');
         $params = [$this->access->accountId,$this->access->accountId];
         if ($asset !== null) {
             $params[] = $asset;
@@ -123,7 +123,7 @@ final readonly class AssetVersions
             }
         }
         usort($ranked, static fn (array $a, array $b): int => ($b['score'] <=> $a['score']) ?: strcmp($a['item']['library']['family_id'], $b['item']['library']['family_id']) ?: ($b['item']['library']['version'] <=> $a['item']['library']['version']));
-        return (new DraftReader($this->access))->page(array_column($ranked, 'item'), ['asset-library',$role,$tags,$terms,$style,$origin,$asset], $cursor);
+        return (new DraftReader($this->access))->page(array_column($ranked, 'item'), ['asset-library',$role,$tags,$terms,$style,$origin,$asset,$includeArchived], $cursor);
     }
 
     public function history(string $id, ?string $cursor): array
@@ -139,6 +139,30 @@ final readonly class AssetVersions
         $q->execute([$row['family_id'],$this->access->accountId,$this->access->accountId]);
         $rows = array_map(fn (array $r) => self::publicItem($r, $this->access->accountId), $q->fetchAll());
         return ['family_id' => $row['family_id'], ... (new DraftReader($this->access))->page($rows, ['asset-history',$row['family_id']], $cursor)];
+    }
+
+    /** Hide or restore discoverability without changing the exact asset, version, records or existing grants. */
+    public function archive(string $id, bool $archived): array
+    {
+        $this->access->requireScope('assets:write');
+        $db = Connection::pdo();
+        $db->beginTransaction();
+        try {
+            $item = self::owned($db, $id, $this->access->accountId, true);
+            if ($item['family_id'] === null) {
+                throw new DomainException('not_found');
+            }
+            if (($item['archived_at'] !== null) !== $archived) {
+                $db->prepare('UPDATE asset_library_versions SET archived_at='.($archived ? 'UTC_TIMESTAMP(6)' : 'NULL').' WHERE asset_id=?')->execute([$id]);
+                (new Audit($db))->record($this->access->actorId, $archived ? 'asset.archive_version' : 'asset.restore_version', $id, $item['world_id']);
+            }
+            $db->commit();
+            return ['asset_id' => $id,'archived' => $archived];
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
     }
 
     /** New root (v1), or a new, independently uploaded ready revision. Branching from an older revision
@@ -345,17 +369,17 @@ final readonly class AssetVersions
         $this->access->requireScope(Scopes::READ);
         $db = Connection::pdo();
         if ($version === null) {
-            $item = self::source($db,$id,$this->access->accountId);
+            $item = self::source($db, $id, $this->access->accountId);
             if ($item['family_id'] === null || $item['world_id'] !== $world) {
                 throw new DomainException('not_found');
             }
         } else {
-            $source = self::source($db,$version,$this->access->accountId);
+            $source = self::source($db, $version, $this->access->accountId);
             if ($source['preview_asset_id'] !== $id) {
                 throw new DomainException('not_found');
             }
-            $item = self::row($db,self::SELECT.' AND a.asset_id=? AND a.owner_id=? AND a.world_id=?',[$id,$source['owner_id'],$world]) ?: throw new DomainException('not_found');
+            $item = self::row($db, self::SELECT.' AND a.asset_id=? AND a.owner_id=? AND a.world_id=?', [$id,$source['owner_id'],$world]) ?: throw new DomainException('not_found');
         }
-        return self::publicItem($item,$this->access->accountId);
+        return self::publicItem($item, $this->access->accountId);
     }
 }

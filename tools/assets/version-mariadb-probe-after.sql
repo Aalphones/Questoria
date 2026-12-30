@@ -12,3 +12,8 @@ INSERT INTO asset_library_grants(asset_id,grantee_id,active) VALUES('root.png',2
 INSERT INTO checks_ok SELECT 'grant revoked', COUNT(*)=1 FROM asset_library_grants WHERE asset_id='root.png' AND grantee_id=2 AND active=0;
 INSERT INTO checks_ok SELECT 'copy still visible and source hidden', COUNT(*)=1 FROM asset_library_versions v JOIN world_assets a ON a.asset_id=v.asset_id WHERE (a.owner_id=2 OR EXISTS(SELECT 1 FROM asset_library_grants g WHERE g.asset_id=a.asset_id AND g.grantee_id=2 AND g.active=1));
 INSERT INTO checks_ok SELECT 'copy provenance retained', COUNT(*)=1 FROM asset_library_reuses WHERE source_asset_id='root.png' AND target_asset_id='copy.png';
+
+UPDATE asset_library_versions SET archived_at=UTC_TIMESTAMP(6) WHERE asset_id='variant.png';
+INSERT INTO checks_ok SELECT 'archive preserves version',COUNT(*)=1 FROM asset_library_versions WHERE asset_id='variant.png' AND archived_at IS NOT NULL AND version_no=2;
+UPDATE asset_library_versions SET archived_at=NULL WHERE asset_id='variant.png';
+INSERT INTO checks_ok SELECT 'restore preserves version',COUNT(*)=1 FROM asset_library_versions WHERE asset_id='variant.png' AND archived_at IS NULL AND version_no=2;

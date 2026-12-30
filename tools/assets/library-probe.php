@@ -54,7 +54,7 @@ CREATE TABLE world_releases(world_id TEXT,release_id TEXT,manifest TEXT);
 CREATE TABLE world_assets(asset_id TEXT PRIMARY KEY,world_id TEXT,owner_id INTEGER,contribution_id TEXT,world_use INTEGER,shared INTEGER,status TEXT,sha256 BLOB,roles TEXT,origin TEXT,license TEXT,metadata TEXT,mime TEXT,bytes INTEGER,created_at TEXT);
 CREATE TABLE users(id INTEGER,blocked_at TEXT,username TEXT,role TEXT);
 CREATE TABLE audit_log(user_id INTEGER,action TEXT,target TEXT,reason TEXT,source TEXT);
-CREATE TABLE asset_library_versions(asset_id TEXT PRIMARY KEY,family_id TEXT,version_no INTEGER,parent_asset_id TEXT,source_asset_id TEXT,preview_asset_id TEXT,source_ref TEXT,credit TEXT,note TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(family_id,version_no));
+CREATE TABLE asset_library_versions(asset_id TEXT PRIMARY KEY,family_id TEXT,version_no INTEGER,parent_asset_id TEXT,source_asset_id TEXT,preview_asset_id TEXT,source_ref TEXT,credit TEXT,note TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,archived_at TEXT,UNIQUE(family_id,version_no));
 CREATE TABLE asset_library_grants(asset_id TEXT,grantee_id INTEGER,active INTEGER,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(asset_id,grantee_id));
 CREATE TABLE asset_library_reuses(source_asset_id TEXT,target_asset_id TEXT,PRIMARY KEY(source_asset_id,target_asset_id));
 CREATE TABLE asset_uploads(user_id INTEGER,upload_id TEXT,bytes INTEGER,status TEXT,expires_at TEXT);
@@ -152,6 +152,11 @@ try{
     check(hash_file('sha256',Assets::ROOT.'/'.$v1)===$root['asset']['sha256']&&hash_file('sha256',Assets::ROOT.'/'.$v2)===$variant['asset']['sha256'],'Original and derivative bytes unchanged by later registration');
     $query=$call(1,'search_asset_library',['role'=>'prop','query'=>'wood sh?ll','style_id'=>'watercolor','origin'=>'personal','asset_id'=>$v2]);
     check(array_column($query['items'],'asset_id')===[$v2],'Library filters role, style, origin, exact ID and fuzzy search');
+    check($call(1,'set_asset_version_archived',['asset_id'=>$v2,'archived'=>true])['ok'],'Version archived without file changes');
+    check($call(1,'search_asset_library',['asset_id'=>$v2])['items']===[]&&count($call(1,'search_asset_library',['asset_id'=>$v2,'include_archived'=>true])['items'])===1,'Archive hides only from normal search');
+    check($call(1,'get_library_asset',['world_id'=>'own','asset_id'=>$v2])['ok']&&count($call(1,'get_asset_history',['asset_id'=>$v1])['items'])===3,'Archived version still usable and history intact');
+    check($call(1,'set_asset_version_archived',['asset_id'=>$v2,'archived'=>false])['ok'],'Version restored to normal discovery');
+
     check(($call(2,'get_asset_history',['asset_id'=>$v1])['code']??null)==='not_found','Another creator cannot inspect private family');
     check(($call(2,'reuse_asset',['source_world_id'=>'own','world_id'=>'hidden','asset_id'=>$v1])['code']??null)==='not_found','Cross-account reuse denied absent exact grant');
     check($call(1,'set_asset_grant',['asset_id'=>$v1,'username'=>'two','enabled'=>true])['ok'],'Owner explicitly grants just v1');
