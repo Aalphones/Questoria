@@ -57,7 +57,7 @@ export function heroPose(
 }
 
 function airPose(
-  { isGliding }: PlatformerState,
+  { isGliding, velocityY }: PlatformerState,
   hasJump: boolean,
   seconds: number,
   isMotionReduced: boolean,
@@ -72,7 +72,10 @@ function airPose(
     return { ...pose, tilt: GLIDE_SWAY * Math.sin(seconds * 2.4) };
   }
 
-  return { ...pose, tilt: JUMP_LEAN, stretch: hasJump ? 1 : JUMP_STRETCH };
+  // Beim Aufsteigen führt der Oberkörper, beim Fallen kippt er leicht vor.
+  // Die Kontur eines vorhandenen Sprungbilds wird dabei nicht aufgeblasen.
+  const phase = Math.max(-1, Math.min(1, velocityY / 16));
+  return { ...pose, tilt: JUMP_LEAN + phase * .09, stretch: hasJump ? 1 : 1 + (JUMP_STRETCH - 1) * Math.abs(phase) };
 }
 
 /** @param strides Durchgänge in Blickrichtung, rückwärts gelaufen wird nie. */
@@ -80,7 +83,8 @@ function runPose(strides: number, runCount: number, isMotionReduced: boolean): H
   if (runCount > 0) {
     const share = strides - Math.floor(strides);
 
-    return { ...STILL, frame: 'run', runIndex: Math.floor(share * runCount) };
+    return { ...STILL, frame: 'run', runIndex: Math.floor(share * runCount),
+      tilt: isMotionReduced ? 0 : 0.035 };
   }
 
   if (isMotionReduced) {

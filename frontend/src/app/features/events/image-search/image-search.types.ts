@@ -63,9 +63,10 @@ export function hitTarget(
   xPercent: number,
   yPercent: number,
   heightToWidthRatio: number,
+  minimumRadius = 0,
 ): SearchTarget | null {
   return (
-    targets.find((target: SearchTarget) => {
+    targets.filter((target: SearchTarget) => {
       const deltaX = xPercent - target.x;
       const deltaY = (yPercent - target.y) * heightToWidthRatio;
 
@@ -80,8 +81,9 @@ export function hitTarget(
         }
         return inside;
       }
-      return Math.hypot(deltaX, deltaY) <= target.radius;
-    }) ?? null
+      return Math.hypot(deltaX, deltaY) <= Math.max(target.radius, minimumRadius);
+    }).sort((a,b) => Math.hypot(a.x-xPercent,(a.y-yPercent)*heightToWidthRatio) -
+      Math.hypot(b.x-xPercent,(b.y-yPercent)*heightToWidthRatio))[0] ?? null
   );
 }
 

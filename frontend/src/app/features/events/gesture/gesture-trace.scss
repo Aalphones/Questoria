@@ -21,7 +21,7 @@ h2, p { margin: 0; }
 
 .spell__surface {
   display: block;
-  width: min(60vw, 46dvh, 360px);
+  width: min(82vw, 58dvh, 520px);
   aspect-ratio: 1;
   touch-action: none;
   user-select: none;
@@ -47,3 +47,26 @@ button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .spell__demo { stroke: #f9d99d; stroke-width: 2; stroke-dasharray: 100; animation: draw-path 1.8s linear both; }
 @keyframes draw-path { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .spell__demo { animation: none; } }
+
+
+.spell__seal { fill:rgb(18 54 68 / 20%); stroke:rgb(255 216 126 / 18%); stroke-width:.35; }
+.spell__hint { color:#fbdca0; font-size:.88rem; }
+.spell__steps { display:flex; gap:.3rem; padding:.25rem; }
+.spell__steps span { display:grid;place-items:center; width:1.55rem;height:1.55rem;border:1px solid #f7d58b88;border-radius:50%;font-weight:700; }
+.spell__steps .done { background:#80ebbc;color:#173b35;box-shadow:0 0 .6rem #80ebbc66; }
+.spell__steps .current { border-color:#ffe69d;box-shadow:0 0 .6rem #ffe69d99; }
+.spell__start { fill:#fff3b1; stroke:#ffce5c; stroke-width:.65; filter:drop-shadow(0 0 2px #ffc961); animation:spellStart 1.5s ease-in-out infinite; }
+.spell__end { fill:transparent; stroke:#fff0aa; stroke-width:.85; }
+.spell__accepted { stroke:#85f3c9; stroke-width:2; filter:drop-shadow(0 0 1.4px #63e3b1); }
+.spell__tip { fill:#fffdf0; filter:drop-shadow(0 0 1.7px #ffe363); }
+.spell__tip-halo { fill:none;stroke:#ffdd7d;stroke-width:.4;opacity:.65; }
+.spell__trail.miss { stroke:#ffb48c; }
+.spell__glow.miss { stroke:#f59169; }
+@keyframes spellStart { 0%,100% { opacity:1; } 50% { opacity:.5; } }
+@media (prefers-reduced-motion: reduce) { .spell__start { animation:none; } }
+@media (max-height:430px) and (orientation:landscape) {
+  .spell { grid-template-columns:auto minmax(9rem, 17rem); gap:.25rem .7rem; max-width:90vw; align-items:center; }
+  .spell__surface { grid-column:1; grid-row:1 / span 5; width:min(49vw,72dvh,440px); }
+  .spell h2,.spell p,.spell__steps,.spell__actions { grid-column:2; }
+  .spell__actions button { padding:.35rem .55rem; }
+}

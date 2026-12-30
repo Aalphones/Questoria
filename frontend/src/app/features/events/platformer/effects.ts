@@ -21,7 +21,7 @@ export interface Point {
 }
 
 /** Staub vom Boden, Splitter einer Kiste, Funken um ein Item. */
-export type ParticleKind = 'dust' | 'splinter' | 'spark';
+export type ParticleKind = 'dust' | 'splinter' | 'spark' | 'magic';
 
 export interface Particle {
   readonly kind: ParticleKind;
@@ -68,6 +68,7 @@ const DIRECTIONS: Readonly<Record<ParticleKind, readonly Point[]>> = {
     { x: 1.8, y: -7.5 },
     { x: 4.2, y: -5 },
   ],
+  magic: Array.from({ length: 12 }, (_, i) => ({ x: Math.cos(i * Math.PI / 6) * 3.8, y: Math.sin(i * Math.PI / 6) * 3.8 })),
   spark: [
     { x: 0, y: -3.6 },
     { x: 3.1, y: -1.8 },
@@ -77,6 +78,8 @@ const DIRECTIONS: Readonly<Record<ParticleKind, readonly Point[]>> = {
     { x: -3.1, y: -1.8 },
   ],
 };
+
+export interface ActionWave extends Point { readonly kind: 'land' | 'magic'; readonly progress: number; }
 
 export class PlatformerEffects {
   /** Höhe der Figur im Verhältnis zur normalen: über 1 gestreckt, unter 1 gestaucht. */
@@ -88,6 +91,7 @@ export class PlatformerEffects {
   private flights: ThreadFlight[] = [];
   private bumps: Bump[] = [];
   private trail: TrailPoint[] = [];
+  private waves: { x:number; y:number; kind: ActionWave['kind']; age:number }[] = [];
 
   constructor(private readonly isMotionReduced: boolean) {}
 
@@ -101,7 +105,16 @@ export class PlatformerEffects {
 
     if (speed > HARD_LANDING_SPEED / 2) {
       this.burst('dust', { x: feet.x, y: feet.y - 0.08 });
+      this.wave('land', feet);
     }
+  }
+
+  wave(kind: ActionWave['kind'], center: Point): void {
+    if (!this.isMotionReduced) this.waves.push({ ...center, kind, age: 0 });
+  }
+
+  visibleWaves(): readonly ActionWave[] {
+    return this.waves.map(({x,y,kind,age}) => ({x,y,kind,progress:age/.65}));
   }
 
   burst(kind: ParticleKind, center: Point): void {
@@ -166,6 +179,7 @@ export class PlatformerEffects {
     this.flights = growOlder(this.flights, seconds, THREAD_FLIGHT_SECONDS);
     this.bumps = growOlder(this.bumps, seconds, BUMP_SECONDS);
     this.trail = growOlder(this.trail, seconds, TRAIL_SECONDS);
+    this.waves = growOlder(this.waves, seconds, .65);
   }
 
   visibleParticles(): readonly Particle[] {
@@ -209,6 +223,7 @@ export class PlatformerEffects {
   /** Nach einem Sturz oder von vorn: die Spur soll nicht quer durchs Bild führen. */
   clearTrail(): void {
     this.trail = [];
+    this.waves = [];
   }
 
   private deform(stretch: number): void {

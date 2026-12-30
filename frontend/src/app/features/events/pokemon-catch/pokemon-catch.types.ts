@@ -132,3 +132,11 @@ function isPokemonCatchTarget(target: unknown): target is PokemonCatchTarget {
 
   return typeof candidate?.sprite === 'string' && typeof candidate?.name === 'string';
 }
+
+
+/** Normalisierte Kreis-/Ellipsengeometrie der sichtbaren Zielringe. */
+export function landingQuality(deltaX: number, deltaY: number, radiusX: number, radiusY: number): 'Volltreffer' | 'Treffer' | null {
+  if (radiusX <= 0 || radiusY <= 0) return null;
+  const distance = Math.hypot(deltaX/radiusX, deltaY/radiusY);
+  return distance <= .45 ? 'Volltreffer' : distance <= 1 ? 'Treffer' : null;
+}

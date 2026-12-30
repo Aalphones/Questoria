@@ -215,6 +215,18 @@ export class PlatformerRenderer {
     frame.critters.forEach((critter: CritterState) => this.figures.paintCritter(critter, seconds));
     this.drawTrail(effects.visibleTrail());
     this.drawParticles(effects.visibleParticles());
+    for (const wave of effects.visibleWaves()) {
+      const { context, colors } = this;
+      context.save();
+      context.strokeStyle = wave.kind === 'magic' ? colors.treasure : colors.edge;
+      context.globalAlpha = (1 - wave.progress) * .85;
+      context.lineWidth = .075;
+      const radius = .22 + 1.45 * wave.progress;
+      context.beginPath();
+      context.ellipse(wave.x, wave.y, radius, wave.kind === 'land' ? radius * .22 : radius, 0, 0, FULL_TURN);
+      context.stroke();
+      context.restore();
+    }
 
     if (companion !== null && state.bridges.length === 0) {
       this.figures.paintCompanion(companion, state.facing, seconds);
@@ -579,6 +591,7 @@ export class PlatformerRenderer {
       dust: colors.edge,
       splinter: colors.crateEdge,
       spark: colors.thread,
+      magic: colors.treasure,
     };
 
     for (const { kind, x, y, strength } of particles) {

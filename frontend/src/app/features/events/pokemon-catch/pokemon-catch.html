@@ -16,7 +16,7 @@
 
 <div #stage class="pokemon-catch__stage">
   <div class="pokemon-catch__lane">
-    @if (!caught()) {
+    @if (!celebrated()) {
       <!--
         Das Ziel steht auf einem von drei Plätzen und springt alle paar Sekunden
         auf einen anderen — es läuft nicht durch. Welcher Platz gilt, entscheidet
@@ -25,14 +25,23 @@
       <div
         #target
         class="pokemon-catch__target"
+        [class.pokemon-catch__target--captured]="caught()"
+        [class.pokemon-catch__target--hopping]="hopping() && !caught()"
+        [class.pokemon-catch__target--assisted]="assisted()"
         [class.pokemon-catch__target--links]="targetSlot() === 'links'"
         [class.pokemon-catch__target--mitte]="targetSlot() === 'mitte'"
         [class.pokemon-catch__target--rechts]="targetSlot() === 'rechts'"
       >
-        <qst-image-slot [src]="targetSpriteUrl()" [label]="targetName()" fit="contain" />
+        <div class="pokemon-catch__creature"><qst-image-slot [src]="targetSpriteUrl()" [label]="targetName()" fit="contain" /></div>
+        <span class="pokemon-catch__reticle" aria-hidden="true"></span>
       </div>
     }
   </div>
+
+  <svg #aimOverlay class="pokemon-catch__aim" width="100%" height="100%" opacity="0" aria-hidden="true">
+    <path #aimTrail fill="none" stroke="#fff4b1" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 13" />
+    <circle #aimPoint r="11" fill="none" stroke="#fff4b1" stroke-width="2.5" />
+  </svg>
 
   <!--
     Der Ball selbst ist die Spielfläche: anfassen, zurückziehen, wegwischen.
@@ -43,6 +52,7 @@
     #ball
     class="pokemon-catch__ball"
     [class.pokemon-catch__ball--haelt]="holding()"
+    [class.pokemon-catch__ball--return]="!holding() && !flying() && !caught() && returning()"
     [class.pokemon-catch__ball--geworfen]="flying() || caught()"
     (pointerdown)="onBallPointerDown($event)"
     (animationend)="onFlightEnd($event)"
@@ -50,6 +60,7 @@
     <div
       class="pokemon-catch__ball-body"
       [class.pokemon-catch__ball-body--faengt]="caught()"
+      [class.pokemon-catch__ball-body--flying]="flying()"
       (animationend)="onCatchEnd($event)"
     >
       <qst-image-slot [src]="ballUrl()" [label]="config().ball" fit="contain" />
@@ -72,6 +83,10 @@
         />
       }
     </div>
+    @if (caught()) {
+      <span class="pokemon-catch__capture-ripple" aria-hidden="true"></span>
+      <span class="pokemon-catch__quality" aria-hidden="true">{{ quality() }}</span>
+    }
   </div>
 </div>
 

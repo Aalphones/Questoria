@@ -60,7 +60,8 @@ export class FigureArtist {
       pose = { ...pose, stretch: 1, lift: 0, tilt: 0 };
     }
 
-    const stretch = effects.stretch * pose.stretch;
+    const physicalStretch = standing === null ? effects.stretch : 1 + (effects.stretch - 1) * 0.25;
+    const stretch = physicalStretch * pose.stretch;
 
     context.save();
     context.translate(figure.x, figure.y + pose.lift * size);
@@ -76,7 +77,7 @@ export class FigureArtist {
 
     if (standing === null) {
       this.paintLegs(state, figure.x);
-      this.paintUpperBody();
+      this.paintUpperBody(state, figure.x);
     } else {
       this.paintHeroImage(standing, pose);
     }
@@ -190,7 +191,7 @@ export class FigureArtist {
     const { hero } = this.look;
     const outline = this.images.outlineOf(standing);
     const scale = HERO_IMAGE_HEIGHT / outline.height;
-    const emptyBelow = (standing.naturalHeight - outline.top - outline.height) * scale;
+
     let image = standing;
 
     if (frame === 'run') {
@@ -199,37 +200,54 @@ export class FigureArtist {
       image = this.images.image(hero.jump) ?? standing;
     }
 
-    paintSprite(this.context, this.sprites.whole(image, scale), 0, emptyBelow);
+    // Gleiche relative Auflösung, unterschiedliche transparente Ränder:
+    // jeder Frame steht auf seiner realen Fußlinie. Das verhindert Bildsprünge
+    // bei neu geschnittenen Lauf-/Sprungbildern.
+    const resolution = standing.naturalHeight / image.naturalHeight;
+    paintSprite(this.context, this.sprites.anchored(image, scale * resolution), 0, 0);
   }
 
   private paintLegs(state: PlatformerState, x: number): void {
     const { context, colors } = this;
-    let swing = 0.16;
-
-    if (state.isGrounded) {
-      swing = Math.abs(state.velocityX) > 0.5 ? 0.2 * Math.sin(x * STRIDE) : 0;
+    const running = state.isGrounded && Math.abs(state.velocityX) > 0.5;
+    const cycle = x * STRIDE * state.facing;
+    for (const sign of [-1, 1]) {
+      const phase = cycle + (sign > 0 ? Math.PI : 0);
+      const swing = running ? 0.23 * Math.sin(phase) : state.isGrounded ? 0 : sign * 0.19;
+      const lift = running ? Math.max(0, Math.cos(phase)) * 0.14 : state.isGrounded ? 0 : sign > 0 ? 0.15 : 0.05;
+      context.strokeStyle = sign > 0 ? colors.edge : colors.ink;
+      context.lineWidth = 0.14;
+      context.lineCap = 'round';
+      context.beginPath();
+      context.moveTo(sign * 0.13, -0.42);
+      context.lineTo(sign * 0.13 + swing * 0.45, -0.25 - lift * 0.4);
+      context.lineTo(sign * 0.13 + swing, -0.09 - lift);
+      context.stroke();
+      context.fillStyle = colors.edge;
+      context.beginPath();
+      context.ellipse(sign * 0.13 + swing + 0.05, -0.07 - lift, 0.13, 0.075, 0, 0, FULL_TURN);
+      context.fill();
     }
-
-    context.strokeStyle = colors.edge;
-    context.lineWidth = 0.16;
-    context.lineCap = 'round';
-    context.beginPath();
-    context.moveTo(-0.13, -0.35);
-    context.lineTo(-0.13 - swing, -0.08);
-    context.moveTo(0.13, -0.35);
-    context.lineTo(0.13 + swing, -0.08);
-    context.stroke();
   }
 
-  private paintUpperBody(): void {
+  private paintUpperBody(state: PlatformerState, x: number): void {
     const { context, colors } = this;
-
+    const running = state.isGrounded && Math.abs(state.velocityX) > 0.5;
+    const arm = running ? 0.22 * Math.sin(x * STRIDE * state.facing) : state.isGrounded ? 0 : -0.24;
     context.strokeStyle = colors.onPrimary;
     context.lineWidth = 0.08;
     context.fillStyle = colors.primary;
     context.beginPath();
     context.roundRect(-0.32, -BODY_HEIGHT + 0.5, 0.64, BODY_HEIGHT - 0.75, 0.18);
     context.fill();
+    context.stroke();
+    context.strokeStyle = colors.edge;
+    context.lineWidth = 0.14;
+    context.lineCap = 'round';
+    context.beginPath();
+    context.moveTo(0.27, -BODY_HEIGHT + 0.64);
+    context.lineTo(0.32 - arm, -BODY_HEIGHT + 0.93);
+    context.lineTo(0.34 - arm * 1.5, -BODY_HEIGHT + 1.06);
     context.stroke();
     context.fillStyle = colors.edge;
     context.beginPath();

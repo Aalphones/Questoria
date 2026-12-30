@@ -10,9 +10,10 @@
 >
   @if (advanced()) {
     <div class="image-search__controls">
-      <button type="button" (click)="changeZoom(1.25, area)">+</button>
-      <button type="button" (click)="changeZoom(.8, area)">−</button>
+      <button type="button" aria-label="Vergrößern" [disabled]="zoom()>=maxZoom()" (click)="changeZoom(1.25, area)">+</button>
+      <button type="button" aria-label="Verkleinern" [disabled]="zoom()<=1" (click)="changeZoom(.8, area)">−</button>
       <button type="button" (click)="resetView()">Übersicht</button>
+      <span class="image-search__zoom" aria-hidden="true">{{ (zoom()*100).toFixed(0) }}%</span>
       @if(explore()){<button type="button" (click)="restart()">Neustart</button>}
       @if(config().prompt_sound_asset_id) { <button type="button" (click)="replayPrompt()">Geräusch hören</button> }
     </div>
@@ -35,6 +36,11 @@
         [style.top.%]="view.target.y"
         [style.--point-size]="view.target.radius * 2 + 'cqw'"
       >
+        @if (pulse()?.index === view.index) {
+          @for (activation of [pulse()!.count]; track activation) {
+            <span class="image-search__pulse" aria-hidden="true"></span>
+          }
+        }
         @if (view.found && !explore() && !hidden().includes(view.index)) {
           <span class="image-search__mark">
             <span class="image-search__mark-ring" aria-hidden="true">✓</span>
@@ -68,7 +74,17 @@
     }
   </ul>
 
-  <p task-card-action class="image-search__counter" role="status" aria-live="polite">
-    {{ explore() ? activated().length + " entdeckt" : foundLabel() }}
-  </p>
+  <div task-card-action class="image-search__counter" role="status" aria-live="polite">
+    <strong>{{ explore() ? activated().length + " entdeckt" : foundLabel() }}</strong>
+    @if (!explore()) {
+      <span class="image-search__progress" aria-hidden="true">
+        @for (unit of progressUnits(); track unit) {
+          <span [class.done]="unit < foundIndexes().length"></span>
+        }
+      </span>
+      @if (foundBadges().length) {
+        <span class="image-search__last-found" aria-hidden="true">✓ {{ foundBadges().at(-1) }}</span>
+      }
+    }
+  </div>
 </qst-task-card>

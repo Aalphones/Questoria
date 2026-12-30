@@ -50,6 +50,11 @@ export class Sprites {
     );
   }
 
+  /** Individuelle Alphakante bei gemeinsamem Bildmaßstab; die Fußlinie bleibt fest. */
+  anchored(image: HTMLImageElement, scale: number): Sprite {
+    return this.scaled(image, this.images.outlineOf(image), scale);
+  }
+
   /** Mit Rand, damit mehrere Bilder einer Figur übereinander passen. @param scale Kacheln je Bildpunkt. */
   whole(image: HTMLImageElement, scale: number): Sprite {
     const { naturalWidth: width, naturalHeight: height } = image;

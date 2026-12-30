@@ -20,6 +20,7 @@ import { PokemonCatchConfig, PokemonCatchTarget } from '../../../models/content.
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
+import { GameSound } from '../../../services/game-sound.service';
 import { seededRandom, shuffle } from '../../../services/variation';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { MainButton } from '../../../ui/main-button/main-button';
@@ -47,6 +48,7 @@ import {
   TARGET_SLOTS,
   TargetSlot,
   ThrowState,
+  landingQuality,
 } from './pokemon-catch.types';
 
 /**
@@ -81,6 +83,7 @@ import {
 export class PokemonCatch implements OnInit {
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
+  private readonly sound = inject(GameSound);
   private readonly run = inject(EpisodeRun);
   private readonly finishStep = this.run.bindFinish();
   private readonly document = inject(DOCUMENT);
@@ -93,6 +96,9 @@ export class PokemonCatch implements OnInit {
   private readonly stageElement = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly targetElement = viewChild<ElementRef<HTMLElement>>('target');
   private readonly ballElement = viewChild<ElementRef<HTMLElement>>('ball');
+  private readonly aimTrail = viewChild<ElementRef<SVGPathElement>>('aimTrail');
+  private readonly aimPoint = viewChild<ElementRef<SVGCircleElement>>('aimPoint');
+  private readonly aimOverlay = viewChild<ElementRef<SVGSVGElement>>('aimOverlay');
 
   /**
    * Das gezogene Ziel — einmal beim Öffnen bestimmt über dieselbe Mischung
@@ -128,10 +134,13 @@ export class PokemonCatch implements OnInit {
   protected readonly weakFlick = signal(false);
   /** Auf welchem der drei Plätze das Ziel gerade steht. */
   protected readonly targetSlot = signal<TargetSlot>('mitte');
+  protected readonly hopping = signal(false);
   /** Die Ansage steht nur die ersten Sekunden — danach ist die Bühne frei. */
   protected readonly introVisible = signal(true);
   /** Die Fangsequenz ist durchgelaufen — erst dann steht der Name da. */
   protected readonly celebrated = signal(false);
+  protected readonly quality = signal<'Volltreffer' | 'Treffer' | 'Gefangen' | null>(null);
+  protected readonly assisted = computed(() => this.throwCount() >= EASY_FROM_THROW - 1);
   /** Das Blink-Bild fehlt oder lädt nicht: dann blinkt es eben nicht. */
   private readonly blinkFailed = signal(false);
 
@@ -142,7 +151,10 @@ export class PokemonCatch implements OnInit {
   private flickSamples: FlickSample[] = [];
   private returnTimer: number | null = null;
   private hopTimer: number | null = null;
+  private hopMotionTimer: number | null = null;
   private introTimer: number | null = null;
+  private flightTimer: number | null = null;
+  private aimOrigin = { x: 0, y: 0 };
 
   protected readonly targetName = computed<string>(() => this.target().name);
 
@@ -204,9 +216,10 @@ export class PokemonCatch implements OnInit {
       return 'Etwas mehr Schwung — wisch den Ball nach oben!';
     }
 
-    return 'Wisch den Ball zum Pokémon.';
+    return this.holding() ? 'Ziele auf den Ring, dann lass los.' : 'Wisch den Ball zum Ziel.';
   });
 
+  protected readonly returning = computed(() => this.throwState() === 'zurueck');
   protected readonly holding = computed<boolean>(() => this.throwState() === 'zieht');
   protected readonly flying = computed<boolean>(() => this.throwState() === 'fliegt');
   protected readonly caught = computed<boolean>(() => this.throwState() === 'gefangen');
@@ -227,7 +240,10 @@ export class PokemonCatch implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       this.clearReturnTimer();
       this.clearTimer(this.hopTimer);
+      this.clearTimer(this.hopMotionTimer);
       this.clearTimer(this.introTimer);
+      this.clearTimer(this.flightTimer);
+      if (this.activePointerId !== null) this.stopTracking(this.activePointerId);
     });
   }
 
@@ -273,7 +289,7 @@ export class PokemonCatch implements OnInit {
       return;
     }
 
-    if (this.throwState() === 'fliegt') {
+    if (this.throwState() === 'fliegt' || this.throwState() === 'zieht') {
       this.scheduleHop();
 
       return;
@@ -282,6 +298,12 @@ export class PokemonCatch implements OnInit {
     const others = TARGET_SLOTS.filter((slot: TargetSlot) => slot !== this.targetSlot());
 
     this.targetSlot.set(others[Math.floor(Math.random() * others.length)]);
+    this.hopping.set(true);
+    this.clearTimer(this.hopMotionTimer);
+    this.hopMotionTimer = this.document.defaultView?.setTimeout(() => {
+      this.hopping.set(false);
+      this.hopMotionTimer = null;
+    }, 420) ?? null;
     this.scheduleHop();
   }
 
@@ -300,6 +322,10 @@ export class PokemonCatch implements OnInit {
     ballElement.setPointerCapture(event.pointerId);
 
     this.activePointerId = event.pointerId;
+    const stage = this.stageElement()?.nativeElement.getBoundingClientRect();
+    const ball = ballElement.getBoundingClientRect();
+    this.aimOrigin = { x: centerX(ball) - (stage?.left ?? 0), y: centerY(ball) - (stage?.top ?? 0) };
+    this.clearPreview();
     this.pointerStart = { x: event.clientX, y: event.clientY, time: event.timeStamp };
     this.dragOffset = { x: 0, y: 0 };
     this.flickSamples = [this.pointerStart];
@@ -313,7 +339,8 @@ export class PokemonCatch implements OnInit {
     this.zone.runOutsideAngular(() => {
       ballElement.addEventListener('pointermove', this.handlePointerMove);
       ballElement.addEventListener('pointerup', this.handlePointerUp);
-      ballElement.addEventListener('pointercancel', this.handlePointerUp);
+      ballElement.addEventListener('pointercancel', this.handlePointerCancel);
+      ballElement.addEventListener('lostpointercapture', this.handlePointerCancel);
     });
   }
 
@@ -328,6 +355,7 @@ export class PokemonCatch implements OnInit {
     };
     this.applyDragOffset();
     this.rememberSample(event);
+    this.drawPreview();
   };
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
@@ -335,9 +363,17 @@ export class PokemonCatch implements OnInit {
       return;
     }
 
+    this.dragOffset = { x: event.clientX - this.pointerStart.x, y: event.clientY - this.pointerStart.y };
+    this.applyDragOffset();
     this.rememberSample(event);
     this.stopTracking(event.pointerId);
     this.zone.run(() => this.release());
+  };
+
+  private readonly handlePointerCancel = (event: PointerEvent): void => {
+    if (event.pointerId !== this.activePointerId) return;
+    this.stopTracking(event.pointerId);
+    this.zone.run(() => this.returnBall());
   };
 
   /** Der Finger ist weg — jetzt entscheidet der Schwung, ob und wohin es geht. */
@@ -418,13 +454,15 @@ export class PokemonCatch implements OnInit {
 
     ballElement?.removeEventListener('pointermove', this.handlePointerMove);
     ballElement?.removeEventListener('pointerup', this.handlePointerUp);
-    ballElement?.removeEventListener('pointercancel', this.handlePointerUp);
+    ballElement?.removeEventListener('pointercancel', this.handlePointerCancel);
+    ballElement?.removeEventListener('lostpointercapture', this.handlePointerCancel);
+    this.clearPreview();
+    this.activePointerId = null;
 
     if (ballElement?.hasPointerCapture(pointerId) === true) {
       ballElement.releasePointerCapture(pointerId);
     }
 
-    this.activePointerId = null;
   }
 
   // ── Der Wurf ─────────────────────────────────────────────────────────────
@@ -461,12 +499,19 @@ export class PokemonCatch implements OnInit {
     // fliegt sichtbar zum Ziel, sonst sähe der geschenkte Fang aus wie ein Fehler.
     const guaranteed = this.throwCount() >= GUARANTEED_FROM_THROW;
 
-    this.applyFlightPath(guaranteed ? (this.aimAtTarget() ?? flick) : flick);
+    const flight = guaranteed ? (this.aimAtTarget() ?? flick) : flick;
+    this.applyFlightPath(flight);
+    this.quality.set(null);
     this.throwState.set('fliegt');
 
     if (this.reducedMotion()) {
       // Ohne Flugbahn gibt es kein `animationend`, das die Landung meldet.
       this.land();
+    } else {
+      this.clearTimer(this.flightTimer);
+      this.flightTimer = this.document.defaultView?.setTimeout(() => {
+        if (this.throwState() === 'fliegt') this.land();
+      }, flight.durationMs + 300) ?? null;
     }
   }
 
@@ -481,7 +526,7 @@ export class PokemonCatch implements OnInit {
 
   /** Die Fangsequenz ist durch — jetzt erst steht der Name da. */
   protected onCatchEnd(event: AnimationEvent): void {
-    if (event.target !== event.currentTarget) {
+    if (event.target !== event.currentTarget || !this.caught() || !event.animationName.includes('eqPokeballCatch')) {
       return;
     }
 
@@ -503,27 +548,33 @@ export class PokemonCatch implements OnInit {
    * Zeitgeber auf einem ausgelasteten Gerät spät dran ist.
    */
   private land(): void {
-    if (this.hits()) {
+    this.clearTimer(this.flightTimer);
+    this.flightTimer = null;
+    const hit = this.hitQuality();
+    if (hit !== null) {
+      this.quality.set(hit);
       this.narration.stop();
+      this.sound.play('collect');
       this.throwState.set('gefangen');
 
       return;
     }
 
     this.missed.set(true);
+    this.sound.play('land');
     this.returnBall();
   }
 
-  private hits(): boolean {
+  private hitQuality(): 'Volltreffer' | 'Treffer' | 'Gefangen' | null {
     if (this.reducedMotion() || this.throwCount() >= GUARANTEED_FROM_THROW) {
-      return true;
+      return 'Gefangen';
     }
 
     const targetElement = this.targetElement()?.nativeElement;
     const ballElement = this.ballElement()?.nativeElement;
 
     if (targetElement === undefined || ballElement === undefined) {
-      return false;
+      return null;
     }
 
     const targetBox = targetElement.getBoundingClientRect();
@@ -531,17 +582,25 @@ export class PokemonCatch implements OnInit {
     const share =
       this.throwCount() >= EASY_FROM_THROW ? HIT_TOLERANCE_SHARE * 2 : HIT_TOLERANCE_SHARE;
 
-    // Die Größe des Ziel-Kastens, nicht die des Motivs darin: das freigestellte
-    // Sprite kann schmaler sein, aber der Kasten ist die Fläche, die das Kind
-    // als „das Pokémon" sieht.
-    return (
-      Math.abs(centerX(targetBox) - centerX(ballBox)) <= targetBox.width * share &&
-      Math.abs(centerY(targetBox) - centerY(ballBox)) <= targetBox.height * share
+    return landingQuality(
+      centerX(targetBox) - centerX(ballBox), centerY(targetBox) - centerY(ballBox),
+      targetBox.width * share, targetBox.height * share,
     );
   }
 
   /** Kurzer Rückweg an den Startplatz, danach ist der Ball wieder greifbar. */
   private returnBall(): void {
+    const ball = this.ballElement()?.nativeElement;
+    const stage = this.stageElement()?.nativeElement;
+    if (ball && stage) {
+      const current = ball.getBoundingClientRect();
+      const bounds = stage.getBoundingClientRect();
+      // Der Ball steht im Grid zentriert und in dessen unterster Zeile.
+      const offsetX = centerX(current) - centerX(bounds);
+      const offsetY = centerY(current) - (bounds.bottom - ball.offsetHeight / 2);
+      this.hostElement.nativeElement.style.setProperty('--pokemon-return-x', `${offsetX}px`);
+      this.hostElement.nativeElement.style.setProperty('--pokemon-return-y', `${offsetY}px`);
+    }
     this.dragOffset = { x: 0, y: 0 };
     this.applyDragOffset();
     this.throwState.set('zurueck');
@@ -578,7 +637,13 @@ export class PokemonCatch implements OnInit {
 
     const targetBox = targetElement.getBoundingClientRect();
     const ballBox = ballElement.getBoundingClientRect();
-    const x = centerX(targetBox) - centerX(ballBox) + this.dragOffset.x;
+    // Der Sprung kann beim assisted Wurf bereits in Bewegung sein. Das Ziel
+    // landet spätestens nach dem Übergang am Slot; nicht auf den Zwischenstand zielen.
+    const lane = targetElement.parentElement?.getBoundingClientRect();
+    const slot = this.targetSlot();
+    const targetX = lane === undefined ? centerX(targetBox) : slot === 'links'
+      ? lane.left + targetBox.width/2 : slot === 'rechts' ? lane.right-targetBox.width/2 : centerX(lane);
+    const x = targetX - centerX(ballBox) + this.dragOffset.x;
     const y = centerY(targetBox) - centerY(ballBox) + this.dragOffset.y;
     const distance = Math.hypot(x - this.dragOffset.x, y - this.dragOffset.y);
 
@@ -586,7 +651,7 @@ export class PokemonCatch implements OnInit {
       x,
       y,
       distance,
-      durationMs: clamp((distance / FLIGHT_PIXELS_PER_SECOND) * 1000, MIN_FLIGHT_MS, MAX_FLIGHT_MS),
+      durationMs: clamp((distance / FLIGHT_PIXELS_PER_SECOND) * 1000, 450, MAX_FLIGHT_MS),
     };
   }
 
@@ -606,6 +671,24 @@ export class PokemonCatch implements OnInit {
 
     style.setProperty('--pokemon-catch-drag-x', `${this.dragOffset.x}px`);
     style.setProperty('--pokemon-catch-drag-y', `${this.dragOffset.y}px`);
+  }
+
+  private clearPreview(): void {
+    this.aimOverlay()?.nativeElement.setAttribute('opacity', '0');
+  }
+
+  private drawPreview(): void {
+    const flick = this.readFlick();
+    const path = this.aimTrail()?.nativeElement;
+    const end = this.aimPoint()?.nativeElement;
+    if (!flick || !path || !end || this.reducedMotion()) { this.clearPreview(); return; }
+    const startX = this.aimOrigin.x + this.dragOffset.x, startY = this.aimOrigin.y + this.dragOffset.y;
+    const endX = this.aimOrigin.x + flick.x, endY = this.aimOrigin.y + flick.y;
+    const midX = (startX + endX) / 2;
+    const midY = (startY + endY) / 2 - flick.distance * ARC_SHARE;
+    path.setAttribute('d', `M${startX} ${startY} Q${midX} ${2*midY-(startY+endY)/2} ${endX} ${endY}`);
+    end.setAttribute('cx', String(endX)); end.setAttribute('cy', String(endY));
+    this.aimOverlay()?.nativeElement.setAttribute('opacity', '1');
   }
 
   /** Ziel, Bogenhöhe und Flugzeit als Custom Properties für die Bildfolge. */

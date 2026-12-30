@@ -65,12 +65,19 @@ export class ImageSearch {
   protected readonly zoom = signal(1);
   protected readonly pan = signal({x:0,y:0});
   protected readonly explore = computed(() => this.config().mode === 'explore');
-  protected readonly advanced = computed(() => this.config().mode !== undefined || this.config().max_zoom !== undefined || this.config().image_aspect !== undefined || this.config().targets.some(target=>target.motion!==undefined));
+  protected readonly maxZoom = computed(() => this.config().max_zoom ?? (this.config().mode !== undefined || this.config().image_aspect !== undefined || this.config().targets.some(target=>target.motion!==undefined) ? 4 : 3));
+  protected readonly advanced = computed(() => this.maxZoom() > 1 || this.config().mode !== undefined || this.config().targets.some(target=>target.motion!==undefined));
   protected readonly aspect = computed(() => this.config().image_aspect ?? IMAGE_ASPECT_RATIO);
   protected readonly activations = signal<Readonly<Record<number, number>>>({});
   protected readonly activated = signal<readonly number[]>([]);
   protected readonly hidden = signal<readonly number[]>([]);
   protected readonly info = signal('');
+  protected readonly pulse = signal<{ index:number; count:number } | null>(null);
+  protected readonly foundBadges = computed(() => this.foundIndexes().map(i => this.config().targets[i]?.label).filter(Boolean));
+  protected readonly progressUnits = computed(() => Array.from({length:this.requiredFinds()},(_,i)=>i));
+  private panFrame: number | null = null;
+  private panVelocity = {x:0,y:0};
+  private lastPanTime = 0;
   private readonly pointers = new Map<number, {x:number;y:number}>();
   private dragged = false;
   private pinchDistance = 0;
@@ -155,7 +162,7 @@ export class ImageSearch {
         if (target.sound_asset_id) this.sound.preload(this.url(target.sound_asset_id));
       }
     });
-    this.destroyRef.onDestroy(() => {window.removeEventListener('resize',onResize);clearTimeout(this.missMarkerTimeout); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
+    this.destroyRef.onDestroy(() => {window.removeEventListener('resize',onResize);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
   }
 
   /** Fängt Tipps auf die Bildfläche — egal ob auf einem unsichtbaren Ziel oder daneben. */
@@ -170,7 +177,7 @@ export class ImageSearch {
     const xPercent = ((event.clientX - rect.left) / rect.width) * 100;
     const yPercent = ((event.clientY - rect.top) / rect.height) * 100;
 
-    this.registerTap(xPercent, yPercent);
+    this.registerTap(xPercent, yPercent, rect.width);
   }
 
   /** Tastatur-Weg: ein Ziel aus der unsichtbaren Liste — Enter zählt als Tipp genau darauf. */
@@ -197,9 +204,14 @@ export class ImageSearch {
     this.finishStep({ kind: 'scored', correctFirstTry: this.missCount() === 0, retries: this.missCount() });
   }
 
-  private registerTap(xPercent: number, yPercent: number): void {
+  private registerTap(xPercent: number, yPercent: number, renderedWidth: number): void {
     const visible = this.targetViews().filter(view=>this.available(view.index));
-    const hit = hitTarget(visible.map(view=>view.target), xPercent, yPercent, 1 / this.aspect());
+    // Bereits gesammelte Motive verdecken keinen weiteren Treffer. Exploren
+    // erlaubt dagegen Wiederholungen, auch für Ton und Animationsobjekte.
+    const active = this.explore() ? visible : visible.filter(view=>!view.found);
+    const radius = Math.min(7, 22 / Math.max(1, renderedWidth) * 100);
+    const hit = hitTarget(active.map(view=>view.target), xPercent, yPercent, 1 / this.aspect(), radius);
+    if (!hit && !this.explore() && hitTarget(visible.filter(v=>v.found).map(v=>v.target), xPercent, yPercent, 1/this.aspect(), radius)) return;
 
     if (hit === null) {
       if (!this.explore()) this.registerMiss(xPercent, yPercent);
@@ -219,11 +231,12 @@ export class ImageSearch {
     const sound = this.config().prompt_sound_asset_id;
     if (sound) {this.stopSound?.(); this.stopSound = this.sound.playFile(this.url(sound),true);}
   }
-  protected resetView(): void {this.zoom.set(1); this.pan.set({x:0,y:0});}
-  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.motionCompleted.set([]);this.position.set({});this.moving.set([]);this.info.set('');this.cancelMotion();this.stopSound?.();this.narration.stop();}
+  protected resetView(): void {this.cancelPan();this.zoom.set(1); this.pan.set({x:0,y:0});}
+  protected restart():void {this.resetView();this.activated.set([]);this.hidden.set([]);this.foundIndexes.set([]);this.activations.set({});this.motionCompleted.set([]);this.position.set({});this.moving.set([]);this.info.set('');this.pulse.set(null);this.cancelMotion();this.stopSound?.();this.narration.stop();}
   protected changeZoom(multiplier:number, element: HTMLElement, x?: number,y?: number): void {
+    this.cancelPan();
     const before = this.zoom();
-    const after = Math.max(1,Math.min(this.config().max_zoom ?? 4,before*multiplier));
+    const after = Math.max(1,Math.min(this.maxZoom(),before*multiplier));
     const rect = element.getBoundingClientRect(), pan = this.pan();
     const cx=(x ?? (rect.left+rect.width/2))-rect.left-rect.width/2;
     const cy=(y ?? (rect.top+rect.height/2))-rect.top-rect.height/2;
@@ -237,6 +250,7 @@ export class ImageSearch {
   }
   protected moveKey(event: KeyboardEvent): void {
     if (!this.advanced()) return;
+    this.cancelPan();
     const el=event.currentTarget as HTMLElement, p=this.pan();
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault();
@@ -248,6 +262,8 @@ export class ImageSearch {
   protected down(event:PointerEvent):void {
     if (!this.advanced()) return;
     const el=event.currentTarget as HTMLElement;
+    this.cancelPan();
+    this.lastPanTime=event.timeStamp;
     el.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if (this.pointers.size===1){ this.dragged=false;this.origin={x:event.clientX,y:event.clientY}; }
@@ -264,13 +280,44 @@ export class ImageSearch {
       this.pinchDistance=distance;
     } else if(this.pointers.size===1 && (this.dragged || Math.hypot(event.clientX-this.origin.x,event.clientY-this.origin.y)>7)){
       this.dragged=true;
-      const p=this.pan(); this.applyPan(p.x+event.clientX-prev.x,p.y+event.clientY-prev.y,el);
+      const p=this.pan();
+      const elapsed=Math.max(8,event.timeStamp-this.lastPanTime);
+      this.panVelocity={x:(event.clientX-prev.x)/elapsed,y:(event.clientY-prev.y)/elapsed};
+      this.applyPan(p.x+event.clientX-prev.x,p.y+event.clientY-prev.y,el);
+      this.lastPanTime=event.timeStamp;
     }
   }
   protected up(event:PointerEvent):void {
+    const wasPinching=this.pointers.size===2 || this.pinchDistance!==0;
     this.pointers.delete(event.pointerId);
-    if(this.pointers.size===0) this.pinchDistance=0;
+    if(this.pointers.size===0) {
+      this.pinchDistance=0;
+      if (event.type==='pointerup' && this.dragged && !wasPinching && this.zoom()>1 &&
+          event.timeStamp-this.lastPanTime<70) this.glide(event.currentTarget as HTMLElement);
+    }
   }
+  private cancelPan():void {
+    if(this.panFrame!==null) cancelAnimationFrame(this.panFrame);
+    this.panFrame=null;
+    this.panVelocity={x:0,y:0};
+  }
+
+  private glide(el:HTMLElement):void {
+    if(typeof matchMedia!=='undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let last=performance.now();
+    const tick=(now:number):void=>{
+      const elapsed=Math.min(32,Math.max(0,now-last)); last=now;
+      const p=this.pan(),v=this.panVelocity;
+      this.applyPan(p.x+v.x*elapsed,p.y+v.y*elapsed,el);
+      const next=this.pan();
+      const decay=Math.exp(-elapsed/95);
+      this.panVelocity={x:next.x===p.x?0:v.x*decay,y:next.y===p.y?0:v.y*decay};
+      if(Math.hypot(this.panVelocity.x,this.panVelocity.y)>.04) this.panFrame=requestAnimationFrame(tick);
+      else this.cancelPan();
+    };
+    this.panFrame=requestAnimationFrame(tick);
+  }
+
   private distance():number {const [a,b]=this.pointers.values();return a && b?Math.hypot(a.x-b.x,a.y-b.y):0;}
   private applyPan(x:number,y:number,el:HTMLElement):void {
     const dx=el.clientWidth*(this.zoom()-1)/2,dy=el.clientHeight*(this.zoom()-1)/2;
@@ -326,12 +373,15 @@ export class ImageSearch {
   private activate(index:number):void {
     const target=this.config().targets[index];
     if(!this.foundIndexes().includes(index) && target.required !== false) this.markFound(index);
-    this.activations.update(a=>({...a,[index]:(a[index]??0)+1}));
+    const count=(this.activations()[index]??0)+1;
+    this.activations.update(a=>({...a,[index]:count}));
+    this.pulse.set({index,count});
     if (!this.activated().includes(index)) this.activated.update(items=>[...items,index]);
     this.info.set(target.description ?? target.label);
     this.stopSound?.();
     if(target.description || target.audio_path) this.narration.speak(target.description ?? target.label,target.audio_path ? this.url(target.audio_path):undefined);
     if(target.sound_asset_id) this.stopSound=this.sound.playFile(this.url(target.sound_asset_id),true);
+    else if (!target.description && !target.audio_path && target.required !== false) this.sound.play('collect');
     const durationMotion=this.startMotion(index);
     // Während einer laufenden, sichtbaren Bewegung kann erneut gehört werden,
     // ohne den Weg oder die Ausblendzeit springen zu lassen.

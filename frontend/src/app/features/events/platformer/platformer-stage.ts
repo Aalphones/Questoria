@@ -51,6 +51,7 @@ export class PlatformerStage {
   private companion: Point;
   private shaking: AnswerBlock | null = null;
   private shakeSeconds = 0;
+  private stepDistance = 0;
 
   constructor(
     readonly level: Level,
@@ -77,6 +78,7 @@ export class PlatformerStage {
     this.figure = state;
     this.companion = besideFigure(state);
     this.effects.clearTrail();
+    this.stepDistance = 0;
     this.camera.snap(cameraTarget(state));
   }
 
@@ -89,6 +91,15 @@ export class PlatformerStage {
     const { state, events } = step(this.current, input, this.level);
     const hasReturned = this.current.fallSteps > 0 && state.fallSteps === 0;
 
+    if (state.isGrounded && state.fallSteps === 0 && this.current.fallSteps === 0) {
+      this.stepDistance += Math.abs(state.x - this.current.x);
+      if (this.stepDistance >= 0.8) {
+        this.stepDistance %= 0.8;
+        this.effects.burst('dust', { x: state.x - state.facing * .18, y: state.y - .04 });
+      }
+    } else {
+      this.stepDistance = 0;
+    }
     this.previous = this.current;
     this.current = state;
 

@@ -5,19 +5,42 @@
   } @else {
     <p role="status">Zauber gewirkt!</p>
   }
-  @if (paths().length > 1) { <p>Strich {{ progress()+1 }} von {{ paths().length }}</p> }
+  @if (paths().length > 1) {
+    <div class="spell__steps" aria-label="Zeichenfortschritt">
+      @for (path of paths(); track $index) {
+        <span [class.done]="$index < completed().length" [class.current]="$index === progress()">{{ $index + 1 }}</span>
+      }
+    </div>
+  }
+  <p class="spell__hint">{{ spell().guide === 'memory' && !guideVisible() ? 'Erinnere dich an die Form.' : 'Beginne am leuchtenden Punkt.' }}</p>
   <svg class="spell__surface" viewBox="0 0 100 100" role="img"
     [attr.aria-label]="spell().label"
     (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)"
     (pointercancel)="resetPointer($event)" (lostpointercapture)="resetPointer($event)">
+    <circle class="spell__seal" cx="50" cy="50" r="44" />
+    @for (accepted of completedTrails(); track $index) {
+      <polyline class="spell__accepted" [attr.points]="accepted" />
+    }
     @if (guideVisible() && !isDone()) {
       <polyline class="spell__guide" [class.faint]="spell().guide === 'faint'" [attr.points]="guide()" />
+      @if (startPoint(); as start) {
+        <circle class="spell__start" [attr.cx]="start[0]*100" [attr.cy]="start[1]*100" r="2.9" />
+      }
+      @if (targetEnd(); as end) {
+        <circle class="spell__end" [attr.cx]="end[0]*100" [attr.cy]="end[1]*100" r="2.5" />
+      }
       @if (demonstration()) {
         <polyline class="spell__demo" pathLength="100" [attr.points]="guide()" />
       }
     }
-    <polyline class="spell__trail spell__glow" [attr.points]="trail()" />
-    <polyline class="spell__trail" [attr.points]="trail()" />
+    @if (!isDone()) {
+      <polyline class="spell__trail spell__glow" [class.miss]="failed()" [attr.points]="trail()" />
+      <polyline class="spell__trail" [class.miss]="failed()" [attr.points]="trail()" />
+      @if (head(); as tip) {
+        <circle class="spell__tip" [attr.cx]="tip[0]*100" [attr.cy]="tip[1]*100" r="2.4" />
+        <circle class="spell__tip-halo" [attr.cx]="tip[0]*100" [attr.cy]="tip[1]*100" r="4.3" />
+      }
+    }
   </svg>
   @if (!isDone()) {
     <div class="spell__actions">

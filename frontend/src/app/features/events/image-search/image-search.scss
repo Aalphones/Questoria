@@ -107,3 +107,22 @@
 // verborgen. Bei Fokus entsteht eine normale sichtbare Auswahl, keine Blindnavigation.
 .image-search__keyboard-targets:focus-within {position:relative;inline-size:auto;block-size:auto;padding:.35rem;margin:0;overflow:auto;clip-path:none;white-space:normal;display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;background:var(--look-paper);color:var(--look-on-paper);max-block-size:6rem;}
 .image-search__keyboard-targets button:focus-visible {outline:3px solid #d87c24;}
+
+
+.image-search__controls { align-items:center; }
+.image-search__controls button { box-shadow:0 2px 6px #17384022; padding-inline:.65rem; }
+.image-search__controls button:disabled { opacity:.45;cursor:default; }
+.image-search__zoom { font-variant-numeric:tabular-nums; min-inline-size:3.5rem; text-align:center; font-weight:700; color:var(--look-on-paper); }
+.image-search__counter { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; }
+.image-search__progress { display:flex; flex-wrap:wrap; gap:.25rem; max-width:9rem; }
+.image-search__progress span { width:.65rem;height:.65rem;border-radius:50%;border:1px solid currentColor;opacity:.5; }
+.image-search__progress span.done { opacity:1;background:var(--color-progress-done-strong);border-color:transparent; }
+.image-search__last-found { font-size:.8rem; max-width:11rem; overflow:hidden; text-overflow:ellipsis; }
+.image-search__pulse {
+  position:absolute; top:50%; left:50%; translate:-50% -50%;
+  width:max(2rem,var(--point-size,2rem)); aspect-ratio:1; border-radius:50%;border:3px solid #fff4ad;
+  box-shadow:0 0 .45rem #f4cb70, inset 0 0 1rem #fff1a855; pointer-events:none;
+  animation:imageSearchPulse .65s ease-out both;
+}
+@keyframes imageSearchPulse { from { opacity:1; scale:.45; } to { opacity:0; scale:1.55; } }
+@media(prefers-reduced-motion:reduce) { .image-search__pulse { animation:none; opacity:0; } }

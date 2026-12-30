@@ -180,7 +180,16 @@ export class PlatformerGame {
   /** Wirkt unmittelbar in der selben Bühne; keine zweite Level- oder Kollisionsengine. */
   castMagic(effect: PlatformerMagicEffect, feedback = true): void {
     this.stage.place(applyMagic(this.stage.state, this.setup.level, effect));
-    if (feedback) this.stage.effects.burst('spark', { x: this.stage.state.x, y: this.stage.state.y - 0.7 });
+    if (feedback) {
+      const source = { x: this.stage.state.x, y: this.stage.state.y - .7 };
+      this.stage.effects.burst('magic', source);
+      this.stage.effects.wave('magic', source);
+      if (effect.kind === 'bridge') {
+        for (const cell of effect.cells) {
+          this.stage.effects.wave('magic', centerOf(cell));
+        }
+      }
+    }
     this.draw(1);
   }
 
@@ -320,6 +329,8 @@ export class PlatformerGame {
         effects.burst('dust', state);
         break;
       case 'checkpoint':
+        effects.wave('magic', centerOf(event.cell));
+        effects.burst('spark', centerOf(event.cell));
         this.store();
         break;
       case 'gate_answered':
@@ -328,8 +339,11 @@ export class PlatformerGame {
       case 'door':
         this.enterDoor(event.cell);
         break;
-      case 'gate_entered':
       case 'gate_opened':
+        effects.wave('magic', { x: event.gate.barrierColumn + .5, y: event.gate.barrierRow });
+        effects.burst('magic', { x: event.gate.barrierColumn + .5, y: event.gate.barrierRow });
+        break;
+      case 'gate_entered':
       case 'fall':
       case 'bridge':
       case 'powerEnd':
