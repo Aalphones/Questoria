@@ -62,3 +62,6 @@ kein 3D-Kampf und keine pro Figur erzeugte vollständige Sprite-Animation.
 Neue Fähigkeiten sind optional, Alt-Inhalte und vorhandene explizite
 Zugverläufe bleiben verwendbar. Die konkrete Dauer hängt von Auswahl und
 Bedienung ab; technische Prüfungen ersetzen keine Spielabnahme.
+
+### Truppmodule
+Ein optionaler Katalog `troop_modules` ordnet der gesamten Bot-Gruppe einen fiktiven Energiemodul-Typ zu: Impuls, Blitz (häufigere kleinere Impulse), Kristallwelle (langsamere starke Pulse mit benachbartem Flächeneffekt). Ein Modulportal ersetzt eines der drei wählbaren Mengentore; beide Entscheidungsarten sind gleichwertige Alternativen. Flug- und Boden-Läufer sowie alte Truppkurse ohne Module bleiben unverändert. Module wechseln im deterministischen Simulationsschritt; unterwegs befindliche Impulse behalten ihren ursprünglich abgefeuerten Typ. Im HUD und auf dem Spielfeld ist das aktuelle Modul sichtbar.

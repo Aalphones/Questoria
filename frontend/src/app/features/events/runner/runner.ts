@@ -1,3 +1,4 @@
+import { activeModule } from './runner.rules';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, NgZone, signal, untracked, viewChild } from '@angular/core';
 import type { DataObject } from '../../../models/dynamic-data.types';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -36,6 +37,7 @@ export class Runner {
   protected readonly active = signal(false);
   protected readonly state = signal<RunnerState | null>(null);
   protected readonly feedback = signal('');
+  protected readonly currentModule=computed(()=>{const s=this.state();return s?activeModule(this.config(),s):undefined;});
   protected readonly progress = computed(() => Math.floor((this.state()?.distance ?? 0) / this.config().length));
   protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.config().length-(this.state()?.distance??0)/100)));
   private commands: Command[] = [];
@@ -181,6 +183,7 @@ export class Runner {
           this.state.set(next);
           if(next.pickups>state.pickups){this.sound.play('collect');this.feedback.set('+'+(next.pickups-state.pickups)+' Fundstücke')}
           else if(next.hits>state.hits){this.sound.play('gate_wrong');this.feedback.set('Achtung, ein Treffer!')}
+          else if(activeModule(this.config(),next)?.id!==activeModule(this.config(),state)?.id){this.sound.play('collect');this.feedback.set('Modul: '+(activeModule(this.config(),next)?.label??''));}
           else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.feedback.set('Trupp: '+next.troop)}
           else if(next.enemies>state.enemies){this.sound.play('gate_right');this.feedback.set(this.config().profile==='troop'?'Gegner ausgeschaltet!':'Hindernis überwunden!')}
           if(next.result!=='running'){

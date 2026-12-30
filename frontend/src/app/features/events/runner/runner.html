@@ -7,7 +7,7 @@
       <div class="headline"><h2>{{config().title}}</h2><span class="mode">{{config().profile==='flight'?'FLUG':config().profile==='troop'?'TRUPP':'LAUF'}}</span></div>
       <div class="stats">
         <span class="pill health" aria-label="Lebenspunkte">♥ {{player.health}} / {{config().health}}</span>
-        @if(config().profile==='troop'){<span class="pill team">Trupp <b>{{player.troop}}</b></span><span class="pill score">✦ {{player.enemies}} @if(config().required_enemies){/ {{config().required_enemies}}}</span>}
+        @if(config().profile==='troop'){<span class="pill team">Trupp <b>{{player.troop}}</b></span>@if(currentModule();as module){<span class="pill team">✦ {{module.label}}</span>}<span class="pill score">✦ {{player.enemies}} @if(config().required_enemies){/ {{config().required_enemies}}}</span>}
         <span class="pill coins">◆ <b>{{player.pickups}}</b> @if(config().required_collect){ / {{config().required_collect}} }</span>
         <span class="pill distance">{{remaining()}} m</span><span class="pill score">{{player.score}} P</span>
       </div>
