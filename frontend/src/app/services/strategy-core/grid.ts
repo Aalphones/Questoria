@@ -129,3 +129,12 @@ export function pathBetween(starts:readonly Cell[],targets:readonly Cell[],passa
   }
   return null;
 }
+
+/** Edge-neighbour cells in stable order, no diagonals. Shared by city road
+ * qualification, strategy routes and terrain connections. */
+export function borderCells({ x, y, columns, rows }: CityArea): Cell[] {
+  const points:Cell[]=[];
+  for(let col=x;col<x+columns;col++) points.push({x:col,y:y-1},{x:col,y:y+rows});
+  for(let row=y;row<y+rows;row++) points.push({x:x-1,y:row},{x:x+columns,y:row});
+  return points;
+}

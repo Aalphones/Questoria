@@ -24,7 +24,7 @@ import {
   type Cell,
   type District,
 } from './city-land.rules';
-import { footprintAt, placementProblem } from './strategy-core/grid';
+import { borderCells, footprintAt, placementProblem } from './strategy-core/grid';
 import { meets } from './requirement.rules';
 import { storageCapacity } from './world-bonus.rules';
 
@@ -214,14 +214,8 @@ export function cityLayout(city: CityRule, world: WorldProgress, rules: WorldRul
 }
 
 /** Straße an mindestens einer Kante, eine Ecke genügt nicht. */
-export function touchesRoad({ roads }: CityLayout, { x, y, columns, rows }: CityArea): boolean {
-  for (let column = x; column < x + columns; column++) {
-    if (roads.has(cellKey(column, y - 1)) || roads.has(cellKey(column, y + rows))) return true;
-  }
-  for (let row = y; row < y + rows; row++) {
-    if (roads.has(cellKey(x - 1, row)) || roads.has(cellKey(x + columns, row))) return true;
-  }
-  return false;
+export function touchesRoad({ roads }: CityLayout, area: CityArea): boolean {
+  return borderCells(area).some(({x,y})=>roads.has(cellKey(x,y)));
 }
 
 function hasAccess(layout: CityLayout, rules: WorldRules, building: BuildingInstance): boolean {

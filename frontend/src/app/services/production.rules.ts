@@ -4,6 +4,7 @@ import type { BuildingInstance, OrderState, ProductionState, WorldProgress } fro
 import { orderUnits, workforce, type Workforce } from './city-work.rules';
 import { aggregate, natural } from './material.rules';
 import { storageCapacity } from './world-bonus.rules';
+import { settleCappedCycle, remainingCapacity } from './strategy-core/economic-primitives';
 
 const DEFAULT_STORAGE_CYCLES = 10;
 /** Kennung der festen Produktion. Rezeptkennungen aus dem Content beginnen nie mit „@“. */
@@ -163,12 +164,8 @@ function produce(
   }
   // Ohne Straße oder Bewohner läuft der Zeitanker mit, sonst käme die stille Zeit später zurück.
   const passed = isStill ? 0 :lastSettledAtMs - old.lastSettledAtMs;
-  const elapsed = BigInt(passed) + BigInt(Math.min(old.remainderMs, active.periodMs - 1));
-  const made = (elapsed / BigInt(active.periodMs)) * BigInt(units);
-  const room = BigInt(Math.max(0, capacity - old.ready));
-  const ready = old.ready + Number(made < room ? made : room);
-  const remainderMs = ready >= capacity ? 0 : Number(elapsed % BigInt(active.periodMs));
-  return stateOf(lastSettledAtMs, remainderMs, ready, active.resourceId, chosen);
+  const cycle = settleCappedCycle(old.ready, old.remainderMs, passed, active.periodMs, units, capacity);
+  return stateOf(lastSettledAtMs, cycle.remainder, cycle.ready, active.resourceId, chosen);
 }
 
 /** Auch für die Anzeige. Eine Projektion verändert weder den Spielstand noch die Zeitanker. */
@@ -212,7 +209,7 @@ export function settle(
     if (available === undefined || !natural(amount) || amount > available) {
       return { error: 'invalid', path: 'resources.' + id };
     }
-    free.set(id, available - amount);
+    free.set(id, remainingCapacity(available, amount));
   }
 
   // Stände vor dem Gebäudelager nennen keinen Rohstoff, er ist der der festen Produktion.

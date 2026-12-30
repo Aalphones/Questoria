@@ -4,6 +4,7 @@ import type { BuildingInstance, CityEffectArea, WorldProgress } from '../models/
 import { neighboursOf, overlaps } from './city-land.rules';
 import { cutOffBuildings, footprint, joy, residents, workers } from './city.rules';
 import { worldBonus } from './world-bonus.rules';
+import { allocateShortage } from './strategy-core/economic-primitives';
 
 /**
  * Freude, Arbeitskräfte und Einflussbereiche der ganzen Stadt, rein und ohne Speicher (ADR-066).
@@ -62,19 +63,12 @@ function missingResidents(world: WorldProgress, rules: WorldRules): ReadonlyMap<
   const earlierJobs = (world.city === undefined ? [] : (rules.neighbourhood ?? []))
     .filter(({ worldId }: Neighbour) => ownId !== undefined && worldId < ownId)
     .reduce((sum: number, { share }: Neighbour) => sum + share.jobs, 0);
-  let lack = jobs - people - earlierJobs;
   const sorted = [...world.base.buildings].sort((one: BuildingInstance, other: BuildingInstance) =>
     one.id < other.id ? -1 : 1,
   );
-  for (const { id, buildingId, level } of sorted) {
-    if (lack <= 0) break;
-    const needed = rules.buildings[buildingId]?.levels[level - 1]?.workers ?? 0;
-    if (needed === 0) continue;
-    missing.set(id, Math.min(needed, lack));
-    lack -= needed;
-  }
-
-  return missing;
+  return allocateShortage(sorted.map(({ id, buildingId, level }) => ({
+    id, needed: rules.buildings[buildingId]?.levels[level - 1]?.workers ?? 0,
+  })), jobs - people - earlierJobs);
 }
 
 /** Die Grundfläche samt Umkreis. */

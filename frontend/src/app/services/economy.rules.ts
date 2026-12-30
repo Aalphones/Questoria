@@ -12,6 +12,7 @@ import { canPlace, finishedLandmarks, landmarkOf, MAX_STORED, relocateLandmarks,
 import { grantLegendary } from './world-bonus.rules';
 import { footprintAt, overlaps } from './strategy-core/grid';
 import { debit } from './strategy-core/ledger';
+import { collectAmount } from './strategy-core/economic-primitives';
 import { natural } from './material.rules';
 import { changeRecipes, settle, type Settlement } from './production.rules';
 import { meets, ownsItem } from './requirement.rules';
@@ -138,7 +139,7 @@ function collect(
   const room = new Map(free);
   const effects: WorldEffect[] = [];
   const take = (resourceId: string, available: number): number => {
-    const amount = Math.min(available, room.get(resourceId) ?? 0);
+    const amount = collectAmount(available, room.get(resourceId) ?? 0);
     if (amount <= 0) return 0;
     room.set(resourceId, (room.get(resourceId) ?? 0) - amount);
     resources[resourceId] = (resources[resourceId] ?? 0) + amount;
