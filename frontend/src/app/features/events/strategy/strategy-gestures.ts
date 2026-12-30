@@ -1,4 +1,5 @@
 import type { Cell } from '../../../services/strategy-core/grid';
+import { localPoint, pinchStep, pointDistance } from '../../../services/strategy-core/viewport-geometry';
 
 export interface PointerInput {mouse:boolean;shift:boolean;}
 export interface Marquee {from:Cell;to:Cell;extend:boolean;}
@@ -24,7 +25,7 @@ export class StrategyGestures {
     document.addEventListener('visibilitychange',this.visibility,options);
     return ()=>{this.reset();abort.abort();this.view=null;};
   }
-  private point(event:MouseEvent):Cell{const r=this.view?.getBoundingClientRect();return {x:event.clientX-(r?.left??0),y:event.clientY-(r?.top??0)};}
+  private point(event:MouseEvent):Cell{const r=this.view?.getBoundingClientRect();return localPoint({x:event.clientX,y:event.clientY},{x:r?.left??0,y:r?.top??0});}
   private within(p:Cell):boolean{const r=this.view?.getBoundingClientRect();return !!r&&p.x>=0&&p.y>=0&&p.x<r.width&&p.y<r.height;}
   private bounded(p:Cell):Cell{const r=this.view?.getBoundingClientRect();return r?{x:Math.max(0,Math.min(r.width,p.x)),y:Math.max(0,Math.min(r.height,p.y))}:p;}
   private readonly down=(event:PointerEvent):void=>{
@@ -48,10 +49,10 @@ export class StrategyGestures {
     const prior=this.pointers.get(event.pointerId);if(!prior)return;if(event.cancelable)event.preventDefault();
     const p=this.point(event),other=[...this.pointers].find(([id])=>id!==event.pointerId)?.[1];this.pointers.set(event.pointerId,p);
     if(other){
-      this.dragged=true;const before=Math.hypot(prior.x-other.x,prior.y-other.y),after=Math.hypot(p.x-other.x,p.y-other.y);
-      if(before>0&&after>0)this.handlers.zoom(after/before,{x:(prior.x+other.x)/2,y:(prior.y+other.y)/2});
-      this.handlers.pan((p.x-prior.x)/2,(p.y-prior.y)/2);
-    }else if(this.dragged||Math.hypot(p.x-this.origin.x,p.y-this.origin.y)>(this.mouse?5:9)){
+      this.dragged=true;const step=pinchStep(prior,p,other);
+      if(step.factor!==1)this.handlers.zoom(step.factor,step.anchor);
+      this.handlers.pan(step.delta.x,step.delta.y);
+    }else if(this.dragged||pointDistance(p,this.origin)>(this.mouse?5:9)){
       this.dragged=true;
       if(this.drag==='select'){if(!this.mouse&&this.handlers.brush)this.handlers.brush({from:prior,to:this.bounded(p)},false);else this.handlers.marquee?.({from:this.origin,to:this.bounded(p),extend:this.extend},false);}
       else if(this.drag==='pan')this.handlers.pan(p.x-prior.x,p.y-prior.y);
@@ -59,8 +60,8 @@ export class StrategyGestures {
   };
   private readonly up=(event:PointerEvent):void=>{
     if(!this.pointers.has(event.pointerId))return;const prior=this.pointers.get(event.pointerId)!,p=this.point(event),single=this.pointers.size===1;
-    const tap=!this.dragged&&single&&Math.hypot(p.x-this.origin.x,p.y-this.origin.y)<=(this.mouse?5:9)&&this.within(p);
-    const selected=this.drag==='select'&&single&&(this.dragged||Math.hypot(p.x-this.origin.x,p.y-this.origin.y)>(this.mouse?5:9));
+    const tap=!this.dragged&&single&&pointDistance(p,this.origin)<=(this.mouse?5:9)&&this.within(p);
+    const selected=this.drag==='select'&&single&&(this.dragged||pointDistance(p,this.origin)>(this.mouse?5:9));
     this.release(event.pointerId);
     if(selected){if(!this.mouse&&this.handlers.brush)this.handlers.brush({from:prior,to:this.bounded(p)},true);else this.handlers.marquee?.({from:this.origin,to:this.bounded(p),extend:this.extend},true);this.handlers.marquee?.(null,false);this.handlers.brush?.(null,false);}
     else if(tap&&this.drag==='order')this.handlers.order?.(p);

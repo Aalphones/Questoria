@@ -1,3 +1,4 @@
+import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
 import {isLarge,largeVisibleTiles,largeOverviewSvg,LARGE_ZOOM} from '../../../services/strategy-core/large-battlefield';
 import {shellDisclosure} from './strategy-shell-state';
 import {ProjectilePresentation,collectProjectileBatch,type ProjectileBatch} from './projectile-presentation';
@@ -733,7 +734,8 @@ export class Strategy {
   }
   private zoomCamera(factor:number,anchor:Cell):void{
     const c=this.camera(),view=this.viewport().nativeElement.getBoundingClientRect(),zoom=Math.max(1,Math.min(this.largeMap()?LARGE_ZOOM:3,c.zoom*factor)),d=zoom/c.zoom;
-    this.camera.set(this.constrain(zoom,(c.x-(anchor.x-view.width/2))*d+(anchor.x-view.width/2),(c.y-(anchor.y-view.height/2))*d+(anchor.y-view.height/2)));
+    const offset=anchoredOffset(c,{x:anchor.x-view.width/2,y:anchor.y-view.height/2},d);
+    this.camera.set(this.constrain(zoom,offset.x,offset.y));
   }
   private saveView():void{
     const s=this.state();if(s&&s.phase==='active'&&!this.writing()&&!this.fault())void this.save(s,true);

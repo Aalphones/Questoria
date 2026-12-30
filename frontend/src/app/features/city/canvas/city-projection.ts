@@ -1,3 +1,4 @@
+import { anchoredOffset } from '../../../services/strategy-core/viewport-geometry';
 import type { CityArea } from '../../../models/economy.types';
 import type { Cell } from '../../../services/city.rules';
 
@@ -89,13 +90,11 @@ export function panned(camera: Camera, deltaX: number, deltaY: number): Camera {
 /** Zoomt so, dass der Weltpunkt unter `anchor` stehen bleibt. */
 export function zoomed(camera: Camera, view: Size, factor: number, anchor: Point): Camera {
   const zoom = clamp(camera.zoom * factor, MIN_ZOOM, MAX_ZOOM);
-  const fixed = fromScreen(camera, view, anchor);
-
-  return {
-    x: fixed.x - (anchor.x - view.width / 2) / zoom,
-    y: fixed.y - (anchor.y - view.height / 2) / zoom,
-    zoom,
-  };
+  // An isometric camera stores the world point at the viewport center;
+  // convert to/from the same centered screen-offset math as Strategy.
+  const offset = anchoredOffset({x:-camera.x*camera.zoom,y:-camera.y*camera.zoom},
+    {x:anchor.x-view.width/2,y:anchor.y-view.height/2},zoom/camera.zoom);
+  return {x:-offset.x/zoom,y:-offset.y/zoom,zoom};
 }
 
 /** Mitte der Grundfläche als Weltpunkt. */

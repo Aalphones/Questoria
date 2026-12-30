@@ -1,4 +1,5 @@
 import type { Point } from './city-projection';
+import { localPoint, pinchStep, pointDistance } from '../../../services/strategy-core/viewport-geometry';
 
 /** Erst ab dieser Bewegung gilt eine Berührung als Ziehen statt als Tipp. */
 const DRAG_THRESHOLD_PX = 6;
@@ -27,10 +28,6 @@ export interface CityGestureHandlers {
 
 const STILL: Point = { x: 0, y: 0 };
 
-function distanceOf(one: Point, other: Point): number {
-  return Math.hypot(one.x - other.x, one.y - other.y);
-}
-
 /** Übersetzt Zeigerereignisse in Schieben, Zoomen, Tippen und Bewegungen, die der Stadt gehören. */
 export class CityGestures {
   private readonly pointers = new Map<number, Point>();
@@ -45,7 +42,7 @@ export class CityGestures {
   attach(canvas: HTMLElement): () => void {
     const locate = (event: MouseEvent): Point => {
       const rect = canvas.getBoundingClientRect();
-      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      return localPoint({x:event.clientX,y:event.clientY},{x:rect.left,y:rect.top});
     };
     const onDown = (event: PointerEvent): void => {
       if (event.button === 0) this.onDown(event.pointerId, locate(event));
@@ -111,7 +108,7 @@ export class CityGestures {
     }
     this.pointers.set(pointerId, point);
     if (this.mode === 'tap') {
-      if (distanceOf(point, this.start) < DRAG_THRESHOLD_PX) return false;
+      if (pointDistance(point, this.start) < DRAG_THRESHOLD_PX) return false;
       this.mode = this.handlers.begin(this.start) ? 'act' : 'pan';
       this.lastMoveTime = performance.now();
       this.handlers.cursorChanged('drag');
@@ -143,15 +140,9 @@ export class CityGestures {
     const other = [...this.pointers].find(([id]: [number, Point]) => id !== pointerId)?.[1];
     this.pointers.set(pointerId, point);
     if (other === undefined) return;
-    const before = distanceOf(previous, other);
-    if (before > 0) {
-      this.handlers.zoom(distanceOf(point, other) / before, {
-        x: (point.x + other.x) / 2,
-        y: (point.y + other.y) / 2,
-      });
-    }
-    // Jeder der beiden Finger bewegt die Mitte nur zur Hälfte.
-    this.handlers.pan((point.x - previous.x) / 2, (point.y - previous.y) / 2);
+    const step = pinchStep(previous, point, other);
+    if(step.factor !== 1) this.handlers.zoom(step.factor, step.anchor);
+    this.handlers.pan(step.delta.x, step.delta.y);
   }
 
   private onUp(pointerId: number, point: Point): void {
