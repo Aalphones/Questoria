@@ -446,7 +446,7 @@ final class SavegameValidator
                     || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick', 'side']) !== [] || (isset($entry['side']) && $entry['side'] !== 'player')) {
                     $fail();
                 }
-            } elseif (in_array($kind, ['research_cancel', 'research_pause', 'modernize', 'diplomacy', 'ability', 'hero_talent', 'hero_loot', 'hero_equip', 'hero_drop', 'hero_pickup', 'encounter'], true)) {
+            } elseif (in_array($kind, ['research_cancel', 'research_pause', 'modernize', 'diplomacy', 'ability', 'ability_area', 'hero_talent', 'hero_loot', 'hero_equip', 'hero_drop', 'hero_pickup', 'encounter'], true)) {
                 if ($development === null || (isset($entry['side']) && $entry['side'] !== 'player')) {
                     $fail();
                 }
@@ -454,13 +454,15 @@ final class SavegameValidator
                     'research_cancel', 'research_pause' => ['type'],
                     'modernize' => ['entity', 'type'],
                     'ability' => ['troop', 'type', 'target'],
+                    'ability_area' => ['troop', 'type'],
                     'hero_talent', 'hero_loot', 'hero_equip', 'hero_drop', 'hero_pickup' => ['troop', 'type'],
                     'encounter' => ['troop', 'type', 'choice'],
                     default => [],
                 };
                 if (!array_all($fields, static fn (string $field): bool => $id($entry[$field] ?? null))
                     || ($kind === 'diplomacy' && !in_array($entry['relation'] ?? '', ['hostile', 'neutral', 'allied'], true))
-                    || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'side', ...$fields, ...($kind === 'diplomacy' ? ['relation'] : [])]) !== []) {
+                    || ($kind === 'ability_area' && (!$int($entry['x'] ?? null, 0, 19) || !$int($entry['y'] ?? null, 0, 19)))
+                    || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'side', ...$fields, ...($kind === 'diplomacy' ? ['relation'] : []), ...($kind === 'ability_area' ? ['x','y'] : [])]) !== []) {
                     $fail();
                 }
             } elseif ($kind === 'workforce') {

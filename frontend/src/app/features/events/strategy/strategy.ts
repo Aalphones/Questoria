@@ -9,7 +9,7 @@ import type {OpsAction} from '../../../services/strategy-core/operations';
 import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
-import {abilitiesFor, abilityReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
+import {abilitiesFor, abilityReason, abilityAreaReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent,type Encounter,type EncounterChoice,type DroppedEquipment} from '../../../services/strategy-core/development';
 import { combatProfile } from '../../../services/strategy-core/terrain-combat';
 import { canOccupy, fortFor, movementRoute, effectiveTerrain, wallLine, terrainOperationReason, profileFor, passengerIds, usedSeats, embarkReason, isEmbarked, troopWidth, terrainTroopOccupies, type Heading, type FormationPattern, type NavCell } from '../../../services/strategy-core/terrain';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
@@ -437,6 +437,7 @@ export class Strategy {
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
+    if(this.tryAreaAbility(s,p))return;
     if(this.buildKind()){
       if(this.fortification(this.buildKind()!)?.kind==='wall'){
         if(!this.wallStart()||this.wallEnd()){this.wallStart.set(p);this.wallEnd.set(null);this.notice.set('Ende der Mauerlinie wählen.');}
@@ -540,7 +541,14 @@ export class Strategy {
   protected selectAbility(a:AbilityDef):void{
     const s=this.state(),u=this.selectedTroop();if(!s||!u||this.paused()||this.writing())return;
     if(a.target==='self'){this.apply({kind:'ability',seq:s.sequence+1,troop:u.id,type:a.id,target:u.id});return;}
-    this.selectedAbility.set(this.selectedAbility()===a.id?null:a.id);this.notice.set('Ziel wählen');
+    this.selectedAbility.set(this.selectedAbility()===a.id?null:a.id);this.notice.set(a.area_radius?'Fläche wählen':'Ziel wählen');if(this.compactShell())this.closeShellDrawer();
+  }
+  private tryAreaAbility(s:StrategyState,p:Cell):boolean{
+    const u=this.selectedTroop(),a=this.troopAbilities().find(a=>a.id===this.selectedAbility()&&a.area_radius);
+    if(!u||!a)return false;
+    if(abilityAreaReason(this.config(),s,u,a,p)){this.notice.set('Fläche nicht erreichbar');return true;}
+    this.apply({kind:'ability_area',seq:s.sequence+1,troop:u.id,type:a.id,x:p.x,y:p.y});this.selectedAbility.set(null);
+    return true;
   }
   protected cooldown(a:AbilityDef):number{const s=this.state(),u=this.selectedTroop();return s&&u?Math.max(0,(s.development?.cooldowns[u.id]?.[a.id]??0)-s.tick):0;}
   protected abilityTarget(e:Structure|Troop):boolean{
@@ -640,6 +648,7 @@ export class Strategy {
       pending.group===this.group().join(',')&&pending.selected===this.selected()&&pending.build===this.buildKind()&&(!pending.selected||!!this.entity()))pending.run();
   }
   private targetEntity(s:StrategyState,hit:Troop|Structure):void{
+    if(this.tryAreaAbility(s,hit))return;
     const ability=this.selectedAbility(),unit=this.selectedTroop();
     if(ability&&unit){if(this.abilityTarget(hit)){this.apply({kind:'ability',seq:s.sequence+1,troop:unit.id,type:ability,target:hit.id});this.selectedAbility.set(null);}else this.notice.set('Ziel nicht erreichbar');return;}
     const shipping=this.shipping();
