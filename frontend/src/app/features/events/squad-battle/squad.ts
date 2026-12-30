@@ -50,7 +50,7 @@ export class SquadBattle {
    const b=this.battle(),s=this.session(),u=this.current();
    if(this.pause.isOpen()||b?.status!=='playing'||!s||!u||(!s.auto&&u.side==='hero'))return;
    const timer=setTimeout(()=>{if(!this.pause.isOpen()&&this.battle()===b){const m=autoMove(b);if(m)this.move(m);}},420);
-   onCleanup(()=>clearTimeout(timer)); 
+   onCleanup(()=>clearTimeout(timer));
   });
  }
  private save(s:Session){this.stored.set(JSON.stringify(s));}
