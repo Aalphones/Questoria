@@ -195,9 +195,9 @@ final class AssetKeywords
                     continue;
                 }
                 if (strlen($term) >= 4 && strlen($term) <= 64 && strlen($word) <= 64 && abs(strlen($term) - strlen($word)) <= 2) {
-                    $distance = levenshtein($term,$word);
+                    $distance = levenshtein($term, $word);
                     if ($distance <= (strlen($term) >= 7 ? 2 : 1)) {
-                        $best = max($best,50 - $distance * 8);
+                        $best = max($best, 50 - $distance * 8);
                     }
                 }
             }
