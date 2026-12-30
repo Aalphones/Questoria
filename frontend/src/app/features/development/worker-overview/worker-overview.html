@@ -1,0 +1,126 @@
+<section class="workers">
+  <header class="workers__row">
+    <h2>Worker</h2>
+    <button type="button" [disabled]="loading()" (click)="load()">Aktualisieren</button>
+    <label><input type="checkbox" [checked]="live()" (change)="live.set($any($event.target).checked)" /> Live (15 Sekunden)</label>
+  </header>
+  <p>Nur echte MCP-Polls und gemeldete Heartbeats zeigen Aktivität. Für ältere Clients ohne Meldungen bleiben Fähigkeiten unbekannt. Die letzte OAuth-Nutzung allein beweist keinen laufenden Worker.</p>
+  @if (loading()) { <p role="status">Workerstatus wird aktualisiert …</p> }
+  @if (error()) { <p role="alert">{{ error() }} Vorherige Angaben sind möglicherweise veraltet.</p> }
+  @if (data(); as overview) {
+    <p>Gemessen: {{ overview.measured_at | date:'dd.MM. HH:mm:ss' }}</p>
+    <h3>Verbindungen dieses Kontos</h3>
+    <div class="workers__grid">
+      @for (item of overview.items; track item.worker_id) {
+        <article class="workers__card">
+          <h4>{{ item.client }} · <code>{{ item.worker_id }}</code></h4>
+          <p><strong>{{ states[item.status] ?? item.status }}</strong> @if (item.stage) { · {{ stages[item.stage] ?? item.stage }} }</p>
+          <dl>
+            <dt>Gerät / Version</dt><dd>{{ item.platform ?? 'unbekannt' }} / {{ item.version ?? 'unbekannt' }}</dd>
+            <dt>Letzter echter Poll</dt><dd>{{ (item.last_poll | date:'dd.MM. HH:mm:ss') ?? 'unbekannt' }}</dd>
+            <dt>Heartbeat</dt><dd>{{ (item.last_heartbeat | date:'dd.MM. HH:mm:ss') ?? 'unbekannt' }}</dd>
+            <dt>Letzte Übernahme / Abschluss</dt>
+            <dd>{{ (item.last_claim | date:'dd.MM. HH:mm:ss') ?? 'unbekannt' }} / {{ (item.last_finish | date:'dd.MM. HH:mm:ss') ?? 'unbekannt' }}</dd>
+            <dt>Letzte OAuth-Nutzung (kein Live-Signal)</dt><dd>{{ (item.oauth_last_used | date:'dd.MM. HH:mm:ss') ?? 'unbekannt' }}</dd>
+            <dt>Gemeldete Typen</dt><dd>{{ workerLabel(item.types) }}</dd>
+            <dt>Modellabläufe / zuletzt</dt><dd>{{ item.models.join(', ') || 'unbekannt' }} / {{ item.last_model ?? 'unbekannt' }}</dd>
+            <dt>Backend / Referenzen / Freistellung</dt><dd>{{ item.backend ?? 'unbekannt' }} / {{ yesNo(item.reference_images) }} / {{ yesNo(item.alpha) }}</dd>
+            <dt>Renderprofil</dt>
+            <dd>
+              @if (item.max_pixels !== null) {
+                Bis {{ item.max_pixels | number:'1.0-0' }} Pixel inkl. Auffüllung; Batch {{ item.batch ?? 'unbekannt' }}
+              } @else { unbekannt }
+              @if (item.render; as render) {
+                <br />Letzte gemeldete Rendergröße: {{ render.width }}×{{ render.height }} = {{ render.width * render.height | number:'1.0-0' }} Pixel, {{ render.model }}
+              }
+            </dd>
+            <dt>Fortschritt</dt><dd>{{ item.progress === null ? 'nicht gemeldet' : item.progress + '%' }}</dd>
+            <dt>Letzter Fehler / Ergebnis</dt><dd>{{ item.last_error ?? 'nicht gemeldet' }} / {{ item.last_result ?? 'unbekannt' }}</dd>
+          </dl>
+          <h5>Beobachtete Claim-Filter</h5>
+          @for (filter of item.filters; track filter.type) {
+            <p>{{ types[filter.type] }}: <code>without_references={{ filter.without_references }}</code> · {{ (filter.observed_at | date:'dd.MM. HH:mm:ss') ?? 'Zeit unbekannt' }}
+              @if (filter.excluded > 0) {
+                <br /><strong>{{ filter.excluded }} offene {{ types[filter.type] }}-Aufträge warten auf einen Worker mit Referenzbild-Unterstützung; dieser Filter schließt sie aus.</strong>
+              }
+            </p>
+          } @empty { <p>Kein Claim-Filter beobachtet.</p> }
+          <h5>Aktuelle eigene Aufträge</h5>
+          @for (job of item.jobs; track job.job_id) {
+            <p>
+              @if (media(job.type)) {
+                <a routerLink="/development/media" [queryParams]="{job: job.job_id}">{{ types[job.type] }} · {{ job.job_id }}</a>
+              } @else {
+                <a [routerLink]="['/development/jobs', job.job_id]">{{ job.title ?? types[job.type] }} · {{ job.job_id }}</a>
+              }
+              <br />Welt {{ job.world_id ?? '–' }}; Dauer {{ duration(job.started_at) }} s, Versuch {{ job.attempts }};
+              Lease bis {{ job.lease_until | date:'dd.MM. HH:mm:ss' }}
+            </p>
+          } @empty { <p>Keine aktive eigene Übernahme beobachtet.</p> }
+        </article>
+      } @empty {
+        <p>Keine Worker-Verbindung mit diesem Konto oder noch keine echte Meldung.</p>
+      }
+    </div>
+
+    <h3>Eigene Warteschlange</h3>
+    <div class="workers__scroll">
+      <table>
+        <caption>Alle eigenen Aufträge nach Typ und Referenzbedarf (keine Garantie der aktuellen Zuteilbarkeit).</caption>
+        <thead><tr><th>Typ</th><th>Offen</th><th>davon mit Referenz</th><th>Übernommen</th><th>Fertig</th><th>Fehler</th></tr></thead>
+        <tbody>
+          @for (type of typeList; track type) {
+            <tr><th scope="row">{{ types[type] }}</th><td>{{ queueCount(type, 'pending') }}</td>
+              <td>{{ queueCount(type, 'pending', true) }}</td><td>{{ queueCount(type, 'claimed') }}</td>
+              <td>{{ queueCount(type, 'ready') }}</td><td>{{ queueCount(type, 'failed') }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p><a routerLink="/development/media">Medienaufträge, sichere Wiederaufnahme und Duplikatprüfung</a> ·
+      <a routerLink="/development/jobs">Entwicklungsaufträge</a></p>
+    <p>Lokal den Worker gemäß README neu starten, falls keine Heartbeats eintreffen. Bereits laufende Jobs nicht erneut rendern; der Worker verwendet die vorhandenen Leihen. Kein Fernstart über diese Anzeige.</p>
+
+    <h3>Ereignisse</h3>
+    <div class="workers__row">
+      <label>Worker
+        <select [value]="worker()" (change)="worker.set($any($event.target).value)">
+          <option value="">Alle</option>
+          @for (item of overview.items; track item.worker_id) { <option [value]="item.worker_id">{{ item.client }} · {{ item.worker_id }}</option> }
+        </select>
+      </label>
+      <label>Stufe
+        <select [value]="stage()" (change)="stage.set($any($event.target).value)">
+          <option value="">Alle</option>
+          @for (option of availableStages(); track option) { <option [value]="option">{{ stages[option] ?? option }}</option> }
+        </select>
+      </label>
+      <label>Auftrag <input type="search" [value]="job()" (input)="job.set($any($event.target).value)" placeholder="Job-ID" /></label>
+      <label>Zeitraum
+        <select [value]="minutes()" (change)="minutes.set(+$any($event.target).value)">
+          <option value="15">15 Min.</option><option value="60">1 Std.</option><option value="1440">24 Std.</option><option value="10080">7 Tage</option>
+        </select>
+      </label>
+      <button type="button" (click)="copy()" [disabled]="eventList().length === 0">Diagnose kopieren</button>
+      @if (copyMessage()) { <span role="status">{{ copyMessage() }}</span> }
+    </div>
+    <p>Maximal 200 Ereignisse pro Verbindung und 7 Tage Historie, die Anzeige enthält die jüngsten 500. Routinepolls werden zusammengefasst. Keine Rohprompts, Tokens, Pfade oder URLs.</p>
+    <ol class="workers__logs">
+      @for (event of eventList(); track event.id) {
+        <li>
+          <details>
+            <summary><time>{{ event.at | date:'dd.MM. HH:mm:ss' }}</time> · {{ event.level }} · {{ stages[event.stage] ?? event.stage }} · <code>{{ event.worker_id }}</code></summary>
+            @if (event.job_id) {
+              @if (event.type && !media(event.type)) {
+                <a [routerLink]="['/development/jobs', event.job_id]">{{ event.job_id }}</a>
+              } @else if (event.type && media(event.type)) {
+                <a routerLink="/development/media" [queryParams]="{job: event.job_id}">{{ event.job_id }}</a>
+              } @else { <code>{{ event.job_id }}</code> }
+            }
+            <p>{{ details(event) || 'Keine weiteren Angaben' }}</p>
+          </details>
+        </li>
+      } @empty { <li>Keine Ereignisse im gewählten Zeitraum.</li> }
+    </ol>
+  }
+</section>

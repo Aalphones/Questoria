@@ -85,6 +85,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/development/development').then((module) => module.Development),
   },
   {
+    path: 'development/worker',
+    canActivate: [adminGuard, profileLoadedGuard],
+    data: { profileOnly: true, view: 'worker' },
+    loadComponent: () => import('./features/development/development').then((module) => module.Development),
+  },
+  {
     path: 'development/media',
     canActivate: [adminGuard, profileLoadedGuard],
     data: { profileOnly: true, view: 'media' },

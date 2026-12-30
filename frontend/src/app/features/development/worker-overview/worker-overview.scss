@@ -1,0 +1,69 @@
+@use '../../../../styles/page';
+
+.workers {
+  @include page.controls;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+
+    label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+      min-inline-size: 0;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-3);
+  }
+
+  &__card {
+    border: 1px solid currentColor;
+    border-radius: var(--radius-2);
+    padding: var(--space-3);
+    overflow-wrap: anywhere;
+
+    dl {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+
+    dd {
+      margin: 0;
+    }
+
+    dt {
+      font-weight: bold;
+    }
+  }
+
+  &__scroll {
+    overflow-x: auto;
+
+    table {
+      border-collapse: collapse;
+      text-align: start;
+      inline-size: 100%;
+
+      th,
+      td {
+        padding: var(--space-2);
+        border-block-end: 1px solid currentColor;
+        text-align: start;
+      }
+    }
+  }
+
+  &__logs {
+    padding-inline-start: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+}

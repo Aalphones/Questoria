@@ -25,6 +25,7 @@ final readonly class Registry
             ...(new DevelopmentTools($grant))->tools(),
             ...(new AccountTools($grant))->tools(),
             ...(new LearningTools($grant))->tools(),
+            ...(new WorkerTools($grant))->tools(),
             new Tool(
                 'get_agent_guide',
                 'Anleitung lesen',
@@ -124,7 +125,9 @@ final readonly class Registry
                 if ($tool->scope === 'draft:write') {
                     self::checkSource($args, '');
                 }
-                return ($tool->handler)($args);
+                $result = ($tool->handler)($args);
+                \App\Development\WorkerTelemetry::observe($this->grant, $tool->name, $args, $result);
+                return $result;
             } catch (\DomainException $error) {
                 $code = $error->getMessage();
                 $hint = match ($code) {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import type { OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
@@ -18,6 +19,7 @@ import { MediaDuplicate } from './media-duplicate';
 })
 export class MediaJobs implements OnInit {
   private readonly service = inject(DevelopmentService);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required(DecisionDialog);
 
@@ -31,7 +33,26 @@ export class MediaJobs implements OnInit {
   protected readonly error = signal('');
 
   ngOnInit(): void {
-    void this.load();
+    const job = this.route.snapshot.queryParamMap.get('job');
+    if (job !== null) {
+      void this.loadOne(job);
+    } else {
+      void this.load();
+    }
+  }
+
+  private async loadOne(id: string): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const job = await firstValueFrom(this.service.mediaJob(id).pipe(takeUntilDestroyed(this.destroyRef)));
+      this.status.set(job.status);
+      this.items.set([job]);
+    } catch (error) {
+      this.error.set(apiError(error, 'Der Medienauftrag konnte nicht geladen werden.'));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   protected select(status: JobStatus): void {

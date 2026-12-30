@@ -71,7 +71,7 @@ async function render(file, prefix) {
   }
 }
 
-async function image(call, job, dir, profile) {
+async function image(call, job, dir, profile, report) {
   const { input } = job;
   const { role, extension, cutout } = workflows[input.role];
   const graph = graphOf(input);
@@ -88,7 +88,10 @@ async function image(call, job, dir, profile) {
     + `${profile.max_pixels} Pixeln, Batch 1, Modell ${model}`
     + (source ? `, Referenz ${referenceMegapixels(size)} MP` : ''));
   await writeFile(file, JSON.stringify(configured));
+  const started = Date.now();
+  await report({ stage: 'render', job_id: job.job_id, width: size.width, height: size.height, model: graph.name.split(' ')[0] });
   await render(file, prefix);
+  await report({ stage: 'postprocess', job_id: job.job_id, duration_ms: Date.now() - started });
 
   // Nur die Ausgabe dieses Laufs übernehmen, auch bei parallelen Comfy-Aufträgen.
   const history = await (await comfy('history?max_items=50')).json();
@@ -154,18 +157,26 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result,
   await call('complete_job', { job_id, asset_ids: [asset.asset_id], result, idempotency_key: randomUUID() });
 }
 
-async function processNext(call, type, profile) {
+async function processNext(call, type, profile, report) {
   const job = await call('claim_job', { types: [type], without_references: type === 'speech', idempotency_key: randomUUID() });
   if (!job.job_id) return;
   let dir;
   let step = 'generation';
+  // Bestehende Leihen werden dadurch NICHT verlängert; nur echte Prozessaktivität wird gemeldet.
+  const heartbeat = setInterval(() => { void report({ stage: 'heartbeat' }); }, 30000);
   try {
+    await report({ stage: 'busy', job_id: job.job_id });
+    if (type !== 'image') {
+      await report({ stage: 'render', job_id: job.job_id,
+        model: type === 'scene_compile' ? 'scene' : job.input.engine === 'kokoro' ? 'Kokoro' : 'Orpheus' });
+    }
     console.log('[1/3] ' + type + ' erzeugen für ' + job.job_id);
     dir = await mkdtemp(join(tmp, 'job-'));
     const media = type === 'scene_compile' ? await scene(call, job)
-      : type === 'image' ? await image(call, job, dir, profile) : await speech(job.input, dir);
+      : type === 'image' ? await image(call, job, dir, profile, report) : await speech(job.input, dir);
     step = 'delivery';
     console.log('[2/3] Medium hochladen und Auftrag abschließen');
+    await report({ stage: 'upload', job_id: job.job_id });
     await deliver(call, job, media);
     console.log('[3/3] Fertig ' + job.job_id);
   } catch (error) {
@@ -177,8 +188,12 @@ async function processNext(call, type, profile) {
     // Wer den Auftrag stellt, muss lesen können, was am Motiv nicht passt.
     if (code === 'sprite_preflight') reason = (reason + ': ' + error.message).slice(0, 500);
     console.error('[3/3] ' + job.job_id + ' gescheitert (' + reason + ')');
+    const known = ['out_of_memory', 'render_profile', 'sprite_preflight'];
+    await report({ stage: 'error', job_id: job.job_id,
+      code: known.includes(code) ? code : step === 'delivery' ? 'delivery_failed' : 'generation_failed' });
     await call('fail_job', { job_id: job.job_id, reason, retryable });
   } finally {
+    clearInterval(heartbeat);
     if (dir) await rm(dir, { recursive: true, force: true });
   }
 }
@@ -190,16 +205,18 @@ function announce(line) {
 }
 
 // Vor jedem Auftrag neu gelesen: Änderungen am Profil gelten ohne Neustart.
-async function activeProfile() {
+async function activeProfile(report) {
   let profile;
   try {
     profile = await loadProfile();
   } catch (error) {
     announce(`Renderprofil ungültig (${error.message}), keine Aufträge bis zur Korrektur: ${profileFile}`);
+    await report({ stage: 'error', code: 'render_profile' });
     return;
   }
   if (profile.paused) {
     announce('Pausiert, keine neuen Aufträge. Weiter mit paused: false in ' + profileFile);
+    await report({ stage: 'paused', max_pixels: profile.max_pixels, batch: 1 });
     return;
   }
   const sizes = Object.keys(profile.sizes).map(role => {
@@ -212,18 +229,43 @@ async function activeProfile() {
 
 async function main() {
   const call = await connect();
+  // Bei älterem Server oder abgelaufenen Rechten bleibt das Rendern kompatibel.
+  // Nur feste Daten werden gesendet, nie console/stdout, Fehlermeldungen, Prompts oder Verzeichnisse.
+  let retryTelemetryAfter = 0;
+  const report = async (event) => {
+    if (Date.now() < retryTelemetryAfter) return;
+    try {
+      await call('report_worker', {
+        version: '1.0.0',
+        platform: ['win32', 'linux', 'darwin'].includes(process.platform) ? process.platform : 'other',
+        types: ['scene_compile', 'speech', 'image'],
+        models: ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene'],
+        reference_images: true, alpha: true,
+        ...event,
+      });
+    } catch {
+      retryTelemetryAfter = Date.now() + 300000;
+    }
+  };
   await mkdir(tmp, { recursive: true });
   for (;;) {
     for (const type of ['scene_compile', 'speech', 'image']) {
-      const profile = await activeProfile();
+      const profile = await activeProfile(report);
       if (!profile) break;
       // Sprache und Bilder nutzen die Grafikkarte, also nichts neben einem laufenden Comfy-Auftrag.
       const waiting = type === 'scene_compile' ? 0 : await comfyQueue();
-      if (waiting > 0 || (type === 'image' && waiting === undefined)) continue;
+      if (waiting > 0 || (type === 'image' && waiting === undefined)) {
+        await report({ stage: waiting > 0 ? 'busy' : 'error', backend: waiting > 0 ? 'comfyui' : 'unavailable',
+          code: waiting > 0 ? 'backend_busy' : 'backend_unreachable', max_pixels: profile.max_pixels, batch: 1 });
+        continue;
+      }
+      await report({ stage: 'idle', max_pixels: profile.max_pixels, batch: 1,
+        ...(type !== 'scene_compile' ? { backend: waiting === undefined ? 'unavailable' : 'comfyui' } : {}) });
       try {
-        await processNext(call, type, profile);
+        await processNext(call, type, profile, report);
       } catch {
         console.error('[1/1] MCP für ' + type + ' nicht erreichbar oder Zugriff abgelehnt. Anmeldung prüfen.');
+        await report({ stage: 'error', code: 'access_denied' });
       }
     }
     await sleep(30000);

@@ -63,6 +63,8 @@ final readonly class AuthorTools
             'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types '
                 . 'in_development',
             'get_agent_guide' => 'role scopes topics workflows development topic text',
+            'get_worker_status' => 'items queue events measured_at',
+            'report_worker' => 'worker_id',
             'list_worlds', 'list_content', 'search_assets', 'list_releases', 'list_jobs', 'list_world_shares',
             'get_city_overview' => 'items next_cursor',
             'get_world_access' => 'world_id role visibility policy_revision share_count blocked block_reason',
@@ -166,7 +168,7 @@ final readonly class AuthorTools
                 'done' => 'boolean',
                 'replaced' => 'integer',
                 'development', 'user', 'profile' => 'object',
-                'depends_on', 'actions', 'events', 'jobs' => 'array',
+                'depends_on', 'actions', 'events', 'jobs', 'queue' => 'array',
                 'asset_ids', 'client_errors', 'historical_document_refs', 'document_references' => 'array',
                 'roles', 'scopes', 'allowed_kinds', 'examples', 'schema_types', 'schema_versions', 'items', 'references', 'areas',
                 'in_development', 'topics', 'workflows',

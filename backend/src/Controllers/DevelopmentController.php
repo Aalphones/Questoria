@@ -8,8 +8,10 @@ use App\Auth\Scopes;
 use App\Authoring\DraftError;
 use App\Authoring\Jobs;
 use App\Authoring\MediaDuplicates;
+use App\Database\Connection;
 use App\Development\Board;
 use App\Development\Proposals;
+use App\Development\WorkerTelemetry;
 use App\Documents\Documents;
 use App\Exceptions\ApiException;
 use App\Http\JsonResponse;
@@ -85,9 +87,20 @@ final readonly class DevelopmentController
         });
     }
 
+    public function workerStatus(): array
+    {
+        $this->requireOperator();
+        return self::guard(fn (): array => (new WorkerTelemetry(Connection::pdo(), $this->accountId))->overview(500));
+    }
+
     public function job(string $id): array
     {
-        return self::guard(fn (): array => $this->jobPayload($id));
+        return self::guard(function () use ($id): array {
+            if (self::query('area', ['development', 'assets']) === 'assets') {
+                return ['job' => Jobs::forOperator($this->accountId)->run('get_job_status', ['job_id' => $id])];
+            }
+            return $this->jobPayload($id);
+        });
     }
 
     public function decideJob(string $id): array

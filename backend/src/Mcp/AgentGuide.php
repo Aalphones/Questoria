@@ -36,6 +36,8 @@ final readonly class AgentGuide
         ['Vorschläge entscheiden', 'review_proposal', ['list_proposals', 'get_concept', 'review_proposal']],
         ['Entwicklungsauftrag bearbeiten', 'heartbeat_job', ['claim_job', 'get_job_status', 'heartbeat_job', 'submit_plan', 'complete_job', 'fail_job']],
         ['Aufträge verwalten', 'review_job', ['list_jobs', 'get_job_status', 'review_job', 'submit_job']],
+        ['Worker-Diagnose lesen', 'get_worker_status', ['get_worker_status', 'list_jobs', 'get_job_status']],
+        ['Worker-Zwischenstand melden', 'report_worker', ['report_worker', 'claim_job', 'complete_job', 'fail_job']],
         ['Verbundene Apps verwalten', 'list_connections', ['list_connections', 'set_connection_permission', 'disconnect_connection']],
         ['Konten verwalten', 'list_users', ['list_users', 'get_user', 'create_user', 'update_user', 'delete_user', 'list_audit_events']],
         ['Leitfäden pflegen', 'save_guide', ['list_guides', 'get_guide', 'save_guide', 'list_guide_proposals', 'decide_guide_proposal', 'archive_guide']],

@@ -44,3 +44,27 @@ Mit einem Betreiberkonto übernimmt der Worker Bilder und Sprachaufnahmen für a
 Fortschritt und Fehler stehen im Terminal. `list_jobs` und `get_job_status` zeigen Versuche, Frist (UTC), Fehlergrund und Ergebnis-IDs. Bei `generation_out_of_memory` (Grafikspeicher voll) oder `generation_render_limit` (Ablauf passt nicht zum Profil) endet der Auftrag sofort ohne neuen Versuch: andere GPU-Programme schließen oder `max_pixels` senken, beim zweiten den gespeicherten Ablauf prüfen. Bei `generation_ENOENT` die Python-Umgebungen und den Suchpfad prüfen. Bei `generation_failed` oder einem Prozessfehler die ComfyUI-Konsole, Modellinstallation und GPU prüfen. Bei `delivery_…` die Freigaben, Mediengrenzen und den Entwurf prüfen. Prompts, Upload-Adressen und Tokens gehören in keine Fehlermeldung. ComfyUI behält Rohbilder unter `output/Questoria/` und den Verlauf.
 
 Strg+C stoppt den Worker. Nach einem harten Abbruch können unter `tmp/` Arbeitsdateien mit privaten Inhalten zurückbleiben. Nach 15 Minuten kann ein anderer Abholer den Auftrag übernehmen. Nach dem dritten erfolglosen Versuch endet er mit `failed`. Nur vorübergehende Fehler erneut versuchen. Nach dem Upload die Ergebnisse im Entwurf prüfen und über die Autorenwerkzeuge einbinden.
+
+### Fern-Diagnose im Browser und per MCP
+
+Nach Aktualisierung von Server **und** Worker: Entwicklung → Worker zeigt die
+tatsächlich beobachteten Polls und Claim-Filter pro OAuth-Verbindung. Der Worker
+meldet alle 30 Sekunden einen Heartbeat während der Arbeit und meldet gehaltene
+Renderphasen, die tatsächliche native Auflösung inklusive Auffüllung und den
+Modellablauf. Fehlende Meldungen sind kein Beweis für einen Prozessabsturz; bei
+einem älteren Client bleiben Fähigkeiten unbekannt. Das Feld „letzte OAuth-Nutzung“
+ist kein Prozesssignal. Keine Rechenfortschritte ableiten, wenn der Backend-Ablauf
+keine Prozentwerte liefert.
+
+Vom Telefon: `get_worker_status` (Betreiber mit `development:approve`) liefert
+dieselben eigenen Verbindungen, Warteschlangenzahlen und die jüngsten 100 typisierten Ereignisse.
+`without_references=true` ist ein realer Filter, nicht ein Hinweis aus der
+Modellwahl. Für Bildreferenzen nutzt dieser Worker Flux; für referenzfreie
+Bilder Krea. Bei ausgeschlossenen Aufträgen den passenden Worker verwenden,
+nicht blind neu einstellen. Der vorhandene Reiter Medienaufträge bietet
+Wiederaufnahme und Abbruch sowie die gesonderte Duplikatprüfung. Logs werden
+auf die jüngsten 200 je Verbindung und höchstens sieben Tage begrenzt; kopierte
+Diagnosen enthalten keine Rohtexte, Prompts, Adressen, lokalen Pfade oder Tokens.
+Die Anzeige kann den Rechner weder fernstarten noch fernsteuern. Wenn der
+Worker aktualisiert werden muss, laufenden Auftrag abwarten, lokal stoppen und
+wie oben beschrieben neu starten.

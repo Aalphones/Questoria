@@ -18,6 +18,8 @@ import type {
   Waiting,
 } from '../models/development.types';
 
+import type { WorkerOverview } from '../models/worker.types';
+
 const PROPOSALS_URL = '/api/development/proposals';
 const JOBS_URL = '/api/development/jobs';
 const MEDIA_DUPLICATES_URL = '/api/development/media-duplicates';
@@ -59,6 +61,15 @@ export class DevelopmentService {
 
   jobs(): Observable<Job[]> {
     return this.allPages<Job>(JOBS_URL);
+  }
+
+  workerStatus(): Observable<WorkerOverview> {
+    return this.http.get<WorkerOverview>('/api/development/workers');
+  }
+
+  mediaJob(id: string): Observable<MediaJob> {
+    return this.http.get<{ job: MediaJob }>(`${JOBS_URL}/${encodeURIComponent(id)}`, { params: { area: 'assets' } })
+      .pipe(map(({ job }) => job));
   }
 
   mediaJobs(status: JobStatus, cursor: string | null): Observable<Page<MediaJob>> {

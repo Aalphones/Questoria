@@ -143,6 +143,7 @@ $dispatcher = FastRoute\simpleDispatcher(static function (RouteCollector $routes
     $routes->addRoute('GET', '/api/development/proposals/{id}', [DevelopmentController::class, 'proposal']);
     $routes->addRoute('POST', '/api/development/proposals/{id}/decision', [DevelopmentController::class, 'decideProposal']);
     $routes->addRoute('GET', '/api/development/jobs', [DevelopmentController::class, 'jobs']);
+    $routes->addRoute('GET', '/api/development/workers', [DevelopmentController::class, 'workerStatus']);
     $routes->addRoute('POST', '/api/development/jobs', [DevelopmentController::class, 'createJob']);
     $routes->addRoute('GET', '/api/development/jobs/{id}', [DevelopmentController::class, 'job']);
     $routes->addRoute('POST', '/api/development/jobs/{id}/decision', [DevelopmentController::class, 'decideJob']);

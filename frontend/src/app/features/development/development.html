@@ -9,6 +9,7 @@
         <a routerLink="/development/jobs" [attr.aria-current]="view() === 'jobs' ? 'page' : null">Aufträge</a>
         <a routerLink="/development/city" [attr.aria-current]="view() === 'city' ? 'page' : null">Stadt</a>
         @if (isOperator()) {
+          <a routerLink="/development/worker" [attr.aria-current]="view() === 'worker' ? 'page' : null">Worker</a>
           <a routerLink="/development/media" [attr.aria-current]="view() === 'media' ? 'page' : null">Medienaufträge</a>
         }
       </nav>
@@ -17,7 +18,9 @@
       }
     </header>
 
-    @if (view() === 'jobs') {
+    @if (view() === 'worker' && isOperator()) {
+      <qst-worker-overview />
+    } @else if (view() === 'jobs') {
       <qst-job-board />
     } @else if (view() === 'media') {
       <qst-media-jobs />
