@@ -1,17 +1,3 @@
-/* Compact automatic arena: controls stay within the stage. */
-:host{height:100%;overflow:auto}
-.squad:has(.field){box-sizing:border-box;height:100%;max-width:none;display:flex;flex-direction:column;overflow:hidden;padding:.4rem;background:#172e32}
-.battle-top{flex:none;padding-inline-start:3.5rem;min-height:44px}
-.field{flex:1;min-height:0;gap:6%;align-items:center}
-.team{height:100%;align-content:center;min-height:0}.combat-row{flex-wrap:nowrap;align-items:center;gap:.2rem}
-.unit{flex:1;min-height:0;min-width:0;width:unset;max-width:9rem;padding:.1rem;gap:.15rem}
-.unit.front,.unit:not(.front){margin:0;transform:none}.combat-avatar{height:clamp(2rem,18vh,8rem)}
-.unit-health{font-size:clamp(.55rem,1.3vw,.8rem);box-sizing:border-box}.unit-health strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.energy{height:.3rem;accent-color:#f6cc50}.special{font-size:clamp(.55rem,1.4vw,.8rem);min-height:44px;width:100%;padding:.1rem}
-.special.ready{border-color:#ffde76;box-shadow:0 0 .45rem #ffd16688;background:#68501f}.special.queued,.auto-switch[aria-pressed=true]{background:#537345;border-color:#c5f8a0}
-.result{flex:none;padding:.25rem}.result h3{margin:.25rem}.squad:has(.field)>p{display:none}.cast-name{top:.25rem}
-@media (orientation:portrait){.field{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.team.foes{grid-row:1}.combat-avatar{height:clamp(2rem,15vh,7rem)}}
-
 /* Presentation only: authoritative move is replayed instantly, HP is revealed at impact. */
 .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
 .flight{position:absolute;height:0;transform-origin:0 50%;color:#ffeac0;--travel:340ms}
@@ -30,4 +16,3 @@
 @keyframes beam-cast{0%{opacity:0;transform:scaleX(0)}65%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 @keyframes fx-burst{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.2);opacity:0}}
 
-.squad:has(.ready-screen){height:100%;box-sizing:border-box;padding:.4rem;max-width:none;display:flex;flex-direction:column}.ready-screen{flex:1;display:grid;align-content:center;justify-items:center;gap:1rem;background-size:cover;background-position:center;border-radius:1rem;text-align:center}.ready-screen h2{margin:0;padding:.4rem;background:#173333dc}.ready-team{display:flex;align-items:end;justify-content:center;max-width:100%;gap:.3rem}.ready-team img{width:min(17vw,8rem);height:clamp(3rem,22vh,9rem);object-fit:contain;filter:drop-shadow(0 .3rem .2rem #122627)}.ready-screen button{min-height:44px}

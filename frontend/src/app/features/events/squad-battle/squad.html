@@ -1,84 +1,89 @@
 <section class="squad" [class.fast]="fast()" [attr.inert]="pauseOpen()?'':null">
-
 @if (prep(); as p) {
  @if (preparing()) {
- <div class="briefing"><span class="eyebrow">Begegnung vorbereiten</span><h3>Dein Team ({{p.roster.team.length}}/{{config().team_size}})</h3>
- <p>Die ersten zwei Plätze bilden die Vorderreihe. Wähle eine Figur zum Aufstellen oder Entfernen.</p></div>
- <div class="roster">
- @for (h of config().heroes; track h.id) {
-  <article [class.chosen]="p.roster.team.includes(h.id)">
-   @if (picture(h); as src) {<img [src]="src" alt="">} @else {<span class="portrait-fallback">{{h.name.slice(0,1)}}</span>}
-   <b>{{h.name}}</b><span>{{role(h)}} · {{stats(h).hp}} LP · {{stats(h).attack}} Stärke</span>
-   @if (p.roster.levels[h.id]) {
-    <span>Stufe {{p.roster.levels[h.id]}} · Rang {{rank(h)}}</span>
-    @if (h.rank_cost && rank(h)<(h.max_rank??1)) {
-     <button (click)="purchase(h,'rank')" [disabled]="rankFunds(h)<h.rank_cost">Rang erhöhen: {{h.rank_cost}} {{h.rank_item_id??h.rank_resource_id}} ({{rankFunds(h)}} vorhanden)</button>
-    }
-    @for (slot of equipped(h); track slot[0]) { <span>{{slot[0]}}: {{slot[1]}} <button (click)="unequip(h,slot[0])">Ablegen</button></span> }
-    @for (g of h.equipment??[]; track g.slot+':'+g.item_id) {
-     <button [disabled]="p.roster.equipment?.[h.id]?.[g.slot]===g.item_id||gearFunds(g)<1" (click)="equip(h,g)">{{g.label}} ({{g.slot}}), {{gearFunds(g)}} vorhanden<br>+{{g.hp??0}} LP · +{{g.attack??0}} Stärke · +{{g.speed??0}} Tempo · +{{g.shield??0}} Schild</button>
-    }
-    <button (click)="pick(h)" [attr.aria-pressed]="p.roster.team.includes(h.id)">{{p.roster.team.includes(h.id)?'Im Team':'Aufstellen'}}</button>
-    @if (p.roster.team.includes(h.id)) {<button (click)="rotate(h.id)">Nach vorn</button>}
-    @if (h.train_cost && p.roster.levels[h.id] < (h.max_level ?? 1)) {<button (click)="purchase(h,'train')" [disabled]="cost(h)<h.train_cost">Trainieren: {{h.train_cost}} {{h.train_resource_id}} ({{cost(h)}} vorhanden)</button>}
-   } @else if (h.recruit_cost) {
-    <button (click)="purchase(h,'recruit')" [disabled]="cost(h)<h.recruit_cost">Rekrutieren: {{h.recruit_cost}} {{h.fragment_item_id}} ({{cost(h)}} vorhanden)</button>
-   } @else {<span>Noch gesperrt</span>}
-   <small>{{h.tags?.join(', ')}}</small>
-  </article>
- }
- </div>
- <p class="formation-note">Aufstellung: @for(id of p.roster.team;track id){<b>{{heroName(id)}}{{$last?'':' · '}}</b>}. Training, Rekrutierung, Rang und Ausrüstung werden beim Sieg verbucht. Eine Niederlage kostet nichts.</p>
- <h3>Gegnerwellen</h3>
- <div class="wave-preview">@for (wave of config().waves; track $index) { <article><b>Welle {{$index+1}}</b><div>@for (h of wave; track h.id) {<span>@if(picture(h);as src){<img [src]="src" alt="">} <small>{{h.name}} · {{h.hp}} LP</small></span>}</div></article> }</div>
- <button class="primary" (click)="begin()">Kampf starten</button>
- } @else if (!session()?.started) {
-  <div class="ready-screen" [style.background-image]="background()"><h2>{{config().title}}</h2>
-   <div class="ready-team">@for(h of rosterHeroes();track h.id){@if(picture(h);as src){<img [src]="src" [alt]="h.name">}@else{<span>{{h.name}}</span>}}</div>
-   <div class="battle-controls"><button (click)="prepareTeam()">Team</button><button class="primary" (click)="begin()">Kampf starten</button></div>
+ <div class="preparation">
+  <header class="prep-head"><b>Team {{p.roster.team.length}}/{{config().team_size}}</b><button (click)="closePreparation()">Zurück</button><button class="primary" (click)="begin()">▶ Kämpfen</button></header>
+  <div class="formation-preview" aria-label="Aufstellung">
+   @for(h of rosterHeroes();track h.id){
+    <button class="formation-hero" (click)="selectHero(h.id)" [attr.aria-label]="h.name+', '+($index<2?'Vorne':'Hinten')" [class.selected]="selectedHero()?.id===h.id">
+     @if(picture(h);as src){<img [src]="src" alt="">}@else{<span class="portrait-fallback">{{h.name.slice(0,1)}}</span>}
+     <span>{{h.name}}</span><small>{{$index<2?'Vorne':'Hinten'}}</small>
+    </button>
+   }
   </div>
- } @else if (displayBattle(); as b) {
-  <div class="battle-top">
-   <b>Welle {{b.wave+1}} / {{config().waves.length}}</b>
-   <div class="battle-controls"><button (click)="toggleAuto()" [attr.aria-pressed]="session()?.auto" class="auto-switch">⚡ AUTO {{session()?.auto?'AN':'AUS'}}</button>
-    <button (click)="toggleFast()" [attr.aria-pressed]="fast()">{{fast()?'2×':'1×'}}</button></div>
+  <div class="prep-body">
+   <div class="roster-picks" aria-label="Helden auswählen">
+    @for(h of config().heroes;track h.id){
+     <button class="roster-pick" [class.selected]="selectedHero()?.id===h.id" [class.locked]="!p.roster.levels[h.id]" (click)="selectHero(h.id)" [attr.aria-pressed]="selectedHero()?.id===h.id">
+       @if(picture(h);as src){<img [src]="src" alt="">}@else{<span>{{h.name.slice(0,1)}}</span>}
+       @if(p.roster.team.includes(h.id)){<small class="team-mark">✓</small>}
+       <strong>{{h.name}}</strong>
+     </button>
+    }
+   </div>
+   @if(selectedHero();as h){
+    <article class="prep-detail">
+     <header><div><h2>{{h.name}}</h2><small>{{role(h)}} @if(p.roster.levels[h.id]){· Lv. {{p.roster.levels[h.id]}} · Rang {{rank(h)}}}</small></div>
+      @if(p.roster.levels[h.id]){<button class="primary" (click)="pick(h)" [attr.aria-pressed]="p.roster.team.includes(h.id)">{{p.roster.team.includes(h.id)?'✓ Im Team':'+ Team'}}</button>}
+     </header>
+     <div class="stats"><span>♥ {{stats(h).hp}}</span><span>✦ {{stats(h).attack}}</span><span>⚡ {{stats(h).speed}}</span></div>
+     @if(p.roster.levels[h.id]){
+      <div class="prep-actions">
+       @if(p.roster.team.includes(h.id)){<button (click)="rotate(h.id)">↑ Nach vorn</button>}
+       @if(h.train_cost && p.roster.levels[h.id]<(h.max_level??1)){<button (click)="purchase(h,'train')" [disabled]="cost(h)<h.train_cost">↑ Stufe <small>{{h.train_cost}} {{itemName(h.train_resource_id,'resources')}}</small></button>}
+       @if(h.rank_cost && rank(h)<(h.max_rank??1)){<button (click)="purchase(h,'rank')" [disabled]="rankFunds(h)<h.rank_cost">✦ Rang <small>{{h.rank_cost}} {{itemName(h.rank_item_id??h.rank_resource_id,h.rank_item_id?'items':'resources')}}</small></button>}
+      </div>
+      @if(h.equipment?.length||equipped(h).length){
+       <details><summary>Ausrüstung</summary>
+        @for(slot of equipped(h);track slot[0]){<div class="gear-row"><span>{{itemName(slot[1])}}</span><button (click)="unequip(h,slot[0])">Ablegen</button></div>}
+        @for(g of h.equipment??[];track g.slot+':'+g.item_id){<button class="gear" [disabled]="p.roster.equipment?.[h.id]?.[g.slot]===g.item_id||gearFunds(g)<1" (click)="equip(h,g)">{{g.label}} <small>{{gearFunds(g)}} vorhanden · ♥ +{{g.hp??0}} · ✦ +{{g.attack??0}} · ⚡ +{{g.speed??0}} · Schild +{{g.shield??0}}</small></button>}
+       </details>
+      }
+     }@else if(h.recruit_cost){<progress [max]="h.recruit_cost" [value]="cost(h)" aria-label="Rekrutierungsfortschritt"></progress><button class="primary" (click)="purchase(h,'recruit')" [disabled]="cost(h)<h.recruit_cost">Freischalten · {{cost(h)}}/{{h.recruit_cost}} {{itemName(h.fragment_item_id)}}</button>}
+     @else{<span>Gesperrt</span>}
+     <details><summary>Fähigkeiten</summary><ul>@for(a of h.abilities;track a.id){<li><b>{{a.label}}</b> · {{description(a)}}</li>}</ul></details>
+     <small class="prep-save">Kosten werden erst beim Sieg verbucht.</small>
+    </article>
+   }
+  </div>
+  @if(message()){<p role="status" class="prep-message">{{message()}}</p>}
+ </div>
+ } @else if (!session()?.started) {
+  <div class="ready-screen" [style.background-image]="background()">
+   <h2>{{config().title}}</h2>
+   <div class="ready-team">@for(h of rosterHeroes();track h.id){<div class="ready-hero">@if(picture(h);as src){<img [src]="src" [alt]="h.name">}@else{<span class="portrait-fallback">{{h.name.slice(0,1)}}</span>}<small>{{h.name}}</small></div>}</div>
+   <div class="battle-controls"><button (click)="prepareTeam()">Team</button><button class="primary" (click)="begin()">▶ Kämpfen</button></div>
+  </div>
+ } @else if(displayBattle();as b){
+  <div class="battle-top" aria-label="Kampfsteuerung">
+   <span class="wave-counter" [attr.aria-label]="'Welle '+(b.wave+1)+' von '+config().waves.length">◈ {{b.wave+1}} / {{config().waves.length}}</span>
+   <div class="battle-controls"><button (click)="toggleAuto()" [attr.aria-pressed]="session()?.auto" class="auto-switch" aria-label="Spezialfähigkeiten automatisch auslösen" title="Spezialfähigkeiten automatisch auslösen">⚡ AUTO @if(session()?.auto){<span>✓</span>}</button>
+    <button (click)="toggleFast()" [attr.aria-pressed]="fast()" aria-label="Kampfgeschwindigkeit" title="Kampfgeschwindigkeit">{{fast()?'2×':'1×'}}</button></div>
   </div>
   <div class="field" [class.animating]="!!motion()" [class.paused]="pauseOpen()" [class.reduced]="reduced()" [style.background-image]="background()">
-   <div class="fx-layer" aria-hidden="true">
-     @for(fx of flights();track fx.key){
-      <span class="flight" [class]="fx.kind" [style.left.px]="fx.x" [style.top.px]="fx.y" [style.width.px]="fx.length" [style.transform]="'rotate('+fx.angle+'deg)'"><i></i><b></b></span>
+   <div class="fx-layer" aria-hidden="true">@for(fx of flights();track fx.key){<span class="flight" [class]="fx.kind" [style.left.px]="fx.x" [style.top.px]="fx.y" [style.width.px]="fx.length" [style.transform]="'rotate('+fx.angle+'deg)'"><i></i><b></b></span>}</div>
+   @if(motion();as frame){@if(specialTitle(frame.action)){<div class="cast-name" role="status">{{frame.action.name}}</div>}}
+   @for(side of [allies(),enemies()];track $index;let sideIndex=$index){
+    <div class="team" [class.foes]="sideIndex===1" [class.crowded]="side.length>2"><div class="combat-row">
+     @for(u of side;track u.key){
+      <div class="unit" [class.front]="u.front" [class.knocked]="u.hp===0" [class.active]="!motion()&&current()?.key===u.key"
+       [class.source]="actionSource(u)" [class.impacted]="!!impact(u)" [attr.data-effect]="motion()?.action?.effect" [attr.data-unit]="u.key">
+       <span class="unit-health"><strong>{{u.hero.name}}</strong><progress [max]="u.max" [value]="u.hp" [attr.aria-label]="u.hero.name+' Leben'"></progress>@if(u.shield){<progress class="shield-meter" [max]="u.max" [value]="u.shield" aria-label="Schild"></progress>}</span>
+       <span class="combat-avatar"><span class="base-shadow"></span>@if(picture(u.hero);as src){<img [src]="src" alt="">}@else{<span class="portrait-fallback">{{u.hero.name.slice(0,1)}}</span>}
+        @if(impact(u);as fx){<span class="combat-impact" [class.helpful]="fx.health>0||fx.shield>0">@if(fx.health){<b>{{fx.health>0?'+':''}}{{fx.health}}</b>}@if(fx.shield){<small>{{fx.shield>0?'+':''}}{{fx.shield}}</small>}@if(fx.status){<small>{{fx.status}}</small>}</span>}
+       </span>
+       @if(sideIndex===0){
+        <button class="special" [class.ready]="specialReady(u)" [class.queued]="queued(u)" [disabled]="!specialReady(u)||session()?.auto||b.status!=='playing'" (click)="special(u)" [attr.aria-label]="specialLabel(u)" [attr.title]="specialLabel(u)" [attr.aria-pressed]="queued(u)" [style.--charge]="(u.charge??0)+'%'">
+         <span aria-hidden="true">{{queued(u)?'✓':'✦'}}</span><span class="charge-fill" aria-hidden="true"></span>
+        </button>
+       }
+      </div>
      }
-   </div>
-   @if(motion();as frame){<div class="cast-name" role="status">{{frame.action.name}}</div>}
-   @for (side of [allies(),enemies()]; track $index; let sideIndex=$index) {
-    <div class="team" [class.foes]="sideIndex===1"><div class="combat-row">
-    @for (u of side; track u.key) {
-     <div class="unit" [class.front]="u.front" [class.knocked]="u.hp===0" [class.active]="!motion()&&current()?.key===u.key"
-      [class.source]="actionSource(u)" [class.impacted]="!!impact(u)" [attr.data-effect]="motion()?.action?.effect" [attr.data-unit]="u.key">
-      <span class="unit-health"><strong>{{u.hero.name}}</strong>
-       <progress [max]="u.max" [value]="u.hp" [attr.aria-label]="u.hero.name+' Leben'"></progress>
-       @if(u.shield){<progress class="shield-meter" [max]="u.max" [value]="u.shield" aria-label="Schild"></progress>}
-      </span>
-      <span class="combat-avatar"><span class="base-shadow"></span>
-       @if (picture(u.hero); as src) {<img [src]="src" alt="">} @else {<span class="portrait-fallback">{{u.hero.name.slice(0,1)}}</span>}
-       @if(impact(u);as fx){<span class="combat-impact" [class.helpful]="fx.health>0||fx.shield>0">
-         @if(fx.health){<b>{{fx.health>0?'+':''}}{{fx.health}}</b>}
-         @if(fx.shield){<small>{{fx.shield>0?'+':''}}{{fx.shield}}</small>}
-       </span>}
-      </span>
-      @if(sideIndex===0){
-        <progress class="energy" max="100" [value]="u.charge??0" aria-label="Special-Energie"></progress>
-        <button class="special" [class.ready]="specialReady(u)" [class.queued]="queued(u)" [disabled]="!specialReady(u)||session()?.auto||b.status!=='playing'" (click)="special(u)" [attr.aria-label]="u.hero.name+' Special'" [attr.aria-pressed]="queued(u)">✦ {{queued(u)?'✓':'Special'}}</button>
-      }
-     </div>
-    }
     </div></div>
    }
   </div>
-  @if(b.status==='won'&&!motion()) {<div class="result win"><h3>Geschafft!</h3><button class="primary" (click)="complete()" [disabled]="submitting()">Weiter</button></div>}
-  @else if(b.status==='lost'&&!motion()) {<div class="result"><h3>Neuer Versuch</h3><button (click)="retry()">Erneut versuchen</button><button (click)="prepareTeam()">Team</button></div>}
-
+  @if(b.status==='won'&&!motion()){<div class="result win"><h3>Geschafft!</h3><button class="primary" (click)="complete()" [disabled]="submitting()">Weiter</button></div>}
+  @else if(b.status==='lost'&&!motion()){<div class="result"><h3>Neuer Versuch</h3><button (click)="retry()">Erneut versuchen</button><button (click)="prepareTeam()">Team</button></div>}
  }
-}
-<p aria-live="polite">{{message()}}</p>
+}@else if(message()){<p role="alert" class="prep-message">{{message()}}</p>}
 </section>

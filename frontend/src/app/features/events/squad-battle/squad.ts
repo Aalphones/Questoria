@@ -1,18 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { pulseHaptic } from '../../../services/haptics';
+import { InputModeService } from '../../../services/input-mode.service';
 import { GameSound } from '../../../services/game-sound.service';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
 import { BoardNavigation } from '../assembly/board-navigation';
-import { Ability, abilityDescription, actor, autoBattleMove, basicAbility, readySpecial, available, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, impactPower, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
+import { Ability, abilityDescription, actor, autoBattleMove, basicAbility, readySpecial, Battle, CombatAction, CombatImpact, Gear, Hero, heroStats, Move, play, prepare, Purchase, readSession, replay, Session, SquadConfig, targets, Unit } from './squad.rules';
 
 interface Flight { key:string; x:number;y:number;length:number;angle:number;kind:string; }
 
 @Component({
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
- templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss'], host:{class:'episode-stage-fill'},
+ templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss','./squad-prep.scss'], host:{class:'episode-stage-fill'},
 })
 export class SquadBattle {
  readonly config=input.required<SquadConfig>(); readonly context=input.required<EventContext>();
@@ -22,12 +24,13 @@ export class SquadBattle {
  protected readonly landed=signal(false);
  protected readonly reduced=signal(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
  private readonly sound=inject(GameSound);
+ private readonly inputMode=inject(InputModeService);
  private readonly document=inject(DOCUMENT);
  private readonly content=inject(ContentService); private readonly run=inject(EpisodeRun);
  private readonly finish=this.run.bindFinish(()=>this.context().output);
  private readonly stored=signal('');
  protected readonly session=computed(()=>readSession(this.stored()));
- protected readonly selection=signal<string|null>(null);
+ protected readonly selectedHeroId=signal<string|null>(null);
  protected readonly message=signal('');
  protected readonly submitting=signal(false);
  protected readonly fast=signal(false);
@@ -53,7 +56,7 @@ export class SquadBattle {
    });
  });
  protected readonly current=computed(()=>{const b=this.battle();return b?actor(b):undefined;});
- protected readonly abilities=computed(()=>{const b=this.battle(),u=this.current();return b&&u?u.hero.abilities.map(a=>({a,ready:available(b,u,a)})):[];});
+ protected readonly selectedHero=computed(()=>this.config().heroes.find(h=>h.id===this.selectedHeroId())??this.rosterHeroes()[0]??this.config().heroes[0]);
  protected readonly allies=computed(()=>this.displayUnits().filter(u=>u.side==='hero'));
  protected readonly enemies=computed(()=>this.displayUnits().filter(u=>u.side==='enemy'));
  constructor(){
@@ -101,15 +104,20 @@ export class SquadBattle {
   if(prepare(c,world?.heroRosters?.[c.roster_id],world?.resources??{},world?.items??{},purchases,s.team))this.save({...s,purchases});
   else this.message.set('Die Voraussetzungen oder Materialien fehlen.');
  }
- protected begin(){const s=this.session();if(s&&this.prep()){this.selection.set(null);this.message.set('');this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[]});}}
- protected retry(){const s=this.session();if(s){this.motion.set(null);this.selection.set(null);this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[],auto:false});}}
- protected prepareTeam(){this.preparing.set(true);}
- protected rosterHeroes(){const p=this.prep();return this.config().heroes.filter(h=>p?.roster.team.includes(h.id));}
+ protected begin(){const s=this.session();if(s&&this.prep()){this.message.set('');this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[]});}}
+ protected retry(){const s=this.session();if(s){this.motion.set(null);this.preparing.set(false);this.save({...s,started:true,moves:[],queued:[],auto:false});}}
+ protected prepareTeam(){this.preparing.set(true);this.selectedHeroId.set(this.rosterHeroes()[0]?.id??null);}
+ protected selectHero(id:string){this.selectedHeroId.set(id);}
+ protected closePreparation(){const s=this.session();if(!s)return;this.preparing.set(false);this.motion.set(null);this.flights.set([]);this.landed.set(false);this.save({...s,started:false,moves:[],queued:[]});}
+ protected rosterHeroes(){const p=this.prep();return (p?.roster.team??[]).flatMap(id=>this.config().heroes.filter(h=>h.id===id));}
  protected specialReady(u:Unit){const b=this.battle();return !!b&&u.hp>0&&readySpecial(b,u);}
  protected queued(u:Unit){return this.session()?.queued?.includes(u.key)??false;}
- protected special(u:Unit){const s=this.session();if(!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
+ protected special(u:Unit){const s=this.session();if(!s||s.auto||!this.specialReady(u)||u.side!=='hero'||!s.team.includes(u.hero.id))return;const q=s.queued??[];pulseHaptic(18,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);this.save({...s,queued:q.includes(u.key)?q.filter(k=>k!==u.key):[...q,u.key]});}
  protected toggleAuto(){const s=this.session();if(s)this.save({...s,auto:!s.auto});}
  protected description(a:Ability){return abilityDescription(a);}
+ protected itemName(id?:string,group='items'){const c=this.context();return id?(this.content.rulesFor(c.world_id,c.release_id)?.labels?.[group]?.[id]?.name??(group==='items'?'Fragment':'Rohstoff')):'';}
+ protected specialLabel(u:Unit){const charge=Math.min(100,u.charge??0);return u.hero.name+' – Spezialfähigkeit '+(this.queued(u)?'vorgemerkt':this.specialReady(u)?'bereit':charge+' Prozent');}
+ protected specialTitle(action:CombatAction){const u=this.motion()?.before.units.find(v=>v.key===action.actor);return !!u&&action.ability!==basicAbility(u).id;}
  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
  protected effectLabel(a:Ability){return ({damage:'Schaden',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigen',drain:'Energie stehlen',taunt:'Schutzruf',expose:'Entblößen',regenerate:'Regeneration'})[a.effect];}
  protected actionLabel(a:CombatAction){return ({damage:'Angriff',heal:'Heilung',shield:'Schild',poison:'Gift',weakness:'Schwäche',cleanse:'Reinigung',drain:'Energie entzogen',taunt:'Schutzruf',expose:'Entblößt',regenerate:'Regeneration'})[a.effect];}
@@ -118,23 +126,11 @@ export class SquadBattle {
  protected background(){const id=this.config().background;return id?'url("'+this.content.assetUrl(this.context(),id)+'")':null;}
  protected actionSource(u:Unit){return this.motion()?.action.actor===u.key;}
  protected impact(u:Unit):CombatImpact|undefined{return this.landed()?this.motion()?.action.impacts.find(v=>v.key===u.key):undefined;}
- protected preview(u:Unit){const b=this.battle(),who=this.current(),a=who?.hero.abilities.find(x=>x.id===this.selection());return b&&who&&a&&this.canTarget(u)?impactPower(who,u,a):null;}
- protected readyReason(a:Ability){const u=this.current(),remaining=u?.cooldowns[a.id]??0;return remaining>0?'Noch '+remaining+' Züge':a.requires_tag?'Team-Tag '+a.requires_tag+' benötigt':'Bereit';}
- protected orderFrom(b:Battle){return b.order.slice(b.cursor).concat(b.order.slice(0,b.cursor));}
  protected toggleFast(){this.fast.update(v=>!v);}
- protected movePreview(a:Ability){return a.target==='all_allies'||a.target==='all_enemies'?'Alle Ziele':a.target==='self'?'Selbst':a.target==='ally'?'Verbündeter':'Gegner';}
- protected choose(a:Ability){
-  const b=this.battle(),u=this.current();
-  if(!b||!u||this.motion()||this.pause.isOpen()||this.session()?.auto||!available(b,u,a))return;
-  this.selection.set(a.id);
-  if(a.target==='self'||a.target.startsWith('all_')){const t=targets(b,u,a)[0];if(t)this.move({ability:a.id,target:t.key});}
- }
- protected canTarget(v:Unit){const b=this.battle(),u=this.current(),a=u?.hero.abilities.find(a=>a.id===this.selection());return !!(!this.motion()&&!this.session()?.auto&&!this.pause.isOpen()&&b&&u&&u.side==='hero'&&a&&available(b,u,a)&&targets(b,u,a).some(t=>t.key===v.key));}
- protected chooseTarget(v:Unit){if(this.canTarget(v)&&this.selection())this.move({ability:this.selection()!,target:v.key});}
  private move(m:Move){const b=this.battle(),s=this.session();if(this.pause.isOpen()||this.motion()||!b||!s)return;
   const next=play(this.config(),b,m);if(!next)return;
   if(next.action){this.landed.set(false);this.flights.set(this.makeFlights(b,next.action,m));this.motion.set({before:b,action:next.action});}
-  this.selection.set(null);this.save({...s,moves:[...s.moves,m],queued:(s.queued??[]).filter(k=>k!==next.action?.actor)});
+  this.save({...s,moves:[...s.moves,m],queued:(s.queued??[]).filter(k=>k!==next.action?.actor)});
  }
  private makeFlights(b:Battle,action:CombatAction,m:Move):Flight[]{
   const field=this.host.querySelector<HTMLElement>('.field');if(!field)return [];
