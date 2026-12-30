@@ -1740,6 +1740,18 @@ sonst 3600), `motion_delay_ms` 0–60000. `parallax_depth` -1 bis 1 (Standard 0
 Bildplane, positive Werte Vordergrund, negative Ferne); nur Translation im
 Kamerabezug, keine eigenständige Größenänderung. Alle Bewegungen nutzen dieselbe
 pausierbare Shot-Zeit; bestehende Sprite-Frames können kombiniert werden.
+Für Flugbewegungen im Bild `motion_preset: "fly_path"` plus
+`flight: {to:{x:74,y:42}, control:{x:52,y:15}}` verwenden. Bildkoordinaten
+0–100 wie Layer-Anker. Optional `from` (sonst x/y des Layers), `control`
+für Bézier-Bogen (sonst gerade), `vanish_on_arrival: true`, `sound_asset_id`
+(Start-SFX). Optional `flight.impact: {effect:"burst",duration_ms:850,
+sound_asset_id:"<sfx-id>"}` mit sparkle/ring/burst, Dauer 300–3000 ms.
+Die Flugzeit ist motion_ms (Standard 1600), motion_delay_ms verzögert.
+Der Shot endet nicht vor Ablauf der Flug- und Effektzeit. Größe bleibt gleich,
+die Ankunftseffekte werden ohne neue Bilddateien erzeugt. Cues werden beim
+Überqueren genau einmal abgespielt, Pause beendet laufende Cue-SFX,
+Wiederholen/Zurück-und-erneut-Abspielen setzt sie zurück. Reduzierte Bewegung
+zeigt den ruhenden Endzustand und einen stationären Effekt.
 Für Hoch-/Querformat zentrale Motive mit Randreserve zeichnen. Die Stimme bleibt
 schlichter Erzählertext, Musik leiser während der Sprache, keine Textseite vor/nach
 einem Shot nötig.

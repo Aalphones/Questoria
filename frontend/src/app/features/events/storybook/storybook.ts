@@ -9,8 +9,9 @@ import { StagePause } from '../../episode/stage-pause';
 import { EpisodeRun } from '../../episode/episode-run';
 import { PointerInput, swipeAxis } from '../assembly/pointer-input';
 import { MusicService } from '../../../services/music.service';
-import { cinemaCamera, layerMotion, shotCamera, parallaxPan } from './cinema-camera';
+import { cinemaCamera, layerMotion, shotCamera, parallaxPan, flightTiming, flightImpact, crossesCue } from './cinema-camera';
 import { paperCurl } from './paper-curl';
+import { CinemaImpact } from './cinema-impact';
 import { SceneLayerView } from '../scene-media/scene-layer';
 
 function validPoint(point: StorybookCameraPoint | undefined): boolean {
@@ -28,7 +29,7 @@ export function isStorybookConfig(value: unknown): value is StorybookConfig {
 }
 @Component({
   selector: 'qst-storybook',
-  imports: [SceneLayerView],
+  imports: [SceneLayerView,CinemaImpact],
   templateUrl: './storybook.html',
   styleUrl: './storybook.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,9 +55,36 @@ export class Storybook {
   protected readonly oldElapsed=signal(0);
   protected readonly oldParallax=signal({x:0,y:0});
   protected readonly motionOf=layerMotion;
+  protected readonly impactOf=flightImpact;
+  private cueStops: (()=>void)[]=[];
+  private cueTime=-1;
+  private clearCues():void {
+    for(const stop of this.cueStops)stop();
+    this.cueStops=[];
+  }
+  private resetCues():void {
+    this.clearCues();this.cueTime=-1;
+    for(const layer of this.page().layers??[]){
+      for(const id of [layer.flight?.sound_asset_id,layer.flight?.impact?.sound_asset_id]){
+        if(id)this.sound.preload(this.url(id));
+      }
+    }
+  }
+  private fireCues(next:number):void {
+    for(const layer of this.page().layers??[]){
+      const timing=flightTiming(layer);
+      if(!timing)continue;
+      for(const [at,id] of [[timing.start,layer.flight?.sound_asset_id],[timing.arrival,layer.flight?.impact?.sound_asset_id]] as const){
+        if(id&&crossesCue(this.cueTime,next,at)&&this.voice.soundOn())this.cueStops.push(this.sound.playFile(this.url(id)));
+      }
+    }
+    this.cueTime=next;
+  }
   protected readonly oldSize = signal({width:0,height:0});
   private oldPoint = signal<{x:number;y:number;zoom:number}>({x:.5,y:.5,zoom:1});
-  protected readonly shotDuration = computed(() => this.page().duration_ms ?? Math.max(3000, this.page().segments.reduce((time,line)=>time+(line.reading_ms ?? Math.max(1800,line.text.length*52)),0)));
+  protected readonly shotDuration = computed(() => Math.max(
+    this.page().duration_ms ?? Math.max(3000, this.page().segments.reduce((time,line)=>time+(line.reading_ms ?? Math.max(1800,line.text.length*52)),0)),
+    ...(this.page().layers??[]).map(layer=>flightTiming(layer)?.end??0)));
   protected readonly shotFraction = computed(() => Math.min(1,this.shotMs()/this.shotDuration()));
   protected readonly frame = computed(() => {
     const {width,height}=this.viewport(), image=this.imageSize();
@@ -86,7 +114,7 @@ export class Storybook {
     const tick=(now:number)=>{
       if(this.finished)return;
       if(!this.isPaused()&&!this.turning()&&!document.hidden&&!this.voice.autoplayBlocked()&&(this.imageSize().width>0||now>=this.awaitingImageUntil))
-        this.shotMs.update(ms=>ms+Math.max(0,Math.min(100,now-previous)));
+        {this.shotMs.update(ms=>ms+Math.max(0,Math.min(100,now-previous)));this.fireCues(this.shotMs());}
       previous=now;
       if(this.reachedEnd&&!this.swiping&&!this.isPaused()&&!document.hidden&&this.auto()&&this.shotFraction()>=1){this.turn(1);return;}
       this.shotFrame=requestAnimationFrame(tick);
@@ -164,7 +192,7 @@ export class Storybook {
         }
       });
     });
-    effect(()=>{const paused=this.isPaused(); if(this.cinematic())untracked(()=>this.music.pauseCinematic(paused));});
+    effect(()=>{const paused=this.isPaused(); if(this.cinematic())untracked(()=>{this.music.pauseCinematic(paused);if(paused)this.clearCues();});});
     const hide=()=>{
       this.hidden.set(document.hidden);
       if(document.hidden){this.clearSwipe();if(this.cinematic()){clearTimeout(this.timer);this.voice.pause();}}
@@ -245,7 +273,7 @@ export class Storybook {
   }
   protected replay(): void {
     if(this.turning()||this.menu.isOpen())return;
-    if(this.cinematic()){this.shotMs.set(0);this.startShotClock();}
+    if(this.cinematic()){this.shotMs.set(0);this.resetCues();this.startShotClock();}
     this.seek(0);
   }
   protected turn(direction: number): void {
@@ -260,7 +288,7 @@ export class Storybook {
       const {start,end}=shotCamera(this.page(),this.reduced());
       const t=this.reduced()?0:this.shotFraction(), smooth=t*t*(3-2*t);
       this.oldPoint.set({x:start.x+(end.x-start.x)*smooth,y:start.y+(end.y-start.y)*smooth,zoom:start.zoom+(end.zoom-start.zoom)*smooth});
-      this.oldShot.set(this.page()); this.oldElapsed.set(this.shotMs()); this.oldParallax.set(this.pan()); this.oldSize.set(this.imageSize()); this.imageSize.set({width:0,height:0}); this.shotMs.set(0); cancelAnimationFrame(this.shotFrame);
+      this.clearCues();this.oldShot.set(this.page()); this.oldElapsed.set(this.shotMs()); this.oldParallax.set(this.pan()); this.oldSize.set(this.imageSize()); this.imageSize.set({width:0,height:0}); this.shotMs.set(0); cancelAnimationFrame(this.shotFrame);
     }
     this.reachedEnd=false; this.awaitingStart=true; this.dragOffset.set(0);
     this.pageIndex.update(i => i + direction); this.segmentIndex.set(0);
@@ -295,7 +323,7 @@ export class Storybook {
     if (reset) this.segmentIndex.set(0);
     this.reachedEnd=false; this.awaitingStart=true;
     const page = this.page();
-    if(this.cinematic()){this.shotMs.set(0);this.awaitingImageUntil=performance.now()+2000;this.startShotClock();}
+    if(this.cinematic()){this.shotMs.set(0);this.awaitingImageUntil=performance.now()+2000;this.resetCues();this.startShotClock();}
     if (page.sound_asset_id && this.voice.soundOn()) this.stopSound = this.sound.playFile(this.url(page.sound_asset_id));
     const next = this.config().pages[this.pageIndex() + 1];
     if (next) { const image = new Image(); image.onload=()=>this.sizes.set(next.illustration,{width:image.naturalWidth,height:image.naturalHeight}); image.src = this.url(next.illustration); }
@@ -325,5 +353,5 @@ export class Storybook {
     }, delay);
   }
   private stopSegment(): void { clearTimeout(this.timer); this.running.set(false); this.voice.stop(); }
-  private stop(): void { this.stopSegment(); cancelAnimationFrame(this.turnFrame); cancelAnimationFrame(this.shotFrame); if(this.cinematic())this.music.leaveCinematic(); this.stopSound?.(); this.stopTurn?.(); }
+  private stop(): void { this.clearCues(); this.stopSegment(); cancelAnimationFrame(this.turnFrame); cancelAnimationFrame(this.shotFrame); if(this.cinematic())this.music.leaveCinematic(); this.stopSound?.(); this.stopTurn?.(); }
 }

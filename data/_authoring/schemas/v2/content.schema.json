@@ -17248,7 +17248,8 @@
             "slide_in_left",
             "slide_in_right",
             "fade_in",
-            "gentle_glow"
+            "gentle_glow",
+            "fly_path"
           ]
         },
         "motion_ms": {
@@ -17265,6 +17266,105 @@
           "type": "number",
           "minimum": -1,
           "maximum": 1
+        },
+        "flight": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            },
+            "to": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            },
+            "control": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            },
+            "vanish_on_arrival": {
+              "type": "boolean"
+            },
+            "sound_asset_id": {
+              "$ref": "#/$defs/file"
+            },
+            "impact": {
+              "type": "object",
+              "properties": {
+                "effect": {
+                  "enum": [
+                    "sparkle",
+                    "ring",
+                    "burst"
+                  ]
+                },
+                "duration_ms": {
+                  "type": "integer",
+                  "minimum": 300,
+                  "maximum": 3000
+                },
+                "sound_asset_id": {
+                  "$ref": "#/$defs/file"
+                }
+              },
+              "required": [
+                "effect"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -17274,7 +17374,43 @@
         "width",
         "height"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "motion_preset": {
+                "const": "fly_path"
+              }
+            },
+            "required": [
+              "motion_preset"
+            ]
+          },
+          "then": {
+            "required": [
+              "flight"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "flight"
+            ]
+          },
+          "then": {
+            "properties": {
+              "motion_preset": {
+                "const": "fly_path"
+              }
+            },
+            "required": [
+              "motion_preset"
+            ]
+          }
+        }
+      ]
     },
     "storybook_config": {
       "type": "object",

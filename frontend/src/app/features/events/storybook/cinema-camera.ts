@@ -1,4 +1,4 @@
-import type { StorybookCameraPoint, StorybookCameraPreset, StorybookLayer, StorybookPage } from '../../../models/content.types';
+import type { StorybookCameraPoint, StorybookCameraPreset, StorybookLayer, StorybookPage, ScenePoint } from '../../../models/content.types';
 
 const CENTER: StorybookCameraPoint = { x: .5, y: .5, zoom: 1 };
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -38,11 +38,17 @@ export function shotCamera(page: Pick<StorybookPage,'camera'|'camera_preset'>, r
  * One-shot entrance settles to the authored anchor. Looping motion shares the shot clock. */
 export function layerMotion(layer: StorybookLayer, elapsed: number, reduced=false, parallax={x:0,y:0}) {
   const preset=layer.motion_preset??'static';
+  const flight=flightPose(layer,elapsed,reduced);
   const depth=reduced ? 0 : clamp(layer.parallax_depth??0,-1,1);
   // A near plane drifts farther opposite the camera pan, without altering its size.
   const dx=clamp(-parallax.x*depth*10000/Math.max(1,layer.width),-45,45);
   const dy=clamp(-parallax.y*depth*10000/Math.max(1,layer.height),-45,45);
   const neutral={transform:'translate(-50%, -50%)'+(depth?' translate('+dx+'%, '+dy+'%)':''),opacity:1,filter:'none'};
+  if(flight){
+    const fx=(flight.x-layer.x)*100/Math.max(1,layer.width);
+    const fy=(flight.y-layer.y)*100/Math.max(1,layer.height);
+    return {...neutral,transform:neutral.transform+' translate('+fx+'%, '+fy+'%)',opacity:flight.opacity};
+  }
   if(reduced||preset==='static')return neutral;
   const entrance=preset.startsWith('slide_in_')||preset==='fade_in';
   const duration=Math.max(200,layer.motion_ms??(entrance?1100:preset==='bob'?1400:3600));
@@ -68,4 +74,39 @@ export function parallaxPan(width:number,height:number,initial:ReturnType<typeof
     x:(width/2-current.x)/Math.max(1,current.width)-(width/2-initial.x)/Math.max(1,initial.width),
     y:(height/2-current.y)/Math.max(1,current.height)-(height/2-initial.y)/Math.max(1,initial.height),
   };
+}
+
+
+/** Author-directed animation of a fictional scene sprite. Coordinates are picture percentages. */
+export function flightTiming(layer:StorybookLayer) {
+  if(layer.motion_preset!=='fly_path'||!layer.flight)return null;
+  const start=Math.max(0,layer.motion_delay_ms??0);
+  const arrival=start+Math.max(200,layer.motion_ms??1600);
+  const end=arrival+(layer.flight.impact ? layer.flight.impact.duration_ms??850 : 0);
+  return {start,arrival,end};
+}
+export function flightPose(layer:StorybookLayer, elapsed:number, reduced=false) {
+  const flight=layer.flight, timing=flightTiming(layer);
+  if(!flight||!timing)return null;
+  const from=flight.from??{x:layer.x,y:layer.y}, to=flight.to;
+  const u=reduced ? 1 : clamp((elapsed-timing.start)/(timing.arrival-timing.start),0,1);
+  const axis=(key:keyof ScenePoint)=>flight.control
+    ? (1-u)*(1-u)*from[key]+2*(1-u)*u*flight.control[key]+u*u*to[key]
+    : from[key]+u*(to[key]-from[key]);
+  const opacity=elapsed<timing.start ? 0 : (flight.vanish_on_arrival&&elapsed>=timing.arrival ? 0 : 1);
+  return {x:axis('x'),y:axis('y'),opacity};
+}
+/** A cue is emitted only when forward time crosses its authored instant. */
+export function crossesCue(previous:number,next:number,cue:number):boolean {
+  return previous<cue&&next>=cue&&next>previous;
+}
+export function flightImpact(layer:StorybookLayer, elapsed:number, reduced=false, parallax={x:0,y:0}) {
+  const timing=flightTiming(layer), flight=layer.flight, impact=flight?.impact;
+  if(!timing||!flight||!impact||elapsed<timing.arrival||elapsed>=timing.end)return null;
+  const progress=clamp((elapsed-timing.arrival)/Math.max(1,timing.end-timing.arrival),0,1);
+  const depth=reduced ? 0 : clamp(layer.parallax_depth??0,-1,1);
+  const dx=clamp(-parallax.x*depth*10000/Math.max(1,layer.width),-45,45)*layer.width/100;
+  const dy=clamp(-parallax.y*depth*10000/Math.max(1,layer.height),-45,45)*layer.height/100;
+  return {x:flight.to.x+dx,y:flight.to.y+dy,effect:impact.effect,
+    size:Math.min(42,Math.max(8,layer.width*1.35)),progress:reduced?.5:progress,opacity:reduced?.65:Math.sin(Math.PI*progress)};
 }

@@ -1037,8 +1037,21 @@ export interface StorybookCameraPoint {
   zoom: number;
 }
 export type StorybookCameraPreset = 'static' | 'slow_pan_left' | 'slow_pan_right' | 'slow_pan_up' | 'slow_pan_down' | 'gentle_zoom_in' | 'gentle_zoom_out';
-export type StorybookLayerPreset = 'static' | 'float' | 'bob' | 'sway' | 'slide_in_left' | 'slide_in_right' | 'fade_in' | 'gentle_glow';
+export type StorybookLayerPreset = 'static' | 'float' | 'bob' | 'sway' | 'slide_in_left' | 'slide_in_right' | 'fade_in' | 'gentle_glow' | 'fly_path';
 export interface StorybookLayer extends SceneLayer {
+  /** Percent coordinates in the authored illustration; no gameplay or physics simulation. */
+  flight?: {
+    from?: ScenePoint;
+    to: ScenePoint;
+    control?: ScenePoint;
+    vanish_on_arrival?: boolean;
+    impact?: {
+      effect: 'sparkle' | 'ring' | 'burst';
+      duration_ms?: number;
+      sound_asset_id?: string;
+    };
+    sound_asset_id?: string;
+  };
   /** 0 = painted plane, positive foreground, negative far plane. */
   parallax_depth?: number;
   motion_preset?: StorybookLayerPreset;
