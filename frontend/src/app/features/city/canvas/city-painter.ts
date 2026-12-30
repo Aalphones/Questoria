@@ -2,11 +2,12 @@ import type { CityArea } from '../../../models/economy.types';
 import type { CityEffectArea } from '../../../models/world-progress.types';
 import { areaPercent, reachOf } from '../../../services/city-work.rules';
 import type { CityGround, CityThing, DistrictView, PlanKind } from '../../../services/city-view.rules';
+import { CITY_SURFACES } from '../../../services/city-surface.rules';
 import { cellKey, contains, type Cell } from '../../../services/city.rules';
 import { ICON_PATHS } from '../../../ui/icon/icon-paths';
 import type { CellMark, CityGhost } from './city-canvas.types';
 import { CityDeco, type DecoView } from './city-deco';
-import { CityGroundPainter, districtTextures, type GroundImages, type GroundLayer } from './city-ground';
+import { CityGroundPainter, type GroundLayer } from './city-ground';
 import type { CityPalette } from './city-palette';
 import {
   TILE_HEIGHT,
@@ -276,37 +277,32 @@ export class CityPainter {
 
   /** Der Boden, neu gemalt nur nach einer Änderung oder wenn sein Bild eintrifft. */
   private layerOf(ground: CityGround, now: number): GroundLayer {
-    const urls = [
-      ground.groundImage,
-      ground.roadImage,
-      ground.waterImage,
-      ground.shoreImage,
-    ].map((assetId: string | undefined) => this.imageUrl(assetId));
-    const images = urls.map((url: string | null) => (url === null ? null : this.sprites.imageOf(url)));
-    const districtImages = new Map<string, Pick<GroundImages, 'ground' | 'road'>>();
-    for (const district of ground.districts) {
-      const key = districtTextures(district);
-      if (districtImages.has(key)) continue;
-      const load = (id: string | undefined) => {
-        const url = this.imageUrl(id);
-        return url === null ? null : this.sprites.imageOf(url) ?? null;
-      };
-      districtImages.set(key, { ground: load(district.groundImage), road: load(district.roadImage) });
-    }
-    const key = JSON.stringify([
-      urls.map((url, index) => (images[index] ? url : null)),
-      [...districtImages].map(([key, { ground, road }]) => [key, ground?.src, road?.src]),
-    ]);
-    if (this.painter === null || this.painterKey !== key) {
+    const families = ground.surfaceFamilies?.length ? ground.surfaceFamilies : [ground];
+    const images = CITY_SURFACES.map((kind) => {
+      // Erst beim Fehlen bzw. Ladefehler eines Bildes weicht die ganze Stadt für dieses
+      // Material auf dieselbe nächste Quelle aus. Ein Viertel lädt nie seinen eigenen Belag.
+      for (const family of families) {
+        const url = this.imageUrl(family[kind]);
+        if (url === null) continue;
+        const image = this.sprites.imageOf(url);
+        if (image !== null) return image;
+      }
+      return null;
+    });
+    const key = JSON.stringify(images.map((image) => image?.src ?? null));
+    const settled = images.every((image) => image !== undefined);
+    // Beim Wechsel der bevorzugten Quelle bleibt die vorige zusammenhängende Texturfamilie
+    // sichtbar, bis die neue vollständig geladen bzw. ein Ersatz bestimmt ist.
+    if (this.painter === null || (settled && this.painterKey !== key)) {
       const [grass = null, road = null, water = null, shore = null] = images;
-      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, water, shore }, districtImages);
+      this.painter = new CityGroundPainter(this.palette, { ground: grass, road, water, shore });
       this.painterKey = key;
       this.layer = null;
     }
     if (this.layer?.of !== ground) this.layer = { of: ground, layer: this.painter.paint(ground) };
 
     // Ohne fertige Bilder liefe die Farbe über Ersatzflächen.
-    if (this.pendingOpening.length > 0 && images.every((image) => image !== undefined)) {
+    if (this.pendingOpening.length > 0 && settled) {
       const ids = this.pendingOpening;
       this.pendingOpening = [];
       this.opening = {

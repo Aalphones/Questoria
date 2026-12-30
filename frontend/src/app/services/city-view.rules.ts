@@ -55,21 +55,25 @@ export interface DistrictView extends CityArea {
   readonly ground?: GroundKind;
   readonly worldId?: string;
   readonly isUnavailable?: boolean;
-  readonly groundImage?: string;
-  readonly roadImage?: string;
+}
+
+/** Vier gemeinsam gewählte, kachelbare Materialien der Stadt. */
+export interface CitySurfaceFamily {
+  readonly groundImage: string | undefined;
+  readonly roadImage: string | undefined;
+  readonly waterImage: string | undefined;
+  readonly shoreImage: string | undefined;
 }
 
 /** Alles, was unter den Gebäuden liegt. Ändert sich selten und wird deshalb getrennt gezeichnet. */
-export interface CityGround {
+export interface CityGround extends CitySurfaceFamily {
   readonly columns: number;
   readonly rows: number;
   readonly minX?: number;
   readonly minY?: number;
   readonly rocks?: readonly CityArea[];
-  readonly groundImage: string | undefined;
-  readonly roadImage: string | undefined;
-  readonly waterImage: string | undefined;
-  readonly shoreImage: string | undefined;
+  /** Stadtweit geordnete Ersatzfamilien, nie ein eigener Belag pro Viertel. */
+  readonly surfaceFamilies?: readonly CitySurfaceFamily[];
   readonly waterDetails: readonly WaterDetail[];
   /** Grundflächen neben einer Straße. Unter ihnen läuft deren Belag weiter. */
   readonly paved: readonly CityArea[];

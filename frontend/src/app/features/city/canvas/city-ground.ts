@@ -26,9 +26,19 @@ const ROAD_EDGE = 0.06;
 /** Benachbarte Felder überlappen, sonst blitzt zwischen ihnen der Untergrund durch. */
 const OVERLAP = 0.01;
 const TRANSITION = 0.32;
+const TRANSITION_STRIPS = 12;
 const GROUND_COLORS: Record<GroundKind, string> = {
   grass: '#8fa864', paved: '#a69d88', forest: '#5e794d', sand: '#cfb783', snow: '#dee7ee', rock: '#8b9093',
 };
+
+/** Nur Tönung der gemeinsam benutzten Grastextur, keine zweite Bildfamilie. */
+const BIOME_TINTS = {
+  forest: { color: '#56714b', shade: 'multiply', lightness: 0.28 },
+  sand: { color: '#d4b784', shade: 'screen', lightness: 0.24 },
+  snow: { color: '#dce7ed', shade: 'screen', lightness: 0.58 },
+  rock: { color: '#93999c', shade: 'multiply', lightness: 0.08 },
+} as const;
+type Biome = keyof typeof BIOME_TINTS;
 
 const NEIGHBORS: readonly Cell[] = [
   { x: -1, y: 0 },
@@ -62,10 +72,6 @@ export interface GroundImages {
   readonly shore: HTMLImageElement | null;
 }
 
-export function districtTextures({ groundImage, roadImage }: DistrictView): string {
-  return JSON.stringify([groundImage, roadImage]);
-}
-
 /** Fertig gemalter Boden. `box` ist sein Platz in Weltpunkten. */
 export interface GroundLayer {
   readonly canvas: HTMLCanvasElement;
@@ -87,6 +93,7 @@ function tilePattern(
   { image, wide, high }: { readonly image: HTMLImageElement; readonly wide: number; readonly high?: number },
   groundTone: string | null,
   closedTone: string | null,
+  biome?: Biome,
 ): CanvasPattern | null {
   const scale = Math.min(1, MAX_TILE_PIXELS / image.naturalWidth);
   const layer = createLayer(image.naturalWidth * scale, image.naturalHeight * scale);
@@ -96,6 +103,17 @@ function tilePattern(
     layer.globalCompositeOperation = 'multiply';
     layer.fillStyle = groundTone;
     layer.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  if (biome !== undefined) {
+    const { color, shade, lightness } = BIOME_TINTS[biome];
+    layer.save();
+    layer.globalCompositeOperation = 'color';
+    layer.fillStyle = color;
+    layer.fillRect(0, 0, canvas.width, canvas.height);
+    layer.globalCompositeOperation = shade;
+    layer.globalAlpha = lightness;
+    layer.fillRect(0, 0, canvas.width, canvas.height);
+    layer.restore();
   }
   if (closedTone !== null) drainColor(layer, closedTone);
   const pattern = layer.createPattern(canvas, 'repeat');
@@ -113,22 +131,35 @@ export class CityGroundPainter {
   private readonly open: Brushes;
   private readonly closed: Brushes;
   private outside: Outside | null = null;
-  private readonly terrains = new Map<string, { open: Brushes; closed: Brushes }>();
+  private readonly openBiomes: ReadonlyMap<Biome, CanvasPattern | string>;
+  private readonly closedBiomes: ReadonlyMap<Biome, CanvasPattern | string>;
 
-  constructor(
-    palette: CityPalette,
-    images: GroundImages,
-    districtImages: ReadonlyMap<string, Pick<GroundImages, 'ground' | 'road'>>,
-  ) {
+  constructor(palette: CityPalette, images: GroundImages) {
     this.open = brushesOf(palette, images, false);
     this.closed = brushesOf(palette, images, true);
-    for (const [key, textures] of districtImages) {
-      const localImages = { ...images, ...textures };
-      this.terrains.set(key, {
-        open: brushesOf(palette, localImages, false),
-        closed: brushesOf(palette, localImages, true),
-      });
-    }
+    const biomes = (closed: boolean): Map<Biome, CanvasPattern | string> => {
+      const tones = Object.keys(BIOME_TINTS) as Biome[];
+      return new Map(tones.map((biome) => [
+        biome,
+        (images.ground === null ? null : tilePattern(
+          { image: images.ground, wide: GROUND_TILE_CELLS },
+          palette.groundTone, closed ? palette.closedTone : null, biome,
+        )) ?? (closed ? drainedColor(GROUND_COLORS[biome], palette.closedTone) : GROUND_COLORS[biome]),
+      ]));
+    };
+    this.openBiomes = biomes(false);
+    this.closedBiomes = biomes(true);
+  }
+
+  private groundOf(district: DistrictView): CanvasPattern | string {
+    return this.terrainOf(district.ground ?? 'grass', district.isOpen);
+  }
+
+  private terrainOf(kind: GroundKind, isOpen: boolean): CanvasPattern | string {
+    const brushes = isOpen ? this.open : this.closed;
+    if (kind === 'paved') return brushes.road;
+    if (kind === 'grass') return brushes.ground;
+    return (isOpen ? this.openBiomes : this.closedBiomes).get(kind) ?? brushes.ground;
   }
 
   /** `closedAgain` malt ein offenes Viertel noch einmal grau, als Ausgangsbild fürs Öffnen. */
@@ -191,15 +222,11 @@ export class CityGroundPainter {
     const isWater = (cell: Cell): boolean => ground.water.some((area: CityArea) => contains(area, cell));
     const byLayer = [...ground.districts].reverse();
     const districtAt = (cell: Cell) => byLayer.find((district) => contains(district, cell));
-    const looks = (district: DistrictView | undefined): Brushes => {
-      if (district === undefined) return this.closed;
-      const styles = this.terrains.get(districtTextures(district));
-      return district.isOpen ? styles?.open ?? this.open : styles?.closed ?? this.closed;
-    };
+    const looks = (district: DistrictView | undefined): Brushes => district?.isOpen ? this.open : this.closed;
 
     for (const district of ground.districts) {
-      const { x, y, columns, rows, ground: kind, isOpen } = district;
-      layer.fillStyle = isOpen && kind !== undefined ? GROUND_COLORS[kind] : looks(district).ground;
+      const { x, y, columns, rows } = district;
+      layer.fillStyle = this.groundOf(district);
       layer.fillRect(x, y, columns + OVERLAP, rows + OVERLAP);
     }
     this.paintTransitions(layer, ground.districts);
@@ -222,7 +249,7 @@ export class CityGroundPainter {
     });
     this.paintBridges(layer, ground, roads.filter(isWater), (cell) => looks(districtAt(cell)));
     for (const { x, y, columns, rows } of ground.rocks ?? []) {
-      layer.fillStyle = districtAt({ x, y })?.isOpen ? '#697070' : '#686b6b';
+      layer.fillStyle = this.terrainOf('rock', districtAt({ x, y })?.isOpen ?? false);
       layer.fillRect(x + 0.08, y + 0.08, columns - 0.16, rows - 0.16);
       layer.fillStyle = '#aaa9a1';
       layer.fillRect(x + 0.14, y + 0.14, columns - 0.28, 0.13);
@@ -233,9 +260,13 @@ export class CityGroundPainter {
     const open = districts.filter(({ isOpen }) => isOpen);
     for (const one of open) {
       for (const other of open) {
-        if (one.ground === other.ground) continue;
-        const from = GROUND_COLORS[one.ground ?? 'grass'];
-        const to = GROUND_COLORS[other.ground ?? 'grass'];
+        const fromKind = one.ground ?? 'grass';
+        const toKind = other.ground ?? 'grass';
+        // Pflastergrenzen bleiben klar, Gras und seine Biome behalten dagegen selbst im
+        // Übergang das gemeinsame Bildraster: beide Muster statt einer deckenden Farbfläche.
+        if (fromKind === toKind || fromKind === 'paved' || toKind === 'paved') continue;
+        const from = this.groundOf(one);
+        const to = this.groundOf(other);
         const right = one.x + one.columns;
         const bottom = one.y + one.rows;
         const y = Math.max(one.y, other.y);
@@ -243,20 +274,36 @@ export class CityGroundPainter {
         const rows = Math.min(bottom, other.y + other.rows) - y;
         const columns = Math.min(right, other.x + other.columns) - x;
         if (right === other.x && rows > 0) {
-          const gradient = layer.createLinearGradient(right - TRANSITION, y, right + TRANSITION, y);
-          gradient.addColorStop(0, from);
-          gradient.addColorStop(1, to);
-          layer.fillStyle = gradient;
-          layer.fillRect(right - TRANSITION, y, 2 * TRANSITION, rows);
+          this.blendTerrain(layer, from, to, { x: right - TRANSITION, y, columns: 2 * TRANSITION, rows }, true);
         } else if (bottom === other.y && columns > 0) {
-          const gradient = layer.createLinearGradient(x, bottom - TRANSITION, x, bottom + TRANSITION);
-          gradient.addColorStop(0, from);
-          gradient.addColorStop(1, to);
-          layer.fillStyle = gradient;
-          layer.fillRect(x, bottom - TRANSITION, columns, 2 * TRANSITION);
+          this.blendTerrain(layer, from, to, { x, y: bottom - TRANSITION, columns, rows: 2 * TRANSITION }, false);
         }
       }
     }
+  }
+
+  private blendTerrain(
+    layer: CanvasRenderingContext2D,
+    from: CanvasPattern | string,
+    to: CanvasPattern | string,
+    { x, y, columns, rows }: CityArea,
+    horizontal: boolean,
+  ): void {
+    const step = (horizontal ? columns : rows) / TRANSITION_STRIPS;
+    layer.save();
+    for (let index = 0; index < TRANSITION_STRIPS; index++) {
+      const left = horizontal ? x + index * step : x;
+      const top = horizontal ? y : y + index * step;
+      const width = horizontal ? step + OVERLAP : columns;
+      const height = horizontal ? rows : step + OVERLAP;
+      layer.globalAlpha = 1;
+      layer.fillStyle = from;
+      layer.fillRect(left, top, width, height);
+      layer.globalAlpha = (index + 0.5) / TRANSITION_STRIPS;
+      layer.fillStyle = to;
+      layer.fillRect(left, top, width, height);
+    }
+    layer.restore();
   }
 
   /**
@@ -372,26 +419,26 @@ export function brightWater(ground: CityGround): ReadonlySet<string> {
 }
 
 /** Wasser, das am Rasterrand ankommt, läuft ins Umland weiter. */
-function outsideWater({ columns, rows, water }: CityGround): CityArea[] {
+function outsideWater({ columns, rows, minX = 0, minY = 0, water }: CityGround): CityArea[] {
   return water.flatMap(({ x, y, columns: width, rows: height }: CityArea): CityArea[] => [
-    ...(y === 0 ? [{ x, y: -OUTSIDE_CELLS, columns: width, rows: OUTSIDE_CELLS }] : []),
+    ...(y === minY ? [{ x, y: minY - OUTSIDE_CELLS, columns: width, rows: OUTSIDE_CELLS }] : []),
     ...(y + height === rows ? [{ x, y: rows, columns: width, rows: OUTSIDE_CELLS }] : []),
-    ...(x === 0 ? [{ x: -OUTSIDE_CELLS, y, columns: OUTSIDE_CELLS, rows: height }] : []),
+    ...(x === minX ? [{ x: minX - OUTSIDE_CELLS, y, columns: OUTSIDE_CELLS, rows: height }] : []),
     ...(x + width === columns ? [{ x: columns, y, columns: OUTSIDE_CELLS, rows: height }] : []),
   ]);
 }
 
 /** Straßen der Welt, die am Rasterrand ankommen, als Streifen ins Umland verlängert. */
-function outsideWays({ columns, rows, fixedRoads }: CityGround, brushes: Brushes): Stroke[] {
+function outsideWays({ columns, rows, minX = 0, minY = 0, fixedRoads }: CityGround, brushes: Brushes): Stroke[] {
   const roads = new Set(fixedRoads);
   const edges: Stroke[] = [];
   const paved: Stroke[] = [];
 
   const sides = [
-    { length: rows, cellAt: (index: number, depth: number): Cell => ({ x: depth, y: index }) },
-    { length: rows, cellAt: (index: number, depth: number): Cell => ({ x: columns - 1 - depth, y: index }) },
-    { length: columns, cellAt: (index: number, depth: number): Cell => ({ x: index, y: depth }) },
-    { length: columns, cellAt: (index: number, depth: number): Cell => ({ x: index, y: rows - 1 - depth }) },
+    { length: rows - minY, cellAt: (index: number, depth: number): Cell => ({ x: minX + depth, y: minY + index }) },
+    { length: rows - minY, cellAt: (index: number, depth: number): Cell => ({ x: columns - 1 - depth, y: minY + index }) },
+    { length: columns - minX, cellAt: (index: number, depth: number): Cell => ({ x: minX + index, y: minY + depth }) },
+    { length: columns - minX, cellAt: (index: number, depth: number): Cell => ({ x: minX + index, y: rows - 1 - depth }) },
   ];
   sides.forEach(({ length, cellAt }, side: number) => {
     const reachesIn = (index: number): boolean =>
@@ -404,7 +451,7 @@ function outsideWays({ columns, rows, fixedRoads }: CityGround, brushes: Brushes
       if (index < length && reachesIn(index)) continue;
       const count = index - first;
       if (count > 0 && count <= MAX_WAY_OUT_WIDTH) {
-        const area = wayOut(side, first, count, columns, rows);
+        const area = wayOut(side, first, count, columns, rows, minX, minY);
         paved.push({ ...area, brush: brushes.road });
         edges.push({
           x: area.x - (side < 2 ? 0 : ROAD_EDGE),
@@ -422,9 +469,9 @@ function outsideWays({ columns, rows, fixedRoads }: CityGround, brushes: Brushes
 }
 
 /** Seiten in der Reihenfolge links, rechts, hinten, vorn. */
-function wayOut(side: number, first: number, count: number, columns: number, rows: number): CityArea {
+function wayOut(side: number, first: number, count: number, columns: number, rows: number, minX: number, minY: number): CityArea {
   if (side < 2) {
-    return { x: side === 0 ? -OUTSIDE_CELLS : columns, y: first, columns: OUTSIDE_CELLS, rows: count };
+    return { x: side === 0 ? minX - OUTSIDE_CELLS : columns, y: minY + first, columns: OUTSIDE_CELLS, rows: count };
   }
-  return { x: first, y: side === 2 ? -OUTSIDE_CELLS : rows, columns: count, rows: OUTSIDE_CELLS };
+  return { x: minX + first, y: side === 2 ? minY - OUTSIDE_CELLS : rows, columns: count, rows: OUTSIDE_CELLS };
 }

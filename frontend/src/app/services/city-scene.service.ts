@@ -10,6 +10,7 @@ import { catalogEntries, cityId, cityOwner, localCityId } from './city-catalog.r
 import { draftedWorld, type CityDraft } from './city-draft.rules';
 import { cellKey, contains, parseCell, translate, type Cell } from './city-land.rules';
 import { withShare } from './city-share.rules';
+import { surfaceOrder } from './city-surface.rules';
 import { cityGround, cityThings, peopleOf, type CityGround, type DistrictView } from './city-view.rules';
 import { ContentService } from './content.service';
 import { hasIdeas } from './idea.rules';
@@ -50,6 +51,7 @@ export class CitySceneService {
   private readonly source = signal<CitySource | null>(null);
   private readonly contexts = signal<readonly WorldContext[]>([]);
   private readonly unavailable = signal<readonly InstalledTheme[]>([]);
+  private readonly galaxySlots = signal<ReadonlyMap<string, number>>(new Map());
   private readonly now = signal(this.actions.nowMs());
   private readonly pending = signal(true);
   readonly missed = signal(false);
@@ -233,6 +235,9 @@ export class CitySceneService {
         }));
       }
       if (!active()) return 0;
+      this.galaxySlots.set(new Map(installed_themes.flatMap(({ world_id, galaxy_slot }): [string, number][] =>
+        galaxy_slot === null ? [] : [[world_id, galaxy_slot]],
+      )));
       this.contexts.set(loaded);
       this.unavailable.set([...missing]);
       this.missed.update((wasIncomplete) => wasIncomplete || missing.length > 0);
@@ -282,9 +287,26 @@ export class CitySceneService {
       const ground = cityGround(world, rules, snapshot.world);
       return ground === null ? [] : [{ world, origin, ground }];
     });
-    const first = [...parts].sort((one, other) => one.origin.x - other.origin.x ||
-      one.world.world_id.localeCompare(other.world.world_id))[0];
+    const ranked = surfaceOrder(parts.map((part) => {
+      const { world } = part;
+      const city = world.base_id === undefined ? undefined : world.economy?.base[world.base_id]?.city;
+      return {
+        ...part,
+        worldId: world.world_id,
+        hashes: world.cityTextureHashes ?? {},
+        galaxySlot: this.galaxySlots().get(world.world_id) ?? Number.MAX_SAFE_INTEGER,
+        hasAuthoredWater: (city?.water?.length ?? 0) > 0,
+      };
+    }));
+    const first = ranked[0];
     if (first === undefined) return null;
+    const surfaceFamilies = ranked.map(({ world, ground }) => ({
+      groundImage: this.asset(world, ground.groundImage),
+      roadImage: this.asset(world, ground.roadImage),
+      waterImage: this.asset(world, ground.waterImage),
+      shoreImage: this.asset(world, ground.shoreImage),
+    }));
+    const family = surfaceFamilies[0];
     const mapAreas = (key: 'water' | 'paved' | 'rocks') =>
       parts.flatMap(({ origin, ground }) => (ground[key] ?? []).map((area) => translate(area, origin)));
     const mapRoads = (key: 'roads' | 'fixedRoads') => [...new Set(parts.flatMap(({ origin, ground }) =>
@@ -296,8 +318,6 @@ export class CitySceneService {
     const districts: DistrictView[] = parts.flatMap(({ world, origin, ground }) =>
       ground.districts.map((district) => ({
         ...translate(district, origin), id: cityId(world.world_id, district.id), worldId: world.world_id,
-        groundImage: this.asset(world, ground.groundImage),
-        roadImage: this.asset(world, ground.roadImage),
       })),
     );
     let right = Math.max(0, ...districts.map(({ x, columns }) => x + columns));
@@ -334,10 +354,11 @@ export class CitySceneService {
     const areas = [...districts, ...blocks, ...water];
     return {
       ...first.ground,
-      groundImage: this.asset(first.world, first.ground.groundImage),
-      roadImage: this.asset(first.world, first.ground.roadImage),
-      waterImage: this.asset(first.world, first.ground.waterImage),
-      shoreImage: this.asset(first.world, first.ground.shoreImage),
+      groundImage: family?.groundImage,
+      roadImage: family?.roadImage,
+      waterImage: family?.waterImage,
+      shoreImage: family?.shoreImage,
+      surfaceFamilies,
       waterDetails: first.ground.waterDetails.map((detail) => ({
         ...detail, image: this.content.assetUrl(first.world, detail.image),
       })),

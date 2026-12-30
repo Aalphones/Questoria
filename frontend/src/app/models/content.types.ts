@@ -69,11 +69,14 @@ export interface CatalogPage extends MainHub {
 
 export interface WorldContext extends WorldConfig, WorldRelease {
   readonly releaseNotice?: string;
+  /** Prüfsummen der vier Stadttexturen aus dem Release, nur für die gemeinsame Darstellung. */
+  readonly cityTextureHashes?: Readonly<Record<string, string>>;
 }
 
 export interface ReleaseManifest extends WorldRelease {
   readonly schema_version: number;
   readonly minimum_engine_version: number;
+  readonly asset_hashes?: Readonly<Record<string, string>>;
 }
 
 export interface DifficultyLevel {

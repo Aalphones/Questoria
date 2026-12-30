@@ -146,7 +146,13 @@ export class ContentService {
         }
 
         const key = JSON.stringify([world_id, release_id]);
-        const world = { ...config, world_id, release_id };
+        const city = config.base_id === undefined ? undefined : config.economy?.base[config.base_id]?.city;
+        const textureIds = [city?.ground_asset_id, city?.road_asset_id, city?.water_asset_id, city?.shore_asset_id];
+        const cityTextureHashes = Object.fromEntries(textureIds.flatMap((id): [string, string][] => {
+          const hash = id === undefined ? undefined : manifest.asset_hashes?.[id];
+          return id === undefined || typeof hash !== 'string' ? [] : [[id, hash]];
+        }));
+        const world = { ...config, world_id, release_id, cityTextureHashes };
         this.rules.set(key, catalogRules(config));
         this.contexts.set(key, world);
         return world;
