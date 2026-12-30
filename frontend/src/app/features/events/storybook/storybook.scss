@@ -73,3 +73,15 @@ nav {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.
 
 .cinema-world {position:absolute;top:0;left:0;will-change:transform;pointer-events:none;}
 .cinema-illustration {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;max-width:none;pointer-events:none;}
+
+/* Always three deliberately separated controls. Global episode menu owns pause. */
+.book{grid-template-rows:auto auto minmax(0,1fr) auto;}
+.book-progress{height:4px;margin:.2rem 0 .35rem;}
+.cinema-controls,.book-controls{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:clamp(.65rem,3vw,1.3rem);}
+.cinema-controls button,.book-controls button{min-width:48px;min-height:44px;font-size:1.55rem;font-weight:600;line-height:1;}
+.cinema-controls .story-auto,.book-controls .story-auto{min-width:86px;padding-inline:.8rem;font-size:.95rem;}
+.story-auto[aria-pressed=true]{background:#e8c886;color:#342918;}
+.cinema-controls .story-auto[aria-pressed=true]{background:#fff;color:#161616;}
+.cinema-controls .sound-needed,.book-controls .sound-needed{outline:2px solid #e8c886;outline-offset:2px;}
+.cinema-caption{bottom:calc(4.5rem + env(safe-area-inset-bottom));}
+@media (max-width:420px){.cinema-caption{bottom:calc(4.5rem + env(safe-area-inset-bottom));}.cinema-controls button,.book-controls button{min-width:44px;min-height:44px;}}

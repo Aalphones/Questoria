@@ -265,6 +265,8 @@ export class Storybook {
     }
   }
   protected toggleText(): void { this.textVisible.update(v => !v); }
+  /** The center button becomes the audio unlock only when playback is blocked. */
+  protected autoControl():void { if(this.voice.autoplayBlocked()) { this.voice.unlock(); return; } this.toggleAuto(); }
   protected toggleAuto(): void {
     this.auto.update(a => !a);
     if (this.auto() && !this.isPaused() && !this.running() && !this.turning()) {
