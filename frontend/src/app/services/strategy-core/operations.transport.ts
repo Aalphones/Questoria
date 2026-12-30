@@ -137,7 +137,7 @@ export function advanceTransport(c:StrategyConfig,s:StrategyState):void{
     // One section at a time: do not depart onto a path occupied by another
     // vehicle travelling the same section in either direction.
     const extended=!!route.segments||!!d.carriages?.length;
-    const occupied=o.vehicles.some(other=>other!==v&&((other.path.length&&other.path.some(p=>path.some(q=>same(p,q))))||(extended||other.segment!==undefined)&&other.segment!==undefined&&((opConfig(c)?.vehicles?.find(x=>x.id===other.id)?.route===d.route&&other.segment===index)||(other.track??[]).some(p=>path.some(q=>same(p,q)))||(other.trail??[]).some(p=>path.some(q=>same(p,q))))));
+    const occupied=o.vehicles.some(other=>other!==v&&((other.path.length&&other.path.some(p=>path.some(q=>same(p,q))))||(extended&&other.phase==='moving'&&path.some(q=>same(other,q)))||(extended||other.segment!==undefined)&&other.segment!==undefined&&((opConfig(c)?.vehicles?.find(x=>x.id===other.id)?.route===d.route&&other.segment===index)||(other.track??[]).some(p=>path.some(q=>same(p,q)))||(other.trail??[]).some(p=>path.some(q=>same(p,q))))));
     if(occupied){v.phase='blocked';v.reason='occupied';continue;}
     load(c,s,v,route);
     v.station=station;v.stationIndex=target.index;v.direction=target.direction;v.path=path;v.phase='moving';v.reason=null;v.nextMove=s.tick+(profile?.speed_ticks??d.move_ticks);v.due=s.tick+route.departure_ticks;if(extended){v.segment=index;v.track=[{x:v.x,y:v.y},...path];v.trail=[];v.clearanceUntil=0;}

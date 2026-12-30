@@ -280,7 +280,7 @@ export function advanceCalendar(c:StrategyConfig,s:StrategyState):void{
       if(planned){
         const expected=(d.staff??[]).reduce((n,r)=>n+r.count,0);
         let ready=staffReservationReady(c,s,eventOwner(t),expected);
-        if(!ready&&d.replace_staff){const team=handoverCrew(c,s,d.site,d.staff??[],eventOwner(t),true);t.workers=team.workers;ready=team.ready;}
+        if(!ready&&d.replace_staff&&!o.workers.some(w=>w.reservedBy===eventOwner(t)&&w.path.length)){const team=handoverCrew(c,s,d.site,d.staff??[],eventOwner(t),true);t.workers=team.workers;ready=team.ready;}
         if(!ready||!opsUtilityReady(s,d.site)){t.phase=d.fixed?'conflict':'blocked';t.reason='staff_or_utility';continue;}
         if(!pay(c,s,d.site,d.budget??0)){t.phase=d.fixed?'conflict':'blocked';t.reason='budget';continue;}
       }
