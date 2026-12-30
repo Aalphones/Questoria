@@ -31,3 +31,4 @@ nav button[aria-pressed=true],.station.active{border-color:#f8cc77;background:#3
 .contracts strong{flex:1;font-size:.8rem;}.contracts small{white-space:nowrap;}
 .journal{display:flex;justify-content:space-between;font-size:.78rem;padding:.2rem;}
 @media(orientation:portrait){.station-grid{display:flex;overflow-x:auto;max-height:none;scroll-snap-type:x proximity;}.station{flex:0 0 6rem;scroll-snap-align:start;}.management{gap:.3rem}.jobs{max-height:9dvh}.tickets,.contracts{max-height:15dvh;}}
+.demand-bars{display:flex;align-items:flex-end;gap:2px;height:2.5rem;background:#193b3c;padding:.25rem;border-radius:.5rem}.demand-bars span{flex:1;background:#b88a52;height:100%;display:flex;align-items:flex-end;min-width:2px}.demand-bars i{display:block;background:#bce6a0;width:100%;max-height:100%}

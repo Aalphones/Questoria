@@ -14,13 +14,14 @@ export class ManagementPanel{
   readonly adapter=input<ManagementAdapter>();
   readonly order=output<ManagementOrder>();
   private readonly content=inject(ContentService);
-  protected readonly section=signal<'offers'|'finance'|'tickets'>('offers');
+  protected readonly section=signal<'offers'|'finance'|'tickets'|'demand'>('offers');
   protected readonly selected=signal<string|null>(null);
   protected readonly data=computed(()=>this.config().management!);
   protected readonly model=computed(()=>this.state().management!);
   protected readonly waits=computed(()=>managementWaits(this.config(),this.state(),this.adapter()));
   protected readonly offer=computed(()=>this.data().offers.find(o=>o.id===this.selected())??this.data().offers[0]);
   protected readonly jobs=computed(()=>this.model().jobs.filter(j=>j.offer===this.offer()?.id));
+  protected readonly pendingCount=computed(()=>this.model().analytics?.pending.reduce((n,p)=>n+p.groups,0)??0);
   protected readonly guestCount=computed(()=>this.model().visitors.reduce((n,v)=>n+v.size,0));
   protected readonly metric=computed(()=>{const goal=this.config().goal as {metric?:ManagementMetric};return managementMetric(this.state(),goal.metric??'served');});
   protected url(name:string|undefined):string|null{return name?this.content.assetUrl(this.context(),name):null;}
@@ -39,6 +40,7 @@ export class ManagementPanel{
     this.order.emit({kind:'management_offer',offer:o.id,price:Math.max(0,Math.min(100000,live.price+delta)),open:live.open});
   }
   protected toggle(o:ManagementOffer):void{if(!this.paused()){const live=this.model().offers[o.id];this.order.emit({kind:'management_offer',offer:o.id,price:live.price,open:!live.open});}}
+  protected campaign(id:string):void{if(!this.paused())this.order.emit({kind:'management_campaign',campaign:id});}
   protected cancel(job:number):void{if(!this.paused())this.order.emit({kind:'management_cancel',job});}
   protected contract(id:string):void{if(!this.paused())this.order.emit({kind:'management_contract',contract:id});}
   protected blocked(reason:string|null):string{return reason==='staff'?'♟':reason==='materials'?'▣':reason==='seats'?'▤':reason==='utility'?'⚡':reason==='closed'?'🔒':'✓';}

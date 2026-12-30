@@ -1,0 +1,581 @@
+{
+  "id": "operations_lab",
+  "title": "Betriebswerkstatt",
+  "instruction": "Plane Personal, Veranstaltungen, Versorgung, Fahrten und Produkte.",
+  "columns": 8,
+  "rows": 6,
+  "duration_ticks": 1600,
+  "blocked": [
+    {
+      "x": 4,
+      "y": 0
+    },
+    {
+      "x": 4,
+      "y": 5
+    }
+  ],
+  "resources": [
+    {
+      "id": "coin",
+      "label": "Münzen",
+      "initial": 30,
+      "capacity": 100
+    },
+    {
+      "id": "grain",
+      "label": "Korn",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "flour",
+      "label": "Mehl",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "water",
+      "label": "Wasser",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "bread",
+      "label": "Brot",
+      "initial": 0,
+      "capacity": 40
+    },
+    {
+      "id": "bran",
+      "label": "Kleie",
+      "initial": 0,
+      "capacity": 40
+    }
+  ],
+  "buildings": [
+    {
+      "id": "farm",
+      "label": "Korngarten",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 2
+        }
+      ],
+      "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+      "storage": [
+        {
+          "resource_id": "grain",
+          "capacity": 8
+        }
+      ]
+    },
+    {
+      "id": "mill",
+      "label": "Mühle",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "sprite_asset_id": "4c02e2d39bb377b3745f40500f0bea0d.webp",
+      "storage": [
+        {
+          "resource_id": "grain",
+          "capacity": 6
+        },
+        {
+          "resource_id": "flour",
+          "capacity": 4
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "label": "Bäckerei",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+      "storage": [
+        {
+          "resource_id": "flour",
+          "capacity": 4
+        },
+        {
+          "resource_id": "water",
+          "capacity": 6
+        },
+        {
+          "resource_id": "bread",
+          "capacity": 6
+        },
+        {
+          "resource_id": "bran",
+          "capacity": 6
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Markt-Lager",
+      "width": 1,
+      "height": 1,
+      "health": 40,
+      "build_ticks": 20,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+      "storage": [
+        {
+          "resource_id": "bread",
+          "capacity": 8
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "label": "Wache",
+      "health": 18,
+      "move_ticks": 5,
+      "damage": 4,
+      "range": 2,
+      "attack_ticks": 12,
+      "projectile_ticks": 4,
+      "costs": [
+        {
+          "resource_id": "coin",
+          "amount": 3
+        }
+      ],
+      "train_ticks": 30
+    }
+  ],
+  "starting_buildings": [
+    {
+      "id": "field",
+      "type": "farm",
+      "side": "player",
+      "x": 0,
+      "y": 2,
+      "stock": [
+        {
+          "resource_id": "grain",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "millhouse",
+      "type": "mill",
+      "side": "player",
+      "x": 3,
+      "y": 1
+    },
+    {
+      "id": "oven",
+      "type": "bakery",
+      "side": "player",
+      "x": 5,
+      "y": 3,
+      "stock": [
+        {
+          "resource_id": "flour",
+          "amount": 4
+        },
+        {
+          "resource_id": "water",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "type": "market",
+      "side": "player",
+      "x": 7,
+      "y": 2
+    }
+  ],
+  "starting_units": [],
+  "logistics": {
+    "step_ticks": 8,
+    "max_carriers": 4,
+    "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+    "starting_routes": []
+  },
+  "protect": "home",
+  "goal": {
+    "kind": "operations",
+    "task": "final"
+  },
+  "operations": {
+    "day_ticks": 1600,
+    "currency": "coin",
+    "roles": [
+      {
+        "id": "tech",
+        "label": "Technik"
+      },
+      {
+        "id": "cook",
+        "label": "Küche"
+      }
+    ],
+    "qualifications": [
+      "electric"
+    ],
+    "training": [
+      {
+        "qualification": "electric",
+        "duration_ticks": 15,
+        "cost": 2,
+        "roles": [
+          "tech"
+        ]
+      }
+    ],
+    "staff": [
+      {
+        "id": "worker",
+        "label": "Techniker",
+        "role": "tech",
+        "qualifications": [
+          "electric"
+        ],
+        "home": "home",
+        "shifts": [
+          {
+            "start": 0,
+            "end": 1600,
+            "breaks": [
+              {
+                "start": 1250,
+                "end": 1300
+              }
+            ]
+          }
+        ],
+        "wage": 1,
+        "pay_ticks": 400,
+        "move_ticks": 2
+      },
+      {
+        "id": "baker",
+        "label": "Bäcker",
+        "role": "cook",
+        "home": "oven",
+        "shifts": [
+          {
+            "start": 0,
+            "end": 1600
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "urgent",
+        "label": "Anschluss prüfen",
+        "site": "oven",
+        "release_tick": 1,
+        "priority": 90,
+        "duration_ticks": 20,
+        "staff": [
+          {
+            "role": "tech",
+            "count": 1,
+            "qualification": "electric"
+          }
+        ],
+        "materials": [
+          {
+            "resource_id": "water",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "follow",
+        "label": "Mühle prüfen",
+        "site": "millhouse",
+        "release_tick": 1,
+        "priority": 50,
+        "duration_ticks": 20,
+        "staff": [
+          {
+            "role": "tech",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "final",
+        "label": "Abnahme",
+        "site": "home",
+        "release_tick": 1500,
+        "priority": 0,
+        "duration_ticks": 10,
+        "requires": [
+          "urgent",
+          "follow"
+        ],
+        "staff": [],
+        "auto": false
+      }
+    ],
+    "calendar": [
+      {
+        "id": "setup",
+        "label": "Aufbau",
+        "site": "home",
+        "start_tick": 12,
+        "setup_ticks": 10,
+        "open_ticks": 30,
+        "teardown_ticks": 10,
+        "followup_ticks": 5
+      },
+      {
+        "id": "opening",
+        "label": "Fester Einlass",
+        "site": "home",
+        "start_tick": 20,
+        "setup_ticks": 0,
+        "open_ticks": 5,
+        "teardown_ticks": 0,
+        "requires": [
+          "setup"
+        ],
+        "fixed": true
+      },
+      {
+        "id": "flex",
+        "label": "Technikprobe",
+        "site": "home",
+        "start_tick": 20,
+        "setup_ticks": 0,
+        "open_ticks": 10,
+        "teardown_ticks": 0,
+        "requires": [
+          "setup"
+        ],
+        "buffer_ticks": 2
+      }
+    ],
+    "utilities": {
+      "nodes": [
+        {
+          "id": "source",
+          "building": "field",
+          "medium": "energy",
+          "production": 5
+        },
+        {
+          "id": "mill",
+          "building": "millhouse",
+          "medium": "energy",
+          "demand": 2,
+          "priority": 3
+        },
+        {
+          "id": "oven",
+          "building": "oven",
+          "medium": "energy",
+          "demand": 3,
+          "priority": 10
+        }
+      ],
+      "links": [
+        {
+          "id": "line_oven",
+          "from": "source",
+          "to": "oven",
+          "capacity": 3
+        },
+        {
+          "id": "line_mill",
+          "from": "source",
+          "to": "mill",
+          "capacity": 2
+        }
+      ]
+    },
+    "sites": [
+      {
+        "id": "north",
+        "label": "Nordfiliale",
+        "buildings": [
+          "field",
+          "millhouse"
+        ],
+        "rent": 1,
+        "rent_ticks": 100,
+        "budget": 20
+      },
+      {
+        "id": "south",
+        "label": "Südfiliale",
+        "buildings": [
+          "oven",
+          "home"
+        ],
+        "rent": 1,
+        "rent_ticks": 100,
+        "budget": 30
+      }
+    ],
+    "routes": [
+      {
+        "id": "delivery",
+        "label": "Filialfahrt",
+        "stations": [
+          "oven",
+          "home"
+        ],
+        "dwell_ticks": 5,
+        "departure_ticks": 5,
+        "cargo": [
+          {
+            "source": "oven",
+            "target": "home",
+            "resource_id": "bread",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "vehicles": [
+      {
+        "id": "van",
+        "label": "Lieferwagen",
+        "route": "delivery",
+        "home": "oven",
+        "capacity": 3,
+        "move_ticks": 3,
+        "maintenance_after": 20,
+        "maintenance_ticks": 15,
+        "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+      }
+    ],
+    "interiors": [
+      {
+        "building": "home",
+        "floors": [
+          {
+            "id": "floor",
+            "columns": 4,
+            "rows": 4,
+            "entry": [
+              {
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "doors": [
+              {
+                "x": 0,
+                "y": 1
+              }
+            ]
+          }
+        ],
+        "furniture": [
+          {
+            "id": "chair",
+            "label": "Stuhl",
+            "width": 1,
+            "height": 1,
+            "capacity": 1,
+            "access": "south",
+            "clean_ticks": 10
+          },
+          {
+            "id": "table",
+            "label": "Tisch",
+            "width": 1,
+            "height": 1,
+            "capacity": 0,
+            "access": "east"
+          }
+        ],
+        "initial": [
+          {
+            "id": "seat",
+            "type": "chair",
+            "floor": "floor",
+            "x": 1,
+            "y": 1,
+            "rotation": 0
+          }
+        ]
+      }
+    ],
+    "products": [
+      {
+        "id": "recipe",
+        "label": "Brot",
+        "site": "oven",
+        "board": {
+          "mode": "free_design",
+          "question": "Lege das Rezept.",
+          "definition_id": "recipe_def",
+          "definition_revision": 1,
+          "parts": [
+            {
+              "id": "flour_piece",
+              "label": "Mehl",
+              "quantity": 3,
+              "w": 0.15,
+              "h": 0.15
+            }
+          ],
+          "slots": []
+        },
+        "ingredients": [
+          {
+            "part": "flour_piece",
+            "resource_id": "flour",
+            "amount": 1,
+            "cost": 2
+          }
+        ],
+        "output": {
+          "resource_id": "bread",
+          "amount": 1
+        },
+        "duration_ticks": 20,
+        "staff": [
+          {
+            "role": "cook",
+            "count": 1
+          }
+        ],
+        "price": 5,
+        "price_limit": 7
+      }
+    ]
+  }
+}

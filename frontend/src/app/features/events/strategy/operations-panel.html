@@ -1,0 +1,92 @@
+<section class="ops-panel">
+  <header class="ops-header"><strong>▦ Betrieb</strong><span>◷ {{seconds(state().tick)}}s</span><button (click)="leave()" aria-label="Betrieb schließen">×</button></header>
+  <nav class="tabs" aria-label="Betriebsbereiche">@for(t of tabs();track t.id){<button [class.active]="activeTab()===t.id" (click)="setTab(t.id)" [attr.aria-label]="t.label" [title]="t.label">{{t.icon}}</button>}</nav>
+  <div class="ops-content">
+    @switch(activeTab()){
+      @case('staff'){
+        <div class="roster-meter" aria-label="Dienstplan: Bedarf, geplant, anwesend, frei">
+          @for(row of roster();track row.role.id){<div><strong>{{row.role.label}}</strong><span>⚑ {{row.need}} · ◷ {{row.planned}} · ♟ {{row.present}} · ✓ {{row.free}}</span></div>}
+        </div>
+        <div class="cards">
+          @for(w of op().workers;track w.id){@if(filtered(w.site)){
+            <button class="staff-card" (click)="staffSelected.set(staffSelected()===w.id?null:w.id);focusMap.emit(w.site)" [class.chosen]="staffSelected()===w.id">
+              @if(sprite(staffDef(w.id)?.sprite_asset_id);as src){<img [src]="src" alt="">}@else{<i>♟</i>}
+              <strong>{{workerLabel(w.id)}}</strong><span>{{statusWorker(w.id)}} · {{label(w.site)}}</span><meter [value]="1000-w.fatigue" max="1000" aria-label="Ausdauer"></meter>
+            </button>
+            @if(staffSelected()===w.id){<div class="detail">
+              <strong>{{nameRole(staffDef(w.id)?.role??'')}}</strong><span>{{w.qualifications.join(' · ')}}</span>
+              <div class="button-row">@for(b of config().starting_buildings;track b.id){@if(b.side==='player'){<button [disabled]="disabled()||!!w.reservedBy||b.id===w.site" (click)="send({type:'staff_site',worker:w.id,site:b.id})">→ {{label(b.id)}}</button>}}</div>
+              @for(course of def().training??[];track course.qualification){<button [disabled]="disabled()||!!w.reservedBy||w.qualifications.includes(course.qualification)" (click)="send({type:'train',worker:w.id,qualification:course.qualification})">✧ {{course.qualification}} · {{course.cost}}</button>}
+            </div>}
+          }}</div>
+      }
+      @case('tasks'){
+        <div class="cards">@for(t of op().tasks;track t.id){@if(taskDef(t.id);as d){@if(filtered(d.site)){
+          <article class="card" [class.alert]="t.phase==='blocked'"><button class="main-card" (click)="focusMap.emit(d.site)"><i>{{phaseIcon(t.phase)}}</i><strong>{{d.label}}</strong><span>♟ {{t.workers.length}} · {{seconds(t.remaining)}}s</span></button>
+            <progress [value]="d.duration_ticks-t.remaining" [max]="d.duration_ticks"></progress>@if(t.reason){<small>{{reasonLabel(t.reason)}}</small>}
+            <div class="button-row"><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="send({type:'dispatch',task:t.id})" aria-label="Einsatz zuteilen">▶</button><button [disabled]="disabled()||!(t.phase==='open'||t.phase==='pending'||t.phase==='blocked')||t.workers.length>0" (click)="showCrew(t.id)" aria-label="Besatzung manuell wählen">♟</button><button [disabled]="disabled()||t.phase==='done'||t.phase==='cancelled'" (click)="send({type:'cancel_task',task:t.id})" aria-label="Einsatz abbrechen">×</button></div>
+            @if(manualTask()===t.id){<div class="manual-crew"><strong>♟ {{crew().length}}/{{crewNeed(t.id)}}</strong>
+              @for(w of eligibleCrew(t.id);track w.id){<button [class.chosen]="crew().includes(w.id)" (click)="pickCrew(w.id)">{{workerLabel(w.id)}} {{statusWorker(w.id)}}</button>}
+              <button [disabled]="disabled()||crew().length!==crewNeed(t.id)" (click)="dispatchCrew(t.id)" aria-label="Besatzung bestätigen">✓</button>
+            </div>}
+          </article>}}}</div>
+      }
+      @case('calendar'){
+        <div class="cards">@for(e of op().calendar;track e.id){@if(eventDef(e.id);as d){
+          <article class="card" [class.alert]="e.phase==='conflict'||e.phase==='blocked'"><button class="main-card" (click)="focusMap.emit(d.site)"><i>{{phaseIcon(e.phase)}}</i><strong>{{d.label}}</strong><span>{{seconds(e.planned)}}s · #{{e.occurrence+1}}</span></button>
+            <div class="calendar-track" [attr.aria-label]="'Geplant ab '+seconds(e.planned)+' Sekunden, Dauer '+seconds(eventLength(e.id))+' Sekunden'">
+              <i class="scheduled-bar" [style.left.%]="timePercent(e.planned)" [style.width.%]="timePercent(eventLength(e.id))"></i><b [style.left.%]="timePercent(state().tick)"></b>
+            </div>
+            <div class="segments" aria-hidden="true">@for(phase of ['setup','open','teardown','followup','done'];track phase){<i [class.active]="e.phase===phase"></i>}</div>
+            @if(e.reason){<small>{{reasonLabel(e.reason)}}</small>}<div class="button-row"><button [disabled]="disabled()||e.actualStart!==null" (click)="send({type:'calendar_delay',event:e.id,tick:state().tick+100})" aria-label="Termin fünf Sekunden verschieben">+5s</button><button [disabled]="disabled()||e.phase==='done'||e.phase==='cancelled'" (click)="send({type:'calendar_cancel',event:e.id})" aria-label="Termin absagen">×</button></div>
+          </article>}}</div>
+      }
+      @case('utility'){
+        <div class="cards">@for(n of def().utilities?.nodes??[];track n.id){
+          <article class="card"><button class="main-card" (click)="focusMap.emit(n.building)"><i>⚡</i><strong>{{label(n.building)}} · {{n.medium}}</strong><span>{{op().utility.supplied[n.id]??0}}/{{n.demand??n.production??0}}</span></button>
+            @if(n.demand){<progress [value]="op().utility.supplied[n.id]??0" [max]="n.demand"></progress>}
+            @if(n.storage){<meter [value]="op().utility.stored[n.id]??0" [max]="n.storage"></meter>}
+            <button [disabled]="disabled()" (click)="send({type:'utility_source',node:n.id,enabled:!op().utility.enabled[n.id]})">{{op().utility.enabled[n.id]?'●':'○'}}</button>
+          </article>}
+          @for(link of def().utilities?.links??[];track link.id){<button class="card cable" [class.alert]="!op().utility.links[link.id]" [disabled]="disabled()" (click)="send({type:'utility_link',link:link.id,enabled:!op().utility.links[link.id]})"><strong>{{link.from}} → {{link.to}}</strong><span>{{op().utility.flow[link.id]??0}} / {{link.capacity}} · {{op().utility.links[link.id]?'●':'○'}}</span></button>}
+        </div>
+      }
+      @case('transport'){
+        <div class="cards">@for(v of op().vehicles;track v.id){@if(vehicleDef(v.id);as d){
+          <article class="card"><button class="main-card" (click)="focusMap.emit(v.station)">@if(sprite(d.sprite_asset_id);as src){<img [src]="src" alt="">}@else{<i>⇄</i>}<strong>{{d.label}}</strong><span>{{phaseIcon(v.phase)}} {{label(v.station)}}</span></button>
+            <meter [value]="cargoCount(v.id)" [max]="d.capacity" aria-label="Ladung"></meter>
+            @if(v.reason){<small>{{reasonLabel(v.reason)}}</small>}@if(d.route){<button [disabled]="disabled()||v.path.length>0||v.cargo.length>0||v.rides.length>0" (click)="send({type:'vehicle_hold',vehicle:v.id,held:v.phase!=='idle'})">{{v.phase==='idle'?'▶':'Ⅱ'}}</button>}
+          </article>}}</div>
+      }
+      @case('sites'){
+        <div class="cards">@for(site of def().sites??[];track site.id){
+          <button class="card" [class.chosen]="selectedSite()===site.id" (click)="selectSite(site.id)"><i>▣</i><strong>{{site.label}}</strong><span>− {{op().expenses[site.id]??0}} · + {{op().sales[site.id]??0}}</span>@if(site.budget){<meter [value]="op().expenses[site.id]??0" [max]="site.budget"></meter>}</button>
+        }</div>
+      }
+      @case('interior'){
+        @if(interior();as i){@if(floor();as f){
+          <div class="button-row floors">@for(plan of def().interiors??[];track plan.building){<button [class.chosen]="plan.building===i.building" (click)="selectInterior(plan.building)">{{label(plan.building)}}</button>}@for(level of i.floors;track level.id){<button [class.chosen]="level.id===f.id" (click)="selectFloor(level.id)">{{level.id}}</button>}</div>
+          <div class="interior-room" [style.--cols]="f.columns" [style.--rows]="f.rows" [style.background-image]="f.surface_asset_id?'url('+sprite(f.surface_asset_id)+')':null">
+            @for(p of floorCells();track p.x+':'+p.y){<button class="floor-cell" [class.wall]="wall(p)" [class.door]="door(p)" [class.occupied]="occupied(p)" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="point(p)" [attr.aria-label]="'Feld '+p.x+', '+p.y"></button>}
+            @for(p of furnitureList();track p.id){<button class="furniture" [class.chosen]="furniture()===p.id" [style.grid-column]="(p.x+1)+' / span '+area(p).columns" [style.grid-row]="(p.y+1)+' / span '+area(p).rows" (click)="setFurniture(p)" [attr.aria-label]="p.type">@if(sprite(furnitureDef(p.type)?.sprite_asset_id);as src){<img [src]="src" alt="">}@else{<span>{{p.type}}</span>}@if(p.uses.length){<small>♟</small>}@if(p.cleanUntil>state().tick){<small>◷</small>}</button>}
+            @if(preview();as p){<div class="ghost" [class.invalid]="previewError()" [style.grid-column]="(p.x+1)+' / span '+(p.rotation%180===0?(furnitureDef(p.type)?.width??1):(furnitureDef(p.type)?.height??1))" [style.grid-row]="(p.y+1)+' / span '+(p.rotation%180===0?(furnitureDef(p.type)?.height??1):(furnitureDef(p.type)?.width??1))"></div>}
+          </div>
+          <div class="palette">@for(item of i.furniture;track item.id){<button [class.chosen]="part()===item.id" (click)="choosePart(item.id)">@if(sprite(item.sprite_asset_id);as src){<img [src]="src" alt="">}@else{<i>▦</i>}<span>{{item.label}}</span></button>}</div>
+          <div class="button-row"><button [disabled]="!part()&&!furniture()" (click)="turn()">↻ {{rotation()}}°</button><button [disabled]="!preview()||!!previewError()||disabled()" (click)="place()" aria-label="Platzieren">✓</button><button [disabled]="!furniture()||disabled()" (click)="remove()" aria-label="Entfernen">×</button>@if(previewError()){<small>{{reasonLabel(previewError()!)}}</small>}</div>
+        }}
+      }
+      @case('production'){
+        @if(board();as b){
+          <div class="compose-tools"><button (click)="closeComposer()" aria-label="Entwurf verwerfen">×</button><span>◈ {{price()}}</span><button (click)="adjustPrice(-1)" aria-label="Preis senken">−</button><button (click)="adjustPrice(1)" aria-label="Preis erhöhen">+</button></div>
+          <qst-assembly [config]="b" [context]="context()" (embeddedResult)="takeProduct($event)" (embeddedDraft)="draft($event)" />
+        }@else{
+          <div class="cards">@for(p of def().products??[];track p.id){<article class="card"><strong>{{p.label}}</strong><button (click)="edit(p)" [disabled]="disabled()">⚒ Entwurf</button>
+            @for(r of revisions(p.id);track r.revision){<button [disabled]="disabled()" (click)="send({type:'produce',product:p.id,revision:r.revision})">#{{r.revision}} · ◈ {{r.unitCost}} · ▶</button>}
+          </article>}
+          @for(p of op().production;track p.id){<article class="card"><strong>{{p.product}} #{{p.revision}}</strong><span>{{phaseIcon(p.state)}} · {{seconds(p.remaining)}}s</span>@if(p.state==='running'){<button [disabled]="disabled()" (click)="send({type:'cancel_production',id:p.id})">×</button>}@if(p.state==='done'){<button [disabled]="disabled()" (click)="send({type:'sell',id:p.id})">◈ {{p.price}}</button>}</article>}
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

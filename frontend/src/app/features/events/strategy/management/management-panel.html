@@ -10,6 +10,7 @@
       <button (click)="section.set('offers')" [attr.aria-pressed]="section()==='offers'" aria-label="Stationen">🎡</button>
       <button (click)="section.set('tickets')" [attr.aria-pressed]="section()==='tickets'" aria-label="Tickets und Reservierungen">🎟</button>
       <button (click)="section.set('finance')" [attr.aria-pressed]="section()==='finance'" aria-label="Finanzen und Verträge">◈</button>
+      @if(model().analytics){<button (click)="section.set('demand')" [attr.aria-pressed]="section()==='demand'" aria-label="Nachfrage und Werbung">▥</button>}
     </nav>
     @if(section()==='offers'){
       <div class="station-grid">
@@ -39,6 +40,14 @@
         @for(t of data().tickets??[];track t.id){<div class="ticket"><i>🎟</i><strong>{{t.label}}</strong><span>{{model().tickets[t.id].sold}}/{{t.quota}} · ✓ {{model().tickets[t.id].used}}</span><progress [value]="model().tickets[t.id].sold" [max]="t.quota"></progress></div>}
         @for(r of data().reservations??[];track r.id){<div class="ticket"><i>◷</i><strong>{{offerLabel(r.offer)}}</strong><span>{{model().reservations[r.id]}}/{{r.places}}</span><progress [value]="model().reservations[r.id]" [max]="r.places"></progress></div>}
       </div>
+    }@else if(section()==='demand'){
+      @if(model().analytics;as a){
+        <div class="finance"><span><small>Nachfrage</small><strong>{{a.demand}}</strong></span><span><small>Einlass</small><strong>{{model().arrived}}</strong></span><span><small>Reputation</small><strong>{{a.reputation}}%</strong><progress [value]="a.reputation" max="100"></progress></span><span><small>Kein Einlass</small><strong>{{model().denied}}</strong></span></div>
+        <div class="demand-bars" aria-label="Nachfrage pro Zeitraum">@for(p of a.periods;track p.start){<span [attr.title]="p.demand+' Nachfrage, '+p.admitted+' Einlass'"><i [style.height.%]="p.demand?100*p.admitted/p.demand:0"></i></span>}</div>
+        @if(a.pending.length){<small>◷ {{pendingCount()}} wartende Ankunftsgruppen</small>}
+        <div class="contracts">@for(c of data().analytics?.campaigns??[];track c.id){<button (click)="campaign(c.id)" [disabled]="paused()||(a.active[c.id]??0)>state().tick||(state().resources[data().currency]??0)<c.cost"><i>⚑</i><strong>{{c.label}} · +{{c.boost_percent}}%</strong><small>−{{money(c.cost)}}</small></button>}</div>
+        @if(offer();as o){<div class="finance"><span><small>{{o.label}}: Preis-Ablehnungen</small><strong>{{a.offers[o.id].budget}}</strong></span><span><small>Warteschlange voll</small><strong>{{a.offers[o.id].queue}}</strong></span></div>}
+      }
     }@else{
       <div class="finance"><span><small>Kasse</small><strong>{{money(state().resources[data().currency]??0)}}</strong></span><span><small>Umsatz</small><strong>{{money(model().revenue)}}</strong></span><span><small>Kosten</small><strong>{{money(model().expenses)}}</strong></span><span><small>Storno</small><strong>{{money(model().refunded)}}</strong></span></div>
       <div class="contracts">
@@ -48,7 +57,7 @@
           </button>
         }
       </div>
-      <details><summary>Buchungen {{model().ledger.length}}</summary>@for(l of model().ledger.slice(-10).reverse();track l.ref){<div class="journal"><span>{{l.site}}</span><span>{{l.kind==='income'?'+':l.kind==='expense'?'−':'↶'}} {{money(l.amount)}}</span></div>}</details>
+      <details><summary>Buchungen {{model().ledgerCount}} (letzte 10)</summary>@for(l of model().ledger.slice(-10).reverse();track l.ref){<div class="journal"><span>{{l.site}}</span><span>{{l.kind==='income'?'+':l.kind==='expense'?'−':'↶'}} {{money(l.amount)}}</span></div>}</details>
     }
   </section>
 }

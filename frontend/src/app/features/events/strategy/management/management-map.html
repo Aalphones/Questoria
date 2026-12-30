@@ -6,7 +6,7 @@
   }
   @for(m of markers();track m.key){
     <button class="visitor" type="button" [class.waiting]="m.waiting" [class.active]="selected()===m.first.id"
-      [style.left.%]="(m.first.x+.48)/config().columns*100" [style.top.%]="(m.first.y+.65)/config().rows*100"
+      [style.left.%]="(m.first.x+.48+m.offsetX)/config().columns*100" [style.top.%]="(m.first.y+.65+m.offsetY)/config().rows*100"
       (click)="$event.stopPropagation();selected.set(selected()===m.first.id?null:m.first.id)" [attr.aria-label]="label(m.first)+', '+m.count+' Gäste'">
       @if(sprite(m.first);as image){<img [src]="image" alt="">}@else{<i>♟</i>}
       @if(m.count>1){<b>{{m.count}}</b>}

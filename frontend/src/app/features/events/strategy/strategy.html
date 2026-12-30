@@ -1,24 +1,27 @@
 <section class="strategy-shell" [style.--columns]="config().columns" [style.--rows]="config().rows">
   <header class="strategy-hud">
     <div class="crest" aria-hidden="true">✦</div>
-    <div class="objective"><strong>{{config().title}}</strong><span>{{scenarioTitle()??(config().goal.kind==='delivery'?'Waren liefern':config().goal.kind==='population'?'Siedlung versorgen':config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen')}}</span></div>
+    <div class="objective"><strong>{{config().title}}</strong><span>{{scenarioTitle()??(config().goal.kind==='management'?'Gäste betreuen':config().goal.kind==='operations'?'Betrieb führen':config().goal.kind==='delivery'?'Waren liefern':config().goal.kind==='population'?'Siedlung versorgen':config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen')}}</span></div>
     <div class="counters">
       @for(r of globalHudResources();track r.id){<div class="counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
       @if(turnBased()){<div class="counter" aria-label="Weltrunde"><i>◆</i><b>{{round()}}</b><small>Runde</small></div><div class="counter" aria-label="Verbleibende Aktionen"><i>✦</i><b>{{roundActions()}}</b></div>}@else{<div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>}
       @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
       @if(!config().scenario&&config().goal.kind==='delivery'){<div class="counter delivery-goal" [attr.aria-label]="resourceLabel(config().goal.resource!)+' geliefert '+goalDelivered()+' von '+config().goal.amount"><i>▣</i><b>{{goalDelivered()}}/{{config().goal.amount}}</b></div>}
+      @if(config().goal.kind==='management'&&!config().scenario){<div class="counter"><i>♟</i><b>{{managementProgress()}}/{{config().goal.amount}}</b></div>}
       @if(config().economy){<div class="counter" [attr.aria-label]="'Freie Arbeitskräfte '+freeWorkers()"><i>⚒</i><b>{{freeWorkers()}}</b></div>}
       @if(config().civic){<div class="counter" [attr.aria-label]="'Einwohner '+residents()"><i>♟</i><b>{{residents()}}@if(config().goal.kind==='population'){/{{config().goal.amount}}}</b></div>}
       @if(!config().scenario&&config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
       @if(scenarioProgress();as progress){<div class="counter" [title]="scenarioTitle()"><i>{{progress.complete?'✓':'◎'}}</i><b>{{progress.value}}</b></div>}
     </div>
+    @if(config().management){<button class="research-toggle" [class.active]="managementOpen()" [attr.aria-expanded]="managementOpen()" (click)="toggleManagement()" aria-label="Gäste und Angebote">🎡</button>}
+    @if(config().operations){<button class="research-toggle" [class.active]="operationsOpen()" [attr.aria-expanded]="operationsOpen()" (click)="toggleOperations()" aria-label="Betrieb">▦</button>}
     @if(eraName();as era){<div class="era-badge" title="Aktuelle Epoche">◈ {{era}}</div>}
     @if(config().development?.diplomacy){<button class="research-toggle" [class.active]="diplomacyOpen()" aria-label="Diplomatie" (click)="toggleDiplomacy()">☷</button>}
     @if(config().research?.length){<button class="research-toggle" [class.active]="researchOpen()" [attr.aria-expanded]="researchOpen()" aria-label="Forschung" (click)="toggleResearch()">✧ @if(researchQueue().length){<sup>{{researchQueue().length}}</sup>}</button>}
     @if(config().logistics){<button class="research-toggle" [class.active]="routesOpen()" [attr.aria-expanded]="routesOpen()" aria-label="Warenrouten" (click)="toggleRoutes()">⇄</button>}
     @if(turnBased()){<button class="round-advance" type="button" aria-label="Runde auflösen" (click)="endRound()" [disabled]="!state()||state()?.phase!=='active'||paused()||writing()||!!fault()">▶ <span>Runde</span></button>}<button class="pause" (click)="menu()" [disabled]="!state()||state()?.phase!=='active'||!!fault()" aria-label="Pause und Menü">Ⅱ</button>
   </header>
-  <div class="strategy-body">
+  <div class="strategy-body" [class.operations-workspace]="operationsWorkspace()">
     <div class="map-area">
       <div #viewport class="map-viewport" [attr.inert]="paused()||stage.isOpen()?'':null"><div #board class="map-board" [style.transform]="'translate('+camera().x+'px,'+camera().y+'px) scale('+camera().zoom+')'" [style.aspect-ratio]="config().columns+'/'+config().rows">
         @for(p of tiles();track p.x+':'+p.y){<button class="tile" [class.blocked]="blocked(p)&&knownPoint(p)" [class.fog-unknown]="!knownPoint(p)" [class.fog-explored]="knownPoint(p)&&!visiblePoint(p)" [class.terrain-water]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='water'" [class.terrain-rock]="config().terrain&&knownPoint(p)&&mapTile(p).surface==='rock'" [class.terrain-owned]="knownPoint(p)&&mapTile(p).owner==='player'" [class.terrain-enemy]="knownPoint(p)&&mapTile(p).owner==='enemy'" [class.terrain-action-target]="visiblePoint(p)&&terrainActionPossible(p)" [class.line-preview]="wallAt(p)" [class.line-invalid]="wallAt(p)&&!!lineIssue()" [class.route-preview]="routeAt(p)" [style.background-image]="knownPoint(p)&&tileSprite(p)?'url('+tileSprite(p)+')':null" [class.building-mode]="!!buildKind()" [style.grid-column]="p.x+1" [style.grid-row]="p.y+1" (click)="pointerTile($event,p)" [attr.aria-label]="'Feld '+(p.x+1)+', '+(p.y+1)"></button>}
@@ -51,6 +54,9 @@
             </span>
           }
           @for(r of idlePlanRoutes();track r.id){<span class="logistics-carrier waiting" [style.left.%]="(r.plan!.x!+.5)/config().columns*100" [style.top.%]="(r.plan!.y!+.5)/config().rows*100">@if(carrierSprite();as src){<img [src]="src" alt="">}<small>◷</small></span>}
+          @if(config().management){<qst-management-map [config]="config()" [state]="s" [context]="context()" />}
+          @for(w of s.operations?.workers??[];track w.id){@if(visiblePoint(w)&&!w.carriedBy){<span class="ops-map-worker" [style.left.%]="(w.x+.5)/config().columns*100" [style.top.%]="(w.y+.5)/config().rows*100" [attr.aria-label]="w.id">@if(operationsStaffSprite(w.id);as src){<img [src]="src" alt="">}@else{<small>♟</small>}@if(w.reservedBy){<b>▣</b>}</span>}}
+          @for(v of s.operations?.vehicles??[];track v.id){@if(visiblePoint(v)){<span class="ops-map-vehicle" [style.left.%]="(v.x+.5)/config().columns*100" [style.top.%]="(v.y+.5)/config().rows*100" [attr.aria-label]="v.id">@if(operationsVehicleSprite(v.id);as src){<img [src]="src" alt="">}@else{<small>⇄</small>}@if(v.phase==='blocked'){<b>!</b>}</span>}}
           @if(orderMarker();as marker){<span class="order-marker" aria-hidden="true" [style.left.%]="(marker.x+.5)/config().columns*100" [style.top.%]="(marker.y+.5)/config().rows*100"></span>}
           @for(impact of impacts();track impact.id){@if(visiblePoint(impact)){<span class="impact" [style.left.%]="(impact.x+.5)/config().columns*100" [style.top.%]="(impact.y+.5)/config().rows*100"></span>}}
           @for(p of s.bolts;track p.id){@if(visibleBolt(p)){<span class="bolt" [class.enemy]="p.side==='enemy'" [style.left.%]="boltX(p)/config().columns*100" [style.top.%]="boltY(p)/config().rows*100"></span>}}
@@ -68,8 +74,12 @@
         <div class="veil"><div class="panel"><div class="large-symbol">{{state()?.phase==='won'?'🏆':'◇'}}</div><h2>{{config().sandbox?'Sandbox beendet':state()?.phase==='won'?'Ziel erreicht!':state()?.phase==='draw'?'Unentschieden':'Partie beendet'}}</h2>@if(!direct()){@if(state()?.phase==='won'){<button class="primary" (click)="done()">Weiter ▶</button>}@else{<button class="primary" (click)="retry()">Erneut versuchen ↻</button>}}</div></div>
       }
     </div>
-    <aside class="command-dock" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
-      @if(diplomacyOpen()){
+    <aside class="command-dock" [class.operations-dock]="operationsOpen()" [class.management-dock]="config().management&&managementOpen()" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
+      @if(operationsOpen()&&state()){
+        <qst-operations-panel [config]="config()" [state]="state()!" [context]="context()" [disabled]="paused()||writing()||stage.isOpen()" (action)="operationAction($event)" (dismiss)="toggleOperations()" (focusMap)="operationFocus($event)" (workspace)="operationsWorkspace.set($event)" />
+      }@else if(config().management&&managementOpen()&&state()){
+        <qst-management-panel [config]="config()" [state]="state()!" [context]="context()" [paused]="paused()||writing()||stage.isOpen()" [adapter]="managementAdapter" (order)="managementOrder($event)" />
+      }@else if(diplomacyOpen()){
         <div class="dock-title"><strong>☷ {{relationName()}}</strong><button (click)="toggleDiplomacy()" aria-label="Diplomatie schließen">×</button></div>
         <div class="choices">@for(r of config().development?.diplomacy?.player_offers??[];track r){<button class="choice" [class.active]="state()?.development?.relation===r" [disabled]="paused()||writing()||state()?.development?.relation===r" (click)="offerRelation(r)"><i>{{r==='allied'?'🤝':r==='neutral'?'◇':'⚔'}}</i><b>{{relationLabel(r)}}</b></button>}</div>
       }@else if(routesOpen()){

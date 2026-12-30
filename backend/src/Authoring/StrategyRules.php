@@ -181,11 +181,13 @@ final class StrategyRules
         StrategyEconomyRules::check($config, $path, $resources, $buildings);
         StrategyScenarioRules::check($config, $path);
         StrategyOpponentRules::check($config, $path, $resources, $buildings, $units);
+        StrategyOperationsRules::check($config, $path, $resources, $buildings);
+        StrategyManagementRules::check($config, $path, $resources, $buildings);
         if (isset($config['scenario'])) {
             return; // Composite goals have independent semantic validation.
         }
         $goal = $config['goal'];
-        if (in_array($goal['kind'], ['delivery', 'population'], true)) {
+        if (in_array($goal['kind'], ['delivery', 'population', 'management', 'operations'], true)) {
             return; // Local delivery target validated by StrategyLogisticsRules.
         }
         if ($goal['kind'] === 'defeat') {
@@ -198,6 +200,7 @@ final class StrategyRules
             throw new DraftError('invalid_definition', "$path/goal", hint: 'Erreichbare Zielmenge eines bekannten Rohstoffs setzen.');
         } elseif ($resources[$goal['resource']]['initial'] < $goal['amount']
             && !array_any($config['buildings'], static fn (array $building): bool => ($building['produces']['resource_id'] ?? null) === $goal['resource'])
+            && ($config['management']['currency'] ?? null) !== $goal['resource']
             && !(($config['civic']['currency'] ?? null) === $goal['resource'] && array_any($config['civic']['offers'] ?? [], static fn (array $offer): bool => $offer['direction'] === 'export'))) {
             throw new DraftError('invalid_definition', "$path/goal", hint: 'Eine Quelle für den Zielrohstoff vorsehen.');
         }

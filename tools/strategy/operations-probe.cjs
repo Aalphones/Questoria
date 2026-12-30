@@ -1,0 +1,88 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const {outputFiles}=esbuild.buildSync({stdin:{contents:"export * from './services/strategy-core/simulation'; export * from './services/strategy-core/operations'; export * from './features/events/assembly/assembly.rules';",resolveDir:path.join(__dirname,'../../frontend/src/app'),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs'});
+const bundle={exports:{}};new Function('module','exports',outputFiles[0].text)(bundle,bundle.exports);
+const r=bundle.exports,c=JSON.parse(fs.readFileSync(path.join(__dirname,'operations-fixture.json'),'utf8'));
+assert(r.isStrategyConfig(c));
+let s=r.initialStrategy(c);
+const command=a=>{const before=JSON.stringify(s),next=r.command(c,s,{kind:'operations',seq:s.sequence+1,action:a});if(next.ok)s=next.state;else assert.equal(JSON.stringify(s),before);return next;};
+const ticks=n=>{for(let i=0;i<n;i++)s=r.advanceStrategy(c,s);};
+const snapshot=()=>{const raw=JSON.stringify(s);assert.deepEqual(r.restoreStrategy(c,raw),s);return raw;};
+ticks(2);
+assert.equal(s.operations.utility.supplied.oven,3);assert.equal(s.operations.utility.supplied.mill,2);
+assert.equal(s.operations.tasks.find(x=>x.id==='urgent').workers.length,1);
+assert.equal(s.operations.tasks.find(x=>x.id==='follow').workers.length,0);
+assert.equal(s.logistics.sites.oven.stock.water,3);
+assert.equal(r.opsReservedInbound(s,'oven','water'),1);
+assert.equal(command({type:'dispatch',task:'follow'}).reason,'staff');
+assert.equal(r.reserveStaffForService(c,s,'oven','tech',1,'service-check'),null);
+snapshot();
+ticks(80);
+assert.equal(s.operations.tasks.find(x=>x.id==='urgent').phase,'done');
+assert.equal(s.operations.tasks.find(x=>x.id==='follow').phase,'done');
+assert.equal(s.operations.calendar.find(x=>x.id==='opening').phase,'conflict');
+assert.equal(s.operations.calendar.find(x=>x.id==='flex').phase,'done');
+assert(command({type:'calendar_delay',event:'opening',tick:s.tick+1}).ok);ticks(10);
+assert.equal(s.operations.calendar.find(x=>x.id==='opening').phase,'done');
+// Same board geometry/validation as the independent assembly composer.
+const board=c.operations.products[0].board,placements=[{id:'p1',part:'flour_piece',slot:'',x:.4,y:.4,angle:0,scale:1,mirror:false},{id:'p2',part:'flour_piece',slot:'',x:.6,y:.6,angle:0,scale:1,mirror:false}];
+const result=r.assemblyResult(board,placements);
+const flourBefore=s.logistics.sites.oven.stock.flour;
+assert(command({type:'product_draft',product:'recipe',result}).ok);
+assert.equal(s.logistics.sites.oven.stock.flour,flourBefore);
+assert(command({type:'product_revision',product:'recipe',result,price:5}).ok);
+assert.equal(s.logistics.sites.oven.stock.flour,flourBefore);
+assert.deepEqual(s.operations.revision[0].materials,[{resource_id:'flour',amount:2}]);
+assert(command({type:'produce',product:'recipe',revision:1}).ok);
+assert.equal(s.logistics.sites.oven.stock.flour,flourBefore-2);
+assert(command({type:'utility_link',link:'line_oven',enabled:false}).ok);ticks(3);
+assert.equal(r.opsUtilityReady(s,'oven'),false);
+const left=s.operations.production[0].remaining;ticks(10);assert.equal(s.operations.production[0].remaining,left);
+const second=r.assemblyResult(board,placements.slice(0,1));
+assert(command({type:'product_revision',product:'recipe',result:second,price:6}).ok);
+assert.equal(s.operations.production[0].revision,1);
+assert(command({type:'utility_link',link:'line_oven',enabled:true}).ok);ticks(left);
+assert.equal(s.operations.production[0].state,'done');assert.equal(s.operations.production[0].price,5);
+const coins=s.resources.coin;
+assert(command({type:'sell',id:s.operations.production[0].id}).ok);
+assert.equal(s.resources.coin,coins+5);
+assert(!command({type:'sell',id:s.operations.production[0].id}).ok);
+assert(command({type:'produce',product:'recipe',revision:2}).ok);
+ticks(25);
+assert.equal(s.operations.production[1].state,'done');
+assert(command({type:'furniture_place',building:'home',part:'table',floor:'floor',x:1,y:2,rotation:0}).reason==='access');
+assert(command({type:'furniture_place',building:'home',part:'table',floor:'floor',x:2,y:1,rotation:0}).ok);
+const held=r.reserveInteriorForService(c,s,'home','seat','service-seat',1);assert(held);
+assert.equal(r.reserveInteriorForService(c,held,'home','seat','other',1),null);
+assert(!r.command(c,held,{kind:'operations',seq:held.sequence+1,action:{type:'furniture_move',building:'home',part:'seat',floor:'floor',x:3,y:1,rotation:0}}).ok);
+const cleaned=r.releaseInteriorForService(c,held,'service-seat');assert(cleaned.operations.furniture.home.find(x=>x.id==='seat').cleanUntil>s.tick);
+assert.equal(r.reserveInteriorForService(c,cleaned,'home','seat','other',1),null);
+let sawCargo=false;for(let i=0;i<120;i++){ticks(1);if(s.operations.vehicles.some(v=>v.cargo.length)){sawCargo=true;snapshot();break;}}
+assert(sawCargo);ticks(80);assert((s.logistics.sites.home.stock.bread??0)>=1);
+let ride=r.reserveRideForService(c,s,'delivery','oven','home',['person-1','person-2'],'ride-service');assert(ride);
+assert.equal(r.reserveRideForService(c,ride,'delivery','oven','home',['person-1'],'duplicate'),null);
+for(let i=0;i<1000&&r.rideStatus(ride,'ride-service')!=='arrived';i++)ride=r.advanceStrategy(c,ride);
+assert.equal(r.rideStatus(ride,'ride-service'),'arrived');
+ride=r.releaseRideForService(ride,'ride-service');assert.equal(r.rideStatus(ride,'ride-service'),null);
+const raw=snapshot();fs.writeFileSync('/tmp/questoria-operations-checkpoint.json',raw);
+for(const corrupt of [{...c,operations:{...c.operations,tasks:c.operations.tasks.map(t=>t.id==='urgent'?{...t,requires:['final']}:t)}},
+ {...c,operations:{...c.operations,interiors:c.operations.interiors.map(i=>({...i,initial:[...i.initial,{id:'blocked',type:'table',floor:'floor',x:1,y:2,rotation:0}]}))}}])assert(!r.isStrategyConfig(corrupt));
+const forged=JSON.parse(raw);forged.operations.workers[0].fatigue=999;assert.equal(r.restoreStrategy(c,JSON.stringify(forged)),null);
+const early={...c,goal:{kind:'operations',task:'urgent'}};assert(r.isStrategyConfig(early));let e=r.initialStrategy(early);for(let n=0;n<100&&e.phase==='active';n++)e=r.advanceStrategy(early,e);assert.equal(e.phase,'won');
+const vehicleConfig=structuredClone(c);vehicleConfig.operations.tasks=vehicleConfig.operations.tasks.filter(x=>x.id!=='follow');vehicleConfig.operations.tasks.find(x=>x.id==='final').requires=['urgent'];vehicleConfig.operations.tasks[0].vehicle='response';vehicleConfig.operations.vehicles.push({id:'response',label:'Einsatzwagen',home:'field',capacity:2,move_ticks:2});
+assert(r.isStrategyConfig(vehicleConfig));let vs=r.initialStrategy(vehicleConfig),sawBoarded=false;
+for(let n=0;n<200;n++){vs=r.advanceStrategy(vehicleConfig,vs);const w=vs.operations.workers.find(x=>x.id==='worker'),v=vs.operations.vehicles.find(x=>x.id==='response');if(w.carriedBy){sawBoarded=true;assert.equal(w.carriedBy,v.id);assert.equal(w.x,v.x);assert.equal(w.y,v.y);}}
+assert(sawBoarded);assert.equal(vs.operations.tasks.find(x=>x.id==='urgent').phase,'done');assert.equal(vs.operations.vehicles.find(x=>x.id==='response').phase,'idle');assert.deepEqual(r.restoreStrategy(vehicleConfig,JSON.stringify(vs)),vs);
+const groupConfig=structuredClone(c);groupConfig.operations.interiors[0].initial[0].group='tablegroup';groupConfig.operations.interiors[0].initial.push({id:'seat2',type:'chair',floor:'floor',x:2,y:1,rotation:0,group:'tablegroup'});
+assert(r.isStrategyConfig(groupConfig));const gs=r.initialStrategy(groupConfig),group=r.reserveInteriorForService(groupConfig,gs,'home','seat','group-service',2);assert(group);assert.equal(group.operations.furniture.home.reduce((n,x)=>n+x.uses.reduce((m,u)=>m+u.count,0),0),2);
+const shiftConfig=structuredClone(c);shiftConfig.operations.tasks=shiftConfig.operations.tasks.filter(x=>x.id!=='follow');shiftConfig.operations.tasks.find(x=>x.id==='final').requires=['urgent'];shiftConfig.operations.tasks[0].duration_ticks=100;shiftConfig.operations.tasks[0].replace_staff=true;
+shiftConfig.operations.staff[0].shifts=[{start:0,end:40}];shiftConfig.operations.staff.push({id:'worker_z',label:'Ersatz',role:'tech',qualifications:['electric'],home:'home',shifts:[{start:30,end:1600}],move_ticks:2});
+assert(r.isStrategyConfig(shiftConfig));let ss=r.initialStrategy(shiftConfig),sawReplacement=false;for(let n=0;n<250;n++){ss=r.advanceStrategy(shiftConfig,ss);if(ss.operations.tasks.find(t=>t.id==='urgent').workers.includes('worker_z'))sawReplacement=true;}
+assert(sawReplacement);assert.equal(ss.operations.tasks.find(t=>t.id==='urgent').phase,'done');assert.deepEqual(r.restoreStrategy(shiftConfig,JSON.stringify(ss)),ss);
+// A destroyed stock site cannot refund physical goods. Explicit cancellation
+// still releases the exclusive crew, rather than leaving an orphaned lease.
+let destroyed=r.initialStrategy(c);destroyed=r.advanceStrategy(c,destroyed);destroyed=r.advanceStrategy(c,destroyed);
+destroyed={...destroyed,structures:destroyed.structures.filter(b=>b.id!=='oven')};
+const released=r.command(c,destroyed,{kind:'operations',seq:destroyed.sequence+1,action:{type:'cancel_task',task:'urgent'}});
+assert(released.ok);assert.equal(released.state.operations.tasks.find(t=>t.id==='urgent').phase,'cancelled');assert(!released.state.operations.workers.some(w=>w.reservedBy==='task:urgent'));
+console.log('Operations: staff exclusivity, calendar conflict/delay, utility outage/resume, material escrow, revision, sale idempotency, interior access/cleaning, cargo/ride identity, replay and goal passed.');

@@ -234,6 +234,8 @@
         "/events/*/config/research/*/facility": "Strategie: vorhandener Gebäudetyp; fertiges eigenes Gebäude erforderlich.",
         "/events/*/config/research/*/requires": "Strategie: Forschungs-IDs derselben Partie; keine Zyklen, einschließlich Freischaltung des Forschungsgebäudes.",
         "/events/*/config/research/*/costs/*/resource_id": "Strategie: ID aus resources. Kosten beim Einreihen sofort abgebucht.",
+        "/events/*/config/management/profiles/*/sprite_asset_id": "Management: optionales Besuchersprite der Rolle sprite.",
+        "/events/*/config/management/offers/*/sprite_asset_id": "Management: optionale Stationsillustration der Rolle sprite.",
         "/events/*/config/research/*/sprite_asset_id": "Strategie: optionale Asset-ID der Rolle sprite; vorhandene passende Weltmedien zuerst suchen.",
         "/events/*/config/research/*/unit_damage_bonus/unit": "Strategie: Einheitentyp aus units; Bonus nur für eigene Einheiten nach Abschluss.",
         "/events/*/config/buildings/*/requires_research": "Strategie: erst nach Abschluss aller genannten research-IDs bauen.",

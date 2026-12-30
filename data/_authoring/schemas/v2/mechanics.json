@@ -9134,7 +9134,7 @@
     "strategy_simulation": {
       "since": 2,
       "placement": "inline",
-      "summary": "Isolierte Echtzeitstrategie: Gebäude, Ressourcen, Einheiten, Forschung, Tech-Tree, Befehle und animierter Kampf mit gemeinsamem Stadt-Kern.",
+      "summary": "Isolierte Echtzeitstrategie: Gebäude, Ressourcen, Einheiten, Forschung, Tech-Tree, Befehle und animierter Kampf mit gemeinsamem Stadt-Kern. Optional Besucher, Dienstleistung, Personal, Kalender, Versorgung, Fahrten, Innenräume, Produktfertigung und Nachfrage/Finanzen.",
       "combines": [
         "dialog",
         "storybook"
@@ -9149,7 +9149,10 @@
         "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum.",
         "Optional economy: echte Arbeitskräfte, gestufter lokaler Bedarf, Dienste, Abgaben, Unterhalt, begrenzte Handelspartner mit Bestand/Kasse und Preisgrenzen. logistics.plans schrittweise Rundfahrt (reserve, wait_ticks), track_production erfasst fertiggestellte Mengen. economy_lab demonstriert den integrierten Aufbau.",
         "Optional terrain: Rasteroberflächen, Höhe, Baugrund und Tunnel; Land/Wasser/Luft/Untergrund, bidirektionale passages. Fortifications je Gebäudetyp: Mauer, Tor, Rampe, Turm, Brücke; Mauerlinie atomar, Reparatur, optionale Turmbesatzung, getrennte begehbare Oberseiten. crossing_lab zeigt alle Bewegungsarten und die Brücke. Tordurchgang beeinflusst lokale Warenwege.",
-        "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe."
+        "Optional opponent: ausschließlich Solo-Gegner-KI mit eigenem Ressourcenkonto, echten gemeinsamen Bau-/Ausbildungs-/Forschungs-/Bewegungsbefehlen, Wiederaufbau, Prioritäten, Reserven und Reaktionsintervall; authorierte Marktangebote nutzen reale Partnervorräte. Kein Multiplayer. opponent_lab ist kurze Überlebensprobe.",
+        "management optional v2: Geld in Cent, Zeit in gemeinsamen 50-ms-Ticks; keine Kampf-/Forschungspflicht. profiles definieren Bedürfnisse und Präferenzen, arrivals Gruppengröße/Ankunft, offers Standort/Treffpunkt, Kapazität/Schalter, Kosten, Ticket und Prozessschritte. Semantische Prüfung und grafisches Stations-/Kassenpanel; Management-Ziel served/revenue/arrived/contracts/satisfaction.",
+        "Optionales management.analytics: Zeitfenster/Nachfrage, frei kaufbare Werbekampagnen, Reputation, 24 rollierende Perioden und statistischer Ankunfts-Rückstau nur für nicht reservierte, noch nicht zugelassene Gruppen. Aktive Gäste und Buchungen behalten Identität.",
+        "Optional operations: Rollen und Qualifikationen, reale Schichten und Mitarbeiterzuweisung, Einsatzaufträge, Kalender, priorisierte Netze, Stationsfahrzeuge und Lagertransfers, Filialbudget sowie begehbare Innenräume und versionierte Montageprodukte. Alle Referenzen auf vorhandene eigene Startgebäude; lokale Bestände über logistics, Kosten über globale currency. Betriebsziel operations wählt task, event oder product+amount, ohne Auswahl alle Aufgaben. Operations-Labor zeigt austauschbare Beispiele, keine Pflichtkampagne. Die Werkstatt nutzt assembly_composer und sichert Entwurf getrennt von Produktionsauftrag."
       ],
       "examples": {
         "harbour": {
@@ -11451,6 +11454,1478 @@
                           }
                         ],
                         "win": "win"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "management_park": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "management_park",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "park_lab",
+                      "title": "Erlebnispark Höhenhain",
+                      "instruction": "Öffne die Stationen und betreue die Gäste.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1800,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "cash",
+                          "label": "Kasse",
+                          "initial": 10000,
+                          "capacity": 100000
+                        },
+                        {
+                          "id": "ingredients",
+                          "label": "Zutaten",
+                          "initial": 100,
+                          "capacity": 1000
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "attraction",
+                          "label": "Rundfahrt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        },
+                        {
+                          "id": "snackbar",
+                          "label": "Imbiss",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        }
+                      ],
+                      "units": [],
+                      "starting_buildings": [
+                        {
+                          "id": "park",
+                          "type": "attraction",
+                          "side": "player",
+                          "x": 4,
+                          "y": 2
+                        },
+                        {
+                          "id": "cafe",
+                          "type": "snackbar",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "protect": "park",
+                      "goal": {
+                        "kind": "management",
+                        "metric": "served",
+                        "amount": 20
+                      },
+                      "management": {
+                        "currency": "cash",
+                        "exit": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "profiles": [
+                          {
+                            "id": "family",
+                            "label": "Familie",
+                            "budget": 10000,
+                            "patience_ticks": 1200,
+                            "move_ticks": 5,
+                            "min_bind_ticks": 20,
+                            "max_visits": 3,
+                            "needs": [
+                              {
+                                "id": "fun",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              },
+                              {
+                                "id": "food",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              }
+                            ],
+                            "no_offer": "wait",
+                            "group_policy": "together",
+                            "prefer": [
+                              "ride"
+                            ]
+                          }
+                        ],
+                        "arrivals": [
+                          {
+                            "id": "families",
+                            "profile": "family",
+                            "entry": {
+                              "x": 0,
+                              "y": 3
+                            },
+                            "start_tick": 1,
+                            "every_ticks": 30,
+                            "groups": 12,
+                            "size": 3
+                          }
+                        ],
+                        "offers": [
+                          {
+                            "id": "ride",
+                            "label": "Rundfahrt",
+                            "site": "park",
+                            "entry": {
+                              "x": 4,
+                              "y": 3
+                            },
+                            "price": 200,
+                            "capacity": 12,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 100,
+                            "min_batch": 9,
+                            "departure_ticks": 150,
+                            "tags": [
+                              "ride"
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "fun",
+                                "amount": 100
+                              }
+                            ],
+                            "quality": 90
+                          },
+                          {
+                            "id": "snack",
+                            "label": "Imbiss",
+                            "site": "cafe",
+                            "entry": {
+                              "x": 7,
+                              "y": 3
+                            },
+                            "price": 150,
+                            "capacity": 6,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 40,
+                            "tags": [
+                              "food"
+                            ],
+                            "materials": [
+                              {
+                                "resource_id": "ingredients",
+                                "amount": 1
+                              }
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "food",
+                                "amount": 100
+                              }
+                            ],
+                            "quality": 80
+                          }
+                        ],
+                        "max_active": 100
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "management_restaurant": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "management_restaurant",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "restaurant_lab",
+                      "title": "Restaurant am Platz",
+                      "instruction": "Öffne die Stationen und betreue die Gäste.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1800,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "cash",
+                          "label": "Kasse",
+                          "initial": 10000,
+                          "capacity": 100000
+                        },
+                        {
+                          "id": "ingredients",
+                          "label": "Zutaten",
+                          "initial": 100,
+                          "capacity": 1000
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "dining",
+                          "label": "Restaurant",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        }
+                      ],
+                      "units": [],
+                      "starting_buildings": [
+                        {
+                          "id": "restaurant",
+                          "type": "dining",
+                          "side": "player",
+                          "x": 5,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "protect": "restaurant",
+                      "goal": {
+                        "kind": "management",
+                        "metric": "served",
+                        "amount": 12
+                      },
+                      "management": {
+                        "currency": "cash",
+                        "exit": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "profiles": [
+                          {
+                            "id": "guest",
+                            "label": "Gäste",
+                            "budget": 2000,
+                            "patience_ticks": 1200,
+                            "move_ticks": 5,
+                            "min_bind_ticks": 20,
+                            "max_visits": 3,
+                            "needs": [
+                              {
+                                "id": "meal",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              }
+                            ],
+                            "no_offer": "wait",
+                            "prefer": [
+                              "meal"
+                            ]
+                          }
+                        ],
+                        "arrivals": [
+                          {
+                            "id": "guests",
+                            "profile": "guest",
+                            "entry": {
+                              "x": 0,
+                              "y": 3
+                            },
+                            "start_tick": 1,
+                            "every_ticks": 70,
+                            "groups": 10,
+                            "size": 2
+                          }
+                        ],
+                        "offers": [
+                          {
+                            "id": "meal",
+                            "label": "Restaurant",
+                            "site": "restaurant",
+                            "entry": {
+                              "x": 5,
+                              "y": 3
+                            },
+                            "price": 900,
+                            "capacity": 4,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 50,
+                            "min_batch": 1,
+                            "tags": [
+                              "meal"
+                            ],
+                            "quality": 95,
+                            "fulfill": [
+                              {
+                                "need": "meal",
+                                "amount": 100
+                              }
+                            ],
+                            "process": [
+                              {
+                                "id": "sit",
+                                "label": "Platz nehmen",
+                                "ticks": 20
+                              },
+                              {
+                                "id": "order",
+                                "label": "Bestellen",
+                                "ticks": 20
+                              },
+                              {
+                                "id": "prepare",
+                                "label": "Zubereiten",
+                                "ticks": 70,
+                                "materials": [
+                                  {
+                                    "resource_id": "ingredients",
+                                    "amount": 2
+                                  }
+                                ]
+                              },
+                              {
+                                "id": "serve",
+                                "label": "Servieren",
+                                "ticks": 20
+                              },
+                              {
+                                "id": "eat",
+                                "label": "Essen",
+                                "ticks": 60
+                              },
+                              {
+                                "id": "clean",
+                                "label": "Reinigen",
+                                "ticks": 20
+                              }
+                            ]
+                          }
+                        ],
+                        "contracts": [
+                          {
+                            "id": "rent",
+                            "label": "Miete",
+                            "direction": "cost",
+                            "amount": 2000,
+                            "due_tick": 600
+                          }
+                        ],
+                        "max_active": 100
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "management_event": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "management_event",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "event_lab",
+                      "title": "Konzert am Fluss",
+                      "instruction": "Öffne die Stationen und betreue die Gäste.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1800,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "cash",
+                          "label": "Kasse",
+                          "initial": 10000,
+                          "capacity": 100000
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "cashdesk",
+                          "label": "Kasse",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        },
+                        {
+                          "id": "entry",
+                          "label": "Einlass",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        },
+                        {
+                          "id": "showstage",
+                          "label": "Bühne",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        }
+                      ],
+                      "units": [],
+                      "starting_buildings": [
+                        {
+                          "id": "box",
+                          "type": "cashdesk",
+                          "side": "player",
+                          "x": 2,
+                          "y": 2
+                        },
+                        {
+                          "id": "gatehouse",
+                          "type": "entry",
+                          "side": "player",
+                          "x": 4,
+                          "y": 2
+                        },
+                        {
+                          "id": "stage",
+                          "type": "showstage",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "protect": "box",
+                      "goal": {
+                        "kind": "management",
+                        "metric": "served",
+                        "amount": 60
+                      },
+                      "management": {
+                        "currency": "cash",
+                        "exit": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "profiles": [
+                          {
+                            "id": "fan",
+                            "label": "Besucher",
+                            "budget": 2500,
+                            "patience_ticks": 1200,
+                            "move_ticks": 5,
+                            "min_bind_ticks": 20,
+                            "max_visits": 3,
+                            "needs": [
+                              {
+                                "id": "music",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              }
+                            ],
+                            "no_offer": "wait",
+                            "prefer": [
+                              "entry",
+                              "music"
+                            ]
+                          }
+                        ],
+                        "arrivals": [
+                          {
+                            "id": "fans",
+                            "profile": "fan",
+                            "entry": {
+                              "x": 0,
+                              "y": 3
+                            },
+                            "start_tick": 1,
+                            "every_ticks": 10,
+                            "groups": 25,
+                            "size": 1,
+                            "reservation": "early"
+                          }
+                        ],
+                        "tickets": [
+                          {
+                            "id": "concert",
+                            "label": "Konzertticket",
+                            "price": 500,
+                            "quota": 25,
+                            "valid_ticks": 1000,
+                            "zone": "event"
+                          }
+                        ],
+                        "reservations": [
+                          {
+                            "id": "early",
+                            "offer": "gate",
+                            "start_tick": 0,
+                            "end_tick": 500,
+                            "places": 10,
+                            "priority": 10
+                          }
+                        ],
+                        "zones": [
+                          {
+                            "id": "event",
+                            "cells": [
+                              {
+                                "x": 5,
+                                "y": 3
+                              },
+                              {
+                                "x": 6,
+                                "y": 3
+                              },
+                              {
+                                "x": 7,
+                                "y": 3
+                              },
+                              {
+                                "x": 8,
+                                "y": 3
+                              }
+                            ]
+                          }
+                        ],
+                        "offers": [
+                          {
+                            "id": "ticket",
+                            "label": "Ticketkasse",
+                            "site": "box",
+                            "entry": {
+                              "x": 2,
+                              "y": 3
+                            },
+                            "price": 0,
+                            "capacity": 1,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 20,
+                            "ticket_sale": "concert",
+                            "tags": [
+                              "entry"
+                            ]
+                          },
+                          {
+                            "id": "gate",
+                            "label": "Einlass",
+                            "site": "gatehouse",
+                            "entry": {
+                              "x": 4,
+                              "y": 3
+                            },
+                            "price": 0,
+                            "capacity": 1,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 15,
+                            "requires_ticket": "concert",
+                            "consume_ticket": true,
+                            "tags": [
+                              "entry"
+                            ]
+                          },
+                          {
+                            "id": "show",
+                            "label": "Konzert",
+                            "site": "stage",
+                            "entry": {
+                              "x": 7,
+                              "y": 3
+                            },
+                            "price": 0,
+                            "capacity": 12,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 120,
+                            "zone": "event",
+                            "tags": [
+                              "music"
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "music",
+                                "amount": 100
+                              }
+                            ],
+                            "min_batch": 6,
+                            "departure_ticks": 200,
+                            "quality": 95
+                          }
+                        ],
+                        "contracts": [
+                          {
+                            "id": "venue",
+                            "label": "Geländemiete",
+                            "direction": "cost",
+                            "amount": 1500,
+                            "due_tick": 100
+                          },
+                          {
+                            "id": "sponsor",
+                            "label": "Sponsor",
+                            "direction": "income",
+                            "amount": 2500,
+                            "due_tick": 500,
+                            "requires_served": 20
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "management_analytics": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "management_analytics",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "analytics_lab",
+                      "title": "Parkbetrieb mit Nachfrage",
+                      "instruction": "Öffne die Stationen und betreue die Gäste.",
+                      "columns": 10,
+                      "rows": 7,
+                      "duration_ticks": 1800,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "cash",
+                          "label": "Kasse",
+                          "initial": 10000,
+                          "capacity": 100000
+                        },
+                        {
+                          "id": "ingredients",
+                          "label": "Zutaten",
+                          "initial": 100,
+                          "capacity": 1000
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "attraction",
+                          "label": "Rundfahrt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        },
+                        {
+                          "id": "snackbar",
+                          "label": "Imbiss",
+                          "width": 1,
+                          "height": 1,
+                          "health": 100,
+                          "build_ticks": 20,
+                          "costs": []
+                        }
+                      ],
+                      "units": [],
+                      "starting_buildings": [
+                        {
+                          "id": "park",
+                          "type": "attraction",
+                          "side": "player",
+                          "x": 4,
+                          "y": 2
+                        },
+                        {
+                          "id": "cafe",
+                          "type": "snackbar",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "protect": "park",
+                      "goal": {
+                        "kind": "management",
+                        "metric": "served",
+                        "amount": 20
+                      },
+                      "management": {
+                        "currency": "cash",
+                        "exit": {
+                          "x": 0,
+                          "y": 4
+                        },
+                        "profiles": [
+                          {
+                            "id": "family",
+                            "label": "Familie",
+                            "budget": 10000,
+                            "patience_ticks": 1200,
+                            "move_ticks": 5,
+                            "min_bind_ticks": 20,
+                            "max_visits": 3,
+                            "needs": [
+                              {
+                                "id": "fun",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              },
+                              {
+                                "id": "food",
+                                "initial": 100,
+                                "max": 100,
+                                "rate": 1,
+                                "weight": 3
+                              }
+                            ],
+                            "no_offer": "wait",
+                            "group_policy": "together",
+                            "prefer": [
+                              "ride"
+                            ]
+                          }
+                        ],
+                        "arrivals": [
+                          {
+                            "id": "families",
+                            "profile": "family",
+                            "entry": {
+                              "x": 0,
+                              "y": 3
+                            },
+                            "start_tick": 1,
+                            "every_ticks": 30,
+                            "groups": 12,
+                            "size": 3
+                          }
+                        ],
+                        "offers": [
+                          {
+                            "id": "ride",
+                            "label": "Rundfahrt",
+                            "site": "park",
+                            "entry": {
+                              "x": 4,
+                              "y": 3
+                            },
+                            "price": 200,
+                            "capacity": 12,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 100,
+                            "min_batch": 9,
+                            "departure_ticks": 150,
+                            "tags": [
+                              "ride"
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "fun",
+                                "amount": 100
+                              }
+                            ],
+                            "quality": 90
+                          },
+                          {
+                            "id": "snack",
+                            "label": "Imbiss",
+                            "site": "cafe",
+                            "entry": {
+                              "x": 7,
+                              "y": 3
+                            },
+                            "price": 150,
+                            "capacity": 6,
+                            "servers": 1,
+                            "max_queue": 100,
+                            "duration_ticks": 40,
+                            "tags": [
+                              "food"
+                            ],
+                            "materials": [
+                              {
+                                "resource_id": "ingredients",
+                                "amount": 1
+                              }
+                            ],
+                            "fulfill": [
+                              {
+                                "need": "food",
+                                "amount": 100
+                              }
+                            ],
+                            "quality": 80
+                          }
+                        ],
+                        "max_active": 100,
+                        "analytics": {
+                          "period_ticks": 100,
+                          "detail": "statistical",
+                          "backlog_groups": 120,
+                          "reputation_weight": 20,
+                          "windows": [
+                            {
+                              "start_tick": 0,
+                              "end_tick": 200,
+                              "percent": 150
+                            }
+                          ],
+                          "campaigns": [
+                            {
+                              "id": "flyers",
+                              "label": "Parkwerbung",
+                              "cost": 100,
+                              "duration_ticks": 200,
+                              "boost_percent": 50
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "operations_lab": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "operations_lab",
+                      "title": "Betriebswerkstatt",
+                      "instruction": "Plane Personal, Veranstaltungen, Versorgung, Fahrten und Produkte.",
+                      "columns": 8,
+                      "rows": 6,
+                      "duration_ticks": 1600,
+                      "blocked": [
+                        {
+                          "x": 4,
+                          "y": 0
+                        },
+                        {
+                          "x": 4,
+                          "y": 5
+                        }
+                      ],
+                      "resources": [
+                        {
+                          "id": "coin",
+                          "label": "Münzen",
+                          "initial": 30,
+                          "capacity": 100
+                        },
+                        {
+                          "id": "grain",
+                          "label": "Korn",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "flour",
+                          "label": "Mehl",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "water",
+                          "label": "Wasser",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "bread",
+                          "label": "Brot",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "bran",
+                          "label": "Kleie",
+                          "initial": 0,
+                          "capacity": 40
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "farm",
+                          "label": "Korngarten",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 2
+                            }
+                          ],
+                          "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+                          "storage": [
+                            {
+                              "resource_id": "grain",
+                              "capacity": 8
+                            }
+                          ]
+                        },
+                        {
+                          "id": "mill",
+                          "label": "Mühle",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 3
+                            }
+                          ],
+                          "sprite_asset_id": "4c02e2d39bb377b3745f40500f0bea0d.webp",
+                          "storage": [
+                            {
+                              "resource_id": "grain",
+                              "capacity": 6
+                            },
+                            {
+                              "resource_id": "flour",
+                              "capacity": 4
+                            }
+                          ]
+                        },
+                        {
+                          "id": "bakery",
+                          "label": "Bäckerei",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 3
+                            }
+                          ],
+                          "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+                          "storage": [
+                            {
+                              "resource_id": "flour",
+                              "capacity": 4
+                            },
+                            {
+                              "resource_id": "water",
+                              "capacity": 6
+                            },
+                            {
+                              "resource_id": "bread",
+                              "capacity": 6
+                            },
+                            {
+                              "resource_id": "bran",
+                              "capacity": 6
+                            }
+                          ]
+                        },
+                        {
+                          "id": "market",
+                          "label": "Markt-Lager",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 3
+                            }
+                          ],
+                          "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 8
+                            }
+                          ]
+                        }
+                      ],
+                      "units": [
+                        {
+                          "id": "guard",
+                          "label": "Wache",
+                          "health": 18,
+                          "move_ticks": 5,
+                          "damage": 4,
+                          "range": 2,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 3
+                            }
+                          ],
+                          "train_ticks": 30
+                        }
+                      ],
+                      "starting_buildings": [
+                        {
+                          "id": "field",
+                          "type": "farm",
+                          "side": "player",
+                          "x": 0,
+                          "y": 2,
+                          "stock": [
+                            {
+                              "resource_id": "grain",
+                              "amount": 6
+                            }
+                          ]
+                        },
+                        {
+                          "id": "millhouse",
+                          "type": "mill",
+                          "side": "player",
+                          "x": 3,
+                          "y": 1
+                        },
+                        {
+                          "id": "oven",
+                          "type": "bakery",
+                          "side": "player",
+                          "x": 5,
+                          "y": 3,
+                          "stock": [
+                            {
+                              "resource_id": "flour",
+                              "amount": 4
+                            },
+                            {
+                              "resource_id": "water",
+                              "amount": 4
+                            }
+                          ]
+                        },
+                        {
+                          "id": "home",
+                          "type": "market",
+                          "side": "player",
+                          "x": 7,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "logistics": {
+                        "step_ticks": 8,
+                        "max_carriers": 4,
+                        "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+                        "starting_routes": []
+                      },
+                      "protect": "home",
+                      "goal": {
+                        "kind": "operations",
+                        "task": "final"
+                      },
+                      "operations": {
+                        "day_ticks": 1600,
+                        "currency": "coin",
+                        "roles": [
+                          {
+                            "id": "tech",
+                            "label": "Technik"
+                          },
+                          {
+                            "id": "cook",
+                            "label": "Küche"
+                          }
+                        ],
+                        "qualifications": [
+                          "electric"
+                        ],
+                        "training": [
+                          {
+                            "qualification": "electric",
+                            "duration_ticks": 15,
+                            "cost": 2,
+                            "roles": [
+                              "tech"
+                            ]
+                          }
+                        ],
+                        "staff": [
+                          {
+                            "id": "worker",
+                            "label": "Techniker",
+                            "role": "tech",
+                            "qualifications": [
+                              "electric"
+                            ],
+                            "home": "home",
+                            "shifts": [
+                              {
+                                "start": 0,
+                                "end": 1600,
+                                "breaks": [
+                                  {
+                                    "start": 1250,
+                                    "end": 1300
+                                  }
+                                ]
+                              }
+                            ],
+                            "wage": 1,
+                            "pay_ticks": 400,
+                            "move_ticks": 2
+                          },
+                          {
+                            "id": "baker",
+                            "label": "Bäcker",
+                            "role": "cook",
+                            "home": "oven",
+                            "shifts": [
+                              {
+                                "start": 0,
+                                "end": 1600
+                              }
+                            ]
+                          }
+                        ],
+                        "tasks": [
+                          {
+                            "id": "urgent",
+                            "label": "Anschluss prüfen",
+                            "site": "oven",
+                            "release_tick": 1,
+                            "priority": 90,
+                            "duration_ticks": 20,
+                            "staff": [
+                              {
+                                "role": "tech",
+                                "count": 1,
+                                "qualification": "electric"
+                              }
+                            ],
+                            "materials": [
+                              {
+                                "resource_id": "water",
+                                "amount": 1
+                              }
+                            ]
+                          },
+                          {
+                            "id": "follow",
+                            "label": "Mühle prüfen",
+                            "site": "millhouse",
+                            "release_tick": 1,
+                            "priority": 50,
+                            "duration_ticks": 20,
+                            "staff": [
+                              {
+                                "role": "tech",
+                                "count": 1
+                              }
+                            ]
+                          },
+                          {
+                            "id": "final",
+                            "label": "Abnahme",
+                            "site": "home",
+                            "release_tick": 1500,
+                            "priority": 0,
+                            "duration_ticks": 10,
+                            "requires": [
+                              "urgent",
+                              "follow"
+                            ],
+                            "staff": [],
+                            "auto": false
+                          }
+                        ],
+                        "calendar": [
+                          {
+                            "id": "setup",
+                            "label": "Aufbau",
+                            "site": "home",
+                            "start_tick": 12,
+                            "setup_ticks": 10,
+                            "open_ticks": 30,
+                            "teardown_ticks": 10,
+                            "followup_ticks": 5
+                          },
+                          {
+                            "id": "opening",
+                            "label": "Fester Einlass",
+                            "site": "home",
+                            "start_tick": 20,
+                            "setup_ticks": 0,
+                            "open_ticks": 5,
+                            "teardown_ticks": 0,
+                            "requires": [
+                              "setup"
+                            ],
+                            "fixed": true
+                          },
+                          {
+                            "id": "flex",
+                            "label": "Technikprobe",
+                            "site": "home",
+                            "start_tick": 20,
+                            "setup_ticks": 0,
+                            "open_ticks": 10,
+                            "teardown_ticks": 0,
+                            "requires": [
+                              "setup"
+                            ],
+                            "buffer_ticks": 2
+                          }
+                        ],
+                        "utilities": {
+                          "nodes": [
+                            {
+                              "id": "source",
+                              "building": "field",
+                              "medium": "energy",
+                              "production": 5
+                            },
+                            {
+                              "id": "mill",
+                              "building": "millhouse",
+                              "medium": "energy",
+                              "demand": 2,
+                              "priority": 3
+                            },
+                            {
+                              "id": "oven",
+                              "building": "oven",
+                              "medium": "energy",
+                              "demand": 3,
+                              "priority": 10
+                            }
+                          ],
+                          "links": [
+                            {
+                              "id": "line_oven",
+                              "from": "source",
+                              "to": "oven",
+                              "capacity": 3
+                            },
+                            {
+                              "id": "line_mill",
+                              "from": "source",
+                              "to": "mill",
+                              "capacity": 2
+                            }
+                          ]
+                        },
+                        "sites": [
+                          {
+                            "id": "north",
+                            "label": "Nordfiliale",
+                            "buildings": [
+                              "field",
+                              "millhouse"
+                            ],
+                            "rent": 1,
+                            "rent_ticks": 100,
+                            "budget": 20
+                          },
+                          {
+                            "id": "south",
+                            "label": "Südfiliale",
+                            "buildings": [
+                              "oven",
+                              "home"
+                            ],
+                            "rent": 1,
+                            "rent_ticks": 100,
+                            "budget": 30
+                          }
+                        ],
+                        "routes": [
+                          {
+                            "id": "delivery",
+                            "label": "Filialfahrt",
+                            "stations": [
+                              "oven",
+                              "home"
+                            ],
+                            "dwell_ticks": 5,
+                            "departure_ticks": 5,
+                            "cargo": [
+                              {
+                                "source": "oven",
+                                "target": "home",
+                                "resource_id": "bread",
+                                "amount": 1
+                              }
+                            ]
+                          }
+                        ],
+                        "vehicles": [
+                          {
+                            "id": "van",
+                            "label": "Lieferwagen",
+                            "route": "delivery",
+                            "home": "oven",
+                            "capacity": 3,
+                            "move_ticks": 3,
+                            "maintenance_after": 20,
+                            "maintenance_ticks": 15,
+                            "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+                          }
+                        ],
+                        "interiors": [
+                          {
+                            "building": "home",
+                            "floors": [
+                              {
+                                "id": "floor",
+                                "columns": 4,
+                                "rows": 4,
+                                "entry": [
+                                  {
+                                    "x": 0,
+                                    "y": 0
+                                  }
+                                ],
+                                "doors": [
+                                  {
+                                    "x": 0,
+                                    "y": 1
+                                  }
+                                ]
+                              }
+                            ],
+                            "furniture": [
+                              {
+                                "id": "chair",
+                                "label": "Stuhl",
+                                "width": 1,
+                                "height": 1,
+                                "capacity": 1,
+                                "access": "south",
+                                "clean_ticks": 10
+                              },
+                              {
+                                "id": "table",
+                                "label": "Tisch",
+                                "width": 1,
+                                "height": 1,
+                                "capacity": 0,
+                                "access": "east"
+                              }
+                            ],
+                            "initial": [
+                              {
+                                "id": "seat",
+                                "type": "chair",
+                                "floor": "floor",
+                                "x": 1,
+                                "y": 1,
+                                "rotation": 0
+                              }
+                            ]
+                          }
+                        ],
+                        "products": [
+                          {
+                            "id": "recipe",
+                            "label": "Brot",
+                            "site": "oven",
+                            "board": {
+                              "mode": "free_design",
+                              "question": "Lege das Rezept.",
+                              "definition_id": "recipe_def",
+                              "definition_revision": 1,
+                              "parts": [
+                                {
+                                  "id": "flour_piece",
+                                  "label": "Mehl",
+                                  "quantity": 3,
+                                  "w": 0.15,
+                                  "h": 0.15
+                                }
+                              ],
+                              "slots": []
+                            },
+                            "ingredients": [
+                              {
+                                "part": "flour_piece",
+                                "resource_id": "flour",
+                                "amount": 1,
+                                "cost": 2
+                              }
+                            ],
+                            "output": {
+                              "resource_id": "bread",
+                              "amount": 1
+                            },
+                            "duration_ticks": 20,
+                            "staff": [
+                              {
+                                "role": "cook",
+                                "count": 1
+                              }
+                            ],
+                            "price": 5,
+                            "price_limit": 7
+                          }
+                        ]
                       }
                     }
                   }

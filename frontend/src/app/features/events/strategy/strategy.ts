@@ -1,4 +1,10 @@
 import {campaignFor,type StrategyCampaign} from '../../../services/strategy-core/campaign';
+import {managementAdapter} from '../../../services/strategy-core/management-adapter';
+import {ManagementPanel} from './management/management-panel';
+import {ManagementMap} from './management/management-map';
+import {managementMetric,type ManagementOrder} from '../../../services/strategy-core/management';
+import {OperationsPanel} from './operations-panel';
+import type {OpsAction} from '../../../services/strategy-core/operations';
 import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
@@ -26,7 +32,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 
 @Component({
-  selector: 'qst-strategy',
+  selector: 'qst-strategy',imports:[OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
   styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss'],
   host: { class: 'episode-stage-fill' },
@@ -93,6 +99,11 @@ export class Strategy {
     return [...(movementRoute(this.config(),s,u,{x:u.targetX,y:u.targetY,level:u.targetLevel??0})??[]),...(u.waypointOrder?.points??[]),...this.plannedRoute()];
   });
   protected readonly selected = signal<string | null>(null);
+  protected readonly operationsOpen=signal(false);
+  protected readonly operationsWorkspace=signal(false);
+  protected readonly managementOpen=signal(true);
+  protected readonly managementAdapter=managementAdapter;
+  protected readonly managementProgress=computed(()=>{const s=this.state();return s?managementMetric(s,this.config().goal.metric??'served'):0;});
   protected readonly researchOpen=signal(false);
   protected readonly diplomacyOpen=signal(false);
   protected readonly selectedAbility=signal<string|null>(null);
@@ -119,7 +130,7 @@ export class Strategy {
     const c=this.config();if(!c.logistics)return c.resources;
     const local=new Set(c.buildings.flatMap(b=>b.storage?.map(r=>r.resource_id)??[]));
     const global=new Set([...c.buildings.flatMap(b=>[...b.costs.map(m=>m.resource_id),...(b.produces?[b.produces.resource_id]:[])]),...c.units.flatMap(u=>u.costs.map(m=>m.resource_id)),...(c.research??[]).flatMap(t=>t.costs.map(m=>m.resource_id))]);
-    return c.resources.filter(r=>!local.has(r.id)||global.has(r.id)||c.civic?.currency===r.id);
+    return c.resources.filter(r=>!local.has(r.id)||global.has(r.id)||c.civic?.currency===r.id||c.management?.currency===r.id||c.operations?.currency===r.id);
   });
   protected readonly scenarioTitle=computed(()=>this.config().scenario?.goals.find(g=>g.id===this.config().scenario?.win)?.label??null);
   protected readonly scenarioProgress=computed(()=>this.state()?.scenario?.goals[this.config().scenario?.win??'']);
@@ -177,7 +188,7 @@ export class Strategy {
     this.doc.addEventListener('visibilitychange',hide);
     const timer=setInterval(()=>{
       const s=this.state();
-      if(this.turnBased()||!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
+      if(this.turnBased()||this.operationsWorkspace()||!s||s.phase!=='active'||this.paused()||this.writing()||this.fault()||this.doc.hidden||this.stage.isOpen())return;
       void this.save(strategyBatch(this.config(),s));
     },250);
     destroy.onDestroy(()=>{this.destroyed=true;this.flush();clearInterval(timer);if(this.markerTimer!==null)clearTimeout(this.markerTimer);this.doc.removeEventListener('visibilitychange',hide);});
@@ -388,7 +399,7 @@ export class Strategy {
     const missing=d?.requires_research?.find(id=>!this.completedTech().includes(id));
     this.researchOpen.set(true);this.selectedTech.set(missing??this.config().research?.[0]?.id??null);
   }
-  protected toggleResearch():void{this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.routesOpen.set(false);this.shipping.set(null);
+  protected toggleResearch():void{this.managementOpen.set(false);this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.routesOpen.set(false);this.shipping.set(null);
     this.researchOpen.update(v=>!v);
     if(this.researchOpen()&&!this.selectedTech())this.selectedTech.set(this.config().research?.[0]?.id??null);
   }
@@ -425,7 +436,7 @@ export class Strategy {
   protected pickup(d:DroppedEquipment):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing())this.apply({kind:'hero_pickup',seq:s.sequence+1,troop:u.id,type:d.id});}
   protected openEncounter(e:Encounter):void{const u=this.selectedTroop();if(u&&u.side==='player'&&Math.abs(u.x-e.x)+Math.abs(u.y-e.y)<=1)this.selectedEncounter.set(e);else this.notice.set('Held zur Figur bewegen');}
   protected encounterChoice(e:Encounter,choice:EncounterChoice):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing()){this.apply({kind:'encounter',seq:s.sequence+1,troop:u.id,type:e.id,choice:choice.id});this.selectedEncounter.set(null);}}
-  protected toggleDiplomacy():void{this.researchOpen.set(false);this.routesOpen.set(false);this.shipping.set(null);this.selectedAbility.set(null);this.diplomacyOpen.update(x=>!x);}
+  protected toggleDiplomacy():void{this.managementOpen.set(false);this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.shipping.set(null);this.selectedAbility.set(null);this.diplomacyOpen.update(x=>!x);}
   protected offerRelation(relation:Relation):void{const s=this.state();if(s&&!this.paused()&&!this.writing())this.apply({kind:'diplomacy',seq:s.sequence+1,relation});}
   protected modernize(m:Modernization):void{const s=this.state(),e=this.entity();if(s&&e&&!this.paused()&&!this.writing())this.apply({kind:'modernize',seq:s.sequence+1,entity:e.id,type:m.id});}
   protected selectAbility(a:AbilityDef):void{
@@ -476,7 +487,7 @@ export class Strategy {
   protected recipeRemaining(b:Structure):number{return this.state()?.logistics?.sites[b.id]?.remaining??0;}
   protected siteName(id:string):string{const b=this.state()?.structures.find(b=>b.id===id);return b?this.name(b.type):id;}
   protected carrierSprite():string|null{const src=this.config().logistics?.carrier_sprite_asset_id;return src?this.content.assetUrl(this.context(),src):null;}
-  protected toggleRoutes():void{this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.researchOpen.set(false);this.shipping.set(null);this.routesOpen.update(v=>!v);}
+  protected toggleRoutes():void{this.managementOpen.set(false);this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.researchOpen.set(false);this.shipping.set(null);this.routesOpen.update(v=>!v);}
   protected chooseShipment(b:Structure,key:string):void{
     if(b.side!=='player'||this.paused())return;
     this.shipping.set({source:b.id,resource_id:key,amount:1});this.notice.set('Ziellager antippen');
@@ -588,6 +599,13 @@ export class Strategy {
     this.orderMarker.set(cell);
     this.markerTimer=setTimeout(()=>{this.orderMarker.set(null);this.markerTimer=null;},850);
   }
+  protected toggleManagement():void{this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.shipping.set(null);this.managementOpen.update(v=>!v);}
+  protected toggleOperations():void{this.managementOpen.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.shipping.set(null);this.operationsOpen.update(v=>!v);if(!this.operationsOpen())this.operationsWorkspace.set(false);}
+  protected managementOrder(order:ManagementOrder):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.managementOrder(order));return;}this.apply({...order,seq:s.sequence+1});}
+  protected operationAction(action:OpsAction):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.operationAction(action));return;}this.apply({kind:'operations',seq:s.sequence+1,action});}
+  protected operationFocus(id:string):void {const b=this.state()?.structures.find(b=>b.id===id);if(b){this.selected.set(id);this.markOrder(b);}}
+  protected operationsStaffSprite(id:string):string|null {const a=this.config().operations?.staff?.find(w=>w.id===id)?.sprite_asset_id;return a?this.content.assetUrl(this.context(),a):null;}
+  protected operationsVehicleSprite(id:string):string|null {const a=this.config().operations?.vehicles?.find(v=>v.id===id)?.sprite_asset_id;return a?this.content.assetUrl(this.context(),a):null;}
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);

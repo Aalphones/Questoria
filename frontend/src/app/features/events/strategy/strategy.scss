@@ -15,3 +15,14 @@ button{color:inherit;cursor:pointer;border:0;font:inherit;touch-action:manipulat
 .round-advance{min-width:44px;min-height:44px;border:1px solid #f4d18c;background:#d6a960;color:#192f3c;border-radius:.5rem;font:inherit;font-weight:800;touch-action:manipulation}
 .round-advance:disabled{opacity:.55}
 @media(max-width:600px){.round-advance span{font-size:.72rem}}
+
+.operations-workspace{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;}
+.operations-workspace>.map-area{display:none;}
+.operations-workspace>.command-dock{height:100%;max-height:none;min-height:0;}
+.operations-dock{display:block;min-height:0;overflow:hidden;}
+.ops-map-worker,.ops-map-vehicle{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:none;transition:left .2s linear,top .2s linear;width:8%;height:8%;display:grid;place-items:center;}
+.ops-map-worker img,.ops-map-vehicle img{width:100%;height:100%;object-fit:contain;}
+.ops-map-worker small,.ops-map-vehicle small{background:#315c55;color:#fff4d8;border:1px solid #e1cc82;border-radius:.5rem;padding:.1rem .22rem;}
+.ops-map-worker b,.ops-map-vehicle b{position:absolute;right:0;bottom:0;background:#274a43;font-size:.7rem;}
+
+.management-dock{display:block;min-height:0;overflow:auto;}

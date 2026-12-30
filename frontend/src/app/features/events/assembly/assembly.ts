@@ -1,5 +1,5 @@
 import { pulseHaptic } from '../../../services/haptics';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild, ElementRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, InjectionToken, signal, untracked, viewChild, ElementRef } from '@angular/core';
 import type { AssemblyProjectWrite } from '../../../models/world-progress.types';
 import { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
@@ -15,6 +15,9 @@ import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard, projectDefinition, assemblyProjectBytes, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_RESULT_BYTES, MAX_ASSEMBLY_PROJECTS,
   isAvailable, isSequence, matches, metricValue, nearestSlot, rearrangePlacement, clampFreePlacement, parentOf, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
 
+/** Embedded product workbench uses the same board without claiming the episode cursor. */
+export const ASSEMBLY_EMBEDDED=new InjectionToken<boolean>('assemblyEmbedded');
+
 @Component({
   selector: 'qst-assembly', imports: [TaskCard], changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assembly.html', styleUrl: './assembly.scss', host: { class: 'episode-stage-fill' },
@@ -22,6 +25,9 @@ import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemb
 export class Assembly {
   readonly config = input.required<BoardConfig>();
   readonly context = input.required<EventContext>();
+  protected readonly embedded=inject(ASSEMBLY_EMBEDDED,{optional:true})===true;
+  readonly embeddedResult=output<string>();
+  readonly embeddedDraft=output<string>();
   private readonly content = inject(ContentService);
   private readonly sound = inject(GameSound);
   private readonly narration = inject(NarrationService);
@@ -95,18 +101,18 @@ export class Assembly {
   private serial = 0;
 
   constructor() {
-    this.run.trackInteraction({ assemblyPlaced: this.placed, assemblyCuts: this.cuts, assemblyAttempts: this.attempts,
+    if(!this.embedded)this.run.trackInteraction({ assemblyPlaced: this.placed, assemblyCuts: this.cuts, assemblyAttempts: this.attempts,
       assemblyAssisted: this.assisted, assemblyDone: this.done, assemblyStarted: this.started });
     effect(() => {
       const config = this.config();
       untracked(() => {
-        const stored = config.store_slot ? this.run.project(config.store_slot) : undefined;
+        const stored = !this.embedded&&config.store_slot ? this.run.project(config.store_slot) : undefined;
         this.projectRevision = stored?.revision ?? 0;
         const priorDefinition = stored && projectDefinition(stored.result);
         this.mayStore = !!config.store_slot && (!stored ||
           (priorDefinition?.definitionId === config.definition_id &&
             priorDefinition?.definitionRevision === config.definition_revision));
-        const source = config.restore_slot ? this.run.project(config.restore_slot) : undefined;
+        const source = !this.embedded&&config.restore_slot ? this.run.project(config.restore_slot) : undefined;
         const restored = source ? restoredBoard({ ...config, restore:source.result }) : restoredBoard(config);
         this.opening = restored ?? initialState(config);
         if (source && restored) this.projectMessage.set('Projekt ' + config.restore_slot + ', Revision ' + source.revision + ', geöffnet.');
@@ -409,6 +415,7 @@ export class Assembly {
     this.sound.play('gate_right');pulseHaptic(24);
   }
   protected saveDraft(): void {
+    if(this.embedded&&!this.done()){this.embeddedDraft.emit(assemblyResult(this.config(),this.placed()));return;}
     if (this.done() || !this.config().allow_incomplete || !this.mayStore || !this.ensureStorage()) return;
     this.done.set(true);
     this.notice.set('Entwurf wird ohne Lagerware gespeichert.');
@@ -449,6 +456,7 @@ export class Assembly {
   }
   protected finish(): void {
     if (!this.done()) return;
+    if(this.embedded){this.narration.stop();this.embeddedResult.emit(assemblyResult(this.config(),this.placed()));return;}
     this.narration.stop();
     const retries = this.attempts() + Number(this.assisted());
     const answer = this.segment() ? this.cuts().map(String) : arrangementAnswer(this.config(),this.placed());

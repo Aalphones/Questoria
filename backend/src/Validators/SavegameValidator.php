@@ -181,18 +181,18 @@ final class SavegameValidator
         $fail = static function (): never {
             throw new ApiException(422, 'Ungültiger Strategie-Spielstand');
         };
-        if (!is_string($raw) || strlen($raw) > 64000) {
+        if (!is_string($raw) || strlen($raw) > 220000) {
             $fail();
         }
         $value = json_decode($raw, true);
-        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value) && strlen($raw) > 24000) {
+        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && !array_key_exists('opponent', $value) && !array_key_exists('management', $value) && !array_key_exists('operations', $value) && !array_key_exists('terrainRuntime', $value) && strlen($raw) > 24000) {
             $fail();
         }
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development', 'opponent', 'enemyResources', 'management', 'operations', 'terrainRuntime']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -284,7 +284,7 @@ final class SavegameValidator
             $balances = static fn (mixed $v): bool => is_array($v) && count($v) <= 6
                 && array_all(array_keys($v), static fn (mixed $key): bool => $id((string) $key))
                 && array_all($v, static fn (mixed $n): bool => $int($n, 0, 100000));
-            if (!is_array($logistics) || array_diff(array_keys($logistics), ['sites', 'routes', 'carriers', 'delivered', 'nextCarrier', 'produced', 'routeCursor']) !== []
+            if (!is_array($logistics) || array_diff(array_keys($logistics), ['sites', 'routes', 'carriers', 'delivered', 'nextCarrier', 'produced', 'routeCursor', 'operationsReserved']) !== []
                 || !is_array($logistics['sites'] ?? null) || count($logistics['sites']) > 40
                 || !is_array($logistics['delivered'] ?? null) || count($logistics['delivered']) > 40
                 || !is_array($logistics['routes'] ?? null) || !array_is_list($logistics['routes']) || count($logistics['routes']) > 12
@@ -303,6 +303,10 @@ final class SavegameValidator
                 }
             }
             if (array_key_exists('routeCursor', $logistics) && !$int($logistics['routeCursor'], 0, 12)) { $fail(); }
+            if (array_key_exists('operationsReserved', $logistics)) {
+                if (!array_key_exists('operations', $value) || !is_array($logistics['operationsReserved']) || count($logistics['operationsReserved']) > 40) $fail();
+                foreach ($logistics['operationsReserved'] as $key => $stock) if (!$id((string)$key) || !$balances($stock)) $fail();
+            }
             if (array_key_exists('produced', $logistics)) {
                 if (!is_array($logistics['produced']) || count($logistics['produced']) > 148) { $fail(); }
                 foreach ($logistics['produced'] as $key => $stock) { if (!$id((string) $key) || !$balances($stock)) { $fail(); } }
@@ -370,6 +374,10 @@ final class SavegameValidator
             foreach ($ai['traded'] as $k => $n) { if (!$id((string) $k) || !$int($n, 0, 100)) { $fail(); } }
             foreach ($funds as $k => $n) { if (!$id((string) $k) || !$int($n, 0, 100000)) { $fail(); } }
         } elseif (array_key_exists('enemyResources', $value)) { $fail(); }
+        $operations = $value['operations'] ?? null;
+        if (array_key_exists('operations', $value) && !StrategyOperationsSave::valid($operations)) $fail();
+        $management = $value['management'] ?? null;
+        if (array_key_exists('management', $value) && !StrategyManagementSave::valid($management)) $fail();
         foreach ($value['history'] as $index => $entry) {
             if (!is_array($entry) || (isset($entry['side']) && $entry['side'] !== 'player') || ($entry['seq'] ?? null) !== $index + 1
                 || !$int($entry['tick'] ?? null, 0, $value['tick'])
@@ -377,7 +385,11 @@ final class SavegameValidator
                 $fail();
             }
             $kind = $entry['kind'] ?? null;
-            if ($kind === 'research') {
+            if ($kind === 'operations') {
+                if ($operations === null || !StrategyOperationsSave::command($entry['action'] ?? null) || array_diff(array_keys($entry), ['kind', 'seq', 'action', 'tick']) !== []) $fail();
+            } elseif (in_array($kind, ['management_offer','management_cancel','management_contract','management_campaign'], true)) {
+                if ($management === null || !StrategyManagementSave::command($entry)) $fail();
+            } elseif ($kind === 'research') {
                 if ($research === null || !$id($entry['type'] ?? null)
                     || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick', 'side']) !== [] || (isset($entry['side']) && $entry['side'] !== 'player')) {
                     $fail();
@@ -555,7 +567,7 @@ final class SavegameValidator
         if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains', 'kind', 'track', 'distance']) !== []
             || $value['serial'] < 1 || $release === null || ($m['releaseId'] ?? null) !== $release
             || !in_array($m['phase'] ?? '', ['active', 'finished', 'abandoned'], true)
-            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > (match ($m['kind'] ?? '') { 'hill_climb' => 100000, 'strategy_simulation' => 64000, default => 28000 })) {
+            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > (match ($m['kind'] ?? '') { 'hill_climb' => 100000, 'strategy_simulation' => 220000, default => 28000 })) {
             $fail();
         }
         if ($m['phase'] === 'finished') {
