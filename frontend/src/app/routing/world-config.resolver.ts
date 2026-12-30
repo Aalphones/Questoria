@@ -67,7 +67,7 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
 
   return content
     .openWorld(themeId, activeProfileId, {
-      atMap: atMap && state.worldProgress.singleGame?.match?.phase !== 'active',
+      atMap: atMap && !state.run?.taskSets && state.worldProgress.singleGame?.match?.phase !== 'active',
       inCity: route.data['isCity'] === true,
       hasPendingActions: savegame.hasPendingActions(themeId),
       savedRelease,

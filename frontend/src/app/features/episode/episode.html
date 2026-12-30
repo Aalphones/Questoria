@@ -42,6 +42,9 @@
         }
       </h1>
 
+      @if (taskSetNotice()) {
+        <p class="visually-hidden" role="status">Persönliche Aufgaben waren nicht erreichbar. Dieser Lauf verwendet Standardaufgaben.</p>
+      }
       <div class="episode__stage">
         @if (pendingResume(); as stored) {
           <qst-resume-prompt

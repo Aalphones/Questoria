@@ -28,6 +28,7 @@ import type {
   WorldContext,
   WorldRelease,
 } from '../models/content.types';
+import { boundTaskPool, selectTaskSets, taskSetId, type TaskSetBindings } from './personal-task-sets';
 import type { DataPool } from '../models/dynamic-data.types';
 import type { WorldRules } from '../models/world-actions.types';
 import type { WorldProgress } from '../models/world-progress.types';
@@ -67,6 +68,7 @@ export class ContentService {
   private readonly contexts = new Map<string, WorldContext>();
   private cityCatalog: MainHub = { installed_themes: [] };
   private readonly pools = new Map<string, Observable<DataPool>>();
+  private readonly taskSets = new Map<string, Observable<DataPool>>();
   private session = Symbol();
 
   constructor() {
@@ -77,6 +79,7 @@ export class ContentService {
       this.contexts.clear();
       this.cityCatalog = { installed_themes: [] };
       this.pools.clear();
+      this.taskSets.clear();
     });
   }
 
@@ -326,6 +329,29 @@ export class ContentService {
     );
     this.pools.set(key, pool);
 
+    return pool;
+  }
+
+  /** Active assignment changes between runs; never cache this endpoint. */
+  getActiveTaskSets(release: WorldRelease,profileId: number,pools: readonly string[]): Observable<TaskSetBindings | undefined> {
+    if(this.preview.active() || pools.length===0 || profileId<=0)return of(undefined);
+    return this.inSession(this.http.get<unknown>(`/api/profiles/${profileId}/task-sets`,{
+      params:{world_id:release.world_id,release_id:release.release_id},
+    })).pipe(map(raw=>selectTaskSets(raw,pools)));
+  }
+
+  /** Versions are immutable and profile-scoped. A failed bound fetch is never
+   * replaced by the standard pool, and may be retried after reconnecting. */
+  getTaskSet(release: WorldRelease,profileId: number,setId: string,poolId: string): Observable<DataPool> {
+    if(this.preview.active()||profileId<=0||!taskSetId(setId))return throwError(()=>new Error('Persönlicher Aufgabensatz nicht erreichbar.'));
+    const key=JSON.stringify([profileId,release.world_id,release.release_id,setId,poolId]),known=this.taskSets.get(key);
+    if(known!==undefined)return known;
+    const pool=this.inSession(this.http.get<unknown>(`/api/profiles/${profileId}/task-sets/${encodeURIComponent(setId)}`,{params:{world_id:release.world_id,release_id:release.release_id}})).pipe(
+      map(raw=>boundTaskPool(raw,poolId)),
+      tap({error:()=>this.taskSets.delete(key)}),
+      shareReplay({bufferSize:1,refCount:false}),
+    );
+    this.taskSets.set(key,pool);
     return pool;
   }
 

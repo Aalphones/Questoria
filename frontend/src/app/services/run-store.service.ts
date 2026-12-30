@@ -1,4 +1,5 @@
 import type { RosterWrite } from '../features/events/squad-battle/squad.rules';
+import type { TaskSetBindings } from './personal-task-sets';
 import { Service, inject } from '@angular/core';
 
 import { StoredRun } from '../models/game-state.types';
@@ -62,6 +63,7 @@ export class RunStoreService {
     eventCount: number,
     previous: StoredRun | null,
     resume: boolean,
+    taskSets?: TaskSetBindings,
   ): Promise<DispatchResult> {
     const profileId = this.gameState.playerKey();
     if (profileId === null || themeId !== this.gameState.activeThemeId()) {
@@ -78,6 +80,7 @@ export class RunStoreService {
       expected: tokenOf(previous),
       runId: resume && previous ? previous.runId : crypto.randomUUID(),
       attempt: resume ? count : count + 1,
+      ...(!resume && taskSets ? { taskSets } : {}),
     });
   }
 }

@@ -53,7 +53,8 @@ final class LearningResultsValidator
             ->key('event_type', Validator::in(RoundRules::SCORABLE, true))
             ->key('set_id', Validator::nullable($id), false)
             ->key('entries', Validator::arrayType()->length(0, self::MAXIMUM_ENTRIES)->each(
-                Validator::arrayType()->key('pool_id', $id)->key('entry_id', $id),
+                Validator::arrayType()->key('pool_id', $id)->key('entry_id', $id)
+                    ->key('set_id', Validator::stringType()->regex('/^[a-f0-9]{32}$/D'), false),
             ), false)
             ->key('question', $text, false)
             ->key('given', $text, false)
@@ -102,7 +103,8 @@ final class LearningResultsValidator
             'event_type' => $result['event_type'],
             'set_id' => $result['set_id'] ?? null,
             'entries' => array_map(
-                static fn (array $entry): array => ['pool_id' => $entry['pool_id'], 'entry_id' => $entry['entry_id']],
+                static fn (array $entry): array => ['pool_id' => $entry['pool_id'], 'entry_id' => $entry['entry_id']]
+                    + (isset($entry['set_id']) ? ['set_id' => $entry['set_id']] : []),
                 array_values($result['entries'] ?? []),
             ),
             'question' => $this->shorten($result['question'] ?? '', self::MAXIMUM_QUESTION_LENGTH),

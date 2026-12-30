@@ -66,6 +66,18 @@ final class LearningRepository
         );
         foreach ($run['results'] as $result) {
             $personal = $result['set_id'] === null ? null : $this->personalPool($profileId, $run['world_id'], $result['set_id']);
+            $origins = [];
+            foreach ($result['entries'] as $entry) {
+                if (isset($entry['set_id'])) {
+                    $pool = $this->personalPool($profileId, $run['world_id'], $entry['set_id']);
+                    // A fabricated set must not reveal or record foreign IDs, or be mistaken for standard data.
+                    if ($pool === null || $pool['pool_id'] !== $entry['pool_id']) {
+                        continue;
+                    }
+                }
+                $origins[] = $entry;
+            }
+            $result['entries'] = $origins;
             $statement->execute([
                 $profileId,
                 $run['run_id'],
@@ -75,7 +87,7 @@ final class LearningRepository
                 $result['event_type'],
                 $personal === null ? null : $result['set_id'],
                 json_encode($result['entries'], JSON_THROW_ON_ERROR),
-                json_encode($this->objectives($run, $result, $personal), JSON_THROW_ON_ERROR),
+                json_encode($this->objectives($profileId, $run, $result, $personal), JSON_THROW_ON_ERROR),
                 $result['question'],
                 $result['given'],
                 $result['expected'],
@@ -113,13 +125,14 @@ final class LearningRepository
      * @param array<string, mixed> $result
      * @return list<string>
      */
-    private function objectives(array $run, array $result, ?array $personal): array
+    private function objectives(int $profile, array $run, array $result, ?array $personal): array
     {
         $releaseId = $run['release_id'];
         $objectives = [];
         foreach ($result['entries'] as $origin) {
-            $entries = $personal && $personal['pool_id'] === $origin['pool_id']
-                ? $personal['entries']
+            $pool = isset($origin['set_id']) ? $this->personalPool($profile, $run['world_id'], $origin['set_id']) : $personal;
+            $entries = $pool && $pool['pool_id'] === $origin['pool_id']
+                ? $pool['entries']
                 : ($this->definition($releaseId, $origin['pool_id'], DataPools::KIND)['entries'] ?? []);
             foreach ($entries as $entry) {
                 if ($entry['id'] === $origin['entry_id'] && isset($entry['learning_objective'])) {

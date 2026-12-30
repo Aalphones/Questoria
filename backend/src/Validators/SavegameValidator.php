@@ -12,7 +12,7 @@ use stdClass;
 
 final class SavegameValidator
 {
-    public const SUPPORTED_VERSIONS = [2, 3, 4, 5, 6];
+    public const SUPPORTED_VERSIONS = [2, 3, 4, 5, 6, 7];
 
     private const MAXIMUM_POSITION_LENGTH = 100;
 
@@ -53,14 +53,35 @@ final class SavegameValidator
             throw new ApiException(422, 'update_required');
         }
 
+        $run = $requestBody['state']['run'] ?? null;
+        if (is_array($run) && array_key_exists('taskSets', $run)) {
+            if ($version < 7) {
+                throw new ApiException(422, 'update_required');
+            }
+            $this->taskSets($run['taskSets']);
+        }
         return [
             'version' => $version,
-            'release_id' => $version === 2 ? null : $this->release($requestBody['state'], $version - 1),
+            'release_id' => $version === 2 ? null : $this->release($requestBody['state'], min($version - 1, 5)),
             'expected_revision' => $requestBody['expected_revision'],
             'episode_id' => $this->optionalString($requestBody['episode_id'] ?? null),
             'node_id' => $this->optionalString($requestBody['node_id'] ?? null),
             'state_json' => $this->extractStateJson($rawBody),
         ];
+    }
+
+    private function taskSets(mixed $value): void
+    {
+        if (!is_array($value) || array_is_list($value) || count($value) > 10) {
+            throw new ApiException(422, 'Ungültige Aufgabensatzbindung');
+        }
+        foreach ($value as $pool => $set) {
+            if (!is_string($pool) || !preg_match('/^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/D', $pool)
+                || in_array($pool, ['__proto__', 'constructor', 'prototype'], true)
+                || !is_string($set) || !preg_match('/^[a-f0-9]{32}$/D', $set)) {
+                throw new ApiException(422, 'Ungültige Aufgabensatzbindung');
+            }
+        }
     }
 
     private function release(array $state, int $progressVersion): ?string

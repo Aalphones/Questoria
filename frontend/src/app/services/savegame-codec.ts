@@ -1,3 +1,4 @@
+import { validTaskSets } from './personal-task-sets';
 import {isCampaign} from './strategy-core/campaign';
 import { isHillGarage, readHillReplay } from '../features/events/hill-climb/hill.rules';
 import { HILL_DIRECT_DISTANCE_MAX, HILL_DIRECT_TRACK_MAX, hillTrackId } from '../features/single-game/hill-single.types';
@@ -365,7 +366,10 @@ function readRun(value: unknown): SavegameRun | null {
     'pendingRewards',
     'cursor',
     'data',
+    'taskSets',
   ]);
+  const taskSets = run['taskSets'];
+  check(taskSets === undefined || validTaskSets(taskSets));
   const { runId, step, seed } = run;
   const {
     stepRevision,
@@ -378,6 +382,7 @@ function readRun(value: unknown): SavegameRun | null {
   } = run;
   check(Array.isArray(results) && Array.isArray(pendingRewards));
   return {
+    ...(taskSets === undefined ? {} : { taskSets }),
     ...(run['cursor'] === undefined ? {} : { cursor: readCursor(run['cursor']) }),
     ...(run['data'] === undefined ? {} : { data: readData(run['data']) }),
     ...(stepRevision === undefined ? {} : { stepRevision: id(stepRevision) }),
@@ -667,7 +672,7 @@ function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress 
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */
 export function isReleaseBound(state: unknown): boolean {
   const version = (state as { readonly version?: unknown } | null | undefined)?.version;
-  return version === 3 || version === 4 || version === 5 || version === 6;
+  return version === 3 || version === 4 || version === 5 || version === 6 || version === 7;
 }
 
 /**
@@ -687,15 +692,16 @@ export function decodeState(value: unknown, allowUnboundRun = false): SavegameSt
     'revealedTiles',
   ]);
   const { version, attempts = {}, recentVariants = {}, revealedTiles = {} } = state;
-  check(version === 2 || version === 3 || version === 4 || version === 5 || version === 6);
-  // Der Weltfortschritt zählt seine Fassungen eine Nummer tiefer.
-  const worldProgress = readWorld(state['worldProgress'], version - 1);
+  check(version === 2 || version === 3 || version === 4 || version === 5 || version === 6 || version === 7);
+  // Version 7 adds run bindings only; the economy still has version 5.
+  const worldProgress = readWorld(state['worldProgress'], Math.min(version - 1, 5));
   const run = readRun(state['run']);
+  check(version === 7 || run?.taskSets === undefined);
   check(run?.releaseId === undefined || run.releaseId === worldProgress.releaseId);
   check(version === 2 || allowUnboundRun || run === null || worldProgress.releaseId !== null);
   const { difficultyLevel } = record(state['settings'], ['difficultyLevel']);
   return {
-    version: 6,
+    version: 7,
     worldProgress,
     sync: readSync(state['sync']),
     progress: dictionary(state['progress'], (entry) => {

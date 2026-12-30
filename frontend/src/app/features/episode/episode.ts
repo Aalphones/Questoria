@@ -17,7 +17,8 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, firstValueFrom, forkJoin, map, of, startWith, switchMap, timeout } from 'rxjs';
+import type { TaskSetBindings } from '../../services/personal-task-sets';
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import { resolveData } from './resolve-data';
 
@@ -236,6 +237,8 @@ export class EpisodeScreen {
     prepared: this.prepared(),
     data: this.run.data(),
     pools: this.loadedEpisode()?.data_pool_ids ?? [],
+    taskSets: this.run.taskSets(),
+    profileId: this.gameState.playerKey(),
   }));
 
   /**
@@ -334,6 +337,9 @@ export class EpisodeScreen {
       return 'Dieses Ereignis kennt die App noch nicht — geh über „Zurück“ auf die Karte.';
     }
 
+    if (this.eventConfigState().status === 'error' && this.run.taskSets()) {
+      return 'Dein gespeicherter persönlicher Aufgabensatz ist gerade nicht erreichbar. Dein Lauf bleibt erhalten. Geh über „Zurück“ zur Karte und versuche es erneut.';
+    }
     if (this.run.dataError() || this.eventConfigState().status === 'error') {
       return 'Dieses Ereignis konnte nicht geladen werden — geh über „Zurück“ auf die Karte.';
     }
@@ -405,6 +411,8 @@ export class EpisodeScreen {
   });
 
   protected readonly pendingResume = signal<StoredRun | null>(null);
+  private startRequest = 0;
+  protected readonly taskSetNotice = signal(false);
   protected readonly saveFailed = this.run.saveFailed;
   /** Der Server hat einen neueren Stand, als diese App lesen kann. Erneutes Speichern hilft nicht. */
   protected readonly isAppOutdated = computed<boolean>(
@@ -437,6 +445,8 @@ export class EpisodeScreen {
     const themeId = this.themeId();
     const episodeId = this.episodeId();
     untracked(() => {
+      this.startRequest++;
+      this.taskSetNotice.set(false);
       this.run.configure();
       this.pendingResume.set(null);
       this.completion.set('open');
@@ -478,21 +488,30 @@ export class EpisodeScreen {
   }
 
   protected startAt(previous: StoredRun | null, resume: boolean): void {
-    const episode = this.loadedEpisode();
-    const world = this.world();
-    if (!episode || !world) return;
+    const episode = this.loadedEpisode(), world = this.world(), profile = this.gameState.playerKey();
+    if (!episode || !world || profile === null) return;
+    const request = ++this.startRequest, theme = this.themeId(), episodeId = this.episodeId();
     this.pendingResume.set(null);
     this.completion.set('open');
     this.missedGoal.set(null);
-    this.run.startAt(
-      this.themeId(),
-      this.episodeId(),
-      world.release_id,
-      episode.events.length,
-      previous,
-      resume,
-      episode.rounds,
-    );
+    this.taskSetNotice.set(false);
+    const start=(sets?:TaskSetBindings)=>{
+      if(request!==this.startRequest||this.gameState.playerKey()!==profile||this.themeId()!==theme||
+        this.episodeId()!==episodeId||this.world()?.release_id!==world.release_id)return;
+      this.run.startAt(theme,episodeId,world.release_id,episode.events.length,previous,resume,episode.rounds,sets);
+    };
+    // Resuming never consults today's active assignment, including an old
+    // standard run without a personal binding. It must keep its exact draws.
+    if(resume || !episode.data_pool_ids?.length){start();return;}
+    this.run.configure();
+    void firstValueFrom(this.content.getActiveTaskSets(world,profile,episode.data_pool_ids).pipe(
+      timeout({first:12000}),
+      catchError(()=>{
+        console.warn('Persönliche Aufgaben nicht erreichbar; neuer Lauf mit Standardaufgaben.');
+        if(request===this.startRequest)this.taskSetNotice.set(true);
+        return of(undefined);
+      }),
+    )).then(start).catch(()=>undefined); // session closed while loading
   }
 
   protected reloadApp(): void {
@@ -717,7 +736,11 @@ export class EpisodeScreen {
     const seed = request.eventSeed;
     const world = request.world;
     const ref = eventRefOf(event.config);
-    const pools = request.pools.map((id) => this.content.getDataPool(world, id));
+    const pools = request.pools.map((id) => {
+      const set = request.taskSets && Object.hasOwn(request.taskSets,id) ? request.taskSets[id] : undefined;
+      if(!set)return this.content.getDataPool(world,id);
+      return this.content.getTaskSet(world,request.profileId??0,set,id);
+    });
     return asLoadState(
       forkJoin({
         pools: pools.length ? forkJoin(pools) : of<DataPool[]>([]),
@@ -752,6 +775,7 @@ export class EpisodeScreen {
             data: request.data,
             usedPoolItemId: variant.usedPoolItemId,
             eventId: file?.event_id ?? null,
+            taskSets: request.taskSets,
           };
         }),
       ),
@@ -797,6 +821,8 @@ interface EventConfigRequest {
   readonly prepared: boolean;
   readonly data?: MissionData;
   readonly pools: readonly string[];
+  readonly taskSets?: TaskSetBindings;
+  readonly profileId: number | null;
 }
 
 /**
@@ -809,6 +835,7 @@ interface ResolvedEventState {
   /** Vor dem Einsetzen der Daten, samt Pools und Kontext: daraus liest das Lernprotokoll die Herkunft. */
   readonly raw: unknown;
   readonly pools: readonly DataPool[];
+  readonly taskSets?: TaskSetBindings;
   readonly data: MissionData | undefined;
   readonly usedPoolItemId: string | null;
   readonly eventId: string | null;

@@ -4,6 +4,7 @@ import type { Episode, EventType, WorldRelease } from '../../models/content.type
 import type { DataPool, MissionData } from '../../models/dynamic-data.types';
 import type { LearningReport, LearningResult, LearningRunKey } from '../../models/learning.types';
 import { LearningLogService } from '../../services/learning-log.service';
+import { personalOrigins, type TaskSetBindings } from '../../services/personal-task-sets';
 import { originsOf } from '../../services/learning-origin';
 import { recordsOf, type LearningRecord } from '../../services/learning-record';
 import { EpisodeRun, type StepOutcome } from './episode-run';
@@ -18,6 +19,7 @@ export interface LearningTask {
   readonly data: MissionData | undefined;
   readonly episode: Episode;
   readonly pools: readonly DataPool[];
+  readonly taskSets?: TaskSetBindings;
 }
 
 /** Ordnet jedem Ergebnis des Laufs seine Aufgabe zu und gibt beides an das Lernprotokoll. */
@@ -52,12 +54,12 @@ export class LearningTracker {
         step: finished.step,
         round: finished.round,
         event_type: task.type,
-        entries: originsOf(
+        ...personalOrigins(originsOf(
           { config: configOfItem(task.raw, record.item) },
           task.episode,
           task.data,
           task.pools,
-        ),
+        ),task.taskSets),
         duration_ms: finished.durationMs,
         mode: finished.mode,
         audio_failed: finished.audioFailed,

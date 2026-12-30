@@ -59,8 +59,14 @@ final class LearningController
     public function taskSet(string $profileId, string $setId): array
     {
         $profile = $this->requireOwnProfile((int) $profileId);
+        $world = $_GET['world_id'] ?? null;
+        $release = $_GET['release_id'] ?? null;
+        if (($world !== null || $release !== null) && (!Validator::stringType()->length(1, 100)->validate($world)
+            || !Validator::stringType()->regex('/^[a-f0-9]{32}$/D')->validate($release))) {
+            throw new ApiException(422, 'Welt und Release angeben');
+        }
         try {
-            return (new TaskSets())->read($profile, (int) $this->authenticatedUser['id'], $setId);
+            return (new TaskSets())->read($profile, (int) $this->authenticatedUser['id'], $setId, $world, $release);
         } catch (DomainException) {
             throw new ApiException(404, 'Aufgabensatz nicht gefunden');
         }

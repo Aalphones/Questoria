@@ -15,7 +15,8 @@ export interface LearningResult {
   readonly round: number;
   readonly item: number;
   readonly event_type: EventType;
-  readonly entries: readonly { readonly pool_id: string; readonly entry_id: string }[];
+  readonly set_id?: string;
+  readonly entries: readonly { readonly pool_id: string; readonly entry_id: string; readonly set_id?: string }[];
   readonly question: string | null;
   readonly given: string | null;
   readonly expected: string | null;

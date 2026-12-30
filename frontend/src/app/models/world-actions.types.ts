@@ -47,6 +47,7 @@ export type WorldActionInput =
       readonly runId: string;
       readonly expected: RunToken | null;
       readonly resume: boolean;
+      readonly taskSets?: import('../services/personal-task-sets').TaskSetBindings;
     }
   | { readonly type: 'variant_used'; readonly eventId: string; readonly poolItemId: string }
   | { readonly type: 'tiles_revealed'; readonly scope: string; readonly tileIds: readonly string[] }

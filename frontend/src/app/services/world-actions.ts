@@ -1,3 +1,4 @@
+import { validTaskSets, sameTaskSets } from './personal-task-sets';
 import {campaignFor,campaignCommit} from './strategy-core/campaign';
 import {projectImportsMatchCatalog} from './strategy-core/project-transfer';
 import { isHillConfig, isHillGarage, replayHill } from '../features/events/hill-climb/hill.rules';
@@ -175,6 +176,7 @@ function applyAction(
       const { releaseId, episodeId, nodeId } = input;
       const bound = worldProgress.releaseId;
       const isSame = bound === releaseId;
+      if (!isSame && state.run?.taskSets) return reject('release', 'run.taskSets');
       if (!isSame && worldProgress.singleGame?.match?.phase === 'active') return reject('release', 'worldProgress.singleGame');
       if (!isSame && bound !== action.releaseId)
         return reject('release', 'worldProgress.releaseId');
@@ -256,6 +258,7 @@ function applyAction(
       }
       if (!isSameStep(state.run, expected)) return reject('run', 'run');
       const old = input.resume ? state.run : null;
+      if (input.taskSets !== undefined && (!validTaskSets(input.taskSets) || input.resume)) return reject('invalid', 'run.taskSets');
       if (
         input.resume &&
         (!old ||
@@ -277,7 +280,7 @@ function applyAction(
       if (!old && (state.attempts[episodeId] ?? 0) + 1 !== attempt)
         return reject('run', 'attempts');
       const run = {
-        ...(old ?? { eventIndex: 0, scoredCount: 0, correctFirstTryCount: 0, elapsedMs: 0 }),
+        ...(old ?? { eventIndex: 0, scoredCount: 0, correctFirstTryCount: 0, elapsedMs: 0, ...(input.taskSets ? { taskSets: input.taskSets } : {}) }),
         episodeId,
         runId,
         releaseId,
@@ -317,6 +320,7 @@ function applyAction(
       }
       if (!isSameStep(state.run, expected)) return reject('run', 'run');
       if (state.run?.stepRevision && !run.releaseId) return reject('run', 'run.releaseId');
+      if (!sameTaskSets(state.run?.taskSets,run.taskSets) || (run.taskSets !== undefined && !validTaskSets(run.taskSets))) return reject('run','run.taskSets');
       if (
         run.releaseId &&
         (run.releaseId !== bound ||

@@ -12,6 +12,7 @@ import type { RoundSection } from '../../models/content.types';
 import type { DataObject, DataOutput, DataValue, MissionData } from '../../models/dynamic-data.types';
 import type { EventOutcome } from '../../models/event-runtime.types';
 import type { StepResult, StepState, StoredRun } from '../../models/game-state.types';
+import type { TaskSetBindings } from '../../services/personal-task-sets';
 import type { Hearing } from '../../models/learning.types';
 import type { AwardChoice, DispatchResult, RunToken, WorldRules } from '../../models/world-actions.types';
 import { eligibleAwards, pickAward } from '../../services/award.rules';
@@ -74,6 +75,7 @@ export class EpisodeRun {
     return this.section.start === run.eventIndex && !run.cursor?.section ? 'start' : null;
   });
   readonly data = computed(() => this.current()?.data);
+  readonly taskSets = computed(() => this.current()?.taskSets);
   /** Die Projekte stammen aus dem Journalstand desselben Spielerprofils und derselben Welt. */
   rosterProgress() { return this.runStore.worldProgress(); }
   projects() { return this.runStore.worldProgress()?.assemblyProjects ?? {}; }
@@ -135,11 +137,12 @@ export class EpisodeRun {
     previous: StoredRun | null,
     resume: boolean,
     section?: RoundSection,
+    taskSets?: TaskSetBindings,
   ): void {
     this.configure();
     this.section = section;
     this.write(themeId, () =>
-      this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume),
+      this.runStore.startSeedFor(themeId, episodeId, releaseId, eventCount, previous, resume, taskSets),
     );
   }
 

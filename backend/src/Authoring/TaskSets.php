@@ -182,10 +182,25 @@ final class TaskSets
     }
 
     /** Auch frühere Versionen bleiben für bereits begonnene Missionen lesbar. */
-    public function read(int $profile, int $account, string $set): array
+    public function read(int $profile, int $account, string $set, ?string $world = null, ?string $releaseId = null): array
     {
         $row = $this->ready($profile, $set);
-        Access::learningRelease($account, $row['world_id']);
+        if ($world !== null && $row['world_id'] !== $world) {
+            throw new DraftError('not_found', '/set_id');
+        }
+        $release = Access::learningRelease($account, $row['world_id'], $releaseId);
+        if ($releaseId !== null) {
+            // Validate against the exact release of the saved run, not the
+            // latest active assignment. Shared-media revocation clears checks.
+            $check = $this->query(
+                'SELECT passed, problem FROM task_set_checks WHERE set_id = ? AND release_id = ?',
+                [$set, $releaseId],
+            )->fetch() ?: ['passed' => null, 'problem' => null];
+            $row += $check;
+            if ($this->compatibility($row, $release) !== null) {
+                throw new DraftError('incompatible', '/set_id');
+            }
+        }
         return ['id' => $row['pool_id'], 'entries' => self::entries($row)];
     }
 
