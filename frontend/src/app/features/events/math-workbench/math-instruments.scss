@@ -82,3 +82,5 @@
 @keyframes water-flow{to{background-position-y:20px;}}
 @media(prefers-reduced-motion:reduce){.water-stream{animation:none;}}
 @container(max-height:18rem){.pour-tools{grid-template-columns:repeat(2,minmax(44px,1fr));gap:.15rem;}.pour-tools .drain{grid-column:1/-1;}.pour-bottle,.pour-bottle.large-bottle{height:3rem;width:100%;}}
+.scale-object-actions {display:flex;justify-content:center;gap:.45rem;margin-block:.3rem;}
+.scale-object-actions button {min-width:3rem;font-size:1.35rem;}

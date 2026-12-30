@@ -12,6 +12,11 @@
         <button type="button" (click)="clockStep(-1)">Zeiger zurück</button>
         <button type="button" (click)="clockStep(1)">Zeiger vor</button>
       }
+      @if (tool(); as instrument) {
+        @if ((instrument.instrument === 'balance' || instrument.instrument === 'cash') && !instrument.denominations?.length) {
+          <label>Messwert <input type="range" [min]="instrument.min" [max]="instrument.max" [step]="instrument.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (pointerdown)="sliderDown($event)" (pointerup)="dialEnd($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" (input)="slide($event)" (change)="sliderChanged()" /></label>
+        }
+      }
       @if (grid()) {
         <button type="button" [disabled]="zoom() <= 100" (click)="changeZoom(-25)">Zoom −</button>
         <button type="button" [disabled]="zoom() >= 175" (click)="changeZoom(25)">Zoom +</button>
@@ -118,6 +123,9 @@
         }
         @case ('balance') {
           <div class="balance" data-piece-target [class.drop-hover]="movingPiece()?.over">
+            @if (!t.denominations?.length) {
+              <div class="scale-object-actions"><button type="button" aria-label="Gewicht entfernen" (click)="instrumentStep(-1)" [disabled]="solved() || amount()<=t.min">−</button><button type="button" aria-label="Gewicht hinzufügen" (click)="instrumentStep(1)" [disabled]="solved() || amount()>=t.max">+</button></div>
+            }
             <div class="beam" [style.transform]="'rotate(' + balanceAngle() + 'deg)'">
               <div class="pan" [style.transform]="'rotate(' + -balanceAngle() + 'deg)'">{{ format(amount()) }}</div><div class="pan" [style.transform]="'rotate(' + -balanceAngle() + 'deg)'">{{ format(t.reference ?? t.min) }}</div>
             </div><div class="stand"></div>
@@ -173,6 +181,9 @@
         @case ('cash') {
           <div class="till" data-piece-target [class.drop-hover]="movingPiece()?.over">
             <span>Kasse</span><strong>{{ format(amount()) }}</strong>
+            @if (!t.denominations?.length) {
+              <div class="scale-object-actions"><button type="button" aria-label="Geld entnehmen" (click)="instrumentStep(-1)" [disabled]="solved() || amount()<=t.min">−</button><button type="button" aria-label="Geld hinzufügen" (click)="instrumentStep(1)" [disabled]="solved() || amount()>=t.max">+</button></div>
+            }
             @if (t.reference !== undefined) { <span>Preis: {{ format(t.reference) }} · Differenz: {{ format(amount() - t.reference) }}</span> }
           </div>
         }
@@ -191,11 +202,6 @@
       </div>
       <div class="instrument-side">
       @if (t.show_values !== false && t.instrument !== 'cash' && t.instrument !== 'balance') { <output class="readout" role="status">{{ format(amount()) }}</output> }
-      @if ((t.instrument === 'balance' || t.instrument === 'cash') && !t.denominations?.length) {
-        <div class="controls instrument-controls">
-          <input type="range" [min]="t.min" [max]="t.max" [step]="t.increment" [value]="amount()" [disabled]="solved()" aria-label="Messwert" (pointerdown)="sliderDown($event)" (pointerup)="dialEnd($event)" (pointercancel)="dialEnd($event)" (lostpointercapture)="dialEnd($event)" (input)="slide($event)" (change)="sliderChanged()" />
-        </div>
-      }
       @if (t.denominations?.length) {
         <div class="palette">
           @for (piece of t.denominations; track $index) {
