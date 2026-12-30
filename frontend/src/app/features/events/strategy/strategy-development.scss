@@ -1,0 +1,7 @@
+.era-badge{align-self:center;white-space:nowrap;max-width:9rem;overflow:hidden;text-overflow:ellipsis;padding:.3rem .6rem;color:#ffe4a3;background:#203d40;border:1px solid #bc9d5a;border-radius:1rem;font-size:.8rem;font-weight:bold}
+.tile.fog-unknown{background:#101f2a!important;border-color:#26363b!important}.tile.fog-explored{filter:brightness(.5)}
+.remembered,.hero-loot{position:absolute;transform:translate(-50%,-50%);z-index:3;display:grid;place-items:center;pointer-events:none;color:#b9c9b8;font-size:clamp(.8rem,2vw,1.3rem);text-shadow:0 2px 3px #162b32}.remembered{opacity:.5}
+.hero-loot{pointer-events:auto;border:1px solid #e6ca82;background:#365b52;border-radius:50%;width:clamp(28px,5vw,44px);height:clamp(28px,5vw,44px);color:#ffe8aa}
+.ability-target{outline:2px solid #ffe3a2!important;outline-offset:1px;box-shadow:0 0 .45rem #ffd677}
+.hero-rank,.research-actions{display:flex;align-items:center;justify-content:space-between;gap:.35rem;padding:.3rem .45rem;border:1px solid #8da78f;background:#24453e;border-radius:.5rem;font-size:.8rem}.research-actions button{min-width:44px;min-height:44px;padding:.2rem .5rem}.hero-rank small{color:#e6c87c}
+@media(max-width:600px){.era-badge{max-width:5.5rem;font-size:.65rem;padding:.25rem .4rem}.research-actions button{min-height:40px}}

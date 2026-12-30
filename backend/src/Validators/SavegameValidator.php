@@ -184,14 +184,14 @@ final class SavegameValidator
             $fail();
         }
         $value = json_decode($raw, true);
-        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && strlen($raw) > 24000) {
+        if (is_array($value) && !array_key_exists('logistics', $value) && !array_key_exists('scenario', $value) && !array_key_exists('development', $value) && strlen($raw) > 24000) {
             $fail();
         }
         $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research', 'logistics', 'civic', 'scenario', 'economy', 'development']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -266,13 +266,17 @@ final class SavegameValidator
                 $keys[$key] = true;
             }
             foreach ($research['queue'] as $job) {
-                if (!is_array($job) || array_diff(array_keys($job), ['id', 'remaining']) !== []
+                if (!is_array($job) || array_diff(array_keys($job), ['id', 'remaining', 'paused']) !== [] || (array_key_exists('paused', $job) && !is_bool($job['paused']))
                     || !$id($job['id'] ?? null) || isset($keys[$job['id']])
                     || !$int($job['remaining'] ?? null, 1, 1200)) {
                     $fail();
                 }
                 $keys[$job['id']] = true;
             }
+        }
+        $development = $value['development'] ?? null;
+        if (array_key_exists('development', $value)) {
+            self::strategyDevelopmentCheckpoint($development, $id, $int, $fail);
         }
         $logistics = $value['logistics'] ?? null;
         if (array_key_exists('logistics', $value)) {
@@ -367,7 +371,23 @@ final class SavegameValidator
             $kind = $entry['kind'] ?? null;
             if ($kind === 'research') {
                 if ($research === null || !$id($entry['type'] ?? null)
-                    || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick']) !== []) {
+                    || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick', 'side']) !== [] || (isset($entry['side']) && $entry['side'] !== 'player')) {
+                    $fail();
+                }
+            } elseif (in_array($kind, ['research_cancel', 'research_pause', 'modernize', 'diplomacy', 'ability', 'hero_talent', 'hero_loot'], true)) {
+                if ($development === null || (isset($entry['side']) && $entry['side'] !== 'player')) {
+                    $fail();
+                }
+                $fields = match ($kind) {
+                    'research_cancel', 'research_pause' => ['type'],
+                    'modernize' => ['entity', 'type'],
+                    'ability' => ['troop', 'type', 'target'],
+                    'hero_talent', 'hero_loot' => ['troop', 'type'],
+                    default => [],
+                };
+                if (!array_all($fields, static fn (string $field): bool => $id($entry[$field] ?? null))
+                    || ($kind === 'diplomacy' && !in_array($entry['relation'] ?? '', ['hostile', 'neutral', 'allied'], true))
+                    || array_diff(array_keys($entry), ['kind', 'seq', 'tick', 'side', ...$fields, ...($kind === 'diplomacy' ? ['relation'] : [])]) !== []) {
                     $fail();
                 }
             } elseif ($kind === 'workforce') {
@@ -399,6 +419,65 @@ final class SavegameValidator
                 || !$int($entity['x'] ?? null, 0, 19) || !$int($entity['y'] ?? null, 0, 19)
                 || !$int($entity['hp'] ?? null, 1, 10000)) {
                 $fail();
+            }
+        }
+    }
+
+    private static function strategyDevelopmentCheckpoint(mixed $d, callable $id, callable $int, callable $fail): void
+    {
+        $smallList = static fn (mixed $v, int $max, callable $valid): bool => is_array($v) && array_is_list($v) && count($v) <= $max && array_all($v, $valid);
+        if (!is_array($d) || array_diff(array_keys($d), ['eras', 'enemyResearch', 'relation', 'fog', 'heroes', 'claimed', 'cooldowns', 'effects']) !== []
+            || !is_array($d['eras'] ?? null) || count($d['eras']) !== 2
+            || !array_key_exists('player', $d['eras']) || !array_key_exists('enemy', $d['eras'])
+            || !array_all($d['eras'], static fn (mixed $x): bool => $x === null || $id($x))
+            || !in_array($d['relation'] ?? '', ['hostile', 'neutral', 'allied'], true)
+            || !is_array($d['enemyResearch'] ?? null) || array_diff(array_keys($d['enemyResearch']), ['completed', 'queue']) !== []
+            || !$smallList($d['enemyResearch']['completed'] ?? null, 12, $id)
+            || !$smallList($d['enemyResearch']['queue'] ?? null, 4, static fn (mixed $x): bool => is_array($x) && array_diff(array_keys($x), ['id', 'remaining', 'paused']) === []
+                && $id($x['id'] ?? null) && $int($x['remaining'] ?? null, 1, 1200) && (!array_key_exists('paused', $x) || is_bool($x['paused'])))
+            || !is_array($d['heroes'] ?? null) || count($d['heroes']) > 40
+            || !$smallList($d['claimed'] ?? null, 24, $id) || count(array_unique($d['claimed'])) !== count($d['claimed'])
+            || !is_array($d['cooldowns'] ?? null) || count($d['cooldowns']) > 40
+            || !$smallList($d['effects'] ?? null, 80, static fn (mixed $e): bool => is_array($e)
+                && array_diff(array_keys($e), ['target', 'type', 'amount', 'until', 'source']) === []
+                && $id($e['target'] ?? null) && $id($e['source'] ?? null) && in_array($e['type'] ?? '', ['shield', 'slow'], true)
+                && $int($e['amount'] ?? null, 1, 1000) && $int($e['until'] ?? null, 1, 7200))) {
+            $fail();
+        }
+        $keys = [...$d['enemyResearch']['completed'], ...array_column($d['enemyResearch']['queue'], 'id')];
+        if (count($keys) > 12 || count(array_unique($keys)) !== count($keys)) {
+            $fail();
+        }
+        foreach ($d['heroes'] as $key => $h) {
+            if (!$id((string) $key) || !is_array($h) || array_diff(array_keys($h), ['xp', 'talents', 'loot']) !== []
+                || !$int($h['xp'] ?? null, 0, 1000000) || !$smallList($h['talents'] ?? null, 16, $id)
+                || !$smallList($h['loot'] ?? null, 24, $id) || count(array_unique($h['talents'])) !== count($h['talents']) || count(array_unique($h['loot'])) !== count($h['loot'])) {
+                $fail();
+            }
+        }
+        foreach ($d['cooldowns'] as $key => $row) {
+            if (!$id((string) $key) || !is_array($row) || count($row) > 24) {
+                $fail();
+            }
+            foreach ($row as $ability => $until) {
+                if (!$id((string) $ability) || !$int($until, 0, 7200)) {
+                    $fail();
+                }
+            }
+        }
+        if (array_key_exists('fog', $d)) {
+            if (!is_array($d['fog']) || count($d['fog']) !== 2 || !isset($d['fog']['player'], $d['fog']['enemy'])) {
+                $fail();
+            }
+            foreach ($d['fog'] as $f) {
+                if (!is_array($f) || array_diff(array_keys($f), ['seen', 'memory']) !== []
+                    || !$smallList($f['seen'] ?? null, 400, static fn (mixed $n): bool => $int($n, 0, 399))
+                    || count(array_unique($f['seen'])) !== count($f['seen'])
+                    || !$smallList($f['memory'] ?? null, 40, static fn (mixed $e): bool => is_array($e)
+                        && array_diff(array_keys($e), ['id', 'type', 'x', 'y', 'tick']) === [] && $id($e['id'] ?? null) && $id($e['type'] ?? null)
+                        && $int($e['x'] ?? null, 0, 19) && $int($e['y'] ?? null, 0, 19) && $int($e['tick'] ?? null, 0, 6000))) {
+                    $fail();
+                }
             }
         }
     }

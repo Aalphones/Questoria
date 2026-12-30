@@ -155,6 +155,7 @@ final class StrategyRules
         foreach (array_keys($technologies) as $key) {
             $visit((string) $key);
         }
+        StrategyDevelopmentRules::check($config, $path, $resources, $units, $buildings, $technologies);
         StrategyLogisticsRules::check($config, $path, $resources, $buildings);
         StrategyCivicRules::check($config, $path, $resources, $buildings);
         StrategyEconomyRules::check($config, $path, $resources, $buildings);

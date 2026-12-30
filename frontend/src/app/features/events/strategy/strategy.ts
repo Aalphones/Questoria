@@ -1,6 +1,7 @@
 import {scenarioCellBlocked} from '../../../services/strategy-core/scenario';
 import {effectiveHousing, housingServicesReady, jobFor, marketPrice, supplierLabel, tierLabel, workforce} from '../../../services/strategy-core/economy';
 import type {RoutePlan} from '../../../services/strategy-core/logistics';
+import {abilitiesFor, abilityReason, canSee, explored, factionUnlocked, factionTypeAllowed, heroLevel, modernOptions, modernSprite, visibleCells, hostile, type AbilityDef, type Relation, type Modernization, type HeroLoot, type Talent} from '../../../services/strategy-core/development';
 import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
@@ -24,7 +25,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,6 +46,21 @@ export class Strategy {
   protected readonly buildKind = signal<string | null>(null);
   protected readonly selected = signal<string | null>(null);
   protected readonly researchOpen=signal(false);
+  protected readonly diplomacyOpen=signal(false);
+  protected readonly selectedAbility=signal<string|null>(null);
+  protected readonly visible=computed(()=>{const s=this.state();return s?visibleCells(this.config(),s,'player'):new Set<number>();});
+  protected readonly visibleStructures=computed(()=>this.state()?.structures.filter(e=>this.entityVisible(e))??[]);
+  protected readonly visibleTroops=computed(()=>this.state()?.troops.filter(e=>this.entityVisible(e))??[]);
+  protected readonly fogMemory=computed(()=>this.state()?.development?.fog?.player.memory.filter(e=>!this.visible().has(e.y*this.config().columns+e.x))??[]);
+  protected readonly eraName=computed(()=>this.config().development?.eras?.find(e=>e.id===this.state()?.development?.eras.player)?.label??null);
+  protected readonly relationName=computed(()=>this.relationLabel(this.state()?.development?.relation??'hostile'));
+  protected readonly selectedTroop=computed(()=>{const e=this.entity();return e&&'targetX' in e?e as Troop:null;});
+  protected readonly troopAbilities=computed(()=>{const u=this.selectedTroop();return u?.side==='player'?abilitiesFor(this.config(),u):[];});
+  protected readonly heroDefinition=computed(()=>{const u=this.selectedTroop();return u?.side==='player'?this.config().development?.heroes?.find(h=>h.unit===u.type):undefined;});
+  protected readonly selectedHeroProgress=computed(()=>{const u=this.selectedTroop();return u?this.state()?.development?.heroes[u.id]:undefined;});
+  protected readonly modernizationOptions=computed(()=>{const e=this.entity(),s=this.state();return e&&s&&e.side==='player'?modernOptions(this.config(),s,e):[];});
+  protected readonly visibleLoot=computed(()=>this.config().development?.loot?.filter(l=>!this.state()?.development?.claimed.includes(l.id)&&this.visiblePoint(l))??[]);
+
   protected readonly routesOpen=signal(false);
   protected readonly shipping=signal<{source:string;resource_id:string;amount:number}|null>(null);
   protected readonly globalHudResources=computed(()=>{
@@ -79,7 +95,7 @@ export class Strategy {
   });
   protected readonly entity = computed(() => {
     const s = this.state();
-    return s && [...s.structures,...s.troops].find(e=>e.id===this.selected()) || null;
+    return s && [...s.structures,...s.troops].find(e=>e.id===this.selected()&&this.entityVisible(e)) || null;
   });
   protected readonly selectedBuilding = computed(() => {
     const entity=this.entity();
@@ -91,7 +107,7 @@ export class Strategy {
   });
   protected readonly seconds = computed(() => Math.ceil(Math.max(0,this.config().duration_ticks-(this.state()?.tick??0))/20));
   protected readonly protectedEntity = computed(() => this.state()?.structures.find(b=>b.id===this.config().protect));
-  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>e.side==='enemy').length : 0);
+  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>e.side==='enemy'&&this.entityVisible(e)).length : 0);
   private pending: StrategyState | null = null;
   private destroyed = false;
   private completed = false;
@@ -157,6 +173,15 @@ export class Strategy {
     const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
     return d?.sprite_asset_id?this.content.assetUrl(this.context(),d.sprite_asset_id):null;
   }
+  protected entitySprite(e:Structure|Troop):string|null{
+    const s=this.state(),asset=s&&modernSprite(this.config(),s,e.side,'ready' in e?'building':'unit',e.type);
+    return asset?this.content.assetUrl(this.context(),asset):this.sprite(e.type);
+  }
+  protected visiblePoint(p:Cell):boolean{return !this.config().development?.fog||this.visible().has(p.y*this.config().columns+p.x);}
+  protected visibleBolt(p:{fromX:number;toX:number;fromY:number;toY:number;launched:number;arrives:number}):boolean{return this.visiblePoint({x:Math.floor(this.boltX(p)),y:Math.floor(this.boltY(p))});}
+  protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&explored(this.config(),s,'player',p);}
+  protected entityVisible(e:Structure|Troop):boolean{return e.side==='player'||this.visiblePoint(e);}
+  protected relationLabel(r:Relation):string{return ({hostile:'Feindlich',neutral:'Neutral',allied:'Verbündet'})[r];}
   protected width(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.width;}
   protected height(b:Structure):number{return this.config().buildings.find(d=>d.id===b.type)!.height;}
   protected hp(e:Structure|Troop):number{
@@ -164,15 +189,15 @@ export class Strategy {
     return Math.max(0,e.hp/max*100);
   }
   protected blocked(p:Cell):boolean{const s=this.state();return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y)||!!s&&scenarioCellBlocked(s,p);}
-  protected build(type:string):void{this.shipping.set(null);this.routesOpen.set(false);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
-  protected select(id:string):void{this.researchOpen.set(false);this.routesOpen.set(false);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  protected build(type:string):void{this.shipping.set(null);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);if(this.locked(type,'building')){this.showResearchFor(type,'building');return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected select(id:string):void{this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
     if(this.buildKind()){
       this.apply({kind:'build',seq:s.sequence+1,type:this.buildKind()!,...p});return;
     }
-    const hit=[...s.troops,...s.structures].find(e=>('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):e.x===p.x&&e.y===p.y));
+    const hit=[...s.troops,...s.structures].find(e=>this.entityVisible(e)&&('ready' in e?contains(footprintAt(e,this.width(e as Structure),this.height(e as Structure)),p):e.x===p.x&&e.y===p.y));
     if(hit){this.targetEntity(s,hit);return;}
     const entity=this.entity();
     if(entity&&'targetX' in entity&&entity.side==='player'){
@@ -195,7 +220,7 @@ export class Strategy {
     const missing=d?.requires_research?.find(id=>!this.completedTech().includes(id));
     this.researchOpen.set(true);this.selectedTech.set(missing??this.config().research?.[0]?.id??null);
   }
-  protected toggleResearch():void{this.routesOpen.set(false);this.shipping.set(null);
+  protected toggleResearch():void{this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.routesOpen.set(false);this.shipping.set(null);
     this.researchOpen.update(v=>!v);
     if(this.researchOpen()&&!this.selectedTech())this.selectedTech.set(this.config().research?.[0]?.id??null);
   }
@@ -212,7 +237,7 @@ export class Strategy {
   protected techReason(t:StrategyResearch):string{
     const s=this.state();if(!s)return '';
     const reason=researchAvailability(this.config(),s,t);
-    return ({already:this.completedTech().includes(t.id)?'Erforscht':'In Warteschlange',queue:'Warteschlange voll',research_locked:'Voraussetzung fehlt',facility:'Forschungsgebäude fehlt',insufficient:'Vorrat fehlt',unavailable:'Nicht verfügbar',invalid:'Nicht verfügbar',unknown:'Nicht verfügbar'} as Record<string,string>)[reason??'']??'';
+    return ({already:this.completedTech().includes(t.id)?'Erforscht':'In Warteschlange',queue:'Warteschlange voll',research_locked:'Voraussetzung fehlt',facility:'Forschungsgebäude fehlt',insufficient:'Vorrat fehlt',unavailable:'Nicht verfügbar',invalid:'Nicht verfügbar',unknown:'Nicht verfügbar',excluded:'Alternativer Zweig gewählt',era:'Epoche fehlt'} as Record<string,string>)[reason??'']??'';
   }
   protected techUnlocks(t:StrategyResearch):string[]{
     return [...this.config().buildings,...this.config().units].filter(d=>d.requires_research?.includes(t.id)).map(d=>d.label);
@@ -223,6 +248,28 @@ export class Strategy {
     if(this.writing()){this.queueInput(()=>this.queueTech(tech));return;}
     this.apply({kind:'research',seq:s.sequence+1,type:tech.id});
   }
+  protected researchControl(type:string,kind:'research_cancel'|'research_pause'):void{
+    const s=this.state();if(!s||this.paused()||this.writing())return;
+    this.apply({kind,seq:s.sequence+1,type});
+  }
+  protected toggleDiplomacy():void{this.researchOpen.set(false);this.routesOpen.set(false);this.shipping.set(null);this.selectedAbility.set(null);this.diplomacyOpen.update(x=>!x);}
+  protected offerRelation(relation:Relation):void{const s=this.state();if(s&&!this.paused()&&!this.writing())this.apply({kind:'diplomacy',seq:s.sequence+1,relation});}
+  protected modernize(m:Modernization):void{const s=this.state(),e=this.entity();if(s&&e&&!this.paused()&&!this.writing())this.apply({kind:'modernize',seq:s.sequence+1,entity:e.id,type:m.id});}
+  protected selectAbility(a:AbilityDef):void{
+    const s=this.state(),u=this.selectedTroop();if(!s||!u||this.paused()||this.writing())return;
+    if(a.target==='self'){this.apply({kind:'ability',seq:s.sequence+1,troop:u.id,type:a.id,target:u.id});return;}
+    this.selectedAbility.set(this.selectedAbility()===a.id?null:a.id);this.notice.set('Ziel wählen');
+  }
+  protected cooldown(a:AbilityDef):number{const s=this.state(),u=this.selectedTroop();return s&&u?Math.max(0,(s.development?.cooldowns[u.id]?.[a.id]??0)-s.tick):0;}
+  protected abilityTarget(e:Structure|Troop):boolean{
+    const s=this.state(),u=this.selectedTroop(),a=this.troopAbilities().find(a=>a.id===this.selectedAbility());
+    return !!s&&!!u&&!!a&&abilityReason(this.config(),s,u,a,e)===null;
+  }
+  protected selectedHeroLevel():number{const s=this.state(),u=this.selectedTroop();return s&&u?heroLevel(this.config(),s,u):1;}
+  protected talentAvailable(t:Talent):boolean{return this.selectedHeroLevel()>=t.level&&!this.heroDefinition()?.talents.some(x=>x.level===t.level&&this.selectedHeroProgress()?.talents.includes(x.id));}
+  protected chooseTalent(t:Talent):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&!this.paused()&&!this.writing())this.apply({kind:'hero_talent',seq:s.sequence+1,troop:u.id,type:t.id});}
+  protected lootReachable(l:HeroLoot):boolean{const u=this.selectedTroop();return !!u&&!!this.heroDefinition()&&Math.abs(u.x-l.x)+Math.abs(u.y-l.y)<=1;}
+  protected collectLoot(l:HeroLoot):void{const s=this.state(),u=this.selectedTroop();if(s&&u&&this.lootReachable(l)&&!this.writing()&&!this.paused())this.apply({kind:'hero_loot',seq:s.sequence+1,troop:u.id,type:l.id});}
   protected resourceLabel(key:string):string{return this.config().resources.find(r=>r.id===key)?.label??key;}
   protected storageFor(b:Structure|Troop):LocalStorage[]{return this.config().buildings.find(d=>d.id===b.type)?.storage??[];}
   protected residents():number{const s=this.state();return s?population(s):0;}
@@ -256,7 +303,7 @@ export class Strategy {
   protected recipeRemaining(b:Structure):number{return this.state()?.logistics?.sites[b.id]?.remaining??0;}
   protected siteName(id:string):string{const b=this.state()?.structures.find(b=>b.id===id);return b?this.name(b.type):id;}
   protected carrierSprite():string|null{const src=this.config().logistics?.carrier_sprite_asset_id;return src?this.content.assetUrl(this.context(),src):null;}
-  protected toggleRoutes():void{this.researchOpen.set(false);this.shipping.set(null);this.routesOpen.update(v=>!v);}
+  protected toggleRoutes():void{this.diplomacyOpen.set(false);this.selectedAbility.set(null);this.researchOpen.set(false);this.shipping.set(null);this.routesOpen.update(v=>!v);}
   protected chooseShipment(b:Structure,key:string):void{
     if(b.side!=='player'||this.paused())return;
     this.shipping.set({source:b.id,resource_id:key,amount:1});this.notice.set('Ziellager antippen');
@@ -291,7 +338,7 @@ export class Strategy {
   }
   private chooseEntity(id:string):void{
     const s=this.state(),hit=s&&[...s.structures,...s.troops].find(e=>e.id===id);
-    if(!s||!hit||this.paused()||this.stage.isOpen())return;
+    if(!s||!hit||!this.entityVisible(hit)||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.chooseEntity(id));return;}
     if(this.buildKind()){this.tap(hit);return;}
     this.targetEntity(s,hit);
@@ -307,13 +354,15 @@ export class Strategy {
       pending.selected===this.selected()&&pending.build===this.buildKind()&&(!pending.selected||!!this.entity()))pending.run();
   }
   private targetEntity(s:StrategyState,hit:Troop|Structure):void{
+    const ability=this.selectedAbility(),unit=this.selectedTroop();
+    if(ability&&unit){if(this.abilityTarget(hit)){this.apply({kind:'ability',seq:s.sequence+1,troop:unit.id,type:ability,target:hit.id});this.selectedAbility.set(null);}else this.notice.set('Ziel nicht erreichbar');return;}
     const shipping=this.shipping();
     if(shipping){
       if(!('ready' in hit)||hit.side!=='player'||hit.id===shipping.source||!this.storageFor(hit).some(r=>r.resource_id===shipping.resource_id&&r.capacity>=shipping.amount)){this.notice.set('Passendes Ziellager wählen');return;}
       this.apply({kind:'route',seq:s.sequence+1,...shipping,target:hit.id});return;
     }
     const selected=this.entity();
-    if(selected&&'targetX' in selected&&selected.side==='player'&&hit.side==='enemy'){
+    if(selected&&'targetX' in selected&&selected.side==='player'&&hostile(s,selected.side,hit.side)){
       const point=approachTarget(this.config(),s,selected as Troop,hit);
       if(!point){this.notice.set('Kein freier Weg zum Gegner.');return;}
       if(point.x===selected.x&&point.y===selected.y&&selected.targetX===selected.x&&selected.targetY===selected.y){this.markOrder(point);return;}
@@ -364,7 +413,7 @@ export class Strategy {
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
-    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',workforce:'Keine freien Arbeitskräfte.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.',excluded:'Forschungszweig ausgeschlossen.',era:'Epoche fehlt.',cooldown:'Noch nicht bereit.',range:'Ziel außer Reichweite.',target:'Falsches Ziel.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     this.notice.set('');if(cmd.kind==='route'){this.shipping.set(null);this.routesOpen.set(true);}if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build')this.buildKind.set(null);
     void this.save(result.state);

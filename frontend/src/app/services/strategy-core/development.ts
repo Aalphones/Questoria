@@ -1,0 +1,373 @@
+import type {Material} from '../../models/economy.types';
+import type {DataObject} from '../../models/dynamic-data.types';
+import type {Command,Decision,ResearchJob,ResearchState,StrategyConfig,StrategyResearch,StrategyState,Structure,Troop} from './simulation';
+import {debit,type Balances} from './ledger';
+import {contains,footprintAt} from './grid';
+
+export type StrategySide='player'|'enemy';
+export type Relation='hostile'|'neutral'|'allied';
+export type AdvancedCommand =
+ | {kind:'research_cancel'|'research_pause';seq:number;type:string;side?:StrategySide}
+ | {kind:'modernize';seq:number;entity:string;type:string;side?:StrategySide}
+ | {kind:'diplomacy';seq:number;relation:Relation;side?:StrategySide}
+ | {kind:'ability';seq:number;troop:string;type:string;target:string;side?:StrategySide}
+ | {kind:'hero_talent';seq:number;troop:string;type:string;side?:StrategySide}
+ | {kind:'hero_loot';seq:number;troop:string;type:string;side?:StrategySide};
+export interface Era {id:string;label:string}
+export interface FactionProfile {id:string;label:string;start_era?:string;end_era?:string;research?:string[];buildings?:string[];units?:string[];parallel?:number;queue?:number;damage_percent?:number}
+export interface Modernization {id:string;label:string;kind:'building'|'unit';from:string;to?:string;mode:'automatic'|'paid'|'new_only'|'appearance';requires_research?:string[];requires_era?:string;costs?:Material[];sprite_asset_id?:string}
+export interface AbilityDef {id:string;label:string;unit:string;target:'enemy'|'ally'|'self';effect:'damage'|'heal'|'shield'|'slow';amount:number;range:number;cooldown_ticks:number;duration_ticks?:number;costs:Material[];requires_research?:string[];talent?:string;auto?:boolean;sprite_asset_id?:string}
+export interface Talent {id:string;label:string;level:number;damage_bonus?:number;ability?:string}
+export interface HeroDef {unit:string;thresholds:number[];xp_hit:number;xp_kill:number;talents:Talent[]}
+export interface HeroLoot {id:string;label:string;x:number;y:number;xp:number;damage_bonus?:number;sprite_asset_id?:string}
+export interface DevelopmentConfig {
+ eras?:Era[];factions?:Partial<Record<StrategySide,FactionProfile>>;
+ diplomacy?:{initial:Relation;player_offers?:Relation[];enemy_accepts?:Relation[];share_vision?:boolean};
+ fog?:{unit_range:number;building_range:number;line_of_sight?:boolean};
+ modernizations?:Modernization[];abilities?:AbilityDef[];heroes?:HeroDef[];loot?:HeroLoot[];
+}
+export interface HeroProgress extends DataObject {xp:number;talents:string[];loot:string[]}
+export interface UnitEffect extends DataObject {target:string;type:'shield'|'slow';amount:number;until:number;source:string}
+export interface LastSeen extends DataObject {id:string;type:string;x:number;y:number;tick:number}
+export interface FogSide extends DataObject {seen:number[];memory:LastSeen[]}
+export type DevelopmentState=DataObject & {
+ eras:{player:string|null;enemy:string|null};enemyResearch:ResearchState;relation:Relation;
+ fog?:{player:FogSide;enemy:FogSide};heroes:Record<string,HeroProgress>;claimed:string[];
+ cooldowns:Record<string,Record<string,number>>;effects:UnitEffect[];
+}
+const SIDES=['player','enemy'] as const;
+const ident=(v:unknown):v is string=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(v)&&!['constructor','prototype'].includes(v);
+const str=(v:unknown)=>typeof v==='string'&&v.trim().length>0&&v.length<=160;
+const int=(v:unknown,a:number,b:number):v is number=>Number.isSafeInteger(v)&&Number(v)>=a&&Number(v)<=b;
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const isObject=(v:unknown):boolean=>object(v);
+const isStructure=(e:Structure|Troop):e is Structure=>Object.hasOwn(e,'ready');
+const validSide=(v:unknown):v is StrategySide=>v==='player'||v==='enemy';
+const relation=(v:unknown):v is Relation=>v==='hostile'||v==='neutral'||v==='allied';
+const array=<T>(v:unknown,n:number,p:(x:T)=>boolean):v is T[]=>Array.isArray(v)&&v.length<=n&&v.every(x=>object(x)&&p(x as T));
+const list=(v:unknown,n:number,guard:(v:unknown)=>boolean)=>v===undefined||Array.isArray(v)&&v.length<=n&&new Set(v).size===v.length&&v.every(guard);
+const unique=(v:readonly {id:string}[])=>new Set(v.map(x=>x.id)).size===v.length;
+const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const image=(x:unknown)=>x===undefined||typeof x==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(png|webp|svg|jpe?g|avif)$/i.test(x);
+const faction=(c:StrategyConfig,side:StrategySide)=>c.development?.factions?.[side];
+const technologies=(c:StrategyConfig)=>c.research??[];
+const eraIndex=(c:StrategyConfig,id:string|null|undefined)=>c.development?.eras?.findIndex(e=>e.id===id)??-1;
+export function isDevelopmentConfig(c:StrategyConfig):boolean{
+ const d=c.development;if(d===undefined)return ![...c.units,...c.buildings].some(x=>x.requires_era)&&!(c.research??[]).some(t=>t.requires_any||t.excludes||t.requires_era||t.grants_era||t.cancel_refund_percent!==undefined);
+ if(!isObject(d))return false;
+ const tech=(v:unknown)=>typeof v==='string'&&technologies(c).some(t=>t.id===v);
+ const unit=(v:unknown)=>typeof v==='string'&&c.units.some(t=>t.id===v);
+ const building=(v:unknown)=>typeof v==='string'&&c.buildings.some(t=>t.id===v);
+ const material=(m:Material)=>ident(m.resource_id)&&c.resources.some(r=>r.id===m.resource_id)&&int(m.amount,1,100000);
+ const costs=(v:unknown)=>array<Material>(v,6,material);
+ if(d.eras!==undefined&&(!array<Era>(d.eras,8,e=>ident(e.id)&&str(e.label))||!d.eras.length||!unique(d.eras)))return false;
+ const era=(v:unknown)=>typeof v==='string'&&eraIndex(c,v)>=0;
+ if(d.factions!==undefined&&(!isObject(d.factions)||Object.keys(d.factions).some(k=>!validSide(k))||Object.values(d.factions).some(f=>!f||!ident(f.id)||!str(f.label)||f.start_era!==undefined&&!era(f.start_era)||f.end_era!==undefined&&!era(f.end_era)||f.start_era&&f.end_era&&eraIndex(c,f.start_era)>eraIndex(c,f.end_era)||!list(f.research,12,tech)||!list(f.units,12,unit)||!list(f.buildings,12,building)||f.parallel!==undefined&&!int(f.parallel,1,4)||f.queue!==undefined&&!int(f.queue,1,4)||f.damage_percent!==undefined&&!int(f.damage_percent,25,200))))return false;
+ if(d.diplomacy!==undefined&&(!isObject(d.diplomacy)||!relation(d.diplomacy.initial)||!list(d.diplomacy.player_offers,3,relation)||!list(d.diplomacy.enemy_accepts,3,relation)||d.diplomacy.share_vision!==undefined&&typeof d.diplomacy.share_vision!=='boolean'))return false;
+ if(d.fog!==undefined&&(!isObject(d.fog)||!int(d.fog.unit_range,1,12)||!int(d.fog.building_range,1,12)||d.fog.line_of_sight!==undefined&&typeof d.fog.line_of_sight!=='boolean'))return false;
+ if(![...c.units,...c.buildings].every(x=>x.requires_era===undefined||era(x.requires_era)))return false;
+ for(const t of technologies(c)){
+   if(!list(t.requires_any,12,tech)||!list(t.excludes,12,tech)||t.requires_any?.includes(t.id)||t.excludes?.includes(t.id)||
+     t.requires_era!==undefined&&!era(t.requires_era)||t.grants_era!==undefined&&!era(t.grants_era)||t.requires_era&&t.grants_era&&eraIndex(c,t.grants_era)<=eraIndex(c,t.requires_era)||
+     t.cancel_refund_percent!==undefined&&!int(t.cancel_refund_percent,0,100))return false;
+ }
+ // Include alternative edges in a strict DAG. A graph may branch but cannot cycle through an OR arm.
+ const visiting=new Set<string>(),done=new Set<string>();const visit=(id:string):boolean=>{
+   if(visiting.has(id))return false;if(done.has(id))return true;visiting.add(id);
+   const t=technologies(c).find(x=>x.id===id);if(!t||![...(t.requires??[]),...(t.requires_any??[])].every(visit))return false;
+   visiting.delete(id);done.add(id);return true;
+ };if(!technologies(c).every(t=>visit(t.id)))return false;
+ if(d.modernizations!==undefined&&(!array<Modernization>(d.modernizations,24,m=>ident(m.id)&&str(m.label)&&['building','unit'].includes(m.kind)&&
+   (m.kind==='building'?building(m.from):unit(m.from))&&['automatic','paid','new_only','appearance'].includes(m.mode)&&
+   (m.mode==='appearance'?m.to===undefined&&!!m.sprite_asset_id:(m.kind==='building'?building(m.to):unit(m.to))&&m.from!==m.to)&&image(m.sprite_asset_id)&&
+   list(m.requires_research,12,tech)&&(m.requires_era===undefined||era(m.requires_era))&&(m.costs===undefined||costs(m.costs))&&
+   (m.mode==='paid'||!(m.costs?.length)))||!unique(d.modernizations)))return false;
+ // Type-change graph has no cycles, including mixed modes.
+ const edges=d.modernizations?.filter(m=>m.to)??[];
+ const visitType=(kind:string,type:string,path:Set<string>):boolean=>{
+   if(path.has(type))return false;const next=new Set(path).add(type);
+   return edges.filter(m=>m.kind===kind&&m.from===type).every(m=>visitType(kind,m.to!,next));
+ };if(!edges.every(m=>visitType(m.kind,m.from,new Set())))return false;
+ if(d.abilities!==undefined&&(!array<AbilityDef>(d.abilities,24,a=>ident(a.id)&&str(a.label)&&unit(a.unit)&&['enemy','ally','self'].includes(a.target)&&
+   ['damage','heal','shield','slow'].includes(a.effect)&&int(a.amount,1,a.effect==='slow'?90:1000)&&int(a.range,0,12)&&int(a.cooldown_ticks,1,1200)&&
+   (a.effect==='shield'||a.effect==='slow'?int(a.duration_ticks,1,1200):a.duration_ticks===undefined)&&costs(a.costs)&&list(a.requires_research,12,tech)&&
+   (a.talent===undefined||ident(a.talent))&&(a.auto===undefined||typeof a.auto==='boolean')&&image(a.sprite_asset_id))||!unique(d.abilities)))return false;
+ if(d.heroes!==undefined&&(!array<HeroDef>(d.heroes,12,h=>unit(h.unit)&&Array.isArray(h.thresholds)&&h.thresholds.length<=8&&h.thresholds.every((t,i)=>int(t,1,1e6)&&(i===0||t>h.thresholds[i-1]))&&int(h.xp_hit,0,1000)&&int(h.xp_kill,0,10000)&&
+   array<Talent>(h.talents,16,t=>ident(t.id)&&str(t.label)&&int(t.level,2,h.thresholds.length+1)&&(t.damage_bonus===undefined||int(t.damage_bonus,1,100))&&(t.ability===undefined||d.abilities?.some(a=>a.id===t.ability&&a.unit===h.unit)===true))&&unique(h.talents))||new Set(d.heroes.map(h=>h.unit)).size!==d.heroes.length))return false;
+ if(d.abilities?.some(a=>a.talent&&!d.heroes?.some(h=>h.unit===a.unit&&h.talents.some(t=>t.id===a.talent))))return false;
+ if(d.loot!==undefined&&(!array<HeroLoot>(d.loot,24,l=>ident(l.id)&&str(l.label)&&int(l.x,0,c.columns-1)&&int(l.y,0,c.rows-1)&&!c.blocked.some(p=>dist(p,l)===0)&&int(l.xp,0,10000)&&(l.damage_bonus===undefined||int(l.damage_bonus,1,100))&&image(l.sprite_asset_id))||!unique(d.loot)))return false;
+ return true;
+}
+export function initialDevelopment(c:StrategyConfig):DevelopmentState|undefined{
+ if(!c.development)return undefined;
+ const start=(side:StrategySide)=>faction(c,side)?.start_era??c.development?.eras?.[0]?.id??null;
+ return {eras:{player:start('player'),enemy:start('enemy')},enemyResearch:{completed:[],queue:[]},relation:c.development.diplomacy?.initial??'hostile',
+   ...(c.development.fog?{fog:{player:{seen:[],memory:[]},enemy:{seen:[],memory:[]}}}:{}),heroes:{},claimed:[],cooldowns:{},effects:[]};
+}
+export function researchForSide(s:StrategyState,side:StrategySide):ResearchState|undefined{return side==='player'?s.research:s.development?.enemyResearch;}
+function withResearch(s:StrategyState,side:StrategySide,r:ResearchState):StrategyState{return side==='player'?{...s,research:r}:{...s,development:{...s.development!,enemyResearch:r}};}
+export function factionUnlocked(c:StrategyConfig,s:StrategyState,side:StrategySide,requires?:readonly string[],era?:string):boolean{
+ return (requires??[]).every(k=>researchForSide(s,side)?.completed.includes(k)===true)&&(!era||eraIndex(c,s.development?.eras[side])>=eraIndex(c,era));
+}
+export function factionTypeAllowed(c:StrategyConfig,side:StrategySide,kind:'building'|'unit',type:string):boolean{
+ const allow=faction(c,side)?.[kind==='building'?'buildings':'units'];return !allow||allow.includes(type);
+}
+function availableResources(s:StrategyState,side:StrategySide):Balances{
+ return side==='player'?s.resources:((s as StrategyState&{enemyResources?:Balances}).enemyResources??{});
+}
+function withResources(s:StrategyState,side:StrategySide,resources:Balances):StrategyState{
+ return side==='player'?{...s,resources}:{...s,enemyResources:resources} as StrategyState;
+}
+const isKnown=(c:StrategyConfig,key:string)=>c.resources.some(r=>r.id===key);
+function refund(c:StrategyConfig,s:StrategyState,side:StrategySide,costs:Material[],percent:number){
+ const r={...availableResources(s,side)};
+ for(const m of costs){const cap=c.resources.find(x=>x.id===m.resource_id)?.capacity??0;r[m.resource_id]=Math.min(cap,(r[m.resource_id]??0)+Math.floor(m.amount*percent/100));}
+ return withResources(s,side,r);
+}
+function eligible(c:StrategyConfig,s:StrategyState,side:StrategySide,t:StrategyResearch,includeQueued=false):boolean{
+ const r=researchForSide(s,side),keys=new Set([...(r?.completed??[]),...(includeQueued?r?.queue.map(j=>j.id)??[]:[])]);
+ if(!(t.requires??[]).every(k=>keys.has(k))||t.requires_any?.length&&!t.requires_any.some(k=>keys.has(k)))return false;
+ if(t.requires_era&&!factionUnlocked(c,s,side,undefined,t.requires_era)){
+   if(!includeQueued||!r?.queue.some(j=>{const k=technologies(c).find(x=>x.id===j.id)?.grants_era;return eraIndex(c,k)>=eraIndex(c,t.requires_era);}))return false;
+ }
+ return true;
+}
+function facilities(s:StrategyState,side:StrategySide,t:StrategyResearch):Structure[]{return s.structures.filter(b=>b.side===side&&b.type===t.facility&&b.hp>0&&b.ready<=s.tick).sort((a,b)=>a.id.localeCompare(b.id));}
+export function advancedResearchAvailability(c:StrategyConfig,s:StrategyState,side:StrategySide,t:StrategyResearch):string|null{
+ const r=researchForSide(s,side),f=faction(c,side);
+ if(!r||s.phase!=='active'||f?.research&&!f.research.includes(t.id))return 'unavailable';
+ if(r.completed.includes(t.id)||r.queue.some(j=>j.id===t.id))return 'already';
+ if(r.queue.length>=(f?.queue??4))return 'queue';
+ const keys=[...r.completed,...r.queue.map(j=>j.id)];
+ if(keys.some(k=>t.excludes?.includes(k)||technologies(c).find(x=>x.id===k)?.excludes?.includes(t.id)))return 'excluded';
+ if(t.grants_era&&(eraIndex(c,t.grants_era)<=eraIndex(c,s.development?.eras[side])||f?.end_era&&eraIndex(c,t.grants_era)>eraIndex(c,f.end_era)))return 'era';
+ if(!eligible(c,s,side,t,true))return 'research_locked';
+ if(!facilities(s,side,t).length)return 'facility';
+ const paid=debit(availableResources(s,side),t.costs,k=>isKnown(c,k));return paid.ok?null:paid.error;
+}
+function updateResearch(c:StrategyConfig,s:StrategyState,side:StrategySide):StrategyState{
+ const r=researchForSide(s,side);if(!r?.queue.length)return s;
+ let working=s;const completed=[...r.completed],queue:ResearchJob[]=[];const used=new Set<string>();let parallel=0;
+ const limit=faction(c,side)?.parallel??1;
+ for(const job of r.queue){
+   const t=technologies(c).find(x=>x.id===job.id);
+   const ready=t&&facilities(working,side,t).find(f=>!used.has(f.id));
+   if(!t||job.paused||parallel>=limit||!ready||!eligible(c,working,side,t)){
+     queue.push(job);continue;
+   }
+   parallel++;used.add(ready.id);
+   if(job.remaining>1){queue.push({...job,remaining:job.remaining-1});continue;}
+   completed.push(job.id);
+   if(t.grants_era&&working.development&&eraIndex(c,t.grants_era)>eraIndex(c,working.development.eras[side]))
+     working={...working,development:{...working.development,eras:{...working.development.eras,[side]:t.grants_era}}};
+ }
+ return withResearch(working,side,{completed,queue});
+}
+function modernReady(c:StrategyConfig,s:StrategyState,side:StrategySide,m:Modernization):boolean{return factionUnlocked(c,s,side,m.requires_research,m.requires_era);}
+export function resolvedModernType(c:StrategyConfig,s:StrategyState,side:StrategySide,kind:'building'|'unit',type:string):string{
+ const m=c.development?.modernizations?.find(x=>x.mode==='new_only'&&x.kind===kind&&x.from===type&&modernReady(c,s,side,x));
+ return m?.to??type;
+}
+export function modernSprite(c:StrategyConfig,s:StrategyState,side:StrategySide,kind:'building'|'unit',type:string):string|undefined{
+ return c.development?.modernizations?.find(x=>x.mode==='appearance'&&x.kind===kind&&x.from===type&&modernReady(c,s,side,x))?.sprite_asset_id;
+}
+export function modernOptions(c:StrategyConfig,s:StrategyState,entity:Structure|Troop):Modernization[]{
+ return c.development?.modernizations?.filter(m=>m.mode==='paid'&&m.kind===('ready' in entity?'building':'unit')&&m.from===entity.type&&modernReady(c,s,entity.side,m))??[];
+}
+function transform(c:StrategyConfig,s:StrategyState,e:Structure|Troop,m:Modernization):StrategyState|null{
+ if(!m.to||e.type!==m.from||!modernReady(c,s,e.side,m)||!factionTypeAllowed(c,e.side,m.kind,m.to))return null;
+ const catalog=m.kind==='building'?c.buildings:c.units,old=catalog.find(x=>x.id===m.from),next=catalog.find(x=>x.id===m.to);
+ if(!old||!next)return null;
+ const hp=Math.max(1,Math.min(next.health,Math.floor(e.hp*next.health/old.health)));
+ if(isStructure(e)){
+   const b=next as typeof c.buildings[number];
+   // Active production/storage/queued training must retain its definition until emptied.
+   const before=old as typeof c.buildings[number];
+   if(e.ready>s.tick||e.training&&!b.trains?.includes(e.training)||JSON.stringify(before.storage??[])!==JSON.stringify(b.storage??[])||JSON.stringify(before.recipe??null)!==JSON.stringify(b.recipe??null))return null;
+   const area=footprintAt(e,b.width,b.height);
+   for(let y=area.y;y<area.y+area.rows;y++)for(let x=area.x;x<area.x+area.columns;x++){
+     const p={x,y};if(x<0||y<0||x>=c.columns||y>=c.rows||c.blocked.some(q=>dist(p,q)===0)||s.troops.some(q=>dist(p,q)===0)||s.structures.some(q=>q.id!==e.id&&contains(footprintAt(q,c.buildings.find(d=>d.id===q.type)!.width,c.buildings.find(d=>d.id===q.type)!.height),p)))return null;
+   }
+   return {...s,structures:s.structures.map(x=>x.id===e.id?{...e,type:b.id,hp,nextProduction:s.tick+(b.interval_ticks??0)}:x)};
+ }
+ return {...s,troops:s.troops.map(x=>x.id===e.id?{...e,type:next.id,hp}:x)};
+}
+export function hostile(s:StrategyState,a:StrategySide,b:StrategySide):boolean{return a!==b&&(!s.development||s.development.relation==='hostile');}
+function lineVisible(c:StrategyConfig,a:{x:number;y:number},b:{x:number;y:number}):boolean{
+ if(!c.development?.fog?.line_of_sight)return true;
+ const count=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+ for(let i=1;i<count;i++){const x=Math.round(a.x+(b.x-a.x)*i/count),y=Math.round(a.y+(b.y-a.y)*i/count);if(c.blocked.some(p=>p.x===x&&p.y===y))return false;}
+ return true;
+}
+export function visibleCells(c:StrategyConfig,s:StrategyState,side:StrategySide):Set<number>{
+ const fog=c.development?.fog;if(!fog)return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));
+ const shared=s.development?.relation==='allied'&&c.development?.diplomacy?.share_vision;
+ const result=new Set<number>();
+ for(const e of [...s.structures,...s.troops].filter(e=>e.side===side||shared)){
+   const r='ready' in e?fog.building_range:fog.unit_range;
+   for(let y=Math.max(0,e.y-r);y<Math.min(c.rows,e.y+r+1);y++)for(let x=Math.max(0,e.x-r);x<Math.min(c.columns,e.x+r+1);x++){
+     if(dist(e,{x,y})<=r&&lineVisible(c,e,{x,y}))result.add(y*c.columns+x);
+   }
+ }
+ return result;
+}
+export function canSee(c:StrategyConfig,s:StrategyState,side:StrategySide,e:{x:number;y:number;side?:StrategySide}):boolean{
+ return !c.development?.fog||e.side===side||visibleCells(c,s,side).has(e.y*c.columns+e.x);
+}
+export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return !c.development?.fog||s.development?.fog?.[side].seen.includes(p.y*c.columns+p.x)===true;}
+export function updateFog(c:StrategyConfig,s:StrategyState):StrategyState{
+ const d=s.development;if(!d?.fog)return s;
+ const fog={...d.fog};
+ for(const side of SIDES){
+   const visible=visibleCells(c,s,side),old=fog[side],seen=[...new Set([...old.seen,...visible])].sort((a,b)=>a-b);
+   const memory=old.memory.filter(e=>!visible.has(e.y*c.columns+e.x));
+   for(const e of [...s.structures,...s.troops].filter(e=>e.side!==side&&visible.has(e.y*c.columns+e.x))){
+     const at=memory.findIndex(x=>x.id===e.id);const known={id:e.id,type:e.type,x:e.x,y:e.y,tick:s.tick};if(at>=0)memory[at]=known;else memory.push(known);
+   }
+   fog[side]={seen,memory:memory.slice(-40)};
+ }
+ return {...s,development:{...d,fog}};
+}
+const heroDef=(c:StrategyConfig,u:Troop)=>c.development?.heroes?.find(h=>h.unit===u.type);
+export function heroLevel(c:StrategyConfig,s:StrategyState,u:Troop):number{return 1+(heroDef(c,u)?.thresholds.filter(t=>(s.development?.heroes[u.id]?.xp??0)>=t).length??0);}
+function heroProgress(s:StrategyState,id:string):HeroProgress{return s.development?.heroes[id]??{xp:0,talents:[],loot:[]};}
+function updateHero(s:StrategyState,id:string,p:HeroProgress):StrategyState{return {...s,development:{...s.development!,heroes:{...s.development!.heroes,[id]:p}}};}
+export function heroHit(c:StrategyConfig,s:StrategyState,id:string|undefined,kill:boolean):StrategyState{
+ const u=s.troops.find(x=>x.id===id),d=u&&heroDef(c,u);if(!d||!u||!s.development)return s;
+ const p=heroProgress(s,u.id);return updateHero(s,u.id,{...p,xp:Math.min(1e6,p.xp+d.xp_hit+(kill?d.xp_kill:0))});
+}
+export function heroDamage(c:StrategyConfig,s:StrategyState,u:Troop,base:number):number{
+ const d=heroDef(c,u),p=heroProgress(s,u.id);
+ const bonus=(d?.talents.filter(t=>p.talents.includes(t.id)).reduce((n,t)=>n+(t.damage_bonus??0),0)??0)+(c.development?.loot?.filter(l=>p.loot.includes(l.id)).reduce((n,l)=>n+(l.damage_bonus??0),0)??0);
+ return Math.max(1,Math.min(1000,Math.floor((base+bonus)*(faction(c,u.side)?.damage_percent??100)/100)));
+}
+export function effectiveMoveTicks(s:StrategyState,u:Troop,ticks:number):number{
+ const effect=s.development?.effects.find(e=>e.target===u.id&&e.type==='slow'&&e.until>s.tick);
+ return effect?Math.min(1200,Math.ceil(ticks*100/(100-effect.amount))):ticks;
+}
+export function shieldDamage(s:StrategyState,target:string,damage:number):{state:StrategyState;damage:number}{
+ const d=s.development,e=d?.effects.find(e=>e.target===target&&e.type==='shield'&&e.until>s.tick);
+ if(!d||!e)return {state:s,damage};
+ const absorbed=Math.min(damage,e.amount),amount=e.amount-absorbed;
+ return {state:{...s,development:{...d,effects:amount?d.effects.map(x=>x===e?{...e,amount}:x):d.effects.filter(x=>x!==e)}},damage:damage-absorbed};
+}
+export function abilitiesFor(c:StrategyConfig,u:Troop):AbilityDef[]{return c.development?.abilities?.filter(a=>a.unit===u.type)??[];}
+function castReason(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef,target:Structure|Troop):string|null{
+ if(a.unit!==u.type||!factionUnlocked(c,s,u.side,a.requires_research)||a.talent&&!heroProgress(s,u.id).talents.includes(a.talent))return 'research_locked';
+ const gated=heroDef(c,u)?.talents.filter(t=>t.ability===a.id)??[];if(gated.length&&!gated.some(t=>heroProgress(s,u.id).talents.includes(t.id)))return 'research_locked';
+ if((s.development?.cooldowns[u.id]?.[a.id]??0)>s.tick)return 'cooldown';
+ if(a.target==='self'&&target.id!==u.id||a.target==='ally'&&target.side!==u.side||a.target==='enemy'&&!hostile(s,u.side,target.side))return 'target';
+ if(!canSee(c,s,u.side,target)||dist(u,target)>a.range)return 'range';
+ const paid=debit(availableResources(s,u.side),a.costs,k=>isKnown(c,k));return paid.ok?null:paid.error;
+}
+export function abilityReason(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef,target:Structure|Troop):string|null{return castReason(c,s,u,a,target);}
+function cast(c:StrategyConfig,s:StrategyState,u:Troop,a:AbilityDef,target:Structure|Troop):StrategyState|null{
+ if(castReason(c,s,u,a,target))return null;
+ const paid=debit(availableResources(s,u.side),a.costs,k=>isKnown(c,k));if(!paid.ok)return null;
+ let next=withResources(s,u.side,paid.resources),d=next.development!;
+ next={...next,development:{...d,cooldowns:{...d.cooldowns,[u.id]:{...d.cooldowns[u.id],[a.id]:s.tick+a.cooldown_ticks}}}};
+ if(a.effect==='damage'||a.effect==='heal'){
+   const shield=a.effect==='damage'?shieldDamage(next,target.id,a.amount):{state:next,damage:0};next=shield.state;
+   const max=('ready' in target?c.buildings:c.units).find(x=>x.id===target.type)!.health;
+   const hp=a.effect==='heal'?Math.min(max,target.hp+a.amount):Math.max(0,target.hp-shield.damage);
+   next={...next,structures:next.structures.map(x=>x.id===target.id?{...x,hp}:x).filter(e=>e.hp>0),troops:next.troops.map(x=>x.id===target.id?{...x,hp}:x).filter(e=>e.hp>0)};
+   if(a.effect==='damage'&&shield.damage>0)next=heroHit(c,next,u.id,hp===0);
+ }else{
+   d=next.development!;const before=d.effects.find(e=>e.target===target.id&&e.type===a.effect);
+   const effect:UnitEffect={target:target.id,type:a.effect,amount:Math.max(before?.amount??0,a.amount),until:Math.max(before?.until??0,s.tick+a.duration_ticks!),source:u.id};
+   next={...next,development:{...d,effects:[...d.effects.filter(e=>e!==before),effect].slice(-80)}};
+ }
+ return next;
+}
+export function advancedCommand(c:StrategyConfig,s:StrategyState,cmd:Command,actor:StrategySide):Decision|null{
+ if(!c.development||!s.development)return null;
+ const deny=(reason:string):Decision=>({ok:false,reason}),ok=(state:StrategyState):Decision=>({ok:true,state});
+ if(cmd.kind==='research'){
+   const t=technologies(c).find(x=>x.id===cmd.type);if(!t)return deny('unknown');
+   const reason=advancedResearchAvailability(c,s,actor,t);if(reason)return deny(reason);
+   const paid=debit(availableResources(s,actor),t.costs,k=>isKnown(c,k));if(!paid.ok)return deny(paid.error);
+   const r=researchForSide(s,actor)!;return ok(withResearch(withResources(s,actor,paid.resources),actor,{completed:r.completed,queue:[...r.queue,{id:t.id,remaining:t.duration_ticks}]}));
+ }
+ if(cmd.kind==='research_cancel'||cmd.kind==='research_pause'){
+   const r=researchForSide(s,actor),job=r?.queue.find(j=>j.id===cmd.type),t=technologies(c).find(x=>x.id===cmd.type);
+   if(!r||!job||!t)return deny('unknown');
+   if(cmd.kind==='research_pause')return ok(withResearch(s,actor,{...r,queue:r.queue.map(j=>j===job?{...j,paused:!j.paused}:j)}));
+   // Remove dependent queued jobs as well; each reservation is refunded exactly once.
+   let next=s,queue=[...r.queue];const removed=new Set([job.id]);
+   for(let i=0;i<queue.length;i++){const q=queue[i],a=technologies(c).find(x=>x.id===q.id)!;if(a.requires?.some(k=>removed.has(k))||a.requires_any?.length&&a.requires_any.every(k=>removed.has(k)))removed.add(q.id);}
+   for(const q of queue.filter(j=>removed.has(j.id))){const a=technologies(c).find(x=>x.id===q.id)!;next=refund(c,next,actor,a.costs,a.cancel_refund_percent??100);}
+   queue=queue.filter(j=>!removed.has(j.id));return ok(withResearch(next,actor,{completed:r.completed,queue}));
+ }
+ if(cmd.kind==='modernize'){
+   const e=[...s.structures,...s.troops].find(x=>x.id===cmd.entity&&x.side===actor);
+   const m=c.development.modernizations?.find(x=>x.id===cmd.type&&x.mode==='paid');
+   if(!e||!m)return deny('unknown');
+   const changed=transform(c,s,e,m);if(!changed)return deny('terrain');
+   const paid=debit(availableResources(s,actor),m.costs??[],k=>isKnown(c,k));return paid.ok?ok(withResources(changed,actor,paid.resources)):deny(paid.error);
+ }
+ if(cmd.kind==='diplomacy'){
+   const d=c.development.diplomacy;if(actor!=='player'||!d||!d.player_offers?.includes(cmd.relation)||!d.enemy_accepts?.includes(cmd.relation)||cmd.relation===s.development.relation)return deny('unavailable');
+   return ok({...s,bolts:cmd.relation==='hostile'?s.bolts:[],development:{...s.development,relation:cmd.relation}});
+ }
+ if(cmd.kind==='ability'){
+   const u=s.troops.find(x=>x.id===cmd.troop&&x.side===actor),a=c.development.abilities?.find(x=>x.id===cmd.type),target=[...s.troops,...s.structures].find(x=>x.id===cmd.target);
+   if(!u||!a||!target)return deny('unknown');const reason=castReason(c,s,u,a,target);if(reason)return deny(reason);const changed=cast(c,s,u,a,target);return changed?ok(changed):deny('invalid');
+ }
+ if(cmd.kind==='hero_talent'||cmd.kind==='hero_loot'){
+   const u=s.troops.find(x=>x.id===cmd.troop&&x.side===actor),d=u&&heroDef(c,u);if(!u||!d)return deny('unknown');
+   const p=heroProgress(s,u.id);
+   if(cmd.kind==='hero_talent'){
+     const t=d.talents.find(x=>x.id===cmd.type);
+     if(!t||heroLevel(c,s,u)<t.level||d.talents.some(x=>x.level===t.level&&p.talents.includes(x.id)))return deny('unavailable');
+     return ok(updateHero(s,u.id,{...p,talents:[...p.talents,t.id]}));
+   }
+   const loot=c.development.loot?.find(x=>x.id===cmd.type);
+   if(!loot||s.development.claimed.includes(loot.id)||dist(u,loot)>1||!canSee(c,s,actor,loot))return deny('unavailable');
+   return ok(updateHero({...s,development:{...s.development,claimed:[...s.development.claimed,loot.id]}},u.id,{...p,xp:Math.min(1e6,p.xp+loot.xp),loot:[...p.loot,loot.id]}));
+ }
+ return null;
+}
+export function isAdvancedCommand(m:unknown):boolean{
+ if(!object(m)||m['side']!==undefined&&!validSide(m['side']))return false;
+ switch(m['kind']){
+  case 'research_cancel':case 'research_pause':return ident(m['type']);
+  case 'modernize':return ident(m['entity'])&&ident(m['type']);
+  case 'diplomacy':return relation(m['relation']);
+  case 'ability':return ident(m['troop'])&&ident(m['type'])&&ident(m['target']);
+  case 'hero_talent':case 'hero_loot':return ident(m['troop'])&&ident(m['type']);
+  default:return false;
+ }
+}
+export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategyState{
+ if(!s.development)return s;
+ let next=updateResearch(c,s,'player');next=updateResearch(c,next,'enemy');
+ for(const e of [...next.structures,...next.troops]){
+   const m=c.development?.modernizations?.find(m=>m.mode==='automatic'&&m.from===e.type&&m.kind===('ready' in e?'building':'unit')&&modernReady(c,next,e.side,m));
+   if(m)next=transform(c,next,e,m)??next;
+ }
+ const living=new Set([...next.structures,...next.troops].map(e=>e.id));
+ const d=next.development!;next={...next,development:{...d,effects:d.effects.filter(e=>e.until>next.tick&&living.has(e.target)),
+   heroes:Object.fromEntries(Object.entries(d.heroes).filter(([id])=>living.has(id))),
+   cooldowns:Object.fromEntries(Object.entries(d.cooldowns).filter(([id])=>living.has(id)))}};
+ // Optional authored automatic support/offense abilities; stable target order.
+ for(const id of next.troops.map(u=>u.id)){
+   const u=next.troops.find(x=>x.id===id);if(!u)continue;
+   for(const a of abilitiesFor(c,u).filter(a=>a.auto)){
+     const target=[...next.troops,...next.structures].sort((x,y)=>dist(u,x)-dist(u,y)||x.id.localeCompare(y.id)).find(e=>!castReason(c,next,u,a,e)&&(a.effect!=='heal'||e.hp<('ready' in e?c.buildings:c.units).find(t=>t.id===e.type)!.health));
+     if(target){const changed=cast(c,next,u,a,target);if(changed)next=changed;break;}
+   }
+ }
+ return next;
+}
+export function readDevelopment(v:unknown,c?:StrategyConfig):boolean{
+ if(!object(v)||!object(v['eras'])||!SIDES.every(side=>v['eras']&&((v['eras'] as Record<string,unknown>)[side]===null||ident((v['eras'] as Record<string,unknown>)[side])))||!relation(v['relation'])||!object(v['enemyResearch']))return false;
+ const r=v['enemyResearch'];
+ if(!Array.isArray(r['completed'])||r['completed'].length>12||!r['completed'].every(ident)||!array<ResearchJob>(r['queue'],4,j=>ident(j.id)&&int(j.remaining,1,1200)&&(j.paused===undefined||typeof j.paused==='boolean')))return false;
+ const keys=[...r['completed'],...r['queue'].map(j=>j.id)];if(new Set(keys).size!==keys.length||keys.length>12)return false;
+ if(!object(v['heroes'])||Object.keys(v['heroes']).length>40||!Object.entries(v['heroes']).every(([id,h])=>ident(id)&&object(h)&&int(h['xp'],0,1e6)&&Array.isArray(h['talents'])&&list(h['talents'],16,ident)&&Array.isArray(h['loot'])&&list(h['loot'],24,ident)))return false;
+ if(!Array.isArray(v['claimed'])||!list(v['claimed'],24,ident)||!object(v['cooldowns'])||Object.keys(v['cooldowns']).length>40||!Object.entries(v['cooldowns']).every(([id,row])=>ident(id)&&object(row)&&Object.keys(row).length<=24&&Object.entries(row).every(([k,n])=>ident(k)&&int(n,0,7200))))return false;
+ if(!array<UnitEffect>(v['effects'],80,e=>ident(e.target)&&ident(e.source)&&['shield','slow'].includes(e.type)&&int(e.amount,1,1000)&&int(e.until,1,7200)))return false;
+ if(v['fog']!==undefined){const fog=v['fog'];if(!object(fog)||!SIDES.every(side=>{const f=fog[side];return object(f)&&Array.isArray(f['seen'])&&f['seen'].length<=400&&new Set(f['seen']).size===f['seen'].length&&f['seen'].every(n=>int(n,0,399))&&array<LastSeen>(f['memory'],40,e=>ident(e.id)&&ident(e.type)&&int(e.x,0,19)&&int(e.y,0,19)&&int(e.tick,0,6000));}))return false;}
+ if(c&&(!c.development||!!c.development.fog!==!!v['fog']||!keys.every(k=>technologies(c).some(t=>t.id===k))))return false;
+ return true;
+}

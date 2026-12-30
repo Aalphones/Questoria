@@ -19244,6 +19244,760 @@
       ],
       "additionalProperties": false
     },
+    "strategy_development_config": {
+      "type": "object",
+      "properties": {
+        "eras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "factions": {
+          "type": "object",
+          "properties": {
+            "player": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "start_era": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "end_era": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "research": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                    "not": {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "minItems": 0,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
+                "buildings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                    "not": {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "minItems": 0,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
+                "units": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                    "not": {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "minItems": 0,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
+                "parallel": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "queue": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "damage_percent": {
+                  "type": "integer",
+                  "minimum": 25,
+                  "maximum": 200
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "enemy": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "start_era": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "end_era": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "research": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                    "not": {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "minItems": 0,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
+                "buildings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                    "not": {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "minItems": 0,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
+                "units": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                    "not": {
+                      "enum": [
+                        "constructor",
+                        "prototype"
+                      ]
+                    }
+                  },
+                  "minItems": 0,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
+                "parallel": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "queue": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "damage_percent": {
+                  "type": "integer",
+                  "minimum": 25,
+                  "maximum": 200
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "diplomacy": {
+          "type": "object",
+          "properties": {
+            "initial": {
+              "enum": [
+                "hostile",
+                "neutral",
+                "allied"
+              ]
+            },
+            "player_offers": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "hostile",
+                  "neutral",
+                  "allied"
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            "enemy_accepts": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "hostile",
+                  "neutral",
+                  "allied"
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            "share_vision": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "initial"
+          ],
+          "additionalProperties": false
+        },
+        "fog": {
+          "type": "object",
+          "properties": {
+            "unit_range": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "building_range": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "line_of_sight": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "unit_range",
+            "building_range"
+          ],
+          "additionalProperties": false
+        },
+        "modernizations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "kind": {
+                "enum": [
+                  "building",
+                  "unit"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "mode": {
+                "enum": [
+                  "automatic",
+                  "paid",
+                  "new_only",
+                  "appearance"
+                ]
+              },
+              "requires_research": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "requires_era": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                      "not": {
+                        "enum": [
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "resource_id",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 6
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "kind",
+              "from",
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 24
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "target": {
+                "enum": [
+                  "enemy",
+                  "ally",
+                  "self"
+                ]
+              },
+              "effect": {
+                "enum": [
+                  "damage",
+                  "heal",
+                  "shield",
+                  "slow"
+                ]
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "range": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "cooldown_ticks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1200
+              },
+              "duration_ticks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1200
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                      "not": {
+                        "enum": [
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "resource_id",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 6
+              },
+              "requires_research": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                  "not": {
+                    "enum": [
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "talent": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "auto": {
+                "type": "boolean"
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "unit",
+              "target",
+              "effect",
+              "amount",
+              "range",
+              "cooldown_ticks",
+              "costs"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 24
+        },
+        "heroes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "unit": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "thresholds": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000
+                },
+                "minItems": 0,
+                "maxItems": 8,
+                "uniqueItems": true
+              },
+              "xp_hit": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "xp_kill": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "talents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                      "not": {
+                        "enum": [
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 9
+                    },
+                    "damage_bonus": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "ability": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                      "not": {
+                        "enum": [
+                          "constructor",
+                          "prototype"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "level"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 16
+              }
+            },
+            "required": [
+              "unit",
+              "thresholds",
+              "xp_hit",
+              "xp_kill",
+              "talents"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "loot": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$",
+                "not": {
+                  "enum": [
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              },
+              "xp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "damage_bonus": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/relativeMedia"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "x",
+              "y",
+              "xp"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 24
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "strategy_simulation_config": {
       "type": "object",
       "properties": {
@@ -19433,6 +20187,7 @@
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
               },
+              "requires_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
               "requires_research": {
                 "type": "array",
                 "minItems": 0,
@@ -19622,6 +20377,7 @@
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
               },
+              "requires_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
               "requires_research": {
                 "type": "array",
                 "minItems": 0,
@@ -19790,6 +20546,7 @@
           ],
           "additionalProperties": false
         },
+        "development": {"$ref":"#/$defs/strategy_development_config"},
         "research": {
           "type": "array",
           "minItems": 1,
@@ -19847,6 +20604,11 @@
                 "minimum": 1,
                 "maximum": 1200
               },
+              "requires_any": {"type":"array","items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},"minItems":0,"maxItems":12,"uniqueItems":true},
+              "excludes": {"type":"array","items":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},"minItems":0,"maxItems":12,"uniqueItems":true},
+              "requires_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
+              "grants_era": {"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$","not":{"enum":["constructor","prototype"]}},
+              "cancel_refund_percent": {"type":"integer","minimum":0,"maximum":100},
               "requires": {
                 "type": "array",
                 "minItems": 0,
