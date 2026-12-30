@@ -9,11 +9,11 @@ final class StrategyFactionRules
         $configurations=$config['factions']??null;
         $allowed=['player','enemy'];
         if($configurations!==null){
-            if(array_intersect(['opponent','development','terrain','logistics','civic','economy','scenario','management','operations','tactics','flow'],array_keys($config))!==[]||!empty($config['research'])){
+            if(array_intersect(['opponent','terrain','logistics','civic','economy','scenario','management','operations','tactics','flow'],array_keys($config))!==[]||(!empty($config['research'])&&!isset($config['development']))||array_intersect(['diplomacy','fog','stealth','campaign'],array_keys($config['development']??[]))!==[]){
                 throw new DraftError('invalid_definition',"$path/factions",hint:'Mehrparteienprofil erfordert die ausdrücklich unterstützten Grundmodule.');
             }
             $parties=VariantRules::unique($configurations['parties'],'side',"$path/factions/parties");
-            $allowed=array_keys($parties);
+            $allowed=array_keys($parties);if(array_diff(array_keys($config['development']['factions']??[]),$allowed)!==[])throw new DraftError('unknown_reference',"$path/development/factions");
             if(!isset($parties['player']))throw new DraftError('unknown_reference',"$path/factions/parties");
             foreach($parties as $side=>$party){
                 if($side==='player'){
@@ -21,10 +21,10 @@ final class StrategyFactionRules
                     continue;
                 }
                 $profile=$party['profile']??null;
-                if($profile===null||isset($profile['local'])||!empty($profile['research_priority'])||!empty($profile['trade_offers'])||!array_any($config['starting_buildings'],static fn(array $b):bool=>$b['side']===$side))throw new DraftError('invalid_definition',"$path/factions/parties");
+                if($profile===null||isset($profile['local'])||!empty($profile['trade_offers'])||!array_any($config['starting_buildings'],static fn(array $b):bool=>$b['side']===$side))throw new DraftError('invalid_definition',"$path/factions/parties");
                 if(count($party['accepts']??[])!==count(array_unique($party['accepts']??[])))throw new DraftError('duplicate',"$path/factions/parties");
                 // Validate the identical existing AI profile schema by its actual own starting region.
-                $projected=$config;$projected['opponent']=$profile;
+                $projected=$config;$projected['opponent']=$profile;if(isset($config['development'])){$projected['development']['factions']=['enemy'=>$config['development']['factions'][$side]??[]];}
                 $projected['starting_buildings']=array_map(static fn(array $b):array=>array_replace($b,['side'=>$b['side']===$side?'enemy':'player']),$config['starting_buildings']);
                 StrategyOpponentRules::check($projected,"$path/factions/$side",$resources,$buildings,$units);
             }
@@ -40,6 +40,7 @@ final class StrategyFactionRules
                 if(!$opponent)throw new DraftError('invalid_definition',"$path/factions/relations");
             }
         }
+        if($configurations===null&&array_diff(array_keys($config['development']['factions']??[]),$allowed)!==[])throw new DraftError('unknown_reference',"$path/development/factions");
         foreach([...$config['starting_buildings'],...$config['starting_units']] as $spawn)if(!in_array($spawn['side'],$allowed,true))throw new DraftError('unknown_reference',"$path/factions/parties");
     }
 }

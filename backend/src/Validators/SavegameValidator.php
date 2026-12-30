@@ -642,11 +642,18 @@ final class SavegameValidator
             if(!is_array($f)||array_diff(array_keys($f),['bots','relations'])!==[]||!is_array($f['bots']??null)||count($f['bots'])<1||count($f['bots'])>7||!is_array($f['relations']??null))$fail();
             $sides=['player',...array_keys($f['bots'])];
             foreach($f['bots'] as $side=>$bot){
-                if(!in_array($side,['enemy','ai2','ai3','ai4','ai5','ai6','ai7'],true)||!is_array($bot)||array_diff(array_keys($bot),['resources','brain'])!==[]||!is_array($bot['resources']??null)||count($bot['resources'])<1||count($bot['resources'])>6||!is_array($bot['brain']??null))$fail();
+                if(!in_array($side,['enemy','ai2','ai3','ai4','ai5','ai6','ai7'],true)||!is_array($bot)||array_diff(array_keys($bot),['resources','brain','research','era'])!==[]||!is_array($bot['resources']??null)||count($bot['resources'])<1||count($bot['resources'])>6||!is_array($bot['brain']??null))$fail();
                 foreach($bot['resources'] as $k=>$n)if(!$id($k)||!$int($n,0,100000))$fail();
                 $brain=$bot['brain'];
                 if(array_diff(array_keys($brain),['nextThink','decisions','traded','lastAction'])!==[]||!$int($brain['nextThink']??null,0,6200)||!$int($brain['decisions']??null,0,6000)||!array_key_exists('lastAction',$brain)||($brain['lastAction']!==null&&!$id($brain['lastAction']))||!is_array($brain['traded']??null)||count($brain['traded'])>12)$fail();
                 foreach($brain['traded'] as $k=>$n)if(!$id($k)||!$int($n,0,100))$fail();
+                if(isset($value['development'])){
+                    $r=$bot['research']??null;
+                    if(!array_key_exists('era',$bot)||($bot['era']!==null&&!$id($bot['era']))||!is_array($r)||array_diff(array_keys($r),['completed','queue'])!==[]||!is_array($r['completed']??null)||!array_is_list($r['completed'])||!is_array($r['queue']??null)||!array_is_list($r['queue'])||count($r['queue'])>4||count($r['completed'])+count($r['queue'])>12||!array_all($r['completed'],$id))$fail();
+                    $keys=$r['completed'];foreach($r['queue'] as $job){if(!is_array($job)||array_diff(array_keys($job),['id','remaining','paused'])!==[]||!$id($job['id']??null)||!$int($job['remaining']??null,1,1200)||(isset($job['paused'])&&!is_bool($job['paused'])))$fail();$keys[]=$job['id'];}
+                    if(count($keys)!==count(array_unique($keys)))$fail();
+                }elseif(array_key_exists('research',$bot)||array_key_exists('era',$bot))$fail();
+
             }
             $n=count($sides);
             if(count($f['relations'])!==($n*($n-1))/2)$fail();

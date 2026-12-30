@@ -2653,3 +2653,7 @@ der Wurf per Geste bleibt unverändert. Zauber wirken nach der richtigen
 Zeichengeste; alternative Hilfe und Vorführung sind optional im Zahnrad.
 Jump-&-Run-Bewegung und Zauberauswahl bleiben direkt, Einstellungen und
 Stadtvorteile sind im Zahnrad gebündelt.
+
+### Soloparteien (strategy_simulation)
+
+Optional `factions` mit zwei bis acht eindeutigen Seiten `player`, `enemy`, `ai2` bis `ai7`, genau ein Mensch. Jeder Bot besitzt getrennte Ressourcen, tatsächliche Produktionsaufträge, Rekrutierung, Forschung und Epochen. Team und symmetrische Startbeziehungen, optional akzeptierte diplomatische Angebote und getrennte Sicht mit konfigurierter Bündnissicht. Siegziel defeat verlangt Ausschalten der ursprünglich feindlichen Parteien, nicht bloß einen Pakt. Keine Multiplayerfunktion. Aktueller kompatibler Umfang: Grundwirtschaft, Kampf und kleine Karten mit Entwicklung ohne binäre Diplomatie/Fog/Kampagne. Große Karten im verbindlichen Basismodul; lokale Lager/Logistik, Management, Operations und andere binär gebundene Spezialmodule werden in dieser Kombination derzeit explizit abgelehnt. Beispiele `factions_lab`, technische 4-/8-Parteien-Probes.

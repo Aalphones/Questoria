@@ -1,5 +1,5 @@
 import {shieldAbsorption,stackTimedEffect,activeUntil} from './combat-primitives';
-import {partyRelation,factionVision,factionCells,type FactionSide} from './factions';
+import {partyRelation,factionVision,factionCells,validFactionSide,partyResource,putPartyResource,type FactionSide} from './factions';
 import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {structureFootprint,rotationAllowed} from './structure-geometry';
@@ -79,7 +79,7 @@ export function isDevelopmentConfig(c:StrategyConfig):boolean{
  const costs=(v:unknown)=>array<Material>(v,6,material);
  if(d.eras!==undefined&&(!array<Era>(d.eras,8,e=>ident(e.id)&&str(e.label))||!d.eras.length||!unique(d.eras)))return false;
  const era=(v:unknown)=>typeof v==='string'&&eraIndex(c,v)>=0;
- if(d.factions!==undefined&&(!isObject(d.factions)||Object.keys(d.factions).some(k=>!validSide(k))||Object.values(d.factions).some(f=>!f||!ident(f.id)||!str(f.label)||f.start_era!==undefined&&!era(f.start_era)||f.end_era!==undefined&&!era(f.end_era)||f.start_era&&f.end_era&&eraIndex(c,f.start_era)>eraIndex(c,f.end_era)||!list(f.research,12,tech)||!list(f.units,12,unit)||!list(f.buildings,12,building)||f.parallel!==undefined&&!int(f.parallel,1,4)||f.queue!==undefined&&!int(f.queue,1,4)||f.damage_percent!==undefined&&!int(f.damage_percent,25,200))))return false;
+ if(d.factions!==undefined&&(!isObject(d.factions)||Object.keys(d.factions).some(k=>c.factions?!validFactionSide(k):!validSide(k))||Object.values(d.factions).some(f=>!f||!ident(f.id)||!str(f.label)||f.start_era!==undefined&&!era(f.start_era)||f.end_era!==undefined&&!era(f.end_era)||f.start_era&&f.end_era&&eraIndex(c,f.start_era)>eraIndex(c,f.end_era)||!list(f.research,12,tech)||!list(f.units,12,unit)||!list(f.buildings,12,building)||f.parallel!==undefined&&!int(f.parallel,1,4)||f.queue!==undefined&&!int(f.queue,1,4)||f.damage_percent!==undefined&&!int(f.damage_percent,25,200))))return false;
  if(d.diplomacy!==undefined&&(!isObject(d.diplomacy)||!relation(d.diplomacy.initial)||!list(d.diplomacy.player_offers,3,relation)||!list(d.diplomacy.enemy_accepts,3,relation)||d.diplomacy.share_vision!==undefined&&typeof d.diplomacy.share_vision!=='boolean'))return false;
  if(d.fog!==undefined&&(!isObject(d.fog)||!int(d.fog.unit_range,1,12)||!int(d.fog.building_range,1,12)||d.fog.line_of_sight!==undefined&&typeof d.fog.line_of_sight!=='boolean'))return false;
  if(![...c.units,...c.buildings].every(x=>x.requires_era===undefined||era(x.requires_era)))return false;
@@ -126,19 +126,21 @@ export function initialDevelopment(c:StrategyConfig,prior?:StrategyCampaign):Dev
  return {eras:{player:start('player'),enemy:start('enemy')},enemyResearch:{completed:[],queue:[]},relation:c.development.diplomacy?.initial??'hostile',
    ...(c.development.fog?{fog:{player:{seen:[],memory:[]},enemy:{seen:[],memory:[]}}}:{}),heroes:campaignSeed(c,prior),claimed:[],cooldowns:{},effects:[],...(c.development.equipment?{dropped:[]}:{}),...(c.development.encounters?{encountered:[]}: {})};
 }
-export function researchForSide(s:StrategyState,side:StrategySide):ResearchState|undefined{return side==='player'?s.research:s.development?.enemyResearch;}
-function withResearch(s:StrategyState,side:StrategySide,r:ResearchState):StrategyState{return side==='player'?{...s,research:r}:{...s,development:{...s.development!,enemyResearch:r}};}
+export function researchForSide(s:StrategyState,side:StrategySide):ResearchState|undefined{return side==='player'?s.research:s.factions?s.factions.bots[side]?.research:s.development?.enemyResearch;}
+function withResearch(s:StrategyState,side:StrategySide,r:ResearchState):StrategyState{return side==='player'?{...s,research:r}:s.factions?{...s,factions:{...s.factions,bots:{...s.factions.bots,[side]:{...s.factions.bots[side]!,research:r}}}}:{...s,development:{...s.development!,enemyResearch:r}};}
+function eraForSide(s:StrategyState,side:StrategySide):string|null|undefined{return side==='player'?s.development?.eras.player:s.factions?s.factions.bots[side]?.era:s.development?.eras.enemy;}
+function withEra(s:StrategyState,side:StrategySide,era:string):StrategyState{return side!=='player'&&s.factions?{...s,factions:{...s.factions,bots:{...s.factions.bots,[side]:{...s.factions.bots[side]!,era}}}}:{...s,development:{...s.development!,eras:{...s.development!.eras,[side]:era}}};}
 export function factionUnlocked(c:StrategyConfig,s:StrategyState,side:StrategySide,requires?:readonly string[],era?:string):boolean{
- return (requires??[]).every(k=>researchForSide(s,side)?.completed.includes(k)===true)&&(!era||eraIndex(c,s.development?.eras[side==='player'?'player':'enemy'])>=eraIndex(c,era));
+ return (requires??[]).every(k=>researchForSide(s,side)?.completed.includes(k)===true)&&(!era||eraIndex(c,eraForSide(s,side))>=eraIndex(c,era));
 }
 export function factionTypeAllowed(c:StrategyConfig,side:StrategySide,kind:'building'|'unit',type:string):boolean{
  const allow=faction(c,side)?.[kind==='building'?'buildings':'units'];return !allow||allow.includes(type);
 }
 function availableResources(s:StrategyState,side:StrategySide):Balances{
- return side==='player'?s.resources:((s as StrategyState&{enemyResources?:Balances}).enemyResources??{});
+ return side==='player'?s.resources:s.factions?(s.enemyResources??partyResource(s,side)):((s as StrategyState&{enemyResources?:Balances}).enemyResources??{});
 }
 function withResources(s:StrategyState,side:StrategySide,resources:Balances):StrategyState{
- return side==='player'?{...s,resources}:{...s,enemyResources:resources} as StrategyState;
+ if(side==='player')return {...s,resources};if(s.factions){const next={...s};putPartyResource(next,side,resources);if(s.opponent)next.enemyResources=resources;return next;}return {...s,enemyResources:resources};
 }
 const isKnown=(c:StrategyConfig,key:string)=>c.resources.some(r=>r.id===key);
 function refund(c:StrategyConfig,s:StrategyState,side:StrategySide,costs:Material[],percent:number){
@@ -162,7 +164,7 @@ export function advancedResearchAvailability(c:StrategyConfig,s:StrategyState,si
  if(r.queue.length>=(f?.queue??4))return 'queue';
  const keys=[...r.completed,...r.queue.map(j=>j.id)];
  if(keys.some(k=>t.excludes?.includes(k)||technologies(c).find(x=>x.id===k)?.excludes?.includes(t.id)))return 'excluded';
- if(t.grants_era&&(eraIndex(c,t.grants_era)<=eraIndex(c,s.development?.eras[side==='player'?'player':'enemy'])||f?.end_era&&eraIndex(c,t.grants_era)>eraIndex(c,f.end_era)))return 'era';
+ if(t.grants_era&&(eraIndex(c,t.grants_era)<=eraIndex(c,eraForSide(s,side))||f?.end_era&&eraIndex(c,t.grants_era)>eraIndex(c,f.end_era)))return 'era';
  if(!eligible(c,s,side,t,true))return 'research_locked';
  if(!facilities(c,s,side,t).length)return 'facility';
  const paid=debit(availableResources(s,side),t.costs,k=>isKnown(c,k));return paid.ok?null:paid.error;
@@ -180,8 +182,8 @@ function updateResearch(c:StrategyConfig,s:StrategyState,side:StrategySide):Stra
    parallel++;used.add(ready.id);
    if(job.remaining>1){queue.push({...job,remaining:job.remaining-1});continue;}
    completed.push(job.id);
-   if(t.grants_era&&working.development&&eraIndex(c,t.grants_era)>eraIndex(c,working.development.eras[side==='player'?'player':'enemy']))
-     working={...working,development:{...working.development,eras:{...working.development.eras,[side]:t.grants_era}}};
+   if(t.grants_era&&working.development&&eraIndex(c,t.grants_era)>eraIndex(c,eraForSide(working,side)))
+     working=withEra(working,side,t.grants_era);
  }
  return withResearch(working,side,{completed,queue});
 }
@@ -365,7 +367,7 @@ export function advancedCommand(c:StrategyConfig,s:StrategyState,cmd:Command,act
    if(!r||!job||!t)return deny('unknown');
    if(cmd.kind==='research_pause')return ok(withResearch(s,actor,{...r,queue:r.queue.map(j=>j===job?{...j,paused:!j.paused}:j)}));
    // Remove dependent queued jobs as well; each reservation is refunded exactly once.
-   let next=s,queue=[...r.queue];const removed=new Set([job.id]),preceding=new Set(r.completed);let era=eraIndex(c,s.development.eras[actor==='player'?'player':'enemy']);
+   let next=s,queue=[...r.queue];const removed=new Set([job.id]),preceding=new Set(r.completed);let era=eraIndex(c,eraForSide(s,actor));
    for(const q of queue){const a=technologies(c).find(x=>x.id===q.id)!;if(removed.has(q.id)||a.requires?.some(k=>!preceding.has(k))||a.requires_any?.length&&!a.requires_any.some(k=>preceding.has(k))||a.requires_era&&eraIndex(c,a.requires_era)>era){removed.add(q.id);continue;}preceding.add(q.id);if(a.grants_era)era=Math.max(era,eraIndex(c,a.grants_era));}
    for(const q of queue.filter(j=>removed.has(j.id))){const a=technologies(c).find(x=>x.id===q.id)!;next=refund(c,next,actor,a.costs,a.cancel_refund_percent??100);}
    queue=queue.filter(j=>!removed.has(j.id));return ok(withResearch(next,actor,{completed:r.completed,queue}));
@@ -454,7 +456,7 @@ function resolvePendingAbilities(c:StrategyConfig,s:StrategyState):StrategyState
 }
 export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategyState{
  if(!s.development)return s;
- let next=updateResearch(c,s,'player');next=updateResearch(c,next,'enemy');
+ let next=updateResearch(c,s,'player');for(const side of c.factions?c.factions.parties.filter(p=>p.side!=='player').map(p=>p.side):['enemy'] as const)next=updateResearch(c,next,side);
  for(const e of [...next.structures,...next.troops]){
    const m=c.development?.modernizations?.find(m=>m.mode==='automatic'&&m.from===e.type&&m.kind===('ready' in e?'building':'unit')&&modernReady(c,next,e.side,m));
    if(m)next=transform(c,next,e,m)??next;

@@ -235,6 +235,8 @@
         "/events/*/config/logistics/starting_routes/*/fallbacks": "Bis drei alternative eigene Startlager-IDs mit ausreichender Kapazität; Reservierung wechselt nur bei tatsächlicher freier und erreichbarer Alternative.",
         "/events/*/config/tactics/safe_points": "Taktische eigene Sammelpunkte pro Seite, erreichbar und gültige Ebene.",
         "/events/*/config/tactics/defend_radius": "Radius der verankerten Verteidigung; verhindert unbegrenzte Verfolgung.",
+        "/events/*/config/factions/parties": "2 bis 8 Soloparteien mit einzigartigem side, genau ein player und eigenem KI-Profil je Gegner.",
+        "/events/*/config/factions/relations": "Symmetrische paarweise Startbeziehungen; Teams, neutrale Beziehungen und Allianzen.",
         "/events/*/config/goal/destination": "Strategie delivery: eigenes Startgebäude mit Kapazität für goal.resource.",
         "/events/*/config/research/*/facility": "Strategie: vorhandener Gebäudetyp; fertiges eigenes Gebäude erforderlich.",
         "/events/*/config/research/*/requires": "Strategie: Forschungs-IDs derselben Partie; keine Zyklen, einschließlich Freischaltung des Forschungsgebäudes.",

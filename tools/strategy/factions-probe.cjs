@@ -22,3 +22,10 @@ for(const n of [4,8]){
  fs.writeFileSync('/tmp/questoria-faction-'+n+'-checkpoint.json',JSON.stringify(s));
  console.log(n+' parties: real independent construction/training/ledgers, inter-AI attacks '+JSON.stringify([...cross])+', symmetric diplomacy/vision, exact replay and ownership/tamper rejection');
 }
+const c=JSON.parse(fs.readFileSync(path.join(__dirname,'faction-4-fixture.json'),'utf8'));c.id='labor_parteien_forschung';c.development={eras:[{id:'early',label:'Früh'},{id:'late',label:'Spät'}],factions:{enemy:{id:'east',label:'Ost',research:['upgrade_a']},ai2:{id:'west',label:'West',research:['upgrade_b']},ai3:{id:'north',label:'Nord',research:[]}}};
+c.research=[{id:'upgrade_a',label:'A',facility:c.buildings[0].id,costs:[{resource_id:'supply',amount:3}],duration_ticks:10,grants_era:'late'},{id:'upgrade_b',label:'B',facility:c.buildings[0].id,costs:[{resource_id:'supply',amount:5}],duration_ticks:15,grants_era:'late'}];
+for(const p of c.factions.parties.slice(1)){p.profile.max_buildings=1;p.profile.max_units=0;p.profile.aggression=0;delete p.profile.building_targets;delete p.profile.unit_targets;}
+c.factions.parties[1].profile.research_priority=['upgrade_a'];c.factions.parties[2].profile.research_priority=['upgrade_b'];
+assert(r.isStrategyConfig(c));let s=r.initialStrategy(c);for(let i=0;i<100;i++)s=r.advanceStrategy(c,s);
+assert.deepEqual(s.factions.bots.enemy.research.completed,['upgrade_a']);assert.deepEqual(s.factions.bots.ai2.research.completed,['upgrade_b']);assert.deepEqual(s.factions.bots.ai3.research.completed,[]);assert.equal(s.factions.bots.enemy.era,'late');assert.equal(s.factions.bots.ai2.era,'late');assert.equal(s.factions.bots.ai3.era,'early');assert.deepEqual(s.research.completed,[]);assert.deepEqual(s.development.enemyResearch.completed,[]);assert.deepEqual(r.restoreStrategy(c,JSON.stringify(s)),s);
+fs.writeFileSync('/tmp/questoria-faction-research-checkpoint.json',JSON.stringify(s));fs.writeFileSync('/tmp/questoria-faction-research-config.json',JSON.stringify(c));console.log('Independent asymmetric paid research paths and era per faction, exact replay passed');
