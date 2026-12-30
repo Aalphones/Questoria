@@ -64,8 +64,8 @@ Beide Seiten arbeiten mit demselben Server und demselben Betreiberkonto ([ADR-05
 
 1. **Vorschlagen, egal wo:** Ein Autor oder der Betreiber legt mit `save_concept` ein Konzept an und reicht es mit `submit_proposal` ein.
 2. **Annehmen, am Telefon:** `list_proposals`, `get_concept`, dann `review_proposal` mit `accept` oder `reject`. Annehmen legt einen Planauftrag an.
-3. **Planen, am Rechner:** Ein Agent mit dem Repository übernimmt ihn mit `claim_job`, schreibt den Plan und reicht die Aufträge mit `submit_plan` ein.
-4. **Bauen, am Rechner:** `claim_job`, bei langer Arbeit `heartbeat_job`, am Ende `complete_job` mit `result.summary`. Der Auftrag ist damit fertig.
+3. **Planen, am Rechner:** Ein Agent mit dem Repository übernimmt ihn mit `claim_job` (optional `job_id`, um gezielt einen offenen Entwicklungsauftrag passenden Typs zu übernehmen; bei Fehler kein Ersatzauftrag), schreibt den Plan und reicht die Aufträge mit `submit_plan` ein.
+4. **Bauen, am Rechner:** `claim_job` (optional `job_id` für gezielte Übernahme), bei langer Arbeit `heartbeat_job`, am Ende `complete_job` mit `result.summary`. Der Auftrag ist damit fertig.
 
 Der Server startet keinen Agenten. Am Rechner beginnt die Arbeit erst, wenn dort jemand dem Agenten den Auftrag gibt, offene Aufträge abzuholen.
 

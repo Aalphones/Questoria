@@ -115,11 +115,38 @@ final readonly class Board
         }
     }
 
-    /** Ältester Auftrag der höchsten Priorität. `job_id` ist null, wenn nichts übernehmbar ist. */
-    public function claim(array $types): array
+    /** Ältester Auftrag der höchsten Priorität oder genau die gewünschte ID. Bei leeren Queues ist job_id null. */
+    public function claim(array $types, ?string $jobId = null): array
     {
-        return $this->locked(function () use ($types): array {
+        return $this->locked(function () use ($types, $jobId): array {
             $types = array_values(array_unique($types));
+            if ($jobId !== null) {
+                if (!preg_match('/^[a-f0-9]{32}$/D', $jobId)) {
+                    throw new DraftError('not_found', '/job_id');
+                }
+                $job = $this->find($jobId, true);
+                if (!in_array($job['type'], $types, true)) {
+                    throw new DraftError('invalid_types', '/types', hint: "Der gewählte Auftrag hat den Typ {$job['type']}.");
+                }
+                if ($job['status'] !== 'pending') {
+                    throw $this->invalidTransition($job);
+                }
+                $predecessor = $this->query(
+                    "SELECT p.job_id FROM job_dependencies d JOIN jobs p ON p.job_id = d.depends_on
+                     WHERE d.job_id = ? AND p.status <> 'ready' LIMIT 1 FOR UPDATE",
+                    [$jobId],
+                )->fetchColumn();
+                if ($predecessor !== false) {
+                    throw new DraftError('dependency_not_ready', '/job_id', hint: "Der Vorgänger $predecessor ist noch nicht fertig.");
+                }
+                if ($job['proposal_id'] !== null && $this->query(
+                    "SELECT document_id FROM development_proposals WHERE document_id = ? AND status = 'rejected'",
+                    [$job['proposal_id']],
+                )->fetchColumn() !== false) {
+                    throw new DraftError('proposal_rejected', '/job_id', hint: 'Der zugehörige Vorschlag wurde abgelehnt.');
+                }
+                return $this->claimFound($job);
+            }
             $slots = implode(',', array_fill(0, count($types), '?'));
             // Erst lesen, dann einzeln sperren: Eine sperrende Suche hielte auch übersprungene Aufträge fest.
             $ids = $this->query(
@@ -136,13 +163,20 @@ final readonly class Board
                 if ($job['status'] !== 'pending') {
                     continue;
                 }
-                $this->move($job, 'claimed', ['attempts' => $job['attempts'] + 1, 'claimed_by' => $this->accountId]);
-                $this->extendLease($id);
-                $this->record($id, 'claim', null);
-                return $this->get($id);
+                return $this->claimFound($job);
             }
             return ['job_id' => null];
         });
+    }
+
+    /** Der Auftrag ist gesperrt und übernehmbar. */
+    private function claimFound(array $job): array
+    {
+        $id = $job['job_id'];
+        $this->move($job, 'claimed', ['attempts' => $job['attempts'] + 1, 'claimed_by' => $this->accountId]);
+        $this->extendLease($id);
+        $this->record($id, 'claim', null);
+        return $this->get($id);
     }
 
     public function heartbeat(string $id, ?string $note): array

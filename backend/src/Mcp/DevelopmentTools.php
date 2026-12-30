@@ -169,7 +169,7 @@ final readonly class DevelopmentTools
     {
         return match ($tool) {
             'heartbeat_job', 'review_job' => true,
-            'claim_job' => self::isDevelopment($args['types']),
+            'claim_job' => self::isDevelopment($args['types'], $args['job_id'] ?? null),
             'list_jobs' => ($args['area'] ?? 'assets') === 'development',
             'get_job_status', 'complete_job', 'fail_job' => self::isDevelopmentJob($args['job_id']),
             default => false,
@@ -191,7 +191,7 @@ final readonly class DevelopmentTools
             'get_job_status' => $this->board->get($args['job_id']),
             'heartbeat_job' => $this->board->heartbeat($args['job_id'], $args['note'] ?? null),
             'fail_job' => $this->board->fail($args['job_id'], $args['reason'], $args['retryable']),
-            'claim_job' => $this->once($tool, $args, fn (): array => $this->board->claim($args['types'])),
+            'claim_job' => $this->once($tool, $args, fn (): array => $this->board->claim($args['types'], $args['job_id'] ?? null)),
             'complete_job' => $this->once($tool, $args, fn (): array => $this->complete($args)),
             'review_job' => $this->once(
                 $tool,
@@ -223,11 +223,14 @@ final readonly class DevelopmentTools
         return $this->board->complete($args['job_id'], $args['result'] ?? []);
     }
 
-    private static function isDevelopment(array $types): bool
+    private static function isDevelopment(array $types, ?string $jobId): bool
     {
         $development = array_intersect($types, Board::TYPES);
         if ($development !== [] && count($development) !== count($types)) {
             throw new DraftError('invalid_types', '/types', hint: 'Medienarten und Entwicklungsarten getrennt übernehmen.');
+        }
+        if ($jobId !== null && $development === []) {
+            throw new DraftError('invalid_types', '/types', hint: 'job_id ist nur bei Entwicklungsaufträgen möglich.');
         }
         return $development !== [];
     }

@@ -66,7 +66,7 @@ Eine v2-Welt mit `base_id` bringt Land, Bauten und Rohstoffe in die gemeinsame S
 - **Erklärungen im Spiel:** An Produktion, Kosten, Einsammeln, Verschieben, Ausbau, Lager, Sammlung, Reset und den Einstellungen für Vorlesen und Ton steht ein „i“-Knopf, der einen kurzen Text zeigt und vorliest. Texte stammen aus dem Spiel und brauchen keinen Content.
 - **Rückmeldungen für Screenreader:** Ergebnis, Lade-, Offline-, Lager-voll-, Leer- und Fehlerzustände stehen in einer Statuszeile (`role="status"`). Fehler melden sich zusätzlich als Warnung (`role="alert"`). Jeder Fehler nennt den Grund, etwa fehlendes Material mit Quelle oder die Stelle, an der ein Gebäude nicht passt.
 
-Der Bericht von `validate_draft` nennt zusätzlich `minimum_engine_version`, `asset_hashes` der Medien, `steps` mit dem Status jedes Prüfschritts und `preview_ref` für genau die geprüfte Revision.
+Mit `validate_draft(detailed: true)` erhältst du zusätzlich zu Revision, Hash, Level, allen Blockern und Warnungen `minimum_engine_version`, `asset_hashes` der Medien, `steps` mit dem Status jedes Prüfschritts und `preview_ref` für genau die geprüfte Revision sowie die Stadtübersicht `city`. Ohne `detailed` bleibt die Antwort kurz, der Hash für die Einreichung bleibt enthalten. Auch `list_content` liefert standardmäßig je Eintrag nur `id`, `kind` und `title`. Mit `detailed: true` kommen vollständige Definitionen und Referenzen; für einen einzelnen Inhalt weiterhin `get_content` verwenden.
 
 ### Zwei Basiswelten und ein Beitrag
 

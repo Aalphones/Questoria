@@ -252,18 +252,55 @@ final readonly class DraftReader
         return $objects;
     }
 
-    public function content(string $world, array $context, string $kind, string $filter = '', ?string $cursor = null): array
+    public function content(string $world, array $context, string $kind, string $filter = '', ?string $cursor = null, bool $detailed = false): array
     {
         $this->authorize($world, $context);
         $objects = $this->objects($world, $context);
         self::requireKind($kind, $objects, $world);
-        $items = [];
-        foreach ($objects as $item) {
-            if ($item['kind'] === $kind && str_contains($item['id'], $filter)) {
-                $items[] = $item + ['references' => $this->links($world, $context, $item, $objects)];
+        $items = array_values(array_filter(
+            $objects,
+            static fn (array $item): bool => $item['kind'] === $kind && str_contains($item['id'], $filter),
+        ));
+        $page = $this->page($items, [$world, $context, $kind, $filter], $cursor);
+        // Nur die angefragte Seite auflösen; die Übersicht braucht keine Medienprüfung pro Objekt.
+        $page['items'] = array_map(fn (array $item): array => $detailed
+            ? $item + ['references' => $this->links($world, $context, $item, $objects)]
+            : ['id' => $item['id'], 'kind' => $item['kind'], 'title' => self::title($item, $objects, $world)], $page['items']);
+        return $page;
+    }
+
+    private static function title(array $item, array $objects, string $world): string
+    {
+        $definition = $item['definition'];
+        foreach (['title', 'name', 'label'] as $field) {
+            if (is_string($definition[$field] ?? null) && trim($definition[$field]) !== '') {
+                return $definition[$field];
             }
         }
-        return $this->page($items, [$world, $context, $kind, $filter], $cursor);
+        // Missionen tragen ihre Namen auf dem Kartenknoten. Einzelne Aufgaben tragen eine Frage.
+        if ($item['kind'] === 'mission') {
+            $areaId = $definition['active_map_id'] ?? '';
+            $area = $objects["area/$areaId"]['definition'] ?? null;
+            if ($area === null) {
+                foreach ($objects["world/$world"]['definition']['maps'] ?? [] as $map) {
+                    if ($map['id'] === $areaId) {
+                        $area = $map;
+                        break;
+                    }
+                }
+            }
+            foreach ($area['nodes'] ?? [] as $node) {
+                if ($node['id'] === ($definition['node_id'] ?? null) && is_string($node['name'] ?? null)) {
+                    return $node['name'];
+                }
+            }
+        }
+        foreach ($definition['variants'] ?? [] as $variant) {
+            if (is_string($variant['question'] ?? null) && trim($variant['question']) !== '') {
+                return $variant['question'];
+            }
+        }
+        return $item['id'];
     }
 
     public function get(string $world, array $context, string $kind, string $id): array

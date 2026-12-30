@@ -104,7 +104,13 @@ final readonly class Registry
                 if (!array_key_exists($name, $args) && !in_array($name, $tool->inputSchema['required'], true)) {
                     continue;
                 }
-                if (!self::valid($property, $args[$name] ?? null)) {
+                // Bei Upload-Listen werden Einträge getrennt geprüft, damit ein falscher Eintrag nicht die ganze Liste verwirft.
+                $valid = $name === 'files' && in_array($tool->name, ['prepare_asset_upload', 'finalize_asset_upload'], true)
+                    ? is_array($args[$name]) && array_is_list($args[$name])
+                        && count($args[$name]) >= ($property['minItems'] ?? 1)
+                        && count($args[$name]) <= $property['maxItems']
+                    : self::valid($property, $args[$name] ?? null);
+                if (!$valid) {
                     return ToolResult::error(
                         'INVALID_ARGUMENT',
                         'Fehlender oder ungültiger Parameter.',
@@ -158,7 +164,7 @@ final readonly class Registry
         }
     }
 
-    private static function valid(array $rule, mixed $value): bool
+    public static function valid(array $rule, mixed $value): bool
     {
         if (isset($rule['enum']) && !in_array($value, $rule['enum'], true)) {
             return false;

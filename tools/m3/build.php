@@ -30,7 +30,7 @@ file_put_contents(WORK . '/' . basename($file, '.json') . '.state.json', json_en
     'local_ids' => $applied['local_ids'] ?? [], 'media' => $ids,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
-$report = call($owner, 'validate_draft', ['draft_id' => $draft, 'revision' => $revision, 'level' => 'full']);
+$report = call($owner, 'validate_draft', ['draft_id' => $draft, 'revision' => $revision, 'level' => 'full', 'detailed' => true]);
 say(json_encode([
     'ok' => $report['ok'] ?? null, 'blockers' => $report['blockers'] ?? null, 'warnings' => $report['warnings'] ?? null,
     'hash' => $report['hash'] ?? null, 'steps' => $report['steps'] ?? null,

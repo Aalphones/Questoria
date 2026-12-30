@@ -57,6 +57,17 @@ Die Verbindung braucht `assets:write` und Schreibzugriff auf den Entwurf. Für `
 2. Entweder die unveränderten Bytes einmal per PUT an `url` senden oder bei höchstens 256 KiB den PUT auslassen und reines Base64 bei Schritt 3 mitgeben. Auch ein fehlgeschlagener PUT verbraucht die Adresse.
 3. `finalize_asset_upload(draft_id, upload_id, metadata, idempotency_key, content_base64?)` aufrufen. Wiederholungen mit identischen Argumenten und demselben Schlüssel liefern das gespeicherte Ergebnis. Die zurückgegebene `asset_id` in den Entwurf eintragen.
 
+Mehrere Dateien derselben Welt bzw. desselben Entwurfs oder übernommenen Auftrags können mit zwei Sammelaufrufen angemeldet und abgeschlossen werden. Anstelle der Dateifelder des Einzelaufrufs `files` mit bis zu 20 Einträgen angeben, die Ziel-ID bleibt außen:
+
+```json
+{"draft_id":"DRAFT","files":[
+  {"role":"sprite","mime":"image/png","bytes":12345},
+  {"role":"voice","mime":"audio/wav","bytes":23456}
+]}
+```
+
+`prepare_asset_upload` liefert `items` in derselben Reihenfolge mit nullbasiertem `index`, `ok` und bei Erfolg `upload_id` und `url`, andernfalls Fehlercode und Pfad. Nur erfolgreiche Adressen einzeln per PUT bedienen. Danach `finalize_asset_upload` mit derselben äußeren Ziel-ID und `files` aus Einträgen `{upload_id, metadata, idempotency_key, content_base64?}` aufrufen. Jeder Eintrag hat einen eigenen Wiederholschlüssel. `items` enthält pro Datei das Ergebnis inklusive `asset_id` oder Fehler. Andere Dateien bleiben trotz eines Fehlers erhalten. Bei einem Wiederholungsversuch den konkreten Eintrag mit denselben Werten und demselben Schlüssel wiederholen. Die Kontingente und Hashprüfungen zählen je Datei, die gesamte MCP-Anfrage darf weiterhin höchstens 512 KiB groß sein; bei größeren Mengen PUT statt Base64 verwenden. Einzeldateiaufrufe bleiben unverändert.
+
 Für `metadata.asset_id` 16 zufällige Bytes in 32 kleinen Hexzeichen und die Endung der Eingabe wählen (`.png`, `.jpg`, `.jpeg`, `.webp`, `.svg`, `.mp3`, `.ogg`, `.wav`, `.glb`). `roles` enthält mindestens die angemeldete Rolle, `tags` ist eine Liste, `origin` und `license` sind Pflichttexte. Optional sind `style_id` und `prompt_ref`. Für alle Rollen muss derselbe Dateityp zulässig sein. Der Server kodiert Rasterbilder ohne Metadaten nach WebP oder bei fehlendem WebP-Encoder nach PNG. Die ID bleibt gleich. SHA-256, Größe und ausgelieferter MIME-Typ beziehen sich auf die gespeicherten Bytes.
 
 SVG erlaubt nur `svg g path rect circle ellipse line polyline polygon defs linearGradient radialGradient stop title desc` und statische Geometrie- und Farbattribute. Verweise nur als `#id` bzw. `url(#id)`. Skripte, Eventhandler, CSS, externe Quellen, DTD und `foreignObject` sind ausgeschlossen. GLB darf in Puffern und Bildern keine `uri` enthalten. Die Prüfung zählt unter anderem Dreiecke, Meshes, Materialien und Animationen.

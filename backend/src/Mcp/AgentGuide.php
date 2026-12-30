@@ -78,6 +78,10 @@ final readonly class AgentGuide
         } else {
             $result['topic'] = $topic;
             $text = $this->guideText(self::TOPICS[$topic]);
+            if ($topic === 'entwicklung' && in_array('claim_job', $this->visible, true)) {
+                $text .= "\n\n- Optional bei Entwicklungsaufträgen: claim_job mit job_id übernimmt genau diesen offenen Auftrag; types muss passen. "
+                    . 'Bei Fehlern wird kein anderer Auftrag übernommen.';
+            }
         }
         $result['text'] = $text ?: self::NO_TEXT;
         return $result;

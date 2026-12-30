@@ -14,9 +14,10 @@ final readonly class DraftValidator
     {
     }
 
-    public function validate(string $draft, int $revision, string $level): array
+    public function validate(string $draft, int $revision, string $level, bool $detailed = true): array
     {
-        return $this->inspect($draft, $revision, $level)['report'];
+        $report = $this->inspect($draft, $revision, $level)['report'];
+        return $detailed ? $report : array_intersect_key($report, array_fill_keys(['revision', 'level', 'hash', 'blockers', 'warnings'], true));
     }
 
     public function inspect(string $draft, int $revision, string $level): array
