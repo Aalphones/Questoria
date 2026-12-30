@@ -1,0 +1,27 @@
+:host{display:block;min-height:100%;background:#102824;color:#fff4da}
+.rpg{max-width:76rem;margin:auto;padding:clamp(.65rem,2vw,2rem)}
+.rpg-header,.tabs,.arrows,.inventory>div,.equipped{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.rpg-header{justify-content:space-between;margin-bottom:1rem}
+h1,h2,h3,p{margin:.4em 0}h1{font-size:clamp(1.7rem,4vw,2.7rem)}
+.eyebrow{font-size:.85rem;color:#ffe0a2;text-transform:uppercase;letter-spacing:.08em}
+button,.action,.back{display:inline-block;border:2px solid #6c9688;border-radius:.65rem;padding:.65rem .8rem;text-decoration:none;background:#284940;color:inherit;font:inherit;cursor:pointer}
+button.current,.action:focus-visible,button:focus-visible{border-color:#ffd173}
+button[disabled]{opacity:.5;cursor:default}
+.tabs{position:sticky;top:0;background:#102824;padding:.65rem 0;z-index:2}
+section{padding:1rem 0}
+.chapters,.hero-grid,.inventory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}
+.chapter,.hero,.formation li,.inventory>div{border:1px solid #6c9688;background:#203d36;border-radius:.85rem;padding:.85rem}
+.chapter img{width:100%;height:8rem;border-radius:.5rem;object-fit:cover}
+.chapter h3{margin:.65rem 0}
+.mission-list{display:grid;gap:.45rem}.mission{display:flex;justify-content:space-between;align-items:center;padding:.5rem;border-radius:.4rem;gap:.55rem}.mission strong{color:#ffd173}
+.locked:not(.hero){opacity:.65}.hero{display:flex;flex-direction:column;gap:.4rem;align-items:flex-start}
+.hero img,.avatar,.formation img{width:5rem;height:5rem;object-fit:contain;align-self:center;border-radius:.6rem}
+.avatar{display:grid;place-items:center;background:#49674f;font-weight:700;font-size:2rem;color:#ffd173}
+.hero button{width:100%}.tag{border-radius:1rem;background:#3e6453;padding:.3rem .6rem;font-size:.85em}
+.abilities{padding-left:1rem;margin:.5rem 0;font-size:.9em}
+.formation{list-style:none;padding:0;display:grid;gap:.6rem;max-width:40rem}
+.formation li{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.formation li>div:first-child{display:grid;gap:.2rem}.inventory img{width:3rem;height:3rem;object-fit:contain}
+.inventory>div>span{margin-left:auto;color:#ffd173}
+.notice{color:#ffe0a2;min-height:1.2em}.resume{margin:.6rem 0}
+@media(max-width:600px){.rpg-header{align-items:flex-start}.formation li{flex-wrap:wrap}.tabs{gap:.3rem}button,.action,.back{padding:.5rem}.campaign-count{font-size:.9rem}}

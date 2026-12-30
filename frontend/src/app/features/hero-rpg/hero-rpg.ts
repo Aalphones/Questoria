@@ -1,0 +1,105 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { WorldContext } from '../../models/content.types';
+import { ContentService } from '../../services/content.service';
+import { ProgressService } from '../../services/progress.service';
+import { SavegameService } from '../../services/savegame.service';
+import { WorldActions } from '../../services/world-actions';
+import { ContentError } from '../../ui/content-error/content-error';
+import { BoardNavigation } from '../events/assembly/board-navigation';
+import { Gear, Hero, heroStats, prepare, Purchase } from '../events/squad-battle/squad.rules';
+import { rpgCampaign } from './hero-rpg.rules';
+import { isHeroRpgConfig } from './hero-rpg.types';
+
+type Tab='campaign'|'heroes'|'team'|'equipment'|'inventory';
+
+@Component({
+  selector:'qst-hero-rpg',imports:[RouterLink,ContentError],
+  templateUrl:'./hero-rpg.html',styleUrl:'./hero-rpg.scss',changeDetection:ChangeDetectionStrategy.OnPush,
+})
+export class HeroRpg {
+  private readonly content=inject(ContentService);
+  private readonly progress=inject(ProgressService);
+  private readonly savegame=inject(SavegameService);
+  private readonly actions=inject(WorldActions);
+
+  readonly themeId=input.required<string>();
+  readonly world=input<WorldContext|null>(null);
+  protected readonly selected=signal<Tab>('campaign');
+  protected readonly busy=signal(false);
+  protected readonly notice=signal('');
+  protected readonly tabs:readonly {id:Tab;name:string}[]=[
+    {id:'campaign',name:'Kampagne'},{id:'heroes',name:'Helden'},{id:'team',name:'Team'},
+    {id:'equipment',name:'Ausrüstung'},{id:'inventory',name:'Inventar'},
+  ];
+  protected readonly config=computed(()=>{
+    const w=this.world() as (WorldContext&{world_type?:string;hero_rpg?:unknown})|null;
+    return w?.world_type==='hero_rpg'&&isHeroRpgConfig(w.hero_rpg)?w.hero_rpg:null;
+  });
+  protected readonly state=computed(()=>this.progress.worldProgressOf(this.themeId()));
+  protected readonly activeRun=computed(()=>this.savegame.stateFor(this.themeId()).run);
+  protected readonly ready=computed(()=>this.state().releaseId===this.world()?.release_id);
+  protected readonly owned=computed(()=>{
+    const c=this.config(),s=this.state();
+    return c?prepare(c,s.heroRosters?.[c.roster_id],s.resources,s.items,[]):null;
+  });
+  protected readonly campaign=computed(()=>{
+    const w=this.world();return w?rpgCampaign(w,this.state(),id=>this.progress.isEpisodeCompleted(this.themeId(),id)):[];
+  });
+  protected readonly cleared=computed(()=>this.campaign().flatMap(c=>c.missions).filter(m=>m.state==='done').length);
+  protected readonly total=computed(()=>this.campaign().flatMap(c=>c.missions).length);
+  protected readonly team=computed(()=>this.owned()?.roster.team.flatMap(id=>this.config()?.heroes.filter(h=>h.id===id)??[])??[]);
+  protected readonly resourceRows=computed(()=>this.inventory('resources'));
+  protected readonly itemRows=computed(()=>this.inventory('items'));
+  constructor(){
+    const detach=new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement).attach();
+    inject(DestroyRef).onDestroy(detach);
+  }
+  protected select(tab:Tab){this.selected.set(tab);this.notice.set('');}
+  protected picture(id?:string){const w=this.world();return w&&id?this.content.assetUrl(w,id):null;}
+  protected role(h:Hero){return ({tank:'Schutz',attacker:'Angriff',healer:'Heilung',support:'Unterstützung',controller:'Störung'})[h.role];}
+  protected level(h:Hero){return this.owned()?.roster.levels[h.id]??0;}
+  protected rank(h:Hero){return this.owned()?.roster.ranks?.[h.id]??1;}
+  protected stats(h:Hero){return heroStats(h,this.level(h)||1,this.rank(h),this.owned()?.roster.equipment?.[h.id]);}
+  protected amount(kind:'resources'|'items',id?:string){return id?this.state()[kind][id]??0:0;}
+  protected label(kind:'resources'|'items',id?:string){
+    const w=this.world();if(!id||!w)return '';
+    return (kind==='items'?w.economy?.item[id]?.name:w.economy?.resource[id]?.name)??id;
+  }
+  protected equipped(h:Hero){return Object.entries(this.owned()?.roster.equipment?.[h.id]??{});}
+  protected isEquipped(h:Hero,g:Gear){return this.owned()?.roster.equipment?.[h.id]?.[g.slot]===g.item_id;}
+  protected rankFunds(h:Hero){return this.amount(h.rank_item_id?'items':'resources',h.rank_item_id??h.rank_resource_id);}
+  protected recruit(h:Hero){void this.change([{kind:'recruit',hero:h.id}]);}
+  protected train(h:Hero){void this.change([{kind:'train',hero:h.id}]);}
+  protected upgrade(h:Hero){void this.change([{kind:'rank',hero:h.id}]);}
+  protected equip(h:Hero,g:Gear){void this.change([{kind:'equip',hero:h.id,slot:g.slot,item:g.item_id}]);}
+  protected unequip(h:Hero,slot:string){void this.change([{kind:'unequip',hero:h.id,slot}]);}
+  protected toggle(h:Hero){
+    const current=this.owned()?.roster.team,c=this.config();
+    if(!current||!c)return;
+    const candidate=current.includes(h.id)?current.filter(id=>id!==h.id):[...current,h.id];
+    if(!candidate.length||candidate.length>c.team_size){this.notice.set('Mindestens eine Figur; entferne bei vollem Team zuerst einen Platz.');return;}
+    void this.change([],candidate);
+  }
+  protected move(h:Hero,offset:number){
+    const team=[...(this.owned()?.roster.team??[])],index=team.indexOf(h.id);
+    if(index<0||index+offset<0||index+offset>=team.length)return;
+    [team[index],team[index+offset]]=[team[index+offset],team[index]];
+    void this.change([],team);
+  }
+  private async change(purchases:Purchase[],team=this.owned()?.roster.team){
+    const r=this.owned()?.roster,c=this.config();if(!r||!c||!team||this.busy()||!this.ready())return;
+    if(!prepare(c,r,this.state().resources,this.state().items,purchases,[...team])){this.notice.set('Die Materialien oder Voraussetzungen fehlen.');return;}
+    this.busy.set(true);this.notice.set('');
+    try{
+      const result=await this.actions.dispatch(this.themeId(),{type:'hero_prepared',expectedRevision:r.revision,purchases,team});
+      this.notice.set(result.ok?'Heldenteam gespeichert.':result.error==='run'?'Der Bestand wurde gleichzeitig geändert. Bitte versuche es erneut.':'Die Änderung konnte nicht gespeichert werden.');
+    }catch{this.notice.set('Die Änderung konnte nicht gespeichert werden.');}
+    finally{this.busy.set(false);}
+  }
+  private inventory(kind:'resources'|'items'){
+    const w=this.world(),data=w?.economy;
+    const catalog=kind==='items'?data?.item:data?.resource, amounts=this.state()[kind];
+    return Object.entries(amounts).filter(([,n])=>n>0).map(([id,n])=>({id,name:catalog?.[id]?.name??id,amount:n,icon:catalog?.[id]?.icon_asset_id}));
+  }
+}

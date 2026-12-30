@@ -16,6 +16,7 @@ import type {
   RewardPackage,
   WorldRules,
 } from '../models/world-actions.types';
+import { isHeroRpgConfig, keepsHeroRoster } from '../features/hero-rpg/hero-rpg.types';
 import type { WorldProgress } from '../models/world-progress.types';
 import { isConnectionLot, parseLot } from './city-land.rules';
 import { isOptionalMission } from './progress.rules';
@@ -200,7 +201,9 @@ export function catalogRules(config: WorldConfig): WorldRules {
     ),
   );
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
-  const rules = { buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data) };
+  const raw=(config as WorldConfig & {world_type?:string;hero_rpg?:unknown});
+  const heroRpg=raw.world_type==='hero_rpg'&&isHeroRpgConfig(raw.hero_rpg)?raw.hero_rpg:undefined;
+  const rules = { buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data), ...(heroRpg?{heroRpg}:{}) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
   const progression = config.progression_id ? data.progression[config.progression_id] : undefined;
@@ -287,6 +290,7 @@ export function keepsEconomy(
   next: WorldRules,
   world: WorldProgress,
 ): boolean {
+  if (!keepsHeroRoster(previous.heroRpg,next.heroRpg,previous.heroRpg?world.heroRosters?.[previous.heroRpg.roster_id]:undefined))return false;
   const before = previous.base;
   const after = next.base;
   if (before === undefined) return true;

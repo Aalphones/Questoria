@@ -33,7 +33,7 @@ import type { Settlement } from './production.rules';
 import { deriveUnlocks, grantTransitions, missionBlocker } from './progression.rules';
 import { deriveRunSeed } from './variation';
 import { EMPTY_CONTEXT, resolveBindings } from './data-context';
-import { prepare, replay as replayBattle, readSession, isSquadConfig } from '../features/events/squad-battle/squad.rules';
+import { prepare, replay as replayBattle, readSession, isSquadConfig, isPurchase, validId } from '../features/events/squad-battle/squad.rules';
 import { assemblyProjectBytes, assemblyResult, checkBoard, isProjectSlot, MAX_ASSEMBLY_PROJECT_BYTES, MAX_ASSEMBLY_PROJECTS, projectDefinition, restoredBoard } from '../features/events/assembly/assembly.rules';
 
 /** Wie viele zuletzt benutzte Fassungs-IDs je Aufgabe gemieden werden. */
@@ -56,6 +56,7 @@ const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
 const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
   'run_started',
   'run_saved',
+  'hero_prepared',
   'mission_completed',
   'chest_opened',
   'build',
@@ -277,6 +278,22 @@ function applyAction(
       const attempts = old ? state.attempts : { ...state.attempts, [episodeId]: attempt };
       return done({ ...save, episodeId, state: { ...state, attempts, run } });
     }
+    case 'hero_prepared': {
+      // Dieser Zug ist ausschließlich im eigenständigen Helden-RPG durch dessen Release freigegeben.
+      const c=rules?.heroRpg;
+      if (!c || !worldProgress.releaseId || worldProgress.releaseId!==action.releaseId) return reject('release','heroRoster');
+      const rosters=worldProgress.heroRosters??{};
+      const existing=Object.hasOwn(rosters,c.roster_id)?rosters[c.roster_id]:undefined;
+      const {expectedRevision,team,purchases}=input;
+      if (!Number.isSafeInteger(expectedRevision)||expectedRevision!==(existing?.revision??0)) return reject('run','heroRoster.revision');
+      if(!Array.isArray(team)||team.length>5||!team.every(validId)||!Array.isArray(purchases)||purchases.length>100||!purchases.every(isPurchase))return reject('invalid','heroRoster');
+      const p=prepare(c,existing,worldProgress.resources,worldProgress.items,[...purchases],[...team]);
+      if(!p)return reject('funds','heroRoster');
+      if(Object.keys(rosters).length>=24&&!existing)return reject('limit','heroRoster');
+      const heroRosters={...rosters,[c.roster_id]:{...p.roster,revision:expectedRevision+1}};
+      if(new TextEncoder().encode(JSON.stringify(heroRosters)).length>98304)return reject('limit','heroRoster.size');
+      return done({...save,state:{...state,worldProgress:{...worldProgress,resources:p.resources,items:p.items,heroRosters}}});
+    }
     case 'run_saved': {
       const { run, expected } = input;
       const bound = worldProgress.releaseId;
@@ -459,6 +476,8 @@ function reject(error: RejectReason, path: string): Rejection {
 /** Woran spätere Züge hängen. Scheitert der erste, dürfen sie nicht allein gelten. */
 function subjectOf({ input, id }: WorldAction): string | null {
   switch (input.type) {
+    case 'hero_prepared':
+      return 'hero-roster';
     case 'run_started':
       return `run:${input.runId}`;
     case 'run_saved':

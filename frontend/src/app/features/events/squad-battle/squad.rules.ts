@@ -44,7 +44,7 @@ export function isSquadConfig(x:unknown):x is SquadConfig {
  &&(h.equipment===undefined||Array.isArray(h.equipment)&&h.equipment.length<=12&&h.equipment.every(gear)&&new Set(h.equipment.map(g=>g.slot)).size<=4&&unique(h.equipment.map(g=>g.slot+':'+g.item_id)));
  return !!c&&label(c.title)&&validId(c.roster_id)&&int(c.team_size,1,5)&&Array.isArray(c.heroes)&&c.heroes.length>=1&&c.heroes.length<=64&&c.heroes.every(hero)&&unique(c.heroes.map(h=>h.id))&&c.heroes.some(h=>h.starter)&&Array.isArray(c.waves)&&c.waves.length>=1&&c.waves.length<=5&&c.waves.every(w=>Array.isArray(w)&&w.length>=1&&w.length<=5&&w.every(hero)&&unique(w.map(h=>h.id)))&&(c.reinforcements===undefined||int(c.reinforcements,0,200))&&(!c.synergy||(validId(c.synergy.tag)&&int(c.synergy.count,2,5)&&int(c.synergy.shield,1,100)));
 }
-export function prepare(c:SquadConfig, stored:Roster|undefined, resources:Readonly<Record<string,number>>,items:Readonly<Record<string,number>>, purchases:Purchase[], team?:string[]):Preparation|null {
+export function prepare(c:Pick<SquadConfig,'heroes'|'team_size'>, stored:Roster|undefined, resources:Readonly<Record<string,number>>,items:Readonly<Record<string,number>>, purchases:Purchase[], team?:string[]):Preparation|null {
  if(purchases.length>100)return null;
  const levels={...(stored?.levels??{})}, ranks={...(stored?.ranks??{})}, equipment=Object.fromEntries(Object.entries(stored?.equipment??{}).map(([id,slots])=>[id,{...slots}])), res={...resources}, inv={...items};
  for(const h of c.heroes) if(h.starter&&!Object.hasOwn(levels,h.id)) levels[h.id]=1;
@@ -147,12 +147,16 @@ export function play(c:SquadConfig,b:Battle,m:Move):Battle|null{
  if(b.round>=50)return {...next,status:'lost',log:'Die Begegnung endet unentschieden. Stelle dein Team neu auf.'};
  return {...next,order:order(units),cursor:0,round:b.round+1};
 }
+export function isPurchase(p:unknown):p is Purchase {
+ const v=p as Purchase;
+ return !!v&&validId(v.hero)&&(['recruit','train','rank'].includes(v.kind)||(v.kind==='equip'&&validId(v.slot)&&validId(v.item))||(v.kind==='unequip'&&validId(v.slot)));
+}
 export interface Session { purchases:Purchase[]; team:string[]; moves:Move[]; started:boolean; auto:boolean; revision:number }
 export function readSession(s:unknown):Session|null {
  if(typeof s!=='string'||s.length>96000)return null;
  try{
  const v=JSON.parse(s) as Session;
- return !!v&&Array.isArray(v.purchases)&&v.purchases.length<=100&&v.purchases.every(p=>!!p&&validId(p.hero)&&(['recruit','train','rank'].includes(p.kind)||(p.kind==='equip'&&validId(p.slot)&&validId(p.item))||(p.kind==='unequip'&&validId(p.slot))))&&Array.isArray(v.team)&&v.team.length<=5&&v.team.every(validId)&&unique(v.team)&&Array.isArray(v.moves)&&v.moves.length<=1000&&v.moves.every(m=>!!m&&validId(m.ability)&&validId(m.target))&&typeof v.started==='boolean'&&typeof v.auto==='boolean'&&int(v.revision,0,1e9)?v:null;
+ return !!v&&Array.isArray(v.purchases)&&v.purchases.length<=100&&v.purchases.every(isPurchase)&&Array.isArray(v.team)&&v.team.length<=5&&v.team.every(validId)&&unique(v.team)&&Array.isArray(v.moves)&&v.moves.length<=1000&&v.moves.every(m=>!!m&&validId(m.ability)&&validId(m.target))&&typeof v.started==='boolean'&&typeof v.auto==='boolean'&&int(v.revision,0,1e9)?v:null;
  }catch{return null;}
 }
 export function replay(c:SquadConfig,r:Roster,moves:Move[]):Battle|null{

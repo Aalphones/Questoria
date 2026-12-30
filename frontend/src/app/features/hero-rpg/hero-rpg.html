@@ -1,0 +1,128 @@
+@if (world(); as w) {
+ @if (config(); as c) {
+ <main class="rpg">
+  <header class="rpg-header">
+   <a routerLink="/" class="back">← Galaxie</a>
+   <div><p class="eyebrow">Helden-RPG</p><h1>{{w.title}}</h1></div>
+   <span class="campaign-count">{{cleared()}} / {{total()}} Missionen</span>
+  </header>
+  @if (w.releaseNotice) {<p class="notice">{{w.releaseNotice}}</p>}
+  <nav class="tabs" aria-label="Heldenmenü">
+   @for(tab of tabs;track tab.id){<button [class.current]="selected()===tab.id" [attr.aria-pressed]="selected()===tab.id" (click)="select(tab.id)">{{tab.name}}</button>}
+  </nav>
+  @if (!ready()) {<p class="notice">Der Spielstand ist noch nicht an diese Weltversion gebunden. Speichern ist deshalb nicht möglich.</p>}
+  @if (activeRun() && selected()!=='campaign') {<p class="notice">Eine Mission läuft noch. Wenn du das Team veränderst, startet eine begonnene Heldenbegegnung beim Fortsetzen neu.</p>}
+  @if (selected()==='campaign') {
+   <section aria-label="Kampagne">
+    <h2>Deine Kampagne</h2>
+    <p>Schließe Missionen ab, um neue Kapitel zu öffnen. Belohnungen helfen, dein Team zu entwickeln.</p>
+    @if (activeRun(); as run) {
+     <a class="resume action" [routerLink]="['/theme',themeId(),'episode',run.episodeId]">Begonnene Mission fortsetzen →</a>
+    }
+    <div class="chapters">
+    @for(chapter of campaign();track chapter.id) {
+     <article class="chapter" [class.locked]="chapter.state==='locked'">
+      @if (picture(chapter.image); as url) {<img [src]="url" alt="">}
+      <h3>{{chapter.title}}</h3>
+      <div class="mission-list">
+       @for(mission of chapter.missions;track mission.id) {
+        @if (mission.state==='locked') {
+         <div class="mission locked"><span aria-hidden="true">🔒</span> {{mission.name}} @if(mission.kind==='boss'){<strong>BOSS</strong>}</div>
+        } @else {
+         <a class="mission action" [routerLink]="['/theme',themeId(),'episode',mission.id]">
+          <span>{{mission.state==='done'?'✓':'▶'}} {{mission.name}}</span>
+          @if(mission.kind==='boss'){<strong>BOSS</strong>} @else if(mission.state==='done'){<small>Erneut spielen</small>}
+         </a>
+        }
+       } @empty {<p>Noch keine Missionen.</p>}
+      </div>
+     </article>
+    } @empty {<p>Die Kampagne enthält noch keine Kapitel.</p>}
+    </div>
+   </section>
+  } @else if (selected()==='heroes') {
+   <section>
+    <h2>Heldensammlung</h2>
+    <div class="hero-grid">
+    @for(h of c.heroes;track h.id) {
+      <article class="hero" [class.locked]="!level(h)">
+       @if(picture(h.sprite);as url){<img [src]="url" alt="">} @else {<div class="avatar" aria-hidden="true">{{h.name.slice(0,1)}}</div>}
+       <h3>{{h.name}}</h3><span class="tag">{{role(h)}}</span>
+       <p>LP {{stats(h).hp}} · Stärke {{stats(h).attack}} · Tempo {{stats(h).speed}}</p>
+       @if(level(h)){
+        <b>Stufe {{level(h)}} · Rang {{rank(h)}}</b>
+        @if(h.train_cost && level(h)<(h.max_level??1)){
+         <button [disabled]="!ready()||busy()||amount('resources',h.train_resource_id)<h.train_cost" (click)="train(h)">Trainieren ({{h.train_cost}} {{label('resources',h.train_resource_id)}})</button>
+        }
+        @if(h.rank_cost && rank(h)<(h.max_rank??1)){
+         <button [disabled]="!ready()||busy()||rankFunds(h)<h.rank_cost" (click)="upgrade(h)">Rang erhöhen ({{h.rank_cost}} {{label(h.rank_item_id?'items':'resources',h.rank_item_id??h.rank_resource_id)}})</button>
+        }
+       } @else if (h.recruit_cost){
+        <button [disabled]="!ready()||busy()||amount('items',h.fragment_item_id)<h.recruit_cost" (click)="recruit(h)">Rekrutieren {{amount('items',h.fragment_item_id)}} / {{h.recruit_cost}} {{label('items',h.fragment_item_id)}}</button>
+       } @else {<p>Noch gesperrt</p>}
+       <small>{{h.tags?.join(' · ')}}</small>
+       <ul class="abilities">@for(a of h.abilities;track a.id){<li>{{a.label}} · {{a.cooldown}} Züge Abklingzeit</li>}</ul>
+      </article>
+    }
+    </div>
+   </section>
+  } @else if (selected()==='team'){
+   <section>
+    <h2>Aufstellung {{team().length}} / {{c.team_size}}</h2>
+    <p>Die ersten zwei Plätze bilden die Vorderreihe. Stärke dein Team durch unterschiedliche Fähigkeiten und Rollen.</p>
+    <ol class="formation">
+     @for(h of team();track h.id){
+      <li><div>@if(picture(h.sprite);as url){<img [src]="url" alt="">}<b>{{h.name}}</b><small>{{$index<2?'Vorne':'Hinten'}} · {{role(h)}}</small></div>
+       <div class="arrows"><button [disabled]="!ready()||busy()||$first" (click)="move(h,-1)" aria-label="Nach vorne">↑</button>
+       <button [disabled]="!ready()||busy()||$last" (click)="move(h,1)" aria-label="Nach hinten">↓</button>
+       <button [disabled]="!ready()||busy()||team().length===1" (click)="toggle(h)">Entfernen</button></div>
+      </li>
+     }
+    </ol>
+    <h3>Verfügbare Helden</h3>
+    <div class="hero-grid">
+     @for(h of c.heroes;track h.id){
+      @if(level(h)>0 && !owned()?.roster?.team?.includes(h.id)){
+       <article class="hero">@if(picture(h.sprite);as url){<img [src]="url" alt="">}<b>{{h.name}}</b><span>{{role(h)}} · Stufe {{level(h)}}</span><button [disabled]="!ready()||busy()||team().length>=c.team_size" (click)="toggle(h)">Aufstellen</button></article>
+      }
+     }
+    </div>
+   </section>
+  } @else if(selected()==='equipment'){
+   <section>
+    <h2>Ausrüstung</h2>
+    <p>Ein ausgerüsteter Gegenstand wird aus dem Inventar in den gewählten Platz gelegt. Ablegen gibt ihn zurück.</p>
+    <div class="hero-grid">
+     @for(h of c.heroes;track h.id){
+      @if(level(h)>0 && (h.equipment?.length||equipped(h).length)){
+       <article class="hero">@if(picture(h.sprite);as url){<img [src]="url" alt="">}<h3>{{h.name}}</h3>
+        <p>LP {{stats(h).hp}} · Stärke {{stats(h).attack}} · Tempo {{stats(h).speed}} · Schild {{stats(h).shield}}</p>
+        @for(row of equipped(h);track row[0]){<div class="equipped"><span>{{row[0]}}: {{label('items',row[1])}}</span><button [disabled]="!ready()||busy()" (click)="unequip(h,row[0])">Ablegen</button></div>}
+        @for(g of h.equipment??[];track g.slot+':'+g.item_id){
+         <button [disabled]="!ready()||busy()||isEquipped(h,g)||amount('items',g.item_id)<1" (click)="equip(h,g)">
+          {{g.label}} · {{g.slot}}<br>+{{g.hp??0}} LP · +{{g.attack??0}} Stärke · +{{g.speed??0}} Tempo · +{{g.shield??0}} Schild
+          <small>{{isEquipped(h,g)?'Ausgerüstet':amount('items',g.item_id)+' im Inventar'}}</small>
+         </button>
+        }
+       </article>
+      }
+     }
+    </div>
+   </section>
+  } @else {
+   <section>
+    <h2>Inventar</h2>
+    <h3>Rohstoffe</h3><div class="inventory">
+     @for(row of resourceRows();track row.id){<div>@if(picture(row.icon);as url){<img [src]="url" alt="">}<b>{{row.name}}</b><span>{{row.amount}}</span></div>}
+     @empty{<p>Erspiele Rohstoffe in der Kampagne.</p>}
+    </div>
+    <h3>Gegenstände und Fragmente</h3><div class="inventory">
+     @for(row of itemRows();track row.id){<div>@if(picture(row.icon);as url){<img [src]="url" alt="">}<b>{{row.name}}</b><span>{{row.amount}}</span></div>}
+     @empty{<p>Noch keine Gegenstände im Inventar.</p>}
+    </div>
+   </section>
+  }
+  <p class="notice" role="status" aria-live="polite">{{notice()}}</p>
+ </main>
+ } @else {<qst-content-error message="Diese Welt enthält keinen gültigen Heldenkatalog."/>}
+} @else {<qst-content-error message="Diese Welt konnte nicht geöffnet werden."/>}

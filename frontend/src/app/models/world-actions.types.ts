@@ -8,7 +8,8 @@ import type {
   Requirement,
 } from './economy.types';
 import type { EventType } from './content.types';
-import type { SquadConfig, RosterWrite } from '../features/events/squad-battle/squad.rules';
+import type { HeroRpgConfig } from '../features/hero-rpg/hero-rpg.types';
+import type { SquadConfig, RosterWrite, Purchase } from '../features/events/squad-battle/squad.rules';
 import type { BoardConfig } from '../features/events/assembly/assembly.rules';
 import { SavegameRun, WorldSave } from './savegame.types';
 import type { AssemblyProjectWrite, CityShare, WorldProgress } from './world-progress.types';
@@ -22,6 +23,7 @@ export interface RunToken {
 
 /** Was ein Aufrufer ändern will. Beträge und Ergebnisse stehen nie darin, sie folgen aus den Regeln. */
 export type WorldActionInput =
+  | { readonly type:'hero_prepared'; readonly expectedRevision:number; readonly team:readonly string[]; readonly purchases:readonly Purchase[] }
   | {
       readonly type: 'visited';
       readonly releaseId: string;
@@ -228,6 +230,7 @@ export interface Neighbour {
 
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
+  readonly heroRpg?: HeroRpgConfig;
   /** Die anderen Welten der Stadt. Fehlt, wo niemand nach ihnen gesehen hat. */
   readonly neighbourhood?: readonly Neighbour[];
   /** Die eigene Welt in der Stadt. Nach der Reihenfolge der Kennungen pausieren Werkstätten. */

@@ -97,6 +97,8 @@ function labelOf(
   const mission = (episodeId: string): string => `Mission „${names.get(episodeId) ?? episodeId}“`;
 
   switch (input.type) {
+    case 'hero_prepared':
+      return 'Heldenteam vorbereitet';
     case 'run_saved':
       return `${mission(input.run.episodeId)} gespielt`;
     case 'mission_completed':

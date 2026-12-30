@@ -2145,3 +2145,23 @@ Flug Leertaste für Impuls, X für Boost.
 Die erste Fassung verwendet eine schlanke perspektivische Bahn mit optionalen
 Sprites, ohne 3D-GLB-Kernel, Chunk-Generator, Endless-Modus und Profilwechsel.
 Das reale Tablet-Performancebudget und die Geräteabnahme bleiben offen.
+
+### Eigenständige Helden-RPG-Welt (`world_type: hero_rpg`)
+
+`world.hero_rpg` enthält `roster_id`, `team_size` (1–5) und `heroes` nach dem
+Heldenkatalog der squad_battle-Mechanik. Jede Kampfmission übernimmt dieselben
+drei Werte exakt, legt aber eigene Gegnerwellen, Titel und Synergien fest.
+Die RPG-Startseite verwendet vorhandene Etappen, Ortsknoten, optionale Missionen
+und Boss-Knoten als Kampagne. Ein vorhandener Boss braucht mindestens eine
+squad_battle-Begegnung. Erhöhe die Schwierigkeit durch die Werte, Fähigkeiten
+und Wellen der jeweiligen Begegnung; es gibt keine versteckte automatische
+Gegnerskalierung. Storyschritte können vor und nach einem Kampf erscheinen.
+Items, Ressourcen und Missionsbelohnungen gehören zur Welt, ohne dass eine
+Stadt oder eine eigene zweite Belohnungslogik nötig wäre.
+Rekrutierung, Aufstellung, Stufen, Ränge und Ausrüstung sind im RPG-Menü sofort
+speicherbar. Der atomare Spielstandzug prüft die exakt gebundene Weltfassung,
+Sammlungsrevision, Katalog und Mittel. Die Mission selbst verwendet anschließend
+denselben Heldenbestand; bei geändertem Team beginnt eine laufende
+Kampfbegegnung neu. Normale Abenteuer mit eingebettetem squad_battle ändern sich
+nicht. Bezahlte Heldenstufen, Ränge und Ausrüstung dürfen bei einem Releasewechsel
+nicht verschwinden.
