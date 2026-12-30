@@ -1,3 +1,4 @@
+import {campaignFor} from '../../services/strategy-core/campaign';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { WorldContext } from '../../models/content.types';
@@ -44,6 +45,7 @@ export class SingleGame {
   protected readonly faithfulActive=computed(()=>!!this.duel()&&!this.starting()&&this.match()?.phase==='active');
   protected readonly hill=computed(()=>{const g=this.config();return g?.kind==='hill_climb'?g:null;});
   protected readonly strategy=computed(()=>{const g=this.config();return g?.kind==='strategy_simulation'?g.config:null;});
+  protected readonly strategyCampaign=computed(()=>{const c=this.strategy();return c?campaignFor(c,this.inventory().strategyCampaigns):undefined;});
   protected readonly freshStrategy=signal(false);
   protected readonly strategyActive=computed(()=>!!this.strategy()&&!this.starting()&&this.match()?.phase==='active');
   protected readonly rally=computed(()=>{const g=this.config();return g?.kind==='micro_rally'?g.config:null;});

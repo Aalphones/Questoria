@@ -1,3 +1,4 @@
+import type {StrategyCampaign} from './campaign';
 import { advanceStrategy, command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
   type Command, type StrategyConfig, type StrategyState } from './simulation';
 
@@ -59,9 +60,9 @@ export function continueStrategy(c:StrategyConfig,beforeRaw:string,afterRaw:stri
   while(state.tick<after.tick&&state.phase==='active')state=advanceStrategy(c,state);
   return same(gameState(state),gameState(after))?after:null;
 }
-export const startStrategy=(c:StrategyConfig):string=>JSON.stringify(initialStrategy(c));
-export function verifiedStrategyResult(c:StrategyConfig,replay:string):'win'|'loss'|'draw'|null{
-  const s=restoreStrategy(c,replay);
+export const startStrategy=(c:StrategyConfig,prior?:StrategyCampaign):string=>JSON.stringify(initialStrategy(c,prior));
+export function verifiedStrategyResult(c:StrategyConfig,replay:string,prior?:StrategyCampaign):'win'|'loss'|'draw'|null{
+  const s=restoreStrategy(c,replay,prior);
   if(!s||s.phase==='active')return null;
   return c.sandbox||String(s.phase)==='draw'?'draw':s.phase==='won'?'win':'loss';
 }

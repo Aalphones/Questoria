@@ -1,3 +1,4 @@
+import {campaignFor,campaignCommit} from './strategy-core/campaign';
 import {continueStrategy, startStrategy, strategyCursor, verifiedStrategyResult} from './strategy-core/session';
 import type { WorldSave } from '../models/savegame.types';
 import type { WorldAction, WorldRules, Reduction } from '../models/world-actions.types';
@@ -18,9 +19,10 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
   }
   if(g.kind==='strategy_simulation'){
     const invalid=(path:string):Reduction=>({error:'invalid',path:'singleGame.strategy.'+path});
+    const prior=campaignFor(g.config,world.strategyCampaigns);
     if(input.type==='single_game_strategy_start'){
       if(input.expected!==current.serial||current.serial>=Number.MAX_SAFE_INTEGER-1||current.match?.phase==='active')return invalid('start');
-      return update({...current,serial:current.serial+1,match:{kind:'strategy_simulation',releaseId:world.releaseId,phase:'active',replay:startStrategy(g.config)}});
+      return update({...current,serial:current.serial+1,match:{kind:'strategy_simulation',releaseId:world.releaseId,phase:'active',replay:startStrategy(g.config,prior)}});
     }
     const match=current.match;
     if(input.type!=='single_game_strategy_checkpoint'&&input.type!=='single_game_abandon')return invalid('kind');
@@ -32,15 +34,22 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
     const replay=JSON.stringify(snapshot);
     if(snapshot.phase==='active')return update({...current,match:{...match,replay}});
     // A terminal result is paid only once, after replaying the complete scenario from release content.
-    const result=verifiedStrategyResult(g.config,replay);
+    const result=verifiedStrategyResult(g.config,replay,prior);
     if(!result)return invalid('result');
     if(g.config.sandbox)return update({...current,match:{...match,phase:'finished',result:'draw',replay,gains:[]}});
     const packages=(g.rewards[result]??g.rewards.loss).map(id=>rules.rewards?.[id]);
     if(packages.some(p=>!p)||(rules.base&&!free))return invalid('rewards');
     const payout=credit(world,packages.map(p=>p!),free,rules.labels);
     if(!payout)return invalid('rewards');
+    let updated=payout.world;
+    const slot=g.config.development?.campaign?.slot;
+    if(result==='win'&&slot){
+      const all=world.strategyCampaigns??{},next=campaignCommit(g.config,snapshot,prior);
+      if(!next||(!prior&&Object.keys(all).length>=12))return invalid('campaign');
+      updated={...updated,strategyCampaigns:{...all,[slot]:next}};
+    }
     return update({...current,wins:current.wins+Number(result==='win'),losses:current.losses+Number(result==='loss'),
-      draws:current.draws+Number(result==='draw'),match:{...match,phase:'finished',result,replay,gains:payout.gains.slice(0,128).map(line=>line.slice(0,512))}},payout.world);
+      draws:current.draws+Number(result==='draw'),match:{...match,phase:'finished',result,replay,gains:payout.gains.slice(0,128).map(line=>line.slice(0,512))}},updated);
   }
   if(g.kind==='hill_climb'){
     const invalid=(path:string):Reduction=>({error:'invalid',path:'singleGame.'+path});

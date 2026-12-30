@@ -37,9 +37,9 @@
     @if(strategy();as game){
       @if(starting()){
         <section class="strategy-start"><div aria-hidden="true">✦</div><h2>{{game.title}}</h2><p>{{game.flow?.mode==='turn_based'?'Rundenstrategie':'Echtzeitstrategie'}} @if(game.sandbox){· Sandbox}</p><button [disabled]="busy()" (click)="strategyStart()">Spielen ▶</button></section>
-      }@else if(context();as ctx){
-        <qst-strategy [config]="game" [context]="ctx" [externalState]="replay()" [externalCommit]="strategyCommit" [externalFlush]="strategyFlush" [directFresh]="freshStrategy()" />
-      }
+      }@else if(strategyActive()){ @if(context();as ctx){
+        <qst-strategy [config]="game" [context]="ctx" [externalState]="replay()" [externalCommit]="strategyCommit" [externalFlush]="strategyFlush" [directFresh]="freshStrategy()" [externalCampaign]="strategyCampaign()" />
+      }}
     }
     @if(rally();as game){
       @if(context();as ctx){
