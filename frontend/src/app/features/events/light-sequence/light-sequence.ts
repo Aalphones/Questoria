@@ -87,6 +87,14 @@ export class LightSequence {
   protected readonly taps = signal(0);
   protected readonly guided = computed(() => ['guided_melody','rhythm'].includes(this.config().mode));
   protected readonly showHint = computed(() => this.guided() && this.config().show_hint !== false && this.stage()==='answering' && !this.solved() ? this.config().sequence[this.reached()] : null);
+  protected readonly recordCount = computed(() => this.recorded().length);
+  protected readonly progress = computed(() => this.isRepeat() ? (this.solved() ? Math.min(this.length(),this.config().sequence.length) : this.entered()) : this.countMode() ? this.taps() : this.reached());
+  protected readonly progressTotal = computed(() => this.isRepeat() ? Math.min(this.length(), this.config().sequence.length) : this.countMode() ? 0 : this.guided() ? this.config().sequence.length : this.config().hidden ?? 0);
+  protected readonly progressSteps = computed(() => Array.from({length: this.progressTotal()}, (_, i) => i));
+  protected readonly phase = computed(() => this.free() ? 'Klangaufnahme' : this.solved() ? 'Geschafft' :
+    this.stage() === 'showing' ? 'Hören & merken' : this.stage() === 'pausing' ? 'Gleich geht es weiter' :
+    this.isRepeat() || this.guided() ? (this.stage() === 'answering' ? 'Du spielst' : 'Hörbereit') : 'Du spielst');
+  protected readonly playingRecording = signal(false);
   protected readonly instrument = computed(() => this.config().instrument_background !== undefined);
 
   protected readonly isRepeat = computed(() => this.config().mode === 'repeat');
@@ -193,6 +201,7 @@ export class LightSequence {
   }
   protected tap(view: LightSignalView): void {
     if (this.locked()) return;
+    if(this.playingRecording()) { clearTimeout(this.timer); this.playingRecording.set(false); }
     this.playPad(view);
     if(this.free()) {if(this.recordingStart===null)this.recordingStart=performance.now(); if(this.recorded().length<64) this.recorded.update(r=>[...r,{id:view.id,at:performance.now()-(this.recordingStart??0)}]);return;}
     if(this.countMode()) {this.taps.update(n=>Math.min(64,n+1));return;}
@@ -228,16 +237,18 @@ export class LightSequence {
   }
 
   protected slower():void {this.speed.update(s => s===1 ? 1.5 : 1); this.show();}
-  protected clearRecording():void {this.recorded.set([]);this.recordingStart=null;}
+  protected clearRecording():void {this.halt();this.recorded.set([]);this.recordingStart=null;}
   protected replayRecording():void {
     const pads=this.recorded();
     if(!this.free() || pads.length===0) return;
     clearTimeout(this.timer);
+    this.playingRecording.set(true);
     const step=(i:number):void=>{
       const view=this.signals().find(s=>s.id===pads[i]?.id);
       if(!view) return;
       this.playPad(view);
       if(i+1<pads.length)this.timer=setTimeout(()=>step(i+1),Math.min(5000,Math.max(30,pads[i+1].at-pads[i].at)));
+      else this.timer=setTimeout(() => this.playingRecording.set(false), PRESS_MS);
     };
     step(0);
   }
@@ -308,6 +319,7 @@ export class LightSequence {
     this.entered.set(position + 1);
     if (position + 1 < length) return;
     this.reached.set(length);
+    this.sound.play('gate_right');
     if (!this.solved()) {
       this.entered.set(0);
       this.replay('longer', NEXT_ROUND_MS);
@@ -345,6 +357,7 @@ export class LightSequence {
 
   private halt(): void {
     clearTimeout(this.timer);
+    this.playingRecording.set(false);
     for(const timer of this.pressTimers.values()) clearTimeout(timer);
     this.pressTimers.clear();
     this.lit.set(null);

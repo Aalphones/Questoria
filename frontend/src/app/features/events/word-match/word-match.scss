@@ -129,3 +129,13 @@
 }
 
 .hear-option{min-height:44px;background:var(--look-paper);color:var(--look-on-paper);font:inherit;border:1px solid currentColor;border-radius:.5rem;}
+
+
+.pair-progress { text-align:center; margin:0; padding:.25rem; color:var(--look-on-paper); background:var(--look-paper); border-radius:var(--look-radius); font-weight:600; }
+.word-match__image { flex-direction:column; transition:box-shadow .16s; }
+.word-match__image.drop-hover { outline:3px dashed var(--look-primary); outline-offset:3px; box-shadow:0 0 1rem var(--look-primary); }
+.word-match__word {touch-action:none; transition:scale .16s;}
+.word-match__word.dragging { position:relative;z-index:5;scale:1.06;box-shadow:0 8px 12px color-mix(in srgb,var(--look-line) 65%,transparent); cursor:grabbing;transition:none; }
+.attached-word { border-radius:.4rem;padding:.25rem .5rem;background:var(--look-paper);color:var(--look-on-paper);font-weight:700;animation: attach-word .32s cubic-bezier(.2,.8,.25,1.2); }
+@keyframes attach-word { from { translate:0 1rem; opacity:0; } to { translate:0 0; opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .attached-word {animation:none;} .word-match__image,.word-match__word {transition:none;} }

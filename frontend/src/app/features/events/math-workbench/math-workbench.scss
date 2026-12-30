@@ -83,3 +83,40 @@ h3 { margin: 0 0 .4rem; display: flex; justify-content: space-between; gap: .25r
 .vessel-scale .vessel { margin: 0; }
 .scale-labels { position: relative; width: 5rem; font-size: .75rem; }
 .scale-labels span { position: absolute; transform: translateY(50%); white-space: nowrap; border-top: 1px solid var(--look-line); }
+
+
+.workbench { width:min(96cqw,70rem);max-height:unset;overflow:visible;}
+.workbench-meter {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem 1rem;margin:0;padding:.4rem;border-radius:.65rem;background:var(--look-surface);color:var(--look-on-surface);font-weight:650;}
+.workbench-meter small {font-weight:normal;}
+.quantity {transition:box-shadow .16s;}
+.quantity.drop-hover {outline:3px dashed var(--look-primary);outline-offset:3px;}
+.token,.cell {touch-action:none;}
+.token img,.token .dot {animation:piece-land .24s cubic-bezier(.15,.8,.25,1.2);}
+.carry-token {position:fixed;z-index:20;pointer-events:none;translate:-50% -50%;width:3.4rem;height:3.4rem;border:2px solid var(--look-primary);background:var(--look-paper);color:var(--look-on-paper);border-radius:1rem;display:grid;place-items:center;box-shadow:0 6px 9px color-mix(in srgb,var(--look-line) 70%,transparent);font-size:2rem;}
+.carry-token img {max-width:90%;max-height:90%;object-fit:contain;}
+.cell:not(.locked):active {scale:.95;}
+.cell img,.cell span {animation:piece-land .2s ease-out;}
+.chart i {transition:width .18s ease-out;border-radius:1rem;}
+.direct-scale {touch-action:none;cursor:ns-resize;}
+.ruler.direct-scale {cursor:ew-resize;}
+.vessel > div {transition:height .14s linear;}
+.marker {transition:left .12s linear;}
+.denominations,.piece .denomination {min-height:44px;background:var(--look-primary);color:var(--look-on-primary);}
+.deposited img,.deposited span {animation:piece-land .25s ease-out;}
+@keyframes piece-land {from{translate:0 -.35rem;opacity:.5;scale:.85;}to{translate:0 0;opacity:1;scale:1;}}
+@media(prefers-reduced-motion:reduce){.quantity,.chart i,.vessel>div,.marker{transition:none;}.token img,.token .dot,.cell img,.cell span,.deposited img,.deposited span{animation:none;}}
+
+.clock line.clock-tick {stroke-width:1px;}
+.clock line.clock-tick.major {stroke-width:2px;}
+.clock line.active-hand {stroke:var(--look-primary);}
+.calendar.month {grid-template-columns:repeat(7,minmax(2.4rem,1fr));max-width:32rem;width:100%;margin:auto;max-height:none;}
+.weekday {text-align:center;font-weight:650;}
+.empty-day {min-height:var(--size-frame-touch);}
+.calendar.month button {min-width:0;padding:.2rem;}
+.balance.drop-hover,.till.drop-hover {outline:3px dashed var(--look-primary);outline-offset:3px;border-radius:var(--look-radius);}
+.denomination {touch-action:none;cursor:grab;}
+.denomination:active {cursor:grabbing;}
+.carry-token span {font-size:clamp(.65rem,2vw,1.15rem);text-align:center;font-weight:bold;}
+
+.pan {transition:transform .2s ease-out;}
+@media(prefers-reduced-motion:reduce){.pan{transition:none;}}

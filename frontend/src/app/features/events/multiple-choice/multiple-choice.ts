@@ -183,6 +183,7 @@ export class MultipleChoice {
     if(this.multi()){
       if(this.solved()||index<0||index>=this.config().options.length)return;
       this.pickedIndexes.update(picked=>picked.includes(index)?picked.filter(i=>i!==index):[...picked,index]);
+      this.sound.play('tap');
       return;
     }
     if (this.solved() || this.pickedIndexes().includes(index)) {
@@ -194,6 +195,7 @@ export class MultipleChoice {
     }
 
     this.pickedIndexes.update((picked: readonly number[]) => [...picked, index]);
+    this.sound.play(index === this.config().correct_index ? 'gate_right' : 'gate_wrong');
   }
 
   protected confirm():void {
@@ -202,7 +204,13 @@ export class MultipleChoice {
     const selection=[...this.pickedIndexes()].sort((a,b)=>a-b);
     if(this.multiAttempts()===0)this.firstMultiPick.set(selection);
     this.multiAttempts.update(n=>n+1);
-    if(correctSelection(selection,correct))this.multiSolved.set(true);
+    const matched = correctSelection(selection,correct);
+    if(matched)this.multiSolved.set(true);
+    this.sound.play(matched ? 'gate_right' : 'gate_wrong');
+  }
+
+  protected clearSelections(): void {
+    if (this.multi() && !this.solved()) this.pickedIndexes.set([]);
   }
 
   protected finish(): void {

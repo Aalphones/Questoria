@@ -92,3 +92,17 @@
     font-size: var(--font-size-frame-small);
   }
 }
+
+
+.memory__table { display: grid; align-content: center; grid-template-rows: auto minmax(0,1fr); min-height: 100cqh; gap: .45rem; }
+.memory__table .memory__board { block-size: max(5rem, calc(100cqh - 2.4rem)); min-block-size: 0; grid-auto-rows: clamp(var(--size-touch-target), calc((100cqh - 2.4rem - (var(--memory-rows) - 1) * var(--memory-gap)) / var(--memory-rows)), var(--memory-card-max)); }
+.memory__pairs { display: flex; flex-wrap:wrap; justify-content: center; gap: .45rem; padding: .3rem; }
+.memory__pairs span { font-size: 1.15rem; color: var(--look-on-paper); border-radius: 50%; background: var(--look-paper); inline-size: 1.7rem; block-size: 1.7rem; display:grid;place-items:center; box-shadow:0 2px 0 var(--look-line); }
+.memory__pairs .collected { background: var(--look-primary); color: var(--look-on-primary); animation: pair-star .38s cubic-bezier(.15,.85,.25,1.3); }
+.memory__card { perspective: 700px; filter: drop-shadow(0 3px 2px color-mix(in srgb,var(--look-line) 45%,transparent)); }
+.memory__card:not(.memory__card--open):active { scale: .96; }
+.memory__card--matched { animation: pair-collect .4s ease-out; }
+.memory__back { background-image: repeating-linear-gradient(45deg, transparent 0 15px, color-mix(in srgb,var(--look-on-primary) 12%,transparent) 15px 17px); border: 2px solid color-mix(in srgb,var(--look-on-primary) 25%,transparent); }
+@keyframes pair-star { from { scale:.35; rotate:-24deg; } to { scale:1; rotate:0deg; } }
+@keyframes pair-collect { 45% { scale:1.07; filter:drop-shadow(0 0 8px var(--look-primary)); } }
+@media(prefers-reduced-motion:reduce) { .memory__back,.memory__face{transition:none;} .memory__pairs .collected,.memory__card--matched { animation:none; } .memory__card:not(.memory__card--open):active { scale:1; } }

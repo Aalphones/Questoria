@@ -272,3 +272,14 @@
 .multiple-choice__options--multi .multiple-choice__answer--selected .multiple-choice__label {border-color:#d87c24;}
 .confirm {background:#ffc671;color:#231704;font-weight:700;padding-inline:1rem;}
 .confirm:disabled {opacity:.55;}
+
+
+.multiple-choice__answer { transition:transform .18s ease-out; }
+.multiple-choice__answer:not(:disabled):active { transform: translateY(3px) scale(.96); }
+.multiple-choice__answer--selected { transform: translateY(-.35rem); }
+.multiple-choice__answer--correct .multiple-choice__label { animation: answer-reward .45s cubic-bezier(.14,.8,.24,1.2); }
+.multiple-choice__answer--wrong .multiple-choice__label { animation: answer-reject .32s ease; }
+.multiple-choice__answer--correct .multiple-choice__image { animation: answer-reward .45s cubic-bezier(.14,.8,.24,1.2); }
+@keyframes answer-reward { 45% { transform: translateY(-.35rem) scale(1.05);  } }
+@keyframes answer-reject { 30%,70% { translate:-.2rem 0; } 50% {translate:.2rem 0;} }
+@media(prefers-reduced-motion:reduce) { .multiple-choice__answer, .multiple-choice__answer .multiple-choice__label, .multiple-choice__answer .multiple-choice__image { animation:none; transition:none; transform:none; } }

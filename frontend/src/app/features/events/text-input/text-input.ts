@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 
 import { TextInputConfig } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
+import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { MainButton } from '../../../ui/main-button/main-button';
@@ -10,9 +11,6 @@ import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { questionAudioUrlOf } from '../question-audio';
 import { KeypadKey, keypadKeys, matchesAcceptedAnswer } from './text-input.types';
-
-/** Telefon hochkant oder quer — ein Tablet behält seine eigene Zahlentastatur. */
-const PHONE_QUERY = '(pointer: coarse) and (max-width: 35rem), (pointer: coarse) and (max-height: 30rem)';
 
 /**
  * Eventtyp `text_input`: eine Frage, ein Eingabefeld, ein Prüfen-Knopf.
@@ -29,6 +27,7 @@ const PHONE_QUERY = '(pointer: coarse) and (max-width: 35rem), (pointer: coarse)
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextInput {
+  private readonly sound = inject(GameSound);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -72,11 +71,8 @@ export class TextInput {
     return this.isMissed() ? MISS_NOTICE : null;
   });
 
-  /** Am Telefon nähme die Gerätetastatur der Frage den Platz weg. */
-  private readonly isPhone = window.matchMedia(PHONE_QUERY).matches;
-
   protected readonly hasKeypad = computed<boolean>(
-    () => this.isPhone && this.config().input_type === 'number',
+    () => this.config().input_type === 'number',
   );
 
   protected readonly keys = computed<readonly KeypadKey[]>(() => keypadKeys(this.config()));
@@ -90,7 +86,10 @@ export class TextInput {
 
   protected press(char: string): void {
     this.enter(this.value() + char);
+    this.sound.play('tap');
   }
+
+  protected clear(): void { this.enter(''); }
 
   protected erase(): void {
     this.enter(this.value().slice(0, -1));
@@ -112,7 +111,9 @@ export class TextInput {
 
     if (correct) {
       this.solved.set(true);
+      this.sound.play('gate_right');
     } else {
+      this.sound.play('gate_wrong');
       this.retries.update(n => n + 1);
       this.isMissed.set(true);
     }

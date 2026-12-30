@@ -6,6 +6,10 @@
   [notice]="notice()"
   (next)="finish()"
 >
+  <div class="memory__table">
+  <div class="memory__pairs" [attr.aria-label]="pairCount() + ' von ' + config().pairs.length + ' Paaren gefunden'">
+    @for (pair of config().pairs; track $index) { <span [class.collected]="$index < pairCount()" aria-hidden="true">{{ $index < pairCount() ? '★' : '◇' }}</span> }
+  </div>
   <div
     #board
     class="memory__board"
@@ -22,7 +26,7 @@
         [class.memory__card--open]="isOpen(card)"
         [class.memory__card--matched]="isMatched(card)"
         [attr.aria-label]="cardLabel(card, position)"
-        [attr.aria-disabled]="isMatched(card) || null"
+        [attr.aria-disabled]="(isMatched(card) || (comparing() && !isOpen(card))) || null"
         [tabindex]="activePosition() === position ? 0 : -1"
         (focus)="activePosition.set(position)"
         (keydown)="moveFocus($event, position)"
@@ -43,5 +47,6 @@
         </span>
       </button>
     }
+  </div>
   </div>
 </qst-task-card>

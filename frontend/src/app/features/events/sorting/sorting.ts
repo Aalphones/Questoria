@@ -11,6 +11,7 @@ import {
 
 import { SortingCategory, SortingConfig, SortingItem } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
+import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { seededRandom } from '../../../services/variation';
@@ -49,6 +50,7 @@ const WRONG_FEEDBACK_MS = 900;
   providers: [PickPlace],
 })
 export class Sorting {
+  private readonly sound = inject(GameSound);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -86,6 +88,8 @@ export class Sorting {
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
+  protected readonly placedCount = computed(() => Object.keys(this.placements()).length);
+  protected readonly totalCount = computed(() => this.playedItems().length);
   protected readonly solved = computed<boolean>(() => this.openItems().length === 0);
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
@@ -174,10 +178,12 @@ export class Sorting {
         [itemId]: categoryId,
       }));
       this.isMissed.set(false);
+      this.sound.play('collect');
 
       return;
     }
 
+    this.sound.play('gate_wrong');
     this.mistakeCount.update((count: number) => count + 1);
     this.isMissed.set(true);
     this.wrongItemId.set(itemId);

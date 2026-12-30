@@ -16,3 +16,23 @@ button:disabled { opacity: .7; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .target.moving { animation: none; } }
 
 .timing { margin: 0; font-size: .85rem; text-align: center; }
+
+
+.attention {width:min(96cqw,70rem);max-height:unset;background:var(--look-paper);color:var(--look-on-paper);}
+.attention-progress {display:flex;justify-content:center;align-items:center;gap:.5rem;}
+.attention-progress div {width:min(45%,16rem);height:.65rem;border-radius:1rem;background:var(--look-line);overflow:hidden;}
+.attention-progress i {display:block;height:100%;background:var(--look-primary);transition:width .2s;}
+.stimuli {grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));min-height:min(37dvh,13rem);align-items:stretch;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--look-primary) 23%,transparent),color-mix(in srgb,var(--look-surface) 40%,transparent));background-size:cover;background-position:center;border-radius:1rem;}
+.stimulus {justify-content:center;position:relative;min-height:5rem;overflow:visible;}
+.target {max-width:12rem;border-radius:1rem;box-shadow:0 4px 0 color-mix(in srgb,var(--look-line) 60%,transparent);animation:spawn-target .3s ease-out;}
+.target.moving {animation:target-orbit var(--motion,5s) var(--phase,0ms) ease-in-out infinite alternate;}
+.stimulus:nth-child(2n) .target.moving {animation-direction:alternate-reverse;}
+.target.hit {animation:target-hit .4s ease-out;opacity:.72;background:var(--look-paper);box-shadow:0 0 0 2px var(--color-answer-correct-border);}
+.target.missed, .wait.missed {animation:target-miss .32s ease;color:var(--color-answer-wrong-border);}
+.target:active:not(:disabled){scale:.96;}
+.spawn-glow {display:block;width:2rem;height:2rem;border-radius:50%;background:color-mix(in srgb,var(--look-paper) 50%,transparent);border:2px dashed var(--look-line);}
+@keyframes target-orbit {0%{translate:-9% -8%;rotate:-2deg;} 50%{translate:7% 9%;rotate:3deg;} 100%{translate:11% -4%;rotate:-2deg;}}
+@keyframes spawn-target {from{scale:.5;opacity:.35;}to{scale:1;opacity:1;}}
+@keyframes target-hit {40%{scale:1.12;filter:drop-shadow(0 0 .5rem var(--look-primary));} }
+@keyframes target-miss {30%,70%{translate:-.2rem 0;}50%{translate:.2rem 0;}}
+@media(prefers-reduced-motion:reduce){.target,.target.moving,.target.hit,.target.missed,.wait.missed{animation:none;}.attention-progress i{transition:none;}}

@@ -7,7 +7,14 @@
   (questionFinished)="startAfterQuestion()"
   (next)="finish()"
 >
-  <div class="light-sequence" tabindex="0" (keydown)="tapKey($event)">
+  <div class="light-sequence" [class.performing]="playingRecording()" [class.completed]="solved() && !free()" tabindex="0" (keydown)="tapKey($event)">
+    <div class="sequence-meter" [class.listen-mode]="phase() === 'Hören & merken'" role="status">
+      <span>{{ phase() }}</span>
+      @if (free()) { <span>{{ playingRecording() ? 'Wiedergabe' : recordCount() + ' Klänge aufgenommen' }}</span> }
+      @else if (progressTotal() > 0) { <div class="sequence-beats" aria-hidden="true">
+        @for (i of progressSteps(); track i) { <i [class.on]="$index < progress()"></i> }
+      </div><span>{{ progress() }} / {{ progressTotal() }}</span> }
+    </div>
     @if (!free() && !countMode()) {
     <ol class="light-sequence__places" [class.long]="guided()" aria-label="Reihe">
       @for (place of places(); track place.number) {
@@ -82,7 +89,7 @@
   @if(countMode() && !solved()){<qst-main-button task-card-action text="Ein Tipp zurück" (pressed)="undoTap()"/>}
   @if(countMode() && !solved()){<qst-main-button task-card-action text="Prüfen" (pressed)="checkTapCount()"/>}
   @if(free()){
-    <qst-main-button task-card-action text="Aufnahme hören" (pressed)="replayRecording()"/>
+    <qst-main-button task-card-action text="Aufnahme hören" [disabled]="recordCount()===0 || playingRecording()" (pressed)="replayRecording()"/>
   }
   @if(free()){
     <qst-main-button task-card-action text="Aufnahme leeren" (pressed)="clearRecording()"/>

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
@@ -47,6 +48,7 @@ const WRONG_FEEDBACK_MS = 900;
 })
 export class WordMatch {
   private readonly sound = inject(GameSound);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
@@ -94,6 +96,10 @@ export class WordMatch {
   /** Der Hinweis bleibt bis zum nächsten richtigen Paar, die rote Markierung nur kurz. */
   private readonly isMissed = signal(false);
 
+  protected readonly drag = signal<{ index: number; x: number; y: number; hover: number | null } | null>(null);
+  private pointer: { id: number; index: number; x: number; y: number } | null = null;
+  private suppressClick = false;
+  protected readonly matchCount = computed(() => this.matchedPairs().length);
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly solved = computed<boolean>(
@@ -190,7 +196,39 @@ export class WordMatch {
     if(pair.sound_asset_id) this.stopSound=this.sound.playFile(this.content.assetUrl(this.context(),pair.sound_asset_id),true);
     if(pair.audio_path) this.narration.speak(pair.word,this.content.assetUrl(this.context(),pair.audio_path));
   }
-  protected pickWord(pairIndex: number): void {
+  protected wordDown(event: PointerEvent, index: number): void {
+    if (event.button !== 0 || !event.isPrimary || this.isLocked(index)) return;
+    this.suppressClick = false;
+    this.pointer = { id: event.pointerId, index, x: event.clientX, y: event.clientY };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  protected wordMove(event: PointerEvent): void {
+    const p = this.pointer;
+    if (!p || p.id !== event.pointerId) return;
+    const x = event.clientX - p.x, y = event.clientY - p.y;
+    if (!this.drag() && Math.hypot(x, y) < 8) return;
+    const hover = Array.from(this.host.querySelectorAll<HTMLElement>('[data-word-target]')).find(el => {
+      const r = el.getBoundingClientRect();
+      return !el.hasAttribute('disabled') && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+    });
+    this.drag.set({ index: p.index, x, y, hover: hover ? Number(hover.dataset['wordTarget']) : null });
+  }
+  protected wordUp(event: PointerEvent): void {
+    if (this.pointer?.id !== event.pointerId) return;
+    this.wordMove(event);
+    const drag = this.drag();
+    this.wordCancel();
+    if (!drag) return;
+    this.suppressClick = true;
+    if (drag.hover !== null && !this.isLocked(drag.hover)) {
+      this.clearWrongAttempt();
+      this.resolveAttempt(drag.hover, drag.index);
+    }
+  }
+  protected wordCancel(): void { this.pointer = null; this.drag.set(null); }
+  protected pickWord(event: MouseEvent, pairIndex: number): void {
+    if (event.detail > 0 && this.suppressClick) { this.suppressClick = false; return; }
+
     if (this.isLocked(pairIndex)) {
       return;
     }
@@ -230,10 +268,12 @@ export class WordMatch {
     if (imagePairIndex === wordPairIndex) {
       this.matchedPairs.update((matched: readonly number[]) => [...matched, imagePairIndex]);
       this.isMissed.set(false);
+      this.sound.play('collect');
 
       return;
     }
 
+    this.sound.play('gate_wrong');
     this.mistakeCount.update((count: number) => count + 1);
     this.isMissed.set(true);
     this.wrongAttempt.set({ image: imagePairIndex, word: wordPairIndex });

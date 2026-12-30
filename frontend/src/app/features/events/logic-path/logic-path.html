@@ -2,7 +2,9 @@
   [notice]="notice()" [solved]="solved()" (next)="finish()">
   <section class="logic">
     @if (robot(); as r) {
-      <div class="grid" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">
+      <div class="logic-stage">
+      <div class="grid robot-grid" [style.--columns]="r.board[0].length" [style.--rows]="r.board.length" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">
+
         @for (tile of tiles(); track $index; let i = $index) {
           <button type="button" class="tile" [disabled]="r.mode !== 'path' || playing() || solved()" (click)="pickCell(i)" [class.planned]="planned().includes(i)" [class.wall]="tile === '#'" [class.goal]="tile === 'G'" [class.reached]="state()?.visited?.includes(i)"
             [attr.aria-label]="'Feld ' + (i + 1) + ': ' + tile">
@@ -10,13 +12,17 @@
             @if (tile === 'K' && !state()?.keys) { <span aria-label="Schlüssel">⚿</span> }
             @if (tile === 'D') { <span [attr.aria-label]="state()?.keys ? 'Offen' : 'Tür'">{{state()?.keys ? '▯' : '▥'}}</span> }
             @if (tile === 'X') { <span [attr.aria-label]="state()?.switched?.includes(i) ? 'Ein' : 'Schalter'">{{state()?.switched?.includes(i) ? '◉' : '○'}}</span> }
-            @if (state()?.position === i) {
-              @if (r.sprite) { <img class="robot" [src]="url(r.sprite)" alt="Figur" /> }
-              <span class="direction" [style.transform]="'rotate(' + ((state()?.heading ?? 0) * 90) + 'deg)'" aria-label="Blickrichtung">▲</span>
-            }
+            @if (state()?.position === i) { <span class="visually-hidden">Figur, Blickrichtung {{ state()?.heading }}</span> }
           </button>
         }
+        <div class="robot-motion" [style.left.%]="robotX()" [style.top.%]="robotY()" [class.moving]="playing()" [class.blocked]="state()?.blocked" aria-hidden="true">
+          @if (r.sprite) { <img [src]="url(r.sprite)" alt="" /> }
+          @else { <span class="robot-fallback">●</span> }
+          <span class="direction" [style.transform]="'rotate(' + robotAngle() + 'deg)'">▲</span>
+        </div>
       </div>
+      </div>
+      <div class="robot-status" role="status">Schritte {{ state()?.steps ?? 0 }} / {{ r.max_steps }} @if (state()?.keys) { · Schlüssel ✓ } @if (state()?.blocked) { · Weg blockiert }</div>
       <div class="command-list" aria-label="Befehlskette">
         @for (cmd of commands(); track $index; let i = $index) {
           <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ labels[cmd] }} ×</button>
@@ -38,13 +44,13 @@
     @if (network(); as n) {
       <div class="grid" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
         @for (cell of n.cells; track $index; let i = $index) {
-          <button type="button" class="tile pipe" [class.powered]="flow().includes(i)" [class.goal]="cell.goal"
+          <button type="button" class="tile pipe" [class.powered]="liveFlow().includes(i)" [class.connected]="flow().includes(i)" [class.goal]="cell.goal"
             [disabled]="solved() || cell.fixed" (click)="turn(i)" [attr.aria-label]="'Kachel ' + (i+1) + ': ' + (cell.source ? 'Quelle ' : cell.goal ? 'Ziel ' : cell.switch ? 'Schalter ' : 'Leitung ') + 'Anschlüsse ' + ports(i)">
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-              @if (hasPort(i,0)) { <path d="M24 24V0" /> }
-              @if (hasPort(i,1)) { <path d="M24 24H48" /> }
-              @if (hasPort(i,2)) { <path d="M24 24V48" /> }
-              @if (hasPort(i,3)) { <path d="M24 24H0" /> }
+            <svg viewBox="0 0 48 48" [style.transform]="cell.switch ? null : 'rotate(' + tileAngles()[i]*90 + 'deg)'" aria-hidden="true">
+              @if (basePort(i,0)) { <path d="M24 24V0" /> }
+              @if (basePort(i,1)) { <path d="M24 24H48" /> }
+              @if (basePort(i,2)) { <path d="M24 24V48" /> }
+              @if (basePort(i,3)) { <path d="M24 24H0" /> }
               <circle cx="24" cy="24" r="6" />
             </svg>
             @if (cell.source) { <span>Quelle</span> }
@@ -53,6 +59,7 @@
           </button>
         }
       </div>
+      <div class="robot-status" role="status">Verbundene Ziele: {{ connectedGoals() }} / {{ goalCount() }} </div>
       <div class="controls"><button type="button" [disabled]="solved()" (click)="start()">Fluss prüfen</button><button type="button" [disabled]="solved() || !turnHistory().length" (click)="undo()">Rückgängig</button></div>
     }
     <div class="controls">

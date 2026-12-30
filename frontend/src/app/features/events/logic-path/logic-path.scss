@@ -19,3 +19,22 @@ button:disabled { opacity: .7; cursor: default; }
 
 .tile:disabled { opacity: 1; }
 .planned { outline: 2px dashed #1669a2; outline-offset: -3px; }
+
+
+.logic {width:min(96cqw,65rem);max-height:unset;background:var(--look-paper);color:var(--look-on-paper);}
+.logic-stage {display:grid;justify-items:center;position:relative;}
+.robot-grid {position:relative;gap:0;width:min(100%,55dvh,34rem);}
+.robot-grid .tile {min-height:0;border-radius:.22rem;cursor:pointer;}
+.robot-motion {position:absolute;translate:-50% -50%;width:calc(86% / var(--columns));height:calc(86% / var(--rows));pointer-events:none;z-index:3;display:grid;place-items:center;transition:left .34s cubic-bezier(.15,.7,.25,1),top .34s cubic-bezier(.15,.7,.25,1);}
+.robot-motion img {display:block;max-width:90%;max-height:90%;object-fit:contain;filter:drop-shadow(0 3px 2px color-mix(in srgb,var(--look-line) 60%,transparent));}
+.robot-motion .direction {position:absolute;inset:auto 0 5%;font-size:clamp(.65rem,2vw,1.3rem);text-align:center;transition:transform .28s ease;}
+.robot-fallback {width:66%;height:66%;background:var(--look-primary);border:3px solid var(--look-line);border-radius:30%;color:var(--look-on-primary);display:grid;place-items:center;}
+.robot-motion.blocked img,.robot-motion.blocked .robot-fallback {animation:robot-block .25s ease;}
+.robot-status {text-align:center;font-weight:650;}
+.pipe svg {transition:stroke .2s,fill .2s,transform .28s ease-out;}
+.pipe.powered svg {stroke:var(--color-answer-correct-border);fill:var(--color-answer-correct-border);filter:drop-shadow(0 0 3px var(--color-answer-correct-border));}
+.pipe.powered svg path {stroke-dasharray:12 4;animation:power-stream .7s linear infinite;}
+.pipe.connected.goal {box-shadow:inset 0 0 0 3px var(--color-answer-correct-border);}
+@keyframes power-stream {to{stroke-dashoffset:-16;}}
+@keyframes robot-block {30%,70%{translate:-.14rem 0;}50%{translate:.14rem 0;}}
+@media(prefers-reduced-motion:reduce){.robot-motion,.robot-motion .direction,.pipe svg{transition:none;}.pipe.powered svg path,.robot-motion.blocked img,.robot-motion.blocked .robot-fallback{animation:none;}}

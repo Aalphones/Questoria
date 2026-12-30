@@ -56,6 +56,8 @@ export class Memory {
   protected readonly cards = linkedSignal(() =>
     shuffle(memoryCards(this.config().pairs), seededRandom(this.run.eventSeed() ?? 0)),
   );
+  protected readonly pairCount = computed(() => this.matched().length);
+  protected readonly comparing = computed(() => this.open().length === 2);
   protected readonly solved = computed(() => this.matched().length === this.config().pairs.length);
   protected readonly questionText = computed(() => {
     const { question, question_simple } = this.config();
@@ -114,6 +116,7 @@ export class Memory {
   }
 
   protected turn(card: MemoryCard): void {
+    if (this.comparing() && !this.isOpen(card)) return;
     if (this.isOpen(card)) {if(card.sound_asset_id){this.stopSound?.();this.stopSound=this.sound.playFile(this.imageUrl(card.sound_asset_id),true);}return;}
     const open = this.open();
     const first = open.length === 1 ? open[0] : undefined;
@@ -132,7 +135,9 @@ export class Memory {
     } else if (first.partnerId === card.id) {
       this.open.set([]);
       this.matched.update((matched: readonly number[]) => [...matched, card.pairNumber]);
+      this.sound.play('collect');
     } else {
+      this.sound.play('gate_wrong');
       if (isMistake(first, card, seen)) this.mistakes.update((count: number) => count + 1);
       this.open.set([first, card]);
       this.closeTimer = setTimeout(() => this.open.set([]), CLOSE_DELAY_MS);

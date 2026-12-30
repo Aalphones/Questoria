@@ -41,6 +41,11 @@ export class Attention {
   protected readonly hint = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly waiting = signal(false);
+  protected readonly missedId = signal<string | null>(null);
+  protected readonly roundTargetCount = computed(() => expected(this.config(), this.round()).length);
+  protected readonly slots = computed(() => this.round().items.map((item, index) => ({ item, visible: this.visible(index) })));
+  protected readonly sceneImage = computed(() => this.config().background ? 'url("' + this.url(this.config().background!) + '")' : null);
+  private missTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly round = computed(() => this.config().rounds[Math.min(this.roundIndex(), this.config().rounds.length - 1)]);
   protected readonly visibleItems = computed(() => this.round().items.filter((_, index) => this.visible(index)));
   protected readonly motionStopped = computed(() => this.paused() || (this.round().duration_ms !== undefined && this.elapsedMs() >= (this.round().duration_ms ?? Infinity)));
@@ -56,7 +61,7 @@ export class Attention {
   constructor() {
     this.run.trackInteraction({ roundIndex: this.roundIndex, selected: this.selected, answers: this.answers, mistakes: this.mistakes });
     const tick = setInterval(() => this.tick(), 100);
-    inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); clearInterval(tick); });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(this.timer); clearTimeout(this.missTimer); clearInterval(tick); });
   }
   protected url(asset: string): string { return this.content.assetUrl(this.context(), asset); }
   protected startAfterQuestion(): void {
@@ -94,7 +99,7 @@ export class Attention {
   protected eligible(id: string): boolean { return canSelect(this.config(), this.round(), this.selected(), id); }
   protected tap(item: Stimulus): void {
     if (this.solved() || this.paused() || this.waiting() || !this.visibleItems().some(candidate => candidate.id === item.id)) return;
-    if (!this.eligible(item.id)) { this.miss(); return; }
+    if (!this.eligible(item.id)) { this.miss(item.id); return; }
     this.recordResponse();
     this.selected.update(ids => [...ids, item.id]); this.answers.update(ids => [...ids, item.id]);
     this.notice.set('Richtig!'); this.sound.play('gate_right');
@@ -120,10 +125,15 @@ export class Attention {
     this.showEverything(); this.hint.set(true); this.mistakes.update(n => n + 1); this.narration.markAssisted();
     this.notice.set(expected(this.config(), this.round()).length ? 'Das passende Zeichen ist markiert.' : 'Hier ist Warten richtig.');
   }
-  private miss(): void {
+  private miss(id?: string): void {
+    clearTimeout(this.missTimer);
+    this.missedId.set(id ?? 'wait');
+    this.missTimer = setTimeout(() => this.missedId.set(null), 420);
+    this.sound.play('gate_wrong');
     this.mistakes.update(n => n + 1); this.notice.set('Schau auf die Regel. Probiere es noch einmal.');
   }
   private nextRound(): void {
+    this.missedId.set(null);
     this.roundIndex.update(n => n + 1); this.selected.set([]); this.hint.set(false);
     this.showAll.set(false); this.elapsedMs.set(0); this.responseStarted = 0;
     this.notice.set(this.solved() ? 'Alles geschafft!' : 'Nächste Regel!');

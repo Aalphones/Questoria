@@ -10,6 +10,7 @@ import {
 
 import { NumberLineConfig } from '../../../models/content.types';
 import { EventContext } from '../../../models/event-runtime.types';
+import { GameSound } from '../../../services/game-sound.service';
 import { ContentService } from '../../../services/content.service';
 import { NarrationService } from '../../../services/narration.service';
 import { TaskCard } from '../../../ui/task-card/task-card';
@@ -22,13 +23,12 @@ import { FieldState, NumberFieldView, fieldValues, isLabelled } from './number-l
 const WRONG_FEEDBACK_MS = 900;
 
 /**
- * Eventtyp `number_line`: Ein Zahlenstrahl mit sichtbaren Feldern, das Kind
- * tippt das gesuchte an.
+ * Eventtyp `number_line`: Spielstein über ein diskretes Raster bewegen oder Feld direkt wählen.
  *
- * **Felder, kein freies Ziehen** (Plan Phase 3, Risiko): Für Klasse 1 wäre
+ * **Diskrete Rastpunkte statt Feinmotorikprüfung**: Für Klasse 1 wäre
  * millimetergenaues Ziehen auf einer Linie eine Feinmotorik-Prüfung statt einer
  * Rechenaufgabe. Jedes Feld ist ein eigener Knopf — damit ist der Strahl ohne
- * Zutun mit der Tastatur bedienbar (AK 2).
+ * Zutun mit der Tastatur bedienbar; zusätzlich rastet der Schieberegler auf denselben Feldern ein.
  *
  * Ein Fehlgriff ist kein Sackgassen-Ende — das Feld geht wieder auf. Für den
  * Stern zählt der erste Versuch (ADR-014).
@@ -41,6 +41,7 @@ const WRONG_FEEDBACK_MS = 900;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NumberLine {
+  private readonly sound = inject(GameSound);
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
   private readonly run = inject(EpisodeRun);
@@ -59,6 +60,13 @@ export class NumberLine {
 
   private wrongTimeout: ReturnType<typeof setTimeout> | undefined;
 
+  protected readonly cursor = signal<number | null>(null);
+  protected readonly cursorIndex = computed(() => {
+    const values = fieldValues(this.config());
+    const picked = this.foundValue() ?? this.cursor();
+    return picked === null ? 0 : Math.max(0, values.indexOf(picked));
+  });
+  protected readonly cursorPercent = computed(() => this.fields().length <= 1 ? 50 : 100 * (this.cursorIndex() + .5) / this.fields().length);
   protected readonly solved = computed<boolean>(() => this.foundValue() !== null);
 
   protected readonly questionAudioUrl = computed<string | undefined>(() =>
@@ -104,6 +112,15 @@ export class NumberLine {
     this.destroyRef.onDestroy(() => clearTimeout(this.wrongTimeout));
   }
 
+  protected moveMarker(event: Event): void {
+    const index = (event.target as HTMLInputElement).valueAsNumber;
+    const field = this.fields()[index];
+    if (field && !this.solved()) this.cursor.set(field.value);
+  }
+
+  protected landMarker(): void {
+    this.pickField(this.fields()[this.cursorIndex()].value);
+  }
   protected pickField(value: number): void {
     if (this.solved()) {
       return;
@@ -111,13 +128,16 @@ export class NumberLine {
 
     clearTimeout(this.wrongTimeout);
     this.wrongValue.set(null);
+    this.cursor.set(value);
 
     if (value === this.config().target) {
       this.foundValue.set(value);
+      this.sound.play('gate_right');
 
       return;
     }
 
+    this.sound.play('gate_wrong');
     this.mistakeCount.update((count: number) => count + 1);
     this.wrongValue.set(value);
 

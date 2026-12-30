@@ -13,7 +13,7 @@
     color: var(--look-on-paper);
   }
 
-  // Passen nicht alle Felder fingerbreit nebeneinander, läuft der Strahl in der nächsten Reihe weiter — bis zu 21 Felder bleiben so ohne Rollen erreichbar.
+  // Die Felder sitzen auf einer durchgehenden, bei Bedarf horizontal scrollbaren Skala.
   &__fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--size-frame-touch), 1fr));
@@ -23,7 +23,7 @@
     list-style: none;
   }
 
-  // Die Felder liegen auf einer durchgehenden Linie. Jedes trägt sein Stück als Hintergrund, so läuft sie in jeder Reihe mit.
+  // Die Felder liegen auf einer durchgehenden Linie.
   &__slot {
     display: grid;
     background-image: linear-gradient(var(--look-line), var(--look-line));
@@ -99,3 +99,19 @@
     background: var(--color-answer-correct-border);
   }
 }
+
+
+.number-line__hint {margin:.3rem 0 .6rem;text-align:center;}
+.number-line__scroll {overflow-x:auto;padding:.45rem .3rem .6rem;}
+.number-line__track {width:100%;position:relative;}
+.number-line__rail {height:3.3rem;position:relative;border-radius:2rem;background:var(--look-surface);overflow:hidden;}
+.number-line__trail {position:absolute;height:.45rem;left:0;top:50%;background:var(--look-primary);border-radius:1rem;translate:0 -50%;transition:width .15s ease-out;}
+.number-line__marker {position:absolute;display:grid;place-items:center;top:50%;translate:-50% -50%;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--look-primary);color:var(--look-on-primary);box-shadow:0 3px 0 var(--look-line);transition:left .15s ease-out;font-size:1.55rem;}
+.number-line__marker.at-goal {animation:marker-land .45s ease-out;}
+/* Slider bounds align thumb centers with first/last tick; transparent input is the actual accessible control. */
+.number-line__rail input {position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:.001;cursor:grab;}
+.number-line__rail:focus-within {outline:3px solid var(--look-primary);outline-offset:3px;}
+.number-line__rail input:active {cursor:grabbing;}
+.number-line__land {display:block;margin:.35rem auto 0;border:2px solid var(--look-line);background:var(--look-primary);color:var(--look-on-primary);border-radius:var(--look-radius);font:inherit;font-weight:bold;min-height:44px;padding:.4rem 1rem;cursor:pointer;}
+@keyframes marker-land {45%{translate:-50% -80%;scale:1.12;} }
+@media(prefers-reduced-motion:reduce){.number-line__trail,.number-line__marker{transition:none;animation:none;}}

@@ -221,3 +221,38 @@ export function isInstrumentConfig(value: unknown): value is InstrumentConfig {
   const nearest = config.min + Math.round((config.target_value - config.min) / config.increment) * config.increment;
   return instrumentSolved(config, nearest);
 }
+
+/** Eine Fingerbewegung über eine rechteckige Tafel füllt auch übersprungene Rasterpunkte. */
+export function strokeCells(from: number, to: number, columns: number): readonly number[] {
+  let x = from % columns, y = Math.floor(from / columns);
+  const targetX = to % columns, targetY = Math.floor(to / columns);
+  const dx = Math.abs(targetX - x), sx = x < targetX ? 1 : -1;
+  const dy = -Math.abs(targetY - y), sy = y < targetY ? 1 : -1;
+  let error = dx + dy;
+  const cells: number[] = [];
+  while (x !== targetX || y !== targetY) {
+    const doubled = 2 * error;
+    if (doubled >= dy) { error += dy; x += sx; }
+    if (doubled <= dx) { error += dx; y += sy; }
+    cells.push(y * columns + x);
+  }
+  return cells;
+}
+
+/** Ein Uhrzeiger darf mit einer Rasterung nicht doppelt über die Stunde springen. */
+export function clockDragMinute(raw: number, previous: number, minute: number, min: number, max: number): number {
+  const change = ((minute - previous + 90) % 60) - 30;
+  return Math.max(min, Math.min(max, raw + change));
+}
+
+/** Gewichtserhaltend zwischen Schalen umtauschen, auch bei Bündeln/Bruchteilen. */
+export function transferQuantity(config: QuantityConfig, values: readonly number[], source: number, target: number): readonly number[] | null {
+  if (!quantityValid(config, values) || source === target || !config.groups[source] || !config.groups[target]) return null;
+  const a = weight(config.groups[source]), b = weight(config.groups[target]);
+  let take = 1;
+  while ((take * a) % b !== 0 && take <= config.groups[source].capacity) take++;
+  const next = [...values];
+  next[source] -= take;
+  next[target] += take * a / b;
+  return quantityValid(config, next) ? next : null;
+}

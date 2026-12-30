@@ -7,6 +7,7 @@
   (next)="finish()"
 >
   <div class="sorting__board">
+    <div class="sort-progress" role="status"><span>Sortiert: {{ placedCount() }} / {{ totalCount() }}</span><div aria-hidden="true"><i [style.width.%]="totalCount() ? 100*placedCount()/totalCount() : 0"></i></div></div>
     <ul class="sorting__supply" aria-label="Gegenstände zum Einsortieren">
       @for (item of openItems(); track item.id) {
         <li class="sorting__slot">

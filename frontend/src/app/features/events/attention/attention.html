@@ -3,6 +3,11 @@
   <section class="attention">
     @if (!solved()) {
       <p class="rule" role="status">Runde {{roundIndex()+1}} / {{config().rounds.length}} · {{round().instruction}}</p>
+      <div class="attention-progress" role="status">
+        @if (roundTargetCount() > 0) { <span>{{ selected().length }} / {{ roundTargetCount() }} gefunden</span> }
+        @else { <span>{{ waiting() ? 'Halten …' : 'Signal beobachten' }}</span> }
+        <div aria-hidden="true"><i [style.width.%]="100 * roundIndex()/config().rounds.length"></i></div>
+      </div>
       <div class="controls">
         <button type="button" (click)="speak()">🔊 Regel hören</button>
         <button type="button" (click)="togglePause()">{{paused() ? 'Weiter' : 'Pause / Ruhe'}}</button>
@@ -11,24 +16,29 @@
         @if (config().measure_response_ms) { <button type="button" (click)="toggleMeasurement()" [attr.aria-pressed]="measure()">{{measure() ? 'Zeitmessung aus' : 'Zeitmessung an'}}</button> }
         @if (config().hint !== false) { <button type="button" [disabled]="paused()" (click)="assist()">Tipp</button> }
       </div>
-      <div class="stimuli" [class.paused]="motionStopped()">
-        @for (item of visibleItems(); track item.id) {
-          <div class="stimulus">
+      <div class="stimuli" [class.paused]="motionStopped()" [style.background-image]="sceneImage()">
+        @for (slot of slots(); track roundIndex() + ':' + slot.item.id; let i = $index) {
+          <div class="stimulus" [class.pending]="!slot.visible">
+           @if (slot.visible) {
+            @let item = slot.item;
             <button type="button" class="target" [class.moving]="item.motion"
-              [style.animation-duration.ms]="(round().motion_ms ?? config().motion_ms ?? 5000) * (slow() ? 2 : 1)"
+              [style.--motion]="((round().motion_ms ?? config().motion_ms ?? 5000) * (slow() ? 2 : 1)) + 'ms'"
               [style.min-height.px]="item.hit_size ?? config().hit_size ?? 60"
               [style.min-width.px]="item.hit_size ?? config().hit_size ?? 60" [class.highlight]="hint() && eligible(item.id)"
+              [class.hit]="config().mode !== 'sequence' && selected().includes(item.id)" [class.missed]="missedId() === item.id"
+              [style.--phase]="(-i*530) + 'ms'"
               [disabled]="paused() || waiting() || (config().mode !== 'sequence' && selected().includes(item.id))" (click)="tap(item)">
               @if (item.image) { <img [src]="url(item.image)" alt="" /> }
               <span>{{item.label}}</span>
               @if (selected().includes(item.id)) { <span aria-label="Gefunden">✓</span> }
             </button>
             @if (item.audio_path) { <button type="button" (click)="hear(item)" [attr.aria-label]="item.label + ' hören'">🔊</button> }
+           } @else { <span class="spawn-glow" aria-hidden="true"></span> }
           </div>
         }
       </div>
       @if (config().mode === 'go_no_go') {
-        <button type="button" class="wait" [class.highlight]="hint() && !eligible(round().items[0].id)"
+        <button type="button" class="wait" [class.missed]="missedId() === 'wait'" [class.highlight]="hint() && !eligible(round().items[0].id)"
           [disabled]="paused() || waiting() || !visibleItems().length" (click)="wait()">✋ Warten / Nicht antippen</button>
       }
     }

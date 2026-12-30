@@ -42,9 +42,32 @@ export class LogicPath {
     const robot = this.robot();
     return robot ? this.frames()[this.frame()] ?? startRobot(robot) : null;
   });
+  protected readonly robotX = computed(() => {
+    const c = this.robot(), s = this.state();
+    return c && s ? 100 * (s.position % c.board[0].length + .5) / c.board[0].length : 0;
+  });
+  protected readonly robotY = computed(() => {
+    const c = this.robot(), s = this.state();
+    return c && s ? 100 * (Math.floor(s.position / c.board[0].length) + .5) / c.board.length : 0;
+  });
+  protected readonly robotAngle = computed(() => {
+    const frames = this.frames();
+    if (!frames.length) return (this.state()?.heading ?? 0)*90;
+    let angle = frames[0].heading*90;
+    for (let i=1;i<=this.frame();i++) angle += (((frames[i].heading-frames[i-1].heading+6)%4)-2)*90;
+    return angle;
+  });
+  protected readonly liveFlow = computed(() => {
+    const c = this.network();
+    return c ? poweredCells(c, this.turns()) : [];
+  });
+  protected readonly connectedGoals = computed(() => this.network()?.cells.filter((cell, index) => cell.goal && this.liveFlow().includes(index)).length ?? 0);
+  protected readonly goalCount = computed(() => this.network()?.cells.filter(cell => cell.goal).length ?? 0);
   protected readonly tiles = computed(() => this.robot()?.board.join('').split('') ?? []);
   protected readonly turns = computed(() => this.rotations().length ? this.rotations() : (this.network()?.cells.map(cell => cell.rotation ?? 0) ?? []));
   protected readonly flow = signal<readonly number[]>([]);
+  private readonly renderedTurns = signal<readonly number[] | null>(null);
+  protected readonly tileAngles = computed(() => this.renderedTurns() ?? this.turns());
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -70,6 +93,7 @@ export class LogicPath {
     if (this.network()) {
       if (this.solved() || !this.turnHistory().length) return;
       this.rotations.set(this.turnHistory()[this.turnHistory().length - 1]);
+      this.renderedTurns.set(null);
       this.turnHistory.update(h => h.slice(0, -1)); this.flow.set([]); this.notice.set(null);
     } else if (!this.playing() && !this.solved() && this.commandHistory().length) {
       this.commands.set(this.commandHistory()[this.commandHistory().length - 1]);
@@ -93,7 +117,7 @@ export class LogicPath {
   });
   protected reset(): void {
     if (this.solved()) return;
-    this.pause(); this.commands.set([]); this.commandHistory.set([]); this.rotations.set([]); this.turnHistory.set([]); this.invalidate();
+    this.pause(); this.commands.set([]); this.commandHistory.set([]); this.rotations.set([]); this.turnHistory.set([]); this.renderedTurns.set(null); this.invalidate();
   }
   protected restart(): void {
     if (this.solved()) return;
@@ -130,7 +154,12 @@ export class LogicPath {
   private advance(): void {
     const config = this.robot();
     if (!config) return;
-    if (this.frame() < this.frames().length - 1) this.frame.update(x => x + 1);
+    if (this.frame() < this.frames().length - 1) {
+      this.frame.update(x => x + 1);
+      const state = this.state();
+      if (state?.blocked) this.sound.play('gate_wrong');
+      else this.sound.play('tap');
+    }
     if (this.frame() === this.frames().length - 1) {
       this.pause();
       if (robotSolved(config, this.frames()[this.frame()])) this.success();
@@ -146,6 +175,9 @@ export class LogicPath {
     if (!config || config.cells[index].fixed || this.solved()) return;
     this.turnHistory.update(history => [...history.slice(-39), this.turns()]);
     const turns = [...this.turns()];
+    const display = [...this.tileAngles()];
+    display[index]++;
+    this.renderedTurns.set(display);
     turns[index] = (turns[index] + 1) % (config.cells[index].switch ? 2 : 4);
     this.rotations.set(turns); this.flow.set([]); this.notice.set(null);
   }
@@ -154,7 +186,11 @@ export class LogicPath {
     const turn = this.turns()[index] ?? 0;
     return !cell ? 0 : cell.switch ? (turn % 2 === 0 ? cell.ports : 0) : rotatePorts(cell.ports, turn);
   }
-  protected hasPort(index: number, direction: number): boolean { return (this.ports(index) & (1 << direction)) !== 0; }
+  protected basePort(index: number, direction: number): boolean {
+    const cell = this.network()?.cells[index];
+    const ports = cell?.switch ? this.ports(index) : cell?.ports ?? 0;
+    return (ports & (1 << direction)) !== 0;
+  }
   private checkNetwork(): void {
     const c = this.network();
     if (!c) return;

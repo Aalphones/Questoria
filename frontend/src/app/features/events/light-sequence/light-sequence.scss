@@ -269,3 +269,15 @@
 .light-sequence__signal.geometric .light-sequence__light {pointer-events:auto;}
 .light-sequence__signal.geometric:focus-visible {outline:3px solid var(--look-focus-inner);outline-offset:3px;}
 .instrument .light-sequence__signal.positioned.geometric {min-width:0;}
+
+
+.sequence-meter {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.45rem .7rem;padding:.3rem .65rem;background:var(--look-paper);color:var(--look-on-paper);border-radius:var(--look-radius);font-weight:600;}
+.sequence-meter.listen-mode {box-shadow:inset 0 0 0 2px var(--look-primary);}
+.sequence-beats {display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;}
+.sequence-beats i {width:.65rem;height:.65rem;background:var(--look-line);border-radius:50%;transition:background .12s,scale .12s;}
+.sequence-beats i.on {background:var(--look-primary);scale:1.15;}
+.light-sequence__signal--pressed .light-sequence__light {filter:brightness(1.23) drop-shadow(0 0 .4rem var(--signal-color));}
+.completed .light-sequence__signals {animation:sequence-won .5s ease-out;}
+.performing .sequence-meter {box-shadow:inset 0 0 0 2px var(--look-primary);}
+@keyframes sequence-won {45% {filter:drop-shadow(0 0 .7rem var(--look-primary));}}
+@media(prefers-reduced-motion:reduce){.sequence-beats i{transition:none;}.completed .light-sequence__signals{animation:none;}}

@@ -7,6 +7,7 @@
   (next)="finish()"
 >
   <div class="word-match__board">
+    <p class="pair-progress" role="status">{{ matchCount() }} / {{ config().pairs.length }} Paare · Wörter ziehen oder antippen</p>
     <div class="word-match__rows">
       <ul class="word-match__row">
         @for (tile of imageTiles(); track tile.pairIndex; let position = $index) {
@@ -19,6 +20,8 @@
               [class.word-match__image--wrong]="tile.state === 'wrong'"
               [attr.aria-pressed]="tile.state === 'selected'"
               [disabled]="tile.locked"
+              [attr.data-word-target]="tile.pairIndex"
+              [class.drop-hover]="drag()?.hover === tile.pairIndex"
               (click)="pickImage(tile.pairIndex)"
             >
               <span class="word-match__frame">
@@ -29,6 +32,7 @@
                 />
               </span>
 
+              @if (tile.state === 'matched') { <span class="attached-word">{{ config().pairs[tile.pairIndex].word }}</span> }
               <span class="visually-hidden">Bild {{ position + 1 }}</span>
 
               @if (tile.badge; as badge) {
@@ -54,7 +58,10 @@
               [class.word-match__word--wrong]="card.state === 'wrong'"
               [attr.aria-pressed]="card.state === 'selected'"
               [disabled]="card.locked"
-              (click)="pickWord(card.pairIndex)"
+              [class.dragging]="drag()?.index === card.pairIndex"
+              [style.translate]="drag()?.index === card.pairIndex ? drag()?.x + 'px ' + drag()?.y + 'px' : null"
+              (pointerdown)="wordDown($event, card.pairIndex)" (pointermove)="wordMove($event)" (pointerup)="wordUp($event)" (pointercancel)="wordCancel()" (lostpointercapture)="wordCancel()"
+              (click)="pickWord($event, card.pairIndex)"
             >
               <span class="word-match__label">{{ card.word }}</span>
 
