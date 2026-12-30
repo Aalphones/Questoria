@@ -1,3 +1,4 @@
+import { StagePause } from '../../episode/stage-pause';
 import { pulseHaptic } from '../../../services/haptics';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -85,6 +86,7 @@ export class PokemonCatch implements OnInit {
   private readonly finishStep = this.run.bindFinish();
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
+  private readonly pause = inject(StagePause,{optional:true});
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly config = input.required<PokemonCatchConfig>();
@@ -235,6 +237,7 @@ export class PokemonCatch implements OnInit {
   });
 
   constructor() {
+    effect(()=>{if(this.pause?.isOpen())untracked(()=>this.cancelOnBlur());});
     inject(DestroyRef).onDestroy(() => {
       this.clearReturnTimer();
       this.clearTimer(this.hopTimer);
@@ -311,7 +314,7 @@ export class PokemonCatch implements OnInit {
   protected onBallPointerDown(event: PointerEvent): void {
     const ballElement = this.ballElement()?.nativeElement;
 
-    if (this.throwState() !== 'bereit' || ballElement === undefined || event.button!==0 || this.activePointerId!==null) {
+    if (this.throwState() !== 'bereit' || this.pause?.isOpen() || ballElement === undefined || event.button!==0 || this.activePointerId!==null) {
       return;
     }
 
@@ -342,6 +345,8 @@ export class PokemonCatch implements OnInit {
       win?.addEventListener('pointerup', this.handlePointerUp);
       win?.addEventListener('pointercancel', this.handlePointerCancel);
       win?.addEventListener('blur', this.cancelOnBlur);
+      win?.addEventListener('resize', this.cancelOnBlur);
+      this.document.addEventListener('visibilitychange',this.cancelOnHide);
       ballElement.addEventListener('lostpointercapture', this.handlePointerCancel);
     });
   }
@@ -351,6 +356,7 @@ export class PokemonCatch implements OnInit {
       return;
     }
 
+    if(event.pointerType!=='mouse'&&event.cancelable)event.preventDefault();
     this.dragOffset = {
       x: event.clientX - this.pointerStart.x,
       y: event.clientY - this.pointerStart.y,
@@ -384,6 +390,8 @@ export class PokemonCatch implements OnInit {
     this.stopTracking(this.activePointerId);
     this.zone.run(()=>this.returnBall());
   };
+
+  private readonly cancelOnHide=():void=>{if(this.document.hidden)this.cancelOnBlur();};
 
   /** Der Finger ist weg — jetzt entscheidet der Schwung, ob und wohin es geht. */
   private release(): void {
@@ -427,6 +435,8 @@ export class PokemonCatch implements OnInit {
     win?.removeEventListener('pointerup', this.handlePointerUp);
     win?.removeEventListener('pointercancel', this.handlePointerCancel);
     win?.removeEventListener('blur', this.cancelOnBlur);
+    win?.removeEventListener('resize', this.cancelOnBlur);
+    this.document.removeEventListener('visibilitychange',this.cancelOnHide);
     ballElement?.removeEventListener('lostpointercapture', this.handlePointerCancel);
     this.clearPreview();
     this.activePointerId = null;
@@ -445,7 +455,7 @@ export class PokemonCatch implements OnInit {
    * das Spiel per Tastatur nicht spielbar.
    */
   protected throwBall(): void {
-    if (this.throwState() !== 'bereit') {
+    if (this.throwState() !== 'bereit' || this.pause?.isOpen()) {
       return;
     }
 

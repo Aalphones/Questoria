@@ -9,8 +9,8 @@
 </header>
 <section class="image-search__stage" aria-label="Suchbild">
   <button #area type="button" class="image-search__area" [class.zoomable]="advanced()" [style.--image-aspect]="aspect()"
-    (wheel)="wheel($event)" (pointerdown)="down($event)" (pointermove)="move($event)"
-    (pointerup)="up($event)" (pointercancel)="up($event)" (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
+    (wheel)="wheel($event)" (pointerdown)="down($event)"
+    (lostpointercapture)="up($event)" (keydown)="moveKey($event)">
     <span class="image-search__world" [style.transform]="'translate('+pan().x+'px,'+pan().y+'px) scale('+zoom()+')'">
     <qst-image-slot [src]="imageUrl()" [label]="config().image" />
 

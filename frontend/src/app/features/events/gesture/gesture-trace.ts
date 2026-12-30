@@ -1,8 +1,9 @@
+import { StagePause } from '../../episode/stage-pause';
 import { pulseHaptic } from '../../../services/haptics';
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, effect, untracked, inject, input, output, signal } from '@angular/core';
 import { GesturePoint, GestureSpell } from '../../../models/gesture.types';
 import { matchesGesture } from './path-match';
-import { appendStroke, drawingPoint } from './stroke-input';
+import { appendStroke, drawingPoint, insideDrawingSquare } from './stroke-input';
 
 @Component({
   selector: 'qst-gesture-trace',
@@ -37,32 +38,39 @@ export class GestureTrace {
   private pending: GesturePoint[] = [];
   private frame: number | null = null;
   private readonly zone=inject(NgZone);
+  private readonly pause=inject(StagePause,{optional:true});
 
   constructor() {
     inject(DestroyRef).onDestroy(()=>this.endTracking());
+    effect(()=>{if(this.pause?.isOpen())untracked(()=>this.blur());});
   }
 
   protected start(event: PointerEvent): void {
-    if (this.activePointer !== null || this.isDone() || event.button !== 0) return;
-    event.preventDefault();
+    if (this.activePointer !== null || this.isDone() || this.pause?.isOpen() || event.button !== 0) return;
     const surface = event.currentTarget as SVGSVGElement;
+    const rect=surface.getBoundingClientRect();
+    if(!insideDrawingSquare(event.clientX,event.clientY,rect))return;
+    event.preventDefault();
     this.activePointer=event.pointerId;
     this.activeSurface=surface;
     try { surface.setPointerCapture(event.pointerId); } catch { /* window fallback */ }
     this.failed.set(false);
     this.demonstration.set(false);
-    this.points.set([drawingPoint(event.clientX,event.clientY,surface.getBoundingClientRect())]);
+    this.points.set([drawingPoint(event.clientX,event.clientY,rect)]);
     this.zone.runOutsideAngular(()=>{
       window.addEventListener('pointermove',this.move);
       window.addEventListener('pointerup',this.end);
       window.addEventListener('pointercancel',this.cancel);
       window.addEventListener('blur',this.blur);
+      window.addEventListener('resize',this.blur);
+      document.addEventListener('visibilitychange',this.visibility);
     });
   }
 
   private readonly move=(event:PointerEvent):void=>{
     const surface=this.activeSurface;
     if(event.pointerId!==this.activePointer || !surface) return;
+    if(event.pointerType!=='mouse'&&event.cancelable)event.preventDefault();
     const rect=surface.getBoundingClientRect();
     const coalesced=event.getCoalescedEvents?.() ?? [];
     for(const sample of [...coalesced,event]) this.pending.push(drawingPoint(sample.clientX,sample.clientY,rect));
@@ -103,6 +111,8 @@ export class GestureTrace {
     this.zone.run(()=>this.points.set([]));
   };
 
+  private readonly visibility=():void=>{if(document.hidden)this.blur();};
+
   protected resetPointer(event:PointerEvent):void {this.cancel(event);}
 
   private endTracking():void {
@@ -115,13 +125,15 @@ export class GestureTrace {
     window.removeEventListener('pointerup',this.end);
     window.removeEventListener('pointercancel',this.cancel);
     window.removeEventListener('blur',this.blur);
+    window.removeEventListener('resize',this.blur);
+    document.removeEventListener('visibilitychange',this.visibility);
     if(pointer!==null && surface?.hasPointerCapture(pointer)) {
       try { surface.releasePointerCapture(pointer); } catch { /* already released */ }
     }
   }
 
   protected cast(): void {
-    if (this.isDone()) return;
+    if (this.isDone() || this.pause?.isOpen()) return;
     this.endTracking();
     this.isDone.set(true);
     this.attempted.emit(true);

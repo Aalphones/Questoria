@@ -1,5 +1,5 @@
 <section class="runner" [class.airborne]="config().profile==='flight'" [class.running]="active()">
-  <div class="course" (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)" (pointercancel)="cancelPointer($event)" (lostpointercapture)="cancelPointer($event)">
+  <div class="course" (pointerdown)="pointerDown($event)" (lostpointercapture)="cancelPointer($event)">
     <canvas #canvas [attr.aria-label]="config().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
   </div>
   @if(state();as player){

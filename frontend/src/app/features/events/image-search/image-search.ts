@@ -1,3 +1,4 @@
+import { StagePause } from '../../episode/stage-pause';
 import { InputModeService } from '../../../services/input-mode.service';
 import { pulseHaptic } from '../../../services/haptics';
 import { bindGamepadFocus } from '../scene-media/gamepad-focus';
@@ -62,6 +63,7 @@ interface TargetView {
 export class ImageSearch {
   private readonly sound = inject(GameSound);
   private readonly inputMode=inject(InputModeService);
+  private readonly pause=inject(StagePause,{optional:true});
   private stopSound?: () => void;
   private readonly content = inject(ContentService);
   private readonly narration = inject(NarrationService);
@@ -183,12 +185,20 @@ export class ImageSearch {
     inject(DestroyRef).onDestroy(gamepad);
     this.run.trackInteraction({ foundIndexes: this.foundIndexes, missCount: this.missCount, exploredTargets: this.activated, hiddenTargets: this.hidden, motionCompletedTargets:this.motionCompleted });
     const fallbackUp=(event:PointerEvent):void=>this.up(event);
+    const fallbackMove=(event:PointerEvent):void=>this.move(event);
     const cancelInput=():void=>{
+      const area=this.area()?.nativeElement;
+      const owned=[...this.pointers.keys()];
       this.dragged=true;this.pointers.clear();this.pinchDistance=0;this.cancelPan();
+      for(const id of owned)if(area?.hasPointerCapture(id)){try{area.releasePointerCapture(id);}catch{/* already released */}}
     };
+    const visibility=():void=>{if(document.hidden)cancelInput();};
+    effect(()=>{if(this.pause?.isOpen())untracked(cancelInput);});
+    window.addEventListener('pointermove',fallbackMove,{passive:false});
     window.addEventListener('pointerup',fallbackUp);
     window.addEventListener('pointercancel',fallbackUp);
     window.addEventListener('blur',cancelInput);
+    document.addEventListener('visibilitychange',visibility);
     let resize:ResizeObserver|undefined;
     afterNextRender(() => {
       const area=this.area()?.nativeElement;
@@ -214,13 +224,13 @@ export class ImageSearch {
         if (target.sound_asset_id) this.sound.preload(this.url(target.sound_asset_id));
       }
     });
-    this.destroyRef.onDestroy(() => {resize?.disconnect();window.removeEventListener('pointerup',fallbackUp);window.removeEventListener('pointercancel',fallbackUp);window.removeEventListener('blur',cancelInput);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
+    this.destroyRef.onDestroy(() => {resize?.disconnect();cancelInput();window.removeEventListener('pointermove',fallbackMove);window.removeEventListener('pointerup',fallbackUp);window.removeEventListener('pointercancel',fallbackUp);window.removeEventListener('blur',cancelInput);document.removeEventListener('visibilitychange',visibility);clearTimeout(this.missMarkerTimeout); this.cancelPan(); this.cancelMotion(); this.stopSound?.(); this.narration.stop();});
   }
 
   /** Nur eine abgeschlossene einzelne Zeigergeste zählt als Tipp; der Browser-
    * Click nach Pinch/Pan/Pen wird nicht zusätzlich ausgewertet. */
   private tapAt(x:number,y:number,area:HTMLElement):void {
-    if(this.solved()&&!this.explore())return;
+    if(this.pause?.isOpen() || (this.solved()&&!this.explore()))return;
     const rect=(area.querySelector('.image-search__world') ?? area).getBoundingClientRect();
     if(rect.width<=0 || rect.height<=0)return;
     const xPercent=(x-rect.left)/rect.width*100;
@@ -231,7 +241,7 @@ export class ImageSearch {
 
   /** Tastatur-Weg: ein Ziel aus der unsichtbaren Liste — Enter zählt als Tipp genau darauf. */
   protected pickTarget(index: number): void {
-    if ((this.solved() && !this.explore()) || !this.available(index)) {
+    if (this.pause?.isOpen() || (this.solved() && !this.explore()) || !this.available(index)) {
       return;
     }
 
@@ -311,9 +321,10 @@ export class ImageSearch {
     }
   }
   protected down(event:PointerEvent):void {
-    if(event.button!==0 || this.pointers.has(event.pointerId))return;
+    if(this.pause?.isOpen() || event.button!==0 || this.pointers.has(event.pointerId))return;
     if(this.pointers.size>=2){this.dragged=true;return;}
     const el=event.currentTarget as HTMLElement;
+    if(event.pointerType!=='mouse' && event.cancelable)event.preventDefault();
     this.cancelPan();
     this.lastPanTime=event.timeStamp;
     try{el.setPointerCapture(event.pointerId);}catch{/* Window fallback releases input. */}
@@ -323,10 +334,11 @@ export class ImageSearch {
   }
   protected move(event:PointerEvent):void {
     const prev=this.pointers.get(event.pointerId);
-    if(!prev) return;
+    const el=this.area()?.nativeElement;
+    if(!prev || !el) return;
+    if(event.pointerType!=='mouse' && event.cancelable)event.preventDefault();
     const old=[...this.pointers.values()];
     this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-    const el=event.currentTarget as HTMLElement;
     if(this.pointers.size===2){
       const distance=this.distance(), points=[...this.pointers.values()];
       if(this.pinchDistance>0 && distance>0) this.changeZoom(distance/this.pinchDistance,el,

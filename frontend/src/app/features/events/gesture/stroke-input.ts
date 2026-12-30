@@ -13,6 +13,14 @@ export function drawingPoint(clientX:number,clientY:number,rect:Pick<DOMRect,'le
   ];
 }
 
+/** Only the visible square can start a trace. SVG may have letterbox margins. */
+export function insideDrawingSquare(clientX:number,clientY:number,rect:Pick<DOMRect,'left'|'top'|'width'|'height'>,slop=6):boolean {
+  const size=Math.min(rect.width,rect.height);
+  if(size<=0)return false;
+  const left=rect.left+(rect.width-size)/2,top=rect.top+(rect.height-size)/2;
+  return clientX>=left-slop && clientX<=left+size+slop && clientY>=top-slop && clientY<=top+size+slop;
+}
+
 /** Coalesced hardware samples retained, subpixel duplicates discarded; endpoint preserved. */
 export function appendStroke(existing:readonly GesturePoint[], samples:readonly GesturePoint[]):GesturePoint[] {
   let points=[...existing];

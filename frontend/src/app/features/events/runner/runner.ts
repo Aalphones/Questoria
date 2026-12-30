@@ -1,3 +1,4 @@
+import { RunnerPointers } from './runner-pointer';
 import { InputModeService, pulseHaptic } from '../../../services/input-mode.service';
 import { activeModule } from './runner.rules';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, NgZone, signal, untracked, viewChild } from '@angular/core';
@@ -17,7 +18,8 @@ import { RunnerRenderer } from './runner-render';
   styleUrl: './runner.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'episode-stage-fill', role: 'group', '[attr.aria-label]': 'config().title',
-    '(window:keydown)': 'key($event)', '(window:blur)': 'freeze()', '(document:visibilitychange)': 'visibility()' },
+    '(window:keydown)': 'key($event)', '(window:blur)': 'freeze()', '(document:visibilitychange)': 'visibility()',
+    '(window:pointermove)': 'pointerMove($event)', '(window:pointerup)': 'pointerUp($event)', '(window:pointercancel)': 'cancelPointer($event)' },
 })
 export class Runner {
   private readonly content = inject(ContentService);
@@ -43,10 +45,11 @@ export class Runner {
   protected readonly progress = computed(() => Math.floor((this.state()?.distance ?? 0) / this.config().length));
   protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.config().length-(this.state()?.distance??0)/100)));
   private commands: Command[] = [];
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
   private frame = 0;
   private lastFrame = 0;
   private accum = 0;
-  private readonly pointers = new Map<number, {x:number;y:number;used:boolean}>();
+  private readonly pointers = new RunnerPointers();
   private previousGamepad: readonly boolean[] = [];
   private submitted = false;
   constructor() {
@@ -76,6 +79,7 @@ export class Runner {
       cancelAnimationFrame(this.frame);this.renderer?.dispose();
       this.commands = [];
       this.pointers.clear();
+      this.clearFeedback();
     });
   }
   protected move(command: Command): void {
@@ -107,43 +111,43 @@ export class Runner {
     if(event.detail===0)this.move(command);
   }
   protected pointerDown(event: PointerEvent): void {
-    if (!this.active() || this.pointers.size>=2 || event.button!==0) return;
-    const target=event.currentTarget as HTMLElement;
-    try{target.setPointerCapture(event.pointerId)}catch{return}
-    this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,used:false});
+    if (!this.active() || this.stagePause.isOpen()) return;
+    if(this.pointers.begin(event,event.currentTarget as HTMLElement) && event.pointerType!=='mouse')event.preventDefault();
   }
   protected pointerMove(event:PointerEvent):void{
-    const pointer=this.pointers.get(event.pointerId);
-    if(!pointer||pointer.used)return;
-    const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-    if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
-    pointer.used=true;
-    this.move(Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy<0?'up':'down'));
-    if(event.pointerType!=='mouse')pulseHaptic();
+    if(!this.pointers.owns(event.pointerId))return;
+    if(event.pointerType!=='mouse' && event.cancelable)event.preventDefault();
+    const command=this.pointers.move(event);
+    if(command){this.move(command);if(event.pointerType!=='mouse')pulseHaptic();}
   }
   protected pointerUp(event: PointerEvent): void {
-    const pointer=this.pointers.get(event.pointerId);
-    if(!pointer)return;
-    this.pointerMove(event);
-    this.pointers.delete(event.pointerId);
-    if(!pointer.used)this.move('action');
+    const command=this.pointers.finish(event);
+    if(command){this.move(command);if(event.pointerType!=='mouse')pulseHaptic();}
   }
-  protected cancelPointer(event:PointerEvent):void{this.pointers.delete(event.pointerId)}
+  protected cancelPointer(event:PointerEvent):void{this.pointers.cancel(event.pointerId)}
   protected start(): void {
     if (this.stagePause.isOpen() || this.state()?.result !== 'running') return;
-    this.feedback.set('');
+    this.clearFeedback();
     this.commands = []; this.pointers.clear(); this.previous=this.state(); this.lastFrame = 0; this.accum = 0;
     this.active.set(true);
   }
   protected freeze(): void {
     if (!this.active()) return;
-    this.active.set(false); this.commands = []; this.pointers.clear(); this.accum = 0; this.lastFrame = 0; this.save();
+    this.active.set(false); this.clearFeedback(); this.commands = []; this.pointers.clear(); this.accum = 0; this.lastFrame = 0; this.save();
   }
   protected visibility(): void { if (document.hidden) this.freeze(); }
   protected retry(): void {
     if (this.submitted) return;
     const initial=startRunner(this.config());this.active.set(false); this.state.set(initial);this.previous=initial;this.motion.reset(initial);this.paintedAt=0;
-    this.commands = []; this.feedback.set(''); this.save();
+    this.commands = []; this.clearFeedback(); this.save();
+  }
+  private clearFeedback():void {
+    if(this.feedbackTimer!==null)clearTimeout(this.feedbackTimer);
+    this.feedbackTimer=null;this.feedback.set('');
+  }
+  private showFeedback(message:string):void {
+    this.clearFeedback();this.feedback.set(message);
+    this.feedbackTimer=setTimeout(()=>{this.feedbackTimer=null;this.feedback.set('');},1100);
   }
   private save(): void {
     const state = this.state();
@@ -185,11 +189,11 @@ export class Runner {
         const next=advance(this.config(),state,this.commands);this.commands=[];
         this.zone.run(()=>{
           this.state.set(next);
-          if(next.pickups>state.pickups){this.sound.play('collect');this.feedback.set('+'+(next.pickups-state.pickups)+' Fundstücke')}
-          else if(next.hits>state.hits){this.sound.play('gate_wrong');this.feedback.set('Achtung, ein Treffer!')}
-          else if(activeModule(this.config(),next)?.id!==activeModule(this.config(),state)?.id){this.sound.play('collect');this.feedback.set('Modul: '+(activeModule(this.config(),next)?.label??''));}
-          else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.feedback.set('Trupp: '+next.troop)}
-          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.feedback.set(this.config().profile==='troop'?'Gegner ausgeschaltet!':'Hindernis überwunden!')}
+          if(next.pickups>state.pickups){this.sound.play('collect');this.showFeedback('+'+(next.pickups-state.pickups)+' Fundstücke')}
+          else if(next.hits>state.hits){this.sound.play('gate_wrong');this.showFeedback('Treffer!')}
+          else if(activeModule(this.config(),next)?.id!==activeModule(this.config(),state)?.id){this.sound.play('collect');this.showFeedback('✦ '+(activeModule(this.config(),next)?.label??''));}
+          else if(next.gates>state.gates||next.troop>state.troop){this.sound.play('gate_right');this.showFeedback('Trupp: '+next.troop)}
+          else if(next.enemies>state.enemies){this.sound.play('gate_right');this.showFeedback(this.config().profile==='troop'?'Gegner besiegt!':'Geschafft!')}
           if(next.result!=='running'){
             this.motion.reset(next);this.freeze();
             if(next.result==='success')this.sound.play('mission_done');

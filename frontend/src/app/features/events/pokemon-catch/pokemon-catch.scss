@@ -311,6 +311,8 @@
     block-size: clamp(48px, 17dvh, var(--size-pokemon-ball));
     touch-action: none;
     cursor: grab;
+    // Invisible child expands the actual touch target without enlarging the displayed ball.
+    &::before { content:""; position:absolute; inset:-14px; }
     transition: translate var(--duration-pokemon-return) var(--easing-standard);
 
     &--haelt {
