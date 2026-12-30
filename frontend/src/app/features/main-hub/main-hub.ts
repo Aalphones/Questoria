@@ -1,7 +1,7 @@
 import { entryStep } from '../../services/world-type.rules';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 
 import { InstalledTheme, MainHub as MainHubContent, WorldConfig } from '../../models/content.types';
@@ -29,7 +29,7 @@ import { WorldPanel } from './world-panel/world-panel';
  */
 @Component({
   selector: 'qst-main-hub',
-  imports: [GalaxyFilter, GameMenu, NightBar, SpaceSky, WorldField, WorldPanel],
+  imports: [RouterLink, GalaxyFilter, GameMenu, NightBar, SpaceSky, WorldField, WorldPanel],
   templateUrl: './main-hub.html',
   styleUrl: './main-hub.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

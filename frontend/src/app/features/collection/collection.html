@@ -1,49 +1,62 @@
-@if (world(); as loadedWorld) {
-  <header class="collection__header">
-    <qst-round-button icon="back" [label]="backLabel()" [link]="['/theme', loadedWorld.world_id, backStep()]" />
-    <h1>Sammlung</h1>
-  </header>
-
-  @if (entries().length) {
-    <ul #rail class="collection__rail" [class.collection__rail--dragging]="isDragging()"
-      (pointerdown)="startDrag($event, rail)" (pointermove)="moveDrag($event, rail)"
-      (pointerup)="endDrag(rail)" (pointercancel)="endDrag(rail)" (lostpointercapture)="endDrag(rail)">
-      @for (item of entries(); track item.key) {
-        <li class="collection__slot">
-          <button type="button" class="collection__card" [class.collection__card--missing]="!item.earned"
-            (click)="open(item, detail, $event)" (keydown)="browse($event, rail)" aria-haspopup="dialog">
-            @if (item.imageUrl; as url) {
-              <qst-image-slot class="collection__image" [src]="url" label="" fit="contain" />
-            } @else {
-              <qst-icon [name]="item.earned ? 'collection' : 'lock'" />
-            }
-            <span class="collection__category">{{ item.category }}</span>
-            <strong>{{ item.name }}</strong>
-            @if (!item.earned) {
-              <span>{{ item.hint }}</span>
-            }
-          </button>
-        </li>
-      }
-    </ul>
-  } @else {
-    <p class="collection__empty">In dieser Welt gibt es noch nichts zu sammeln.</p>
-  }
-
-  <dialog #detail class="collection__detail" [attr.aria-label]="selected()?.name ?? 'Sammelstück'">
-    <header class="dialog-header">
-      <qst-round-button icon="close" label="Schließen" (pressed)="detail.close()" />
-    </header>
-    @if (selected(); as item) {
-      <p>{{ item.category }}</p>
-      <h2>{{ item.name }}</h2>
-      @if (item.imageUrl; as url) {
-        <qst-image-slot class="collection__detail-image" [src]="url" label="" fit="contain" />
-      } @else if (!item.earned) {
-        <p>{{ item.hint }}</p>
-      }
-    }
-  </dialog>
+<header class="album-header">
+  <qst-round-button icon="back" label="Zurück" [link]="backLink()" />
+  <div><p class="eyebrow">Mein Spielerprofil</p><h1>Trophäenzimmer</h1></div>
+  <div class="summary"><span>✦ <strong>{{owned()}}</strong> / {{entries().length}}</span><progress [max]="entries().length||1" [value]="owned()" aria-label="Sammlungsfortschritt"></progress></div>
+</header>
+@if(album().status==='loading'){
+ <p class="state" role="status">Dein Album wird geöffnet …</p>
+} @else if(album().status==='error'){
+ <div class="state" role="alert"><p>Die Sammlung konnte nicht geladen werden. Dein Besitz bleibt gespeichert.</p><button (click)="refresh()">Erneut versuchen</button></div>
 } @else {
-  <qst-content-error message="Diese Sammlung konnte nicht geladen werden." />
+  <section class="album-toolbar" aria-label="Sammlung filtern">
+    <div class="types">
+      <button (click)="setCategory('')" [attr.aria-pressed]="category()===''">Alle <b>{{owned()}}/{{entries().length}}</b></button>
+      @for(group of categories();track group.name){
+        <button (click)="setCategory(group.name)" [attr.aria-pressed]="category()===group.name"><qst-icon [name]="group.name==='Sammelkarte'?'collection':group.name==='Medaille'?'joy':'check'" />{{group.name}} <b>{{group.owned}}/{{group.total}}</b></button>
+      }
+    </div>
+    <div class="filters">
+      <label class="search"><qst-icon name="search" /><input type="search" placeholder="Sammelstück oder Fundort suchen" [value]="query()" (input)="setQuery($any($event.target).value)" aria-label="Sammlung durchsuchen"></label>
+      <label><span class="sr">Welt</span><select [value]="origin()" (change)="setOrigin($any($event.target).value)"><option value="">Alle Welten</option>@for(w of origins();track w.id){<option [value]="w.id">{{w.name}}</option>}</select></label>
+      <label><span class="sr">Besitz</span><select [value]="ownership()" (change)="setOwnership($any($event.target).value)"><option value="all">Alle Stücke</option><option value="owned">Gesammelt</option><option value="missing">Fehlend</option></select></label>
+      <button (click)="setView(view()==='album'?'grid':'album')" [attr.aria-pressed]="view()==='grid'">{{view()==='album'?'▦ Übersicht':'▤ Album'}}</button>
+    </div>
+  </section>
+  @if(album().unavailable){<p class="notice">{{album().unavailable}} Weltversionen sind derzeit nicht erreichbar. Besitz bleibt erhalten. <button (click)="refresh()">Neu laden</button></p>}
+  <main #rail class="album-pages" [class.overview]="view()==='grid'" (pointerdown)="swipeStart($event)" (pointerup)="swipeEnd($event,rail)" (keydown.arrowleft)="movePage(-1,rail)" (keydown.arrowright)="movePage(1,rail)">
+    @if(filtered().length){
+     <div class="page-inner">
+       @for(item of displayed();track item.key){
+        <button class="card" [class.owned]="item.earned" [class.missing]="!item.earned" [class.medal]="item.category!=='Sammelkarte'" (click)="open(item,detail)" aria-haspopup="dialog" [attr.aria-label]="item.name+', '+item.worldName+', '+(item.earned?'Gesammelt':'Fehlt noch')">
+          <span class="card-top"><span>{{item.category}}</span><qst-icon [name]="item.earned?'check':'lock'"/></span>
+          <span class="art">
+            @if(item.imageUrl;as url){<qst-image-slot [src]="url" label="Bild nicht verfügbar" fit="contain"/>}
+            @else{<qst-icon [name]="item.earned?'collection':'lock'"/>}
+          </span>
+          <span class="card-name">{{item.name}}</span><span class="world-name">{{item.worldName}}</span>
+          @if(item.archived){<span class="archive">Archivstück</span>}
+        </button>
+       }
+     </div>
+    }@else{<div class="state"><qst-icon name="collection"/><p>{{entries().length?'Keine passenden Sammelstücke.':'Hier entstehen deine Sammlungen, sobald Welten Sammelstücke anbieten.'}}</p></div>}
+  </main>
+  <footer class="album-footer">
+    <span aria-live="polite">{{filtered().length}} Stücke</span>
+    @if(view()==='album'){
+      <button (click)="movePage(-1,rail)" [disabled]="currentPage()===0" aria-label="Vorherige Albumseite">❮</button>
+      <span>Seite {{currentPage()+1}} / {{pages()}}</span>
+      <button (click)="movePage(1,rail)" [disabled]="currentPage()+1>=pages()" aria-label="Nächste Albumseite">❯</button>
+    }
+  </footer>
 }
+<dialog #detail class="detail" [attr.aria-label]="selected()?.name??'Sammelstück'" (close)="selected.set(null)">
+  <header><span>{{selected()?.worldName}}</span><qst-round-button icon="close" label="Schließen" (pressed)="detail.close()"/></header>
+  @if(selected();as item){
+    <p class="eyebrow">{{item.category}} · {{item.earned?'Gesammelt':'Noch nicht gesammelt'}}</p>
+    <h2>{{item.name}}</h2>
+    <div class="detail-art">@if(item.imageUrl;as url){<qst-image-slot [src]="url" label="Bild nicht verfügbar" fit="contain"/>}@else{<qst-icon [name]="item.earned?'collection':'lock'"/>}</div>
+    @if(item.description){<p>{{item.description}}</p>}
+    <p>{{item.hint}}</p>
+    @if(item.archived){<p>Aus einer früheren Weltversion. Dieses Stück gehört weiterhin dir.</p>}
+  }
+</dialog>

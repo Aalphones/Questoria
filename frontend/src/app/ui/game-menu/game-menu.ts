@@ -17,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { WorldContext } from '../../models/content.types';
 import { AuthService } from '../../services/auth.service';
+import { DraftPreviewService } from '../../services/draft-preview.service';
 import { ContentService } from '../../services/content.service';
 import { DevelopmentService } from '../../services/development.service';
 import { GameStateService } from '../../services/game-state.service';
@@ -60,6 +61,7 @@ const RESET_PROBLEMS: Readonly<Record<Exclude<ResetOutcome, 'done'>, string>> = 
 export class GameMenu {
   private readonly auth = inject(AuthService);
   private readonly content = inject(ContentService);
+  private readonly preview = inject(DraftPreviewService);
   private readonly development = inject(DevelopmentService);
   private readonly gameState = inject(GameStateService);
   private readonly music = inject(MusicService);
@@ -126,12 +128,13 @@ export class GameMenu {
         { label: 'Weiterspielen', icon: 'next', link: null },
         ...this.extraWays().map((way: PauseWay): Way => ({ ...way, link: null })),
         { label: 'Zur Karte', icon: 'map', link: this.mapLink() },
+        ...(!this.preview.active() ? [{ label: 'Trophäenzimmer', icon: 'collection' as const, link: ['/sammlung'] }] : []),
       ];
     }
 
     const world = this.world();
     if (world === null) {
-      return [];
+      return this.preview.active() ? [] : [{ label:'Trophäenzimmer',icon:'collection',link:['/sammlung'] }];
     }
 
     const root = ['/theme', world.world_id];
@@ -139,8 +142,8 @@ export class GameMenu {
     if (this.content.rulesFor(world.world_id, world.release_id)?.base !== undefined) {
       ways.push({ label: 'Stadt', icon: 'city', link: ['/stadt', world.world_id] });
     }
-    if (world.cards?.cards?.length || Object.keys(world.economy?.medal ?? {}).length || world.achievements?.length) {
-      ways.push({ label: 'Sammlung', icon: 'collection', link: [...root, 'collection'] });
+    if (!this.preview.active() || world.cards?.cards?.length || Object.keys(world.economy?.medal ?? {}).length || world.achievements?.length) {
+      ways.push({ label: 'Trophäenzimmer', icon: 'collection', link: this.preview.active() ? [...root, 'collection'] : ['/sammlung'] });
     }
     ways.push(...this.extraWays().map((way: PauseWay): Way => ({ ...way, link: null })));
     ways.push({ label: 'Andere Welt', icon: 'leave', link: ['/'] });

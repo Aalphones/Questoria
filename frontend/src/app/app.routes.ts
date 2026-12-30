@@ -7,6 +7,7 @@ import { authorGuard } from './routing/author.guard';
 import { cityEntryGuard } from './routing/city-entry.guard';
 import { profileLoadedGuard } from './routing/profile-loaded.guard';
 import { unsavedChangesGuard } from './routing/unsaved-changes.guard';
+import { DraftPreviewService } from './services/draft-preview.service';
 import { worldConfigResolver } from './routing/world-config.resolver';
 
 /** Alte Verweise auf die Basis einer Welt führen in die Stadt, samt Query-Parametern. */
@@ -176,8 +177,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/map/map').then((module) => module.MapScreen),
   },
   {
-    path: 'theme/:themeId/collection',
+    path: 'sammlung',
     canActivate: [authGuard, profileLoadedGuard],
+    data: { neutralLook: true },
+    loadComponent: () => import('./features/collection/collection').then((module) => module.Collection),
+  },
+  {
+    path: 'theme/:themeId/collection',
+    canActivate: [authGuard, profileLoadedGuard, () => inject(DraftPreviewService).active() || inject(Router).createUrlTree(['/sammlung'])],
     resolve: { world: worldConfigResolver },
     loadComponent: () => import('./features/collection/collection').then((module) => module.Collection),
   },

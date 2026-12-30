@@ -152,3 +152,6 @@ qst-game-menu {
     font-size: 1.25rem;
   }
 }
+
+.album-link{position:absolute;z-index:5;inset-block-start:4.7rem;inset-inline-end:4.25rem;display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .8rem;border:1px solid #f4c679;background:#201e1beb;color:#ffe4a6;text-decoration:none;border-radius:999px;font-weight:700}
+@media(max-width:480px){.album-link{inset-inline-end:3.85rem;font-size:.8rem;padding:.25rem .5rem}}

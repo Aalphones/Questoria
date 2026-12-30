@@ -6,6 +6,7 @@
 
 <qst-night-bar title="Galaxie" cityLabel="Meine Stadt" [cityLink]="cityLink()"
   homeLabel="Zurück zur Heimatwelt" (menuPressed)="isMenuOpen.set(true)" (homePressed)="showHome()" />
+<a class="album-link" routerLink="/sammlung" aria-label="Mein Trophäenzimmer">✦ <span>Trophäenzimmer</span></a>
 <qst-game-menu [hasTrigger]="false" [(isOpen)]="isMenuOpen" />
 
 <div class="main-hub__stage">
