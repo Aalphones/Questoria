@@ -1,7 +1,7 @@
 import {initialBranches,validBranches,advanceBranches,readBranches} from './operations.branch';
 import type {Material} from '../../models/economy.types';
 import {aggregate} from '../material.rules';
-import { validBoardConfig } from '../../features/events/assembly/assembly.rules';
+import { validBoardConfig,isProjectSlot } from '../../features/events/assembly/assembly.rules';
 import type {StrategyConfig,StrategyState} from './simulation';
 import type { OperationsState,OperationsCommand,OpsAction,OpsNeed,OpsPlacement,OpsFloor,OpsRole,OpsStaff,OpsTask,OpsCalendar,OpsUtilityNode,OpsUtilityLink,OpsSite,OpsRoute,OpsVehicle,OpsInterior,OpsFurniture,OpsProduct,OpsTraining } from './operations.types';
 import {cloneStrategyForOps,opAsset,opConfig,opId,opInteger,opObject,opRefs,opRows,opState,opText,opUnique} from './operations.shared';
@@ -88,7 +88,7 @@ export function isOperationsConfig(c:StrategyConfig):boolean{
     })||new Set(o.interiors.map(i=>i.building)).size!==o.interiors.length)return false;
   }
   if(o.products!==undefined&&(!opRows<OpsProduct>(o.products,12,p=>opId(p.id)&&opText(p.label)&&houses.has(p.site)&&validBoardConfig(p.board)&&['free_design','assembly','configuration','guided_assembly'].includes(p.board.mode)&&
-    opId(p.board.definition_id)&&opInteger(p.board.definition_revision,1,100000)&&!p.board.store_slot&&!p.board.restore_slot&&!!p.board.parts?.length&&p.board.parts.length<=48&&
+    opId(p.board.definition_id)&&opInteger(p.board.definition_revision,1,100000)&&!p.board.store_slot&&!p.board.restore_slot&&(p.project_slot===undefined||isProjectSlot(p.project_slot))&&!!p.board.parts?.length&&p.board.parts.length<=48&&
     opRows<OpsProduct['ingredients'][number]>(p.ingredients,96,x=>p.board.parts!.some(part=>part.id===x.part)&&materials([{resource_id:x.resource_id,amount:x.amount}],p.site)&&opInteger(x.cost,0,100000))&&
     p.board.parts.every(part=>p.ingredients.some(i=>i.part===part.id))&&opObject(p.output as unknown)&&materials([p.output],p.site)&&opInteger(p.duration_ticks,1,100000)&&
     (p.staff===undefined||need(p.staff))&&optionalBool(p.replace_staff)&&opInteger(p.price,0,100000)&&optionalInt(p.price_limit,p.price,100000)&&!!(p.currency??o.currency)&&resource.has(p.currency??o.currency!))||!opUnique(o.products)))return false;
@@ -144,6 +144,7 @@ export function isOperationsCommand(raw:unknown):raw is OperationsCommand{
     case 'furniture_remove':return opId(a.building)&&opId(a.part);
     case 'product_draft':return opId(a.product)&&typeof a.result==='string'&&a.result.length<=16000;
     case 'product_revision':return opId(a.product)&&typeof a.result==='string'&&a.result.length<=16000&&number(a.price);
+    case 'product_import':return opId(a.product)&&isProjectSlot(a.slot)&&number(a.revision,1,1000000000)&&typeof a.result==='string'&&a.result.length<=16000&&number(a.price);
     case 'produce':return opId(a.product)&&number(a.revision,1,24);
     case 'cancel_production':case 'sell':return opId(a.id);
     default:return false;

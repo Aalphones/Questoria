@@ -117,7 +117,7 @@
     <aside id="strategy-drawer" class="command-dock" [class.operations-dock]="operationsOpen()" [class.management-dock]="config().management&&managementOpen()" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
       @if(config().management&&managementOpen()&&!operationsOpen()){<div class="shell-drawer-top"><span>Gäste</span><button type="button" aria-label="Aktionsleiste schließen" (click)="closeShellDrawer()">×</button></div>}
       @if(operationsOpen()&&state()){
-        <qst-operations-panel [config]="config()" [state]="state()!" [context]="context()" [disabled]="paused()||writing()||stage.isOpen()" (action)="operationAction($event)" (dismiss)="toggleOperations();closeShellDrawer()" (focusMap)="operationFocus($event)" (workspace)="operationsWorkspace.set($event)" />
+        <qst-operations-panel [config]="config()" [state]="state()!" [context]="context()" [projects]="projectCatalog()" [disabled]="paused()||writing()||stage.isOpen()" (action)="operationAction($event)" (dismiss)="toggleOperations();closeShellDrawer()" (focusMap)="operationFocus($event)" (workspace)="operationsWorkspace.set($event)" />
       }@else if(config().management&&managementOpen()&&state()){
         <qst-management-panel [config]="config()" [state]="state()!" [context]="context()" [paused]="paused()||writing()||stage.isOpen()" [adapter]="managementAdapter" (order)="managementOrder($event)" />
       }@else if(diplomacyOpen()){

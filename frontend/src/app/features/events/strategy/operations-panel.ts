@@ -1,5 +1,7 @@
 import {vehicleCapacity} from '../../../services/strategy-core/operations.transport';
 import {ChangeDetectionStrategy,Component,computed,inject,input,output,signal} from '@angular/core';
+import type {AssemblyProject} from '../../../models/world-progress.types';
+import {projectImportAction} from '../../../services/strategy-core/project-transfer';
 import type {EventContext} from '../../../models/event-runtime.types';
 import type {StrategyConfig,StrategyState} from '../../../services/strategy-core/simulation';
 import type {OpsAction,OpsFurnitureRun,OpsInterior,OpsPlacement,OpsProduct} from '../../../services/strategy-core/operations.types';
@@ -17,6 +19,7 @@ export class OperationsPanel{
   readonly state=input.required<StrategyState>();
   readonly context=input.required<EventContext>();
   readonly disabled=input(false);
+  readonly projects=input<Readonly<Record<string,AssemblyProject>>>({});
   readonly action=output<OpsAction>();readonly dismiss=output<void>();readonly focusMap=output<string>();readonly workspace=output<boolean>();
   private readonly content=inject(ContentService);
   protected readonly capacity=vehicleCapacity;
@@ -113,5 +116,7 @@ export class OperationsPanel{
   protected draft(result:string):void{const id=this.editing();if(id)this.send({type:'product_draft',product:id,result});this.closeComposer();}
   protected takeProduct(result:string):void{const id=this.editing();if(id)this.send({type:'product_revision',product:id,result,price:this.price()});this.closeComposer();}
   protected adjustPrice(delta:number):void{const p=this.product();if(p)this.price.update(x=>Math.max(0,Math.min(p.price_limit??p.price,x+delta)));}
+  protected imported(p:OpsProduct){return projectImportAction(p,this.projects(),this.op().revision);}
+  protected importProject(p:OpsProduct):void{const action=this.imported(p);if(action)this.send(action);}
   protected revisions(id:string){return this.op().revision.filter(r=>r.product===id);}
 }

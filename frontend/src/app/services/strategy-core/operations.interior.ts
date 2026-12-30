@@ -123,6 +123,19 @@ function productionAction(c:StrategyConfig,s:StrategyState,a:OpsAction):string|n
       if(previous?.result===result&&previous.price===price)return null;
       o.revision.push({product:d.id,revision:(previous?.revision??0)+1,result,materials,unitCost,price});delete o.drafts[d.id];return null;
     }
+    case 'product_import':{
+      const p=parseProduct(c,a.product,a.result,a.price);
+      if(!p||p.d.project_slot!==a.slot||o.revision.length>=24)return 'recipe';
+      // A receipt is unique to an authored receiver and source revision.
+      // Reusing the same blueprint never creates inventory or another revision.
+      const prior=o.revision.find(x=>x.product===a.product&&x.source?.slot===a.slot&&x.source.revision===a.revision);
+      if(prior)return 'imported';
+      const newest=o.revision.filter(x=>x.product===a.product&&x.source?.slot===a.slot).at(-1);
+      if(newest?.source&&newest.source.revision>=a.revision)return 'stale_project';
+      const previous=o.revision.filter(x=>x.product===a.product).at(-1);
+      o.revision.push({product:a.product,revision:(previous?.revision??0)+1,result:p.result,materials:p.materials,unitCost:p.unitCost,price:p.price,source:{slot:a.slot,revision:a.revision}});
+      return null;
+    }
     case 'produce':{
       const d=productDef(c,a.product),r=o.revision.find(x=>x.product===a.product&&x.revision===a.revision);
       if(!d||!r||!ownBuilding(s,d.site)||!opsUtilityReady(s,d.site)||!s.logistics||o.production.length>=48||!canTakeStock(s,d.site,r.materials))return 'materials';

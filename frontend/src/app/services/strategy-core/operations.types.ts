@@ -21,7 +21,7 @@ export interface OpsStair {from:{floor:string;cell:Cell};to:{floor:string;cell:C
 export interface OpsFurniture {id:string;label:string;width:number;height:number;capacity:number;access:'north'|'east'|'south'|'west';costs?:Material[];clean_ticks?:number;utility?:boolean;sprite_asset_id?:string}
 export interface OpsPlacement extends Cell {id:string;type:string;floor:string;rotation:0|90|180|270;group?:string}
 export interface OpsInterior {building:string;floors:OpsFloor[];stairs?:OpsStair[];furniture:OpsFurniture[];initial:OpsPlacement[]}
-export interface OpsProduct {id:string;label:string;site:string;board:BoardConfig;ingredients:{part:string;resource_id:string;amount:number;cost:number}[];output:{resource_id:string;amount:number};duration_ticks:number;staff?:OpsNeed[];replace_staff?:boolean;price:number;price_limit?:number;currency?:string}
+export interface OpsProduct {id:string;label:string;site:string;board:BoardConfig;project_slot?:string;ingredients:{part:string;resource_id:string;amount:number;cost:number}[];output:{resource_id:string;amount:number};duration_ticks:number;staff?:OpsNeed[];replace_staff?:boolean;price:number;price_limit?:number;currency?:string}
 export interface OpsBranchPolicy {id:string;site:string;label:string;every_ticks:number;budget:number;staff?:{building:string;role:string;count:number;priority:number;cost:number;qualification?:string}[];inventory?:{source:string;target:string;resource_id:string;minimum:number;reserve:number;batch:number;priority:number;cost:number}[];purchases?:{building:string;offer:string;minimum:number;max_price:number;priority:number}[]}
 export interface OpsBranchRun {next:number;spent:number;staffMoves:number;orders:number;purchases:number;reason:string|null}
 export interface OperationsConfig {
@@ -39,7 +39,7 @@ export interface OpsRide {id:string;owner:string;route:string;from:string;to:str
 export interface OpsCargo {source:string;target:string;resource_id:string;amount:number}
 export interface OpsVehicleRun extends Cell {x:number;y:number;id:string;station:string;stationIndex:number;direction:1|-1;phase:'idle'|'dwell'|'moving'|'blocked'|'maintenance'|'reserved'|'returning';reservedBy:string|null;path:Cell[];nextMove:number;due:number;distance:number;cargo:OpsCargo[];rides:string[];reason:string|null;segment?:number;clearanceUntil?:number;track?:Cell[];trail?:Cell[]}
 export interface OpsFurnitureRun extends OpsPlacement {uses:{owner:string;count:number}[];cleanUntil:number}
-export interface OpsProductRevision {product:string;revision:number;result:string;materials:Material[];unitCost:number;price:number}
+export interface OpsProductRevision {product:string;revision:number;result:string;materials:Material[];unitCost:number;price:number;source?:{slot:string;revision:number}}
 export interface OpsProduction {id:string;product:string;revision:number;remaining:number;materials:Material[];price:number;state:'running'|'done'|'sold'|'cancelled';reason:string|null}
 export interface OperationsState {
   handovers?:OpsHandover[];branches?:Record<string,OpsBranchRun>;
@@ -63,6 +63,7 @@ export type OpsAction=
   | {type:'furniture_remove';building:string;part:string}
   | {type:'product_draft';product:string;result:string}
   | {type:'product_revision';product:string;result:string;price:number}
+  | {type:'product_import';product:string;slot:string;revision:number;result:string;price:number}
   | {type:'produce';product:string;revision:number}
   | {type:'cancel_production';id:string}
   | {type:'sell';id:string};

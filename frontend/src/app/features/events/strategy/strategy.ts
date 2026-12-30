@@ -843,7 +843,11 @@ export class Strategy {
   protected toggleManagement():void{this.operationsOpen.set(false);this.operationsWorkspace.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.shipping.set(null);this.managementOpen.update(v=>!v);}
   protected toggleOperations():void{this.managementOpen.set(false);this.researchOpen.set(false);this.routesOpen.set(false);this.diplomacyOpen.set(false);this.shipping.set(null);this.operationsOpen.update(v=>!v);if(!this.operationsOpen())this.operationsWorkspace.set(false);}
   protected managementOrder(order:ManagementOrder):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.managementOrder(order));return;}this.apply({...order,seq:s.sequence+1});}
-  protected operationAction(action:OpsAction):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.operationAction(action));return;}this.apply({kind:'operations',seq:s.sequence+1,action});}
+  protected projectCatalog(){return this.run?.projects()??{};}
+  protected operationAction(action:OpsAction):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.operationAction(action));return;}if(action.type==='product_import'){
+      const source=this.projectCatalog()[action.slot];
+      if(!source||source.revision!==action.revision||source.result!==action.result){this.notice.set('Projekt wurde geändert. Bitte erneut auswählen.');return;}
+    }this.apply({kind:'operations',seq:s.sequence+1,action});}
   protected operationFocus(id:string):void {const b=this.state()?.structures.find(b=>b.id===id);if(b){this.selected.set(id);this.markOrder(b);}}
   protected operationsStaffSprite(id:string):string|null {const a=this.config().operations?.staff?.find(w=>w.id===id)?.sprite_asset_id;return a?this.content.assetUrl(this.context(),a):null;}
   protected operationsVehiclePoint(vehicle:OpsVehicleRun,offset=0):Cell{const s=this.state();return s?transportPose(this.config(),s,vehicle,offset):vehicle;}

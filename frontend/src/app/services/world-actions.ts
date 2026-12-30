@@ -1,4 +1,5 @@
 import {campaignFor,campaignCommit} from './strategy-core/campaign';
+import {projectImportsMatchCatalog} from './strategy-core/project-transfer';
 import { isHillConfig, isHillGarage, replayHill } from '../features/events/hill-climb/hill.rules';
 import { isStrategyConfig, restoreStrategy } from './strategy-core/simulation';
 import { Service, inject, untracked } from '@angular/core';
@@ -332,6 +333,12 @@ function applyAction(
         return reject('invalid', 'run.pendingRewards');
       }
       let nextWorld = worldProgress;
+      const importConfig=state.run&&rules?.missions?.[run.episodeId]?.strategies?.[state.run.eventIndex];
+      if(importConfig?.operations?.products?.some(p=>!!p.project_slot)&&state.run&&run.eventIndex===state.run.eventIndex&&
+        run.cursor?.interaction?.['strategyState']!==undefined&&
+        !projectImportsMatchCatalog(state.run.cursor?.interaction?.['strategyState'],run.cursor.interaction['strategyState'],worldProgress.assemblyProjects??{})){
+        return reject('run','run.strategyState.project');
+      }
       if (state.run && run.eventIndex > state.run.eventIndex) {
         const strategy = rules?.missions?.[run.episodeId]?.strategies?.[state.run.eventIndex];
         if(strategy){

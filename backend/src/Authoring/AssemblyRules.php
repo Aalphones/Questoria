@@ -220,6 +220,22 @@ final class AssemblyRules
                 $slots[$slot] = $definition;
             }
         }
+        foreach ($missions as $id => $mission) {
+            foreach ($mission['events'] as $index => $event) {
+                if ($event['type'] !== 'strategy_simulation') {
+                    continue;
+                }
+                foreach ($event['config']['operations']['products'] ?? [] as $product => $row) {
+                    if (!isset($row['project_slot'])) {
+                        continue;
+                    }
+                    $definition = [$row['board']['definition_id'], $row['board']['definition_revision']];
+                    if (($slots[$row['project_slot']] ?? null) !== $definition) {
+                        throw new DraftError('missing_reference', "/mission/$id/events/$index/config/operations/products/$product/project_slot", hint: 'Projektplatz und Definitionsversion müssen in derselben Welt gespeichert werden.');
+                    }
+                }
+            }
+        }
         if (count($slots) > 24) {
             throw new DraftError('out_of_bounds', '/mission', hint: 'Höchstens 24 Projektplätze je Welt.');
         }

@@ -82,8 +82,8 @@
           <div class="compose-tools"><button (click)="closeComposer()" aria-label="Entwurf verwerfen">×</button><span>◈ {{price()}}</span><button (click)="adjustPrice(-1)" aria-label="Preis senken">−</button><button (click)="adjustPrice(1)" aria-label="Preis erhöhen">+</button></div>
           <qst-assembly [config]="b" [context]="context()" (embeddedResult)="takeProduct($event)" (embeddedDraft)="draft($event)" />
         }@else{
-          <div class="cards">@for(p of def().products??[];track p.id){<article class="card"><strong>{{p.label}}</strong><button (click)="edit(p)" [disabled]="disabled()">⚒ Entwurf</button>
-            @for(r of revisions(p.id);track r.revision){<button [disabled]="disabled()" (click)="send({type:'produce',product:p.id,revision:r.revision})">#{{r.revision}} · ◈ {{r.unitCost}} · ▶</button>}
+          <div class="cards">@for(p of def().products??[];track p.id){<article class="card"><strong>{{p.label}}</strong><button (click)="edit(p)" [disabled]="disabled()">⚒ Entwurf</button>@if(p.project_slot){<button [disabled]="disabled()||!imported(p)" (click)="importProject(p)">↓ Projekt übernehmen @if(imported(p);as source){· #{{source.revision}}}</button>}
+            @for(r of revisions(p.id);track r.revision){<button [disabled]="disabled()" (click)="send({type:'produce',product:p.id,revision:r.revision})">#{{r.revision}} @if(r.source){· ↓{{r.source.revision}}} · ◈ {{r.unitCost}} · ▶</button>}
           </article>}
           @for(p of op().production;track p.id){<article class="card"><strong>{{p.product}} #{{p.revision}}</strong><span>{{phaseIcon(p.state)}} · {{seconds(p.remaining)}}s</span>@if(p.state==='running'){<button [disabled]="disabled()" (click)="send({type:'cancel_production',id:p.id})">×</button>}@if(p.state==='done'){<button [disabled]="disabled()" (click)="send({type:'sell',id:p.id})">◈ {{p.price}}</button>}</article>}
           </div>

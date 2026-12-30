@@ -366,6 +366,9 @@ final class StrategyOperationsRules
                 self::fail("$where/price", 'Preisgrenze oder Währung ungültig.');
             }
             $materials([$p['output']], $p['site'], "$where/output");
+            if (isset($p['project_slot']) && in_array($p['project_slot'], ['__proto__', 'constructor', 'prototype'], true)) {
+                self::fail("$where/project_slot", 'Ungültiger Projektplatz.');
+            }
             $board = $p['board'];
             if (!isset($board['definition_id'], $board['definition_revision']) || isset($board['store_slot']) || isset($board['restore_slot']) || !in_array($board['mode'], ['free_design', 'assembly', 'configuration', 'guided_assembly'], true)) {
                 self::fail("$where/board", 'Versionierte eigenständige Montage-Definition erforderlich.');

@@ -151,6 +151,9 @@ final class StrategyOperationsSave
             }
         }
         foreach ($o['revision'] as $r) {
+            if (isset($r['source']) && (!is_array($r['source']) || count($r['source']) !== 2 || !self::projectSlot($r['source']['slot'] ?? null) || !self::n($r['source']['revision'] ?? null, 1, 1000000000))) {
+                return false;
+            }
             if (!self::id($r['product'] ?? null) || !self::n($r['revision'] ?? null, 1, 24) || !is_string($r['result'] ?? null) || strlen($r['result']) > 16000 || !self::materials($r['materials'] ?? null) || !self::n($r['unitCost'] ?? null, 0, 1000000) || !self::n($r['price'] ?? null)) {
                 return false;
             }
@@ -194,6 +197,11 @@ final class StrategyOperationsSave
         }
         return true;
     }
+    private static function projectSlot(mixed $slot): bool
+    {
+        return is_string($slot) && preg_match('/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/D', $slot) === 1 && !in_array($slot, ['__proto__', 'constructor', 'prototype'], true);
+    }
+
     public static function command(mixed $a): bool
     {
         if (!is_array($a) || !is_string($a['type'] ?? null)) {
@@ -214,6 +222,7 @@ final class StrategyOperationsSave
             'furniture_place','furniture_move' => $id('building') && $id('part') && $id('floor') && $n('x', 0, 19) && $n('y', 0, 19) && in_array($a['rotation'] ?? null, [0,90,180,270], true),
             'furniture_remove' => $id('building') && $id('part'),
             'product_draft','product_revision' => $id('product') && is_string($a['result'] ?? null) && strlen($a['result']) <= 16000 && ($a['type'] === 'product_draft' || $n('price')),
+            'product_import' => $id('product') && self::projectSlot($a['slot'] ?? null) && $n('revision', 1, 1000000000) && is_string($a['result'] ?? null) && strlen($a['result']) <= 16000 && $n('price'),
             'produce' => $id('product') && $n('revision', 1, 24),
             'cancel_production','sell' => $id('id'),
             default => false

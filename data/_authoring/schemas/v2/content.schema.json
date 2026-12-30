@@ -29807,6 +29807,10 @@
                 "type": "string",
                 "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$"
               },
+              "project_slot": {
+                "type": "string",
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"
+              },
               "board": {
                 "$ref": "#/$defs/assembly_composer_config"
               },
