@@ -1,6 +1,9 @@
 import {MotionPresenter} from '../../services/motion/motion-presenter';
 import type {MotionCatalog} from '../../services/motion/motion';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { VisibleDelay, rewardDwellMs, rewardSummaryReady } from './visible-delay';
+import { NarrationService } from '../../services/narration.service';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { pulseHaptic } from '../../services/haptics';
 import { GameSound } from '../../services/game-sound.service';
 import { StagePause } from '../../features/episode/stage-pause';
@@ -27,8 +30,10 @@ export interface RewardTile {
 export class RewardStage {
   private readonly sound = inject(GameSound);
   private readonly pause = inject(StagePause, { optional: true });
-  protected readonly paused = computed(() => this.pause?.isOpen() ?? false);
-  private openingRemaining = 650;
+  private readonly doc=inject(DOCUMENT);
+  private readonly narration=inject(NarrationService);
+  private readonly hidden=signal(this.doc.hidden);
+  protected readonly paused = computed(() => this.hidden() || (this.pause?.isOpen() ?? false));
   private skipChestClick = false;
   private tearStart: { id: number; x: number; y: number } | null = null;
   readonly presentation = input.required<RewardPresentation>();
@@ -38,6 +43,8 @@ export class RewardStage {
   readonly preview = input(false);
   readonly motionId = input<string|undefined>();
   readonly motionCatalog = input<MotionCatalog|undefined>();
+  /** Overflow/achievement notices on the map get a little longer. */
+  readonly dwellMs=input(1800);
   readonly opened = output<void>();
   readonly finished = output<void>();
 
@@ -46,30 +53,73 @@ export class RewardStage {
   protected readonly revealed = signal(false);
   protected readonly index = signal(0);
   protected readonly all = signal(false);
+  private readonly imageSettled=signal<ReadonlySet<string>>(new Set());
+  private readonly imageFailed=signal<ReadonlySet<string>>(new Set());
+  private readonly imageWaitExpired=signal(false);
+  private readonly emitted=signal(false);
   protected readonly isOpen = computed(() => this.opening() || this.presentation() === 'spotlight');
   protected readonly rewardText = computed(() => this.tiles().map((tile) => tile.name + ' ' + tile.amount).join('. '));
   protected readonly cards = computed(() => this.tiles().filter((tile) => tile.card));
   protected readonly current = computed(() => this.cards()[this.index()]);
-  protected readonly canReveal = computed(() => this.ready() && (this.animationDone() || this.presentation() === 'spotlight'));
-  protected readonly summary = computed(() => this.isOpen() && this.canReveal() &&
-    (this.presentation() !== 'booster' || this.all() || this.cards().length === 0));
+  protected readonly canReveal = computed(() => this.ready() && !this.loading() && (this.animationDone() || this.presentation() === 'spotlight'));
+  protected readonly summary = computed(() => rewardSummaryReady(this.isOpen(),this.canReveal(),this.presentation(),this.all(),this.cards().length));
+
+  protected readonly finalRevealed=computed(()=>this.revealed()&&!!this.current()&&this.index()+1>=this.cards().length);
+  private readonly imagesReady=computed(()=>this.imageWaitExpired()||this.tiles().every(t=>!t.imageUrl||this.imageSettled().has(this.imageKey(t))));
+  private readonly reading=computed(()=>!!this.rewardText()&&this.narration.spokenLine()?.text===this.rewardText());
+  private readonly openingDelay=new VisibleDelay(()=>{if(this.paused())return false;this.animationDone.set(true);return true;});
+  private readonly finalFlipDelay=new VisibleDelay(()=>{if(this.paused()||!this.finalRevealed())return false;this.all.set(true);return true;});
+  private readonly imageDelay=new VisibleDelay(()=>{if(this.paused()||!this.summary())return false;this.imageWaitExpired.set(true);return true;});
+  private readonly finishDelay=new VisibleDelay(()=>{
+    if(this.emitted())return true;
+    if(!this.summary()||this.paused()||this.reading())return false;
+    this.emitted.set(true);this.finished.emit();return true;
+  });
 
   constructor() {
-    effect(onCleanup => {
-      if (!this.opening() || this.animationDone() || this.paused()) return;
-      const start = performance.now();
-      const timer = setTimeout(() => this.animationDone.set(true), this.openingRemaining);
-      onCleanup(() => {
-        clearTimeout(timer);
-        this.openingRemaining = Math.max(0, this.openingRemaining - (performance.now() - start));
-      });
+    const visibility=()=>this.hidden.set(this.doc.hidden);
+    this.doc.addEventListener('visibilitychange',visibility);
+    inject(DestroyRef).onDestroy(()=>{
+      this.doc.removeEventListener('visibilitychange',visibility);
+      for(const timer of [this.openingDelay,this.finalFlipDelay,this.imageDelay,this.finishDelay])timer.destroy();
     });
+    this.finalFlipDelay.reset(950);
+    this.imageDelay.reset(3500);
+    // Pause effects consume elapsed visible time, not the entire dwell again.
+    effect(cleanup=>{
+      if(!this.opening()||this.animationDone()||this.paused())return;
+      this.openingDelay.resume();cleanup(()=>this.openingDelay.pause());
+    });
+    effect(cleanup=>{
+      if(!this.finalRevealed()||this.all()||this.paused())return;
+      this.finalFlipDelay.resume();cleanup(()=>this.finalFlipDelay.pause());
+    });
+    effect(cleanup=>{
+      if(!this.summary()||this.imagesReady()||this.paused())return;
+      this.imageDelay.resume();cleanup(()=>this.imageDelay.pause());
+    });
+    // The timer is armed once after the actual loot becomes visible. Rules
+    // and slow/cached images cannot make a blank screen auto-complete.
+    let armed=false;
+    effect(cleanup=>{
+      if(!this.summary()||!this.imagesReady()||this.emitted()||this.paused()||this.reading())return;
+      if(!armed){this.finishDelay.reset(rewardDwellMs(this.dwellMs(),this.tiles().length));armed=true;}
+      this.finishDelay.resume();cleanup(()=>this.finishDelay.pause());
+    });
+  }
+
+  private imageKey(tile:RewardTile):string{return tile.key+'|'+(tile.imageUrl??'');}
+  protected hasImage(tile:RewardTile):boolean{return !!tile.imageUrl&&!this.imageFailed().has(this.imageKey(tile))&&(!this.imageWaitExpired()||this.imageSettled().has(this.imageKey(tile)));}
+  protected settleImage(tile:RewardTile,failed=false):void{
+    const key=this.imageKey(tile);
+    this.imageSettled.update(keys=>new Set([...keys,key]));
+    if(failed)this.imageFailed.update(keys=>new Set([...keys,key]));
   }
 
   protected open(): void {
     if (this.opening() || this.loading() || this.paused()) return;
     const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.openingRemaining = reduced ? 0 : 650;
+    this.openingDelay.reset(reduced ? 0 : 650);
     this.opening.set(true);
     this.sound.play('collect');
     pulseHaptic(18);
@@ -116,9 +166,8 @@ export class RewardStage {
 
   protected next(): void {
     if (!this.revealed() || this.paused()) return;
-    if (this.index() + 1 >= this.cards().length) {
-      this.all.set(true);
-    } else {
+    if (this.index() + 1 >= this.cards().length) return;
+    else {
       this.revealed.set(false);
       this.index.update((index) => index + 1);
     }

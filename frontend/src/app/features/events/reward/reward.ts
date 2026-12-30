@@ -37,6 +37,8 @@ export class Reward {
     return null;
   });
 
+  protected readonly ready=computed(()=>this.award()!==undefined&&(!this.award()||!!this.rules()));
+
   protected readonly presentation = computed<RewardPresentation>(() =>
     this.config().presentation ?? (this.award()?.kind === 'package' ? 'chest' : 'spotlight'));
 

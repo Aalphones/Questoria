@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const esbuild=require('../../frontend/node_modules/esbuild');
+const result=esbuild.buildSync({entryPoints:[path.join(__dirname,'../../frontend/src/app/ui/reward-stage/visible-delay.ts')],bundle:true,write:false,platform:'node',format:'cjs'});
+const m={exports:{}};new Function('module','exports',result.outputFiles[0].text)(m,m.exports);
+const {VisibleDelay,rewardSummaryReady,rewardDwellMs}=m.exports;
+let time=0,id=0,callbacks=new Map(),cancelled=[];
+const clock={now:()=>time,schedule:(cb,ms)=>{let key=++id;callbacks.set(key,{at:time+ms,cb});return key;},cancel:key=>{const task=callbacks.get(key);if(task)cancelled.push(task.cb);callbacks.delete(key);}};
+function advance(ms){time+=ms;for(const [key,task] of callbacks)if(task.at<=time){callbacks.delete(key);task.cb();}}
+let count=0,canFinish=true;
+const timer=new VisibleDelay(()=>{if(!canFinish)return false;count++;return true;},clock);
+timer.reset(1800);timer.resume();advance(700);timer.pause();advance(6000);assert.equal(count,0);
+for(const cb of cancelled)cb();assert.equal(count,0,'cancelled callback cannot finish');
+timer.resume();advance(1099);assert.equal(count,0);advance(1);assert.equal(count,1);
+timer.resume();advance(1800);assert.equal(count,1,'once only');
+timer.reset(1800);timer.resume();canFinish=false;advance(1800);assert.equal(count,1,'visibility guard raced queued callback');
+canFinish=true;timer.resume();advance(0);assert.equal(count,2,'resume completes deferred after remaining dwell');
+timer.reset(1800);timer.resume();timer.destroy();advance(2000);assert.equal(count,2,'destroy cancels');
+assert(!rewardSummaryReady(false,true,'chest',false,2));assert(!rewardSummaryReady(true,false,'chest',false,2));
+assert(rewardSummaryReady(true,true,'chest',false,2));
+assert(!rewardSummaryReady(true,true,'booster',false,2));assert(rewardSummaryReady(true,true,'booster',true,2));
+assert(rewardSummaryReady(true,true,'spotlight',false,1));assert(!rewardSummaryReady(true,false,'spotlight',false,1));
+assert.equal(rewardDwellMs(1800,1),1800);assert.equal(rewardDwellMs(1800,10),4500);assert.equal(rewardDwellMs(4500,1),4500);
+console.log('Reward gate, paused visible countdown, late callback, destroy, and exactly-once completion OK');

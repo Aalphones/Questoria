@@ -3,7 +3,7 @@
     @let now = state();
     @if (now.kind === 'ready' || now.kind === 'opening' || now.kind === 'loot') {
       <qst-reward-stage [presentation]="presentation()" [tiles]="tiles()"
-        [ready]="now.kind === 'loot'" [loading]="now.kind === 'opening'"
+        [dwellMs]="now.kind==='loot'&&(now.lost.length||now.achievements.length)?4500:1800" [ready]="now.kind === 'loot'" [loading]="now.kind === 'opening'"
         (opened)="open()" (finished)="dialog.close()" />
       @if (now.kind === 'loot' && (now.lost.length || now.achievements.length)) {
         <aside class="chest-dialog__notice" aria-live="polite">

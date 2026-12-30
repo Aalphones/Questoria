@@ -47,13 +47,13 @@
   @if (!isOpen()) {
     @if (presentation() !== 'chest') { <span class="stage__hint" aria-hidden="true">✦</span> }
   } @else if (!canReveal()) {
-    @if (animationDone()) { <p role="status">…</p> }
+    @if (animationDone() || presentation()==='spotlight') { <p role="status">…</p> }
   } @else if (!summary()) {
     @if (current(); as card) {
     <div class="stage__turn">
       <p class="stage__counter">{{ index() + 1 }} / {{ cards().length }}</p>
       <button type="button" class="stage__flip" [class.stage__flip--front]="revealed()" [disabled]="paused()"
-        [attr.aria-label]="revealed() ? card.name+'. Nächste Karte' : 'Karte umdrehen'" (click)="revealed()?next():flip()">
+        [attr.aria-label]="finalRevealed() ? card.name : revealed() ? card.name+'. Nächste Karte' : 'Karte umdrehen'" [attr.aria-disabled]="finalRevealed() || paused()" (click)="revealed()?next():flip()">
         <span class="stage__face stage__back">✦</span>
         @if (revealed()) {
           <span class="stage__face stage__front">
@@ -63,7 +63,7 @@
         }
       </button>
       <div class="stage__actions">
-        <button class="stage__secondary" type="button" (click)="showAll()" aria-label="Alle Karten aufdecken">»</button>
+        @if (!finalRevealed()) { <button class="stage__secondary" type="button" (click)="showAll()" aria-label="Alle Karten aufdecken">»</button> }
       </div>
     </div>
     }
@@ -76,7 +76,7 @@
       <ul class="stage__tiles" aria-label="Belohnungen">
         @for (tile of tiles(); track tile.key; let i = $index) {
           <li [style.--delay]="i < 9 ? i * 70 + 'ms' : '0ms'">
-            @if (tile.imageUrl; as url) { <img [src]="url" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" /> }
+            @if (hasImage(tile)) { <img [src]="tile.imageUrl" alt="" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()" (load)="settleImage(tile)" (error)="settleImage(tile,true)" /> }
             @else { <span aria-hidden="true" class="stage__symbol" [qstMotion]="motionId()" [motionCatalog]="motionCatalog()">{{ tile.card ? '✦' : '◆' }}</span> }
             <span>@if (!tile.card || tile.amount !== '×1') { <strong>{{ tile.amount }}</strong> } {{ tile.name }}</span>
           </li>
@@ -84,6 +84,6 @@
       </ul>
       @if (preview()) { <small class="visually-hidden">Gutschrift beim Missionsabschluss</small> }
     </div>
-    <button class="stage__primary" type="button" (click)="finished.emit()">Mitnehmen</button>
+    <span class="visually-hidden" role="status">Belohnung erhalten. Gleich geht es weiter.</span>
   }
 </div>
