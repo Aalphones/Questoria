@@ -164,3 +164,5 @@ den alten Signalfolgen Klangpads, freies Spiel, geführtes Melodiespiel und Rhyt
 Freie Modi inline und ohne Pflichtaufgabe nutzen. Für erzählte Zwischensequenzen
 `get_schema("storybook",2)` nutzen: Auto-Blättern mit getrennten Voice-Clips, jederzeit
 Skip/Pause/Weiter/Zurück; für filmische Zwischensequenzen presentation cinematic, je Shot camera_preset (z. B. slow_pan_right, gentle_zoom_in) oder Kamera start/end, Dauer und Übergang, optionale Layer motion_preset (float, bob, sway, slide_in_left/right, fade_in, gentle_glow, fly_path), parallax_depth, flight.from/to/control für Flugpfade plus optional flight.impact (sparkle/ring/burst) und SFX-Asset-IDs, Voice-Clips, optional Musik (Asset-ID) und zuschaltbare Untertitel; Motive mit Crop-Reserve gestalten. Echte Spielaufgaben als eigene Events davor/danach statt im Buch verstecken.
+
+Ankleiden: get_schema("dress_up",2) für die gemeinsame Pose mit transparenten Kleidungs-Cutouts (sprite), normierten Körper-Slots, Polygon-Snap, Überlagerungsreihenfolge und optional konkretem Outfit-Ziel nutzen. Figur immer bekleidet; keine ästhetische Bewertung.

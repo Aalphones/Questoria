@@ -873,6 +873,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `strategy_simulation` | `Strategy` | inline, V2, [isolierte Echtzeitstrategie](#erste-echtzeit-strategie-v2) | nein |
 | `squad_battle` | `SquadBattle` | inline, V2, Helden-Team und Auto-Kampf | nein |
 | `storybook` | `Storybook` | inline, V2, Abschnitt 5.13 | nein |
+| `dress_up` | `DressUp` | inline, V2, Abschnitt 5.13 | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
 | `cell_grid` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | ja |
@@ -1765,6 +1766,19 @@ eines Buchabschnitts überspringt damit niemals die echte Handlung. Standard-Gam
 Steuerkreuz/Stick bewegt den sichtbaren Fokus, A bestätigt den fokussierten Button.
 
 ---
+
+**Ankleiden `dress_up`:** ungewertetes Anziehspiel; Schema und vollständiges Beispiel
+über `get_schema("dress_up",2)`. Figur und passende transparente Kleidungsstücke
+als sprites (Grundfigur immer bekleidet). `ratio` 0.35–1.5 (Standard 0.65);
+normierte Mittelpunktanker `x,y,w,h` in 0–1 für Trefferzonen und Kleidungsbilder.
+Ein Kleidungsstück kann mehrere Slots belegen, z. B. Kleid Oberkörper+Beine;
+das neue Teil ersetzt automatisch kollidierende Teile. `layer` steuert die
+Zeichenreihenfolge (0–100), `thumbnail.sprite` optional für die Vorschau.
+Zieh ein Teil an den markierten Körperbereich (Puzzle-Snap); alternativ Teil
+und Ziel antippen, mit × ausziehen oder alles zurücksetzen. Optional konkretes
+`goal.required_items` und/oder `goal.required_slots`; ohne Ziel ist das Spiel
+frei und jederzeit abschließbar. Keine Bewertung von Geschmack, Körper oder
+Erscheinung. Optionale kurze Aufgabe/Vertonung, sonst ikonische Steuerung.
 
 ## 6. Vorlesemodus — zwei Textfassungen
 

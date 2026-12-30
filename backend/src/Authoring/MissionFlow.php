@@ -503,7 +503,7 @@ final class MissionFlow
         if (($type === 'attention' && ($config['free'] ?? false)) || (in_array($type, MathWorkbenchRules::TYPES, true) && ($config['free_play'] ?? false)) || ($type === 'light_sequence' && ($config['mode'] ?? '') === 'free_play') || ($type === 'image_search' && ($config['mode'] ?? '') === 'explore') || $type === 'storybook' || $type === 'lane_tower' || $type === 'strategy_simulation') {
             return $result;
         }
-        if (in_array($type, ['dialog', 'reward', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
+        if (in_array($type, ['dialog', 'reward', 'interaction_scene', 'dress_up'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
         if ($type === 'squad_battle') {

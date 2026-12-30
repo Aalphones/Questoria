@@ -7452,6 +7452,122 @@
         }
       }
     },
+    "dress_up": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Ankleiden und Verkleiden: große 2D-Figur, Kleidung ziehen oder antippen und am passenden Körperbereich einrasten lassen. Freies Kombinieren oder konkretes Outfit-Ziel, ohne Geschmacks- oder Körperbewertung.",
+      "combines": [
+        "Als kurze freie Verkleidung oder Rollenwechsel vor einem Level."
+      ],
+      "notes": [
+        "Figur trägt stets ein neutrales Grundoutfit. Alle Kleidungsstücke als transparente, exakt zur Pose passende Cutouts; normalized x/y = Mittelpunkt, w/h = Anteil der Figurfläche. ratio Standard 0.65. Optional thumbnail.sprite für zugeschnittene Vorschaubilder. Slots definieren Trefferrechteck; Kleidungsstück belegt einen oder mehrere Slots und ersetzt kollidierende Teile. layer 0–100 legt Zeichenreihenfolge fest (Standard 0).",
+        "Kein Pflichttext. Optional question und question_audio_path. Ohne goal freies Spiel, Fertig jederzeit. goal.required_items / required_slots verlangen nur explizite Gegenstände oder belegte Plätze, keine Bewertung von Aussehen. initial_items optional, gespeicherte IDs werden geprüft.",
+        "Puzzle-Snap verwendet gemeinsame Distanz-/Polygonlogik und gestenbasierte Leiste. Tippen auf Kleidungsstück und markierten Körperbereich als gleichwertige Alternative."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "verkleidung",
+                "active_map_id": "karte",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "dress_up",
+                    "config": {
+                      "figure": {
+                        "sprite": "figur.png",
+                        "alt": "Verkleidungsfigur"
+                      },
+                      "ratio": 0.65,
+                      "slots": [
+                        {
+                          "id": "head",
+                          "label": "Kopf",
+                          "x": 0.5,
+                          "y": 0.2,
+                          "w": 0.46,
+                          "h": 0.23
+                        },
+                        {
+                          "id": "top",
+                          "label": "Oberkörper",
+                          "x": 0.5,
+                          "y": 0.5,
+                          "w": 0.65,
+                          "h": 0.35
+                        },
+                        {
+                          "id": "feet",
+                          "label": "Füße",
+                          "x": 0.5,
+                          "y": 0.94,
+                          "w": 0.5,
+                          "h": 0.12
+                        }
+                      ],
+                      "items": [
+                        {
+                          "id": "hat",
+                          "label": "Hut",
+                          "sprite": "hut.png",
+                          "slots": [
+                            "head"
+                          ],
+                          "x": 0.5,
+                          "y": 0.12,
+                          "w": 0.6,
+                          "h": 0.2,
+                          "category": "Hüte",
+                          "layer": 30
+                        },
+                        {
+                          "id": "coat",
+                          "label": "Jacke",
+                          "sprite": "jacke.png",
+                          "slots": [
+                            "top"
+                          ],
+                          "x": 0.5,
+                          "y": 0.52,
+                          "w": 0.7,
+                          "h": 0.4,
+                          "category": "Oberteile",
+                          "layer": 10
+                        },
+                        {
+                          "id": "boots",
+                          "label": "Stiefel",
+                          "sprite": "stiefel.png",
+                          "slots": [
+                            "feet"
+                          ],
+                          "x": 0.5,
+                          "y": 0.89,
+                          "w": 0.5,
+                          "h": 0.2,
+                          "category": "Schuhe",
+                          "layer": 5
+                        }
+                      ],
+                      "goal": {
+                        "required_items": [
+                          "hat",
+                          "boots"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "storybook": {
       "since": 2,
       "placement": "inline",

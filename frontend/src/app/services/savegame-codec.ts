@@ -191,6 +191,12 @@ function readInteraction(value: unknown) {
       case 'squadSession':
         check(typeof field==='string' && !!readSession(field));
         return [key,field as string] as const;
+      case 'dressUpItems': {
+        if(field===null)return [key,null] as const;
+        const items=listOf(field,16,id);
+        check(new Set(items).size===items.length && items.every(item=>/^[a-zA-Z_][a-zA-Z0-9_-]{0,47}$/.test(item)&&!['__proto__','constructor','prototype'].includes(item)));
+        return [key,items] as const;
+      }
       case 'assemblyPlaced':
         return [key, readAssemblyPlacements(field)] as const;
       case 'assemblyCuts':

@@ -28,6 +28,7 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   card_duel: { name: 'Kartenduell', path: 'M6 3h12v18H6zM9 10l3-3 3 3-3 4z' },
   micro_rally: { name: 'RC-Rennen', path: 'M6 4h12l3 5v10h-3v-2H6v2H3V9zm1 2-2 4h14l-2-4zm0 6a2 2 0 1 0 0 4 2 2 0 1 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 1 0 0-4z' },
   runner: { name: 'Lauf & Flug', path: 'M12 2a3 3 0 1 1 0 6 3 3 0 1 1 0-6zM9 10l5-1 6 4-2 2-4-2-2 4 5 4-2 2-6-5-3 4H2l5-7 1-3-4 1-2-2z' },
+  dress_up: { name: 'Ankleiden', path: 'M8 3l4 2 4-2 6 4-3 5-3-2v11H8V10l-3 2-3-5z' },
   interaction_scene: { name: 'Mitmachen', path: 'M6 3h4v10l2-2 2 2 2-1 3 2v5l-3 3H9l-5-7 2-2 2 2V3z' },
   puzzle: { name: 'Puzzle', path: 'M2 3h7v4h4V3h9v8h-4v4h4v7H12v-4H8v4H2V12h4V8H2z' },
   assembly_composer: { name: 'Werkstatt', path: 'M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z' },
@@ -56,7 +57,7 @@ export function specialTitle(eventTypes: readonly EventType[] = []): string {
 
 /** Nicht gewertete interaktive Ereignisse bekommen ebenfalls ein Spielsymbol. */
 const INTERACTIVE_TYPES: ReadonlySet<EventType> = new Set<EventType>([
-  'micro_rally', 'runner', 'gesture', 'assembly_composer', 'interaction_scene', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'strategy_simulation', 'creative', 'trace_path',
+  'micro_rally', 'runner', 'gesture', 'assembly_composer', 'interaction_scene', 'dress_up', 'storybook', 'squad_battle', 'card_duel', 'lane_tower', 'strategy_simulation', 'creative', 'trace_path',
 ]);
 
 function hasGameIcon(type: EventType): boolean {

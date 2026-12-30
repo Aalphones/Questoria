@@ -506,6 +506,7 @@ export const EVENT_TYPES = [
   'logic_path',
   'attention',
   'interaction_scene',
+  'dress_up',
   'card_duel',
   'runner',
   'micro_rally',

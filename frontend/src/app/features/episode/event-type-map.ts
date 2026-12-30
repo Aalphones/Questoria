@@ -11,6 +11,7 @@ import { isRunnerConfig } from '../events/runner/runner.rules';
 import { isLogicConfig } from '../events/logic-path/logic-path.rules';
 import { AttentionConfig, isAttentionConfig } from '../events/attention/attention.rules';
 import { isInteractionConfig, type InteractionConfig } from '../events/interaction-scene/interaction-scene.types';
+import { isDressUpConfig } from '../events/dress-up/dress-up.rules';
 import { validBoardConfig } from '../events/assembly/assembly.rules';
 import { isQuantityConfig, isGridConfig, isInstrumentConfig } from '../events/math-workbench/math-workbench.types';
 import { isCreativeConfig } from '../events/creative/creative.rules';
@@ -66,6 +67,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     card_duel: () => import('../events/card-duel/card-duel').then(module => module.CardDuel),
     micro_rally: () => import('../events/micro-rally/micro-rally').then(module => module.MicroRally),
     runner: () => import('../events/runner/runner').then(module => module.Runner),
+    dress_up: () => import('../events/dress-up/dress-up').then(module => module.DressUp),
     interaction_scene: () => import('../events/interaction-scene/interaction-scene').then(module => module.InteractionScene),
     puzzle: () => import('../events/assembly/assembly').then((module) => module.Assembly),
     assembly_composer: () => import('../events/assembly/assembly').then((module) => module.Assembly),
@@ -91,7 +93,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
 // Games with their own complete HUD also use this full stage.
 const PRESENTATION_EVENTS: ReadonlySet<EventType> = new Set([
   'dialog', 'storybook', 'reward', 'reveal', 'generate', 'compose', 'strategy_simulation', 'micro_rally', 'card_duel',
-  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch',
+  'lane_tower', 'runner', 'squad_battle', 'interaction_scene', 'gesture', 'image_search', 'pokemon_catch', 'dress_up',
 ]);
 
 export function isPresentationEvent(type: EventType | undefined): boolean {
@@ -164,6 +166,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   logic_path: isLogicConfig,
   attention: isAttentionConfig,
   interaction_scene: isInteractionConfig,
+  dress_up: isDressUpConfig,
   card_duel: isDuelConfig,
   runner: isRunnerConfig,
   micro_rally: isRallyConfig,

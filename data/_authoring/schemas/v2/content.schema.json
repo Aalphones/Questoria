@@ -6744,7 +6744,8 @@
             "squad_battle",
             "card_duel",
             "lane_tower",
-            "strategy_simulation"
+            "strategy_simulation",
+            "dress_up"
           ]
         },
         "config": {
@@ -6765,6 +6766,25 @@
       ],
       "additionalProperties": false,
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dress_up"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/dress_up_config"
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {
@@ -17436,6 +17456,212 @@
           }
         }
       ]
+    },
+    "dress_up_config": {
+      "type": "object",
+      "properties": {
+        "figure": {
+          "type": "object",
+          "properties": {
+            "sprite": {
+              "$ref": "#/$defs/file"
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          },
+          "required": [
+            "sprite"
+          ],
+          "additionalProperties": false
+        },
+        "ratio": {
+          "type": "number",
+          "minimum": 0.35,
+          "maximum": 1.5
+        },
+        "background": {
+          "$ref": "#/$defs/file"
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "question_audio_path": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0.015,
+                "maximum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0.015,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "sprite": {
+                "$ref": "#/$defs/file"
+              },
+              "thumbnail": {
+                "type": "object",
+                "properties": {
+                  "sprite": {
+                    "$ref": "#/$defs/file"
+                  }
+                },
+                "required": [
+                  "sprite"
+                ],
+                "additionalProperties": false
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "minItems": 1,
+                "maxItems": 16,
+                "uniqueItems": true
+              },
+              "layer": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0.015,
+                "maximum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0.015,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "sprite",
+              "slots",
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 48
+        },
+        "initial_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "goal": {
+          "type": "object",
+          "properties": {
+            "required_items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "required_slots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "figure",
+        "slots",
+        "items"
+      ],
+      "additionalProperties": false
     },
     "storybook_config": {
       "type": "object",

@@ -82,6 +82,9 @@ final class VariantRules
         if ($kind === 'runner') {
             RunnerRules::check($c, $path);
         }
+        if ($kind === 'dress_up') {
+            DressUpRules::check($c, $path);
+        }
         if ($kind === 'interaction_scene') {
             InteractionRules::config($c, $path);
         }
