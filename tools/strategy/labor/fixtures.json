@@ -1,0 +1,6160 @@
+{
+  "version": 2,
+  "levels": [
+    {
+      "key": "civic_lab",
+      "chapter": "Wirtschaft & Logistik",
+      "title": "Bevölkerung & Handel",
+      "config": {
+        "id": "lab_civic_lab",
+        "title": "Bevölkerung & Handel",
+        "instruction": "Verkaufe am Markt Brot, kaufe Wasser. Versorge das Wohnhaus über die bestehenden Lieferwege.",
+        "columns": 8,
+        "rows": 5,
+        "duration_ticks": 1000,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "coin",
+            "label": "Münzen",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "bread",
+            "label": "Brot",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "water",
+            "label": "Wasser",
+            "initial": 0,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "bakery",
+            "label": "Bäckerei",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              }
+            ],
+            "recipe": {
+              "inputs": [],
+              "outputs": [
+                {
+                  "resource_id": "bread",
+                  "amount": 2
+                }
+              ],
+              "duration_ticks": 20
+            }
+          },
+          {
+            "id": "market",
+            "label": "Markt",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              },
+              {
+                "resource_id": "water",
+                "capacity": 12
+              }
+            ]
+          },
+          {
+            "id": "house",
+            "label": "Wohnhaus",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              },
+              {
+                "resource_id": "water",
+                "capacity": 12
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Wache",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "train_ticks": 30
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "oven",
+            "type": "bakery",
+            "side": "player",
+            "x": 1,
+            "y": 2,
+            "stock": [
+              {
+                "resource_id": "bread",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "market",
+            "type": "market",
+            "side": "player",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "house",
+            "type": "house",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "logistics": {
+          "step_ticks": 6,
+          "max_carriers": 4,
+          "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+          "starting_routes": [
+            {
+              "source": "oven",
+              "target": "market",
+              "resource_id": "bread",
+              "amount": 2
+            },
+            {
+              "source": "oven",
+              "target": "house",
+              "resource_id": "bread",
+              "amount": 2
+            },
+            {
+              "source": "market",
+              "target": "house",
+              "resource_id": "water",
+              "amount": 2
+            }
+          ]
+        },
+        "protect": "house",
+        "goal": {
+          "kind": "population",
+          "amount": 3
+        },
+        "civic": {
+          "cycle_ticks": 200,
+          "housing": [
+            {
+              "building": "house",
+              "capacity": 4,
+              "initial": 1,
+              "needs": [
+                {
+                  "resource_id": "bread",
+                  "amount": 1
+                },
+                {
+                  "resource_id": "water",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "currency": "coin",
+          "offers": [
+            {
+              "id": "bread_sale",
+              "market": "market",
+              "direction": "export",
+              "resource_id": "bread",
+              "amount": 2,
+              "price": 4,
+              "lots": 3
+            },
+            {
+              "id": "water_buy",
+              "market": "market",
+              "direction": "import",
+              "resource_id": "water",
+              "amount": 4,
+              "price": 4,
+              "lots": 3
+            }
+          ]
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "scenario_lab",
+      "chapter": "Szenarien & Taktik",
+      "title": "Die gesperrte Furt",
+      "config": {
+        "id": "lab_scenario_lab",
+        "title": "Die gesperrte Furt",
+        "instruction": "Warte, bis die Furt wieder frei ist. Bringe den Hüter auf das markierte Feld und halte es.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 500,
+        "blocked": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 5
+          },
+          {
+            "x": 4,
+            "y": 6
+          }
+        ],
+        "resources": [
+          {
+            "id": "supply",
+            "label": "Vorrat",
+            "initial": 8,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "lantern",
+            "label": "Leuchtfeuer",
+            "width": 2,
+            "height": 2,
+            "health": 40,
+            "build_ticks": 100,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 30
+              }
+            ]
+          },
+          {
+            "id": "farm",
+            "label": "Vorratshof",
+            "width": 1,
+            "height": 1,
+            "health": 14,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "produces": {
+              "resource_id": "supply",
+              "amount": 2
+            },
+            "interval_ticks": 40
+          },
+          {
+            "id": "workshop",
+            "label": "Wachhaus",
+            "width": 1,
+            "height": 1,
+            "health": 18,
+            "build_ticks": 30,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "trains": [
+              "guard"
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Hüter",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 3,
+            "attack_ticks": 12,
+            "projectile_ticks": 6,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 25
+          },
+          {
+            "id": "drifter",
+            "label": "Schatten",
+            "health": 10,
+            "move_ticks": 8,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 20,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 25
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "lantern",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "barracks",
+            "type": "workshop",
+            "side": "player",
+            "x": 1,
+            "y": 5
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "type": "guard",
+            "side": "player",
+            "x": 2,
+            "y": 3
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "stockpile",
+          "resource": "supply",
+          "amount": 8
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "safe",
+              "label": "Furt wieder frei",
+              "kind": "time",
+              "amount": 60
+            },
+            {
+              "id": "zone",
+              "label": "Ufer erreichen",
+              "kind": "occupy",
+              "side": "player",
+              "area": {
+                "x": 5,
+                "y": 3,
+                "width": 1,
+                "height": 1
+              },
+              "amount": 1
+            },
+            {
+              "id": "hold",
+              "label": "Ufer halten",
+              "kind": "hold",
+              "item": "zone",
+              "amount": 24,
+              "interruption": "reset"
+            },
+            {
+              "id": "shipment",
+              "label": "Nachschub erhalten",
+              "kind": "stockpile",
+              "resource": "supply",
+              "amount": 10
+            },
+            {
+              "id": "win",
+              "label": "Furt sichern",
+              "kind": "sequence",
+              "items": [
+                "safe",
+                "hold",
+                "shipment"
+              ]
+            },
+            {
+              "id": "lost",
+              "label": "Leuchtfeuer verloren",
+              "kind": "destroyed",
+              "entity": "home"
+            }
+          ],
+          "win": "win",
+          "lose": "lost",
+          "triggers": [
+            {
+              "id": "warn",
+              "at": 10,
+              "max": 1,
+              "action": {
+                "kind": "announce",
+                "label": "Hochwasser!",
+                "duration": 80,
+                "style": "warning"
+              }
+            },
+            {
+              "id": "flood",
+              "at": 20,
+              "max": 1,
+              "action": {
+                "kind": "block",
+                "cells": [
+                  {
+                    "x": 4,
+                    "y": 2
+                  },
+                  {
+                    "x": 4,
+                    "y": 3
+                  },
+                  {
+                    "x": 4,
+                    "y": 4
+                  }
+                ],
+                "duration": 40,
+                "label": "Furt gesperrt"
+              }
+            },
+            {
+              "id": "supply",
+              "at": 70,
+              "condition": "hold",
+              "max": 1,
+              "action": {
+                "kind": "grant",
+                "resource": "supply",
+                "amount": 2,
+                "label": "Nachschub angekommen"
+              }
+            }
+          ]
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "economy_lab",
+      "chapter": "Wirtschaft & Logistik",
+      "title": "Werkleute & Händler",
+      "config": {
+        "id": "lab_economy_lab",
+        "title": "Werkleute & Händler",
+        "instruction": "Bäckerei antippen und Personal zuweisen. Verkaufe Brot am Markt und kaufe Wasser beim Händler. Versorge das Wohnhaus.",
+        "columns": 8,
+        "rows": 5,
+        "duration_ticks": 1000,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "coin",
+            "label": "Münzen",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "bread",
+            "label": "Brot",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "water",
+            "label": "Wasser",
+            "initial": 0,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "bakery",
+            "label": "Bäckerei",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              }
+            ],
+            "recipe": {
+              "inputs": [],
+              "outputs": [
+                {
+                  "resource_id": "bread",
+                  "amount": 2
+                }
+              ],
+              "duration_ticks": 20
+            }
+          },
+          {
+            "id": "market",
+            "label": "Markt",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              },
+              {
+                "resource_id": "water",
+                "capacity": 12
+              }
+            ]
+          },
+          {
+            "id": "house",
+            "label": "Wohnhaus",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              },
+              {
+                "resource_id": "water",
+                "capacity": 12
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Wache",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "train_ticks": 30
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "oven",
+            "type": "bakery",
+            "side": "player",
+            "x": 1,
+            "y": 2,
+            "stock": [
+              {
+                "resource_id": "bread",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "market",
+            "type": "market",
+            "side": "player",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "house",
+            "type": "house",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "logistics": {
+          "step_ticks": 6,
+          "max_carriers": 4,
+          "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+          "starting_routes": [
+            {
+              "source": "oven",
+              "target": "market",
+              "resource_id": "bread",
+              "amount": 2
+            },
+            {
+              "source": "oven",
+              "target": "house",
+              "resource_id": "bread",
+              "amount": 2
+            },
+            {
+              "source": "market",
+              "target": "house",
+              "resource_id": "water",
+              "amount": 2
+            }
+          ]
+        },
+        "protect": "house",
+        "goal": {
+          "kind": "population",
+          "amount": 4
+        },
+        "civic": {
+          "cycle_ticks": 200,
+          "housing": [
+            {
+              "building": "house",
+              "capacity": 6,
+              "initial": 3,
+              "needs": [
+                {
+                  "resource_id": "bread",
+                  "amount": 1
+                },
+                {
+                  "resource_id": "water",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "currency": "coin",
+          "offers": [
+            {
+              "id": "bread_sale",
+              "market": "market",
+              "direction": "export",
+              "resource_id": "bread",
+              "amount": 2,
+              "price": 4,
+              "lots": 3
+            },
+            {
+              "id": "water_buy",
+              "market": "market",
+              "direction": "import",
+              "resource_id": "water",
+              "amount": 8,
+              "price": 5,
+              "lots": 3
+            }
+          ]
+        },
+        "economy": {
+          "jobs": [
+            {
+              "building": "bakery",
+              "slots": 1,
+              "minimum": 1,
+              "initial": 0,
+              "roles": [
+                "recipe"
+              ]
+            },
+            {
+              "building": "market",
+              "slots": 2,
+              "minimum": 1,
+              "initial": 2,
+              "roles": [
+                "transport",
+                "service"
+              ]
+            }
+          ],
+          "tiers": [
+            {
+              "building": "house",
+              "promotion_cycles": 1,
+              "demotion_cycles": 2,
+              "levels": [
+                {
+                  "label": "Dorf",
+                  "capacity": 3,
+                  "needs": [
+                    {
+                      "resource_id": "bread",
+                      "amount": 1
+                    },
+                    {
+                      "resource_id": "water",
+                      "amount": 1
+                    }
+                  ],
+                  "tax": 1
+                },
+                {
+                  "label": "Bürger",
+                  "capacity": 6,
+                  "needs": [
+                    {
+                      "resource_id": "bread",
+                      "amount": 1
+                    },
+                    {
+                      "resource_id": "water",
+                      "amount": 1
+                    }
+                  ],
+                  "tax": 2,
+                  "services": [
+                    "market_service"
+                  ]
+                }
+              ]
+            }
+          ],
+          "services": [
+            {
+              "id": "market_service",
+              "building": "market",
+              "radius": 3
+            }
+          ],
+          "maintenance": [
+            {
+              "building": "bakery",
+              "interval_ticks": 180,
+              "costs": [
+                {
+                  "resource_id": "coin",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "suppliers": [
+            {
+              "id": "bread_buyer",
+              "label": "Kornhandel",
+              "cash": 24,
+              "cash_capacity": 40,
+              "stock": [
+                {
+                  "resource_id": "bread",
+                  "amount": 0,
+                  "capacity": 12
+                }
+              ]
+            },
+            {
+              "id": "water_seller",
+              "label": "Quellhandel",
+              "cash": 0,
+              "cash_capacity": 40,
+              "stock": [
+                {
+                  "resource_id": "water",
+                  "amount": 12,
+                  "capacity": 12
+                }
+              ]
+            }
+          ],
+          "prices": [
+            {
+              "offer": "bread_sale",
+              "supplier": "bread_buyer",
+              "min_price": 4,
+              "max_price": 6
+            },
+            {
+              "offer": "water_buy",
+              "supplier": "water_seller",
+              "min_price": 5,
+              "max_price": 7
+            }
+          ]
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "crossing_lab",
+      "chapter": "Gelände & Kampf",
+      "title": "Befestigter Übergang",
+      "config": {
+        "id": "lab_crossing_lab",
+        "title": "Befestigter Übergang",
+        "instruction": "Öffne das Tor, nutze den Aufgang und schütze die Wacht.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1600,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "stone",
+            "label": "Stein",
+            "initial": 50,
+            "capacity": 100
+          }
+        ],
+        "buildings": [
+          {
+            "id": "keep",
+            "label": "Wacht",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 20
+              }
+            ]
+          },
+          {
+            "id": "wall",
+            "label": "Mauer",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 3
+              }
+            ]
+          },
+          {
+            "id": "gate",
+            "label": "Tor",
+            "width": 1,
+            "height": 1,
+            "health": 36,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "ramp",
+            "label": "Aufgang",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "id": "tower",
+            "label": "Turm",
+            "width": 1,
+            "height": 1,
+            "health": 50,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 8
+              }
+            ]
+          },
+          {
+            "id": "bridge",
+            "label": "Brücke",
+            "width": 1,
+            "height": 1,
+            "health": 35,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 5
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Hüter",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "siege",
+            "label": "Belagerer",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "ship",
+            "label": "Kahn",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "scout",
+            "label": "Flieger",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "miner",
+            "label": "Gräber",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 1,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "keep",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cross",
+            "type": "bridge",
+            "side": "player",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "door",
+            "type": "gate",
+            "side": "player",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "id": "steps",
+            "type": "ramp",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "parapet",
+            "type": "wall",
+            "side": "player",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "lookout",
+            "type": "tower",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "attacker",
+            "type": "siege",
+            "side": "enemy",
+            "x": 8,
+            "y": 3
+          },
+          {
+            "id": "boat",
+            "type": "ship",
+            "side": "player",
+            "x": 4,
+            "y": 0
+          },
+          {
+            "id": "air",
+            "type": "scout",
+            "side": "player",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "id": "dig",
+            "type": "miner",
+            "side": "player",
+            "x": 1,
+            "y": 6
+          },
+          {
+            "id": "shore",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 0
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "defeat"
+        },
+        "terrain": {
+          "tiles": [
+            {
+              "x": 4,
+              "y": 0,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "surface": "land",
+              "height": 0,
+              "owner": "enemy"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "surface": "land",
+              "height": 0,
+              "cover": 2
+            }
+          ],
+          "movement": [
+            {
+              "unit": "siege",
+              "kind": "land",
+              "siege_bonus": 7
+            },
+            {
+              "unit": "ship",
+              "kind": "water",
+              "transport": {
+                "capacity": 2,
+                "profiles": [
+                  "land"
+                ],
+                "range": 1,
+                "loss": "retreat"
+              }
+            },
+            {
+              "unit": "scout",
+              "kind": "air",
+              "width": 2
+            },
+            {
+              "unit": "miner",
+              "kind": "underground"
+            }
+          ],
+          "fortifications": [
+            {
+              "building": "wall",
+              "kind": "wall",
+              "armor": 2,
+              "repair": {
+                "amount": 8,
+                "costs": [
+                  {
+                    "resource_id": "stone",
+                    "amount": 1
+                  }
+                ]
+              }
+            },
+            {
+              "building": "gate",
+              "kind": "gate"
+            },
+            {
+              "building": "ramp",
+              "kind": "ramp"
+            },
+            {
+              "building": "tower",
+              "kind": "tower",
+              "weapon": {
+                "damage": 4,
+                "range": 3,
+                "attack_ticks": 12,
+                "projectile_ticks": 4,
+                "crew_required": true
+              }
+            },
+            {
+              "building": "bridge",
+              "kind": "bridge"
+            }
+          ],
+          "passages": [
+            {
+              "from": {
+                "x": 1,
+                "y": 6
+              },
+              "to": {
+                "x": 3,
+                "y": 6
+              },
+              "profiles": [
+                "underground"
+              ]
+            }
+          ],
+          "collapse": "retreat",
+          "formations": [
+            "spread",
+            "line",
+            "column",
+            "wedge",
+            "square"
+          ],
+          "operations": [
+            {
+              "id": "crossing",
+              "label": "Steg auslegen",
+              "units": [
+                "guard"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 2
+                }
+              ],
+              "range": 1,
+              "from": [
+                "water"
+              ],
+              "change": {
+                "surface": "land",
+                "buildable": false
+              },
+              "temporary_ticks": 90
+            },
+            {
+              "id": "dig",
+              "label": "Tunnel graben",
+              "units": [
+                "miner"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 2
+                }
+              ],
+              "range": 1,
+              "from": [
+                "land",
+                "rock"
+              ],
+              "change": {
+                "tunnel": true
+              }
+            },
+            {
+              "id": "claim",
+              "label": "Bauplatz sichern",
+              "units": [
+                "guard"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 1
+                }
+              ],
+              "range": 1,
+              "from": [
+                "land"
+              ],
+              "change": {
+                "owner": "player"
+              }
+            }
+          ],
+          "combat": {
+            "line_of_sight": true,
+            "high_ground_bonus": 2,
+            "profiles": [
+              {
+                "unit": "guard",
+                "armor": 1,
+                "magazine": {
+                  "capacity": 4,
+                  "shot_cost": 1,
+                  "reload_ticks": 20
+                }
+              },
+              {
+                "unit": "siege",
+                "targets": [
+                  "land"
+                ],
+                "splash": {
+                  "radius": 1,
+                  "damage": 3,
+                  "friendly_fire": false
+                }
+              }
+            ]
+          }
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "opponent_lab",
+      "chapter": "Szenarien & Taktik",
+      "title": "Solo-KI",
+      "config": {
+        "id": "lab_opponent_lab",
+        "title": "Solo-KI",
+        "instruction": "Beobachte den Gegner: Er baut, wirtschaftet, forscht und rekrutiert selbst. Halte dein Lager bis zum Signal.",
+        "columns": 12,
+        "rows": 7,
+        "duration_ticks": 600,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "supply",
+            "label": "Vorräte",
+            "initial": 12,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "home",
+            "label": "Lager",
+            "width": 1,
+            "height": 1,
+            "health": 120,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 6
+              }
+            ],
+            "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp"
+          },
+          {
+            "id": "producer",
+            "label": "Kornhof",
+            "width": 1,
+            "height": 1,
+            "health": 25,
+            "build_ticks": 15,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "produces": {
+              "resource_id": "supply",
+              "amount": 2
+            },
+            "interval_ticks": 12,
+            "sprite_asset_id": "4c02e2d39bb377b3745f40500f0bea0d.webp"
+          },
+          {
+            "id": "lab",
+            "label": "Werkstatt",
+            "width": 1,
+            "height": 1,
+            "health": 60,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 5
+              }
+            ],
+            "trains": [
+              "guard"
+            ],
+            "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp"
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Wache",
+            "health": 18,
+            "move_ticks": 7,
+            "damage": 3,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 22,
+            "requires_research": [
+              "tools"
+            ],
+            "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+          },
+          {
+            "id": "defender",
+            "label": "Lagerwache",
+            "health": 100,
+            "move_ticks": 6,
+            "damage": 8,
+            "range": 2,
+            "attack_ticks": 10,
+            "projectile_ticks": 3,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 5
+              }
+            ],
+            "train_ticks": 20,
+            "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "playerhome",
+            "type": "home",
+            "side": "player",
+            "x": 1,
+            "y": 3
+          },
+          {
+            "id": "enemyhome",
+            "type": "lab",
+            "side": "enemy",
+            "x": 10,
+            "y": 3
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "watch",
+            "type": "defender",
+            "side": "player",
+            "x": 2,
+            "y": 3
+          }
+        ],
+        "research": [
+          {
+            "id": "tools",
+            "label": "Werkzeugkunde",
+            "facility": "lab",
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "duration_ticks": 20,
+            "grants_era": "werkstatt"
+          }
+        ],
+        "development": {
+          "eras": [
+            {
+              "id": "start",
+              "label": "Anfang"
+            },
+            {
+              "id": "werkstatt",
+              "label": "Werkzeuge"
+            }
+          ],
+          "factions": {
+            "enemy": {
+              "id": "neighbors",
+              "label": "Nachbarn",
+              "start_era": "start",
+              "buildings": [
+                "producer",
+                "lab"
+              ],
+              "units": [
+                "guard"
+              ],
+              "research": [
+                "tools"
+              ]
+            },
+            "player": {
+              "id": "village",
+              "label": "Dorf",
+              "start_era": "start",
+              "units": [
+                "defender"
+              ],
+              "buildings": [
+                "home"
+              ]
+            }
+          },
+          "fog": {
+            "unit_range": 5,
+            "building_range": 5
+          }
+        },
+        "protect": "playerhome",
+        "goal": {
+          "kind": "defeat"
+        },
+        "opponent": {
+          "initial": [
+            {
+              "resource_id": "supply",
+              "amount": 6
+            }
+          ],
+          "reserve": [
+            {
+              "resource_id": "supply",
+              "amount": 1
+            }
+          ],
+          "think_ticks": 8,
+          "max_buildings": 4,
+          "max_units": 3,
+          "build_radius": 4,
+          "risk": 65,
+          "aggression": 70,
+          "building_targets": [
+            {
+              "type": "producer",
+              "count": 1,
+              "priority": 85
+            }
+          ],
+          "unit_targets": [
+            {
+              "type": "guard",
+              "count": 3,
+              "priority": 70
+            }
+          ],
+          "research_priority": [
+            "tools"
+          ]
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "survive",
+              "label": "Lager halten",
+              "kind": "time",
+              "amount": 400
+            },
+            {
+              "id": "safe",
+              "label": "Lager erhalten",
+              "kind": "alive",
+              "entity": "playerhome"
+            },
+            {
+              "id": "win",
+              "label": "Sieg",
+              "kind": "all",
+              "items": [
+                "survive",
+                "safe"
+              ]
+            }
+          ],
+          "win": "win"
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "management_park",
+      "chapter": "Management & Betrieb",
+      "title": "Freizeitpark",
+      "config": {
+        "id": "lab_management_park",
+        "title": "Freizeitpark",
+        "instruction": "Öffne die Stationen und betreue die Gäste.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1800,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "cash",
+            "label": "Kasse",
+            "initial": 10000,
+            "capacity": 100000
+          },
+          {
+            "id": "ingredients",
+            "label": "Zutaten",
+            "initial": 100,
+            "capacity": 1000
+          }
+        ],
+        "buildings": [
+          {
+            "id": "attraction",
+            "label": "Rundfahrt",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          },
+          {
+            "id": "snackbar",
+            "label": "Imbiss",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          }
+        ],
+        "units": [],
+        "starting_buildings": [
+          {
+            "id": "park",
+            "type": "attraction",
+            "side": "player",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "cafe",
+            "type": "snackbar",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "protect": "park",
+        "goal": {
+          "kind": "management",
+          "metric": "served",
+          "amount": 20
+        },
+        "management": {
+          "currency": "cash",
+          "exit": {
+            "x": 0,
+            "y": 4
+          },
+          "profiles": [
+            {
+              "id": "family",
+              "label": "Familie",
+              "budget": 10000,
+              "patience_ticks": 1200,
+              "move_ticks": 5,
+              "min_bind_ticks": 20,
+              "max_visits": 3,
+              "needs": [
+                {
+                  "id": "fun",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                },
+                {
+                  "id": "food",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                }
+              ],
+              "no_offer": "wait",
+              "group_policy": "together",
+              "prefer": [
+                "ride"
+              ]
+            }
+          ],
+          "arrivals": [
+            {
+              "id": "families",
+              "profile": "family",
+              "entry": {
+                "x": 0,
+                "y": 3
+              },
+              "start_tick": 1,
+              "every_ticks": 30,
+              "groups": 12,
+              "size": 3
+            }
+          ],
+          "offers": [
+            {
+              "id": "ride",
+              "label": "Rundfahrt",
+              "site": "park",
+              "entry": {
+                "x": 4,
+                "y": 3
+              },
+              "price": 200,
+              "capacity": 12,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 100,
+              "min_batch": 9,
+              "departure_ticks": 150,
+              "tags": [
+                "ride"
+              ],
+              "fulfill": [
+                {
+                  "need": "fun",
+                  "amount": 100
+                }
+              ],
+              "quality": 90
+            },
+            {
+              "id": "snack",
+              "label": "Imbiss",
+              "site": "cafe",
+              "entry": {
+                "x": 7,
+                "y": 3
+              },
+              "price": 150,
+              "capacity": 6,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 40,
+              "tags": [
+                "food"
+              ],
+              "materials": [
+                {
+                  "resource_id": "ingredients",
+                  "amount": 1
+                }
+              ],
+              "fulfill": [
+                {
+                  "need": "food",
+                  "amount": 100
+                }
+              ],
+              "quality": 80
+            }
+          ],
+          "max_active": 100
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "management_restaurant",
+      "chapter": "Management & Betrieb",
+      "title": "Restaurant",
+      "config": {
+        "id": "lab_management_restaurant",
+        "title": "Restaurant",
+        "instruction": "Öffne die Stationen und betreue die Gäste.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1800,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "cash",
+            "label": "Kasse",
+            "initial": 10000,
+            "capacity": 100000
+          },
+          {
+            "id": "ingredients",
+            "label": "Zutaten",
+            "initial": 100,
+            "capacity": 1000
+          }
+        ],
+        "buildings": [
+          {
+            "id": "dining",
+            "label": "Restaurant",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          }
+        ],
+        "units": [],
+        "starting_buildings": [
+          {
+            "id": "restaurant",
+            "type": "dining",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "protect": "restaurant",
+        "goal": {
+          "kind": "management",
+          "metric": "served",
+          "amount": 12
+        },
+        "management": {
+          "currency": "cash",
+          "exit": {
+            "x": 0,
+            "y": 4
+          },
+          "profiles": [
+            {
+              "id": "guest",
+              "label": "Gäste",
+              "budget": 2000,
+              "patience_ticks": 1200,
+              "move_ticks": 5,
+              "min_bind_ticks": 20,
+              "max_visits": 3,
+              "needs": [
+                {
+                  "id": "meal",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                }
+              ],
+              "no_offer": "wait",
+              "prefer": [
+                "meal"
+              ]
+            }
+          ],
+          "arrivals": [
+            {
+              "id": "guests",
+              "profile": "guest",
+              "entry": {
+                "x": 0,
+                "y": 3
+              },
+              "start_tick": 1,
+              "every_ticks": 70,
+              "groups": 10,
+              "size": 2
+            }
+          ],
+          "offers": [
+            {
+              "id": "meal",
+              "label": "Restaurant",
+              "site": "restaurant",
+              "entry": {
+                "x": 5,
+                "y": 3
+              },
+              "price": 900,
+              "capacity": 4,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 50,
+              "min_batch": 1,
+              "tags": [
+                "meal"
+              ],
+              "quality": 95,
+              "fulfill": [
+                {
+                  "need": "meal",
+                  "amount": 100
+                }
+              ],
+              "process": [
+                {
+                  "id": "sit",
+                  "label": "Platz nehmen",
+                  "ticks": 20
+                },
+                {
+                  "id": "order",
+                  "label": "Bestellen",
+                  "ticks": 20
+                },
+                {
+                  "id": "prepare",
+                  "label": "Zubereiten",
+                  "ticks": 70,
+                  "materials": [
+                    {
+                      "resource_id": "ingredients",
+                      "amount": 2
+                    }
+                  ]
+                },
+                {
+                  "id": "serve",
+                  "label": "Servieren",
+                  "ticks": 20
+                },
+                {
+                  "id": "eat",
+                  "label": "Essen",
+                  "ticks": 60
+                },
+                {
+                  "id": "clean",
+                  "label": "Reinigen",
+                  "ticks": 20
+                }
+              ]
+            }
+          ],
+          "contracts": [
+            {
+              "id": "rent",
+              "label": "Miete",
+              "direction": "cost",
+              "amount": 2000,
+              "due_tick": 600
+            }
+          ],
+          "max_active": 100
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "management_event",
+      "chapter": "Management & Betrieb",
+      "title": "Veranstaltung",
+      "config": {
+        "id": "lab_management_event",
+        "title": "Veranstaltung",
+        "instruction": "Öffne die Stationen und betreue die Gäste.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1800,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "cash",
+            "label": "Kasse",
+            "initial": 10000,
+            "capacity": 100000
+          }
+        ],
+        "buildings": [
+          {
+            "id": "cashdesk",
+            "label": "Kasse",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          },
+          {
+            "id": "entry",
+            "label": "Einlass",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          },
+          {
+            "id": "showstage",
+            "label": "Bühne",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          }
+        ],
+        "units": [],
+        "starting_buildings": [
+          {
+            "id": "box",
+            "type": "cashdesk",
+            "side": "player",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "id": "gatehouse",
+            "type": "entry",
+            "side": "player",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "stage",
+            "type": "showstage",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "protect": "box",
+        "goal": {
+          "kind": "management",
+          "metric": "served",
+          "amount": 60
+        },
+        "management": {
+          "currency": "cash",
+          "exit": {
+            "x": 0,
+            "y": 4
+          },
+          "profiles": [
+            {
+              "id": "fan",
+              "label": "Besucher",
+              "budget": 2500,
+              "patience_ticks": 1200,
+              "move_ticks": 5,
+              "min_bind_ticks": 20,
+              "max_visits": 3,
+              "needs": [
+                {
+                  "id": "music",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                }
+              ],
+              "no_offer": "wait",
+              "prefer": [
+                "entry",
+                "music"
+              ]
+            }
+          ],
+          "arrivals": [
+            {
+              "id": "fans",
+              "profile": "fan",
+              "entry": {
+                "x": 0,
+                "y": 3
+              },
+              "start_tick": 1,
+              "every_ticks": 10,
+              "groups": 25,
+              "size": 1,
+              "reservation": "early"
+            }
+          ],
+          "tickets": [
+            {
+              "id": "concert",
+              "label": "Konzertticket",
+              "price": 500,
+              "quota": 25,
+              "valid_ticks": 1000,
+              "zone": "event"
+            }
+          ],
+          "reservations": [
+            {
+              "id": "early",
+              "offer": "gate",
+              "start_tick": 0,
+              "end_tick": 500,
+              "places": 10,
+              "priority": 10
+            }
+          ],
+          "zones": [
+            {
+              "id": "event",
+              "cells": [
+                {
+                  "x": 5,
+                  "y": 3
+                },
+                {
+                  "x": 6,
+                  "y": 3
+                },
+                {
+                  "x": 7,
+                  "y": 3
+                },
+                {
+                  "x": 8,
+                  "y": 3
+                }
+              ]
+            }
+          ],
+          "offers": [
+            {
+              "id": "ticket",
+              "label": "Ticketkasse",
+              "site": "box",
+              "entry": {
+                "x": 2,
+                "y": 3
+              },
+              "price": 0,
+              "capacity": 1,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 20,
+              "ticket_sale": "concert",
+              "tags": [
+                "entry"
+              ]
+            },
+            {
+              "id": "gate",
+              "label": "Einlass",
+              "site": "gatehouse",
+              "entry": {
+                "x": 4,
+                "y": 3
+              },
+              "price": 0,
+              "capacity": 1,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 15,
+              "requires_ticket": "concert",
+              "consume_ticket": true,
+              "tags": [
+                "entry"
+              ]
+            },
+            {
+              "id": "show",
+              "label": "Konzert",
+              "site": "stage",
+              "entry": {
+                "x": 7,
+                "y": 3
+              },
+              "price": 0,
+              "capacity": 12,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 120,
+              "zone": "event",
+              "tags": [
+                "music"
+              ],
+              "fulfill": [
+                {
+                  "need": "music",
+                  "amount": 100
+                }
+              ],
+              "min_batch": 6,
+              "departure_ticks": 200,
+              "quality": 95
+            }
+          ],
+          "contracts": [
+            {
+              "id": "venue",
+              "label": "Geländemiete",
+              "direction": "cost",
+              "amount": 1500,
+              "due_tick": 100
+            },
+            {
+              "id": "sponsor",
+              "label": "Sponsor",
+              "direction": "income",
+              "amount": 2500,
+              "due_tick": 500,
+              "requires_served": 20
+            }
+          ]
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "management_market",
+      "chapter": "Management & Betrieb",
+      "title": "Filialmarkt",
+      "config": {
+        "id": "lab_management_market",
+        "title": "Filialmarkt",
+        "instruction": "Passe den Preis an. Gewinne Gäste und begleiche Lizenzgebühren.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1200,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "cash",
+            "label": "Kasse",
+            "initial": 10000,
+            "capacity": 100000
+          },
+          {
+            "id": "ingredients",
+            "label": "Zutaten",
+            "initial": 100,
+            "capacity": 1000
+          }
+        ],
+        "buildings": [
+          {
+            "id": "attraction",
+            "label": "Rundfahrt",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          },
+          {
+            "id": "snackbar",
+            "label": "Imbiss",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          }
+        ],
+        "units": [],
+        "starting_buildings": [
+          {
+            "id": "park",
+            "type": "attraction",
+            "side": "player",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "cafe",
+            "type": "snackbar",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "protect": "park",
+        "goal": {
+          "kind": "management",
+          "metric": "served",
+          "amount": 20
+        },
+        "management": {
+          "currency": "cash",
+          "exit": {
+            "x": 0,
+            "y": 4
+          },
+          "profiles": [
+            {
+              "id": "family",
+              "label": "Familie",
+              "budget": 1000,
+              "patience_ticks": 1200,
+              "move_ticks": 1,
+              "min_bind_ticks": 20,
+              "max_visits": 1,
+              "needs": [
+                {
+                  "id": "fun",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                },
+                {
+                  "id": "food",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                }
+              ],
+              "no_offer": "leave",
+              "group_policy": "together",
+              "prefer": [
+                "ride"
+              ]
+            }
+          ],
+          "arrivals": [
+            {
+              "id": "families",
+              "profile": "family",
+              "entry": {
+                "x": 0,
+                "y": 3
+              },
+              "start_tick": 1,
+              "every_ticks": 10,
+              "groups": 90,
+              "size": 1,
+              "site": "branch"
+            }
+          ],
+          "offers": [
+            {
+              "id": "ride",
+              "label": "Rundfahrt",
+              "site": "park",
+              "entry": {
+                "x": 4,
+                "y": 3
+              },
+              "price": 100,
+              "capacity": 10,
+              "servers": 4,
+              "max_queue": 100,
+              "duration_ticks": 5,
+              "min_batch": 9,
+              "departure_ticks": 1,
+              "tags": [
+                "ride"
+              ],
+              "fulfill": [
+                {
+                  "need": "fun",
+                  "amount": 100
+                }
+              ],
+              "quality": 90
+            }
+          ],
+          "max_active": 100,
+          "analytics": {
+            "detail": "statistical",
+            "period_ticks": 100,
+            "backlog_groups": 1000
+          },
+          "market": {
+            "period_ticks": 100,
+            "competitors": [
+              {
+                "id": "rival",
+                "label": "Eckladen",
+                "arrival": "families",
+                "price": 200,
+                "quality": 60,
+                "capital": 1000,
+                "cost": 50,
+                "capacity": 8
+              }
+            ],
+            "franchises": [
+              {
+                "id": "license",
+                "label": "Lizenz",
+                "offers": [
+                  "ride"
+                ],
+                "royalty_percent": 10,
+                "period_fee": 20
+              }
+            ],
+            "managers": [
+              {
+                "id": "manager",
+                "label": "Filialleitung",
+                "site": "branch",
+                "offer": "ride",
+                "budget": 20,
+                "adjust_cost": 5,
+                "every_ticks": 20,
+                "min_price": 50,
+                "max_price": 300,
+                "step": 10,
+                "target_queue": 5
+              }
+            ]
+          }
+        },
+        "operations": {
+          "sites": [
+            {
+              "id": "branch",
+              "label": "Filiale",
+              "buildings": [
+                "park"
+              ],
+              "demand": 100
+            }
+          ]
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "management_analytics",
+      "chapter": "Management & Betrieb",
+      "title": "Nachfrage & Werbung",
+      "config": {
+        "id": "lab_management_analytics",
+        "title": "Nachfrage & Werbung",
+        "instruction": "Öffne die Stationen und betreue die Gäste.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1800,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "cash",
+            "label": "Kasse",
+            "initial": 10000,
+            "capacity": 100000
+          },
+          {
+            "id": "ingredients",
+            "label": "Zutaten",
+            "initial": 100,
+            "capacity": 1000
+          }
+        ],
+        "buildings": [
+          {
+            "id": "attraction",
+            "label": "Rundfahrt",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          },
+          {
+            "id": "snackbar",
+            "label": "Imbiss",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 20,
+            "costs": []
+          }
+        ],
+        "units": [],
+        "starting_buildings": [
+          {
+            "id": "park",
+            "type": "attraction",
+            "side": "player",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "cafe",
+            "type": "snackbar",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "protect": "park",
+        "goal": {
+          "kind": "management",
+          "metric": "served",
+          "amount": 20
+        },
+        "management": {
+          "currency": "cash",
+          "exit": {
+            "x": 0,
+            "y": 4
+          },
+          "profiles": [
+            {
+              "id": "family",
+              "label": "Familie",
+              "budget": 10000,
+              "patience_ticks": 1200,
+              "move_ticks": 5,
+              "min_bind_ticks": 20,
+              "max_visits": 3,
+              "needs": [
+                {
+                  "id": "fun",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                },
+                {
+                  "id": "food",
+                  "initial": 100,
+                  "max": 100,
+                  "rate": 1,
+                  "weight": 3
+                }
+              ],
+              "no_offer": "wait",
+              "group_policy": "together",
+              "prefer": [
+                "ride"
+              ]
+            }
+          ],
+          "arrivals": [
+            {
+              "id": "families",
+              "profile": "family",
+              "entry": {
+                "x": 0,
+                "y": 3
+              },
+              "start_tick": 1,
+              "every_ticks": 30,
+              "groups": 12,
+              "size": 3
+            }
+          ],
+          "offers": [
+            {
+              "id": "ride",
+              "label": "Rundfahrt",
+              "site": "park",
+              "entry": {
+                "x": 4,
+                "y": 3
+              },
+              "price": 200,
+              "capacity": 12,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 100,
+              "min_batch": 9,
+              "departure_ticks": 150,
+              "tags": [
+                "ride"
+              ],
+              "fulfill": [
+                {
+                  "need": "fun",
+                  "amount": 100
+                }
+              ],
+              "quality": 90
+            },
+            {
+              "id": "snack",
+              "label": "Imbiss",
+              "site": "cafe",
+              "entry": {
+                "x": 7,
+                "y": 3
+              },
+              "price": 150,
+              "capacity": 6,
+              "servers": 1,
+              "max_queue": 100,
+              "duration_ticks": 40,
+              "tags": [
+                "food"
+              ],
+              "materials": [
+                {
+                  "resource_id": "ingredients",
+                  "amount": 1
+                }
+              ],
+              "fulfill": [
+                {
+                  "need": "food",
+                  "amount": 100
+                }
+              ],
+              "quality": 80
+            }
+          ],
+          "max_active": 100,
+          "analytics": {
+            "period_ticks": 100,
+            "detail": "statistical",
+            "backlog_groups": 120,
+            "reputation_weight": 20,
+            "windows": [
+              {
+                "start_tick": 0,
+                "end_tick": 200,
+                "percent": 150
+              }
+            ],
+            "campaigns": [
+              {
+                "id": "flyers",
+                "label": "Parkwerbung",
+                "cost": 100,
+                "duration_ticks": 200,
+                "boost_percent": 50
+              }
+            ]
+          }
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "operations_lab",
+      "chapter": "Management & Betrieb",
+      "title": "Personal, Versorgung & Montage",
+      "config": {
+        "id": "lab_operations_lab",
+        "title": "Personal, Versorgung & Montage",
+        "instruction": "Plane Personal, Veranstaltungen, Versorgung, Fahrten und Produkte.",
+        "columns": 8,
+        "rows": 6,
+        "duration_ticks": 1600,
+        "blocked": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 5
+          }
+        ],
+        "resources": [
+          {
+            "id": "coin",
+            "label": "Münzen",
+            "initial": 30,
+            "capacity": 100
+          },
+          {
+            "id": "grain",
+            "label": "Korn",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "flour",
+            "label": "Mehl",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "water",
+            "label": "Wasser",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "bread",
+            "label": "Brot",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "bran",
+            "label": "Kleie",
+            "initial": 0,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "farm",
+            "label": "Korngarten",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 2
+              }
+            ],
+            "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+            "storage": [
+              {
+                "resource_id": "grain",
+                "capacity": 8
+              }
+            ]
+          },
+          {
+            "id": "mill",
+            "label": "Mühle",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "sprite_asset_id": "4c02e2d39bb377b3745f40500f0bea0d.webp",
+            "storage": [
+              {
+                "resource_id": "grain",
+                "capacity": 6
+              },
+              {
+                "resource_id": "flour",
+                "capacity": 4
+              }
+            ]
+          },
+          {
+            "id": "bakery",
+            "label": "Bäckerei",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+            "storage": [
+              {
+                "resource_id": "flour",
+                "capacity": 4
+              },
+              {
+                "resource_id": "water",
+                "capacity": 6
+              },
+              {
+                "resource_id": "bread",
+                "capacity": 6
+              },
+              {
+                "resource_id": "bran",
+                "capacity": 6
+              }
+            ]
+          },
+          {
+            "id": "market",
+            "label": "Markt-Lager",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 8
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Wache",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "train_ticks": 30
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "field",
+            "type": "farm",
+            "side": "player",
+            "x": 0,
+            "y": 2,
+            "stock": [
+              {
+                "resource_id": "grain",
+                "amount": 6
+              }
+            ]
+          },
+          {
+            "id": "millhouse",
+            "type": "mill",
+            "side": "player",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "id": "oven",
+            "type": "bakery",
+            "side": "player",
+            "x": 5,
+            "y": 3,
+            "stock": [
+              {
+                "resource_id": "flour",
+                "amount": 4
+              },
+              {
+                "resource_id": "water",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "home",
+            "type": "market",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [],
+        "logistics": {
+          "step_ticks": 8,
+          "max_carriers": 4,
+          "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+          "starting_routes": []
+        },
+        "protect": "home",
+        "goal": {
+          "kind": "operations",
+          "task": "final"
+        },
+        "operations": {
+          "day_ticks": 1600,
+          "currency": "coin",
+          "roles": [
+            {
+              "id": "tech",
+              "label": "Technik"
+            },
+            {
+              "id": "cook",
+              "label": "Küche"
+            }
+          ],
+          "qualifications": [
+            "electric"
+          ],
+          "training": [
+            {
+              "qualification": "electric",
+              "duration_ticks": 15,
+              "cost": 2,
+              "roles": [
+                "tech"
+              ]
+            }
+          ],
+          "staff": [
+            {
+              "id": "worker",
+              "label": "Techniker",
+              "role": "tech",
+              "qualifications": [
+                "electric"
+              ],
+              "home": "home",
+              "shifts": [
+                {
+                  "start": 0,
+                  "end": 1600,
+                  "breaks": [
+                    {
+                      "start": 1250,
+                      "end": 1300
+                    }
+                  ]
+                }
+              ],
+              "wage": 1,
+              "pay_ticks": 400,
+              "move_ticks": 2
+            },
+            {
+              "id": "baker",
+              "label": "Bäcker",
+              "role": "cook",
+              "home": "oven",
+              "shifts": [
+                {
+                  "start": 0,
+                  "end": 1600
+                }
+              ]
+            }
+          ],
+          "tasks": [
+            {
+              "id": "urgent",
+              "label": "Anschluss prüfen",
+              "site": "oven",
+              "release_tick": 1,
+              "priority": 90,
+              "duration_ticks": 20,
+              "staff": [
+                {
+                  "role": "tech",
+                  "count": 1,
+                  "qualification": "electric"
+                }
+              ],
+              "materials": [
+                {
+                  "resource_id": "water",
+                  "amount": 1
+                }
+              ]
+            },
+            {
+              "id": "follow",
+              "label": "Mühle prüfen",
+              "site": "millhouse",
+              "release_tick": 1,
+              "priority": 50,
+              "duration_ticks": 20,
+              "staff": [
+                {
+                  "role": "tech",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "final",
+              "label": "Abnahme",
+              "site": "home",
+              "release_tick": 1500,
+              "priority": 0,
+              "duration_ticks": 10,
+              "requires": [
+                "urgent",
+                "follow"
+              ],
+              "staff": [],
+              "auto": false
+            }
+          ],
+          "calendar": [
+            {
+              "id": "setup",
+              "label": "Aufbau",
+              "site": "home",
+              "start_tick": 12,
+              "setup_ticks": 10,
+              "open_ticks": 30,
+              "teardown_ticks": 10,
+              "followup_ticks": 5
+            },
+            {
+              "id": "opening",
+              "label": "Fester Einlass",
+              "site": "home",
+              "start_tick": 20,
+              "setup_ticks": 0,
+              "open_ticks": 5,
+              "teardown_ticks": 0,
+              "requires": [
+                "setup"
+              ],
+              "fixed": true
+            },
+            {
+              "id": "flex",
+              "label": "Technikprobe",
+              "site": "home",
+              "start_tick": 20,
+              "setup_ticks": 0,
+              "open_ticks": 10,
+              "teardown_ticks": 0,
+              "requires": [
+                "setup"
+              ],
+              "buffer_ticks": 2
+            }
+          ],
+          "utilities": {
+            "nodes": [
+              {
+                "id": "source",
+                "building": "field",
+                "medium": "energy",
+                "production": 5
+              },
+              {
+                "id": "mill",
+                "building": "millhouse",
+                "medium": "energy",
+                "demand": 2,
+                "priority": 3
+              },
+              {
+                "id": "oven",
+                "building": "oven",
+                "medium": "energy",
+                "demand": 3,
+                "priority": 10
+              }
+            ],
+            "links": [
+              {
+                "id": "line_oven",
+                "from": "source",
+                "to": "oven",
+                "capacity": 3
+              },
+              {
+                "id": "line_mill",
+                "from": "source",
+                "to": "mill",
+                "capacity": 2
+              }
+            ]
+          },
+          "sites": [
+            {
+              "id": "north",
+              "label": "Nordfiliale",
+              "buildings": [
+                "field",
+                "millhouse"
+              ],
+              "rent": 1,
+              "rent_ticks": 100,
+              "budget": 20
+            },
+            {
+              "id": "south",
+              "label": "Südfiliale",
+              "buildings": [
+                "oven",
+                "home"
+              ],
+              "rent": 1,
+              "rent_ticks": 100,
+              "budget": 30
+            }
+          ],
+          "routes": [
+            {
+              "id": "delivery",
+              "label": "Filialfahrt",
+              "stations": [
+                "oven",
+                "home"
+              ],
+              "dwell_ticks": 5,
+              "departure_ticks": 5,
+              "cargo": [
+                {
+                  "source": "oven",
+                  "target": "home",
+                  "resource_id": "bread",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "vehicles": [
+            {
+              "id": "van",
+              "label": "Lieferwagen",
+              "route": "delivery",
+              "home": "oven",
+              "capacity": 3,
+              "move_ticks": 3,
+              "maintenance_after": 20,
+              "maintenance_ticks": 15,
+              "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+            }
+          ],
+          "interiors": [
+            {
+              "building": "home",
+              "floors": [
+                {
+                  "id": "floor",
+                  "columns": 4,
+                  "rows": 4,
+                  "entry": [
+                    {
+                      "x": 0,
+                      "y": 0
+                    }
+                  ],
+                  "doors": [
+                    {
+                      "x": 0,
+                      "y": 1
+                    }
+                  ]
+                }
+              ],
+              "furniture": [
+                {
+                  "id": "chair",
+                  "label": "Stuhl",
+                  "width": 1,
+                  "height": 1,
+                  "capacity": 1,
+                  "access": "south",
+                  "clean_ticks": 10
+                },
+                {
+                  "id": "table",
+                  "label": "Tisch",
+                  "width": 1,
+                  "height": 1,
+                  "capacity": 0,
+                  "access": "east"
+                }
+              ],
+              "initial": [
+                {
+                  "id": "seat",
+                  "type": "chair",
+                  "floor": "floor",
+                  "x": 1,
+                  "y": 1,
+                  "rotation": 0
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "recipe",
+              "label": "Brot",
+              "site": "oven",
+              "board": {
+                "mode": "free_design",
+                "question": "Lege das Rezept.",
+                "definition_id": "recipe_def",
+                "definition_revision": 1,
+                "parts": [
+                  {
+                    "id": "flour_piece",
+                    "label": "Mehl",
+                    "quantity": 3,
+                    "w": 0.15,
+                    "h": 0.15
+                  }
+                ],
+                "slots": []
+              },
+              "ingredients": [
+                {
+                  "part": "flour_piece",
+                  "resource_id": "flour",
+                  "amount": 1,
+                  "cost": 2
+                }
+              ],
+              "output": {
+                "resource_id": "bread",
+                "amount": 1
+              },
+              "duration_ticks": 20,
+              "staff": [
+                {
+                  "role": "cook",
+                  "count": 1
+                }
+              ],
+              "price": 5,
+              "price_limit": 7
+            }
+          ]
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "opponent_local_lab",
+      "chapter": "Wirtschaft & Logistik",
+      "title": "Zwei Siedlungen",
+      "config": {
+        "id": "lab_opponent_local_lab",
+        "title": "Zwei Siedlungen",
+        "instruction": "Beobachte: Die Nachbarn weisen Personal zu, beliefern ihre Häuser und kaufen Wasser selbstständig am Markt. Halte dein Lager.",
+        "columns": 12,
+        "rows": 6,
+        "duration_ticks": 1000,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "coin",
+            "label": "Münzen",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "bread",
+            "label": "Brot",
+            "initial": 0,
+            "capacity": 40
+          },
+          {
+            "id": "water",
+            "label": "Wasser",
+            "initial": 0,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "bakery",
+            "label": "Bäckerei",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              }
+            ],
+            "recipe": {
+              "inputs": [],
+              "outputs": [
+                {
+                  "resource_id": "bread",
+                  "amount": 2
+                }
+              ],
+              "duration_ticks": 20
+            }
+          },
+          {
+            "id": "market",
+            "label": "Markt",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              },
+              {
+                "resource_id": "water",
+                "capacity": 12
+              }
+            ]
+          },
+          {
+            "id": "house",
+            "label": "Wohnhaus",
+            "width": 1,
+            "height": 1,
+            "health": 40,
+            "build_ticks": 20,
+            "costs": [],
+            "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+            "storage": [
+              {
+                "resource_id": "bread",
+                "capacity": 12
+              },
+              {
+                "resource_id": "water",
+                "capacity": 12
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Wache",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "coin",
+                "amount": 3
+              }
+            ],
+            "train_ticks": 30
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "oven",
+            "type": "bakery",
+            "side": "player",
+            "x": 1,
+            "y": 2,
+            "stock": [
+              {
+                "resource_id": "bread",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "market",
+            "type": "market",
+            "side": "player",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "house",
+            "type": "house",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "ai_oven",
+            "type": "bakery",
+            "side": "enemy",
+            "x": 7,
+            "y": 1,
+            "stock": [
+              {
+                "resource_id": "bread",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "ai_market",
+            "type": "market",
+            "side": "enemy",
+            "x": 9,
+            "y": 1
+          },
+          {
+            "id": "ai_house",
+            "type": "house",
+            "side": "enemy",
+            "x": 11,
+            "y": 1
+          }
+        ],
+        "starting_units": [],
+        "logistics": {
+          "step_ticks": 6,
+          "max_carriers": 4,
+          "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+          "starting_routes": [
+            {
+              "source": "oven",
+              "target": "market",
+              "resource_id": "bread",
+              "amount": 2
+            },
+            {
+              "source": "oven",
+              "target": "house",
+              "resource_id": "bread",
+              "amount": 2
+            },
+            {
+              "source": "market",
+              "target": "house",
+              "resource_id": "water",
+              "amount": 2
+            }
+          ]
+        },
+        "protect": "house",
+        "goal": {
+          "kind": "population",
+          "amount": 4
+        },
+        "civic": {
+          "cycle_ticks": 200,
+          "housing": [
+            {
+              "building": "house",
+              "capacity": 6,
+              "initial": 3,
+              "needs": [
+                {
+                  "resource_id": "bread",
+                  "amount": 1
+                },
+                {
+                  "resource_id": "water",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "currency": "coin",
+          "offers": [
+            {
+              "id": "bread_sale",
+              "market": "market",
+              "direction": "export",
+              "resource_id": "bread",
+              "amount": 2,
+              "price": 4,
+              "lots": 3
+            },
+            {
+              "id": "water_buy",
+              "market": "market",
+              "direction": "import",
+              "resource_id": "water",
+              "amount": 8,
+              "price": 5,
+              "lots": 3
+            }
+          ]
+        },
+        "economy": {
+          "jobs": [
+            {
+              "building": "bakery",
+              "slots": 1,
+              "minimum": 1,
+              "initial": 0,
+              "roles": [
+                "recipe"
+              ]
+            },
+            {
+              "building": "market",
+              "slots": 2,
+              "minimum": 1,
+              "initial": 2,
+              "roles": [
+                "transport",
+                "service"
+              ]
+            }
+          ],
+          "tiers": [
+            {
+              "building": "house",
+              "promotion_cycles": 1,
+              "demotion_cycles": 2,
+              "levels": [
+                {
+                  "label": "Dorf",
+                  "capacity": 3,
+                  "needs": [
+                    {
+                      "resource_id": "bread",
+                      "amount": 1
+                    },
+                    {
+                      "resource_id": "water",
+                      "amount": 1
+                    }
+                  ],
+                  "tax": 1
+                },
+                {
+                  "label": "Bürger",
+                  "capacity": 6,
+                  "needs": [
+                    {
+                      "resource_id": "bread",
+                      "amount": 1
+                    },
+                    {
+                      "resource_id": "water",
+                      "amount": 1
+                    }
+                  ],
+                  "tax": 2,
+                  "services": [
+                    "market_service"
+                  ]
+                }
+              ]
+            }
+          ],
+          "services": [
+            {
+              "id": "market_service",
+              "building": "market",
+              "radius": 3
+            }
+          ],
+          "maintenance": [
+            {
+              "building": "bakery",
+              "interval_ticks": 180,
+              "costs": [
+                {
+                  "resource_id": "coin",
+                  "amount": 1
+                }
+              ]
+            }
+          ],
+          "suppliers": [
+            {
+              "id": "bread_buyer",
+              "label": "Kornhandel",
+              "cash": 24,
+              "cash_capacity": 40,
+              "stock": [
+                {
+                  "resource_id": "bread",
+                  "amount": 0,
+                  "capacity": 12
+                }
+              ]
+            },
+            {
+              "id": "water_seller",
+              "label": "Quellhandel",
+              "cash": 0,
+              "cash_capacity": 40,
+              "stock": [
+                {
+                  "resource_id": "water",
+                  "amount": 12,
+                  "capacity": 12
+                }
+              ]
+            }
+          ],
+          "prices": [
+            {
+              "offer": "bread_sale",
+              "supplier": "bread_buyer",
+              "min_price": 4,
+              "max_price": 6
+            },
+            {
+              "offer": "water_buy",
+              "supplier": "water_seller",
+              "min_price": 5,
+              "max_price": 7
+            }
+          ]
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "time",
+              "label": "Lager halten",
+              "kind": "time",
+              "amount": 600
+            },
+            {
+              "id": "safe",
+              "label": "Lager erhalten",
+              "kind": "alive",
+              "entity": "house"
+            },
+            {
+              "id": "win",
+              "label": "Sieg",
+              "kind": "all",
+              "items": [
+                "time",
+                "safe"
+              ]
+            }
+          ],
+          "win": "win"
+        },
+        "opponent": {
+          "initial": [],
+          "reserve": [],
+          "think_ticks": 4,
+          "max_buildings": 3,
+          "max_units": 0,
+          "build_radius": 4,
+          "risk": 20,
+          "aggression": 0,
+          "trade_offers": [
+            "bread_sale",
+            "water_buy"
+          ],
+          "local": {}
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "tactics_lab",
+      "chapter": "Szenarien & Taktik",
+      "title": "Formationen & Begleitung",
+      "config": {
+        "id": "lab_tactics_lab",
+        "title": "Formationen & Begleitung",
+        "instruction": "Wache wählen, Verhalten öffnen und eine Figur begleiten. Rückzug führt zum eigenen Sammelplatz.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 800,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "supply",
+            "label": "Vorräte",
+            "initial": 12,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "home",
+            "label": "Lager",
+            "width": 1,
+            "height": 1,
+            "health": 120,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 6
+              }
+            ],
+            "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp"
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Wache",
+            "health": 100,
+            "move_ticks": 4,
+            "damage": 12,
+            "range": 1,
+            "attack_ticks": 8,
+            "projectile_ticks": 2,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 22,
+            "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+          },
+          {
+            "id": "scout",
+            "label": "Kundschafter",
+            "health": 25,
+            "move_ticks": 8,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 3,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "train_ticks": 20,
+            "sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp"
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "playerhome",
+            "type": "home",
+            "side": "player",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "enemyhome",
+            "type": "home",
+            "side": "enemy",
+            "x": 9,
+            "y": 6
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "follower",
+            "type": "guard",
+            "side": "player",
+            "x": 1,
+            "y": 2
+          },
+          {
+            "id": "leader",
+            "type": "guard",
+            "side": "player",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "id": "defense",
+            "type": "guard",
+            "side": "player",
+            "x": 2,
+            "y": 4
+          },
+          {
+            "id": "foe",
+            "type": "scout",
+            "side": "enemy",
+            "x": 5,
+            "y": 4
+          }
+        ],
+        "protect": "playerhome",
+        "goal": {
+          "kind": "defeat"
+        },
+        "tactics": {
+          "defend_radius": 3,
+          "escort_radius": 2,
+          "replan_ticks": 5,
+          "allow_disband": true,
+          "safe_points": [
+            {
+              "side": "player",
+              "x": 0,
+              "y": 2
+            },
+            {
+              "side": "enemy",
+              "x": 9,
+              "y": 4
+            }
+          ],
+          "bot_retreat_hp_percent": 60,
+          "cover_weight": 7
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "survive",
+              "label": "Lager halten",
+              "kind": "time",
+              "amount": 400
+            },
+            {
+              "id": "safe",
+              "label": "Lager erhalten",
+              "kind": "alive",
+              "entity": "playerhome"
+            },
+            {
+              "id": "win",
+              "label": "Sieg",
+              "kind": "all",
+              "items": [
+                "survive",
+                "safe"
+              ]
+            }
+          ],
+          "win": "win"
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "campaign_lab",
+      "chapter": "Szenarien & Taktik",
+      "title": "Held & Forschung",
+      "config": {
+        "id": "lab_campaign_lab",
+        "title": "Held & Forschung",
+        "instruction": "Forsche und führe deinen Helden zum Nebelpass.",
+        "columns": 8,
+        "rows": 6,
+        "duration_ticks": 800,
+        "blocked": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 5
+          }
+        ],
+        "resources": [
+          {
+            "id": "supply",
+            "label": "Vorrat",
+            "initial": 16,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "lab",
+            "label": "Sternenlabor",
+            "width": 2,
+            "height": 2,
+            "health": 40,
+            "build_ticks": 30,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 6
+              }
+            ],
+            "produces": {
+              "resource_id": "supply",
+              "amount": 1
+            },
+            "interval_ticks": 4
+          },
+          {
+            "id": "workshop",
+            "label": "Sternenwerkstatt",
+            "width": 1,
+            "height": 1,
+            "health": 18,
+            "build_ticks": 40,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "trains": [
+              "guard"
+            ],
+            "requires_research": [
+              "tools"
+            ]
+          },
+          {
+            "id": "shadow",
+            "label": "Schattenmal",
+            "width": 1,
+            "height": 1,
+            "health": 12,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 40
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Sternenhüter",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 40,
+            "requires_research": [
+              "guardian"
+            ]
+          }
+        ],
+        "research": [
+          {
+            "id": "tools",
+            "label": "Werkzeugkunde",
+            "description": "Eröffnet die Sternenwerkstatt.",
+            "facility": "lab",
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 2
+              }
+            ],
+            "duration_ticks": 60
+          },
+          {
+            "id": "guardian",
+            "label": "Hütertraining",
+            "description": "Schaltet den Sternenhüter und mehr Angriffskraft frei.",
+            "facility": "lab",
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "duration_ticks": 100,
+            "requires": [
+              "tools"
+            ],
+            "unit_damage_bonus": {
+              "unit": "guard",
+              "amount": 2
+            }
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "lab",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "enemy",
+            "type": "shadow",
+            "side": "enemy",
+            "x": 6,
+            "y": 2
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "side": "player",
+            "type": "guard",
+            "x": 3,
+            "y": 2
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "stockpile",
+          "resource": "supply",
+          "amount": 20
+        },
+        "development": {
+          "fog": {
+            "unit_range": 2,
+            "building_range": 2,
+            "line_of_sight": true
+          },
+          "diplomacy": {
+            "initial": "neutral"
+          },
+          "heroes": [
+            {
+              "unit": "guard",
+              "thresholds": [
+                3
+              ],
+              "xp_hit": 1,
+              "xp_kill": 3,
+              "talents": [
+                {
+                  "id": "support",
+                  "label": "Stärkung",
+                  "level": 2,
+                  "ability": "ward"
+                }
+              ]
+            }
+          ],
+          "equipment": [
+            {
+              "id": "badge",
+              "label": "Abzeichen",
+              "damage_bonus": 3
+            }
+          ],
+          "encounters": [
+            {
+              "id": "guide",
+              "label": "Wegweiserin",
+              "x": 3,
+              "y": 3,
+              "choices": [
+                {
+                  "id": "help",
+                  "label": "Helfen",
+                  "costs": [
+                    {
+                      "resource_id": "supply",
+                      "amount": 1
+                    }
+                  ],
+                  "xp": 3,
+                  "equipment": "badge"
+                }
+              ]
+            }
+          ],
+          "abilities": [
+            {
+              "id": "ward",
+              "label": "Schild",
+              "unit": "guard",
+              "target": "self",
+              "effect": "shield",
+              "amount": 5,
+              "duration_ticks": 20,
+              "range": 0,
+              "cooldown_ticks": 1,
+              "costs": [],
+              "stacking": "add"
+            }
+          ],
+          "stealth": [
+            {
+              "unit": "guard",
+              "detection_range": 1
+            }
+          ],
+          "campaign": {
+            "slot": "adventure",
+            "members": [
+              {
+                "spawn": "hero",
+                "hero_id": "wanderer"
+              }
+            ]
+          }
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "tools",
+              "kind": "research",
+              "label": "Werkzeugkunde",
+              "target": "tools"
+            },
+            {
+              "id": "pass",
+              "kind": "arrive",
+              "label": "Nebelpass erreichen",
+              "entity": "hero",
+              "area": {
+                "x": 5,
+                "y": 4,
+                "width": 1,
+                "height": 1
+              }
+            },
+            {
+              "id": "win",
+              "label": "Ziel",
+              "kind": "all",
+              "items": [
+                "tools",
+                "pass"
+              ]
+            }
+          ],
+          "win": "win"
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "terrain_transport_lab",
+      "chapter": "Gelände & Kampf",
+      "title": "Schiffstransport",
+      "config": {
+        "id": "lab_terrain_transport_lab",
+        "title": "Schiffstransport",
+        "instruction": "Schiff wählen, Wache aufnehmen und an der südlichen Anlegestelle absetzen.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1600,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "stone",
+            "label": "Stein",
+            "initial": 50,
+            "capacity": 100
+          }
+        ],
+        "buildings": [
+          {
+            "id": "keep",
+            "label": "Wacht",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 20
+              }
+            ]
+          },
+          {
+            "id": "wall",
+            "label": "Mauer",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 3
+              }
+            ]
+          },
+          {
+            "id": "gate",
+            "label": "Tor",
+            "width": 1,
+            "height": 1,
+            "health": 36,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "ramp",
+            "label": "Aufgang",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "id": "tower",
+            "label": "Turm",
+            "width": 1,
+            "height": 1,
+            "health": 50,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 8
+              }
+            ]
+          },
+          {
+            "id": "bridge",
+            "label": "Brücke",
+            "width": 1,
+            "height": 1,
+            "health": 35,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 5
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Hüter",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "siege",
+            "label": "Belagerer",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "ship",
+            "label": "Kahn",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "scout",
+            "label": "Flieger",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "miner",
+            "label": "Gräber",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 1,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "keep",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cross",
+            "type": "bridge",
+            "side": "player",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "door",
+            "type": "gate",
+            "side": "player",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "id": "steps",
+            "type": "ramp",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "parapet",
+            "type": "wall",
+            "side": "player",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "lookout",
+            "type": "tower",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "boat",
+            "type": "ship",
+            "side": "player",
+            "x": 4,
+            "y": 0
+          },
+          {
+            "id": "air",
+            "type": "scout",
+            "side": "player",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "id": "dig",
+            "type": "miner",
+            "side": "player",
+            "x": 1,
+            "y": 6
+          },
+          {
+            "id": "shore",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 0
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "defeat"
+        },
+        "terrain": {
+          "tiles": [
+            {
+              "x": 4,
+              "y": 0,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            }
+          ],
+          "movement": [
+            {
+              "unit": "siege",
+              "kind": "land",
+              "siege_bonus": 7
+            },
+            {
+              "unit": "ship",
+              "kind": "water",
+              "transport": {
+                "capacity": 2,
+                "profiles": [
+                  "land"
+                ],
+                "range": 1,
+                "loss": "retreat"
+              }
+            },
+            {
+              "unit": "scout",
+              "kind": "air",
+              "width": 2
+            },
+            {
+              "unit": "miner",
+              "kind": "underground"
+            }
+          ],
+          "fortifications": [
+            {
+              "building": "wall",
+              "kind": "wall",
+              "armor": 2,
+              "repair": {
+                "amount": 8,
+                "costs": [
+                  {
+                    "resource_id": "stone",
+                    "amount": 1
+                  }
+                ]
+              }
+            },
+            {
+              "building": "gate",
+              "kind": "gate"
+            },
+            {
+              "building": "ramp",
+              "kind": "ramp"
+            },
+            {
+              "building": "tower",
+              "kind": "tower",
+              "weapon": {
+                "damage": 4,
+                "range": 3,
+                "attack_ticks": 12,
+                "projectile_ticks": 4,
+                "crew_required": true
+              }
+            },
+            {
+              "building": "bridge",
+              "kind": "bridge"
+            }
+          ],
+          "passages": [
+            {
+              "from": {
+                "x": 1,
+                "y": 6
+              },
+              "to": {
+                "x": 3,
+                "y": 6
+              },
+              "profiles": [
+                "underground"
+              ]
+            }
+          ],
+          "collapse": "retreat",
+          "formations": [
+            "spread",
+            "line",
+            "column",
+            "wedge",
+            "square"
+          ]
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "boat",
+              "kind": "arrive",
+              "label": "Boot am Landepunkt",
+              "entity": "boat",
+              "area": {
+                "x": 4,
+                "y": 5,
+                "width": 1,
+                "height": 1
+              }
+            },
+            {
+              "id": "shore",
+              "kind": "arrive",
+              "label": "Wache am Ufer",
+              "entity": "shore",
+              "area": {
+                "x": 3,
+                "y": 5,
+                "width": 1,
+                "height": 1
+              }
+            },
+            {
+              "id": "win",
+              "label": "Ziel",
+              "kind": "all",
+              "items": [
+                "boat",
+                "shore"
+              ]
+            }
+          ],
+          "win": "win"
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "terrain_operations_lab",
+      "chapter": "Gelände & Kampf",
+      "title": "Steg & Tunnel",
+      "config": {
+        "id": "lab_terrain_operations_lab",
+        "title": "Steg & Tunnel",
+        "instruction": "Lege einen Steg und grabe einen Tunnel.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1600,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "stone",
+            "label": "Stein",
+            "initial": 50,
+            "capacity": 100
+          }
+        ],
+        "buildings": [
+          {
+            "id": "keep",
+            "label": "Wacht",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 20
+              }
+            ]
+          },
+          {
+            "id": "wall",
+            "label": "Mauer",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 3
+              }
+            ]
+          },
+          {
+            "id": "gate",
+            "label": "Tor",
+            "width": 1,
+            "height": 1,
+            "health": 36,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "ramp",
+            "label": "Aufgang",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "id": "tower",
+            "label": "Turm",
+            "width": 1,
+            "height": 1,
+            "health": 50,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 8
+              }
+            ]
+          },
+          {
+            "id": "bridge",
+            "label": "Brücke",
+            "width": 1,
+            "height": 1,
+            "health": 35,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 5
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Hüter",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "siege",
+            "label": "Belagerer",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "ship",
+            "label": "Kahn",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "scout",
+            "label": "Flieger",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "miner",
+            "label": "Gräber",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 1,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "keep",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cross",
+            "type": "bridge",
+            "side": "player",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "door",
+            "type": "gate",
+            "side": "player",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "id": "steps",
+            "type": "ramp",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "parapet",
+            "type": "wall",
+            "side": "player",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "lookout",
+            "type": "tower",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "boat",
+            "type": "ship",
+            "side": "player",
+            "x": 4,
+            "y": 0
+          },
+          {
+            "id": "air",
+            "type": "scout",
+            "side": "player",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "id": "dig",
+            "type": "miner",
+            "side": "player",
+            "x": 1,
+            "y": 6
+          },
+          {
+            "id": "shore",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 0
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "defeat"
+        },
+        "terrain": {
+          "tiles": [
+            {
+              "x": 4,
+              "y": 0,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "surface": "land",
+              "height": 0,
+              "owner": "enemy"
+            }
+          ],
+          "movement": [
+            {
+              "unit": "siege",
+              "kind": "land",
+              "siege_bonus": 7
+            },
+            {
+              "unit": "ship",
+              "kind": "water",
+              "transport": {
+                "capacity": 2,
+                "profiles": [
+                  "land"
+                ],
+                "range": 1,
+                "loss": "retreat"
+              }
+            },
+            {
+              "unit": "scout",
+              "kind": "air",
+              "width": 2
+            },
+            {
+              "unit": "miner",
+              "kind": "underground"
+            }
+          ],
+          "fortifications": [
+            {
+              "building": "wall",
+              "kind": "wall",
+              "armor": 2,
+              "repair": {
+                "amount": 8,
+                "costs": [
+                  {
+                    "resource_id": "stone",
+                    "amount": 1
+                  }
+                ]
+              }
+            },
+            {
+              "building": "gate",
+              "kind": "gate"
+            },
+            {
+              "building": "ramp",
+              "kind": "ramp"
+            },
+            {
+              "building": "tower",
+              "kind": "tower",
+              "weapon": {
+                "damage": 4,
+                "range": 3,
+                "attack_ticks": 12,
+                "projectile_ticks": 4,
+                "crew_required": true
+              }
+            },
+            {
+              "building": "bridge",
+              "kind": "bridge"
+            }
+          ],
+          "passages": [
+            {
+              "from": {
+                "x": 1,
+                "y": 6
+              },
+              "to": {
+                "x": 3,
+                "y": 6
+              },
+              "profiles": [
+                "underground"
+              ]
+            }
+          ],
+          "collapse": "retreat",
+          "formations": [
+            "spread",
+            "line",
+            "column",
+            "wedge",
+            "square"
+          ],
+          "operations": [
+            {
+              "id": "crossing",
+              "label": "Steg auslegen",
+              "units": [
+                "guard"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 2
+                }
+              ],
+              "range": 1,
+              "from": [
+                "water"
+              ],
+              "change": {
+                "surface": "land",
+                "buildable": false
+              },
+              "temporary_ticks": 90
+            },
+            {
+              "id": "dig",
+              "label": "Tunnel graben",
+              "units": [
+                "miner"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 2
+                }
+              ],
+              "range": 1,
+              "from": [
+                "land",
+                "rock"
+              ],
+              "change": {
+                "tunnel": true
+              }
+            },
+            {
+              "id": "claim",
+              "label": "Bauplatz sichern",
+              "units": [
+                "guard"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 1
+                }
+              ],
+              "range": 1,
+              "from": [
+                "land"
+              ],
+              "change": {
+                "owner": "player"
+              }
+            }
+          ]
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "ford",
+              "kind": "arrive",
+              "label": "Anderes Ufer erreichen",
+              "entity": "hero",
+              "area": {
+                "x": 5,
+                "y": 4,
+                "width": 1,
+                "height": 1
+              }
+            },
+            {
+              "id": "mine",
+              "kind": "arrive",
+              "label": "Tunnel erreichen",
+              "entity": "dig",
+              "area": {
+                "x": 2,
+                "y": 6,
+                "width": 1,
+                "height": 1
+              }
+            },
+            {
+              "id": "win",
+              "label": "Ziel",
+              "kind": "all",
+              "items": [
+                "ford",
+                "mine"
+              ]
+            }
+          ],
+          "win": "win"
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "terrain_combat_lab",
+      "chapter": "Gelände & Kampf",
+      "title": "Belagerung & Deckung",
+      "config": {
+        "id": "lab_terrain_combat_lab",
+        "title": "Belagerung & Deckung",
+        "instruction": "Öffne das Tor, nutze den Aufgang und schütze die Wacht.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1600,
+        "blocked": [],
+        "resources": [
+          {
+            "id": "stone",
+            "label": "Stein",
+            "initial": 50,
+            "capacity": 100
+          }
+        ],
+        "buildings": [
+          {
+            "id": "keep",
+            "label": "Wacht",
+            "width": 1,
+            "height": 1,
+            "health": 100,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 20
+              }
+            ]
+          },
+          {
+            "id": "wall",
+            "label": "Mauer",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 3
+              }
+            ]
+          },
+          {
+            "id": "gate",
+            "label": "Tor",
+            "width": 1,
+            "height": 1,
+            "health": 36,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 4
+              }
+            ]
+          },
+          {
+            "id": "ramp",
+            "label": "Aufgang",
+            "width": 1,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 2
+              }
+            ]
+          },
+          {
+            "id": "tower",
+            "label": "Turm",
+            "width": 1,
+            "height": 1,
+            "health": 50,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 8
+              }
+            ]
+          },
+          {
+            "id": "bridge",
+            "label": "Brücke",
+            "width": 1,
+            "height": 1,
+            "health": 35,
+            "build_ticks": 10,
+            "costs": [
+              {
+                "resource_id": "stone",
+                "amount": 5
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Hüter",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "siege",
+            "label": "Belagerer",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 5,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "ship",
+            "label": "Kahn",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "scout",
+            "label": "Flieger",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          },
+          {
+            "id": "miner",
+            "label": "Gräber",
+            "health": 25,
+            "move_ticks": 4,
+            "damage": 1,
+            "range": 1,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 20
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "keep",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "cross",
+            "type": "bridge",
+            "side": "player",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "door",
+            "type": "gate",
+            "side": "player",
+            "x": 5,
+            "y": 3
+          },
+          {
+            "id": "steps",
+            "type": "ramp",
+            "side": "player",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "parapet",
+            "type": "wall",
+            "side": "player",
+            "x": 6,
+            "y": 2
+          },
+          {
+            "id": "lookout",
+            "type": "tower",
+            "side": "player",
+            "x": 7,
+            "y": 2
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 3
+          },
+          {
+            "id": "attacker",
+            "type": "siege",
+            "side": "enemy",
+            "x": 8,
+            "y": 3
+          },
+          {
+            "id": "boat",
+            "type": "ship",
+            "side": "player",
+            "x": 4,
+            "y": 0
+          },
+          {
+            "id": "air",
+            "type": "scout",
+            "side": "player",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "id": "dig",
+            "type": "miner",
+            "side": "player",
+            "x": 1,
+            "y": 6
+          },
+          {
+            "id": "shore",
+            "type": "guard",
+            "side": "player",
+            "x": 3,
+            "y": 0
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "defeat"
+        },
+        "terrain": {
+          "tiles": [
+            {
+              "x": 4,
+              "y": 0,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 1,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 2,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 3,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 4,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 5,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "surface": "water",
+              "height": 0
+            },
+            {
+              "x": 1,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "surface": "land",
+              "height": 0,
+              "tunnel": true
+            },
+            {
+              "x": 2,
+              "y": 5,
+              "surface": "land",
+              "height": 0,
+              "owner": "enemy"
+            },
+            {
+              "x": 3,
+              "y": 1,
+              "surface": "land",
+              "height": 0,
+              "cover": 2
+            }
+          ],
+          "movement": [
+            {
+              "unit": "siege",
+              "kind": "land",
+              "siege_bonus": 7
+            },
+            {
+              "unit": "ship",
+              "kind": "water",
+              "transport": {
+                "capacity": 2,
+                "profiles": [
+                  "land"
+                ],
+                "range": 1,
+                "loss": "retreat"
+              }
+            },
+            {
+              "unit": "scout",
+              "kind": "air",
+              "width": 2
+            },
+            {
+              "unit": "miner",
+              "kind": "underground"
+            }
+          ],
+          "fortifications": [
+            {
+              "building": "wall",
+              "kind": "wall",
+              "armor": 2,
+              "repair": {
+                "amount": 8,
+                "costs": [
+                  {
+                    "resource_id": "stone",
+                    "amount": 1
+                  }
+                ]
+              }
+            },
+            {
+              "building": "gate",
+              "kind": "gate"
+            },
+            {
+              "building": "ramp",
+              "kind": "ramp"
+            },
+            {
+              "building": "tower",
+              "kind": "tower",
+              "weapon": {
+                "damage": 4,
+                "range": 3,
+                "attack_ticks": 12,
+                "projectile_ticks": 4,
+                "crew_required": true
+              }
+            },
+            {
+              "building": "bridge",
+              "kind": "bridge"
+            }
+          ],
+          "passages": [
+            {
+              "from": {
+                "x": 1,
+                "y": 6
+              },
+              "to": {
+                "x": 3,
+                "y": 6
+              },
+              "profiles": [
+                "underground"
+              ]
+            }
+          ],
+          "collapse": "retreat",
+          "formations": [
+            "spread",
+            "line",
+            "column",
+            "wedge",
+            "square"
+          ],
+          "operations": [
+            {
+              "id": "crossing",
+              "label": "Steg auslegen",
+              "units": [
+                "guard"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 2
+                }
+              ],
+              "range": 1,
+              "from": [
+                "water"
+              ],
+              "change": {
+                "surface": "land",
+                "buildable": false
+              },
+              "temporary_ticks": 90
+            },
+            {
+              "id": "dig",
+              "label": "Tunnel graben",
+              "units": [
+                "miner"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 2
+                }
+              ],
+              "range": 1,
+              "from": [
+                "land",
+                "rock"
+              ],
+              "change": {
+                "tunnel": true
+              }
+            },
+            {
+              "id": "claim",
+              "label": "Bauplatz sichern",
+              "units": [
+                "guard"
+              ],
+              "costs": [
+                {
+                  "resource_id": "stone",
+                  "amount": 1
+                }
+              ],
+              "range": 1,
+              "from": [
+                "land"
+              ],
+              "change": {
+                "owner": "player"
+              }
+            }
+          ],
+          "combat": {
+            "line_of_sight": true,
+            "high_ground_bonus": 2,
+            "profiles": [
+              {
+                "unit": "guard",
+                "armor": 1,
+                "magazine": {
+                  "capacity": 4,
+                  "shot_cost": 1,
+                  "reload_ticks": 20
+                }
+              },
+              {
+                "unit": "siege",
+                "targets": [
+                  "land"
+                ],
+                "splash": {
+                  "radius": 1,
+                  "damage": 3,
+                  "friendly_fire": false
+                }
+              }
+            ]
+          }
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "area_ability_lab",
+      "chapter": "Gelände & Kampf",
+      "title": "Flächenfähigkeit",
+      "config": {
+        "id": "lab_area_ability_lab",
+        "title": "Flächenfähigkeit",
+        "instruction": "Wähle die Sturmfähigkeit und triff die beiden Gegner zugleich.",
+        "columns": 8,
+        "rows": 6,
+        "duration_ticks": 800,
+        "blocked": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 5
+          }
+        ],
+        "resources": [
+          {
+            "id": "supply",
+            "label": "Vorrat",
+            "initial": 16,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "lab",
+            "label": "Sternenlabor",
+            "width": 2,
+            "height": 2,
+            "health": 40,
+            "build_ticks": 30,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 6
+              }
+            ],
+            "produces": {
+              "resource_id": "supply",
+              "amount": 1
+            },
+            "interval_ticks": 4
+          },
+          {
+            "id": "workshop",
+            "label": "Sternenwerkstatt",
+            "width": 1,
+            "height": 1,
+            "health": 18,
+            "build_ticks": 40,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "trains": [
+              "guard"
+            ],
+            "requires_research": [
+              "tools"
+            ]
+          },
+          {
+            "id": "shadow",
+            "label": "Schattenmal",
+            "width": 1,
+            "height": 1,
+            "health": 12,
+            "build_ticks": 20,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 40
+              }
+            ]
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Sternenhüter",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 2,
+            "attack_ticks": 12,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 40,
+            "requires_research": [
+              "guardian"
+            ]
+          },
+          {
+            "id": "target",
+            "label": "Übungswache",
+            "health": 7,
+            "move_ticks": 100,
+            "damage": 1,
+            "range": 1,
+            "attack_ticks": 100,
+            "projectile_ticks": 4,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 40
+          }
+        ],
+        "research": [
+          {
+            "id": "tools",
+            "label": "Werkzeugkunde",
+            "description": "Eröffnet die Sternenwerkstatt.",
+            "facility": "lab",
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 2
+              }
+            ],
+            "duration_ticks": 60
+          },
+          {
+            "id": "guardian",
+            "label": "Hütertraining",
+            "description": "Schaltet den Sternenhüter und mehr Angriffskraft frei.",
+            "facility": "lab",
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "duration_ticks": 100,
+            "requires": [
+              "tools"
+            ],
+            "unit_damage_bonus": {
+              "unit": "guard",
+              "amount": 2
+            }
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "lab",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "enemy",
+            "type": "shadow",
+            "side": "enemy",
+            "x": 6,
+            "y": 2
+          }
+        ],
+        "starting_units": [
+          {
+            "id": "hero",
+            "side": "player",
+            "type": "guard",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "id": "foe-a",
+            "side": "enemy",
+            "type": "target",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "id": "foe-b",
+            "side": "enemy",
+            "type": "target",
+            "x": 5,
+            "y": 2
+          },
+          {
+            "id": "friend",
+            "side": "player",
+            "type": "guard",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "far",
+            "side": "enemy",
+            "type": "guard",
+            "x": 7,
+            "y": 5
+          }
+        ],
+        "protect": "home",
+        "goal": {
+          "kind": "stockpile",
+          "resource": "supply",
+          "amount": 20
+        },
+        "development": {
+          "diplomacy": {
+            "initial": "hostile"
+          },
+          "heroes": [
+            {
+              "unit": "guard",
+              "thresholds": [
+                3
+              ],
+              "xp_hit": 1,
+              "xp_kill": 3,
+              "talents": [
+                {
+                  "id": "support",
+                  "label": "Stärkung",
+                  "level": 2,
+                  "ability": "ward"
+                }
+              ]
+            }
+          ],
+          "equipment": [
+            {
+              "id": "badge",
+              "label": "Abzeichen",
+              "damage_bonus": 3
+            }
+          ],
+          "encounters": [
+            {
+              "id": "guide",
+              "label": "Wegweiserin",
+              "x": 3,
+              "y": 3,
+              "choices": [
+                {
+                  "id": "help",
+                  "label": "Helfen",
+                  "costs": [
+                    {
+                      "resource_id": "supply",
+                      "amount": 1
+                    }
+                  ],
+                  "xp": 3,
+                  "equipment": "badge"
+                }
+              ]
+            }
+          ],
+          "abilities": [
+            {
+              "id": "ward",
+              "label": "Schild",
+              "unit": "guard",
+              "target": "self",
+              "effect": "shield",
+              "amount": 5,
+              "duration_ticks": 20,
+              "range": 0,
+              "cooldown_ticks": 1,
+              "costs": [],
+              "stacking": "add"
+            },
+            {
+              "id": "storm",
+              "label": "Sturm",
+              "unit": "guard",
+              "target": "enemy",
+              "effect": "damage",
+              "amount": 7,
+              "range": 4,
+              "cooldown_ticks": 20,
+              "area_radius": 1,
+              "visual": {
+                "style": "lightning",
+                "duration_ms": 650
+              },
+              "costs": [
+                {
+                  "resource_id": "supply",
+                  "amount": 2
+                }
+              ]
+            }
+          ],
+          "campaign": {
+            "slot": "adventure",
+            "members": [
+              {
+                "spawn": "hero",
+                "hero_id": "wanderer"
+              }
+            ]
+          }
+        },
+        "scenario": {
+          "goals": [
+            {
+              "id": "first",
+              "kind": "destroyed",
+              "entity": "foe-a",
+              "label": "Erster Gegner"
+            },
+            {
+              "id": "second",
+              "kind": "destroyed",
+              "entity": "foe-b",
+              "label": "Zweiter Gegner"
+            },
+            {
+              "id": "win",
+              "label": "Ziel",
+              "kind": "all",
+              "items": [
+                "first",
+                "second"
+              ]
+            },
+            {
+              "id": "visible",
+              "kind": "hold",
+              "label": "Sturmwirkung",
+              "item": "win",
+              "amount": 30,
+              "interruption": "reset"
+            }
+          ],
+          "win": "visible"
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    },
+    {
+      "key": "construction_lab",
+      "chapter": "Wirtschaft & Logistik",
+      "title": "Drehen & Gebäudeausbau",
+      "config": {
+        "id": "lab_construction_lab",
+        "title": "Drehen & Gebäudeausbau",
+        "instruction": "Bauernhof drehen, bauen und ausbauen. Vorräte sammeln.",
+        "columns": 10,
+        "rows": 7,
+        "duration_ticks": 1000,
+        "blocked": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 5
+          },
+          {
+            "x": 4,
+            "y": 6
+          }
+        ],
+        "resources": [
+          {
+            "id": "supply",
+            "label": "Vorrat",
+            "initial": 35,
+            "capacity": 40
+          }
+        ],
+        "buildings": [
+          {
+            "id": "lantern",
+            "label": "Leuchtfeuer",
+            "width": 2,
+            "height": 2,
+            "health": 40,
+            "build_ticks": 100,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 30
+              }
+            ]
+          },
+          {
+            "id": "farm",
+            "label": "Vorratshof",
+            "width": 2,
+            "height": 1,
+            "health": 14,
+            "build_ticks": 1,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "produces": {
+              "resource_id": "supply",
+              "amount": 2
+            },
+            "interval_ticks": 1200,
+            "construction": {
+              "orientations": [
+                {
+                  "angle": 90
+                }
+              ],
+              "demolish_refund_percent": 50,
+              "upgrades": [
+                {
+                  "to": "farm2",
+                  "costs": [
+                    {
+                      "resource_id": "supply",
+                      "amount": 2
+                    }
+                  ],
+                  "duration_ticks": 3
+                }
+              ]
+            }
+          },
+          {
+            "id": "workshop",
+            "label": "Wachhaus",
+            "width": 1,
+            "height": 1,
+            "health": 18,
+            "build_ticks": 30,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "trains": [
+              "guard"
+            ],
+            "construction": {
+              "rally": true
+            }
+          },
+          {
+            "id": "farm2",
+            "label": "Hof II",
+            "width": 2,
+            "height": 1,
+            "health": 30,
+            "build_ticks": 1,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 3
+              }
+            ],
+            "produces": {
+              "resource_id": "supply",
+              "amount": 3
+            },
+            "interval_ticks": 35,
+            "construction": {
+              "orientations": [
+                {
+                  "angle": 90
+                }
+              ],
+              "demolish_refund_percent": 50
+            }
+          }
+        ],
+        "units": [
+          {
+            "id": "guard",
+            "label": "Hüter",
+            "health": 18,
+            "move_ticks": 5,
+            "damage": 4,
+            "range": 3,
+            "attack_ticks": 12,
+            "projectile_ticks": 6,
+            "costs": [
+              {
+                "resource_id": "supply",
+                "amount": 4
+              }
+            ],
+            "train_ticks": 25
+          },
+          {
+            "id": "drifter",
+            "label": "Schatten",
+            "health": 10,
+            "move_ticks": 8,
+            "damage": 2,
+            "range": 1,
+            "attack_ticks": 20,
+            "projectile_ticks": 4,
+            "costs": [],
+            "train_ticks": 25
+          }
+        ],
+        "starting_buildings": [
+          {
+            "id": "home",
+            "type": "lantern",
+            "side": "player",
+            "x": 0,
+            "y": 2
+          },
+          {
+            "id": "barracks",
+            "type": "workshop",
+            "side": "player",
+            "x": 1,
+            "y": 5
+          }
+        ],
+        "starting_units": [],
+        "protect": "home",
+        "goal": {
+          "kind": "stockpile",
+          "resource": "supply",
+          "amount": 40
+        }
+      },
+      "publish_notes": "Use existing Lab raster art or copy matching authorized world assets before release. Validate actual reference roles and mission/area progression. No placeholder file names."
+    }
+  ]
+}
