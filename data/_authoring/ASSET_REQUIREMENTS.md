@@ -453,7 +453,7 @@ Die Felder stehen in der [Schema-Referenz](JSON_SCHEMA_REFERENCE.md#musik-und-ge
 **Schleife und Pegel**: Bei gewünschter Dauer 60 s möglichst 78 s erzeugen, damit das häufige ACE-Outro außerhalb der Schleife liegt. Nur die ersten 63 s verwenden; bei mehr als 2,5 s Stille in diesem Ausschnitt ist eine Hörprüfung/Korrektur nötig, kein blindes Neurendern. Linearer Crossfade statt Equal-Power-Anhebung für korrelierte Audiosignale:
 
 ```
-ffmpeg -i roh.flac -filter_complex "[0:a]atrim=duration=63,asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k musik.mp3
+ffmpeg -i roh.flac -i roh.flac -filter_complex "[0:a]atrim=start=3:end=63,asetpts=PTS-STARTPTS[body];[1:a]atrim=start=0:end=3,asetpts=PTS-STARTPTS[head];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k musik.mp3
 ffmpeg -i roh.mp3 -af "silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11" -ar 44100 -b:a 128k geraeusch.mp3
 ```
 

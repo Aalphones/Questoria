@@ -245,14 +245,14 @@ export async function audio(comfy, run, job, dir, capability, report, ledger) {
   if (type === 'music') {
     // An outro or long silence inside the selected window is not a usable loop.
     const analysis = await run('ffmpeg', ['-hide_banner','-nostats','-i',raw,'-t',String(seconds+3),
-      '-af','silencedetect=noise=-45dB:d=2.5','-f','null','-'], {timeout: 30000, windowsHide:true,maxBuffer:1024*1024});
+      '-af','atrim=duration=' + (seconds + 3) + ',silencedetect=noise=-45dB:d=2.5','-f','null','-'], {timeout: 30000, windowsHide:true,maxBuffer:1024*1024});
     if (/silence_start:/.test(String(analysis.stderr))) throw new RenderError('audio_silent_segment');
   }
   const target = join(dir, 'audio.mp3');
   const filter = type === 'music'
-    ? ['-filter_complex', '[0:a]atrim=duration=' + (seconds + 3) + ',asplit[a][b];[a]atrim=0:3,asetpts=PTS-STARTPTS[head];[b]atrim=3,asetpts=PTS-STARTPTS[body];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11[out]', '-map', '[out]']
+    ? ['-filter_complex', '[0:a]atrim=start=3:end=' + (seconds + 3) + ',asetpts=PTS-STARTPTS[body];[1:a]atrim=start=0:end=3,asetpts=PTS-STARTPTS[head];[body][head]acrossfade=d=3:c1=tri:c2=tri,loudnorm=I=-18:TP=-1.5:LRA=11[out]', '-map', '[out]']
     : ['-af', 'silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-18:TP=-1.5:LRA=11'];
-  await run('ffmpeg', ['-y', '-v', 'error', '-i', raw, ...filter, '-vn', '-map_metadata', '-1', '-t', String(seconds),
+  await run('ffmpeg', ['-y', '-v', 'error', '-i', raw, ...(type === 'music' ? ['-i', raw] : []), ...filter, '-vn', '-map_metadata', '-1', '-t', String(seconds),
     '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', target], { timeout: 75000, windowsHide: true, maxBuffer: 1024 * 1024 });
   const final = await probeFile(run, target);
   // MP3 frames include a short encoder delay/padding; reject long, empty, or truncated results.
