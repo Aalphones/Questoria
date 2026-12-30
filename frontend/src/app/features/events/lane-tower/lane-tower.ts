@@ -16,7 +16,7 @@ interface TowerFlash { id:string; lane:number; position:number; label:string; ki
 @Component({
   selector:'qst-lane-tower',
   templateUrl:'./lane-tower.html',
-  styleUrl:'./lane-tower.scss',
+  styleUrls:['./lane-tower.scss','./lane-tower-mobile.scss'],
   host:{class:'episode-stage-fill'},
   changeDetection:ChangeDetectionStrategy.OnPush,
 })
