@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as now from '../../frontend/src/app/features/events/hill-climb/hill.rules.ts';
-const data=JSON.parse(readFileSync(new URL('./hill-stability-tracks.json',import.meta.url),'utf8'));
+const data=JSON.parse(readFileSync('tools/m3/hill-stability-tracks.json','utf8'));
 const coinx=[12,23,36,47,63,82,103,127,148,169,195,211];
 function config(which:'wheeled'|'mount',stability?:now.HillConfig['stability']):now.HillConfig{return {question:'Hill',garage_id:which,track:data[which].track,goal:which==='wheeled'?220:172,max_ticks:3600,vehicle_kind:which==='wheeled'?'wheeled':'mount',initial_coins:0,coins:coinx.slice(0,which==='wheeled'?12:10).map(x=>({x,y:1.2,value:5})),allow_upgrades:false,initial_upgrades:{engine:1,tires:1,nitro:1},...(stability?{stability}:{})};}
 function run(c:now.HillConfig,policy:(s:now.HillState)=>now.HillInput){let g=now.hillGarage(c),s=now.applyHillAction(c,g,now.readyHill(c,g),{type:'start'})!.state;const actions:now.HillAction[]=[{type:'start'}];let tilt=0;while(s.phase==='driving'){const input=policy(s),r=now.stepHill(c,g,s,input);g=r.garage;s=r.state;if(s.x<20)tilt=Math.max(tilt,Math.abs(s.angle));const last=actions.at(-1);if(last?.type==='drive'&&last.gas===input.gas&&last.brake===input.brake&&last.nitro===input.nitro&&last.ticks<600)actions[actions.length-1]={...last,ticks:last.ticks+1};else actions.push({type:'drive',ticks:1,...input});}assert.deepEqual(now.replayHill(c,undefined,JSON.stringify(actions))?.state,s);return {phase:s.phase,distance:s.distance,seconds:s.ticks/60,tilt};}
