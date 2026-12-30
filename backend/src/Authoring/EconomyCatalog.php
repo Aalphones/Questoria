@@ -109,6 +109,16 @@ final class EconomyCatalog
     private static function climbs(array $events, array $objects, array $targets, string $path): void
     {
         foreach ($events as $step => $event) {
+            if ($event['type'] === 'runner') {
+                foreach ($event['config']['rows'] as $i => $row) {
+                    foreach ($row['pieces'] as $j => $piece) {
+                        if (isset($piece['resource_id'])) {
+                            self::known($targets, 'resource', $piece['resource_id'], "$path/$step/config/rows/$i/pieces/$j/resource_id");
+                        }
+                    }
+                }
+                continue;
+            }
             if ($event['type'] !== ClimbRules::TYPE) {
                 continue;
             }
@@ -123,9 +133,10 @@ final class EconomyCatalog
     {
         if ($goal['type'] === 'collected_at_least') {
             $isFound = array_any($mission['events'], static fn (array $event): bool => $event['type'] === ClimbRules::TYPE
-                && isset(ClimbRules::rule($event, $objects)['loot'][$goal['id']]));
+                && isset(ClimbRules::rule($event, $objects)['loot'][$goal['id']])
+                || ($event['type'] === 'runner' && RunnerRules::yield($event['config'], $goal['id']) > 0));
             if (!$isFound) {
-                throw new DraftError('unreachable_goal', "$path/id", hint: 'Kein Kletterlevel dieser Mission gibt diesen Rohstoff her. In loot eintragen und im Level verteilen.');
+                throw new DraftError('unreachable_goal', "$path/id", hint: 'Kein Kletter- oder Runnerlevel dieser Mission gibt diesen Rohstoff her.');
             }
         }
         if ($goal['type'] !== 'correct') {

@@ -187,6 +187,8 @@ export interface MissionRule {
   readonly awards?: Readonly<Record<string, AwardSource>>;
   /** Kletterlevel nach Schritt. */
   readonly climbs?: Readonly<Record<string, ClimbRule>>;
+  /** Wiederholbare Runner-Fundstücke je Schritt: Einzel- und Gesamtobergrenze der authored Strecke. */
+  readonly runnerLoot?: Readonly<Record<string, { readonly loot: Readonly<Record<string, number>>; readonly total: number }>>;
   /** `finds`: ein Stern für die Tür, je einer für zwei Knöpfe. Sonst zählen die Aufgaben. */
   readonly star_mode?: 'tasks' | 'finds';
   /** Freiwillige Mission. Keine andere wartet auf sie. */

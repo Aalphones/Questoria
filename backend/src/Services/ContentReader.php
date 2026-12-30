@@ -8,6 +8,7 @@ use App\Authoring\ClimbRules;
 use App\Authoring\DataPools;
 use App\Authoring\EconomyCatalog;
 use App\Authoring\MissionRewards;
+use App\Authoring\RunnerRules;
 use App\Exceptions\ApiException;
 
 final readonly class ContentReader
@@ -137,6 +138,13 @@ final readonly class ContentReader
 
                     return ['loot' => (object) $rule['loot'], 'finds' => (object) $rule['finds']] + $rule;
                 }, $climbs);
+                $runners = array_filter($row['events'], static fn (array $event): bool => $event['type'] === 'runner');
+                if ($runners) {
+                    $result[$kind][$id]['runnerLoot'] = (object) array_map(
+                        static fn (array $event): array => RunnerRules::loot($event['config']),
+                        $runners,
+                    );
+                }
                 $result[$kind][$id]['isRated'] = MissionRewards::isRated($row, $levels);
             }
         }

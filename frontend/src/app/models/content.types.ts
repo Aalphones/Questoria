@@ -496,6 +496,7 @@ export const EVENT_TYPES = [
   'attention',
   'interaction_scene',
   'card_duel',
+  'runner',
   'quantity_board',
   'cell_grid',
   'measuring_tool',

@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+/** Semantic, authoring-only checks for the shared bounded inline runner course. */
+final class RunnerRules
+{
+    private const PIECES = [
+        'ground' => ['pickup', 'hurdle', 'overhang', 'block'],
+        'flight' => ['pickup', 'ring', 'block', 'enemy'],
+        'troop' => ['pickup', 'block', 'enemy', 'gate', 'ally'],
+    ];
+
+    public static function check(array $config, string $path): void
+    {
+        $profile = $config['profile'];
+        if (trim($config['title']) === '') {
+            throw new DraftError('invalid_value', "$path/title");
+        }
+        if (($profile !== 'troop' && (isset($config['initial_troop']) || isset($config['max_troop']) || isset($config['team_power'])))
+            || ($config['initial_troop'] ?? 5) > ($config['max_troop'] ?? 200)) {
+            throw new DraftError('invalid_value', "$path/initial_troop", hint: 'Truppwerte nur beim Tor-Läufer und innerhalb der Obergrenze.');
+        }
+        $previous = 0;
+        $maximum = 0;
+        $slots = $profile === 'flight' ? 9 : 3;
+        foreach ($config['rows'] as $i => $row) {
+            $base = "$path/rows/$i";
+            if ($row['at'] < $previous + 2 * $config['speed'] || $row['at'] > $config['length'] - 2) {
+                throw new DraftError('invalid_position', "$base/at", hint: 'Mindestens zwei Sekunden Fahrweg zwischen Reihen, vor dem Ziel enden.');
+            }
+            $previous = $row['at'];
+            $seen = [];
+            $safe = $pickup = $gates = 0;
+            foreach ($row['pieces'] as $j => $piece) {
+                $pointer = "$base/pieces/$j";
+                $kind = $piece['kind'];
+                if (isset($piece['label']) && trim($piece['label']) === '') {
+                    throw new DraftError('invalid_value', "$pointer/label");
+                }
+                if (!in_array($kind, self::PIECES[$profile], true) || ($profile === 'flight') !== isset($piece['altitude'])) {
+                    throw new DraftError('invalid_value', "$pointer/kind", hint: 'Objekttyp und Höhenstufe müssen zum Profil passen.');
+                }
+                $slot = $piece['lane'] + 3 * ($piece['altitude'] ?? 0);
+                if (isset($seen[$slot])) {
+                    throw new DraftError('duplicate', "$pointer/lane", hint: 'Nur ein Objekt pro Spur und Höhe.');
+                }
+                $seen[$slot] = true;
+                $amount = $piece['amount'] ?? null;
+                if ($kind === 'gate') {
+                    ++$gates;
+                    $operation = $piece['operation'] ?? null;
+                    $scale = in_array($operation, ['multiply', 'divide'], true);
+                    if ($operation === null || $amount === null || $amount < ($scale ? 1 : 0) || $amount > ($scale ? 10 : 200)) {
+                        throw new DraftError('invalid_value', "$pointer/amount", hint: 'Toroperation und begrenzte nichtnegative Zahl, ×/÷ mindestens 1.');
+                    }
+                } elseif (in_array($kind, ['pickup', 'ring', 'enemy', 'ally'], true)) {
+                    if ($amount === null || $amount < 1 || $amount > (in_array($kind, ['enemy', 'ally'], true) ? 200 : 100)) {
+                        throw new DraftError('invalid_value', "$pointer/amount");
+                    }
+                } elseif ($amount !== null) {
+                    throw new DraftError('invalid_value', "$pointer/amount");
+                }
+                if (($kind !== 'gate' && isset($piece['operation'])) || (isset($piece['resource_id']) && !in_array($kind, ['pickup', 'ring'], true))) {
+                    throw new DraftError('invalid_value', $pointer);
+                }
+                if (in_array($kind, ['pickup', 'ring'], true)) {
+                    $pickup = max($pickup, $amount);
+                }
+                if ($kind !== 'block' && !($kind === 'enemy' && $profile === 'troop')) {
+                    ++$safe;
+                }
+            }
+            if ($gates > 0 && $gates !== 3) {
+                throw new DraftError('invalid_count', "$base/pieces", hint: 'Eine Torreihe enthält drei wählbare Tore.');
+            }
+            if (count($seen) === $slots && $safe === 0) {
+                throw new DraftError('unreachable_goal', "$base/pieces", hint: 'Mindestens ein sicher passierbarer Weg muss frei bleiben.');
+            }
+            $maximum += $pickup;
+        }
+        if (($config['required_collect'] ?? 0) > $maximum) {
+            throw new DraftError('unreachable_goal', "$path/required_collect", hint: "Höchstens $maximum Fundstücke in einem Lauf erreichbar.");
+        }
+        $previous = 0;
+        foreach ($config['checkpoints'] ?? [] as $i => $at) {
+            if ($at <= $previous || $at >= $config['length']) {
+                throw new DraftError('invalid_position', "$path/checkpoints/$i", hint: 'Aufsteigend innerhalb der Strecke.');
+            }
+            $previous = $at;
+        }
+    }
+
+    /** Player projection: bounded resources and an overall per-run collection cap. */
+    public static function loot(array $config): array
+    {
+        $totals = [];
+        $limit = 0;
+        foreach ($config['rows'] as $row) {
+            $maximum = [];
+            foreach ($row['pieces'] as $piece) {
+                if (isset($piece['resource_id'])) {
+                    $id = $piece['resource_id'];
+                    $maximum[$id] = max($maximum[$id] ?? 0, $piece['amount']);
+                }
+            }
+            foreach ($maximum as $id => $count) {
+                $totals[$id] = ($totals[$id] ?? 0) + $count;
+            }
+            $limit += $maximum ? max($maximum) : 0;
+        }
+
+        return ['loot' => (object) $totals, 'total' => $limit];
+    }
+
+    /** For economy proof use only unavoidable pickups, since different optional lanes can conflict. */
+    public static function guaranteed(array $config): array
+    {
+        $totals = [];
+        $slots = $config['profile'] === 'flight' ? 9 : 3;
+        foreach ($config['rows'] as $row) {
+            if (count($row['pieces']) !== $slots) {
+                continue;
+            }
+            $id = $row['pieces'][0]['resource_id'] ?? null;
+            if ($id === null || !array_all($row['pieces'], static fn (array $piece): bool => ($piece['resource_id'] ?? null) === $id)) {
+                continue;
+            }
+            $totals[$id] = ($totals[$id] ?? 0) + min(array_column($row['pieces'], 'amount'));
+        }
+
+        return $totals;
+    }
+
+    /** At most one pickup per row; rows have sufficient spacing to reach each chosen lane. */
+    public static function yield(array $config, string $resource): int
+    {
+        $total = 0;
+        foreach ($config['rows'] as $row) {
+            $maximum = 0;
+            foreach ($row['pieces'] as $piece) {
+                if (($piece['resource_id'] ?? null) === $resource) {
+                    $maximum = max($maximum, $piece['amount']);
+                }
+            }
+            $total += $maximum;
+        }
+
+        return $total;
+    }
+}

@@ -259,12 +259,16 @@ final class ClimbRules
         $rounds = $mission['rounds'] ?? ['start' => 0, 'end' => -1, 'count' => 1];
         $most = 0;
         foreach ($mission['events'] as $step => $event) {
-            if ($event['type'] !== self::TYPE) {
+            if ($event['type'] !== self::TYPE && $event['type'] !== 'runner') {
                 continue;
             }
             $count = $step >= $rounds['start'] && $step <= $rounds['end'] ? $rounds['count'] : 1;
             if ($count === 'free') {
                 return null;
+            }
+            if ($event['type'] === 'runner') {
+                $most += $count * RunnerRules::yield($event['config'], $resource);
+                continue;
             }
             $most += self::guaranteed($event, $objects, true, $powers)[$resource] ?? 0;
             $most += ($count - 1) * (self::guaranteed($event, $objects, false, $powers)[$resource] ?? 0);

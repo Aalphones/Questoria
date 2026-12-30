@@ -57,6 +57,7 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   memory: [...QUESTION, 'pairs'],
   // Die Signale sind fest, gebunden wird nur die Folge. Sie braucht keine Bildumwandlung.
   creative: ['question', 'question_audio_path'],
+  runner: ['team_power'],
   trace_path: ['question', 'question_audio_path', 'strokes'],
   light_sequence: [...QUESTION, 'sequence'],
   logic_path: [...QUESTION, 'board', 'solution'],

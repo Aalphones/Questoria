@@ -429,6 +429,7 @@ function sourcesOf(
       Object.keys(climb.finds).filter((cell: string) => climb.finds[cell] === resourceId);
     const isRepeatable =
       gives(mission.repeat_reward_ids) ||
+      Object.values(mission.runnerLoot ?? {}).some(runner => (entryOf(runner.loot, resourceId) ?? 0) > 0) ||
       climbs.some((climb) => (entryOf(climb.loot, resourceId) ?? 0) > findsOf(climb).length);
     const isOpenOnce =
       (gives(mission.first_clear_reward_ids) && !world.completedMissions.includes(episodeId)) ||

@@ -138,6 +138,25 @@ function readInteraction(value: unknown) {
       case 'towerState':
         check(field === null || isTowerState(field));
         return [key, field] as const;
+      case 'runnerState': {
+        if (field === null) return [key, null] as const;
+        const limits = { ticks: 24000, distance: 240000, lane: 2, altitude: 2, health: 10, troop: 200,
+          score: 22000, pickups: 20000, hits: 200, gates: 200, enemies: 200, row: 200, jump: 16,
+          slide: 16, boost: 15, shot: 14, protection: 20 };
+        const state = record(field, [...Object.keys(limits), 'collected', 'result']);
+        const values = Object.fromEntries(Object.entries(limits).map(([name, max]) => {
+          const value = count(state[name]);
+          check(value <= max);
+          return [name, value];
+        }));
+        check(values['troop'] > 0);
+        const result = state['result'];
+        check(result === 'running' || result === 'success' || result === 'failed');
+        const collected = dictionary(state['collected'], count);
+        check(Object.keys(collected).length <= 200 && Object.keys(collected).every(id => /^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(id) && !['__proto__','constructor','prototype'].includes(id)) &&
+          Object.values(collected).every(n => n <= 20000) && Object.values(collected).reduce((a,b) => a+b,0) <= values['pickups']);
+        return [key, { ...values, result, collected }] as const;
+      }
       case 'interactionScene': {
         const state = record(field, ['scene', 'values', 'completed', 'progress']);
         check(Array.isArray(state['values']) && state['values'].length <= 20);

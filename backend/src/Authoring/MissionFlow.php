@@ -468,6 +468,27 @@ final class MissionFlow
             $target = $config['rounds_to_win'];
             return $result + ['duel_won' => $won, 'duel_draw' => false, 'player_score' => $won ? $target : 0, 'opponent_score' => $won ? 0 : $target, 'rounds' => $target, 'player_points' => $won ? 5 : 2, 'opponent_points' => $won ? 2 : 5];
         }
+        if ($type === 'runner') {
+            $team = $config['profile'] === 'troop' ? ($choose(2) === 0 ? 1 : ($config['max_troop'] ?? 200)) : 1;
+            // Each passed row contributes at most one action. Model the bounded extremes,
+            // not a second simulation in PHP; actual outcome is written by the browser.
+            $enemies = $gates = $score = 0;
+            foreach ($config['rows'] as $row) {
+                $kinds = array_column($row['pieces'], 'kind');
+                $gates += (int) in_array('gate', $kinds, true);
+                $enemies += (int) in_array('enemy', $kinds, true);
+                $score += max(array_map(static fn (array $piece): int => match ($piece['kind']) {
+                    'pickup', 'ring' => $piece['amount'],
+                    'hurdle', 'overhang' => 1,
+                    'enemy' => 5,
+                    default => 0,
+                }, $row['pieces']));
+            }
+            return $result + ['team_power' => $team, 'troop_count' => $team,
+                'score' => $choose(2) === 0 ? ($config['required_collect'] ?? 0) : $score,
+                'distance' => $config['length'], 'hits' => $choose(2) === 0 ? 0 : $config['health'] - 1,
+                'gates_passed' => $gates, 'enemies_defeated' => $choose(2) === 0 ? 0 : $enemies];
+        }
         if ($type === 'gesture') {
             return $result + ['spell_id' => $config['id'], 'attempts' => $choose(2) + 1];
         }

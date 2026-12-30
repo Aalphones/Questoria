@@ -200,10 +200,6 @@
     },
     "mission": {
       "reference_rules": {
-        "/events/*/config/heroes/*/sprite": "Bei squad_battle optionales Figurenbild (sprite).",
-        "/events/*/config/waves/*/*/sprite": "Bei squad_battle optionales Gegnerbild (sprite).",
-        "/events/*/config/heroes/*/fragment_item_id": "Inventar-Item der Welt, gegen das eine Heldfigur rekrutiert wird.",
-        "/events/*/config/heroes/*/train_resource_id": "Rohstoff der Welt, der für eine Heldenstufe verbraucht wird.",
         "/events/*/config/scenes/*/background": "Asset-ID (background).",
         "/events/*/config/scenes/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/scenes/*/layers/*/idle/frames/*/sprite": "Asset-ID eines Frames (sprite).",
@@ -273,6 +269,10 @@
         "/events/*/config/pages/*/layers/*/sprite": "Asset-ID (sprite).",
         "/events/*/config/turn_sound_asset_id": "Asset-ID (sfx).",
         "/events/*/config/actions/*/mask/sprite": "Optionales transparentes Maskenmotiv passend zur Zielregion (sprite).",
+        "/events/*/config/heroes/*/sprite": "Bei squad_battle optionales Figurenbild (sprite).",
+        "/events/*/config/waves/*/*/sprite": "Bei squad_battle optionales Gegnerbild (sprite).",
+        "/events/*/config/heroes/*/fragment_item_id": "Inventar-Item der Welt, gegen das eine Heldfigur rekrutiert wird.",
+        "/events/*/config/heroes/*/train_resource_id": "Rohstoff der Welt, der für eine Heldenstufe verbraucht wird.",
         "/events/*/config/cards/*/unlock_item_id": "Optionale ID eines Weltgegenstands (item), der die Duellkarte im Deckbau freischaltet.",
         "/events/*/config/cards/*/sprite": "Optionales Kartenbild (sprite).",
         "/events/*/config/defenders/*/sprite_asset_id": "lane_tower: Asset-ID der Rolle sprite.",
@@ -280,7 +280,12 @@
         "/events/*/config/waves": "lane_tower: aufsteigende Starttakte; Gruppen verweisen per enemy auf Gegner-ID, lane auf 0-basierte Bahn.",
         "/events/*/config/heroes/*/rank_item_id": "Inventar-Item für den Heldenrang.",
         "/events/*/config/heroes/*/rank_resource_id": "Alternativer Rohstoff für den Heldenrang.",
-        "/events/*/config/heroes/*/equipment/*/item_id": "Vorhandenes Inventar-Item, das auf den Slot gelegt wird."
+        "/events/*/config/heroes/*/equipment/*/item_id": "Vorhandenes Inventar-Item, das auf den Slot gelegt wird.",
+        "/events/*/config/rows": "Runner: Reihen aufsteigend, Abstand mindestens speed × 2 m. Je Reihe ein sicherer Weg, bei Toren genau drei Alternativen.",
+        "/events/*/config/rows/*/pieces/*/resource_id": "Runner: vorhandene Ressourcen-ID dieser Welt; wiederholbar nach erfolgreichem Lauf.",
+        "/events/*/config/rows/*/pieces/*/sprite": "Runner: optionales geschütztes Bild der Rolle sprite.",
+        "/events/*/config/player_sprite": "Runner: optionales geschütztes Spielerbild der Rolle sprite.",
+        "/events/*/config/team_power": "Runner-Trupp: Zahl 0–200 oder typgebundene vorherige Heldenausgabe."
       }
     },
     "cards": {

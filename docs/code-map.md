@@ -206,3 +206,5 @@ Für Runden prüft `backend/src/Authoring/RoundRules.php` den Abschnitt und die 
 
 Vollständiges Content-Schema (verbindlich): `data/_authoring/JSON_SCHEMA_REFERENCE.md`.
 Visuelles Zielbild dazu: `docs/design/README.md`.
+
+- **Runner (V2, Boden/Flug/Tor)**: `frontend/src/app/features/events/runner/` (deterministische Tick-Regeln, UI, Lebenszyklus); `backend/src/Authoring/RunnerRules.php` (nur Autorenprüfung), V2-Mechanik-/Schema-Katalog.

@@ -23,6 +23,11 @@ final class MissionYield
             if (is_string($reward)) {
                 $ids[] = $reward;
             }
+            if ($event['type'] === 'runner') {
+                foreach (RunnerRules::guaranteed($event['config']) as $id => $amount) {
+                    $climbed[] = ['resource_id' => (string) $id, 'amount' => $amount];
+                }
+            }
             if ($event['type'] === ClimbRules::TYPE) {
                 foreach (ClimbRules::guaranteed($event, $objects, $isFirst, MissionPowers::required($mission, $objects)) as $id => $amount) {
                     $climbed[] = ['resource_id' => (string) $id, 'amount' => $amount];

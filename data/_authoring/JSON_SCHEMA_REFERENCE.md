@@ -860,6 +860,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
 | `logic_path` | `LogicPath` | inline, V2, Roboterpfad und Leitungen. | ja |
 | `attention` | `Attention` | inline, V2, Reizfilter, Go/No-Go, Reihenfolge. | außer free |
+| `runner` | `Runner` | inline, V2, Boden-/Flug-/Tor-Läufer | nein |
 | `interaction_scene` | `InteractionScene` | inline, V2, [Mitmach- und Prozessszenen](#mitmach--und-prozessszenen-v2) | nur mit `scored:true` |
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
@@ -2101,3 +2102,46 @@ Lernzwang; optionale Aufgaben können eigenständige Missionsschritte sein.
 Eigene Sprite-IDs der Rolle sprite und ein optionaler Hintergrund werden
 über den vorhandenen Content-Vertrag geladen. Mehrere vollständige Beispiele
 stehen direkt im MCP-Mechanikleitfaden `get_schema(type: "lane_tower", version: 2)`.
+
+
+## Boden-, Flug- und Tor-Läufer (V2)
+
+Ein Inline-Event `runner` spielt eine endliche, deklarativ verfasste Strecke
+als autonome 20-Hz-Simulation mit der vorhandenen Missionslaufzeit.
+`profile`: `ground`, `flight`, `troop`; `title`, `length` (24–2400 m),
+`speed` (2–16 m/s), `health` (1–10) und `rows` sind Pflicht.
+Jede Reihe hat ganzzahliges `at` (Meter), mindestens zwei Sekunden Fahrweg
+Abstand zur vorherigen Reihe und mindestens 2 m Abstand zum Ziel. Ein
+Objekt je `lane` (0–2), beim Flug zusätzlich `altitude` (0–2).
+Mindestens ein sicher passierbarer Weg bleibt in jeder Reihe frei.
+
+- `ground`: pickup, block, hurdle (Sprung), overhang (Rutschen).
+- `flight`: pickup, ring, block, enemy (gerichteter Impuls auf gleicher Spur/Höhe).
+- `troop`: pickup, block, enemy, ally, gate. Tore jeweils als Reihe aus
+  drei Alternativen, `operation` add/subtract (0–200), multiply/divide (1–10).
+  Der sichtbare Trupp bleibt zwischen 1 und `max_troop` (höchstens 200).
+  `initial_troop` standardmäßig 5; optional `team_power` 0–200 (auch
+  typgebunden, etwa aus Helden-RPG), zum Anfang zuaddiert, dann gedeckelt.
+
+Pickup/Ring `amount` 1–100; optional `resource_id` ist eine vorhandene Welt-ID
+und meldet gesammelte Mengen über den bestehenden Missionsresultat-Vertrag.
+Ally/Enemy `amount` 1–200. Optional `required_collect` als Gesamtzahl der
+Fundstücke, `checkpoints` (aufsteigende Meterwerte), `background`,
+`player_sprite` oder Objekt-`sprite` als geschützte Medien. Die Beispiele im
+MCP-Katalog zeigen alle drei Profile. Kein proprietärer Ranglisten-/Save-/REST-Pfad.
+
+Es gibt keine Quizwertung. Nach erfolgreicher Strecke meldet der Schritt
+`completed` und die optional deklarierten numerischen Felder `team_power`,
+`troop_count`, `score`, `distance` (Meter), `hits`, `gates_passed`,
+`enemies_defeated`. Belohnungen laufen über bestehende Erst-/Wiederholpakete.
+Ein Abbruch oder eine Niederlage vergibt nichts. Der Wirtschafts-Nachweis
+setzt nur unvermeidbare Ressourcen (dieselbe Ressource auf allen Bahnen
+einer Reihe) und feste Belohnungspakete voraus; optionale Beute ist Zusatz.
+Pause und Unterbrechung sichern die Strecke am letzten Haltepunkt bzw. die
+zuletzt abgeschlossene Reihe; erneuter Versuch beginnt mit derselben festen
+Strecke. Eingabe: Wischen, Pfeiltasten/WASD, Controller, sichtbare Tasten, beim
+Flug Leertaste für Impuls, X für Boost.
+
+Die erste Fassung verwendet eine schlanke perspektivische Bahn mit optionalen
+Sprites, ohne 3D-GLB-Kernel, Chunk-Generator, Endless-Modus und Profilwechsel.
+Das reale Tablet-Performancebudget und die Geräteabnahme bleiben offen.

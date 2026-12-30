@@ -6699,6 +6699,7 @@
             "platformer",
             "gesture",
             "interaction_scene",
+            "runner",
             "generate",
             "reveal",
             "compose",
@@ -7153,6 +7154,25 @@
                     "$ref": "#/$defs/platformer_config"
                   }
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "runner"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/runner_config"
               }
             }
           }
@@ -12546,6 +12566,173 @@
         }
       ]
     },
+    "runner_config": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "enum": [
+              "ground",
+              "flight",
+              "troop"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 24,
+            "maximum": 2400
+          },
+          "speed": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 16
+          },
+          "health": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "team_power": {
+          "anyOf": [
+            {"type": "integer", "minimum": 0, "maximum": 200},
+            {"$ref": "#/$defs/text_binding"}
+          ]
+        },
+        "initial_troop": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "max_troop": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "required_collect": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2400
+                },
+                "pieces": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "lane": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "altitude": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "kind": {
+                        "enum": [
+                          "pickup",
+                          "ring",
+                          "hurdle",
+                          "overhang",
+                          "block",
+                          "enemy",
+                          "gate",
+                          "ally"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "sprite": {
+                        "$ref": "#/$defs/relativeMedia"
+                      },
+                      "resource_id": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$",
+                        "not": {
+                          "enum": [
+                            "__proto__",
+                    "constructor",
+                            "prototype"
+                          ]
+                        }
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 200
+                      },
+                      "operation": {
+                        "enum": [
+                          "add",
+                          "subtract",
+                          "multiply",
+                          "divide"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "lane",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 9
+                }
+              },
+              "required": [
+                "at",
+                "pieces"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "background": {
+            "$ref": "#/$defs/relativeMedia"
+          },
+          "player_sprite": {
+            "$ref": "#/$defs/relativeMedia"
+          },
+          "checkpoints": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2399
+            },
+            "minItems": 0,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "profile",
+          "title",
+          "length",
+          "speed",
+          "health",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
     "interaction_scene_config": {
       "type": "object",
       "properties": {

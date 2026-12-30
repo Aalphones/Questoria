@@ -63,11 +63,18 @@ export function withinLevel(
 ): readonly StepResult[] {
   return results.map((result: StepResult): StepResult => {
     const climb = climbAt(mission, result.step);
+    const runners = mission?.runnerLoot ?? {};
+    const runner = Object.hasOwn(runners, result.step) ? runners[result.step] : undefined;
+    let remaining = runner?.total ?? 0;
     const collected: Record<string, number> = {};
 
     for (const [id, amount] of Object.entries(result.collected)) {
       if (climb !== undefined && Object.hasOwn(climb.loot, id)) {
         collected[id] = Math.min(amount, climb.loot[id]);
+      } else if (runner && Object.hasOwn(runner.loot, id)) {
+        const capped = Math.min(amount, runner.loot[id], remaining);
+        collected[id] = capped;
+        remaining -= capped;
       }
     }
 
