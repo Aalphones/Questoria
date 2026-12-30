@@ -6,6 +6,12 @@
       <button type="button" (click)="reset()">Neu beginnen</button>
       @if (config().hint) { <button type="button" (click)="hint()">Tipp</button> }
       @if (quantity() || tool()?.denominations?.length) { <button type="button" [attr.aria-pressed]="tapOnly()" (click)="toggleTapOnly()">{{ tapOnly() ? 'Ziehen' : 'Tippen' }}</button> }
+      @if (tool()?.instrument === 'clock') {
+        <button type="button" [attr.aria-pressed]="hand() === 'hour'" (click)="hand.set('hour')">Stundenzeiger</button>
+        <button type="button" [attr.aria-pressed]="hand() === 'minute'" (click)="hand.set('minute')">Minutenzeiger</button>
+        <button type="button" (click)="clockStep(-1)">Zeiger zurück</button>
+        <button type="button" (click)="clockStep(1)">Zeiger vor</button>
+      }
       @if (grid()) {
         <button type="button" [disabled]="zoom() <= 100" (click)="changeZoom(-25)">Zoom −</button>
         <button type="button" [disabled]="zoom() >= 175" (click)="changeZoom(25)">Zoom +</button>
@@ -168,14 +174,6 @@
       }
       </div>
       <div class="instrument-side">
-      @if(t.instrument === 'clock') {
-            <div class="controls">
-              <button type="button" [attr.aria-pressed]="hand() === 'hour'" (click)="hand.set('hour')" [disabled]="solved()">Stunde</button>
-              <button type="button" [attr.aria-pressed]="hand() === 'minute'" (click)="hand.set('minute')" [disabled]="solved()">Minute</button>
-              <button type="button" (click)="clockStep(-1)" [disabled]="solved()">−</button>
-              <button type="button" (click)="clockStep(1)" [disabled]="solved()">+</button>
-            </div>
-      }
       @if (t.show_values !== false && t.instrument !== 'cash' && t.instrument !== 'balance') { <output class="readout" role="status">{{ format(amount()) }}</output> }
       @if (t.instrument !== 'clock' && t.instrument !== 'calendar' && !t.denominations?.length) {
         <div class="controls instrument-controls">
