@@ -1,3 +1,4 @@
+import type { SingleGameProgress } from '../features/single-game/single-game.types';
 import { isTowerState } from '../features/events/lane-tower/lane-tower.rules';
 import {
   INITIAL_GENERATION,
@@ -521,12 +522,12 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? []
       : ['roads', 'orders', 'foundButtons', 'touchedButtons', 'fullThreadMissions', 'parcels', 'sites']),
     ...(version < 4 ? [] : ['stored', 'removedRoads', 'city']),
-    ...(version < 5 ? [] : ['assemblyProjects','heroRosters']),
+    ...(version < 5 ? [] : ['assemblyProjects','heroRosters','singleGame']),
   ]);
   check(world['version'] === version);
   const { releaseId, base = {}, production = {}, resources = {}, items = {} } = world;
   const { orders = {}, foundButtons = {}, touchedButtons, fullThreadMissions, parcels, sites } = world;
-  const { stored, removedRoads, city, assemblyProjects, heroRosters } = world;
+  const { stored, removedRoads, city, assemblyProjects, heroRosters, singleGame } = world;
   const { buildings = [] } = record(base, ['buildings']);
   const instances = listOf(buildings, Infinity, (entry: unknown) =>
     readBuilding(entry, version < 4 ? count : integer),
@@ -572,9 +573,28 @@ function readWorld(value: unknown, version: number): WorldProgress {
       ? {}
       : { removedRoads: [...new Set(listOf(removedRoads, MAX_ROADS, cell))] }),
     ...(city === undefined ? {} : { city: readCity(city) }),
+    ...(singleGame === undefined ? {} : { singleGame: readSingleGame(singleGame, releaseId) }),
     ...(heroRosters === undefined ? {} : { heroRosters: readHeroRosters(heroRosters) }),
     ...(assemblyProjects === undefined ? {} : { assemblyProjects: readAssemblyProjects(assemblyProjects) }),
   };
+}
+
+function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress {
+  const r = record(value, ['serial','wins','losses','draws','equipped','match']);
+  const serial=count(r['serial']), wins=count(r['wins']), losses=count(r['losses']), draws=count(r['draws']);
+  check(wins+losses+draws<=serial);
+  const equipped=r['equipped']===undefined?undefined:id(r['equipped']);
+  if(equipped!==undefined)check(equipped.length<=64);
+  const base={serial,wins,losses,draws,...(equipped===undefined?{}:{equipped})};
+  if(r['match']===undefined)return base;
+  const m=record(r['match'],['releaseId','phase','replay','result','gains']);
+  const phase=m['phase'],result=m['result'],replay=m['replay'];
+  check(serial>0 && m['releaseId']===releaseId && (phase==='active'||phase==='finished'||phase==='abandoned') && isDuelReplay(replay) && replay!=='');
+  check(result===undefined||result==='win'||result==='loss'||result==='draw');
+  check(phase==='finished' ? result!==undefined : result===undefined);
+  check(phase!=='finished' ? m['gains']===undefined : Array.isArray(m['gains'])&&m['gains'].length<=128);
+  const gains=m['gains']===undefined?undefined:listOf(m['gains'],128,v=>{const text=id(v);check(text.length<=512);return text});
+  return {...base,match:{releaseId:id(m['releaseId']),phase,replay,...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
 }
 
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */

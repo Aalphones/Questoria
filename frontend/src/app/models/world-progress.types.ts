@@ -1,3 +1,4 @@
+import type { SingleGameProgress } from '../features/single-game/single-game.types';
 import type { Roster } from '../features/events/squad-battle/squad.rules';
 import type { CityArea } from './economy.types';
 
@@ -87,6 +88,7 @@ export interface WorldProgress {
   readonly cards: readonly string[];
   /** Spielerbezogene Werkstatt-Projekte je stabiler Autoren-ID. */
   readonly heroRosters?: Readonly<Record<string, Roster>>;
+  readonly singleGame?: SingleGameProgress;
   readonly assemblyProjects?: Readonly<Record<string, AssemblyProject>>;
   readonly completedMissions: readonly string[];
   readonly receipts: readonly string[];

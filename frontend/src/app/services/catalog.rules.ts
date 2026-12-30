@@ -1,3 +1,4 @@
+import { isSingleGameConfig } from '../features/single-game/single-game.types';
 import type { City, Condition, Economy, MapEntry, WorldConfig } from '../models/content.types';
 import type {
   BuildingLevel,
@@ -151,7 +152,9 @@ function cityRule({ districts, water, roads, rocks, landmarks, expansion }: City
 /** Medien und Texte bleiben im Katalog. Für Replay genügen die Regeln des gebundenen Releases. */
 export function catalogRules(config: WorldConfig): WorldRules {
   const data = config.economy;
-  if (!data) return { buildings: {} };
+  const singleGame = (config as WorldConfig & {single_game?: unknown}).single_game;
+  const direct = isSingleGameConfig(singleGame) ? { singleGame } : {};
+  if (!data) return { buildings: {}, ...direct };
   const rewards = Object.fromEntries(
     Object.entries(data.reward).map(([id, row]): [string, RewardPackage] => [
       id,
@@ -203,7 +206,7 @@ export function catalogRules(config: WorldConfig): WorldRules {
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
   const raw=(config as WorldConfig & {world_type?:string;hero_rpg?:unknown});
   const heroRpg=raw.world_type==='hero_rpg'&&isHeroRpgConfig(raw.hero_rpg)?raw.hero_rpg:undefined;
-  const rules = { buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data), ...(heroRpg?{heroRpg}:{}) };
+  const rules = { ...direct, buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data), ...(heroRpg?{heroRpg}:{}) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
   const progression = config.progression_id ? data.progression[config.progression_id] : undefined;

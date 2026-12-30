@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Authoring;
+
+final class SingleGameRules
+{
+    /** Nur echte Weltobjekte: Karten, Belohnungspakete und Gegenstände bleiben getrennt. */
+    public static function check(array $objects, string $world): void
+    {
+        $path = "/world/$world/single_game";
+        $game = $objects['world'][$world]['single_game'] ?? throw new DraftError('missing_definition', $path);
+        if (($game['kind'] ?? '') !== 'card_duel') {
+            throw new DraftError('invalid_value', "$path/kind");
+        }
+        CardDuelRules::check($game['config'], "$path/config");
+        foreach (['win', 'loss', 'draw'] as $outcome) {
+            $ids = $game['rewards'][$outcome] ?? null;
+            if ($ids === null && $outcome === 'draw') {
+                continue;
+            }
+            if (!is_array($ids) || count($ids) < 1 || count($ids) !== count(array_unique($ids))) {
+                throw new DraftError('invalid_value', "$path/rewards/$outcome");
+            }
+            $hasResource = false;
+            foreach ($ids as $i => $id) {
+                $package = $objects['reward'][$id]['package'] ?? throw new DraftError('missing_reward', "$path/rewards/$outcome/$i");
+                foreach ($package['resources'] ?? [] as $resource) {
+                    if (($resource['amount'] ?? 0) > 0) {
+                        $hasResource = true;
+                    }
+                }
+            }
+            if (!$hasResource) {
+                throw new DraftError('invalid_value', "$path/rewards/$outcome", hint: 'Jede abgeschlossene Partie muss einen Stadtrohstoff als Belohnung bieten.');
+            }
+        }
+        VariantRules::unique($game['cosmetics'] ?? [], 'id', "$path/cosmetics");
+        foreach ($game['cosmetics'] ?? [] as $i => $cosmetic) {
+            if (isset($cosmetic['unlock_item_id']) && !isset($objects['item'][$cosmetic['unlock_item_id']])) {
+                throw new DraftError('missing_item', "$path/cosmetics/$i/unlock_item_id");
+            }
+        }
+        foreach ($game['config']['cards'] as $i => $card) {
+            if (isset($card['unlock_item_id']) && !isset($objects['item'][$card['unlock_item_id']])) {
+                throw new DraftError('missing_item', "$path/config/cards/$i/unlock_item_id");
+            }
+        }
+    }
+}

@@ -86,11 +86,71 @@ final class SavegameValidator
             $this->sharedCity($progress['stored'] ?? [], $progress['removedRoads'] ?? [], $progress['city'] ?? null);
         }
         if ($progressVersion >= 5) {
+            if (isset($progress['singleGame'])) {
+                $this->singleGame($progress['singleGame'], $release);
+            }
             $this->heroRosters($progress['heroRosters'] ?? []);
             $this->assemblyProjects($progress['assemblyProjects'] ?? []);
         }
 
         return $release;
+    }
+
+    private function singleGame(mixed $value, ?string $release): void
+    {
+        $fail = static function (): never {
+            throw new ApiException(422, 'Ungültiger Einzelspielstand');
+        };
+        $validId = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $v) === 1;
+        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match']) !== []) {
+            $fail();
+        }
+        foreach (['serial', 'wins', 'losses', 'draws'] as $key) {
+            if (!is_int($value[$key] ?? null) || $value[$key] < 0 || $value[$key] > 9007199254740991) {
+                $fail();
+            }
+        }
+        if ($value['wins'] + $value['losses'] + $value['draws'] > $value['serial'] || (isset($value['equipped']) && !$validId($value['equipped']))) {
+            $fail();
+        }
+        if (!isset($value['match'])) {
+            return;
+        }
+        $m = $value['match'];
+        if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains']) !== []
+            || $value['serial'] < 1 || $release === null || ($m['releaseId'] ?? null) !== $release
+            || !in_array($m['phase'] ?? '', ['active', 'finished', 'abandoned'], true)
+            || !is_string($m['replay'] ?? null) || strlen($m['replay']) > 28000) {
+            $fail();
+        }
+        if ($m['phase'] === 'finished') {
+            if (!in_array($m['result'] ?? null, ['win', 'loss', 'draw'], true)
+                || !self::isListOf($m['gains'] ?? null, 128, static fn (mixed $v): bool => is_string($v) && mb_strlen($v) <= 512)) {
+                $fail();
+            }
+        } elseif (isset($m['result']) || isset($m['gains'])) {
+            $fail();
+        }
+        $replay = json_decode($m['replay'], true);
+        if (!is_array($replay) || !self::isListOf($replay['deck'] ?? null, 24, $validId)
+            || count($replay['deck']) < 3 || !self::isListOf($replay['actions'] ?? null, 256, static function (mixed $move) use ($validId): bool {
+                if (!is_array($move)) {
+                    return false;
+                }
+                $kind = $move['kind'] ?? null;
+                if (in_array($kind, ['end', 'pass'], true)) {
+                    return count($move) === 1;
+                }
+                if ($kind === 'play') {
+                    return array_diff(array_keys($move), ['kind', 'index', 'row', 'target']) === [] && is_int($move['index'] ?? null)
+                        && $move['index'] >= 0 && $move['index'] <= 11 && $validId($move['row'] ?? null)
+                        && (!isset($move['target']) || $validId($move['target']));
+                }
+                return $kind === 'attack' && array_diff(array_keys($move), ['kind', 'uid', 'target']) === []
+                    && $validId($move['uid'] ?? null) && (!isset($move['target']) || $validId($move['target']));
+            })) {
+            $fail();
+        }
     }
 
     /** Werkstatt-Entwürfe sind keine Waren. Nur Form, Anzahl und Größe werden gespeichert. */

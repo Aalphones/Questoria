@@ -1,3 +1,4 @@
+import type { SingleGameAction, SingleGameConfig } from '../features/single-game/single-game.types';
 import type {
   BaseCommand,
   BaseRule,
@@ -64,6 +65,7 @@ export type WorldActionInput =
       readonly releaseId: string;
       readonly profileId: number;
     }
+  | SingleGameAction
   | BaseCommand
   | CityCommand
   | { readonly type: 'repair_item'; readonly itemId: string }
@@ -231,6 +233,7 @@ export interface Neighbour {
 /** Spielregeln eines Releases, soweit Aktionen sie brauchen. */
 export interface WorldRules {
   readonly heroRpg?: HeroRpgConfig;
+  readonly singleGame?: SingleGameConfig;
   /** Die anderen Welten der Stadt. Fehlt, wo niemand nach ihnen gesehen hat. */
   readonly neighbourhood?: readonly Neighbour[];
   /** Die eigene Welt in der Stadt. Nach der Reihenfolge der Kennungen pausieren Werkstätten. */

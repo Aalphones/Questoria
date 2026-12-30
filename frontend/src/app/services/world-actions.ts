@@ -23,6 +23,7 @@ import {
 } from '../models/world-actions.types';
 import { RulesUnavailable, SaveJournal } from './save-journal';
 import { SaveSizeError, sealState } from './savegame-codec';
+import { reduceSingleGame } from './single-game.rules';
 import { followsContent } from './award.rules';
 import { completeMission, openChest } from './reward.rules';
 import { keepsEconomy } from './catalog.rules';
@@ -54,6 +55,7 @@ const REPEATABLE: ReadonlySet<WorldActionType> = new Set([
 
 /** Nur ihr Verlust ist einen Hinweis wert, der Rest merkt sich Komfort wie Ort oder Fassung. */
 const SUBSTANTIVE: ReadonlySet<WorldActionType> = new Set([
+  'single_game_start', 'single_game_move', 'single_game_abandon', 'single_game_equip',
   'run_started',
   'run_saved',
   'hero_prepared',
@@ -167,6 +169,7 @@ function applyAction(
       const { releaseId, episodeId, nodeId } = input;
       const bound = worldProgress.releaseId;
       const isSame = bound === releaseId;
+      if (!isSame && worldProgress.singleGame?.match?.phase === 'active') return reject('release', 'worldProgress.singleGame');
       if (!isSame && bound !== action.releaseId)
         return reject('release', 'worldProgress.releaseId');
       // Ein angefangener Lauf wechselt nur, wenn der Zug genau ihn mitnimmt oder verwirft.
@@ -181,6 +184,10 @@ function applyAction(
         return reject('release', 'economy');
       }
       let next: WorldProgress = { ...worldProgress, releaseId };
+      if (!isSame && next.singleGame) {
+        const { serial, wins, losses, draws, equipped } = next.singleGame;
+        next = { ...next, singleGame: { serial, wins, losses, draws, ...(equipped ? {equipped} : {}) } };
+      }
       const effects: WorldEffect[] = [];
       // Alte Raten sind in `settled` bis jetzt abgerechnet, die neuen gelten ab diesem Zug.
       const opened =
@@ -385,6 +392,11 @@ function applyAction(
         episodeId: run.episodeId,
       });
     }
+    case 'single_game_start':
+    case 'single_game_move':
+    case 'single_game_abandon':
+    case 'single_game_equip':
+      return reduceSingleGame(save, action, rules, settled?.free);
     case 'run_cleared':
       if (!isSameStep(state.run, input.expected)) return reject('run', 'run');
       return done({ ...save, state: { ...state, run: null } });
@@ -478,6 +490,11 @@ function subjectOf({ input, id }: WorldAction): string | null {
   switch (input.type) {
     case 'hero_prepared':
       return 'hero-roster';
+    case 'single_game_start':
+      return 'match:' + (input.expected + 1);
+    case 'single_game_move':
+    case 'single_game_abandon':
+      return 'match:' + input.serial;
     case 'run_started':
       return `run:${input.runId}`;
     case 'run_saved':

@@ -1,0 +1,10 @@
+:host{display:block;min-height:100dvh;background:#142b36;color:#f9f2d9}
+.single-game{max-width:76rem;margin:auto;padding:clamp(.65rem,2vw,1.3rem);display:grid;gap:.75rem}
+nav,header,.abandon{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+header h1{margin:0} header img{height:3rem;width:3rem;object-fit:contain}
+button,a{color:#142b36;background:#ffbc58;border:1px solid #d59a4c;padding:.6rem .8rem;border-radius:.5rem;font:inherit;min-height:2.7rem;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
+.cosmetics,.summary,.abandon{padding:.75rem;background:#204552;border-radius:.6rem}
+.cosmetics button{margin:.3rem;display:inline-flex;align-items:center;gap:.5rem}
+.cosmetics img{width:3rem;height:3rem;object-fit:contain}
+.equipped{outline:3px solid #92e4cf}

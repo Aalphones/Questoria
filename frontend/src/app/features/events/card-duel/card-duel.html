@@ -17,7 +17,7 @@
         }
       }
     </div>
-    <button class="primary" [disabled]="!valid()" (click)="start()">Duell beginnen</button>
+    <button class="primary" [disabled]="busy() || !valid()" (click)="start()">Duell beginnen</button>
   } @else {
     <div class="score" aria-live="polite">
       <span>Du {{own().wins}} : {{enemy().wins}} Gegner</span>
@@ -50,7 +50,7 @@
     </div>
     @if(state().phase==='over'){
       <section class="result" aria-live="polite"><h3>{{state().winner===0?'Sieg!':state().winner===1?'Niederlage':'Unentschieden'}}</h3>
-      <button (click)="retry()">Erneut spielen</button>@if(state().winner===0 || config().allow_loss){<button class="primary" (click)="complete()">Weiter</button>}</section>
+      @if(!direct()){<button (click)="retry()">Erneut spielen</button>@if(state().winner===0 || config().allow_loss){<button class="primary" (click)="complete()">Weiter</button>}}</section>
     }@else{
       <h3>Deine Hand</h3><div class="hand">
         @for(id of own().hand;track $index){
@@ -62,9 +62,9 @@
       </div>
       @if(detail();as id){<aside><strong>{{card(id).label}}</strong> {{card(id).description}}</aside>}
       <div class="actions">
-        @for(m of options();track $index){<button (click)="move(m)">{{describe(m)}}</button>}
-        <button class="primary" (click)="endMove()">Zug beenden</button>
-        @if(config().profile==='rows'){<button (click)="endMove(true)">Runde passen</button>}
+        @for(m of options();track $index){<button [disabled]="busy()" (click)="move(m)">{{describe(m)}}</button>}
+        <button [disabled]="busy()" class="primary" (click)="endMove()">Zug beenden</button>
+        @if(config().profile==='rows'){<button [disabled]="busy()" (click)="endMove(true)">Runde passen</button>}
       </div>
       <p class="log" aria-live="polite">{{state().log.slice(-2).join(' · ')}}</p>
     }

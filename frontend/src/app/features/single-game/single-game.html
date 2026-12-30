@@ -1,0 +1,42 @@
+@if(!ready()){
+  <qst-content-error message="Dieses Einzelspiel konnte nicht geladen oder gespeichert werden." />
+}@else{
+  <main class="single-game">
+    <nav><a routerLink="/">‹ Galaxie</a>@if(hasCity()){<a [routerLink]="['/stadt',themeId()]">Stadt</a>}</nav>
+    <header>
+      @if(equipped()?.sprite;as src){<img [src]="asset(src)" alt="">}
+      <h1>{{world()?.title}}</h1>
+      <span>{{stats().wins}} Siege · {{stats().losses}} Niederlagen · {{stats().draws}} Unentschieden</span>
+    </header>
+    @if(error()){<p role="alert">{{error()}}</p>}
+    @if(config()?.cosmetics?.length){
+      <details class="cosmetics"><summary>Deine Ausrüstung (nur Optik)</summary>
+        @for(c of config()?.cosmetics;track c.id){
+          <button [disabled]="busy() || !owned(c.unlock_item_id)" [class.equipped]="equipped()?.id===c.id" (click)="equip(c.id)">
+            @if(c.sprite){<img [src]="asset(c.sprite)" alt="">}
+            {{c.label}} @if(!owned(c.unlock_item_id)){· Noch gesperrt}
+          </button>
+        }
+      </details>
+    }
+    @if(duel();as game){
+      @if(context();as ctx){
+        <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" />
+      }
+    }
+    @if(!starting() && match()?.phase==='finished'){
+      <section class="summary" aria-live="polite">
+        <h2>Partie beendet</h2>
+        @if(match()?.gains?.length){<ul>@for(gain of match()?.gains;track $index){<li>{{gain}}</li>}</ul>}
+        @else{<p>Keine weiteren Belohnungen ins Lager gebucht.</p>}
+        <button (click)="again()">Neue Partie</button>
+      </section>
+    }
+    @if(!starting() && match()?.phase==='active'){
+      <div class="abandon">
+        @if(confirmAbandon()){<span>Diese Partie endet ohne Belohnung.</span><button (click)="confirmAbandon.set(false)">Weiterspielen</button>}
+        <button [disabled]="busy()" (click)="abandon()">{{confirmAbandon()?'Jetzt abbrechen':'Partie abbrechen'}}</button>
+      </div>
+    }
+  </main>
+}
