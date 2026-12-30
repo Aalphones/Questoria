@@ -101,7 +101,7 @@ export class RunnerRenderer{
           g.beginPath();g.ellipse(q.x,q.y-p.bodyHeight*q.scale*.44,radius,radius*.8,0,0,tau);g.stroke();g.restore();
         }});
       }
-      
+
       for(const pulse of combat.pulses){
         const lane=pulse.target%3,z=pulse.at/100;
         const mod=c.troop_modules?.loadouts.find(m=>m.id===pulse.module),sprite=this.image(mod?.projectile?.sprite??c.troop_projectile?.sprite);

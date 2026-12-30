@@ -51,4 +51,3 @@ button:disabled:not(.unit){opacity:.55;cursor:default}
 @keyframes cast{from{opacity:0;transform:translateX(-50%) translateY(3px)}35%{opacity:1}to{opacity:.75}}
 @media(max-width:600px){.field{gap:4%;min-height:18rem;padding:.25rem}.team{min-width:0}.unit{width:clamp(4rem,21vw,6.1rem);min-height:8rem}.combat-avatar{height:4rem}.unit.front{margin-top:.35rem}.cast-name{top:1.65rem;max-width:96%;font-size:.8rem}.skillbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.combat-avatar img,.unit.source .combat-avatar,.unit.impacted .combat-avatar::after,.combat-impact,.cast-name{animation:none!important}}
-
