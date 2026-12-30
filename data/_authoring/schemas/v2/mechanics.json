@@ -7395,7 +7395,7 @@
     "storybook": {
       "since": 2,
       "placement": "inline",
-      "summary": "Illustrierte Buchseiten mit gesprochenen Abschnitten, automatischem oder manuellem Blättern, Pause und sofortigem Überspringen.",
+      "summary": "Bilderbuch oder bildschirmfüllende Cinematic-Slideshow mit Stimme, optionaler Musik, Kamera-Presets, Sprite-Animationen und Mehr-Ebenen-Parallax; Auto, Pause, Zurück, Weiter, Überspringen.",
       "combines": [
         "Vor oder nach jeder Missionseinheit; eigene Spielereignisse bleiben getrennt."
       ],
