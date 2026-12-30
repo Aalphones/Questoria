@@ -1,0 +1,139 @@
+<qst-task-card tag="Kreativatelier" [question]="question()" [questionAudioUrl]="audio()"
+  [notice]="notice()" [solved]="!scored() || solved()" [fill]="true" (next)="done()">
+  <div class="workspace">
+    @if (config().mode !== 'mix') {
+      <svg class="canvas" viewBox="0 0 100 100" role="img" aria-label="Dein Kunstwerk. Pfeile bewegen den Cursor, Umschalt und Pfeile malen, Enter setzt Werkzeug." tabindex="0" (keydown)="keyboard($event)"
+        (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)"
+        (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
+        <rect width="100" height="100" fill="#fffffa" />
+        @if (config().background; as name) {
+          <image [attr.href]="url(name)" width="100" height="100" preserveAspectRatio="xMidYMid meet" />
+        }
+        @for (region of config().regions ?? []; track region.id) {
+          <polygon [attr.points]="points(region.points)" [attr.fill]="art().fills[region.id] ? hex(art().fills[region.id]) : '#fffdf5b0'"
+            stroke="#40505a" stroke-width=".6" [style.cursor]="tool() === 'fill' ? 'pointer' : 'crosshair'"
+            (click)="tool() === 'fill' && fill(region.id)" role="button" [attr.aria-label]="region.label" tabindex="0"
+            (keydown.enter)="$event.stopPropagation(); tool() === 'fill' && fill(region.id)" (keydown.space)="$event.stopPropagation(); tool() === 'fill' && fill(region.id)" />
+        }
+        @for (n of layerNumbers(); track n) {
+          @for (stroke of art().strokes; track $index) {
+            @if (stroke.layer === n) {
+              @if (stroke.points.length === 1) {
+                <circle [attr.cx]="stroke.points[0][0]*100" [attr.cy]="stroke.points[0][1]*100"
+                  [attr.r]="stroke.size/2" [attr.fill]="hex(stroke.color)" />
+              } @else {
+                <polyline [attr.points]="points(stroke.points)" [attr.stroke]="hex(stroke.color)" [attr.stroke-width]="stroke.size" />
+              }
+            }
+          }
+          @for (placed of art().stickers; track $index) {
+            @if (placed.layer === n && sticker(placed.id); as item) {
+              <g [attr.transform]="'translate('+placed.point[0]*100+' '+placed.point[1]*100+') rotate('+placed.rotation+')'">
+                @if (item.image; as image) {
+                  <image [attr.href]="url(image)" [attr.x]="-placed.size/2" [attr.y]="-placed.size/2"
+                    [attr.width]="placed.size" [attr.height]="placed.size" />
+                } @else {
+                  <text text-anchor="middle" dominant-baseline="central" [attr.font-size]="placed.size">{{ item.symbol }}</text>
+                }
+              </g>
+            }
+          }
+        }
+        @if (previewStroke(); as stroke) {
+          <polyline [attr.points]="points(stroke.points)" [attr.stroke]="hex(stroke.color)" [attr.stroke-width]="stroke.size" />
+        }
+        @if (keyboardMode()) { <circle [attr.cx]="keyboardPoint()[0]*100" [attr.cy]="keyboardPoint()[1]*100" r="2" fill="none" stroke="#264c58" stroke-width=".8" /> }
+      </svg>
+    } @else {
+      <div class="pot" [style.background-color]="mixed() ? hex(mixed()) : '#fffdf3'" aria-live="polite">
+        <span>{{ mixed() ? label(mixed()) : 'Farbtopf' }}</span>
+      </div>
+    }
+    <div class="tools">
+      @if (config().mode !== 'gallery' && !solved()) {
+        <div class="toolbar" role="group" aria-label="Farbpalette">
+          @for (entry of config().palette; track entry.id) {
+            <button type="button" [disabled]="readOnly()" [class.selected]="color() === entry.id" [attr.aria-pressed]="color() === entry.id"
+              (click)="chooseColor(entry.id)" [attr.aria-label]="entry.label">
+              <span class="swatch" [style.background]="entry.hex"></span>{{ entry.label }}
+            </button>
+          }
+        </div>
+        @if (config().mode === 'mix') {
+          <p>Wähle zwei Farben. {{ ingredients().length ? label(ingredients()[0]) + ' + …' : '' }}</p>
+        } @else {
+          <div class="toolbar" aria-label="Werkzeuge" role="group">
+            <button type="button" (click)="setTool('brush')" [class.selected]="tool() === 'brush'" [disabled]="readOnly()">Pinsel</button>
+            <button type="button" (click)="setTool('erase')" [class.selected]="tool() === 'erase'" [disabled]="readOnly()">Radierer</button>
+            @if (config().regions?.length) {
+              <button type="button" (click)="setTool('fill')" [class.selected]="tool() === 'fill'" [disabled]="readOnly()">Füllen</button>
+            }
+            @if (stickers().length) {
+              <button type="button" (click)="setTool('sticker')" [class.selected]="tool() === 'sticker'" [disabled]="readOnly()">Sticker</button>
+              <button type="button" (click)="setTool('move')" [class.selected]="tool() === 'move'" [disabled]="readOnly()">Verschieben</button>
+            }
+            @if (!scored()) {
+              <button type="button" (click)="setTool('mix')" [class.selected]="tool() === 'mix'" [disabled]="readOnly()">Mischen</button>
+              @if (tool() === 'mix') { <span> {{ ingredients().length ? label(ingredients()[0]) + ' + …' : 'Zwei Farben wählen' }}</span> }
+              @if (mixed()) { <button type="button" (click)="chooseColor(mixed())" [disabled]="readOnly()"><span class="swatch" [style.background-color]="hex(mixed())"></span>Gemischte Farbe</button> }
+            }
+            <button type="button" (click)="undo()" [disabled]="readOnly() || !history().length">Rückgängig</button>
+            <button type="button" (click)="redo()" [disabled]="readOnly() || !redoHistory().length">Wiederholen</button>
+          </div>
+          <div class="toolbar">
+            <label>Pinselbreite <input type="range" min="1" max="10" [value]="width()" (input)="setWidth($event)" [disabled]="readOnly()" /></label>
+            @for (n of layerNumbers(); track n) {
+              <button type="button" (click)="layer.set(n)" [class.selected]="layer() === n" [disabled]="readOnly()">Ebene {{ n+1 }}</button>
+            }
+          </div>
+          @if (config().regions?.length) {
+            <div class="toolbar">
+              @for (region of config().regions ?? []; track region.id) {
+                <button type="button" (click)="fill(region.id)" [disabled]="readOnly()">{{ region.label }}{{ art().fills[region.id] ? ': ' + label(art().fills[region.id]) : '' }}</button>
+              }
+            </div>
+          }
+          @if (stickers().length) {
+            <div class="toolbar" aria-label="Sticker" role="group">
+              @for (item of stickers(); track item.id) {
+                <button type="button" (click)="selectedSticker.set(item.id); setTool('sticker')"
+                  [class.selected]="selectedSticker() === item.id" [disabled]="readOnly()">{{ item.label }}</button>
+              }
+              <button type="button" (click)="placeSticker()" [disabled]="readOnly()">In Mitte setzen</button>
+              @for (item of art().stickers; track $index) {
+                <button type="button" (click)="stickerIndex.set($index)" [class.selected]="stickerIndex() === $index"
+                  [disabled]="readOnly()">{{ sticker(item.id)?.label }} {{ $index+1 }}</button>
+              }
+            </div>
+            @if (stickerIndex() >= 0) {
+              <div class="toolbar">
+                <button type="button" (click)="moveSticker(-.05,0)" [disabled]="readOnly()" aria-label="Nach links">←</button>
+                <button type="button" (click)="moveSticker(.05,0)" [disabled]="readOnly()" aria-label="Nach rechts">→</button>
+                <button type="button" (click)="moveSticker(0,-.05)" [disabled]="readOnly()" aria-label="Nach oben">↑</button>
+                <button type="button" (click)="moveSticker(0,.05)" [disabled]="readOnly()" aria-label="Nach unten">↓</button>
+                <button type="button" (click)="rotateSticker(15)" [disabled]="readOnly()">Drehen</button>
+                <button type="button" (click)="resizeSticker(-5)" [disabled]="readOnly()">Kleiner</button>
+                <button type="button" (click)="resizeSticker(5)" [disabled]="readOnly()">Größer</button>
+                <button type="button" (click)="removeSticker()" [disabled]="readOnly()">Entfernen</button>
+              </div>
+            }
+          }
+        }
+        @if (scored()) {
+          <div class="toolbar">
+            <button type="button" (click)="hint()">Tipp</button>
+            <button type="button" (click)="check()">Prüfen</button>
+          </div>
+        }
+      }
+      @if (frames().length > 1) {
+        <div class="toolbar">
+          @for (image of frames(); track $index) {
+            <button type="button" (click)="chooseFrame($index)" [class.selected]="frame() === $index" [disabled]="animate()">Bild {{ $index+1 }}</button>
+          }
+          <button type="button" (click)="togglePlayback()">{{ animate() ? 'Pause' : 'Abspielen' }}</button>
+        </div>
+      }
+    </div>
+  </div>
+</qst-task-card>

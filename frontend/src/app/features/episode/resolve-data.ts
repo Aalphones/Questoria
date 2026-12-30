@@ -56,6 +56,8 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   word_match: [...QUESTION, 'pairs'],
   memory: [...QUESTION, 'pairs'],
   // Die Signale sind fest, gebunden wird nur die Folge. Sie braucht keine Bildumwandlung.
+  creative: ['question', 'question_audio_path'],
+  trace_path: ['question', 'question_audio_path', 'strokes'],
   light_sequence: [...QUESTION, 'sequence'],
   logic_path: [...QUESTION, 'board', 'solution'],
   attention: [...QUESTION],
@@ -193,6 +195,7 @@ export function interactionData(
   if (output.type.type !== 'object')
     throw new DataError('type_mismatch', output.name, 'Ergebnisfelder deklarieren.');
   const result: Record<string, DataValue> = { completed: true };
+  if (outcome.spell) { result['spell_id'] = outcome.spell.id; result['attempts'] = outcome.spell.attempts; }
   if (outcome.kind === 'scored') {
     result['attempts'] = 1 + (outcome.retries ?? Number(!outcome.correctFirstTry));
     result['correct'] = outcome.correctFirstTry;

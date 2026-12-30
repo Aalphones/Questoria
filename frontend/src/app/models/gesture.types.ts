@@ -3,7 +3,11 @@ export type GesturePoint = readonly [number, number];
 
 export interface GestureShape {
   readonly path: readonly GesturePoint[];
-  readonly guide?: 'trace' | 'memory';
+  readonly additional_paths?: readonly (readonly GesturePoint[])[];
+  readonly guide?: 'trace' | 'memory' | 'faint';
+  readonly anchored?: boolean;
+  readonly coverage?: number;
+  readonly max_size?: number;
   readonly tolerance?: number;
   readonly min_size?: number;
   readonly ordered?: boolean;

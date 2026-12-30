@@ -13,15 +13,18 @@ function isPoint(value: unknown): value is GesturePoint {
 }
 
 function isShape(value: Record<string, unknown>): boolean {
-  const { path, id, label, guide, tolerance, min_size: size, ordered, direction, alternative, sound } = value;
+  const { path, id, label, guide, tolerance, min_size: size, max_size: maximum, ordered, direction, alternative, sound, additional_paths: additional, coverage, anchored } = value;
+  const validPath = (p: unknown): p is readonly GesturePoint[] => Array.isArray(p) && p.length >= 2 &&
+    p.length <= 64 && p.every(isPoint) && p.some(point => Math.hypot(point[0] - p[0][0], point[1] - p[0][1]) >= 0.15);
   return typeof id === 'string' && /^[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.test(id) &&
     typeof label === 'string' && label.trim() !== '' &&
-    Array.isArray(path) && path.length >= 2 && path.length <= 64 && path.every(isPoint) &&
-    path.some(point => Math.hypot(point[0] - path[0][0], point[1] - path[0][1]) >= 0.15) &&
-    (guide === undefined || guide === 'trace' || guide === 'memory') &&
+    validPath(path) && (additional === undefined || (Array.isArray(additional) && additional.length <= 5 && additional.every(validPath))) &&
+    (guide === undefined || guide === 'trace' || guide === 'memory' || guide === 'faint') &&
     (tolerance === undefined || numberIn(tolerance, 0.06, 0.22)) &&
     (size === undefined || numberIn(size, 0.1, 0.8)) &&
-    [ordered, direction, alternative].every(item => item === undefined || typeof item === 'boolean') &&
+    (maximum === undefined || numberIn(maximum, .1, 1)) && Number(size ?? .18) <= Number(maximum ?? 1) &&
+    (coverage === undefined || numberIn(coverage, .75, 1)) &&
+    [ordered, direction, alternative, anchored].every(item => item === undefined || typeof item === 'boolean') &&
     (sound === undefined || sound === 'collect' || sound === 'gate_right' || sound === 'mission_done');
 }
 

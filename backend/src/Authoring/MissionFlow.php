@@ -455,10 +455,13 @@ final class MissionFlow
     private static function outcome(string $type, array $config, Closure $choose): array
     {
         $result = ['completed' => true];
+        if ($type === 'gesture') {
+            return $result + ['spell_id' => $config['id'], 'attempts' => $choose(2) + 1];
+        }
         if (($type === 'attention' && ($config['free'] ?? false)) || (in_array($type, MathWorkbenchRules::TYPES, true) && ($config['free_play'] ?? false))) {
             return $result;
         }
-        if (in_array($type, ['dialog', 'reward', 'gesture', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
+        if (in_array($type, ['dialog', 'reward', 'interaction_scene'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
         if ($type === 'assembly_composer') {
@@ -469,7 +472,16 @@ final class MissionFlow
                 'instances' => [], 'metrics' => [], 'valid' => false,
             ], JSON_THROW_ON_ERROR)];
         }
-        if ($type === 'multiple_choice') {
+        if (($type === 'creative' && !CreativeRules::isScored($config)) || ($type === 'trace_path' && $config['mode'] === 'free')) {
+            return $result;
+        }
+        if ($type === 'creative') {
+            $isCorrect = $choose(2) === 0;
+            $answer = $config['mode'] === 'mix' ? [$config['mix_target']] : array_column($config['regions'], 'target');
+        } elseif ($type === 'trace_path') {
+            $isCorrect = $choose(2) === 0;
+            $answer = range(0, count($config['strokes']) - 1);
+        } elseif ($type === 'multiple_choice') {
             $answer = $choose(count($config['options']));
             $isCorrect = $answer === $config['correct_index'];
         } elseif ($type === ClimbRules::TYPE) {

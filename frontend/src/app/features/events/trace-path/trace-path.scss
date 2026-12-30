@@ -1,0 +1,19 @@
+:host { display: grid; }
+.workspace { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; }
+.surface { width: min(57dvh, 85vw, 410px); aspect-ratio: 1; background: #fffaf0; border-radius: 1rem; border: 2px solid #53676f; touch-action: none; user-select: none; }
+polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.guide { stroke: #72878e; stroke-dasharray: 2 2; }
+.guide.faint { opacity: .35; }
+.complete { stroke: #39846c; }
+.current { stroke: #d98726; }
+.checkpoint { fill: #d98726; stroke: #16323e; stroke-width: .8; cursor: pointer; }
+.checkpoint:focus { stroke: #086d91; stroke-width: 2; }
+text { fill: #183541; pointer-events: none; }
+.toolbar { padding: .5rem; display: flex; flex-wrap: wrap; max-width: 25rem; gap: .4rem; align-items: center; justify-content: center; color: #1c3441; max-height: 31dvh; overflow: auto; }
+.toolbar p { margin: .2rem; }
+button { min-height: 44px; padding: .4rem .7rem; font: inherit; background: #fff3da; color: #1c3441; border: 1px solid #728589; border-radius: .65rem; cursor: pointer; }
+.points { display: flex; flex-wrap: wrap; gap: .25rem; }
+.demo { stroke: #e8ad49; stroke-width: 3; stroke-dasharray: 100; animation: draw-path 1.7s linear both; }
+@keyframes draw-path { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .demo { animation: none; } }
+@media (max-width: 620px) { .surface { width: min(40dvh,85vw); } }

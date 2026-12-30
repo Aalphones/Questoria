@@ -1,0 +1,18 @@
+:host { display: grid; min-height: 0; }
+.workspace { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: .75rem; min-height: 0; max-width: 100%; }
+.canvas, .pot { width: min(45dvh, 85vw, 430px); aspect-ratio: 1; background: #fffdf5; border: 2px solid #264c58; border-radius: .8rem; touch-action: none; user-select: none; overflow: hidden; }
+.canvas polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.canvas g, .canvas circle { pointer-events: none; }
+.tools { max-width: min(90vw, 29rem); display: grid; gap: .45rem; color: #1c3441; overflow: auto; max-height: 43dvh; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+button { min-height: 40px; padding: .3rem .6rem; font: inherit; background: #fff3da; color: #1c3441; border: 1px solid #728589; border-radius: .65rem; cursor: pointer; display: inline-flex; gap: .3rem; align-items: center; }
+button.selected { outline: 2px solid #145c70; outline-offset: -2px; font-weight: bold; }
+button:focus-visible { outline: 3px solid #145c70; }
+button:disabled { opacity: .5; cursor: default; }
+.swatch { width: 1.2rem; height: 1.2rem; border: 1px solid #263d40; border-radius: 50%; display: inline-block; }
+.pot { display: grid; place-items: center; }
+.pot span { background: #fff3da; color: #1c3441; padding: .45rem .8rem; border-radius: .8rem; }
+@media (max-width: 620px) {
+  .canvas, .pot { width: min(35dvh, 80vw); }
+  .tools { max-height: 31dvh; }
+}

@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer'];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'interaction_scene', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement', 'assembly_composer'];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -39,6 +39,8 @@ final class DataFlow
         ],
         'logic_path' => self::QUESTION + ['/board' => 'list', '/solution' => 'list'],
         'attention' => self::QUESTION,
+        'creative' => ['/question' => 'text', '/question_audio_path' => 'voice'],
+        'trace_path' => ['/question' => 'text', '/question_audio_path' => 'voice', '/strokes' => 'list'],
         'light_sequence' => self::QUESTION + ['/sequence' => 'list', '/sequence/*' => 'text'],
         ClimbRules::TYPE => [
             '/gates/*/question' => 'text', '/gates/*/question_audio_path' => 'voice', '/gates/*/answers/*/label' => 'text',
@@ -186,7 +188,7 @@ final class DataFlow
         }
         foreach ($type['fields'] as $key => $field) {
             if (($fields[$key] ?? null) !== $field['type']
-                || ($field['type'] === 'list' && $field['items']['type'] !== (in_array($kind, ['sorting', 'light_sequence', 'logic_path', 'attention'], true) ? 'text' : 'number'))) {
+                || ($field['type'] === 'list' && $field['items']['type'] !== (in_array($kind, ['sorting', 'light_sequence', 'logic_path', 'attention', 'puzzle', 'arrangement', 'creative'], true) ? 'text' : 'number'))) {
                 throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));
             }
         }
@@ -201,6 +203,9 @@ final class DataFlow
         $fields = ['completed' => 'boolean'];
         if ($kind === 'assembly_composer') {
             $fields['assembly_result'] = 'text';
+        }
+        if ($kind === 'gesture') {
+            $fields += ['spell_id' => 'text', 'attempts' => 'number'];
         }
         if ($isScored) {
             $fields += ['correct' => 'boolean', 'attempts' => 'number', 'score' => 'number', 'answer' => match ($kind) {

@@ -1,0 +1,159 @@
+import type { GesturePoint } from '../../../models/gesture.types';
+
+export interface PaintColor { readonly id: string; readonly label: string; readonly hex: string }
+export interface PaintRegion {
+  readonly id: string;
+  readonly label: string;
+  readonly points: readonly GesturePoint[];
+  readonly target?: string;
+}
+export interface Sticker {
+  readonly id: string;
+  readonly label: string;
+  readonly image?: string;
+  readonly symbol?: string;
+}
+export interface MixRule { readonly ingredients: readonly [string, string]; readonly result: string }
+export interface CreativeConfig {
+  readonly id: string;
+  readonly question: string;
+  readonly question_audio_path?: string;
+  readonly mode: 'free' | 'paint' | 'mix' | 'pattern' | 'collage' | 'gallery';
+  readonly palette: readonly PaintColor[];
+  readonly background?: string;
+  readonly regions?: readonly PaintRegion[];
+  readonly stickers?: readonly Sticker[];
+  readonly mix_rules?: readonly MixRule[];
+  readonly mix_target?: string;
+  readonly layers?: number;
+  readonly frames?: number;
+  readonly work_id?: string;
+}
+export interface DrawStroke {
+  readonly color: string;
+  readonly size: number;
+  readonly layer: number;
+  readonly points: readonly GesturePoint[];
+}
+export interface PlacedSticker {
+  readonly id: string;
+  readonly layer: number;
+  readonly point: GesturePoint;
+  readonly rotation: number;
+  readonly size: number;
+}
+export interface Artwork {
+  readonly fills: Readonly<Record<string, string>>;
+  readonly strokes: readonly DrawStroke[];
+  readonly stickers: readonly PlacedSticker[];
+}
+export const emptyArtwork = (): Artwork => ({ fills: {}, strokes: [], stickers: [] });
+
+const ID = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/;
+const HEX = /^#[0-9a-f]{6}$/i;
+export const isRecord = (x: unknown): x is Record<string, unknown> =>
+  typeof x === 'object' && x !== null && !Array.isArray(x);
+const text = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
+const inRange = (x: unknown, min: number, max: number): x is number =>
+  typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
+const identifier = (x: unknown): x is string => text(x) && ID.test(x) &&
+  !['__proto__', 'constructor', 'prototype'].includes(x);
+const point = (x: unknown): x is GesturePoint => Array.isArray(x) &&
+  x.length === 2 && x.every(axis => inRange(axis, 0, 1));
+const unique = (rows: readonly { id: string }[]): boolean => new Set(rows.map(row => row.id)).size === rows.length;
+
+export function isCreativeConfig(value: unknown): value is CreativeConfig {
+  if (!isRecord(value) || !identifier(value['id']) || !text(value['question']) ||
+      !['free', 'paint', 'mix', 'pattern', 'collage', 'gallery'].includes(String(value['mode']))) return false;
+  const palette = value['palette'];
+  if (!Array.isArray(palette) || palette.length < 1 || palette.length > 20 ||
+      !palette.every(c => isRecord(c) && identifier(c['id']) && text(c['label']) && text(c['hex']) && HEX.test(c['hex'])) ||
+      !unique(palette)) return false;
+  const colors = new Set(palette.map(c => c.id));
+  const regions = value['regions'] ?? [];
+  if (!Array.isArray(regions) || regions.length > 32 || !regions.every(r => isRecord(r) &&
+      identifier(r['id']) && text(r['label']) && Array.isArray(r['points']) && r['points'].length >= 3 &&
+      r['points'].length <= 64 && r['points'].every(point) &&
+      (r['target'] === undefined || colors.has(r['target']))) || !unique(regions)) return false;
+  const stickers = value['stickers'] ?? [];
+  if (!Array.isArray(stickers) || stickers.length > 16 || !stickers.every(s => isRecord(s) &&
+      identifier(s['id']) && text(s['label']) && (text(s['image']) || text(s['symbol']))) || !unique(stickers)) return false;
+  const rules = value['mix_rules'] ?? [];
+  if (!Array.isArray(rules) || rules.length > 32 || !rules.every(r => isRecord(r) &&
+      Array.isArray(r['ingredients']) && r['ingredients'].length === 2 &&
+      r['ingredients'].every(c => colors.has(c)) && colors.has(r['result']))) return false;
+  const seen = new Set(rules.map(r => [...r.ingredients].sort().join('/')));
+  if (seen.size !== rules.length) return false;
+  if (value['mode'] === 'mix' && (!colors.has(value['mix_target']) ||
+      !rules.some(r => r.result === value['mix_target']))) return false;
+  if (['paint', 'pattern'].includes(String(value['mode'])) && (!regions.length ||
+      regions.some(r => !r.target))) return false;
+  if (value['mode'] === 'gallery' && !identifier(value['work_id'])) return false;
+  return (value['work_id'] === undefined || identifier(value['work_id'])) &&
+    [value['background'], value['question_audio_path']].every(v => v === undefined || text(v)) &&
+    (value['layers'] === undefined || (inRange(value['layers'], 1, 4) && Number.isInteger(value['layers']))) &&
+    (value['frames'] === undefined || (inRange(value['frames'], 1, 6) && Number.isInteger(value['frames']))) &&
+    (['free', 'collage', 'gallery'].includes(String(value['mode'])) || (value['frames'] ?? 1) === 1);
+}
+
+export function creativeScored(config: CreativeConfig): boolean {
+  return ['paint', 'pattern', 'mix'].includes(config.mode);
+}
+
+export function mixColors(config: CreativeConfig, left: string, right: string): string | undefined {
+  return config.mix_rules?.find(rule => rule.ingredients.includes(left) &&
+    rule.ingredients.includes(right) && (left !== right || rule.ingredients[0] === rule.ingredients[1]))?.result;
+}
+
+/** Free mixing, independent of the authored teaching recipes. */
+export function blendHex(left: string, right: string): string {
+  const channel = (offset: number): string =>
+    Math.round((Number.parseInt(left.slice(offset, offset + 2), 16) + Number.parseInt(right.slice(offset, offset + 2), 16)) / 2)
+      .toString(16).padStart(2, '0');
+  return '#' + channel(1) + channel(3) + channel(5);
+}
+
+export function filledCorrectly(config: CreativeConfig, artwork: Artwork): boolean {
+  return !!config.regions?.length && config.regions.every(region => artwork.fills[region.id] === region.target);
+}
+
+export const svgPoints = (points: readonly GesturePoint[]): string =>
+  points.map(p => p.map(n => Math.round(n * 10000) / 100).join(',')).join(' ');
+
+export function eraseAt(artwork: Artwork, p: GesturePoint, layer: number, size: number): Artwork {
+  // Delete only the portions under the rubber, including segments spanning a sparse input point.
+  const strokes = artwork.strokes.flatMap(s => {
+    if (s.layer !== layer) return [s];
+    const pieces: GesturePoint[][] = [];
+    let part: GesturePoint[] = [];
+    for (const q of s.points) {
+      if (Math.hypot(p[0] - q[0], p[1] - q[1]) <= size / 100 + s.size / 200) {
+        if (part.length) pieces.push(part);
+        part = [];
+      } else part.push(q);
+    }
+    if (part.length) pieces.push(part);
+    return pieces.map(points => ({ ...s, points }));
+  }).slice(0, 120);
+  return { ...artwork, strokes, stickers: artwork.stickers.filter(s =>
+    s.layer !== layer || Math.hypot(p[0] - s.point[0], p[1] - s.point[1]) > s.size / 200 + size / 100) };
+}
+
+/** A local file never becomes content. Validate it before displaying any saved values. */
+export function readArtwork(value: unknown, config: CreativeConfig): Artwork | null {
+  if (!isRecord(value) || !isRecord(value['fills']) || !Array.isArray(value['strokes']) ||
+      !Array.isArray(value['stickers']) || value['strokes'].length > 120 || value['stickers'].length > 32) return null;
+  const colors = new Set(config.palette.map(c => c.id));
+  const acceptedColor = (c: unknown): c is string => typeof c === 'string' &&
+    (colors.has(c) || (!creativeScored(config) && HEX.test(c)));
+  const layers = config.layers ?? 3;
+  const layer = (x: unknown): x is number => inRange(x, 0, layers - 1) && Number.isInteger(x);
+  if (!Object.entries(value['fills']).every(([id, c]) => config.regions?.some(r => r.id === id) &&
+      acceptedColor(c))) return null;
+  if (!value['strokes'].every(s => isRecord(s) && acceptedColor(s['color']) &&
+      inRange(s['size'], 1, 10) && layer(s['layer']) && Array.isArray(s['points']) &&
+      s['points'].length > 0 && s['points'].length <= 128 && s['points'].every(point))) return null;
+  if (!value['stickers'].every(s => isRecord(s) && config.stickers?.some(t => t.id === s['id']) &&
+      layer(s['layer']) && point(s['point']) && inRange(s['rotation'], -360, 360) && inRange(s['size'], 5, 50))) return null;
+  return value as unknown as Artwork;
+}

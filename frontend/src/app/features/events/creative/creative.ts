@@ -1,0 +1,336 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, signal, computed } from '@angular/core';
+import type { GesturePoint } from '../../../models/gesture.types';
+import type { EventContext } from '../../../models/event-runtime.types';
+import { ContentService } from '../../../services/content.service';
+import { GameStateService } from '../../../services/game-state.service';
+import { NarrationService } from '../../../services/narration.service';
+import { EpisodeRun } from '../../episode/episode-run';
+import { TaskCard } from '../../../ui/task-card/task-card';
+import { questionAudioUrlOf } from '../question-audio';
+import {
+  Artwork, CreativeConfig, DrawStroke, blendHex, creativeScored, emptyArtwork, eraseAt, filledCorrectly,
+  mixColors, readArtwork, svgPoints,
+} from './creative.rules';
+
+type Tool = 'brush' | 'erase' | 'fill' | 'sticker' | 'move' | 'mix';
+
+@Component({
+  selector: 'qst-creative',
+  imports: [TaskCard],
+  templateUrl: './creative.html',
+  styleUrl: './creative.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'episode-stage-fill' },
+})
+export class Creative implements OnInit {
+  readonly config = input.required<CreativeConfig>();
+  readonly context = input.required<EventContext>();
+  private readonly content = inject(ContentService);
+  private readonly game = inject(GameStateService);
+  private readonly narration = inject(NarrationService);
+  private readonly run = inject(EpisodeRun);
+  private readonly finish = this.run.bindFinish(() => this.context().output);
+  private readonly destroy = inject(DestroyRef);
+  protected readonly audio = computed(() => questionAudioUrlOf(this.content, this.context(), this.config().question_audio_path));
+  protected readonly question = computed(() => this.narration.textFor(this.config().question, undefined));
+  protected readonly frames = signal<readonly Artwork[]>([emptyArtwork()]);
+  protected readonly frame = signal(0);
+  protected readonly art = computed(() => this.frames()[this.frame()] ?? emptyArtwork());
+  protected readonly color = signal('');
+  protected readonly tool = signal<Tool>('brush');
+  protected readonly layer = signal(0);
+  protected readonly width = signal(3);
+  protected readonly stickers = computed(() => this.config().stickers ?? []);
+  protected readonly selectedSticker = signal('');
+  protected readonly stickerIndex = signal(-1);
+  protected readonly keyboardPoint = signal<GesturePoint>([.5,.5]);
+  protected readonly keyboardMode = signal(false);
+  protected readonly mixed = signal('');
+  protected readonly ingredients = signal<readonly string[]>([]);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly solved = signal(false);
+  protected readonly retries = signal(0);
+  protected readonly previewStroke = signal<DrawStroke | null>(null);
+  protected readonly history = signal<readonly Artwork[]>([]);
+  protected readonly redoHistory = signal<readonly Artwork[]>([]);
+  protected readonly animate = signal(false);
+  protected readonly layerNumbers = computed(() => Array.from({ length: this.config().layers ?? 3 }, (_, i) => i));
+  protected readonly scored = computed(() => creativeScored(this.config()));
+  protected readonly readOnly = computed(() => this.config().mode === 'gallery' || this.animate() || this.solved());
+  private readonly placements = signal<Readonly<Record<string, string>>>({});
+  private readonly value = signal('');
+  private pointer: number | null = null;
+  private beforeGesture: Artwork | null = null;
+  private playback: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    this.run.trackInteraction({ solved: this.solved, retries: this.retries, placements: this.placements, value: this.value });
+    this.destroy.onDestroy(() => {
+      if (this.playback !== null) clearInterval(this.playback);
+    });
+  }
+
+  ngOnInit(): void {
+    this.color.set(this.config().palette[0].id);
+    this.selectedSticker.set(this.stickers()[0]?.id ?? '');
+    this.tool.set(this.config().mode === 'paint' || this.config().mode === 'pattern' ? 'fill' :
+      this.config().mode === 'collage' ? 'sticker' : 'brush');
+    this.frames.set(Array.from({ length: this.config().frames ?? 1 }, emptyArtwork));
+    this.load();
+    if (this.scored()) {
+      // The persisted, validated attempt is authoritative for scored modes.
+      const fills = Object.fromEntries(Object.entries(this.placements()).filter(([id, color]) =>
+        this.config().regions?.some(r => r.id === id) && this.config().palette.some(c => c.id === color)));
+      this.setArt({ ...this.art(), fills });
+      this.mixed.set(this.value());
+    }
+  }
+
+  protected hex(id: string): string {
+    return this.config().palette.find(c => c.id === id)?.hex ?? (/^#[0-9a-f]{6}$/i.test(id) ? id : '#ffffff');
+  }
+  protected label(id: string): string {
+    return this.config().palette.find(c => c.id === id)?.label ?? (/^#[0-9a-f]{6}$/i.test(id) ? id : '');
+  }
+  protected url(name: string): string { return this.content.assetUrl(this.context(), name); }
+  protected points(list: readonly GesturePoint[]): string { return svgPoints(list); }
+  protected sticker(id: string) { return this.stickers().find(s => s.id === id); }
+  protected chooseColor(id: string): void {
+    this.color.set(id);
+    if (this.config().mode === 'mix' || this.tool() === 'mix') this.mixIngredient(id);
+  }
+  protected mixIngredient(id: string): void {
+    const next = [...this.ingredients(), id].slice(-2);
+    this.ingredients.set(next);
+    if (next.length < 2) return;
+    this.ingredients.set([]);
+    const result = mixColors(this.config(), next[0], next[1]) ??
+      (!this.scored() ? blendHex(this.hex(next[0]), this.hex(next[1])) : undefined);
+    if (result === undefined) {
+      this.notice.set('Probiere zwei andere Farben.');
+      if (this.scored()) this.retries.update(n => n + 1);
+      return;
+    }
+    this.mixed.set(result);
+    this.color.set(result);
+    this.value.set(result);
+    this.notice.set('Gemischt: ' + this.label(result));
+    if (this.scored() && this.config().mode === 'mix' && result !== this.config().mix_target) this.retries.update(n => n + 1);
+    if (!this.scored()) this.tool.set('brush');
+  }
+  protected setTool(tool: Tool): void { this.tool.set(tool); }
+  protected setWidth(event: Event): void { this.width.set(Number((event.target as HTMLInputElement).value)); }
+
+  protected fill(id: string): void {
+    if (this.readOnly()) return;
+    this.change({ ...this.art(), fills: { ...this.art().fills, [id]: this.color() } });
+  }
+  protected keyboard(event: KeyboardEvent): void {
+    if (this.readOnly()) return;
+    const steps: Record<string, GesturePoint> = { ArrowLeft: [-.025,0], ArrowRight: [.025,0], ArrowUp: [0,-.025], ArrowDown: [0,.025] };
+    if (steps[event.key]) {
+      event.preventDefault();
+      const p = this.keyboardPoint();
+      const d = steps[event.key];
+      const next: GesturePoint = [this.clamp(p[0]+d[0]), this.clamp(p[1]+d[1])];
+      this.keyboardMode.set(true);
+      this.keyboardPoint.set(next);
+      if (event.shiftKey && this.tool() === 'brush' && this.art().strokes.length < 120) {
+        this.change({ ...this.art(), strokes: [...this.art().strokes, { color: this.color(), size: this.width(), layer: this.layer(), points: [p,next] }] });
+      }
+      return;
+    }
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.keyboardMode.set(true);
+    const point = this.keyboardPoint();
+    if (this.tool() === 'sticker') this.placeSticker(point);
+    else if (this.tool() === 'erase') this.change(eraseAt(this.art(), point, this.layer(), this.width()));
+    else if (this.tool() === 'brush' && this.art().strokes.length < 120) this.change({ ...this.art(), strokes: [...this.art().strokes, { color: this.color(), size: this.width(), layer: this.layer(), points: [point] }] });
+  }
+  protected start(event: PointerEvent): void {
+    if (this.readOnly() || this.pointer !== null || event.button !== 0 || ['fill', 'mix'].includes(this.tool())) return;
+    event.preventDefault();
+    this.keyboardMode.set(false);
+    const surface = event.currentTarget as SVGSVGElement;
+    if (this.tool() === 'sticker') {
+      this.placeSticker(this.point(event, surface));
+      return;
+    }
+    this.pointer = event.pointerId;
+    surface.setPointerCapture(event.pointerId);
+    this.beforeGesture = this.art();
+    const p = this.point(event, surface);
+    if (this.tool() === 'brush') this.previewStroke.set({ color: this.color(), size: this.width(), layer: this.layer(), points: [p] });
+    if (this.tool() === 'erase') this.setArt(eraseAt(this.art(), p, this.layer(), this.width()));
+    if (this.tool() === 'move') {
+      let selected = -1;
+      this.art().stickers.forEach((s, i) => {
+        if (s.layer === this.layer() && Math.hypot(s.point[0] - p[0], s.point[1] - p[1]) <= s.size / 100) selected = i;
+      });
+      this.stickerIndex.set(selected);
+    }
+  }
+  protected move(event: PointerEvent): void {
+    if (event.pointerId !== this.pointer) return;
+    const p = this.point(event, event.currentTarget as SVGSVGElement);
+    const stroke = this.previewStroke();
+    if (stroke) {
+      const points = [...stroke.points, p];
+      if (points.length > 128) {
+        this.previewStroke.set({ ...stroke, points: points.filter((_, i) => i % 2 === 0 || i === points.length - 1) });
+      } else this.previewStroke.set({ ...stroke, points });
+    }
+    if (this.tool() === 'erase') this.setArt(eraseAt(this.art(), p, this.layer(), this.width()));
+    if (this.tool() === 'move' && this.stickerIndex() >= 0) this.transformSticker({ point: p }, false);
+  }
+  protected end(event: PointerEvent): void {
+    if (event.pointerId !== this.pointer) return;
+    this.move(event);
+    this.pointer = null;
+    const stroke = this.previewStroke();
+    if (stroke && this.art().strokes.length < 120) {
+      this.setArt({ ...this.art(), strokes: [...this.art().strokes, stroke] });
+    }
+    this.previewStroke.set(null);
+    if (this.beforeGesture && this.beforeGesture !== this.art()) {
+      this.remember(this.beforeGesture);
+      this.save();
+    }
+    this.beforeGesture = null;
+  }
+  protected cancel(event: PointerEvent): void {
+    if (this.pointer !== event.pointerId) return;
+    this.pointer = null;
+    if (this.beforeGesture) this.setArt(this.beforeGesture);
+    this.beforeGesture = null;
+    this.previewStroke.set(null);
+  }
+  protected placeSticker(point: GesturePoint = [.5, .5]): void {
+    if (this.readOnly() || !this.selectedSticker() || this.art().stickers.length >= 32) return;
+    const stickers = [...this.art().stickers, { id: this.selectedSticker(), point, layer: this.layer(), rotation: 0, size: 20 }];
+    this.change({ ...this.art(), stickers });
+    this.stickerIndex.set(stickers.length - 1);
+  }
+  protected moveSticker(dx: number, dy: number): void {
+    const active = this.art().stickers[this.stickerIndex()];
+    if (active) this.transformSticker({ point: [this.clamp(active.point[0] + dx), this.clamp(active.point[1] + dy)] });
+  }
+  protected rotateSticker(by: number): void {
+    const active = this.art().stickers[this.stickerIndex()];
+    if (active) this.transformSticker({ rotation: (active.rotation + by) % 360 });
+  }
+  protected resizeSticker(by: number): void {
+    const active = this.art().stickers[this.stickerIndex()];
+    if (active) this.transformSticker({ size: Math.max(5, Math.min(50, active.size + by)) });
+  }
+  protected removeSticker(): void {
+    if (this.readOnly()) return;
+    this.change({ ...this.art(), stickers: this.art().stickers.filter((_, i) => i !== this.stickerIndex()) });
+    this.stickerIndex.set(-1);
+  }
+  private transformSticker(values: Partial<Artwork['stickers'][number]>, save = true): void {
+    if (this.readOnly()) return;
+    const transformed = { ...this.art(), stickers: this.art().stickers.map((s, i) =>
+      i === this.stickerIndex() ? { ...s, ...values } : s) };
+    if (save) this.change(transformed);
+    else this.setArt(transformed);
+  }
+  protected undo(): void {
+    const previous = this.history().at(-1);
+    if (!previous || this.readOnly()) return;
+    this.redoHistory.update(history => [...history, this.art()]);
+    this.history.update(history => history.slice(0, -1));
+    this.setArt(previous);
+    this.save();
+  }
+  protected redo(): void {
+    const next = this.redoHistory().at(-1);
+    if (!next || this.readOnly()) return;
+    this.history.update(history => [...history, this.art()]);
+    this.redoHistory.update(history => history.slice(0, -1));
+    this.setArt(next);
+    this.save();
+  }
+  protected chooseFrame(index: number): void {
+    this.frame.set(index);
+    this.stickerIndex.set(-1);
+    this.history.set([]);
+    this.redoHistory.set([]);
+  }
+  protected togglePlayback(): void {
+    if (this.playback !== null) {
+      clearInterval(this.playback);
+      this.playback = null;
+      this.animate.set(false);
+      return;
+    }
+    this.animate.set(true);
+    this.playback = setInterval(() => this.chooseFrame((this.frame() + 1) % this.frames().length), 650);
+  }
+  protected check(): void {
+    if (!this.scored() || this.readOnly()) return;
+    const ok = this.config().mode === 'mix' ? this.mixed() === this.config().mix_target :
+      filledCorrectly(this.config(), this.art());
+    if (ok) { this.notice.set('Geschafft!'); this.solved.set(true); }
+    else { this.notice.set('Schau noch einmal auf die Hinweise.'); this.retries.update(n => n + 1); }
+  }
+  protected hint(): void {
+    if (!this.scored() || this.readOnly()) return;
+    this.retries.update(n => n + 1);
+    if (this.config().mode === 'mix') {
+      const rule = this.config().mix_rules?.find(r => r.result === this.config().mix_target);
+      if (rule) this.notice.set(rule.ingredients.map(id => this.label(id)).join(' + '));
+    } else {
+      this.notice.set(this.config().regions?.map(r => r.label + ': ' + this.label(r.target ?? '')).join(' · ') ?? '');
+    }
+  }
+  protected done(): void {
+    if (this.scored() && !this.solved()) return;
+    this.save();
+    this.finish(this.scored() ? {
+      kind: 'scored', correctFirstTry: this.retries() === 0, retries: Math.min(this.retries(), 999),
+      answer: this.config().mode === 'mix' ? [this.mixed()] : this.config().regions?.map(r => this.art().fills[r.id] ?? '') ?? [],
+    } : { kind: 'story' });
+  }
+  private change(art: Artwork): void {
+    if (this.readOnly()) return;
+    this.remember(this.art());
+    this.setArt(art);
+    this.save();
+  }
+  private remember(previous: Artwork): void {
+    this.history.update(history => [...history, previous].slice(-20));
+    this.redoHistory.set([]);
+  }
+  private setArt(art: Artwork): void {
+    this.frames.update(frames => frames.map((f, index) => this.frame() === index ? art : f));
+    this.placements.set(art.fills);
+  }
+  private key(): string | null {
+    const profile = this.game.activeProfileId();
+    if (profile === null || this.game.playerKey() !== profile) return null;
+    return 'questoria.art.v1/' + profile + '/' + this.context().world_id + '/' + this.context().release_id + '/' + (this.config().work_id ?? this.config().id);
+  }
+  private save(): void {
+    const key = this.key();
+    if (!key || this.config().mode === 'gallery') return;
+    try { localStorage.setItem(key, JSON.stringify(this.frames())); }
+    catch { this.notice.set('Dein Werk ist gerade nicht lokal speicherbar.'); }
+  }
+  private load(): void {
+    const key = this.key();
+    if (!key) return;
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+      if (!Array.isArray(saved) || saved.length !== this.frames().length) return;
+      const valid = saved.map(value => readArtwork(value, this.config()));
+      if (valid.every((art): art is Artwork => art !== null)) this.frames.set(valid);
+    } catch { /* Offline-Speicher optional. */ }
+  }
+  private clamp(value: number): number { return Math.min(1, Math.max(0, value)); }
+  private point(event: PointerEvent, element: SVGSVGElement): GesturePoint {
+    const rect = element.getBoundingClientRect();
+    return [this.clamp((event.clientX - rect.left) / rect.width), this.clamp((event.clientY - rect.top) / rect.height)];
+  }
+}

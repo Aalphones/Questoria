@@ -1,16 +1,17 @@
 <section class="spell" [class.spell--cast]="isDone()">
   <h2>{{ spell().label }}</h2>
   @if (!isDone()) {
-    <p role="status">{{ failed() ? 'Fast! Zeichne noch einmal in Ruhe.' : 'Zeichne den Zauber in einem Zug.' }}</p>
+    <p role="status">{{ failed() ? 'Fast! Zeichne noch einmal in Ruhe.' : 'Zeichne den aktuellen Zauberstrich.' }}</p>
   } @else {
     <p role="status">Zauber gewirkt!</p>
   }
+  @if (paths().length > 1) { <p>Strich {{ progress()+1 }} von {{ paths().length }}</p> }
   <svg class="spell__surface" viewBox="0 0 100 100" role="img"
     [attr.aria-label]="spell().label"
     (pointerdown)="start($event)" (pointermove)="move($event)" (pointerup)="end($event)"
     (pointercancel)="resetPointer($event)" (lostpointercapture)="resetPointer($event)">
     @if (guideVisible() && !isDone()) {
-      <polyline class="spell__guide" [attr.points]="guide()" />
+      <polyline class="spell__guide" [class.faint]="spell().guide === 'faint'" [attr.points]="guide()" />
       @if (demonstration()) {
         <polyline class="spell__demo" pathLength="100" [attr.points]="guide()" />
       }

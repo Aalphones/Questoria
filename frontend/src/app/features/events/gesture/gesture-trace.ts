@@ -15,7 +15,10 @@ export class GestureTrace {
   readonly cancellable = input(false);
   readonly casted = output<void>();
   readonly cancelled = output<void>();
+  readonly attempted = output<boolean>();
 
+  protected readonly progress = signal(0);
+  protected readonly paths = computed(() => [this.spell().path, ...(this.spell().additional_paths ?? [])]);
   protected readonly points = signal<readonly GesturePoint[]>([]);
   protected readonly isDone = signal(false);
   protected readonly failed = signal(false);
@@ -23,7 +26,7 @@ export class GestureTrace {
   protected readonly demonstration = signal(false);
   protected readonly guideVisible = computed(() => this.spell().guide !== 'memory' || this.showHint() || this.demonstration());
   protected readonly trail = computed(() => this.svgPoints(this.points()));
-  protected readonly guide = computed(() => this.svgPoints(this.spell().path));
+  protected readonly guide = computed(() => this.svgPoints(this.paths()[this.progress()]));
   private activePointer: number | null = null;
 
   protected start(event: PointerEvent): void {
@@ -49,8 +52,10 @@ export class GestureTrace {
     if (this.activePointer !== event.pointerId) return;
     this.move(event);
     this.activePointer = null;
-    if (matchesGesture(this.points(), this.spell())) this.cast();
-    else this.failed.set(true);
+    if (matchesGesture(this.points(), { ...this.spell(), path: this.paths()[this.progress()] })) {
+      if (this.progress() + 1 === this.paths().length) this.cast();
+      else { this.progress.update(n => n + 1); this.points.set([]); }
+    } else { this.failed.set(true); this.attempted.emit(false); }
   }
 
   protected resetPointer(event: PointerEvent): void {
@@ -63,6 +68,7 @@ export class GestureTrace {
     if (this.isDone()) return;
     this.activePointer = null;
     this.isDone.set(true);
+    this.attempted.emit(true);
     this.casted.emit();
   }
 

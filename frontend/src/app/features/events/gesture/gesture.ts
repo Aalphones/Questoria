@@ -17,7 +17,7 @@ import { GestureTrace } from './gesture-trace';
         @if (sprite(); as url) { <img [src]="url" alt="" /> }
       </div>
     } @else {
-      <qst-gesture-trace [spell]="config()" (casted)="apply()" />
+      <qst-gesture-trace [spell]="config()" (attempted)="recordAttempt()" (casted)="apply()" />
     }
     @if (cast()) { <p class="notice" role="status">Zauber gewirkt!</p> }
   `,
@@ -40,9 +40,10 @@ export class Gesture {
   readonly config = input.required<GestureConfig>();
   readonly context = input.required<EventContext>();
   protected readonly cast = signal(false);
+  protected readonly attempts = signal(0);
 
   constructor() {
-    this.run.trackInteraction({ magicCast: this.cast });
+    this.run.trackInteraction({ magicCast: this.cast, spellAttempts: this.attempts });
     if (this.cast()) this.finishLater();
   }
 
@@ -50,6 +51,8 @@ export class Gesture {
     const effect = this.config().effect;
     return effect.kind === 'reveal' ? this.content.assetUrl(this.context(), effect.sprite) : null;
   }
+
+  protected recordAttempt(): void { this.attempts.update(n => n + 1); }
 
   protected apply(): void {
     if (this.cast()) return;
@@ -59,7 +62,7 @@ export class Gesture {
   }
 
   private finishLater(): void {
-    const timer = setTimeout(() => this.finish({ kind: 'story' }), 1200);
+    const timer = setTimeout(() => this.finish({ kind: 'story', spell: { id: this.config().id, attempts: Math.max(1,this.attempts()) } }), 1200);
     this.destroy.onDestroy(() => clearTimeout(timer));
   }
 }

@@ -61,6 +61,12 @@ final class VariantRules
         if (in_array($kind, MathWorkbenchRules::TYPES, true)) {
             MathWorkbenchRules::check($kind, $c, $path);
         }
+        if ($kind === 'creative') {
+            CreativeRules::creative($c, $path);
+        }
+        if ($kind === 'trace_path' && !self::dynamic($c['strokes'])) {
+            CreativeRules::trace($c, $path);
+        }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }

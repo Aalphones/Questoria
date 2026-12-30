@@ -32,6 +32,8 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   quantity_board: { name: 'Mengen', path: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z' },
   cell_grid: { name: 'Raster', path: 'M2 2h20v20H2zm3 3v6h6V5zm8 0v6h6V5zM5 13v6h6v-6zm8 0v6h6v-6z' },
   measuring_tool: { name: 'Messen', path: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM11 5v8h6v-2h-4V5z' },
+  creative: { name: 'Atelier', path: 'M12 2a10 10 0 1 0 0 20h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4c0-4-5-8-10-8zm-5 7h3v3H7zm6-4h3v3h-3z' },
+  trace_path: { name: 'Nachzeichnen', path: 'M3 19 16 6l3 3L6 22H3zm15-15 2-2 3 3-2 2z' },
   gesture: { name: 'Zaubern', path: 'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z' },
   generate: { name: 'Zufall', path: 'M4 4h16v16H4zm3 3v3h3V7zm7 7v3h3v-3zm-3.500-3.500v3h3v-3z' },
   reveal: { name: 'Entdecken', path: 'M12 5c5 0 9 4 10 7-1 3-5 7-10 7S3 15 2 12c1-3 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
@@ -50,6 +52,7 @@ export function levelIcon(eventTypes: readonly EventType[] = []): EventIcon | nu
   const type = eventTypes.includes('platformer')
     ? 'platformer'
     : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture' || entry === 'assembly_composer');
+    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || ['gesture', 'creative', 'trace_path'].includes(entry));
 
   return type === undefined ? null : EVENT_ICONS[type];
 }
@@ -57,6 +60,7 @@ export function levelIcon(eventTypes: readonly EventType[] = []): EventIcon | nu
 /** Ein Spezialknoten zeigt, was außer dem Klettern darin steckt. */
 export function specialIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
   const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture' || entry === 'assembly_composer');
+  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || ['gesture', 'creative', 'trace_path'].includes(entry));
 
   return type === undefined ? levelIcon(eventTypes) : EVENT_ICONS[type];
 }

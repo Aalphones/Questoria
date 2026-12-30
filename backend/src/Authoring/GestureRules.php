@@ -9,13 +9,22 @@ final class GestureRules
 {
     public static function shape(array $spell, string $path): void
     {
-        $first = $spell['path'][0];
-        foreach ($spell['path'] as $point) {
-            if (hypot($point[0] - $first[0], $point[1] - $first[1]) >= 0.15) {
-                return;
+        if (($spell['min_size'] ?? .18) > ($spell['max_size'] ?? 1)) {
+            throw new DraftError('out_of_bounds', "$path/max_size");
+        }
+        foreach ([$spell['path'], ...($spell['additional_paths'] ?? [])] as $i => $stroke) {
+            $first = $stroke[0];
+            $legible = false;
+            foreach ($stroke as $point) {
+                if (hypot($point[0] - $first[0], $point[1] - $first[1]) >= 0.15) {
+                    $legible = true;
+                    break;
+                }
+            }
+            if (!$legible) {
+                throw new DraftError('invalid_gesture', $i === 0 ? "$path/path" : "$path/additional_paths/" . ($i - 1), hint: 'Die Geste braucht einen erkennbaren Weg von mindestens 0,15 in der Einheitsfläche.');
             }
         }
-        throw new DraftError('invalid_gesture', "$path/path", hint: 'Die Geste braucht einen erkennbaren Weg von mindestens 0,15 in der Einheitsfläche.');
     }
 
     public static function platformer(array $config, string $path): void

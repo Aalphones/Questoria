@@ -17,6 +17,7 @@ export type EventOutcome = (
 ) & {
   readonly data?: MissionData;
   readonly answer?: DataValue;
+  readonly spell?: { readonly id: string; readonly attempts: number };
   /** Fehlversuche je Klettertor, in der Reihenfolge der Tore. */
   readonly gateRetries?: readonly number[];
   readonly round?: number;

@@ -4360,11 +4360,44 @@
           "minItems": 2,
           "maxItems": 64
         },
+        "additional_paths": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 64,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
         "guide": {
           "enum": [
             "trace",
+            "faint",
             "memory"
           ]
+        },
+        "max_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 1
+        },
+        "anchored": {
+          "type": "boolean"
         },
         "tolerance": {
           "type": "number",
@@ -4479,11 +4512,44 @@
           "minItems": 2,
           "maxItems": 64
         },
+        "additional_paths": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 64,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
         "guide": {
           "enum": [
             "trace",
+            "faint",
             "memory"
           ]
+        },
+        "max_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 1
+        },
+        "anchored": {
+          "type": "boolean"
         },
         "tolerance": {
           "type": "number",
@@ -5263,7 +5329,9 @@
             "arrangement",
             "quantity_board",
             "cell_grid",
-            "measuring_tool"
+            "measuring_tool",
+            "creative",
+            "trace_path"
           ]
         },
         "config": {
@@ -5999,6 +6067,44 @@
                     "$ref": "#/$defs/measuring_tool_config"
                   }
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "creative"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/creative_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "trace_path"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/trace_path_config"
               }
             }
           }
@@ -14427,6 +14533,419 @@
           }
         }
       ]
+    },
+    "creative_config": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "mode": {
+          "enum": [
+            "free",
+            "paint",
+            "mix",
+            "pattern",
+            "collage",
+            "gallery"
+          ]
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "hex": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "hex"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "background": {
+          "$ref": "#/$defs/relativeMedia"
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 3,
+                "maxItems": 64
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "stickers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "image": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "symbol": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "image"
+                ]
+              },
+              {
+                "required": [
+                  "symbol"
+                ]
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "mix_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+                  "not": {
+                    "enum": [
+                      "__proto__",
+                      "constructor",
+                      "prototype"
+                    ]
+                  }
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "result": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+                "not": {
+                  "enum": [
+                    "__proto__",
+                    "constructor",
+                    "prototype"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "ingredients",
+              "result"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "mix_target": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "layers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "work_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "mode",
+        "palette"
+      ],
+      "additionalProperties": false
+    },
+    "trace_path_config": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$",
+          "not": {
+            "enum": [
+              "__proto__",
+              "constructor",
+              "prototype"
+            ]
+          }
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "mode": {
+          "enum": [
+            "trace",
+            "connect",
+            "contour",
+            "route",
+            "free"
+          ]
+        },
+        "strokes": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "minItems": 2,
+                "maxItems": 64
+              },
+              "minItems": 0,
+              "maxItems": 12
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "guide": {
+          "enum": [
+            "trace",
+            "faint",
+            "memory"
+          ]
+        },
+        "stroke_order": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "boolean"
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "alternative": {
+          "type": "boolean"
+        },
+        "anchored": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 1
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0.025,
+          "maximum": 0.25
+        },
+        "min_size": {
+          "type": "number",
+          "minimum": 0.02,
+          "maximum": 0.8
+        },
+        "max_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "time_limit_ms": {
+          "type": "integer",
+          "minimum": 5000,
+          "maximum": 180000
+        },
+        "illustration": {
+          "$ref": "#/$defs/relativeMedia"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "mode",
+        "strokes"
+      ],
+      "additionalProperties": false
     }
   }
 }

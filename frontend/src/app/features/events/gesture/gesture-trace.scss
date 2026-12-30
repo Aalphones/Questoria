@@ -36,6 +36,7 @@ polyline {
 }
 
 .spell__guide { stroke: #f9d99d; stroke-width: 1.6; stroke-dasharray: 2 3; }
+.spell__guide.faint { opacity: .35; }
 .spell__trail { stroke: #ffffdc; stroke-width: 1.7; }
 .spell__glow { stroke: #ffbf52; stroke-width: 4; filter: blur(1.6px); }
 .spell__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }

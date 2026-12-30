@@ -1,0 +1,58 @@
+<qst-task-card tag="Zeichenpfad" [question]="question()" [questionAudioUrl]="audio()"
+  [notice]="notice()" [solved]="solved()" [fill]="true" (next)="done()">
+  <div class="workspace">
+    <svg class="surface" viewBox="0 0 100 100" role="img" aria-label="Zeichenfläche"
+      (pointerdown)="begin($event)" (pointermove)="move($event)" (pointerup)="end($event)"
+      (pointercancel)="cancel($event)" (lostpointercapture)="cancel($event)">
+      @if (solved() && !free() && illustration(); as image) {
+        <image [attr.href]="image" width="100" height="100" preserveAspectRatio="xMidYMid meet" opacity=".8" />
+      }
+      @for (path of config().strokes; track $index; let index = $index) {
+        @if (matched().includes(index)) {
+          <polyline class="complete" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
+        } @else if (config().mode !== 'connect' && (config().guide !== 'memory' || hints())) {
+          <polyline class="guide" [class.faint]="config().guide === 'faint' && !hints()" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
+          @if (demo() && index === active()) {
+            <polyline class="demo" [attr.points]="svg(path)" pathLength="100" />
+          }
+        }
+        @if (config().mode === 'connect' && !matched().includes(index)) {
+          @for (point of path; track $index; let dot = $index) {
+            <circle class="checkpoint" [attr.cx]="point[0]*100" [attr.cy]="point[1]*100" r="2" role="button"
+              tabindex="0" [attr.aria-label]="'Punkt ' + (dot+1)" (pointerdown)="$event.stopPropagation()"
+              (click)="tapCheckpoint(index,dot)" (keydown.enter)="tapCheckpoint(index,dot)" (keydown.space)="tapCheckpoint(index,dot)" />
+            <text [attr.x]="point[0]*100" [attr.y]="point[1]*100-3" text-anchor="middle" font-size="3">{{ dot+1 }}</text>
+          }
+        }
+      }
+      @for (path of freePaths(); track $index) {
+        <polyline class="complete" [attr.points]="svg(path)" [attr.stroke-width]="config().width ?? 2" />
+      }
+      <polyline class="current" [attr.points]="svg(trail())" [attr.stroke-width]="config().width ?? 2" />
+    </svg>
+    <div class="toolbar">
+      @if (!free()) {
+        <p>{{ matched().length }} von {{ config().strokes.length }} Strichen</p>
+        @if (time() !== null) { <p>Übungszeit: {{ time() }} s</p> }
+      }
+      @if (!solved() || free()) {
+        <button type="button" (click)="reset()">Strich neu beginnen</button>
+        <button type="button" (click)="undo()">Rückgängig</button>
+      }
+      @if (!solved()) {
+        <button type="button" (click)="hint()">Vorführen</button>
+        @if (config().alternative !== false && config().mode !== 'connect') {
+          <div class="points" role="group" aria-label="Alternative Punkt-Eingabe">
+            @for (path of config().strokes; track $index; let index = $index) {
+              @if (!matched().includes(index) && (index === active() || config().stroke_order === false)) {
+                @for (point of path; track $index; let p = $index) {
+                  <button type="button" (click)="tapCheckpoint(index,p)">Punkt {{ p+1 }}</button>
+                }
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+</qst-task-card>

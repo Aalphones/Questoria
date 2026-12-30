@@ -7,6 +7,8 @@ import { AttentionConfig, isAttentionConfig } from '../events/attention/attentio
 import { isInteractionConfig } from '../events/interaction-scene/interaction-scene.types';
 import { validBoardConfig } from '../events/assembly/assembly.rules';
 import { isQuantityConfig, isGridConfig, isInstrumentConfig } from '../events/math-workbench/math-workbench.types';
+import { isCreativeConfig } from '../events/creative/creative.rules';
+import { isTraceConfig } from '../events/trace-path/trace-path.rules';
 import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -61,6 +63,8 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
     quantity_board: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     cell_grid: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
     measuring_tool: () => import('../events/math-workbench/math-workbench').then((module) => module.MathWorkbench),
+    creative: () => import('../events/creative/creative').then(module => module.Creative),
+    trace_path: () => import('../events/trace-path/trace-path').then(module => module.TracePath),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
@@ -83,6 +87,11 @@ export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boo
     return !(event.config as { free_play?: boolean }).free_play;
   }
 
+  // Mode is static even when the question or its authored points are dynamically bound.
+  if (event.type === 'creative' || event.type === 'trace_path') {
+    const mode = (event.config as { mode?: string } | null)?.mode;
+    return event.type === 'creative' ? ['paint', 'pattern', 'mix'].includes(mode ?? '') : mode !== 'free';
+  }
   return SCORED_EVENT_TYPES.has(event.type);
 }
 
@@ -126,6 +135,8 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   quantity_board: isQuantityConfig,
   cell_grid: isGridConfig,
   measuring_tool: isInstrumentConfig,
+  creative: isCreativeConfig,
+  trace_path: isTraceConfig,
 };
 
 function isStepData(config: unknown): boolean {

@@ -192,6 +192,12 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/strokes": "Zeichenpfad: Liste normalisierter Pfade oder gebundene Liste aus einem vorherigen Pool.",
+        "/events/*/config/palette/*/hex": "Atelier-Farbwert als #RRGGBB.",
+        "/events/*/config/regions/*/target": "Atelier: vorhandene ID aus palette.",
+        "/events/*/config/stickers/*/image": "Asset-ID (answer) für das Atelier.",
+        "/events/*/config/mix_target": "Atelier: Ziel-ID muss durch mix_rules erreichbar sein.",
+        "/events/*/config/illustration": "Asset-ID (illustration), nach Zeichenpfad sichtbar.",
         "/events/*/config/effect/sprite": "Asset-ID (sprite), wenn der Zauber ein Objekt enthüllt.",
         "/active_map_id": "ID aus world.maps[].id.",
         "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",

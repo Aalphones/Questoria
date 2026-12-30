@@ -49,19 +49,29 @@ function resample(points: readonly GesturePoint[]): readonly GesturePoint[] {
 /** Reject taps, incomplete strokes, scribbles and poor coverage in both directions. */
 export function matchesGesture(stroke: readonly GesturePoint[], shape: GestureShape): boolean {
   if (stroke.length < 2 || shape.path.length < 2 ||
-      bounds(stroke).size < (shape.min_size ?? DEFAULT_MIN_SIZE) || bounds(shape.path).size === 0) return false;
-  const drawn = normalized(stroke);
-  const target = normalized(shape.path);
+      bounds(stroke).size < (shape.min_size ?? DEFAULT_MIN_SIZE) ||
+      bounds(stroke).size > (shape.max_size ?? 1) || bounds(shape.path).size === 0) return false;
+  const drawn = shape.anchored ? stroke : normalized(stroke);
+  const target = shape.anchored ? shape.path : normalized(shape.path);
   const ratio = length(drawn) / length(target);
   if (ratio < 0.72 || ratio > 1.45) return false;
   const a = resample(drawn);
   const b = resample(target);
   const tolerance = shape.tolerance ?? DEFAULT_TOLERANCE;
+  const requiredCoverage = shape.coverage ?? .96;
   const coverage = (first: readonly GesturePoint[], second: readonly GesturePoint[]): boolean =>
-    first.filter(point => second.some(candidate => distance(point, candidate) <= tolerance)).length >= SAMPLES * 0.96;
+    first.filter(point => second.some(candidate => distance(point, candidate) <= tolerance)).length >= SAMPLES * requiredCoverage;
   if (!coverage(a, b) || !coverage(b, a)) return false;
-  if (shape.ordered === false && !shape.direction) return true;
+  if (shape.ordered === false && !shape.direction) {
+    if (!shape.anchored) return true;
+    const nearEnds = (reference: readonly GesturePoint[]): boolean => distance(a[0], reference[0]) <= tolerance &&
+      distance(a.at(-1)!, reference.at(-1)!) <= tolerance;
+    return nearEnds(b) || nearEnds([...b].reverse());
+  }
   const ordered = (reference: readonly GesturePoint[]): boolean =>
-    a.every((point, index) => distance(point, reference[index]) <= tolerance * 1.7);
+    a[0] !== undefined && reference[0] !== undefined &&
+    (!shape.anchored || (distance(a[0], reference[0]) <= tolerance &&
+      distance(a.at(-1)!, reference.at(-1)!) <= tolerance)) &&
+    a.filter((point, index) => distance(point, reference[index]) <= tolerance * 1.7).length >= SAMPLES * (shape.coverage ?? 1);
   return ordered(b) || (!shape.direction && ordered([...b].reverse()));
 }

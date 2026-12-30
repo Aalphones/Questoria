@@ -11,13 +11,19 @@ final class RoundRules
     /** Medienrollen, aus denen ein Bildstapel (`layered_image`) bestehen darf. */
     public const LAYER_ROLES = ['sprite', 'illustration', 'prop', 'answer', 'background'];
     /** Eventtypen, die eine Aufgabe sein können. Ob ein Schritt wirklich bewertet wird, sagt `isScored`. */
-    public const SCORABLE = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', 'number_line', 'image_search', 'logic_path', 'attention', ...MathWorkbenchRules::TYPES, ClimbRules::TYPE, 'puzzle', 'arrangement'];
+    public const SCORABLE = ['multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', 'number_line', 'image_search', 'logic_path', 'attention', ...MathWorkbenchRules::TYPES, 'creative', 'trace_path', ClimbRules::TYPE, 'puzzle', 'arrangement'];
 
     /** Ein Kletterlevel ist nur mit Fragentoren eine Aufgabe. */
     public static function isScored(array $event, array $objects): bool
     {
         if (in_array($event['type'], MathWorkbenchRules::TYPES, true) && ($event['config']['free_play'] ?? false)) {
             return false;
+        }
+        if ($event['type'] === 'creative') {
+            return CreativeRules::isScored($event['config']);
+        }
+        if ($event['type'] === 'trace_path') {
+            return ($event['config']['mode'] ?? null) !== 'free';
         }
         return in_array($event['type'], self::SCORABLE, true)
             && ($event['type'] !== 'attention' || !($event['config']['free'] ?? false))

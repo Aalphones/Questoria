@@ -767,7 +767,9 @@ Ein einziger datengetriebener Nachspur-Baustein für Finger, Maus und Stift.
 
 Der Pfad besteht aus 2–64 Punkten im Einheitsquadrat. Die Erkennung normalisiert
 Lage und Größe, prüft beide Pfadabdeckungen und Weglänge. `guide` ist
-`trace` (Vorgabe) oder `memory` (Vorlage bei Bedarf einblendbar).
+`trace` (Vorgabe), `faint` (schwache Spur) oder `memory` (Vorlage bei Bedarf einblendbar).
+`additional_paths` ergänzt bis zu fünf weitere Striche in Reihenfolge.
+`max_size`, `coverage` und `anchored` begrenzen Größe, Abdeckung und Lage optional.
 `tolerance` 0,06–0,22 (Vorgabe 0,13); `min_size` 0,1–0,8 (Vorgabe 0,18).
 `ordered` ist standardmäßig wahr; `direction: true` verlangt zusätzlich
 die vorgegebene Richtung. `alternative` ist standardmäßig wahr und ermöglicht
@@ -775,7 +777,7 @@ die Tastatur-/Hilfseingabe. Es gibt keine Zeitwertung. `sound` ist freiwillig
 und bezeichnet den vorhandenen Weltklang collect, gate_right oder mission_done.
 Szenen-Effekt `light` zeigt Licht an x/y (0–1, Mitte als Vorgabe);
 `reveal` zeigt zusätzlich ein eigenes Sprite per `sprite` an dieser Stelle.
-Ein optionaler Story-Output liefert `completed: true`.
+Ein optionaler Story-Output liefert `completed: true`, `spell_id` und `attempts` (ohne Lernwertung).
 
 In `platformer.config.spells` können bis zu acht solcher Zauber stehen,
 mit `at` als 0-basierter Levelspalte. Innerhalb von drei Kacheln kann
@@ -787,6 +789,56 @@ macht die angegebenen bereits vorhandenen Leuchtkacheln l dauerhaft tragend
 und sichtbar. Der Hauptweg muss auch ohne den optionalen Zauber erreichbar
 bleiben; die normale Pfadprüfung gilt unverändert. Kein frei ausführbarer Code,
 keine zusätzlichen Schnittstellen, keine neuen Grafiken nötig.
+
+### Zeichenpfade (V2)
+
+`trace_path` verwendet dieselbe Pfaderkennung wie Gestenmagie. Eine Aufgabe hat
+`id`, `question`, `mode` und `strokes` (0–12 normalisierte Pfade à 2–64
+Punkte). `mode: trace`, `connect` (nummerierte Punkte), `contour`
+(geschlossene Form) und `route` (Weg) geben ein gewertetes Ergebnis zurück,
+`free` bleibt ohne Wertung. `stroke_order: false` lässt Striche in beliebiger
+Reihenfolge zu. `direction: true` verlangt die Richtung im Einzelstrich.
+`anchored: true` (Vorgabe) prüft in der Fläche statt skalen-/lageunabhängig;
+`coverage` 0,75–1 (Vorgabe 0,92), `tolerance` 0,025–0,25 (0,09),
+`min_size` 0,02–0,8 und `max_size` 0,1–1 setzen Grenzen. `guide` trace,
+faint oder memory. `width` 1–8, `time_limit_ms` 5000–180000 (optionale
+Übungsanzeige ohne Abbruch). Bei Unterbrechung kann der Strich fortgesetzt
+werden; Vorführung, erneuter Versuch und alternative Punkteingabe sind
+ohne Abschlussblockade möglich. `illustration` (illustration) wird beim
+vollständigen Abschluss sichtbar, `question_audio_path` (voice) optional.
+Gewertete Ausgabe: completed, correct, score, attempts, answer (Liste
+der Strichindizes). Beispiel:
+
+```json
+{"type":"trace_path","config":{"id":"a","question":"Zeichne das A",
+"mode":"trace","strokes":[[[0.1,0.9],[0.5,0.1],[0.9,0.9]],[[0.3,0.6],[0.7,0.6]]],
+"stroke_order":true,"direction":true,"guide":"faint"}}
+```
+
+### Kreativatelier (V2)
+
+`creative` hat `id`, `question`, `mode`, `palette` (1–20 Einträge mit
+id, label und hex im Format #RRGGBB). Frei malen, radieren, Füllmasken
+(`regions`: id, label, points im Einheitsquadrat) einfärben, Farbregeln
+(`mix_rules`: ingredients aus zwei Farb-IDs, result-ID) anwenden und Sticker
+(id, label, image der Rolle answer oder symbol) setzen, skalieren und drehen.
+`mode`: free, collage, gallery ohne Wertung; paint und pattern bewerten
+nur die Ziel-Farb-ID jeder Region (`target`); mix ein erreichbares
+`mix_target`. Freie Farbmischung ist bewusst RGB-Gestaltung, Mischaufgaben
+verwenden explizite didaktische Mischrezepte. Bis vier Ebenen und in freien
+Modi bis sechs Bilder mit Abspiel-/Pauseknopf. Zeichnungen speichern sich
+lokal im Browser nach Spieler, Welt, Release und `work_id` (alternativ id).
+Gallery lädt dasselbe Werk mit kompatiblen Farben, Regionen, Stickern und
+Bildzahl; keine Erstellung echter Content-Assets und keine Übertragung
+zwischen Geräten. Optional background (background), question_audio_path
+(voice). Aufgaben-Ausgabe: completed, correct, score, attempts, answer
+(Liste der Farb-IDs); freie Modi nur completed. Beispiel:
+
+```json
+{"type":"creative","config":{"id":"mischen","mode":"mix","question":"Mische Orange",
+"palette":[{"id":"rot","label":"Rot","hex":"#e34d45"},{"id":"gelb","label":"Gelb","hex":"#facb40"},{"id":"orange","label":"Orange","hex":"#e98c35"}],
+"mix_rules":[{"ingredients":["rot","gelb"],"result":"orange"}],"mix_target":"orange"}}
+```
 
 ### 5.0 Verbindliche Typ-Tabelle
 
@@ -812,6 +864,8 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `puzzle` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `assembly_composer` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
 | `arrangement` | `Assembly` | inline, V2, [Puzzle/Werkbank](../../docs/mechanics/assembly.md) | nein |
+| `trace_path` | `TracePath` | inline, V2, Zeichenpfade | nein |
+| `creative` | `Creative` | inline, V2, Kreativatelier | nein |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `quantity_board` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |
 | `cell_grid` | `MathWorkbench` | inline oder Lernstufenvarianten, V2 | mit Ziel |

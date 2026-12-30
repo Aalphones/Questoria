@@ -168,6 +168,7 @@ function readInteraction(value: unknown) {
       case 'seen':
         check(Array.isArray(field));
         return [key, field.map(count)] as const;
+      case 'magic':
       case 'answers':
         check(Array.isArray(field));
         return [key, field.map(id)] as const;
@@ -175,6 +176,7 @@ function readInteraction(value: unknown) {
       case 'value':
         check(typeof field === 'string');
         return [key, field] as const;
+      case 'magicCast':
       case 'solved':
       case 'firstTryCorrect':
         check(typeof field === 'boolean' || (key === 'firstTryCorrect' && field === null));
@@ -197,7 +199,7 @@ function readInteraction(value: unknown) {
       case 'firstPick':
         return [key, field === null ? null : count(field)] as const;
       default:
-        check(['lineIndex', 'retries', 'mistakeCount', 'missCount', 'mistakes', 'reached'].includes(key));
+        check(['lineIndex', 'retries', 'mistakeCount', 'missCount', 'mistakes', 'reached', 'spellAttempts'].includes(key));
         return [key, count(field)] as const;
     }
   }));

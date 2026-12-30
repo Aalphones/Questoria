@@ -1,6 +1,221 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
+    "creative": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Digitales Atelier mit Zeichen-, Füll-, Misch-, Sticker- und Bildfolgen-Werkzeugen. Objektiv bewertete Farbregeln optional.",
+      "combines": [
+        "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
+      ],
+      "notes": [
+        "mode paint, pattern und mix bewerten nur konfigurierbare Ziele; free, collage und gallery ohne Wertung.",
+        "regions sind normalisierte Polygonmasken mit Beschriftung und optionalem Farbziel. Farben aus palette; mix_rules sind explizite Mischrezepte.",
+        "Bis zu vier Ebenen und sechs Bilder (freie Modi); lokal pro Spieler/Welt/Release speichern, gallery lädt work_id nur mit kompatibler Konfiguration.",
+        "Alle Werkzeuge sind per Touch/Maus/Stift, Flächen und Sticker auch über tastaturfokussierbare Schaltflächen bedienbar."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "creative",
+                    "config": {
+                      "id": "atelier",
+                      "question": "Male dein eigenes Bild",
+                      "mode": "free",
+                      "palette": [
+                        {
+                          "id": "rot",
+                          "label": "Rot",
+                          "hex": "#e34d45"
+                        },
+                        {
+                          "id": "gelb",
+                          "label": "Gelb",
+                          "hex": "#facb40"
+                        },
+                        {
+                          "id": "orange",
+                          "label": "Orange",
+                          "hex": "#e98c35"
+                        }
+                      ],
+                      "frames": 3,
+                      "layers": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "creative",
+                    "config": {
+                      "id": "farbtopf",
+                      "question": "Mische Orange",
+                      "mode": "mix",
+                      "palette": [
+                        {
+                          "id": "rot",
+                          "label": "Rot",
+                          "hex": "#e34d45"
+                        },
+                        {
+                          "id": "gelb",
+                          "label": "Gelb",
+                          "hex": "#facb40"
+                        },
+                        {
+                          "id": "orange",
+                          "label": "Orange",
+                          "hex": "#e98c35"
+                        }
+                      ],
+                      "mix_rules": [
+                        {
+                          "ingredients": [
+                            "rot",
+                            "gelb"
+                          ],
+                          "result": "orange"
+                        }
+                      ],
+                      "mix_target": "orange"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "trace_path": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Mehrere normalisierte Zeichenstriche nachfahren, Punkte verbinden, Kontur oder Weg zeichnen; verwendet den Zauber-Pfadvergleich.",
+      "combines": [
+        "Weltabhängige Medien, gemeinsame Vorlese- und Missionslogik; keine Bewertung freier Gestaltung."
+      ],
+      "notes": [
+        "mode trace/connect/contour/route bewerten explizite Pfadziele; mode free bleibt ohne Wertung. strokes bis zu zwölf Striche, je 2–64 Punkte.",
+        "anchored (Vorgabe true) prüft in der Zeichenfläche, sonst größen-/lageunabhängig wie Zauber. corridor tolerance, coverage, Reihenfolge und Richtung einstellbar.",
+        "guide trace/faint/memory; alternative Punkt-Eingabe, Vorführung, Unterbrechung fortsetzen und Undo. Zeit optional mit Weiterzeichnen statt Abbruch."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "trace_path",
+                    "config": {
+                      "id": "kurven",
+                      "question": "Zeichne den Weg nach",
+                      "mode": "trace",
+                      "strokes": [
+                        [
+                          [
+                            0.1,
+                            0.7
+                          ],
+                          [
+                            0.5,
+                            0.1
+                          ],
+                          [
+                            0.9,
+                            0.7
+                          ]
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "trace_path",
+                    "config": {
+                      "id": "buchstabe",
+                      "question": "Zeichne das A",
+                      "mode": "trace",
+                      "strokes": [
+                        [
+                          [
+                            0.1,
+                            0.9
+                          ],
+                          [
+                            0.5,
+                            0.1
+                          ],
+                          [
+                            0.9,
+                            0.9
+                          ]
+                        ],
+                        [
+                          [
+                            0.3,
+                            0.6
+                          ],
+                          [
+                            0.7,
+                            0.6
+                          ]
+                        ]
+                      ],
+                      "stroke_order": true,
+                      "guide": "faint",
+                      "direction": true,
+                      "tolerance": 0.08
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "gesture": {
       "since": 2,
       "placement": "inline",
@@ -9,7 +224,7 @@
         "Licht und sichtbar werdendes Objekt im Szenenevent; Licht und feste Leuchtkacheln im optionalen Platformer-Zauber."
       ],
       "notes": [
-        "Punkte liegen im Einheitsquadrat. Finger, Maus oder Stift. guide trace oder memory, tolerance 0.06–0.22, alternative standardmäßig erlaubt.",
+        "Punkte liegen im Einheitsquadrat. Finger, Maus oder Stift. guide trace, faint oder memory; tolerance 0.06–0.22; optionale zusätzliche Striche, Abdeckung, Maximalgröße und Lagebindung; alternative standardmäßig erlaubt.",
         "Platformer: spells[].at ist eine Spalte; in drei Kacheln Entfernung verfügbar. Brücke aktiviert nur selbst genannte l-Kacheln. Der geprüfte Hauptweg bleibt ohne optionale Zauber erreichbar."
       ],
       "examples": {

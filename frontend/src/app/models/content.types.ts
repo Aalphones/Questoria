@@ -498,6 +498,8 @@ export const EVENT_TYPES = [
   'quantity_board',
   'cell_grid',
   'measuring_tool',
+  'creative',
+  'trace_path',
   'generate',
   'reveal',
   'compose',
