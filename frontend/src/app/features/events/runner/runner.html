@@ -1,4 +1,4 @@
-<section class="runner" [class.airborne]="config().profile==='flight'">
+<section class="runner" [class.airborne]="config().profile==='flight'" [class.running]="active()">
   <div class="course" (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)" (pointercancel)="cancelPointer($event)" (lostpointercapture)="cancelPointer($event)">
     <canvas #canvas [attr.aria-label]="config().profile==='flight'?'Flugkorridor mit drei Höhen und drei Spuren':'Perspektivisch bewegte Strecke mit drei Spuren'"></canvas>
   </div>
@@ -24,7 +24,6 @@
     @if(player.result==='running'&&active()){
       <div class="controls">
         <div class="control-group"><button type="button" class="arrow" (pointerdown)="pressControl($event,'left')" (click)="activateControl($event,'left')" aria-label="Spur links">←</button><button type="button" class="arrow" (pointerdown)="pressControl($event,'right')" (click)="activateControl($event,'right')" aria-label="Spur rechts">→</button></div>
-        <button type="button" class="pause-button" (click)="freeze()" aria-label="Pause">Ⅱ</button>
         @if(config().profile!=='troop'){
           <div class="control-group actions">
             <button type="button" (pointerdown)="pressControl($event,'up')" (click)="activateControl($event,'up')">{{config().profile==='flight'?'↑ Hoch':'↑ Sprung'}}</button>

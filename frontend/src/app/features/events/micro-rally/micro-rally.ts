@@ -174,6 +174,10 @@ export class MicroRally {
       collisions:car.collisions,laps:this.config().laps,won:place===1&&time<=(this.config().target_ms??Number.MAX_SAFE_INTEGER)}});
   }
   protected ms(tick:number):number{return Math.round(tick*1000/60)}
+  protected hudTime(tick:number):string{
+    const ms=this.ms(tick);
+    return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+Math.floor(ms%1000/100);
+  }
   protected format(tick:number):string{
     const ms=this.ms(tick),minutes=Math.floor(ms/60000),seconds=Math.floor(ms/1000)%60;
     return minutes+':'+String(seconds).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
