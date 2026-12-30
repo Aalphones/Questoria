@@ -455,7 +455,7 @@ final class MissionFlow
     private static function outcome(string $type, array $config, Closure $choose): array
     {
         $result = ['completed' => true];
-        if (in_array($type, ['dialog', 'reward'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
+        if (in_array($type, ['dialog', 'reward', 'gesture'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
         if ($type === 'multiple_choice') {

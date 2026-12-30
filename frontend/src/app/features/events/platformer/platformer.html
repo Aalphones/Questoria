@@ -61,3 +61,16 @@
     }
   </span>
 </div>
+
+@if (activeSpell(); as spell) {
+  <div class="platformer__magic">
+    <qst-gesture-trace [spell]="spell" [cancellable]="true"
+      (casted)="castMagic()" (cancelled)="activeSpell.set(null)" />
+  </div>
+} @else {
+  <div class="platformer__spells">
+    @for (spell of availableSpells(); track spell.id) {
+      <button type="button" class="platformer__spell" (click)="beginMagic(spell)">✦ {{ spell.label }}</button>
+    }
+  </div>
+}

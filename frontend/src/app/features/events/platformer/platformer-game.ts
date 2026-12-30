@@ -1,3 +1,4 @@
+import type { PlatformerMagicEffect } from '../../../models/gesture.types';
 import { PlatformerLine, SoundEvent } from '../../../models/content.types';
 import type { CityPerks } from '../../../services/perks.rules';
 import { ClimbColors } from './climb-colors';
@@ -14,7 +15,7 @@ import { FixedStepClock } from './fixed-step';
 import { AnswerBlock, Gate, gateAround } from './gates';
 import { Cell, Level } from './level';
 import { LookImages } from './look-images';
-import { BOX_THREADS, PlatformerEvent, helpAcross, returnToCheckpoint } from './physics';
+import { BOX_THREADS, PlatformerEvent, applyMagic, helpAcross, returnToCheckpoint } from './physics';
 import { AnswerLabels, PlatformerRenderer } from './platformer-renderer';
 import { PlatformerStage } from './platformer-stage';
 import { RouteLines } from './route-lines';
@@ -70,6 +71,7 @@ export interface PlatformerHandlers {
   readonly sounded: (event: SoundEvent) => void;
   readonly touchDetected: () => void;
   readonly keyboardDetected: () => void;
+  readonly positionChanged?: (column: number) => void;
 }
 
 /**
@@ -98,6 +100,7 @@ export class PlatformerGame {
   private arrivalSeconds: number | null = null;
   private stockPosition: Point = { x: 0, y: 0 };
   private width = 0;
+  private reportedColumn = -1;
   /** Abschnitte, deren Fassade noch niemand angefordert hat. */
   private waitingSegments: readonly ClimbSegment[];
   /** Vor den ersten Bildern und nach dem Verlassen zeichnet nichts. */
@@ -170,7 +173,15 @@ export class PlatformerGame {
     if (!this.isDestroyed) {
       this.canDraw = true;
       this.draw(1);
+      this.reportPosition();
     }
+  }
+
+  /** Wirkt unmittelbar in der selben Bühne; keine zweite Level- oder Kollisionsengine. */
+  castMagic(effect: PlatformerMagicEffect, feedback = true): void {
+    this.stage.place(applyMagic(this.stage.state, this.setup.level, effect));
+    if (feedback) this.stage.effects.burst('spark', { x: this.stage.state.x, y: this.stage.state.y - 0.7 });
+    this.draw(1);
   }
 
   /** So viele CSS-Pixel am oberen Rand liegen Frage und Meldungen über dem Bild. */
@@ -241,7 +252,15 @@ export class PlatformerGame {
   private readonly runStep = (): void => {
     this.stage.step(this.controls.read()).forEach((event: PlatformerEvent) => this.react(event));
     this.watchGate();
+    this.reportPosition();
   };
+
+  private reportPosition(): void {
+    const column = Math.floor(this.stage.state.x);
+    if (column === this.reportedColumn) return;
+    this.reportedColumn = column;
+    this.handlers.positionChanged?.(column);
+  }
 
   /** Nach der Lage der Figur, nicht nach den Ereignissen: ein Sturz im Tor fragt nicht neu. */
   private watchGate(): void {

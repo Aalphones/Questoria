@@ -1,0 +1,48 @@
+:host {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  color: #fff9e6;
+  text-shadow: 0 1px 5px #142b39;
+}
+
+.spell {
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  max-inline-size: 95%;
+  text-align: center;
+  background: rgb(17 34 46 / 78%);
+  border-radius: 1.25rem;
+  padding: .8rem;
+}
+
+h2, p { margin: 0; }
+
+.spell__surface {
+  display: block;
+  width: min(60vw, 46dvh, 360px);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.spell__guide { stroke: #f9d99d; stroke-width: 1.6; stroke-dasharray: 2 3; }
+.spell__trail { stroke: #ffffdc; stroke-width: 1.7; }
+.spell__glow { stroke: #ffbf52; stroke-width: 4; filter: blur(1.6px); }
+.spell__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+button { font: inherit; border: 0; padding: .6rem .8rem; border-radius: .7rem; color: #11222e; background: #ffe3a2; cursor: pointer; }
+button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.spell--cast { box-shadow: 0 0 30px #f4c864; }
+
+.spell__demo { stroke: #f9d99d; stroke-width: 2; stroke-dasharray: 100; animation: draw-path 1.8s linear both; }
+@keyframes draw-path { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .spell__demo { animation: none; } }

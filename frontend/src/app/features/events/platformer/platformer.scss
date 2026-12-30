@@ -200,3 +200,33 @@
     }
   }
 }
+
+.platformer__magic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 20%);
+  z-index: 3;
+}
+
+.platformer__spells {
+  position: absolute;
+  inset: auto 25% 1rem;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  pointer-events: none;
+}
+
+.platformer__spell {
+  pointer-events: auto;
+  border: 0;
+  border-radius: .7rem;
+  padding: .6rem .8rem;
+  font: inherit;
+  color: #12222e;
+  background: #ffe3a2;
+  cursor: pointer;
+}

@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [

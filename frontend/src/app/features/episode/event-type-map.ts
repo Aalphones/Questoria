@@ -2,6 +2,7 @@ import { Type } from '@angular/core';
 
 import { EpisodeEvent, EventType, PlatformerConfig, SCORED_EVENT_TYPES } from '../../models/content.types';
 import { ClimbRule } from '../../models/world-actions.types';
+import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
 import { isLightSequenceConfig } from '../events/light-sequence/light-sequence.types';
@@ -46,6 +47,7 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
       import('../events/number-line/number-line').then((module) => module.NumberLine),
     pokemon_catch: () =>
       import('../events/pokemon-catch/pokemon-catch').then((module) => module.PokemonCatch),
+    gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
 
@@ -95,6 +97,7 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   number_line: isNumberLineConfig,
   pokemon_catch: isPokemonCatchConfig,
   platformer: isPlatformerConfig,
+  gesture: isGestureConfig,
 };
 
 function isStepData(config: unknown): boolean {

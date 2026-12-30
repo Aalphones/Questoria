@@ -1,3 +1,4 @@
+import type { PlatformerMagicEffect } from '../../../models/gesture.types';
 import {
   AirFlow,
   Body,
@@ -133,6 +134,8 @@ export interface PlatformerState {
   readonly isGliding: boolean;
   /** Leuchtflächen, die gerade tragen. */
   readonly firmGlows: readonly Glow[];
+  /** Durch einen Zauber dauerhaft tragende Leuchtflächen. */
+  readonly magicGlows: readonly Glow[];
   /** Gezählte Schritte, danach wechseln die Aufwinde. */
   readonly steps: number;
   readonly takenThreads: ReadonlySet<Cell>;
@@ -213,6 +216,7 @@ export function startState(level: Level, options: StartOptions = {}): Platformer
     door: null,
     skills: options.skills ?? NO_SKILLS,
     firmGlows: [],
+    magicGlows: [],
     steps: 0,
     takenThreads: options.takenThreads ?? new Set<Cell>(),
     takenButtons: options.takenButtons ?? new Set<Cell>(),
@@ -224,6 +228,18 @@ export function startState(level: Level, options: StartOptions = {}): Platformer
     items: [],
     critters: level.critters.map(startCritter),
   };
+}
+
+/** Wirkt nur die typisierten Effekte. Eine Brücke nutzt vorhandene Leuchtkacheln mit Kollision. */
+export function applyMagic(state: PlatformerState, level: Level, effect: PlatformerMagicEffect): PlatformerState {
+  if (effect.kind === 'light') {
+    const next = { ...state, skills: { ...state.skills, hasLantern: true } };
+    return { ...next, firmGlows: [...new Set([...state.magicGlows, ...firmGlows(level, next, next.critters)])] };
+  }
+  const magicGlows = [...new Set([...state.magicGlows, ...level.glows.filter(glow =>
+    !glow.needsCritterLight && effect.cells.some(cell => cell.column === glow.column && cell.row === glow.row),
+  )])];
+  return { ...state, magicGlows, firmGlows: [...new Set([...state.firmGlows, ...magicGlows])] };
 }
 
 /** Alle gesammelten Fäden, auch die aus Kästchen. */
@@ -242,7 +258,7 @@ export function step(state: PlatformerState, rawInput: PlatformerInput, level: L
     steps: state.steps + 1,
     critters,
     items: state.items.map((item: ItemState) => moveItem(item, terrain)),
-    firmGlows: firmGlows(level, state, critters),
+    firmGlows: [...new Set([...state.magicGlows, ...firmGlows(level, state, critters)])],
   };
 
   if (state.fallSteps > 0) {

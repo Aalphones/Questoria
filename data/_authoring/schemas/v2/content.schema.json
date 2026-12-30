@@ -4320,6 +4320,253 @@
       },
       "additionalProperties": false
     },
+    "gesture_config": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 100
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 2,
+          "maxItems": 64
+        },
+        "guide": {
+          "enum": [
+            "trace",
+            "memory"
+          ]
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0.06,
+          "maximum": 0.22
+        },
+        "min_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "boolean"
+        },
+        "alternative": {
+          "type": "boolean"
+        },
+        "sound": {
+          "enum": [
+            "collect",
+            "gate_right",
+            "mission_done"
+          ]
+        },
+        "effect": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "light"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "reveal"
+                },
+                "sprite": {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "kind",
+                "sprite"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "path",
+        "effect"
+      ],
+      "additionalProperties": false
+    },
+    "platformer_spell": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 100
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 2,
+          "maxItems": 64
+        },
+        "guide": {
+          "enum": [
+            "trace",
+            "memory"
+          ]
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0.06,
+          "maximum": 0.22
+        },
+        "min_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "boolean"
+        },
+        "alternative": {
+          "type": "boolean"
+        },
+        "sound": {
+          "enum": [
+            "collect",
+            "gate_right",
+            "mission_done"
+          ]
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 159
+        },
+        "effect": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "light"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "bridge"
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "column": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 159
+                      },
+                      "row": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 39
+                      }
+                    },
+                    "required": [
+                      "column",
+                      "row"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 40,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "kind",
+                "cells"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "path",
+        "effect",
+        "at"
+      ],
+      "additionalProperties": false
+    },
     "platformer_config": {
       "type": "object",
       "properties": {
@@ -4418,6 +4665,13 @@
         },
         "look": {
           "$ref": "#/$defs/platformer_look"
+        },
+        "spells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/platformer_spell"
+          },
+          "maxItems": 8
         }
       },
       "required": [
@@ -4531,6 +4785,13 @@
                 },
                 "look": {
                   "$ref": "#/$defs/platformer_look"
+                },
+                "spells": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/platformer_spell"
+                  },
+                  "maxItems": 8
                 }
               },
               "required": [
@@ -4663,6 +4924,13 @@
                     },
                     "look": {
                       "$ref": "#/$defs/platformer_look"
+                    },
+                    "spells": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/platformer_spell"
+                      },
+                      "maxItems": 8
                     }
                   },
                   "required": [
@@ -4969,6 +5237,7 @@
             "number_line",
             "pokemon_catch",
             "platformer",
+            "gesture",
             "generate",
             "reveal",
             "compose"
@@ -5409,6 +5678,25 @@
                     "$ref": "#/$defs/platformer_config"
                   }
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "gesture"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/gesture_config"
               }
             }
           }

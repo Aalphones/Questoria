@@ -126,6 +126,8 @@
     },
     "platformer": {
       "reference_rules": {
+        "/spells/*/at": "Spalte im Level, 0-basiert, Cast in drei Kacheln Entfernung.",
+        "/spells/*/effect/cells": "Nur l-Kacheln, Spalte/Zeile ab 0; optionaler Zauberweg.",
         "/variants": "Nur IDs aus world.difficulty_levels. Fehlt die gewählte Stufe, nimmt der Loader die erste vorhandene Variante in JavaScript-Eigenschaftsreihenfolge und warnt.",
         "/variants/*/pool/*/id": "Eindeutig innerhalb eines Pools.",
         "/variants/*/generated": "Platzhalter und Bedingungen müssen auf ranges zeigen. min ≤ max. Platzhalter nur in Fragen, Antworten und correct_index, das Level steht fest.",
@@ -190,6 +192,7 @@
     },
     "mission": {
       "reference_rules": {
+        "/events/*/config/effect/sprite": "Asset-ID (sprite), wenn der Zauber ein Objekt enthüllt.",
         "/active_map_id": "ID aus world.maps[].id.",
         "/node_id": "ID eines Knotens dieser Karte mit passendem episode_ref.",
         "/music_asset_id": "Musik der Mission, Asset-ID (music). Ohne Angabe gilt die des Gebiets, dann die der Welt.",

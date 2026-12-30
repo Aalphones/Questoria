@@ -46,6 +46,9 @@ final class VariantRules
         if ($kind === 'memory' && !isset($c['pairs']['$bind'])) {
             self::memoryPairs($c['pairs'], "$path/pairs");
         }
+        if ($kind === 'gesture') {
+            GestureRules::shape($c, $path);
+        }
         if ($kind === 'light_sequence') {
             self::lightSequence($c, $path);
         }

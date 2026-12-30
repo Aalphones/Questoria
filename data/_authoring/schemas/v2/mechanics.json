@@ -1,6 +1,184 @@
 {
   "$comment": "Beschreibt jede spielbare Mechanik. Felder, Ausgaben und bindbare Stellen ergänzt get_schema aus Schema und Prüfcode. Beispiele sind Operationen für apply_changes in der Welt Kompassstation.",
   "mechanics": {
+    "gesture": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Eine leuchtende Zeichengeste wirkt sofort einen typisierten Zauber in der Szene; dieselbe Nachspur arbeitet im Kletterlevel.",
+      "combines": [
+        "Licht und sichtbar werdendes Objekt im Szenenevent; Licht und feste Leuchtkacheln im optionalen Platformer-Zauber."
+      ],
+      "notes": [
+        "Punkte liegen im Einheitsquadrat. Finger, Maus oder Stift. guide trace oder memory, tolerance 0.06–0.22, alternative standardmäßig erlaubt.",
+        "Platformer: spells[].at ist eine Spalte; in drei Kacheln Entfernung verfügbar. Brücke aktiviert nur selbst genannte l-Kacheln. Der geprüfte Hauptweg bleibt ohne optionale Zauber erreichbar."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "gesture",
+                    "config": {
+                      "id": "sonnenbogen",
+                      "label": "Ein Licht herbeizaubern",
+                      "path": [
+                        [
+                          0.15,
+                          0.75
+                        ],
+                        [
+                          0.3,
+                          0.25
+                        ],
+                        [
+                          0.5,
+                          0.15
+                        ],
+                        [
+                          0.7,
+                          0.25
+                        ],
+                        [
+                          0.85,
+                          0.75
+                        ]
+                      ],
+                      "effect": {
+                        "kind": "light",
+                        "x": 0.5,
+                        "y": 0.35
+                      },
+                      "sound": "gate_right"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "complex": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "gesture",
+                    "config": {
+                      "id": "sonnenbogen",
+                      "label": "Ein Licht herbeizaubern",
+                      "path": [
+                        [
+                          0.15,
+                          0.75
+                        ],
+                        [
+                          0.3,
+                          0.25
+                        ],
+                        [
+                          0.5,
+                          0.15
+                        ],
+                        [
+                          0.7,
+                          0.25
+                        ],
+                        [
+                          0.85,
+                          0.75
+                        ]
+                      ],
+                      "effect": {
+                        "kind": "light",
+                        "x": 0.5,
+                        "y": 0.35
+                      },
+                      "sound": "gate_right"
+                    }
+                  },
+                  {
+                    "type": "platformer",
+                    "config": {
+                      "level": [
+                        "....................",
+                        "....................",
+                        "....................",
+                        "....................",
+                        "....................",
+                        "........lll.........",
+                        "....................",
+                        ".S...............T..",
+                        "####################",
+                        "####################"
+                      ],
+                      "spells": [
+                        {
+                          "id": "funkelbruecke",
+                          "label": "Zauberbrücke",
+                          "at": 6,
+                          "path": [
+                            [
+                              0.15,
+                              0.8
+                            ],
+                            [
+                              0.15,
+                              0.25
+                            ],
+                            [
+                              0.5,
+                              0.5
+                            ],
+                            [
+                              0.85,
+                              0.25
+                            ],
+                            [
+                              0.85,
+                              0.8
+                            ]
+                          ],
+                          "guide": "memory",
+                          "effect": {
+                            "kind": "bridge",
+                            "cells": [
+                              {
+                                "column": 8,
+                                "row": 5
+                              },
+                              {
+                                "column": 9,
+                                "row": 5
+                              },
+                              {
+                                "column": 10,
+                                "row": 5
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "dialog": {
       "since": 1,
       "placement": "inline",

@@ -4,6 +4,7 @@ import {
   PlatformerLine,
   PlatformerLook,
 } from '../../../models/content.types';
+import { isPlatformerSpells } from '../gesture/gesture.types';
 import { GateRule } from './gates';
 import { Level, parseLevel } from './level';
 
@@ -21,11 +22,13 @@ export function isPlatformerConfig(config: unknown): config is PlatformerConfig 
     return false;
   }
 
-  const { level, gates = [], loot = {}, lines = [], look = {} } = config;
+  const { level, gates = [], loot = {}, lines = [], look = {}, spells = [] } = config;
 
   if (!isListOf(level, isText) || !isListOf(gates, isGate) || gates.length > MAX_GATES) {
     return false;
   }
+
+  if (!isPlatformerSpells(spells, level)) return false;
 
   if (!isListOf(lines, isLine) || lines.length > MAX_LINES) {
     return false;

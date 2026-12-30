@@ -20,6 +20,7 @@ import {
   PlatformerLine,
   SoundEvent,
 } from '../../../models/content.types';
+import type { PlatformerSpell } from '../../../models/gesture.types';
 import { EventContext, EventOutcome } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { GameSound } from '../../../services/game-sound.service';
@@ -32,6 +33,7 @@ import { StockBar, StockItem } from '../../../ui/stock-bar/stock-bar';
 import { MISS_NOTICE } from '../../../ui/task-card/task-card.types';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StagePause } from '../../episode/stage-pause';
+import { GestureTrace } from '../gesture/gesture-trace';
 import { questionAudioUrlOf } from '../question-audio';
 import { describeAnswers } from './answer-places';
 import { readClimbColors } from './climb-colors';
@@ -68,7 +70,7 @@ const PRAISE_MS = 2600;
  */
 @Component({
   selector: 'qst-platformer',
-  imports: [Icon, QuestionStrip, ReadAloudButton, StockBar],
+  imports: [Icon, QuestionStrip, ReadAloudButton, StockBar, GestureTrace],
   templateUrl: './platformer.html',
   styleUrl: './platformer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,6 +121,13 @@ export class Platformer {
   );
   /** `null`, bis die ersten Bilder da sind. */
   private readonly game = signal<PlatformerGame | null>(null);
+  private readonly castSpells = signal<readonly string[]>([]);
+  private readonly column = signal(-1);
+  protected readonly activeSpell = signal<PlatformerSpell | null>(null);
+  protected readonly availableSpells = computed(() => (this.config().spells ?? []).filter(spell =>
+    this.game() !== null && this.column() >= 0 && Math.abs(spell.at - this.column()) <= 3 &&
+    !this.castSpells().includes(spell.id),
+  ));
   private openedTimer: ReturnType<typeof setTimeout> | undefined;
   private lineTimer: ReturnType<typeof setTimeout> | undefined;
   private helpTimer: ReturnType<typeof setTimeout> | undefined;
@@ -214,7 +223,7 @@ export class Platformer {
 
   private readonly followPause = effect(() => {
     const game = this.game();
-    const isPaused = this.pause.isOpen();
+    const isPaused = this.pause.isOpen() || this.activeSpell() !== null;
 
     untracked(() => {
       if (isPaused) {
@@ -231,7 +240,7 @@ export class Platformer {
   });
 
   constructor() {
-    this.run.trackInteraction({ climb: this.climb });
+    this.run.trackInteraction({ climb: this.climb, magic: this.castSpells });
     effect(() => this.run.heldButtons.set(this.held().buttons));
     this.pause.ways.set([
       { label: 'Hilf mir rüber', icon: 'jump', run: () => this.game()?.help() },
@@ -250,6 +259,21 @@ export class Platformer {
       this.narration.stop();
       this.pause.ways.set([]);
     });
+  }
+
+  protected beginMagic(spell: PlatformerSpell): void {
+    if (!this.availableSpells().includes(spell)) return;
+    this.game()?.pause();
+    this.activeSpell.set(spell);
+  }
+
+  protected castMagic(): void {
+    const spell = this.activeSpell();
+    if (spell === null || this.castSpells().includes(spell.id)) return;
+    this.game()?.castMagic(spell.effect);
+    this.castSpells.update(ids => [...ids, spell.id]);
+    this.sound.play(spell.sound ?? 'gate_right');
+    this.activeSpell.set(null);
   }
 
   /** Auch mit der Maus lässt es sich über die Tasten auf dem Bildschirm spielen. */
@@ -276,6 +300,9 @@ export class Platformer {
 
     this.destroyRef.onDestroy(() => game.destroy());
     await game.prepare();
+    for (const spell of this.config().spells ?? []) {
+      if (this.castSpells().includes(spell.id)) game.castMagic(spell.effect, false);
+    }
     this.game.set(game);
     this.followMessages(game);
     this.announceHelp();
@@ -337,6 +364,7 @@ export class Platformer {
         sounded: (event: SoundEvent) => this.sound.play(event),
         touchDetected: () => this.hasPads.set(true),
         keyboardDetected: () => this.hasPads.set(false),
+        positionChanged: (column: number) => this.column.set(column),
       },
     );
   }

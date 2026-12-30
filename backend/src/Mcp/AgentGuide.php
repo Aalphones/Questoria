@@ -84,6 +84,9 @@ final readonly class AgentGuide
             }
         }
         $result['text'] = $text ?: self::NO_TEXT;
+        if ($topic === 'bauen' && in_array('get_schema', $this->visible, true)) {
+            $result['text'] .= "\n\nGestenmagie: get_schema(gesture, 2) zeigt Nachzeichnen als Szenenzauber; get_schema(platformer, 2) beschreibt optionale Level-Zauber (spells). Die Wirkung kommt unmittelbar in der Szene, ohne Lernabfrage.";
+        }
         return $result;
     }
 

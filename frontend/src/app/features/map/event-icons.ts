@@ -23,6 +23,7 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   number_line: { name: 'Zahlen', path: 'M2 11h20v2H2zM5 7h2v10H5zm6 2h2v6h-2zm6-2h2v10h-2z' },
   pokemon_catch: { name: 'Fangen', path: 'M12 2a10 10 0 0 1 10 9h-6a4 4 0 0 0-8 0H2a10 10 0 0 1 10-9zM2 13h6a4 4 0 0 0 8 0h6a10 10 0 0 1-20 0z' },
   platformer: { name: 'Klettern', path: 'M14 2a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM9 8l5 0 2 4 3 1-.7 2-4-1.3-1-1.700-1.500 4 3 2.500V22h-2.300v-2.500l-3.700-3L6 22l-2-1 3-6 1-4-2 1v3H4v-4z' },
+  gesture: { name: 'Zaubern', path: 'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z' },
   generate: { name: 'Zufall', path: 'M4 4h16v16H4zm3 3v3h3V7zm7 7v3h3v-3zm-3.500-3.500v3h3v-3z' },
   reveal: { name: 'Entdecken', path: 'M12 5c5 0 9 4 10 7-1 3-5 7-10 7S3 15 2 12c1-3 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
   compose: { name: 'Bauen', path: 'M3 13h8v8H3zm10 0h8v8h-8zM8 3h8v8H8z' },
@@ -39,14 +40,14 @@ export function specialTitle(eventTypes: readonly EventType[] = []): string {
 export function levelIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
   const type = eventTypes.includes('platformer')
     ? 'platformer'
-    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry));
+    : eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture');
 
   return type === undefined ? null : EVENT_ICONS[type];
 }
 
 /** Ein Spezialknoten zeigt, was außer dem Klettern darin steckt. */
 export function specialIcon(eventTypes: readonly EventType[] = []): EventIcon | null {
-  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry));
+  const type = eventTypes.find((entry: EventType) => SCORED_EVENT_TYPES.has(entry) || entry === 'gesture');
 
   return type === undefined ? levelIcon(eventTypes) : EVENT_ICONS[type];
 }

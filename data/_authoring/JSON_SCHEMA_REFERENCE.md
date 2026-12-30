@@ -747,6 +747,47 @@ Ein `reveal` liest aus dem Kontext und hat keine Ausgabe. Seine `config` kann eb
 
 `layout` ist single (genau ein Feld), row, grid, cards oder layered_image. `font` ist body oder heading, `size` normal oder large. `palette` ist paper, moss oder alternate (abwechselnd nach Position), `gap` compact oder wide und `frame` ein Wahrheitswert. `animation` steht neben `trigger` und erlaubt none, fade, flip, spin oder pop. Bei reduzierter Bewegung entfällt die Animation. Alle Schaltflächen lassen sich antippen, anklicken oder mit Tab und Eingabe bedienen.
 
+### Gestenmagie (V2)
+
+Ein einziger datengetriebener Nachspur-Baustein für Finger, Maus und Stift.
+`gesture` wirkt in der Szene unmittelbar, ohne Quiz oder Weiter-Knopf. Beispiel:
+
+```json
+{
+  "type": "gesture",
+  "config": {
+    "id": "sonnenbogen",
+    "label": "Ein Licht herbeizaubern",
+    "path": [[0.15, 0.75], [0.3, 0.25], [0.5, 0.15], [0.7, 0.25], [0.85, 0.75]],
+    "effect": {"kind": "light", "x": 0.5, "y": 0.35},
+    "sound": "gate_right"
+  }
+}
+```
+
+Der Pfad besteht aus 2–64 Punkten im Einheitsquadrat. Die Erkennung normalisiert
+Lage und Größe, prüft beide Pfadabdeckungen und Weglänge. `guide` ist
+`trace` (Vorgabe) oder `memory` (Vorlage bei Bedarf einblendbar).
+`tolerance` 0,06–0,22 (Vorgabe 0,13); `min_size` 0,1–0,8 (Vorgabe 0,18).
+`ordered` ist standardmäßig wahr; `direction: true` verlangt zusätzlich
+die vorgegebene Richtung. `alternative` ist standardmäßig wahr und ermöglicht
+die Tastatur-/Hilfseingabe. Es gibt keine Zeitwertung. `sound` ist freiwillig
+und bezeichnet den vorhandenen Weltklang collect, gate_right oder mission_done.
+Szenen-Effekt `light` zeigt Licht an x/y (0–1, Mitte als Vorgabe);
+`reveal` zeigt zusätzlich ein eigenes Sprite per `sprite` an dieser Stelle.
+Ein optionaler Story-Output liefert `completed: true`.
+
+In `platformer.config.spells` können bis zu acht solcher Zauber stehen,
+mit `at` als 0-basierter Levelspalte. Innerhalb von drei Kacheln kann
+der Spieler den Zaubermodus betreten (Laufen/Springen pausiert bis zum Ende).
+Die IDs gelten pro Level genau einmal, auch beim Wiederaufnehmen eines Spielstandes.
+`effect: {"kind":"light"}` gibt der Figur für den Lauf die Laternenkraft.
+`effect: {"kind":"bridge","cells":[{"column":8,"row":5},{"column":9,"row":5}]}`
+macht die angegebenen bereits vorhandenen Leuchtkacheln l dauerhaft tragend
+und sichtbar. Der Hauptweg muss auch ohne den optionalen Zauber erreichbar
+bleiben; die normale Pfadprüfung gilt unverändert. Kein frei ausführbarer Code,
+keine zusätzlichen Schnittstellen, keine neuen Grafiken nötig.
+
 ### 5.0 Verbindliche Typ-Tabelle
 
 Diese Tabelle ist der einzige Ort, an dem Eventtyp ↔ Komponente zugeordnet wird.
@@ -765,6 +806,7 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `number_line` | `NumberLine` | ausgelagert oder ab V2 auch inline, Abschnitt 5.8 | ja |
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
+| `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |
 | `generate` | `DataStep` | inline, V2, [Auswahl](#datenpools-und-dynamische-felder) | nein |

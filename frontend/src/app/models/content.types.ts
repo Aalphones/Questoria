@@ -1,3 +1,4 @@
+import type { PlatformerSpell } from './gesture.types';
 import type { DataOutput } from './dynamic-data.types';
 import type { CityArea, ExpansionRule, GroundKind, ItemPower, Material, OrderRecipe, Perk, Recipe, WorldBonus } from './economy.types';
 import type { AwardChoice, MissionRule } from './world-actions.types';
@@ -487,6 +488,7 @@ export const EVENT_TYPES = [
   'number_line',
   'pokemon_catch',
   'platformer',
+  'gesture',
   'generate',
   'reveal',
   'compose',
@@ -873,6 +875,7 @@ export interface PlatformerConfig {
   /** höchstens zehn */
   readonly lines?: readonly PlatformerLine[];
   readonly look?: PlatformerLook;
+  readonly spells?: readonly PlatformerSpell[];
 }
 
 /**
