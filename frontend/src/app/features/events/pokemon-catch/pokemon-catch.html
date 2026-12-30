@@ -33,7 +33,7 @@
         [class.pokemon-catch__target--rechts]="targetSlot() === 'rechts'"
       >
         <div class="pokemon-catch__creature"><qst-image-slot [src]="targetSpriteUrl()" [label]="targetName()" fit="contain" /></div>
-        <span class="pokemon-catch__reticle" aria-hidden="true"></span>
+        @if (!caught()) { <span class="pokemon-catch__reticle" aria-hidden="true"></span> }
       </div>
     }
   </div>

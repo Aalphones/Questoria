@@ -417,7 +417,6 @@
 
 // Das eigentliche Ziel und die Treffergeometrie bleiben getrennt: die Figur
 // bewegt sich, während die beiden Ellipsen den gewerteten Bereich zeigen.
-.pokemon-catch__target { overflow: visible; }
 .pokemon-catch__creature {
   position: absolute;
   inset: 0;
@@ -433,7 +432,6 @@
   inset: 0;
   border: 2px solid rgba(255,244,184,.8);
   border-radius: 50%;
-  box-shadow: 0 0 1.2rem #243b3d55, inset 0 0 .6rem #efffbd50;
   &::after {
     content: '';
     position: absolute;
@@ -448,13 +446,11 @@
   inset: 0;
   pointer-events: none;
   overflow: visible;
-  filter: drop-shadow(0 1px 5px #132a37);
 }
 .pokemon-catch__target--captured .pokemon-catch__creature {
   transform-origin: center;
   animation: eqCatchCreatureCapture 260ms ease-in forwards;
 }
-.pokemon-catch__target--captured .pokemon-catch__reticle { opacity:0; transition:opacity .15s; }
 .pokemon-catch__ball--return {
   animation: eqCatchReturn 320ms cubic-bezier(.16,.85,.36,1) both;
 }
