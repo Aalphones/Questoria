@@ -40,11 +40,11 @@ assert.deepEqual(assist,{enabled:true,direction:1,lastDirection:1});
 read(1);read(1); // no automatic jumps
 pointer(stage,'pointerdown',2,100,100);pointer(window,'pointerup',2,100,102);
 read(1,true);read(1); // tap buffered only once
-pointer(stage,'pointerdown',3,100,130);pointer(stage,'pointermove',3,101,70);
+pointer(stage,'pointerdown',3,100,130);pointer(window,'pointermove',3,101,70);
 read(1,true);read(1,true); // held swipe opens same jump/glide input
 pointer(window,'pointerup',3,101,70);read(1);
 pointer(stage,'pointerdown',4,100,160);pointer(window,'pointerup',4,100,105);read(1,true);read(1);
-pointer(stage,'pointerdown',5,0,100);pointer(stage,'pointermove',5,90,90);pointer(window,'pointerup',5,90,90);read(1);
+pointer(stage,'pointerdown',5,0,100);pointer(window,'pointermove',5,90,90);pointer(window,'pointerup',5,90,90);read(1);
 pointer(window,'pointerup',99,5,5);read(1); // unrelated UI touch
 pointer(stage,'pointerdown',6,100,100);pointer(window,'pointercancel',6,100,50);
 read(0);assert(assist.enabled);assert.equal(paused,0); // no cancelled jump
@@ -76,6 +76,19 @@ detach=c.attach({run,jump,stage:fails});
 c.toggleAssistedRun();read(1);
 pointer(fails,'pointerdown',9,0,100);pointer(window,'pointerup',9,0,100);read(1,true);read(1);
 c.setAssistedMode(false);detach();
+// A held finger controls horizontal strength relative to the avatar and
+// jumps when lifted diagonally. Window receives bubbled movement/capture
+// fallback; the synthetic EventTargets do not produce browser propagation.
+detach=c.attach({run,jump,stage});
+c.setFingerMode(true);
+pointer(stage,'pointerdown',10,170,160);
+let follow=c.read();assert.equal(follow.run,1);assert(follow.runStrength>0);
+pointer(window,'pointermove',10,275,90);
+follow=c.read();assert.equal(follow.run,1);assert(follow.runStrength>=.8);assert(follow.isJumpHeld);
+pointer(window,'pointermove',10,260,150);follow=c.read();assert(!follow.isJumpHeld);
+pointer(window,'pointermove',10,15,145);follow=c.read();assert.equal(follow.run,-1);
+pointer(window,'pointerup',10,15,145);read(0);
+c.setFingerMode(false);detach();
 assert(isJumpSwipe(5,-35,400));
 assert(!isJumpSwipe(80,-35,400));
 assert(!isJumpSwipe(0,-12,400));
