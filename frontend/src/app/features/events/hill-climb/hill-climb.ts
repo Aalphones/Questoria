@@ -1,0 +1,227 @@
+import { afterNextRender,ChangeDetectionStrategy,Component,computed,DestroyRef,effect,ElementRef,inject,input,output,signal,untracked,viewChild } from '@angular/core';
+import type { EventContext,EventOutcome } from '../../../models/event-runtime.types';
+import type { WorldRelease } from '../../../models/content.types';
+import { ContentService } from '../../../services/content.service';
+import { InputModeService } from '../../../services/input-mode.service';
+import { pulseHaptic } from '../../../services/haptics';
+import { GameSound } from '../../../services/game-sound.service';
+import { EpisodeRun } from '../../episode/episode-run';
+import { StagePause } from '../../episode/stage-pause';
+import { appendHillTick,applyHillAction,HillAction,HillConfig,HillGarage,HillInput,HillPart,HillState,HILL_MAX_ACTIONS,HILL_MAX_DRIVE_TICKS,HILL_MAX_RAW,HILL_TICK_MS,hillUpgradesAllowed,replayHill,stepHill,upgradeCost } from './hill.rules';
+import { HillRenderer } from './hill-render';
+
+type Pedal=keyof HillInput;
+const PARTS:readonly {id:HillPart;label:string;icon:string}[]=[{id:'engine',label:'Motor',icon:'⚙'},{id:'tires',label:'Reifen',icon:'◉'},{id:'nitro',label:'Nitro',icon:'⚡'}];
+
+@Component({
+  selector:'qst-hill-climb',templateUrl:'./hill-climb.html',styleUrl:'./hill-climb.scss',
+  changeDetection:ChangeDetectionStrategy.OnPush,
+  host:{class:'episode-stage-fill',role:'group','[attr.aria-label]':'config().question','(window:keydown)':'key($event,true)',
+    '(window:keyup)':'key($event,false)','(window:blur)':'pause()','(document:visibilitychange)':'visibility()'},
+})
+export class HillClimb {
+  readonly config=input.required<HillConfig>();
+  readonly context=input.required<WorldRelease & Partial<EventContext>>();
+  readonly externalGarage=input<HillGarage|undefined>();
+  /** null = Adventure, empty string = new direct round, JSON = checkpoint. */
+  readonly externalSession=input<string|null>(null);
+  readonly sessionCheckpoint=output<{session:string}>();
+  readonly sessionFinished=output<{session:string;distance:number}>();
+  private readonly sound=inject(GameSound);
+  private readonly content=inject(ContentService);
+  private readonly run=inject(EpisodeRun,{optional:true});
+  private readonly stage=inject(StagePause,{optional:true});
+  private readonly finishStep=this.run?.bindFinish(()=>this.context().output);
+  protected readonly inputMode=inject(InputModeService);
+  private readonly canvas=viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  protected readonly garage=signal<HillGarage>({coins:0,engine:0,tires:0,nitro:0});
+  protected readonly state=signal<HillState|null>(null);
+  private readonly saved=signal('');
+  protected readonly paused=signal(false);
+  protected readonly autoGas=signal(false);
+  protected readonly busy=signal(false);
+  protected readonly fault=signal(false);
+  protected readonly pedalGas=signal(false);
+  protected readonly pedalBrake=signal(false);
+  protected readonly pedalNitro=signal(false);
+  protected readonly parts=computed(()=>PARTS.map(part=>({...part,label:this.config().upgrade_labels?.[part.id]??(this.config().vehicle_kind==='mount'?({engine:'Kondition',tires:'Hufe',nitro:'Galopp'} as const)[part.id]:part.label),level:this.garage()[part.id],cost:upgradeCost(this.garage(),part.id)})));
+  protected readonly canUpgrade=computed(()=>hillUpgradesAllowed(this.config()));
+  protected readonly endless=computed(()=>this.config().mode==='endless');
+  protected readonly vehicleLabel=computed(()=>this.config().vehicle_label??(this.config().vehicle_kind==='mount'?'Pferd':'Traktor'));
+  protected readonly gasLabel=computed(()=>this.config().gas_label??(this.config().vehicle_kind==='mount'?'Reiten':'Gas'));
+  protected readonly boostLabel=computed(()=>this.config().boost_label??(this.config().vehicle_kind==='mount'?'Galopp':'Nitro'));
+  protected readonly speed=computed(()=>Math.round(Math.abs(this.state()?.vx??0)*3.6));
+  protected readonly distance=computed(()=>Math.floor(this.state()?.distance??0));
+  protected readonly percent=computed(()=>Math.min(100,100*this.distance()/this.config().goal));
+  protected readonly boostPercent=computed(()=>Math.max(0,100*(this.state()?.nitroLeft??0)/Math.max(1,60+this.garage().nitro*66)));
+  private actions:HillAction[]=[];
+  private driveTicks=0;
+  private core:HillState|null=null;
+  private wallet:HillGarage|null=null;
+  private baseline?:HillGarage;
+  private renderer:HillRenderer|null=null;
+  private frame=0;private last=0;private accumulator=0;
+  private lastHud=0;private lastSave='';
+  private canonical:string|null=null;
+  private mounted=false;private submitted=false;
+  private readonly keys=new Set<string>();
+  private readonly pointers=new Map<number,{pedal:Pedal;el:HTMLElement}>();
+  private gamepadAction=false;
+  constructor(){
+    const destroy=inject(DestroyRef);
+    this.run?.trackInteraction({hillState:this.saved});
+    effect(()=>{
+      const external=this.externalSession();
+      if(external===null||!this.mounted)return;
+      untracked(()=>{
+        // Checkpoint props may echo a prefix of our live input batches. Never
+        // destructively restore that echo over more recent local simulation.
+        if(external===this.canonical)return;
+        this.canonical=external;
+        if(external===''&&(this.submitted||this.core?.phase!=='ready')){
+          this.resetFrom(external,this.externalGarage());
+          return;
+        }
+        if(this.submitted&&external!==this.lastSave)this.resetFrom(external,this.externalGarage());
+      });
+    });
+    effect(()=>{if(this.stage?.isOpen())untracked(()=>this.pause());});
+    effect(()=>{if(!this.inputMode.showTouchControls())untracked(()=>this.clearPointers());});
+    afterNextRender(()=>{
+      this.mounted=true;this.canonical=this.externalSession();
+      const raw=this.externalSession()??this.saved();
+      // The integrated WorldProgress type exports this field; structural view
+      // also lets the rule/component package build independently.
+      const prior=this.externalSession()!==null?this.externalGarage():(this.run?.rosterProgress() as {hillGarages?:Readonly<Record<string,HillGarage>>}|undefined)?.hillGarages?.[this.config().garage_id];
+      this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
+      this.resetFrom(raw,prior);this.loop(0);
+    });
+    destroy.onDestroy(()=>{cancelAnimationFrame(this.frame);this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
+  }
+  private resetFrom(raw:string,prior?:HillGarage):void {
+    this.baseline=prior;const restored=replayHill(this.config(),prior,raw);
+    if(!restored){this.fault.set(true);this.paused.set(true);return;}
+    this.actions=[...restored.actions];this.driveTicks=this.actions.reduce((n,a)=>n+(a.type==='drive'?a.ticks:0),0);
+    this.core=restored.state;this.wallet=restored.garage;this.lastSave=JSON.stringify(this.actions);
+    this.submitted=false;this.busy.set(false);this.fault.set(false);this.paused.set(this.core.phase==='driving');
+    this.clearControls();this.publish();this.renderer?.reset();this.last=0;this.accumulator=0;
+  }
+  private publish():void {if(this.core&&this.wallet){this.state.set(this.core);this.garage.set(this.wallet);}}
+  protected upgrade(part:HillPart):void{if(this.apply({type:'upgrade',part})){this.feedback(28);this.sound.play('collect');}}
+  private apply(action:HillAction):boolean{
+    if(!this.core||!this.wallet||this.busy()||this.fault()||this.actions.length>=HILL_MAX_ACTIONS)return false;
+    const next=applyHillAction(this.config(),this.wallet,this.core,action);if(!next)return false;
+    this.actions.push(action);this.core=next.state;this.wallet=next.garage;this.publish();this.checkpoint();return true;
+  }
+  protected start():void{
+    if(this.core?.phase==='driving'){this.resume();return;}
+    if(this.driveTicks>=HILL_MAX_DRIVE_TICKS-600){this.fault.set(true);return;}
+    const action=this.core?.phase==='ready'?'start':this.core?.phase==='crashed'&&!this.endless()?'retry':null;
+    if(action&&this.apply({type:action})){this.clearControls();this.paused.set(false);this.renderer?.reset();this.last=0;this.sound.play('tap');this.feedback();}
+  }
+  protected toggleAuto():void {this.autoGas.update(v=>!v);this.feedback();}
+  protected toggleTouch():void {this.inputMode.toggleTouchControls();}
+  private feedback(ms=12):void{pulseHaptic(ms,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);}
+  protected hold(event:PointerEvent,pedal:Pedal):void{
+    if(event.button!==0||this.core?.phase!=='driving'||this.paused()||this.stage?.isOpen()||this.busy()||this.pointers.has(event.pointerId))return;
+    event.preventDefault();
+    const el=event.currentTarget as HTMLElement;
+    try{el.setPointerCapture(event.pointerId);}catch{return;}
+    this.pointers.set(event.pointerId,{pedal,el});this.syncPedals();this.feedback();
+  }
+  protected release(event:PointerEvent):void{
+    const p=this.pointers.get(event.pointerId);if(!p)return;
+    this.pointers.delete(event.pointerId);try{if(p.el.hasPointerCapture(event.pointerId))p.el.releasePointerCapture(event.pointerId);}catch{/* OS cancellation */}
+    this.syncPedals();
+  }
+  private clearPointers():void {
+    for(const [id,p] of this.pointers){try{if(p.el.hasPointerCapture(id))p.el.releasePointerCapture(id);}catch{/* OS cancellation */}}
+    this.pointers.clear();this.syncPedals();
+  }
+  private clearControls():void {this.keys.clear();this.clearPointers();}
+  private syncPedals():void{
+    const has=(p:Pedal)=>[...this.pointers.values()].some(v=>v.pedal===p);
+    this.pedalGas.set(has('gas'));this.pedalBrake.set(has('brake'));this.pedalNitro.set(has('nitro'));
+  }
+  protected key(event:KeyboardEvent,down:boolean):void{
+    if(event.altKey||event.metaKey||event.ctrlKey||event.isComposing)return;
+    if(this.stage?.isOpen()||this.busy()||this.fault())return;
+    const controls=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','KeyW','KeyD','KeyS','KeyA','Space','ShiftLeft','ShiftRight'];
+    if(!controls.includes(event.code)||this.core?.phase!=='driving'||this.paused())return;
+    if(event.target instanceof HTMLElement&&['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))return;
+    event.preventDefault();if(down)this.keys.add(event.code);else this.keys.delete(event.code);
+  }
+  protected pause():void{
+    this.clearControls();if(this.core?.phase==='driving'){this.paused.set(true);this.checkpoint();}
+    this.last=0;this.accumulator=0;
+  }
+  protected resume():void{if(this.core?.phase==='driving'&&!this.stage?.isOpen()&&!this.busy()){this.paused.set(false);this.last=0;this.accumulator=0;}}
+  protected visibility():void{if(document.hidden)this.pause();}
+  private inputFor():HillInput{
+    const pad=this.inputMode.gamepad(),pressed=(i:number)=>!!pad?.buttons[i]?.pressed;
+    const key=(...codes:string[])=>codes.some(c=>this.keys.has(c));
+    const brake=this.pedalBrake()||key('ArrowDown','ArrowLeft','KeyS','KeyA')||pressed(6);
+    return {gas:!brake&&(this.autoGas()||this.pedalGas()||key('ArrowRight','ArrowUp','KeyD','KeyW')||pressed(7)||pressed(0)),
+      brake,nitro:this.pedalNitro()||key('Space','ShiftLeft','ShiftRight')||pressed(1)};
+  }
+  private loop=(time:number):void=>{
+    const pad=this.inputMode.gamepad(),action=!!pad?.buttons[0]?.pressed;
+    if(action&&!this.gamepadAction&&!this.busy()&&!this.stage?.isOpen()){
+      if(this.core?.phase==='ready'||this.paused())this.start();
+      else if(this.core?.phase==='crashed'||this.core?.phase==='won'){
+        // Gamepad primary advances only on a fresh press after a result.
+        if(this.externalSession()!==null||this.core.phase==='won')void this.complete();else this.start();
+      }
+    }
+    this.gamepadAction=action;
+    const elapsed=this.last?Math.min(120,time-this.last):0;this.last=time;
+    if(this.core?.phase==='driving'&&this.wallet&&!this.paused()&&!this.stage?.isOpen()&&!document.hidden&&!this.busy()){
+      this.accumulator+=elapsed;
+      while(this.accumulator>=HILL_TICK_MS&&this.core.phase==='driving'){
+        if(this.driveTicks>=HILL_MAX_DRIVE_TICKS||this.actions.length>=1250){this.fault.set(true);this.pause();break;}
+        const input=this.inputFor();
+        if(!appendHillTick(this.actions,input)){this.fault.set(true);this.pause();break;}
+        this.accumulator-=HILL_TICK_MS;this.driveTicks++;
+        const before=this.core,coins=this.wallet.coins;
+        const next=stepHill(this.config(),this.wallet,this.core,input);this.core=next.state;this.wallet=next.garage;
+        if(this.wallet.coins>coins){this.sound.play('collect');this.feedback(18);this.publish();}
+        if(!before.grounded&&this.core.grounded&&Math.abs(before.vy)>3){this.feedback(9);}
+        if(this.core.ticks%120===0)this.checkpoint();
+        if(this.core.phase!=='driving'){
+          this.publish();this.checkpoint();this.clearControls();this.sound.play(this.core.phase==='won'?'gate_right':'gate_wrong');this.feedback(32);break;
+        }
+      }
+      if(time-this.lastHud>=85){this.lastHud=time;this.publish();}
+    }else this.accumulator=0;
+    if(this.core)this.renderer?.draw(this.core);
+    this.frame=requestAnimationFrame(this.loop);
+  };
+  private checkpoint():void{
+    const raw=JSON.stringify(this.actions);if(raw===this.lastSave||raw.length>HILL_MAX_RAW)return;
+    this.lastSave=raw;
+    if(this.externalSession()!==null)this.sessionCheckpoint.emit({session:raw});
+    else{this.saved.set(raw);this.run?.flushInteraction();}
+  }
+  protected async complete():Promise<void>{
+    if(this.busy()||this.submitted||!this.core||!this.wallet)return;
+    const direct=this.externalSession()!==null;
+    if(this.core.phase!=='won'&&!(direct&&this.core.phase==='crashed'))return;
+    const raw=JSON.stringify(this.actions),verified=replayHill(this.config(),this.baseline,raw);
+    if(!verified||verified.state.phase!==this.core.phase){this.fault.set(true);return;}
+    this.checkpoint();this.busy.set(true);
+    if(direct){this.submitted=true;this.sessionFinished.emit({session:raw,distance:verified.state.distance});return;}
+    const run=this.run;if(!run){this.busy.set(false);return;}
+    // Ensure the exact terminal replay is journaled before advancing the cursor.
+    let committed=false;
+    for(let i=0;i<20;i++){
+      if(run.cursor()?.interaction?.['hillState']===raw||await run.commitInteraction({hillState:raw})){committed=true;break;}
+      await new Promise<void>(resolve=>setTimeout(resolve,80));
+    }
+    if(!committed){this.busy.set(false);this.fault.set(true);return;}
+    run.flushInteraction();this.submitted=true;
+    const outcome:EventOutcome&{hillGarage:{garage_id:string;session:string}}={kind:'story',
+      details:{distance:Math.floor(verified.state.distance),coins:verified.state.earned,ticks:verified.state.ticks},
+      hillGarage:{garage_id:this.config().garage_id,session:raw}};
+    this.finishStep?.(outcome);
+  }
+}

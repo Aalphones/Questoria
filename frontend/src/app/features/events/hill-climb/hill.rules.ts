@@ -1,0 +1,260 @@
+/** Deterministic side-view hill driving; all persistent rewards come from
+ * replaying the recorded inputs, never from a browser-provided wallet. */
+export interface HillPoint { readonly x:number; readonly y:number; }
+export interface HillCoin extends HillPoint { readonly value:number; }
+export interface HillConfig {
+  readonly question:string;
+  readonly garage_id:string;
+  readonly track:readonly HillPoint[];
+  readonly coins?:readonly HillCoin[];
+  readonly goal:number;
+  readonly initial_coins?:number;
+  readonly max_ticks?:number;
+  readonly vehicle_asset_id?:string;
+  readonly background_asset_id?:string;
+  readonly vehicle_label?:string;
+  readonly vehicle_kind?:'wheeled'|'mount';
+  readonly upgrade_labels?:Readonly<Partial<Record<HillPart,string>>>;
+  readonly gas_label?:string;
+  readonly boost_label?:string;
+  readonly mode?:'distance'|'endless';
+  readonly initial_upgrades?:Readonly<Partial<Record<HillPart,number>>>;
+  readonly allow_upgrades?:boolean;
+}
+export interface HillGarage { readonly coins:number;readonly engine:number;readonly tires:number;readonly nitro:number; }
+export type HillPart='engine'|'tires'|'nitro';
+export interface HillInput {readonly gas:boolean;readonly brake:boolean;readonly nitro:boolean;}
+export type HillAction =
+ | {readonly type:'start'|'retry'}
+ | {readonly type:'upgrade';readonly part:HillPart}
+ | ({readonly type:'drive';readonly ticks:number}&HillInput);
+export type HillPhase='ready'|'driving'|'crashed'|'won';
+export interface HillState {
+  readonly phase:HillPhase;readonly distance:number;readonly x:number;readonly y:number;readonly vx:number;readonly vy:number;
+  readonly angle:number;readonly omega:number;readonly wheel:number;readonly grounded:boolean;
+  readonly nitroLeft:number;readonly boost:boolean;readonly ticks:number;readonly attempt:number;
+  readonly claimed:readonly number[];readonly earned:number;readonly tipping:number;
+}
+export interface HillReplay { readonly garage:HillGarage;readonly won:boolean;readonly state:HillState;readonly actions:readonly HillAction[]; }
+
+export const HILL_TICK_MS=1000/60;
+export const HILL_MAX_LEVEL=5;
+export const HILL_MAX_COINS=1_000_000;
+export const HILL_MAX_ACTIONS=4000;
+export const HILL_MAX_DRIVE_TICKS=54000;
+export const HILL_MAX_BATCH=600;
+export const HILL_MAX_RAW=100_000;
+export const HILL_MAX_CLAIMED=4096;
+export const HILL_DEFAULT_TICKS=3600;
+const DT=1/60;
+const CLEARANCE=.94;
+const WHEELBASE=2.2;
+const GRAVITY=9.81;
+const clamp=(v:number,min:number,max:number):number=>Math.max(min,Math.min(max,v));
+const finite=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+const int=(v:unknown,min:number,max:number):v is number=>finite(v,min,max)&&Number.isInteger(v);
+function record(v:unknown):v is Record<string,unknown>{return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function part(v:unknown):v is HillPart{return v==='engine'||v==='tires'||v==='nitro';}
+function asset(v:unknown):boolean{return v===undefined||typeof v==='string'&&v.length>0&&v.length<=200;}
+export function isHillGarage(raw:unknown):raw is HillGarage {
+  return record(raw)&&Object.keys(raw).length===4&&Object.keys(raw).every(k=>['coins','engine','tires','nitro'].includes(k))&&int(raw['coins'],0,HILL_MAX_COINS)&&int(raw['engine'],0,HILL_MAX_LEVEL)&&int(raw['tires'],0,HILL_MAX_LEVEL)&&int(raw['nitro'],0,HILL_MAX_LEVEL);
+}
+const optionalLabel=(v:unknown):boolean=>v===undefined||typeof v==='string'&&!!v.trim()&&v.length<=80;
+export function isHillConfig(raw:unknown):raw is HillConfig {
+  if(!record(raw)||typeof raw['question']!=='string'||!raw['question'].trim()||raw['question'].length>180||
+    typeof raw['garage_id']!=='string'||!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(raw['garage_id'])||['__proto__','constructor','prototype'].includes(raw['garage_id'])||
+    !finite(raw['goal'],20,2000)||!Array.isArray(raw['track'])||raw['track'].length<2||raw['track'].length>128||
+    (raw['initial_coins']!==undefined&&!int(raw['initial_coins'],0,HILL_MAX_COINS))||
+    (raw['max_ticks']!==undefined&&!int(raw['max_ticks'],600,10800))||
+    !asset(raw['vehicle_asset_id'])||!asset(raw['background_asset_id'])||
+    !optionalLabel(raw['vehicle_label'])||!optionalLabel(raw['gas_label'])||!optionalLabel(raw['boost_label'])||
+    raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
+    raw['vehicle_kind']!==undefined&&raw['vehicle_kind']!=='wheeled'&&raw['vehicle_kind']!=='mount'||
+    raw['allow_upgrades']!==undefined&&typeof raw['allow_upgrades']!=='boolean'||
+    raw['initial_upgrades']!==undefined&&(!record(raw['initial_upgrades'])||!['engine','tires','nitro'].every(key=>{const n=(raw['initial_upgrades'] as Record<string,unknown>)[key];return n===undefined||int(n,0,HILL_MAX_LEVEL);}))||
+    raw['upgrade_labels']!==undefined&&(!record(raw['upgrade_labels'])||!['engine','tires','nitro'].every(key=>optionalLabel((raw['upgrade_labels'] as Record<string,unknown>)[key]))))return false;
+  const track=raw['track'];
+  for(let i=0;i<track.length;i++){
+    const p:unknown=track[i];
+    if(!record(p)||!finite(p['x'],0,2000)||!finite(p['y'],-100,100)||i===0&&p['x']!==0)return false;
+    if(i>0){const prev=track[i-1] as HillPoint,dx=p['x']-prev.x;if(dx<1||Math.abs(p['y']-prev.y)>1.4*dx)return false;}
+  }
+  if((track.at(-1) as HillPoint).x<raw['goal'])return false;
+  const coins=raw['coins'];
+  return coins===undefined||Array.isArray(coins)&&coins.length<=100&&coins.every(p=>record(p)&&finite(p['x'],0,raw['goal'] as number)&&finite(p['y'],0,8)&&int(p['value'],1,100));
+}
+export function hillGarage(config:HillConfig, prior?:HillGarage):HillGarage {
+  return prior?{...prior}:{coins:config.initial_coins??0,engine:config.initial_upgrades?.engine??0,tires:config.initial_upgrades?.tires??0,nitro:config.initial_upgrades?.nitro??0};
+}
+export function hillUpgradesAllowed(config:HillConfig):boolean {return config.allow_upgrades??config.mode==='endless';}
+export function upgradeCost(garage:HillGarage,which:HillPart):number|null {
+  return garage[which]>=HILL_MAX_LEVEL?null:(which==='nitro'?14:12)+garage[which]*8;
+}
+function slope(a:HillPoint,b:HillPoint):number{return (b.y-a.y)/(b.x-a.x);}
+function tangent(points:readonly HillPoint[],i:number,loop:boolean):number {
+  if(loop&&(i===0||i===points.length-1))return 0;
+  if(i===0)return slope(points[0],points[1]);
+  if(i===points.length-1)return slope(points[i-1],points[i]);
+  const a=slope(points[i-1],points[i]),b=slope(points[i],points[i+1]);
+  return a*b<=0?0:2*a*b/(a+b); // monotone cubic, no surprise cliffs between authored points
+}
+/** Continuous terrain, cubic Hermite interpolation with monotone endpoint slopes. */
+export function hillGround(config:HillConfig,x:number):number {
+  const ps=config.track,loop=config.mode==='endless',length=ps[ps.length-1].x;
+  const scale=loop?1+Math.min(.5,Math.max(0,x)/3000):1;
+  if(loop&&x>length){const cycle=Math.floor(x/length),offset=x-cycle*length;x=cycle%2?length-offset:offset;}
+  const height=(y:number)=>ps[0].y+(y-ps[0].y)*scale;
+  if(x<=ps[0].x)return height(ps[0].y);
+  if(x>=ps[ps.length-1].x)return height(ps[ps.length-1].y);
+  let lo=0,hi=ps.length-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(ps[mid].x<=x)lo=mid;else hi=mid;}
+  const a=ps[lo],b=ps[hi],width=b.x-a.x,t=(x-a.x)/width,t2=t*t,t3=t2*t;
+  return height((2*t3-3*t2+1)*a.y+(t3-2*t2+t)*width*tangent(ps,lo,loop)+(-2*t3+3*t2)*b.y+(t3-t2)*width*tangent(ps,hi,loop));
+}
+/** Coins repeat with mirrored terrain in endless mode, each spatial ID
+ * can be earned once in the round, including after a rollback. */
+export function hillCoinsNear(config:HillConfig,left:number,right:number):readonly (HillCoin&{id:number})[]{
+  const coins=config.coins??[];
+  if(config.mode!=='endless')return coins.flatMap((c,id)=>c.x>=left&&c.x<=right?[{...c,id}]:[]);
+  const length=config.track[config.track.length-1].x,first=Math.max(0,Math.floor(left/length)),last=Math.max(0,Math.floor(right/length));
+  const result:(HillCoin&{id:number})[]=[];
+  for(let cycle=first;cycle<=last;cycle++){
+    for(let i=0;i<coins.length;i++){
+      const c=coins[i];
+      if(cycle>0&&(c.x===0||c.x===length))continue;
+      const x=cycle*length+(cycle%2?length-c.x:c.x);
+      if(x>=left&&x<=right)result.push({...c,x,id:cycle*coins.length+i});
+    }
+  }
+  return result;
+}
+export function hillSurface(config:HillConfig,x:number):{height:number;angle:number} {
+  const rear=hillGround(config,x-WHEELBASE/2),front=hillGround(config,x+WHEELBASE/2);
+  return {height:(rear+front)/2+CLEARANCE,angle:Math.atan2(front-rear,WHEELBASE)};
+}
+function wrap(angle:number):number {return Math.atan2(Math.sin(angle),Math.cos(angle));}
+function availableBoost(garage:HillGarage):number{return garage.nitro?60+garage.nitro*66:0;}
+export function readyHill(config:HillConfig,garage:HillGarage,previous?:HillState):HillState {
+  const x=1.5,surface=hillSurface(config,x);
+  return {phase:'ready',distance:0,x,y:surface.height,vx:0,vy:0,angle:surface.angle,omega:0,wheel:0,grounded:true,nitroLeft:availableBoost(garage),boost:false,
+    ticks:0,attempt:previous?.attempt??0,claimed:previous?.claimed??[],earned:previous?.earned??0,tipping:0};
+}
+/** A single 60 Hz simulation tick. Ground suspension follows the two tyre
+ * contact points; descending terrain can leave the chassis ballistic, where
+ * throttle and brake affect pitch instead of traction. */
+export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,input:HillInput):{state:HillState;garage:HillGarage} {
+  if(state.phase!=='driving')return {state,garage};
+  const surface=hillSurface(config,state.x);
+  const boost=input.nitro&&state.nitroLeft>0;
+  const gas=input.gas||boost;
+  const engine=7.5+garage.engine*1.25, topSpeed=14+garage.engine*1.5;
+  const grip=1+garage.tires*.12;
+  let vx=state.vx,vy=state.vy,angle=state.angle,omega=state.omega;
+  if(state.grounded){
+    const traction=clamp(grip*(.96-Math.abs(surface.angle)*.35),.45,1.35);
+    const thrust=gas?(engine*(.36+.64*clamp(1-Math.max(0,vx)/topSpeed,0,1))+ (boost?5.5+garage.nitro*.6:0))*traction:0;
+    const brake=input.brake?Math.min(11+garage.tires*1.5,Math.abs(vx)/DT)*Math.sign(vx):0;
+    vx+=DT*(thrust*Math.cos(angle)-GRAVITY*Math.sin(surface.angle)-brake-.16*vx-.018*vx*Math.abs(vx));
+    omega+=DT*(wrap(surface.angle-angle)*28-omega*(5+garage.tires*.25)+(gas?.35:0)-(input.brake?.55:0));
+    // Take-off from changing terrain: inertial vertical velocity is carried
+    // into the next step, not teleported onto every downhill segment.
+    vy=state.vy;
+  }else{
+    vx+=DT*(-.06*vx+(boost?.9:0));
+    omega+=DT*((gas?.95:0)-(input.brake?1.9:0)-omega*.36);
+  }
+  vx=clamp(vx,-7,topSpeed+(boost?6:2));omega=clamp(omega,-4.8,4.8);
+  const x=clamp(state.x+vx*DT,.35,config.mode==='endless'?5000:config.goal);
+  if(x===.35&&vx<0)vx=0;
+  const next=hillSurface(config,x);
+  vy-=GRAVITY*DT;
+  let y=state.y+vy*DT;
+  let grounded=y<=next.height+1e-6;
+  if(grounded){
+    const contactVy=(next.height-surface.height)/DT;
+    // A forceful landing kicks the suspension and loses a little traction.
+    if(!state.grounded&&vy<contactVy-5.8){
+      vx*=.86+garage.tires*.015;
+      omega+=wrap(next.angle-angle)*1.5;
+    }
+    y=next.height;
+    vy=clamp(contactVy,-11,11);
+  }else if(state.grounded&&Math.abs(vx)<1){
+    // Avoid tiny floating steps on nearly stationary wheels.
+    y=next.height;vy=0;grounded=true;
+  }
+  angle=wrap(angle+omega*DT);
+  const tipping=grounded&&Math.abs(wrap(angle-next.angle))>1.55?state.tipping+1:Math.max(0,state.tipping-2);
+  let claimed=state.claimed,earned=state.earned,wallet=garage.coins;
+  for(const coin of hillCoinsNear(config,Math.min(state.x,x)-1.35,Math.max(state.x,x)+1.35)){
+    if(claimed.length>=HILL_MAX_CLAIMED||claimed.includes(coin.id)||Math.abs(y-(hillGround(config,coin.x)+coin.y))>1.45)continue;
+    claimed=[...claimed,coin.id];earned+=coin.value;wallet=Math.min(HILL_MAX_COINS,wallet+coin.value);
+  }
+  const ticks=state.ticks+1;
+  const won=config.mode!=='endless'&&x>=config.goal;
+  const phase:HillPhase=tipping>=12?'crashed':won?'won':ticks>=(config.max_ticks??HILL_DEFAULT_TICKS)||x>=5000?'crashed':'driving';
+  return {garage:wallet===garage.coins?garage:{...garage,coins:wallet},state:{phase,distance:Math.max(state.distance,x),x,y,vx,vy,angle,omega,wheel:state.wheel+(grounded?vx:state.vx)*DT/.48,
+    grounded,nitroLeft:Math.max(0,state.nitroLeft-Number(boost)),boost,ticks,attempt:state.attempt,claimed,earned,tipping}};
+}
+export function readHillReplay(raw:unknown):HillAction[]|null {
+  if(typeof raw!=='string'||raw.length>HILL_MAX_RAW)return null;
+  let value:unknown;
+  try{value=raw===''?[]:JSON.parse(raw);}catch{return null;}
+  if(!Array.isArray(value)||value.length>HILL_MAX_ACTIONS)return null;
+  let ticks=0;
+  const result:HillAction[]=[];
+  for(const a of value){
+    if(!record(a))return null;
+    switch(a['type']){
+      case 'start':case 'retry':if(Object.keys(a).length!==1)return null;result.push({type:a['type']});break;
+      case 'upgrade':if(Object.keys(a).length!==2||!part(a['part']))return null;result.push({type:'upgrade',part:a['part']});break;
+      case 'drive':
+        if(Object.keys(a).length!==5||!int(a['ticks'],1,HILL_MAX_BATCH)||typeof a['gas']!=='boolean'||typeof a['brake']!=='boolean'||typeof a['nitro']!=='boolean')return null;
+        ticks+=a['ticks'];if(ticks>HILL_MAX_DRIVE_TICKS)return null;
+        result.push({type:'drive',ticks:a['ticks'],gas:a['gas'],brake:a['brake'],nitro:a['nitro']});break;
+      default:return null;
+    }
+  }
+  return result;
+}
+export function applyHillAction(config:HillConfig,garage:HillGarage,state:HillState,action:HillAction):{state:HillState;garage:HillGarage}|null {
+  if(action.type==='upgrade'){
+    if(state.phase==='driving'||!hillUpgradesAllowed(config))return null;
+    const cost=upgradeCost(garage,action.part);
+    if(cost===null||garage.coins<cost)return null;
+    const next={...garage,coins:garage.coins-cost,[action.part]:garage[action.part]+1};
+    return {garage:next,state:state.phase==='ready'?readyHill(config,next,state):state};
+  }
+  if(action.type==='start'||action.type==='retry'){
+    if(action.type==='start'&&state.phase!=='ready'||action.type==='retry'&&(state.phase!=='crashed'||config.mode==='endless'))return null;
+    return {garage,state:{...readyHill(config,garage,state),phase:'driving',attempt:state.attempt+1}};
+  }
+  if(action.type!=='drive'||state.phase!=='driving')return null;
+  let next={state,garage};
+  for(let i=0;i<action.ticks;i++){
+    if(next.state.phase!=='driving')return null;
+    next=stepHill(config,next.garage,next.state,action);
+  }
+  return next;
+}
+export function replayHill(config:HillConfig,initialGarage:HillGarage|undefined,raw:string):HillReplay|null {
+  if(!isHillConfig(config)||initialGarage!==undefined&&!isHillGarage(initialGarage))return null;
+  const actions=readHillReplay(raw);
+  if(!actions)return null;
+  const garage=hillGarage(config,initialGarage);
+  let next={garage,state:readyHill(config,garage)};
+  for(const action of actions){
+    const result=applyHillAction(config,next.garage,next.state,action);
+    if(!result)return null;
+    next=result;
+  }
+  return {...next,won:next.state.phase==='won',actions};
+}
+export function appendHillTick(actions:HillAction[],input:HillInput):boolean {
+  const last=actions.at(-1);
+  if(last?.type==='drive'&&last.ticks<HILL_MAX_BATCH&&last.gas===input.gas&&last.brake===input.brake&&last.nitro===input.nitro)
+    actions[actions.length-1]={...last,ticks:last.ticks+1};
+  else if(actions.length<HILL_MAX_ACTIONS)actions.push({type:'drive',ticks:1,...input});
+  else return false;
+  return true;
+}

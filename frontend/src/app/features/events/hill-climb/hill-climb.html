@@ -1,0 +1,83 @@
+<div class="hill-stage" [class.mount]="config().vehicle_kind==='mount'">
+  <canvas #canvas aria-hidden="true"></canvas>
+  @if(state();as s){
+    <div class="hill-hud">
+      <span class="meter" [attr.aria-label]="'Entfernung '+distance()+' Meter'"><span aria-hidden="true">↗</span> {{ distance() }} m</span>
+      @if(!endless()){<div class="distance-track" role="progressbar" [attr.aria-valuemin]="0" [attr.aria-valuemax]="config().goal" [attr.aria-valuenow]="distance()" aria-label="Streckenfortschritt"><i [style.width.%]="percent()"></i></div>}
+      <span class="meter" [attr.aria-label]="garage().coins+' Münzen'"><span class="coin" aria-hidden="true">●</span> {{ garage().coins }}</span>
+    </div>
+    @if(s.phase==='driving'){
+      @if(paused()&&!fault()){
+        <button class="resume" type="button" (click)="resume()" aria-label="Weiterfahren">▶</button>
+      }
+      @if(!paused()&&!fault()){
+        <div class="drive-options">
+          @if(!inputMode.showTouchControls()){<button type="button" (click)="toggleTouch()" aria-label="Touch-Steuerung einblenden" title="Touch-Steuerung">☝</button>}
+          @if(externalSession()!==null){<button type="button" (click)="pause()" aria-label="Pause">Ⅱ</button>}
+        </div>
+        @if(inputMode.showTouchControls()){
+          <div class="pedals">
+            <button type="button" class="brake pedal" [class.pressed]="pedalBrake()" aria-label="Bremsen" title="Bremse"
+              (pointerdown)="hold($event,'brake')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)"><span aria-hidden="true">▰</span></button>
+            <div class="drive-pedals">
+              @if(garage().nitro>0){
+                <button type="button" class="boost pedal" [class.pressed]="pedalNitro()" [disabled]="s.nitroLeft===0"
+                  [attr.aria-label]="boostLabel()" [attr.title]="boostLabel()"
+                  (pointerdown)="hold($event,'nitro')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
+                  @if(config().vehicle_kind==='mount'){
+                    <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#f3a448" stroke="#81462e" stroke-width="2" d="M17 25Q15 14 29 18Q44 21 41 35L16 57Z"/><path fill="#70bb69" d="M30 20L27 5 35 14 41 4 41 19 55 12 43 27Z"/><path stroke="#b86936" stroke-width="2" d="m23 30 9 2m-13 9 6 1"/></svg>
+                  }@else{
+                    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="12" width="30" height="45" rx="9" fill="#426d96" stroke="#d7f0f3" stroke-width="3"/><rect x="24" y="5" width="16" height="11" rx="3" fill="#c6d9d4"/><path fill="#ffe397" d="M34 22 22 37h10l-2 13 13-19H32Z"/></svg>
+                  }
+                  <span class="boost-meter" aria-hidden="true"><i [style.height.%]="boostPercent()"></i></span>
+                </button>
+              }
+              <button type="button" class="gas pedal" [class.pressed]="pedalGas()||autoGas()" [attr.aria-label]="gasLabel()" [attr.title]="gasLabel()"
+                (pointerdown)="hold($event,'gas')" (pointerup)="release($event)" (pointercancel)="release($event)" (lostpointercapture)="release($event)">
+                @if(config().vehicle_kind==='mount'){
+                  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 11Q10 26 15 44Q21 60 32 60Q43 60 49 44Q54 26 45 11L38 19Q43 30 40 42Q37 50 32 50Q27 50 24 42Q21 30 26 19Z" fill="#b9c9b9" stroke="#334d41" stroke-width="3"/><circle cx="19" cy="27" r="2" fill="#334d41"/><circle cx="45" cy="27" r="2" fill="#334d41"/><circle cx="23" cy="44" r="2" fill="#334d41"/><circle cx="41" cy="44" r="2" fill="#334d41"/></svg>
+                }@else{
+                  <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="4" width="30" height="56" rx="9" fill="#d9e8d8" stroke="#34564b" stroke-width="3"/><path stroke="#34564b" stroke-width="3" stroke-linecap="round" d="M24 15h16M24 24h16M24 33h16M24 42h16M24 51h16"/></svg>
+                }
+              </button>
+            </div>
+          </div>
+        }@else{
+          <div class="key-hints" aria-label="Steuerung">
+            @if(inputMode.mode()==='gamepad'){<span>RT/A · {{gasLabel()}}</span><span>LT · ▰</span>@if(garage().nitro>0){<span>B · ⚡</span>}}
+            @else{<span>↑ · {{gasLabel()}}</span><span>↓ · ▰</span>@if(garage().nitro>0){<span>␣ · ⚡</span>}}
+          </div>
+        }
+      }
+    }@else{
+      <div class="garage-panel">
+        <div class="garage-controls"><button type="button" [attr.aria-pressed]="autoGas()" (click)="toggleAuto()" title="Automatisch beschleunigen" aria-label="Automatisch beschleunigen">▶▶</button></div>
+        <div class="garage-heading">
+          @switch(s.phase){
+            @case('won'){<span class="result-icon" aria-hidden="true">🏁</span><strong>{{ distance() }} m · {{ s.earned }} <span class="coin">●</span></strong>}
+            @case('crashed'){<span class="result-icon" aria-hidden="true">↯</span><strong>{{ distance() }} m · {{ s.earned }} <span class="coin">●</span></strong>}
+            @default{<strong>{{ vehicleLabel() }}</strong>}
+          }
+        </div>
+        @if(canUpgrade()){
+          <div class="upgrade-rack">
+            @for(part of parts(); track part.id){
+              <button class="upgrade" type="button" [disabled]="busy()||part.cost===null||garage().coins<(part.cost??0)" (click)="upgrade(part.id)"
+                [attr.aria-label]="part.label+', Stufe '+part.level+', '+(part.cost??0)+' Münzen'" [attr.title]="part.label">
+                <span class="upgrade-icon" aria-hidden="true">{{part.icon}}</span><span>{{part.label}}</span>
+                <span class="level-bars" aria-hidden="true">@for(level of [1,2,3,4,5];track level){<i [class.filled]="level<=part.level"></i>}</span>
+                <span class="price">{{part.cost===null?'✓':'+ '+part.cost}} @if(part.cost!==null){<span class="coin">●</span>}</span>
+              </button>
+            }
+          </div>
+        }
+        @if(s.phase==='ready'){<button type="button" class="primary" [disabled]="busy()" (click)="start()" aria-label="Losfahren">▶</button>}
+        @else if(s.phase==='won'||(s.phase==='crashed'&&externalSession()!==null)){<button type="button" class="primary" [disabled]="busy()" (click)="complete()" aria-label="Ergebnis übernehmen">✓</button>}
+        @else{<button type="button" class="primary" [disabled]="busy()" (click)="start()" aria-label="Neue Fahrt">↻</button>}
+      </div>
+    }
+  }
+  @if(fault()){
+    <div class="fault" role="alert">Spielstand nicht verfügbar. Bitte Spiel neu öffnen.</div>
+  }
+</div>
