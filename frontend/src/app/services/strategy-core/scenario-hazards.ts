@@ -3,7 +3,7 @@ import {structureFootprint} from './structure-geometry';
 import type {ScenarioTrigger,ScenarioNotice} from './scenario';
 import {activeUntil} from './combat-primitives';
 
-export interface ScenarioHazard {
+export interface ScenarioHazard extends Record<string,unknown> {
  kind:'hazard'; hazard:'weather'|'fire'|'outage'; label:string; active_label:string; clear_label:string;
  area:{x:number;y:number;width:number;height:number}; warning_ticks:number; duration:number;
  power:number; interval_ticks?:number;
