@@ -9,6 +9,8 @@ import { GameStateService } from '../services/game-state.service';
 import { areaBlocker, missingText, missionBlocker } from '../services/progression.rules';
 import { SavegameService } from '../services/savegame.service';
 import { tokenOf } from '../services/world-actions';
+import { rpgMissionAvailable } from '../features/hero-rpg/hero-rpg.rules';
+import { entryStep } from '../services/world-type.rules';
 import { isSameMission } from './carried-run';
 
 /** Schlüssel im Navigationszustand: Begründung, warum eine Weiterleitung stattfand. */
@@ -65,7 +67,7 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
 
   return content
     .openWorld(themeId, activeProfileId, {
-      atMap,
+      atMap: atMap && state.worldProgress.singleGame?.match?.phase !== 'active',
       inCity: route.data['isCity'] === true,
       hasPendingActions: savegame.hasPendingActions(themeId),
       savedRelease,
@@ -75,6 +77,26 @@ export const worldConfigResolver: ResolveFn<WorldContext | null> = (
       switchMap((world): Observable<WorldContext | null | RedirectCommand> => {
         if (world === null) {
           return of(null);
+        }
+
+        const type = world.world_type ?? 'adventure';
+        const path = route.routeConfig?.path ?? '';
+        const step = path.split('/')[2];
+        const root = ['/theme', themeId];
+        const isBase = route.data['isBase'] === true;
+        if (!isBase && (
+          (type === 'single_game' && step !== 'game' && step !== 'collection') ||
+          (type === 'hero_rpg' && ['game', 'level', 'timeline'].includes(step)) ||
+          (type === 'adventure' && ['game', 'rpg'].includes(step))
+        )) {
+          return of(new RedirectCommand(router.createUrlTree([...root, entryStep(type, gameState.activeDifficultyLevel() !== null)])));
+        }
+        if (type !== 'adventure' && !gameState.activeDifficultyLevel()) {
+          const first = world.difficulty_levels[0]?.id;
+          if (first) gameState.setActiveDifficultyLevel(first);
+        }
+        if (type === 'adventure' && !isBase && step !== 'level' && !gameState.activeDifficultyLevel()) {
+          return of(new RedirectCommand(router.createUrlTree([...root, 'level'])));
         }
 
         const blocked = blockedTarget(route, world, content, savegame);
@@ -186,8 +208,16 @@ function blockedTarget(
   if (route.data['isBase'] === true) {
     // Ohne Basisvertrag, auch per Direktlink, gibt es nichts zu zeigen: zurück zur Kapitelauswahl.
     return rules?.base === undefined
-      ? { commands: ['/theme', world.world_id, 'timeline'], notice: NO_BASE_NOTICE }
+      ? { commands: ['/theme', world.world_id, entryStep(world.world_type)], notice: NO_BASE_NOTICE }
       : null;
+  }
+  const progress = savegame.projectedProgress(world.world_id, world.release_id);
+  const episodeId = route.paramMap.get('episodeId');
+  if (world.world_type === 'hero_rpg' && episodeId !== null) {
+    const saved = savegame.stateFor(world.world_id);
+    if (saved.run?.episodeId !== episodeId && !rpgMissionAvailable(world, progress, episodeId, id => Object.hasOwn(saved.progress, id))) {
+      return { commands: ['/theme', world.world_id, 'rpg'], notice: 'Dieser Kampf ist noch verschlossen.' };
+    }
   }
   const progression = rules?.progression;
   if (rules === undefined || progression === undefined) {
@@ -195,9 +225,7 @@ function blockedTarget(
   }
 
   const root = ['/theme', world.world_id];
-  const timeline = [...root, 'timeline'];
-  const progress = savegame.projectedProgress(world.world_id, world.release_id);
-  const episodeId = route.paramMap.get('episodeId');
+  const timeline = [...root, entryStep(world.world_type)];
   const mapId = route.paramMap.get('mapId');
 
   if (episodeId !== null) {

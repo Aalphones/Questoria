@@ -1,3 +1,4 @@
+import { entryStep } from '../../services/world-type.rules';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -306,7 +307,7 @@ export class City {
 
     return origin !== undefined && this.world()?.maps.some((map) => map.id === origin)
       ? [...root, 'map', origin]
-      : [...root, 'timeline'];
+      : [...root, entryStep(this.world()?.world_type)];
   });
   protected readonly atelierLink = computed<readonly string[] | null>(() =>
     this.needsAtelier() ? ['/theme', this.themeId(), 'atelier'] : null,

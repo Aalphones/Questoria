@@ -103,7 +103,7 @@ final class CityRules
     {
         $supplies = array_fill_keys(array_keys($objects['resource'] ?? []), 0);
         $once = $objects['base'][$world]['starting_resources'] ?? [];
-        $repeatable = [];
+        $repeatable = self::materials(WorldTypeRules::packages($objects, $world));
         foreach (self::active($objects, 'mission') as $mission) {
             array_push($once, ...self::materials(MissionYield::packages($mission, $objects, true)));
             array_push($repeatable, ...self::materials(MissionYield::packages($mission, $objects, false)));

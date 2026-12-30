@@ -118,6 +118,12 @@ final class ProgressionValidator
             return ['warnings' => [], 'reach' => []];
         }
         $check = new self($objects, $world, $maps, $overview);
+        $single = WorldTypeRules::type($objects['world'][$world]) === WorldTypeRules::SINGLE_GAME;
+        foreach ($check->progression['required_path'] as $index => $step) {
+            if (isset($step['match']) && !$single) {
+                throw new DraftError('wrong_world_type', "/progression/$world/required_path/$index/match", hint: 'Nur Single-Game-Welten können reguläre Partien im Stadtnachweis verwenden.');
+            }
+        }
         $check->conditions();
         $check->capacities();
         $reach = $check->reachability();
@@ -497,6 +503,20 @@ final class ProgressionValidator
         foreach ($this->base['starting_resources'] as $material) {
             $reached["resource:{$material['resource_id']}"] = 0;
         }
+        // Eine frei wiederholbare Partie ist von Anfang an erreichbar, ohne Mission.
+        foreach (WorldTypeRules::packages($this->objects, $this->world) as $package) {
+            foreach ($package['blueprint_ids'] ?? [] as $plan) {
+                $reached["blueprint:$plan"] = 0;
+            }
+            foreach ($package['items'] ?? [] as $item) {
+                $reached["item:{$item['item_id']}"] = 0;
+            }
+            foreach ($package['resources'] ?? [] as $material) {
+                if ($this->maxCapacity[$material['resource_id']] > 0) {
+                    $reached["resource:{$material['resource_id']}"] = 0;
+                }
+            }
+        }
         $round = 0;
         do {
             $round++;
@@ -860,6 +880,12 @@ final class ProgressionValidator
             if (isset($step['mission'])) {
                 for ($round = 0; $round < $step['count']; $round++) {
                     $this->play($step['mission'], $path, $scenario);
+                }
+            } elseif (isset($step['match'])) {
+                // Im Pflichtweg rechnen wir konservativ nur mit Niederlagenprämien.
+                for ($round = 0; $round < $step['count']; $round++) {
+                    $this->settle();
+                    $this->credit(WorldTypeRules::packages($this->objects, $this->world, 'loss'));
                 }
             } elseif (isset($step['build'])) {
                 $this->build($step, $path, $scenario);

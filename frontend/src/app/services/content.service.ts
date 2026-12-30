@@ -360,6 +360,7 @@ export class ContentService {
 /** Bestehende Spielstands-IDs behalten ihre Bedeutung, neue dürfen hinzukommen. */
 function keepsProgressIds(previous: WorldConfig, next: WorldConfig): boolean {
   return (
+    (previous.world_type ?? 'adventure') === (next.world_type ?? 'adventure') &&
     previous.difficulty_levels.every(({ id }) =>
       next.difficulty_levels.some((level) => level.id === id),
     ) &&

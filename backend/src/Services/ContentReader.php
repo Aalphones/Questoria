@@ -9,6 +9,7 @@ use App\Authoring\DataPools;
 use App\Authoring\EconomyCatalog;
 use App\Authoring\MissionRewards;
 use App\Authoring\RunnerRules;
+use App\Authoring\WorldTypeRules;
 use App\Exceptions\ApiException;
 
 final readonly class ContentReader
@@ -62,8 +63,14 @@ final readonly class ContentReader
         $result = array_intersect_key($result, array_flip([
             'theme_id', 'title', 'subject', 'difficulty_levels', 'arc_overview', 'maps', 'achievements',
             'schema_version', 'base_id', 'progression_id', 'look', 'music_asset_id', 'sounds',
+            'world_type', 'single_game', 'hero_rpg',
         ]));
-        $result['maps'] = array_map(self::forPlayers(...), $result['maps']);
+        if (WorldTypeRules::type($result) === WorldTypeRules::SINGLE_GAME) {
+            // Leere Lesesicht für gemeinsame Auswertungen, keine Autoren-Platzhalter.
+            $result['arc_overview'] = ['title' => $result['title'], 'tiles' => [], 'stages' => [], 'routes' => []];
+            $result['difficulty_levels'] ??= [['id' => 'standard', 'label' => 'Standard']];
+        }
+        $result['maps'] = array_map(self::forPlayers(...), $result['maps'] ?? []);
         $result['cards'] = self::forPlayers($objects["cards/$world"]['definition'] ?? []);
         if (($result['schema_version'] ?? 1) === 2) {
             $result['economy'] = self::economy($objects);

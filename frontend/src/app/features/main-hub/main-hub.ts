@@ -1,3 +1,4 @@
+import { entryStep } from '../../services/world-type.rules';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -160,7 +161,8 @@ export class MainHub {
 
   /** Führt in die Kapitelauswahl, ohne gewählte Lernstufe zuerst dorthin. */
   protected openWorld(worldId: string): void {
-    const step = this.saves.stateFor(worldId).settings.difficultyLevel ? 'timeline' : 'level';
+    const type = this.installedThemes().find(theme => theme.world_id === worldId)?.world_type ?? this.allWorlds().get(worldId)?.world_type;
+    const step = entryStep(type, this.saves.stateFor(worldId).settings.difficultyLevel !== null);
     void this.router.navigate(['theme', worldId, step]);
   }
 

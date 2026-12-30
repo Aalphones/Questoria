@@ -118,5 +118,5 @@ export function nodeStates(
 
 /** Bei nur einer Stufe führt der Einstieg direkt zur Karte. */
 export function offersLevelChoice(world: WorldConfig): boolean {
-  return world.difficulty_levels.length > 1;
+  return (world.world_type ?? 'adventure') === 'adventure' && world.difficulty_levels.length > 1;
 }

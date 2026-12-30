@@ -73,7 +73,7 @@ final class StoryCanon
             if (array_key_exists(self::DEPRECATED, $definition)) {
                 continue;
             }
-            $scan = $object['kind'] === 'world' ? ['achievements' => $definition['achievements'] ?? []] : $definition;
+            $scan = $object['kind'] === 'world' ? array_intersect_key($definition, array_flip(['achievements', 'single_game', 'hero_rpg'])) : $definition;
             foreach (DraftReader::referencesOf($object['kind'], $scan, $objects) as $reference) {
                 $target = $objects["{$reference['kind']}/{$reference['id']}"]['definition'] ?? [];
                 if (!array_key_exists(self::DEPRECATED, $target)) {

@@ -36,6 +36,7 @@ final readonly class ContentService
              AND b.release_id = w.active_release_id AND b.kind = 'base') AS has_base,
              w.owner_id = ? AS is_own, EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id
              AND g.user_id = ? AND g.permission = 'play' AND g.status = 'active') AS is_shared,
+             COALESCE(JSON_UNQUOTE(JSON_EXTRACT(root.definition, '$.world_type')), 'adventure') AS world_type,
              COALESCE(o.definition, JSON_OBJECT('id', w.world_id, 'title', JSON_EXTRACT(root.definition, '$.title'))) AS definition
              FROM worlds w JOIN users u ON u.id = w.owner_id JOIN release_objects root ON root.world_id = w.world_id
              AND root.release_id = w.active_release_id AND root.kind = 'world' AND root.object_id = w.world_id
@@ -76,6 +77,7 @@ final readonly class ContentService
                 'visibility' => $row['visibility'], 'owner_name' => $row['owner_name'], 'relation' => $relation,
                 'blocked' => (bool) $row['blocked'],
                 'has_base' => (bool) $row['has_base'],
+                'world_type' => $row['world_type'],
             ] + $definition;
         }
         try {

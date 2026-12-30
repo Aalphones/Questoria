@@ -370,6 +370,7 @@ final readonly class DraftReader
             $kind = match (true) {
                 $list === 'area_ids' => 'area',
                 $list === 'mission_ids' => 'mission',
+                WorldTypeRules::rewardList($path) => 'reward',
                 default => match ($key) {
                     'map_id', 'active_map_id', 'stage_id' => 'area',
                     'episode_ref', 'revealed_by_mission' => 'mission',
@@ -397,7 +398,7 @@ final readonly class DraftReader
         }
         [$holder, $list] = $embedded;
         foreach ($objects as $object) {
-            if ($object['kind'] === $holder && in_array($id, array_column($object['definition'][$list], 'id'), true)) {
+            if ($object['kind'] === $holder && in_array($id, array_column($object['definition'][$list] ?? [], 'id'), true)) {
                 return true;
             }
         }

@@ -1,3 +1,4 @@
+import { worldTypeLabel } from '../../../services/world-type.rules';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, viewChild } from '@angular/core';
 
 import type { InstalledTheme, WorldConfig } from '../../../models/content.types';
@@ -28,6 +29,8 @@ export class WorldPanel {
 
   readonly started = output<void>();
 
+  protected readonly typeLabel = computed(() => worldTypeLabel(this.world()?.world_type ?? this.theme().world_type));
+  protected readonly playLabel = computed(() => this.typeLabel() === 'Single-Game' ? 'Spielen' : this.typeLabel() === 'Helden-RPG' ? 'Zum Team' : "Los geht's!");
   protected readonly logoUrl = computed<string | null>(() => this.mediaUrl(this.theme().logo));
   protected readonly audioUrl = computed<string | undefined>(
     () => this.mediaUrl(this.theme().description_audio_path) ?? undefined,

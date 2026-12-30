@@ -44,16 +44,18 @@ final readonly class DraftValidator
             } catch (DraftError $error) {
                 $blockers[] = self::issue($error->getMessage(), $error->path);
             }
-            $maps = array_column($root['maps'], null, 'id');
-            if (count($maps) === count($root['maps'])) {
-                foreach ($objects as $item) {
-                    if ($item['kind'] === 'area') {
-                        $maps[$item['id']] = $item['definition'];
+            if (WorldTypeRules::type($root) !== WorldTypeRules::SINGLE_GAME) {
+                $maps = array_column($root['maps'], null, 'id');
+                if (count($maps) === count($root['maps'])) {
+                    foreach ($objects as $item) {
+                        if ($item['kind'] === 'area') {
+                            $maps[$item['id']] = $item['definition'];
+                        }
                     }
+                    $root['maps'] = array_values($maps);
                 }
-                $root['maps'] = array_values($maps);
+                $root['arc_overview'] = $objects["arc_overview/$world"]['definition'] ?? $root['arc_overview'];
             }
-            $root['arc_overview'] = $objects["arc_overview/$world"]['definition'] ?? $root['arc_overview'];
             $objects["world/$world"]['definition'] = $root;
         }
         foreach ($objects as $key => $object) {

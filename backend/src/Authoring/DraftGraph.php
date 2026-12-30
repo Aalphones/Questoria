@@ -17,6 +17,22 @@ final class DraftGraph
             throw new DraftError('wrong_world', "/galaxy_entry/$world/id");
         }
         $base = "/world/$world";
+        if (WorldTypeRules::type($root) === WorldTypeRules::SINGLE_GAME) {
+            WorldTypeRules::single($objects, $world);
+            $cards = VariantRules::unique($objects['cards'][$world]['cards'] ?? [], 'id', "/cards/$world/cards");
+            VariantRules::unique($root['achievements'] ?? [], 'key', "$base/achievements");
+            foreach ($root['achievements'] ?? [] as $i => $achievement) {
+                if (isset($achievement['condition']['episode_id']) || isset($achievement['condition']['stage_id'])) {
+                    throw new DraftError('wrong_world_type', "$base/achievements/$i/condition", hint: 'Single-Game-Welten haben keine Missionen oder Etappen.');
+                }
+            }
+            $warnings = EconomyCatalog::check($objects, $world, [], $cards);
+            $progress = ProgressionValidator::check($objects, $world, [], [], $full, $legacy);
+            return [...$warnings, ...$progress['warnings']];
+        }
+        if (WorldTypeRules::type($root) === WorldTypeRules::HERO_RPG) {
+            HeroRpgRules::check($objects, $world);
+        }
         $levels = VariantRules::unique($root['difficulty_levels'], 'id', "$base/difficulty_levels");
         $cards = VariantRules::unique($objects['cards'][$world]['cards'] ?? [], 'id', "/cards/$world/cards");
         $maps = VariantRules::unique($root['maps'], 'id', "$base/maps");

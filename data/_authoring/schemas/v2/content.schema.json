@@ -8190,6 +8190,15 @@
     "world": {
       "type": "object",
       "properties": {
+        "world_type": {
+          "enum": ["adventure", "single_game", "hero_rpg"]
+        },
+        "single_game": {
+          "$ref": "#/$defs/single_game_config"
+        },
+        "hero_rpg": {
+          "$ref": "#/$defs/hero_rpg_config"
+        },
         "theme_id": {
           "$ref": "#/$defs/id"
         },
@@ -8365,12 +8374,27 @@
         "title",
         "subject",
         "art_style",
-        "difficulty_levels",
-        "arc_overview",
-        "maps",
         "schema_version"
       ],
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "required": ["world_type"], "properties": { "world_type": { "const": "single_game" } } },
+          "then": {
+            "required": ["single_game"],
+            "not": { "anyOf": [{ "required": ["arc_overview"] }, { "required": ["maps"] }, { "required": ["hero_rpg"] }] }
+          },
+          "else": {
+            "required": ["difficulty_levels", "arc_overview", "maps"],
+            "not": { "required": ["single_game"] }
+          }
+        },
+        {
+          "if": { "required": ["world_type"], "properties": { "world_type": { "const": "hero_rpg" } } },
+          "then": { "required": ["hero_rpg"] },
+          "else": { "not": { "required": ["hero_rpg"] } }
+        }
+      ],
       "examples": [
         {
           "theme_id": "station",
@@ -11278,6 +11302,15 @@
           "type": "array",
           "items": {
             "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "match": { "const": "loss" },
+                  "count": { "type": "integer", "minimum": 1, "maximum": 1000 }
+                },
+                "required": ["match", "count"],
+                "additionalProperties": false
+              },
               {
                 "type": "object",
                 "properties": {

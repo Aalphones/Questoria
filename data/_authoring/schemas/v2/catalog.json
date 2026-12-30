@@ -185,6 +185,10 @@
     },
     "world": {
       "reference_rules": {
+        "/world_type": "Beim Erstellen wählen: adventure (Standard), single_game (direkte Partie) oder hero_rpg (RPG-Kampagne). Bestehende Welttypen nicht umwandeln.",
+        "/single_game": "Bei single_game verpflichtend. Keine maps oder arc_overview; Spielregeln nur aus registrierten Modulen.",
+        "/single_game/rewards/*/*": "Belohnungspaket-ID aus reward.package; Sieg, Niederlage, ggf. Unentschieden. Wiederholung vergibt je regulärem Match genau einmal.",
+        "/hero_rpg": "Bei hero_rpg verpflichtend. Der Heldenkatalog des Hub entspricht den Squad-Battle-Missionen.",
         "/art_style": "Ein englischer Satz, wörtlich für alle Bildprompts. Sprache am Text prüfen. Bestehende Welten ändern ihn mit upgrade_world.",
         "/look": "Weltkleid des Spielrahmens, freiwillig. Bestehende Welten setzen oder ändern es mit upgrade_world, immer mit allen sieben Feldern.",
         "/look/ground": "Auf ground, surface, primary und paper muss dunkle (#14202c) oder helle Schrift (#fbf4e6) den Kontrast 4,5 erreichen, sonst meldet die Prüfung low_contrast mit Pfad und erreichtem Wert.",

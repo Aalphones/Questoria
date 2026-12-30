@@ -483,8 +483,8 @@ final readonly class AuthorTools
         $info = ContentSchemaCatalog::capabilities();
         if (isset($args['category'])) {
             $info = array_intersect_key($info, array_flip(match ($args['category']) {
-                'events' => ['event_types'],
-                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes'],
+                'events' => ['event_types', 'world_types'],
+                'schemas' => ['schema_types', 'schema_versions', 'schema_hashes', 'world_types'],
                 default => [],
             }));
         }

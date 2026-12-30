@@ -67,8 +67,8 @@ final readonly class DraftBatch
             throw new DraftError('not_found', $path, hint: 'Erst create_world, dann upgrade_world.');
         }
         foreach ($patch as $key => $value) {
-            if (!in_array($key, ['schema_version', 'base_id', 'progression_id', 'look', 'art_style', 'music_asset_id', 'sounds', 'achievements'], true)) {
-                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id, progression_id, look, art_style, music_asset_id, sounds und achievements.');
+            if (!in_array($key, ['schema_version', 'base_id', 'progression_id', 'look', 'art_style', 'music_asset_id', 'sounds', 'achievements', 'single_game', 'hero_rpg'], true)) {
+                throw new DraftError('invalid_definition', "$path/$key", hint: 'upgrade_world ändert nur schema_version, base_id, progression_id, look, art_style, music_asset_id, sounds, achievements und die Konfiguration des vorhandenen Welttyps.');
             }
             if (in_array($key, ['base_id', 'progression_id'], true) && $value !== $this->world && !(is_string($value) && str_starts_with($value, '@'))) {
                 throw new DraftError('invalid_id', "$path/$key", hint: 'Basis und Fortschritt tragen die Welt-ID.');
@@ -183,6 +183,7 @@ final readonly class DraftBatch
                 $this->resolve($value, "$path/$key", $routes || $key === 'routes', (string) $key);
             } elseif (is_string($value) && str_starts_with($value, '@')
                 && ($routes || EconomyCatalog::reference($key, $list) !== null
+                    || WorldTypeRules::rewardList($path)
                     || $key === 'pool'
                     || in_array($list, ['area_ids', 'mission_ids'], true)
                     || in_array($key, ['id', 'episode_ref', 'episode_id', 'map_id', 'active_map_id', 'stage_id', 'ref', 'revealed_by_mission', 'order', 'upgrade', 'collect'], true))) {

@@ -42,6 +42,11 @@ final readonly class ContentSchemaCatalog
 
         return [
             'event_types' => $eventTypes,
+            'world_types' => [
+                'adventure' => ['schema_versions' => $versions, 'summary' => 'Kampagne mit Kapiteln und Missionen'],
+                'single_game' => ['schema_versions' => [2], 'summary' => 'Eigenständiges Spiel, wiederholbare Partien mit direktem Einstieg; card_duel'],
+                'hero_rpg' => ['schema_versions' => [2], 'summary' => 'Helden-RPG mit Sammlung, Team-Hub und Kampagne'],
+            ],
             'schema_versions' => $versions,
             // Gleiche Werte bedeuten gleiche Schemas, unabhängig von Zeilenenden und Einrückung.
             'schema_hashes' => (object) $hashes,

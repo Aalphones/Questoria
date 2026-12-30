@@ -1,3 +1,4 @@
+import { entryStep } from '../../services/world-type.rules';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin, map, switchMap } from 'rxjs';
@@ -56,7 +57,7 @@ export class DraftPreviewEntry implements OnInit {
             .then(() =>
               this.router.navigate(
                 session.mission_id === null
-                  ? [...root, 'timeline']
+                  ? [...root, entryStep(world.world_type)]
                   : [...root, 'episode', session.mission_id],
                 { replaceUrl: true },
               ),

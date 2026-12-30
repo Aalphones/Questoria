@@ -141,6 +141,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/main-hub/main-hub').then((module) => module.MainHub),
   },
   {
+    path: 'theme/:themeId/game',
+    canActivate: [authGuard, profileLoadedGuard],
+    data: { checkRelease: true },
+    resolve: { world: worldConfigResolver },
+    loadComponent: () => import('./features/single-game/single-game').then((module) => module.SingleGame),
+  },
+  {
+    path: 'theme/:themeId/rpg',
+    canActivate: [authGuard, profileLoadedGuard],
+    data: { checkRelease: true },
+    resolve: { world: worldConfigResolver },
+    loadComponent: () => import('./features/hero-rpg/hero-rpg').then((module) => module.HeroRpg),
+  },
+  {
     path: 'theme/:themeId/level',
     canActivate: [authGuard, profileLoadedGuard],
     resolve: { world: worldConfigResolver },

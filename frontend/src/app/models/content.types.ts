@@ -1,3 +1,5 @@
+import type { SingleGameConfig } from '../features/single-game/single-game.types';
+import type { HeroRpgConfig } from '../features/hero-rpg/hero-rpg.types';
 import type { PlatformerSpell } from './gesture.types';
 import type { DataOutput } from './dynamic-data.types';
 import type { CityArea, ExpansionRule, GroundKind, ItemPower, Material, OrderRecipe, Perk, Recipe, WorldBonus } from './economy.types';
@@ -36,7 +38,10 @@ export type WorldVisibility = 'private' | 'community';
 /** Betreiberzugriff auf gesperrte oder sonst nicht sichtbare Welten, danach eigene, geteilte und Community-Welten. */
 export type WorldRelation = 'own' | 'shared' | 'community' | 'operator';
 
+export type WorldType = 'adventure' | 'single_game' | 'hero_rpg';
+
 export interface InstalledTheme extends WorldRelease {
+  readonly world_type?: WorldType;
   title: string;
   has_base?: boolean;
   cover?: string;
@@ -448,6 +453,9 @@ export interface WorldLook {
 }
 
 export interface WorldConfig {
+  readonly world_type?: WorldType;
+  readonly single_game?: SingleGameConfig;
+  readonly hero_rpg?: HeroRpgConfig;
   readonly schema_version?: 2;
   readonly look?: WorldLook;
   /** Musik der Welt, Asset-ID (music). Gebiet, Mission und Stadt gehen vor. */

@@ -118,6 +118,7 @@ export class EpisodeScreen {
 
   /** Zurück führt auf die Ortskarte, aus der die Episode gestartet wurde (Design: `dialog→map`). */
   protected readonly mapBackLink = computed<readonly string[]>(() => {
+    if (this.world()?.world_type === 'hero_rpg') return ['/theme', this.themeId(), 'rpg'];
     const mapId = this.mapIdOfEpisode();
 
     if (mapId === null) {
@@ -405,6 +406,7 @@ export class EpisodeScreen {
   protected readonly trophyWins = signal<readonly TrophyView[]>([]);
   protected readonly nextStep = computed(() => {
     const world = this.world();
+    if (world?.world_type === 'hero_rpg') return { text: 'Dein Team wartet auf die nächste Herausforderung.', link: ['/theme', world.world_id, 'rpg'], linkLabel: 'Zum Helden-Hub' };
     return world ? nextWorldStep(
       world,
       this.content.rulesFor(world.world_id, world.release_id),

@@ -1,3 +1,4 @@
+import { entryStep } from '../../services/world-type.rules';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -134,7 +135,7 @@ export class GameMenu {
     }
 
     const root = ['/theme', world.world_id];
-    const ways: Way[] = [{ label: 'Karte', icon: 'map', link: [...root, 'timeline'] }];
+    const ways: Way[] = [{ label: world.world_type === 'hero_rpg' ? 'Helden-Hub' : world.world_type === 'single_game' ? 'Zum Spiel' : 'Karte', icon: 'map', link: [...root, entryStep(world.world_type)] }];
     if (this.content.rulesFor(world.world_id, world.release_id)?.base !== undefined) {
       ways.push({ label: 'Stadt', icon: 'city', link: ['/stadt', world.world_id] });
     }
@@ -174,7 +175,7 @@ export class GameMenu {
     if (outcome === 'done') {
       dialog.close();
       this.close();
-      await this.router.navigate(['/theme', world.world_id, 'timeline'], { replaceUrl: true });
+      await this.router.navigate(['/theme', world.world_id, entryStep(world.world_type)], { replaceUrl: true });
     } else {
       this.resetProblem.set(RESET_PROBLEMS[outcome]);
     }

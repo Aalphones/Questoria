@@ -34,8 +34,6 @@ export const profileLoadedGuard: CanActivateFn = (route, state) => {
       switchMap((user) => (user ? savegameService.ensureLoaded(PREVIEW_PROFILE_ID) : EMPTY)),
       map(() => {
         savegameService.restore(world);
-        if (!gameState.activeDifficultyLevel() && !route.routeConfig?.path?.endsWith('/level'))
-          return router.createUrlTree(['theme', world, 'level']);
         return true;
       }),
     );
@@ -58,13 +56,6 @@ export const profileLoadedGuard: CanActivateFn = (route, state) => {
           const world = route.paramMap.get('themeId');
           const selected = world ?? savegameService.latest();
           if (selected) savegameService.restore(selected);
-          if (
-            world &&
-            route.data['isCity'] !== true &&
-            !gameState.activeDifficultyLevel() &&
-            !route.routeConfig?.path?.endsWith('/level')
-          )
-            return router.createUrlTree(['theme', world, 'level']);
           return true;
         }),
       );
