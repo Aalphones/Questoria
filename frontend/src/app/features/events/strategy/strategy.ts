@@ -1,3 +1,4 @@
+import {isLarge,largeVisibleTiles,largeOverviewSvg,LARGE_ZOOM} from '../../../services/strategy-core/large-battlefield';
 import {shellDisclosure} from './strategy-shell-state';
 import {ProjectilePresentation,collectProjectileBatch,type ProjectileBatch} from './projectile-presentation';
 import type {AbilityAreaVisual} from '../../../services/strategy-core/projectile-visuals';
@@ -42,7 +43,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',imports:[OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -171,6 +172,10 @@ export class Strategy {
     return Array.from({length:tech.length?Math.max(...tech.map(depth))+1:0},(_,i)=>tech.filter(t=>depth(t)===i));
   });
   protected readonly camera = signal({zoom:1,x:0,y:0});
+  protected readonly largeMap=computed(()=>isLarge(this.config() as StrategyConfig&{scale?:unknown}));
+  private readonly boardMetrics=signal({vw:0,vh:0,bw:0,bh:0});
+  protected readonly largeCell=computed(()=>Math.min(this.boardMetrics().bw/this.config().columns,this.boardMetrics().bh/this.config().rows));
+  protected readonly largeBackground=computed(()=>{const c=this.config();return this.largeMap()?largeOverviewSvg(c.columns,c.rows,c.blocked):null;});
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   protected readonly canRetry = signal(false);
@@ -187,8 +192,14 @@ export class Strategy {
   private markerTimer:ReturnType<typeof setTimeout>|null=null;
   protected readonly tiles = computed(() => {
     const { rows, columns } = this.config();
+    if(this.largeMap()){const {vw,vh,bw,bh}=this.boardMetrics();return largeVisibleTiles(columns,rows,vw,vh,bw,bh,this.camera());}
     return Array.from({ length: rows * columns }, (_, index) => ({x:index%columns,y:Math.floor(index/columns)}));
   });
+  private readonly largeBounds=computed(()=>{if(!this.largeMap())return null;const p=this.tiles();if(!p.length)return null;return {x0:p[0].x,y0:p[0].y,x1:p[p.length-1].x,y1:p[p.length-1].y};});
+  private inLargeView(p:Cell,width=1,height=1):boolean{const b=this.largeBounds();return !b||p.x+width>b.x0&&p.x<=b.x1&&p.y+height>b.y0&&p.y<=b.y1;}
+  protected readonly renderBuildings=computed(()=>this.visibleStructures().filter(b=>this.inLargeView(b,this.width(b),this.height(b))));
+  protected renderTroops(s:StrategyState):Troop[]{return this.mapTroops(s).filter(u=>this.inLargeView(u,this.troopSize(u),this.troopSize(u)));}
+  protected renderProjectile<T extends Cell>(list:readonly T[]):T[]{return list.filter(p=>this.inLargeView({x:Math.floor(p.x),y:Math.floor(p.y)}));}
   protected readonly entity = computed(() => {
     const s = this.state();
     return s && [...s.structures,...s.troops.filter(u=>!isEmbarked(u))].find(e=>e.id===this.selected()&&this.entityVisible(e)) || null;
@@ -244,6 +255,12 @@ export class Strategy {
     });
     afterNextRender(()=>{
       const view=this.viewport().nativeElement;
+      if(this.largeMap()){
+        const map=this.board().nativeElement;
+        const update=()=>{const old=this.boardMetrics(),next={vw:view.clientWidth,vh:view.clientHeight,bw:map.offsetWidth,bh:map.offsetHeight};if(next.bw<=0||next.bh<=0)return;this.boardMetrics.set(next);
+          if(old.bw>0&&old.bh>0){const c=this.camera();this.camera.set(this.constrain(c.zoom,c.x*next.bw/old.bw,c.y*next.bh/old.bh));}};
+        update();if(typeof ResizeObserver!=='undefined'){const resize=new ResizeObserver(update);resize.observe(view);resize.observe(map);destroy.onDestroy(()=>resize.disconnect());}
+      }
       const gestures=new StrategyGestures({
         tap:(point,input)=>{const p=this.mapCell(point);if(p)this.pointerTap(p,input);},
         order:point=>{const p=this.mapCell(point);if(p)this.issueOrder(p);},
@@ -268,14 +285,15 @@ export class Strategy {
         if(restored.view){
           this.camera.set({zoom:restored.view.zoom,x:restored.view.x,y:restored.view.y});
           this.researchOpen.set(restored.view.research_open??false);this.routesOpen.set(restored.view.routes_open??false);this.selectedTech.set(restored.view.selected_tech??null);
-        }
+        }else if(this.largeMap())this.openLargeView();
         if(this.direct()&&this.directFresh())this.paused.set(false);
 
       }else{
         // On a small touch screen open with practical tile size; the overview
         // button restores the whole map without changing the saved simulation.
         const map=this.board().nativeElement;
-        if(matchMedia('(pointer:coarse)').matches && view.clientWidth<700){
+        if(this.largeMap())this.openLargeView();
+        else if(matchMedia('(pointer:coarse)').matches && view.clientWidth<700){
           const tile=Math.min(map.offsetWidth/this.config().columns,map.offsetHeight/this.config().rows);
           this.camera.set(this.constrain(Math.min(2.5,Math.max(1,36/Math.max(1,tile))),0,0));
         }
@@ -695,6 +713,11 @@ export class Strategy {
     this.select(hit.id);
   }
   protected overview():void{this.camera.set({zoom:1,x:0,y:0});}
+  protected openLargeView():void{
+    const c=this.config(),map=this.board().nativeElement,base=c.starting_buildings.find(b=>b.id===c.protect),tile=Math.min(map.offsetWidth/c.columns,map.offsetHeight/c.rows);
+    if(!base||tile<=0)return;const zoom=Math.min(LARGE_ZOOM,Math.max(1,36/tile));
+    this.camera.set(this.constrain(zoom,(c.columns/2-base.x-.5)*map.offsetWidth/c.columns*zoom,(c.rows/2-base.y-.5)*map.offsetHeight/c.rows*zoom));
+  }
 
   protected zoomBy(factor:number):void{
     const rect=this.viewport().nativeElement.getBoundingClientRect();
@@ -709,7 +732,7 @@ export class Strategy {
     const c=this.camera();this.camera.set(this.constrain(c.zoom,c.x+dx,c.y+dy));
   }
   private zoomCamera(factor:number,anchor:Cell):void{
-    const c=this.camera(),view=this.viewport().nativeElement.getBoundingClientRect(),zoom=Math.max(1,Math.min(3,c.zoom*factor)),d=zoom/c.zoom;
+    const c=this.camera(),view=this.viewport().nativeElement.getBoundingClientRect(),zoom=Math.max(1,Math.min(this.largeMap()?LARGE_ZOOM:3,c.zoom*factor)),d=zoom/c.zoom;
     this.camera.set(this.constrain(zoom,(c.x-(anchor.x-view.width/2))*d+(anchor.x-view.width/2),(c.y-(anchor.y-view.height/2))*d+(anchor.y-view.height/2)));
   }
   private saveView():void{
