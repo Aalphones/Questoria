@@ -254,6 +254,10 @@ final readonly class Jobs
         $isAudio = in_array($args['type'], AudioJobs::TYPES, true);
         $input = $isAudio ? AudioJobs::input($args) : ['role' => $args['role'], 'prompt' => $args['prompt'], 'references' => $args['references'] ?? []];
         $input += ImageSizing::input($args);
+        $keywords=AssetKeywords::decoration([$args['role']],$args['tags']??[],$args['label']??null,$input);
+        $input['tags']=$keywords['tags'];
+        $input['label']=$keywords['label'];
+        $input['needs_keywords']=$keywords['needs_keywords'];
         if (!$isAudio && (isset($args['duration_seconds']) || isset($args['bpm']))) {
             throw new DraftError('invalid_audio_input', '/duration_seconds');
         }

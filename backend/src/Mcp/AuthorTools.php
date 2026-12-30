@@ -37,7 +37,7 @@ final readonly class AuthorTools
     private const ACTOR_TOOLS = [
         'get_identity', 'list_worlds', 'report_world', 'list_reports', 'decide_report', 'begin_contribution',
         'submit_contribution', 'withdraw_contribution', 'rebase_contribution', 'leave_shared_world',
-        'get_preview_report', 'claim_job', 'complete_job', 'fail_job', 'remove_shared_asset',
+        'get_preview_report', 'claim_job', 'complete_job', 'fail_job', 'remove_shared_asset', 'reuse_asset',
     ];
     /** Werkzeuge, die `tools` nur in manchen Umgebungen anlegt. Leitfäden dürfen sie auch dort nicht nennen, wo sie fehlen. */
     public const ENVIRONMENT_TOOLS = [
@@ -101,7 +101,9 @@ final readonly class AuthorTools
             'get_contribution' => 'contribution_id world_id status role contributor base_release_id active_release_id revision '
                 . 'allowed_kinds submission diff objects assets decisions conflicts',
             'set_contribution_policy' => 'world_id policy_revision enabled allowed_kinds requires_owner_review',
-            'get_asset' => 'asset_id metadata roles preview width height url expires_in',
+            'get_asset' => 'asset_id world_id metadata metadata_hash needs_keywords roles preview width height url expires_in',
+            'update_asset_keywords' => 'asset_id world_id metadata metadata_hash',
+            'reuse_asset' => 'asset_id world_id sha256 reused physical_copy',
             'inspect_targeted_cleanup', 'apply_targeted_cleanup' => 'world_id draft_id cleanup_job_id mode revision is_retired blockers items asset_ids historical_document_refs document_references draft_objects removed_objects confirmation_hash',
             'inspect_media_duplicate', 'remove_media_duplicate' => 'asset_id keep_asset_id bytes blockers can_remove is_removed removed_bytes',
             'prepare_asset_upload' => 'upload_id url max_bytes inline_limit expires_in items',
@@ -207,7 +209,7 @@ final readonly class AuthorTools
             'get_world' => ['world_id context', 'Gebiete und Richtlinie lesen, als Owner oder Mitwirkender zusätzlich Kanon, Story-Bögen, Fakten und Missionsgraph (story)'],
             'list_content' => ['context kind filter? cursor? detailed?', 'Eigene Quelldaten oder den veröffentlichten Stand einer Welt mit offener Beitragsrichtlinie auflisten. Standardmäßig id, kind und title. Mit detailed true die vollständigen Definitionen und Referenzen abrufen.'],
             'get_content' => ['context kind id', 'Definition mit Referenzen lesen, auch auf Pools und Medien. open zeigt fehlende Ziele.'],
-            'search_assets' => ['world_id role? tags? query? cursor?', 'Weltmedien und Medien des aktiven Releases einer spielbaren Welt suchen. Besitzer sehen zusätzlich ihr Medienarchiv.'],
+            'search_assets' => ['world_id? scope? role? tags? query? cursor?', 'Medien nach Rolle und exakten Schlagworten, mehreren Suchbegriffen, Tippfehlern und * / ? Wildcards suchen. Genau world_id oder scope own/accessible; Treffer enthalten Welt-ID und Metadatenhash. Bilder und Stilvarianten mit deutsch/englischen Begriffen suchen, z. B. Holz wood keycap.'],
             'get_asset' => ['asset_id world_id? context? job_id? preview?', 'Mit world_id Weltmedien und Medien des aktiven Releases lesen. Mit context einen Entwurf oder Release wählen. preview true zeigt Bilder verkleinert '
                 . '(längste Seite 768) direkt in der Antwort mit width und height des Originals, dazu url als Leseadresse auf die Originaldatei (auch Ton), '
                 . '600 Sekunden gültig und vertraulich zu behandeln. Mit job_id nur Texturen oder Bildreferenzen des selbst übernommenen Auftrags als Base64-Vorschau.'],
@@ -223,7 +225,7 @@ final readonly class AuthorTools
             'list_world_shares' => ['world_id cursor?', 'Freigaben der eigenen Welt mit Benutzername und Datum auflisten'],
         ];
         $writes = [
-            'request_asset_generation' => ['world_id? draft_id? type role prompt voice? references? footprint? render_size? output_size? duration_seconds? bpm? proposal_id? idempotency_key', 'Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
+            'request_asset_generation' => ['world_id? draft_id? type role prompt tags? label? voice? references? footprint? render_size? output_size? duration_seconds? bpm? proposal_id? idempotency_key', 'Beauftragt Bilder, Sprache, originale Instrumentalmusik (type/role music, 60–180 s) oder Geräusche (type/role sfx, 1–2 s) für einen geeigneten lokalen Worker. Bei Audio duration_seconds angeben, bei Musik optional bpm; keine Referenzen. Bei fehlender Worker-Fähigkeit bleibt der Auftrag offen; get_worker_status prüfen. Audio nach Hörprüfung einbinden. world_id beauftragt ein Medium für alle mit Spielrecht an der Welt. draft_id ist alternativ für eigene Entwürfe. '
                 . 'Für ein Stadtbild (Rolle sprite, weißer Hintergrund) footprint mit columns und rows des Gebäudes angeben, bei schmaler Deko share (0.2 bis 1): '
                 . 'Das Medium trägt dann sprite_base in seinen Angaben, der Wert gehört neben sprite_asset_id in den Content. '
                 . 'Nur bei image: render_size {width,height} steuert die native Renderauflösung, inklusive 16-Pixel-Raster höchstens 2.000.000 Pixel; output_size {width,height} die nachträgliche zugeschnittene/eingepasste Zielgröße (nicht mit footprint). Kleine Requisiten etwa 512×512 Render, 256×256 Ausgabe. Ältere Worker übernehmen keine individuellen Größenaufträge. '
@@ -259,6 +261,8 @@ final readonly class AuthorTools
         ];
         $writes['prepare_asset_upload'] = ['draft_id? world_id? job_id? role? mime? bytes? sha256? files?', 'Medien-Upload für genau ein Ziel vorbereiten. job_id ist für übernommene Aufträge. Einzeln role, mime, bytes und optional sha256 angeben oder alternativ files (bis 20 Einträge mit diesen Feldern). Jede Datei wird einzeln gewertet; items enthält pro Datei Index, Ergebnis oder Fehler. PUT-Adressen bleiben 600 Sekunden gültig und vertraulich.'];
         $writes['finalize_asset_upload'] = ['draft_id? world_id? job_id? upload_id? metadata? idempotency_key? content_base64? files?', 'Datei mit derselben Ziel-ID wie beim Vorbereiten speichern. Einzeln upload_id, metadata und idempotency_key angeben oder alternativ files (bis 20 Einträge mit diesen Feldern). Pro Datei eigener Schlüssel; kleine Dateien optional content_base64, Gesamtanfrage max. 512 KiB. items enthält pro Datei Index, Ergebnis oder Fehler, erfolgreiche Abschlüsse bleiben erhalten.'];
+        $writes['reuse_asset']=['source_world_id world_id asset_id draft_id?', 'Eigenes Medienasset zwischen zwei eigenen Welten ohne neue Generierung oder physische Dateikopie wiederverwenden. Ziel world_id, optional dessen eigener offener draft_id. Gleicher Inhalt mit kompatiblen Rollen/Lizenz ergibt wieder dasselbe Zielasset; vorhandene IDs in derselben Welt direkt verwenden. Keine Beitrags- oder fremden Medien übernehmen.'];
+        $writes['update_asset_keywords']=['world_id asset_id tags? add_tags? remove_tags? label? expected_metadata_hash?', 'Vorhandene Medien benennen und verschlagworten, ohne Neugenerierung. tags ersetzt, add_tags und remove_tags ändern gezielt. expected_metadata_hash aus Suche/Abruf schützt vor paralleler Änderung. Nur Eigentümer bzw. berechtigter Betreiber.'];
         $writes['remove_shared_asset'] = ['asset_id reason', 'Weltmedium als Hochladender oder Betreiber mit Begründung sperren'];
         if (AssetImport::hosts()) {
             $writes['import_asset'] = ['draft_id? world_id? job_id? source_url role metadata idempotency_key', 'Medium von einem freigegebenen HTTPS-Host für genau eine Ziel-ID importieren'];
@@ -275,6 +279,8 @@ final readonly class AuthorTools
             'finalize_asset_upload' => 'assets:write',
             'import_asset' => 'assets:write',
             'remove_shared_asset' => 'assets:write',
+            'update_asset_keywords' => 'assets:write',
+            'reuse_asset' => 'assets:write',
             'submit_for_review' => 'release:submit',
             'publish_release' => 'release:publish',
             'rollback_release' => 'release:rollback',
@@ -338,7 +344,7 @@ final readonly class AuthorTools
             $annotations = Tool::annotations($title, $flags);
             if (in_array($name, ['publish_release', 'rollback_release', 'finalize_asset_upload', 'import_asset',
                 'compile_scene', 'request_asset_generation', 'claim_job', 'complete_job', 'review_job', 'share_world', 'revoke_world_share',
-                'review_contribution', 'merge_contribution'], true)) {
+                'review_contribution', 'merge_contribution', 'reuse_asset'], true)) {
                 $annotations['idempotentHint'] = true;
             }
             $tools[] = new Tool(
@@ -372,7 +378,8 @@ final readonly class AuthorTools
             $metadata = Schema::object([
                 'asset_id' => $string + ['pattern' => substr(AssetValidator::ID, 1, -2)],
                 'roles' => ['type' => 'array', 'minItems' => 1, 'items' => $string],
-                'tags' => ['type' => 'array', 'items' => $string],
+                'tags' => ['type' => 'array','maxItems'=>\App\Authoring\AssetKeywords::MAX_TAGS,'items'=>$string+['minLength'=>1,'maxLength'=>\App\Authoring\AssetKeywords::MAX_TAG_LENGTH]],
+                'label'=>$string+['minLength'=>1,'maxLength'=>\App\Authoring\AssetKeywords::MAX_LABEL_LENGTH],
                 'origin' => $string, 'license' => $string, 'style_id' => $string, 'prompt_ref' => $string,
                 'sprite_base' => Schema::object(array_fill_keys(['left', 'right', 'front'], ['type' => 'number', 'minimum' => -2, 'maximum' => 3])),
             ]);
@@ -430,7 +437,10 @@ final readonly class AuthorTools
             'level' => $string + ['enum' => ['fast', 'full']],
             'visibility' => $string + ['enum' => ['private', 'community']],
             'filter' => $name === 'list_worlds' ? $string + ['enum' => ['own', 'playable', 'shared', 'community', 'all']] : $string,
-            'tags' => ['type' => 'array', 'items' => $string],
+            'scope' => $string + ['enum'=>['own','accessible']],
+            'tags','add_tags','remove_tags' => ['type'=>'array','maxItems'=>\App\Authoring\AssetKeywords::MAX_TAGS,'items'=>$string+['minLength'=>1,'maxLength'=>\App\Authoring\AssetKeywords::MAX_TAG_LENGTH]],
+            'label' => $string+['minLength'=>1,'maxLength'=>\App\Authoring\AssetKeywords::MAX_LABEL_LENGTH],
+            'expected_metadata_hash' => $string+['pattern'=>'^[a-f0-9]{64}$'],
             'context' => ['type' => 'object', 'oneOf' => [
                 Schema::object(['draft_id' => $string]), Schema::object(['release_id' => $string]),
             ]],
@@ -598,7 +608,9 @@ final readonly class AuthorTools
             'get_world' => $reader->world($world, $context),
             'list_content' => $reader->content($world, $context, $a['kind'], $a['filter'] ?? '', $cursor, $a['detailed'] ?? false),
             'get_content' => $reader->get($world, $context, $a['kind'], $a['id']),
-            'search_assets' => (new Assets($access))->search($world, $a['role'] ?? null, $tags, $query, $cursor),
+            'search_assets' => (new Assets($access))->search($world,$a['role']??null,$tags,$query,$cursor,$a['scope']??null),
+            'update_asset_keywords' => (new Assets($access))->updateKeywords($world,$a['asset_id'],$a),
+            'reuse_asset' => (new \App\Authoring\AssetReuse($access))->reuse($a['source_world_id'],$world,$a['asset_id'],$draft),
             'get_asset' => match (true) {
                 isset($a['job_id']) => (new Assets($access))->jobInput($world, $context, $a['asset_id'], $a['job_id'], $this->grant['family']),
                 $world === null => throw new DraftError('invalid_target', '/arguments', hint: 'world_id oder context angeben.'),

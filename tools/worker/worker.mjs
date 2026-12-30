@@ -150,7 +150,8 @@ async function deliver(call, job, { bytes, role, mime, extension, model, result,
     job_id, role, mime, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
   });
   const metadata = {
-    asset_id: randomUUID().replaceAll('-', '') + '.' + extension, roles: [role], tags: [],
+    asset_id: randomUUID().replaceAll('-', '') + '.' + extension, roles: [role], tags: job.input?.tags ?? [],
+    ...(job.input?.label ? {label:job.input.label} : {}),
     origin: 'generated:' + model, license: 'own', prompt_ref: job_id,
   };
   if (spriteBase) metadata.sprite_base = spriteBase;

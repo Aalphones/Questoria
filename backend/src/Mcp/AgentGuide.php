@@ -106,10 +106,16 @@ final readonly class AgentGuide
                 }
             }
             if (in_array('search_assets', $this->visible, true)) {
-                $result['text'] .= "\nZuerst search_assets: passende Medien wiederverwenden; Hintergrund, transparente Sprites und Ton getrennt halten.";
+                $result['text'] .= "\nZuerst search_assets mit world_id oder scope own/accessible: passende Medien wiederverwenden; mehrere Begriffe, z. B. Holz wood keycap, Tippfehler sowie * und ? funktionieren. Treffer liefern world_id und asset_id. In derselben Welt vorhandene IDs direkt in beliebig vielen Levels verwenden. Hintergrund, transparente Sprites und Ton getrennt halten.";
+            }
+            if (in_array('reuse_asset', $this->visible, true)) {
+                $result['text'] .= ' Medien aus einer anderen eigenen Welt mit reuse_asset übernehmen: source_world_id, world_id als Ziel, asset_id, optional draft_id. Wiederholte Übernahme liefert dasselbe Zielasset; keine neue Bilddatei oder Generation. Fremde Weltmedien nicht ohne ausdrücklich passende Rechte übernehmen.';
+            }
+            if (in_array('update_asset_keywords', $this->visible, true)) {
+                $result['text'] .= ' Vorhandene Medien mit update_asset_keywords benennen und sinnvoll ergänzen: Label, Motiv, Material, Funktion, Stil, Farbe und Varianten in Deutsch/Englisch; add_tags/remove_tags oder tags, expected_metadata_hash optional. Keine personenbezogenen Angaben oder Rohprompts als Schlagwort.';
             }
             if (in_array('request_asset_generation', $this->visible, true)) {
-                $result['text'] .= ' request_asset_generation beauftragt Bilder, Sprache und bei geeigneter lokal geprüfter Worker-Fähigkeit auch Musik und Geräusche. Krea-2-Rendergrenze und Worker-Fähigkeiten beachten.';
+                $result['text'] .= ' request_asset_generation beauftragt Bilder, Sprache und bei geeigneter lokal geprüfter Worker-Fähigkeit auch Musik und Geräusche. Immer label und beschreibende tags angeben, insbesondere Motiv, Material, Stil und Variante; der Server trägt die Begriffe bis zum fertigen Medium. Krea-2-Rendergrenze und Worker-Fähigkeiten beachten.';
             }
             if (in_array('prepare_asset_upload', $this->visible, true)) {
                 $result['text'] .= ' Eigene bzw. berechtigte vorhandene Musik und Effekte mit prepare_asset_upload und passender Rolle (music/sfx) einreichen; das Schema zeigt die Medienverweise.';

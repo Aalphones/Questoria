@@ -229,6 +229,8 @@ final readonly class AssetUploads
     public function finish(array $args): array
     {
         $meta = $args['metadata'];
+        AssetKeywords::tags($meta['tags']??[],'/metadata/tags');
+        if(isset($meta['label']))AssetKeywords::label($meta['label'],'/metadata/label');
         $id = $meta['asset_id'];
         if (!preg_match(AssetValidator::ID, $id)) {
             throw new DraftError('invalid_id', '/metadata/asset_id');
@@ -328,9 +330,13 @@ final readonly class AssetUploads
         if (strlen($checked['bytes']) > $remaining) {
             throw new DraftError('ASSET_LIMIT_EXCEEDED', '/bytes');
         }
+        $jobInput=null;
         if ($target['job'] !== null) {
             $meta['prompt_ref'] = $target['job'];
+            $jobRow=$this->access->leasedMediaJob($target['job'],$this->grant['family'],true);
+            $jobInput=json_decode($jobRow['input'],true,flags:JSON_THROW_ON_ERROR);
         }
+        $meta=array_replace($meta,AssetKeywords::decoration($meta['roles'],$meta['tags']??[],$meta['label']??null,$jobInput));
         $result = $this->register($target, $meta, $checked);
         if ($upload !== null) {
             $this->query("UPDATE asset_uploads SET status = 'finalized' WHERE upload_id = ?", [$upload]);
@@ -354,7 +360,7 @@ final readonly class AssetUploads
         $sha = hash('sha256', $checked['bytes']);
         $details = $checked['metadata'] + [
             'mime' => $mime, 'size' => $size, 'usage' => $world, 'draft_id' => $draft,
-        ] + array_intersect_key($meta, array_flip(['tags', 'style_id', 'prompt_ref', 'sprite_base']));
+        ] + array_intersect_key($meta, array_flip(['tags', 'label', 'needs_keywords', 'style_id', 'prompt_ref', 'sprite_base']));
         // Medien eines Beitragsentwurfs bleiben beim Mitwirkenden und gehören nur zu diesem Beitrag.
         $contribution = $draft === null ? null : $this->query('SELECT contribution_id FROM drafts WHERE draft_id = ?', [$draft])->fetchColumn();
         try {
