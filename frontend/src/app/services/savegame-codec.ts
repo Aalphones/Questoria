@@ -99,6 +99,28 @@ function readClimb(value: unknown): DataObject {
   };
 }
 
+/** Assembly results are bounded, finite logical coordinates; no arbitrary nested state. */
+function readAssemblyPlacements(value: unknown): readonly DataObject[] {
+  check(Array.isArray(value) && value.length <= 96);
+  const known = new Set<string>();
+  const number = (entry: unknown, min: number, max: number): number => {
+    check(typeof entry === 'number' && Number.isFinite(entry) && entry >= min && entry <= max);
+    return entry;
+  };
+  return value.map(entry => {
+    const row = record(entry, ['id','part','slot','x','y','angle','scale','mirror']);
+    const instance = id(row['id']);
+    check(!known.has(instance));
+    known.add(instance);
+    const slot = row['slot'];
+    check(typeof slot === 'string' && slot.length <= 255);
+    const mirror = row['mirror'];
+    check(typeof mirror === 'boolean');
+    return { id:instance, part:id(row['part']), slot, x:number(row['x'],0,1), y:number(row['y'],0,1),
+      angle:number(row['angle'],-360,360),scale:number(row['scale'],.25,2),mirror };
+  });
+}
+
 /** Sortier-IDs sind Content-IDs und dürfen etwa Bindestriche enthalten. */
 function readInteraction(value: unknown) {
   const interaction = record(value);
@@ -119,6 +141,22 @@ function readInteraction(value: unknown) {
         check(Object.keys(progress).length <= 24);
         return [key, { scene: id(state['scene']), values: state['values'].map(count), completed, progress }] as const;
       }
+      case 'assemblyPlaced':
+        return [key, readAssemblyPlacements(field)] as const;
+      case 'assemblyCuts':
+        check(Array.isArray(field) && field.length <= 23);
+        return [key, field.map(entry => {
+          const index = count(entry);
+          check(index > 0 && index < 24);
+          return index;
+        })] as const;
+      case 'assemblyAttempts':
+        return [key, count(field)] as const;
+      case 'assemblyAssisted':
+      case 'assemblyDone':
+      case 'assemblyStarted':
+        check(typeof field === 'boolean');
+        return [key, field] as const;
       case 'climb':
         return [key, readClimb(field)] as const;
       case 'placements':

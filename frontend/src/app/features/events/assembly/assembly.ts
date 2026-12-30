@@ -5,6 +5,7 @@ import { GameSound } from '../../../services/game-sound.service';
 import { NarrationService } from '../../../services/narration.service';
 import { EpisodeRun } from '../../episode/episode-run';
 import { EMPTY_CONTEXT, writeOutput } from '../../../services/data-context';
+import { BoardNavigation } from './board-navigation';
 import { TaskCard } from '../../../ui/task-card/task-card';
 import { BoardConfig, BoardPart, BoardSlot, Placement, arrangementAnswer, assemblyResult, availableCount, checkBoard, cropClip, initialState, restoredBoard,
   isAvailable, isSequence, matches, metricValue, nearestSlot, partsFor, removeTree, slotPosition, slotsFor } from './assembly.rules';
@@ -58,8 +59,8 @@ export class Assembly {
   private serial = 0;
 
   constructor() {
-    this.run.trackInteraction({ placed: this.placed, cuts: this.cuts, attempts: this.attempts,
-      assisted: this.assisted, done: this.done, started: this.started });
+    this.run.trackInteraction({ assemblyPlaced: this.placed, assemblyCuts: this.cuts, assemblyAttempts: this.attempts,
+      assemblyAssisted: this.assisted, assemblyDone: this.done, assemblyStarted: this.started });
     effect(() => {
       const config = this.config();
       untracked(() => {
@@ -71,7 +72,9 @@ export class Assembly {
         this.serial = this.placed().length;
       });
     });
-    inject(DestroyRef).onDestroy(() => this.narration.stop());
+    const navigation = new BoardNavigation(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+    const detach = navigation.attach();
+    inject(DestroyRef).onDestroy(() => { detach(); this.narration.stop(); });
   }
 
   protected url(id: string): string { return this.content.assetUrl(this.context(), id); }
