@@ -1043,7 +1043,7 @@
     {
       "op": "upsert_content",
       "kind": "reward",
-      "local_id": "@truhe_hof",
+      "local_id": "@truhe_hof_paket",
       "definition": {
         "package": {
           "name": "Truhe im Hof",
@@ -1065,7 +1065,7 @@
     {
       "op": "upsert_content",
       "kind": "reward",
-      "local_id": "@truhe_dach",
+      "local_id": "@truhe_dach_paket",
       "definition": {
         "package": {
           "name": "Truhe auf den Dächern",
@@ -2585,7 +2585,7 @@
           {
             "type": "reward",
             "config": {
-              "reward_id": "@truhe_hof"
+              "reward_id": "@truhe_hof_paket"
             }
           }
         ]
@@ -4035,7 +4035,7 @@
           {
             "type": "reward",
             "config": {
-              "reward_id": "@truhe_dach"
+              "reward_id": "@truhe_dach_paket"
             }
           }
         ]
