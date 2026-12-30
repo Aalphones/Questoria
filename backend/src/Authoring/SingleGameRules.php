@@ -43,8 +43,8 @@ final class SingleGameRules
             }
         }
         foreach ($game['config']['cards'] as $i => $card) {
-            if (isset($card['unlock_item_id']) && !isset($objects['item'][$card['unlock_item_id']])) {
-                throw new DraftError('missing_item', "$path/config/cards/$i/unlock_item_id");
+            if (isset($card['unlock_item_id'])) {
+                throw new DraftError('invalid_value', "$path/config/cards/$i/unlock_item_id", hint: 'Faire Single-Game-Partien haben für alle denselben Kartenpool. Nur Kosmetik darf über Weltgegenstände freigeschaltet werden.');
             }
         }
     }

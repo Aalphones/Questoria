@@ -60,7 +60,7 @@ final readonly class AuthorTools
                 . 'generator_version input_hash output_hash status output_asset_id manifest created_at stale cache_hit',
             'get_identity' => 'account_id roles scopes quotas',
             'get_schema' => 'type version schema examples reference_rules mechanic',
-            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types '
+            'get_capabilities' => 'engine_version authoring_write_tools limits schema_types schema_versions schema_hashes event_types world_types '
                 . 'in_development',
             'get_agent_guide' => 'role scopes topics workflows development topic text',
             'get_worker_status' => 'items queue events measured_at',
@@ -85,7 +85,7 @@ final readonly class AuthorTools
             'submit_for_review' => 'review_id manifest',
             'publish_release', 'rollback_release' => 'world_id release_id',
             'get_content' => 'kind id definition references',
-            'get_world' => 'world_id schema_version slug status areas contribution_policy policy_revision story',
+            'get_world' => 'world_id schema_version world_type slug status areas contribution_policy policy_revision story',
             'begin_contribution' => 'contribution_id status world_id draft_id revision allowed_kinds',
             'submit_contribution' => 'contribution_id status revision diff_hash',
             'withdraw_contribution' => 'contribution_id status revision',
@@ -143,7 +143,7 @@ final readonly class AuthorTools
                 'preview_ref', 'city' => ['object', 'null'],
                 'steps' => 'array',
                 'authoring_write_tools', 'expired', 'enabled', 'requires_owner_review' => 'boolean',
-                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'validation',
+                'manifest', 'limits', 'schema', 'quotas', 'definition', 'metadata', 'event_types', 'world_types', 'validation',
                 'contribution_policy', 'story', 'story_impact', 'diff' => 'object',
                 'blocked', 'stale', 'cache_hit' => 'boolean',
                 'example', 'budget', 'mechanic', 'schema_hashes' => 'object',

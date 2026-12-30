@@ -2,7 +2,7 @@
  @if (config(); as c) {
  <main class="rpg">
   <header class="rpg-header">
-   <a routerLink="/" class="back">← Galaxie</a>
+   <div><a routerLink="/" class="back">← Galaxie</a> @if(w.base_id){<a [routerLink]="['/stadt',themeId()]" class="back">Stadt</a>}</div>
    <div><p class="eyebrow">Helden-RPG</p><h1>{{w.title}}</h1></div>
    <span class="campaign-count">{{cleared()}} / {{total()}} Missionen</span>
   </header>
@@ -30,7 +30,13 @@
          <div class="mission locked"><span aria-hidden="true">🔒</span> {{mission.name}} @if(mission.kind==='boss'){<strong>BOSS</strong>}</div>
         } @else {
          <a class="mission action" [routerLink]="['/theme',themeId(),'episode',mission.id]">
-          <span>{{mission.state==='done'?'✓':'▶'}} {{mission.name}}</span>
+          <span>{{mission.state==='done'?'✓':'▶'}} {{mission.name}}
+            @if(encounter(mission.id); as info){
+              @if(info.waves){<small class="encounter">{{info.waves}} Wellen · {{info.enemies}} Gegner</small>}
+              @for(s of info.synergy;track $index){<small class="encounter">{{s.active?'✓':'○'}} {{s.count}} × {{s.tag}}: +{{s.shield}} Schild</small>}
+              @if(info.rewards.length){<small class="encounter">Gewinn: {{info.rewards.join(' · ')}}</small>}
+            }
+          </span>
           @if(mission.kind==='boss'){<strong>BOSS</strong>} @else if(mission.state==='done'){<small>Erneut spielen</small>}
          </a>
         }
@@ -43,8 +49,12 @@
   } @else if (selected()==='heroes') {
    <section>
     <h2>Heldensammlung</h2>
+    <div class="filters">
+      <label>Besitz <select #ownedFilter (change)="heroFilter.set(ownedFilter.value)"><option value="all">Alle</option><option value="owned">Freigeschaltet</option><option value="locked">Noch gesperrt</option></select></label>
+      <label>Rolle <select #roles (change)="roleFilter.set(roles.value)"><option value="all">Alle Rollen</option><option value="tank">Schutz</option><option value="attacker">Angriff</option><option value="healer">Heilung</option><option value="support">Unterstützung</option><option value="controller">Störung</option></select></label>
+    </div>
     <div class="hero-grid">
-    @for(h of c.heroes;track h.id) {
+    @for(h of heroList();track h.id) {
       <article class="hero" [class.locked]="!level(h)">
        @if(picture(h.sprite);as url){<img [src]="url" alt="">} @else {<div class="avatar" aria-hidden="true">{{h.name.slice(0,1)}}</div>}
        <h3>{{h.name}}</h3><span class="tag">{{role(h)}}</span>
@@ -69,6 +79,7 @@
   } @else if (selected()==='team'){
    <section>
     <h2>Aufstellung {{team().length}} / {{c.team_size}}</h2>
+    <p>Team-Lebenspunkte {{teamHealth()}} · Angriff gesamt {{teamAttack()}}</p>
     <p>Die ersten zwei Plätze bilden die Vorderreihe. Stärke dein Team durch unterschiedliche Fähigkeiten und Rollen.</p>
     <ol class="formation">
      @for(h of team();track h.id){

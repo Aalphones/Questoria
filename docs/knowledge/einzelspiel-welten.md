@@ -14,9 +14,11 @@ das Match kann nicht durch wiederholte Übermittlung erneut abgerechnet werden.
 Abbruch zahlt nichts; eine angefangene Partie bleibt sonst versionsgebunden
 wiederaufnehmbar. Der Seed wird aus Content-Seed und Matchnummer abgeleitet.
 
-Kosmetika (`single_game.cosmetics`) tragen `id`, `label`, optional
+Für faire Partien ist der Kartenpool von Anfang an vollständig verfügbar; `unlock_item_id` auf Spielkarten ist hier ausgeschlossen. Kosmetika (`single_game.cosmetics`) tragen `id`, `label`, optional
 `unlock_item_id` (erspielter Weltgegenstand) und `sprite`. Die gewählte
 Optik wird dauerhaft gespeichert und verändert niemals Spielfähigkeiten.
 Eigene Kartenbilder und Beschreibungen verwenden; keine Fremdmarken.
 Weitere Einzelspielmechaniken können künftig eigene geschlossene
 Konfigurationen erhalten.
+
+Der Stadtnachweis kann `{"match":"loss","count":3}` benutzen. Es werden konservativ drei reguläre Niederlagen-Prämien gerechnet, nicht Siege. Keine Kapitel oder Missionen müssen erfunden werden.

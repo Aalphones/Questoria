@@ -8397,6 +8397,342 @@
       ],
       "examples": [
         {
+          "theme_id": "kartendorf",
+          "title": "Kartendorf",
+          "subject": "Single-Game",
+          "art_style": "Original painted game art with clear silhouettes and warm lighting.",
+          "schema_version": 2,
+          "world_type": "single_game",
+          "base_id": "kartendorf",
+          "progression_id": "kartendorf",
+          "single_game": {
+            "kind": "card_duel",
+            "config": {
+              "title": "Waldwacht",
+              "profile": "rows",
+              "rows": [
+                {
+                  "id": "brook",
+                  "label": "Bach",
+                  "capacity": 3
+                },
+                {
+                  "id": "hill",
+                  "label": "Hügel",
+                  "capacity": 3
+                },
+                {
+                  "id": "forest",
+                  "label": "Wald",
+                  "capacity": 3
+                }
+              ],
+              "cards": [
+                {
+                  "id": "owl",
+                  "label": "Eule",
+                  "description": "Verstärkt die eigene Karte beim Ausspielen.",
+                  "cost": 1,
+                  "power": 3,
+                  "health": 3,
+                  "effects": [
+                    {
+                      "trigger": "play",
+                      "target": "self",
+                      "kind": "boost",
+                      "amount": 2
+                    }
+                  ]
+                },
+                {
+                  "id": "fox",
+                  "label": "Fuchs",
+                  "description": "Trifft eine gegnerische Karte.",
+                  "cost": 2,
+                  "power": 4,
+                  "health": 2,
+                  "effects": [
+                    {
+                      "trigger": "play",
+                      "target": "selected_enemy",
+                      "kind": "damage",
+                      "amount": 2
+                    }
+                  ]
+                },
+                {
+                  "id": "oak",
+                  "label": "Eiche",
+                  "description": "Erhält einen Schutzschild.",
+                  "cost": 2,
+                  "power": 2,
+                  "health": 4,
+                  "effects": [
+                    {
+                      "trigger": "play",
+                      "target": "self",
+                      "kind": "shield",
+                      "amount": 2
+                    }
+                  ]
+                }
+              ],
+              "player_deck": [
+                "owl",
+                "owl",
+                "fox",
+                "oak",
+                "oak",
+                "fox"
+              ],
+              "opponent_deck": [
+                "owl",
+                "owl",
+                "fox",
+                "oak",
+                "oak",
+                "fox"
+              ],
+              "max_copies": 3,
+              "initial_hand": 3,
+              "deckbuilding": true,
+              "energy": 3,
+              "energy_growth": 1,
+              "draw_per_turn": 1,
+              "max_turns": 12,
+              "rounds_to_win": 2,
+              "max_rounds": 3,
+              "endurance": 15,
+              "seed": 342
+            },
+            "rewards": {
+              "win": [
+                "gewinn"
+              ],
+              "loss": [
+                "teilnahme"
+              ]
+            },
+            "cosmetics": [
+              {
+                "id": "bunt",
+                "label": "Bunte Kartenwerkstatt",
+                "unlock_item_id": "farbe",
+                "sprite": "farbmotiv.png"
+              }
+            ]
+          }
+        },
+        {
+          "theme_id": "waldabenteuer",
+          "title": "Waldabenteuer",
+          "subject": "Helden-RPG",
+          "art_style": "Original painted game art with clear silhouettes and warm lighting.",
+          "schema_version": 2,
+          "world_type": "hero_rpg",
+          "base_id": "waldabenteuer",
+          "progression_id": "waldabenteuer",
+          "difficulty_levels": [
+            {
+              "id": "standard",
+              "label": "Standard"
+            }
+          ],
+          "arc_overview": {
+            "title": "Waldabenteuer",
+            "tiles": [
+              {
+                "id": "mitte",
+                "row": 0,
+                "col": 0,
+                "background": "karte.png"
+              }
+            ],
+            "stages": [
+              {
+                "map_id": "dock",
+                "name": "Waldprüfung",
+                "tile_id": "mitte",
+                "x": 50,
+                "y": 50,
+                "size": 20,
+                "aspect": 1,
+                "shape": "50%",
+                "illustration": "punkt.png"
+              }
+            ],
+            "routes": []
+          },
+          "maps": [
+            {
+              "id": "dock",
+              "name": "Waldprüfung",
+              "tiles": [
+                {
+                  "id": "mitte",
+                  "row": 0,
+                  "col": 0,
+                  "background": "karte.png"
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "knoten0",
+                  "name": "Lichtung",
+                  "tile_id": "mitte",
+                  "x": 20,
+                  "y": 50,
+                  "illustration": "knoten0.png",
+                  "illustration_label": "Lichtung",
+                  "episode_ref": "erste_runde",
+                  "kind": "level"
+                },
+                {
+                  "id": "knoten1",
+                  "name": "Dornenpfad",
+                  "tile_id": "mitte",
+                  "x": 45,
+                  "y": 50,
+                  "illustration": "knoten1.png",
+                  "illustration_label": "Dornenpfad",
+                  "episode_ref": "zweite_runde",
+                  "kind": "level"
+                },
+                {
+                  "id": "knoten2",
+                  "name": "Windgeist",
+                  "tile_id": "mitte",
+                  "x": 70,
+                  "y": 50,
+                  "illustration": "knoten2.png",
+                  "illustration_label": "Windgeist",
+                  "episode_ref": "boss",
+                  "kind": "boss"
+                }
+              ],
+              "routes": [
+                [
+                  "knoten0",
+                  "knoten1"
+                ],
+                [
+                  "knoten1",
+                  "knoten2"
+                ]
+              ]
+            }
+          ],
+          "hero_rpg": {
+            "roster_id": "waldteam",
+            "team_size": 2,
+            "heroes": [
+              {
+                "id": "guard",
+                "name": "Waldwacht",
+                "role": "tank",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "shield",
+                    "label": "Schutzkreis",
+                    "effect": "shield",
+                    "target": "all_allies",
+                    "power": 18,
+                    "cooldown": 3
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "guide",
+                "name": "Pfadfinder",
+                "role": "support",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "heal",
+                    "label": "Heillicht",
+                    "effect": "heal",
+                    "target": "ally",
+                    "power": 100,
+                    "cooldown": 2
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "scout",
+                "name": "Sternenscout",
+                "role": "attacker",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "dash",
+                    "label": "Sternensprung",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 2,
+                    "bonus_below_half": 50
+                  }
+                ],
+                "fragment_item_id": "scout_fragment",
+                "recruit_cost": 3,
+                "train_resource_id": "holz",
+                "train_cost": 2,
+                "max_level": 5,
+                "max_rank": 3,
+                "rank_cost": 2,
+                "rank_item_id": "scout_fragment",
+                "equipment": [
+                  {
+                    "slot": "hand",
+                    "item_id": "scout_staff",
+                    "label": "Pfadstab",
+                    "attack": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
           "theme_id": "station",
           "title": "Kompassstation",
           "subject": "Orientierung",

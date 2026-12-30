@@ -1272,6 +1272,12 @@ final class ProgressionValidator
     /** Eine jetzt spielbare Mission mit garantiertem Wiederholungsertrag oder ein vorhandenes Rezept. */
     private function repeatable(string $resource): bool
     {
+        foreach (WorldTypeRules::packages($this->objects, $this->world, 'loss') as $package) {
+            if (in_array($resource, array_column($package['resources'] ?? [], 'resource_id'), true)) {
+                return true;
+            }
+        }
+
         foreach ($this->placed as $placed) {
             if ($this->isConnected($placed) && in_array($resource, self::made($this->levelOf($placed)), true)) {
                 return true;

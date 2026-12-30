@@ -1,0 +1,898 @@
+{
+  "world": {
+    "waldabenteuer": {
+      "theme_id": "waldabenteuer",
+      "title": "Waldabenteuer",
+      "subject": "Helden-RPG",
+      "art_style": "Original painted game art with clear silhouettes and warm lighting.",
+      "schema_version": 2,
+      "world_type": "hero_rpg",
+      "base_id": "waldabenteuer",
+      "progression_id": "waldabenteuer",
+      "difficulty_levels": [
+        {
+          "id": "standard",
+          "label": "Standard"
+        }
+      ],
+      "arc_overview": {
+        "title": "Waldabenteuer",
+        "tiles": [
+          {
+            "id": "mitte",
+            "row": 0,
+            "col": 0,
+            "background": "karte.png"
+          }
+        ],
+        "stages": [
+          {
+            "map_id": "dock",
+            "name": "Waldprüfung",
+            "tile_id": "mitte",
+            "x": 50,
+            "y": 50,
+            "size": 20,
+            "aspect": 1,
+            "shape": "50%",
+            "illustration": "punkt.png"
+          }
+        ],
+        "routes": []
+      },
+      "maps": [
+        {
+          "id": "dock",
+          "name": "Waldprüfung",
+          "tiles": [
+            {
+              "id": "mitte",
+              "row": 0,
+              "col": 0,
+              "background": "karte.png"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "knoten0",
+              "name": "Lichtung",
+              "tile_id": "mitte",
+              "x": 20,
+              "y": 50,
+              "illustration": "knoten0.png",
+              "illustration_label": "Lichtung",
+              "episode_ref": "erste_runde",
+              "kind": "level"
+            },
+            {
+              "id": "knoten1",
+              "name": "Dornenpfad",
+              "tile_id": "mitte",
+              "x": 45,
+              "y": 50,
+              "illustration": "knoten1.png",
+              "illustration_label": "Dornenpfad",
+              "episode_ref": "zweite_runde",
+              "kind": "level"
+            },
+            {
+              "id": "knoten2",
+              "name": "Windgeist",
+              "tile_id": "mitte",
+              "x": 70,
+              "y": 50,
+              "illustration": "knoten2.png",
+              "illustration_label": "Windgeist",
+              "episode_ref": "boss",
+              "kind": "boss"
+            }
+          ],
+          "routes": [
+            [
+              "knoten0",
+              "knoten1"
+            ],
+            [
+              "knoten1",
+              "knoten2"
+            ]
+          ]
+        }
+      ],
+      "hero_rpg": {
+        "roster_id": "waldteam",
+        "team_size": 2,
+        "heroes": [
+          {
+            "id": "guard",
+            "name": "Waldwacht",
+            "role": "tank",
+            "hp": 90,
+            "attack": 18,
+            "speed": 20,
+            "abilities": [
+              {
+                "id": "hit",
+                "label": "Stoss",
+                "effect": "damage",
+                "target": "enemy",
+                "power": 100,
+                "cooldown": 0
+              },
+              {
+                "id": "shield",
+                "label": "Schutzkreis",
+                "effect": "shield",
+                "target": "all_allies",
+                "power": 18,
+                "cooldown": 3
+              }
+            ],
+            "starter": true,
+            "tags": [
+              "wald"
+            ]
+          },
+          {
+            "id": "guide",
+            "name": "Pfadfinder",
+            "role": "support",
+            "hp": 90,
+            "attack": 18,
+            "speed": 20,
+            "abilities": [
+              {
+                "id": "hit",
+                "label": "Stoss",
+                "effect": "damage",
+                "target": "enemy",
+                "power": 100,
+                "cooldown": 0
+              },
+              {
+                "id": "heal",
+                "label": "Heillicht",
+                "effect": "heal",
+                "target": "ally",
+                "power": 100,
+                "cooldown": 2
+              }
+            ],
+            "starter": true,
+            "tags": [
+              "wald"
+            ]
+          },
+          {
+            "id": "scout",
+            "name": "Sternenscout",
+            "role": "attacker",
+            "hp": 90,
+            "attack": 18,
+            "speed": 20,
+            "abilities": [
+              {
+                "id": "hit",
+                "label": "Stoss",
+                "effect": "damage",
+                "target": "enemy",
+                "power": 100,
+                "cooldown": 0
+              },
+              {
+                "id": "dash",
+                "label": "Sternensprung",
+                "effect": "damage",
+                "target": "enemy",
+                "power": 100,
+                "cooldown": 2,
+                "bonus_below_half": 50
+              }
+            ],
+            "fragment_item_id": "scout_fragment",
+            "recruit_cost": 3,
+            "train_resource_id": "holz",
+            "train_cost": 2,
+            "max_level": 5,
+            "max_rank": 3,
+            "rank_cost": 2,
+            "rank_item_id": "scout_fragment",
+            "equipment": [
+              {
+                "slot": "hand",
+                "item_id": "scout_staff",
+                "label": "Pfadstab",
+                "attack": 4
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "base": {
+    "waldabenteuer": {
+      "id": "waldabenteuer",
+      "name": "Basis",
+      "columns": 4,
+      "rows": 4,
+      "hq_building_id": "hq",
+      "hq_x": 0,
+      "hq_y": 0,
+      "starting_resources": [],
+      "starting_blueprint_ids": [],
+      "city": {
+        "districts": [
+          {
+            "id": "start",
+            "name": "Startviertel",
+            "x": 0,
+            "y": 0,
+            "columns": 4,
+            "rows": 4,
+            "requires": true
+          }
+        ]
+      }
+    }
+  },
+  "building": {
+    "hq": {
+      "id": "hq",
+      "name": "Zentrale",
+      "icon_asset_id": "hq_icon.png",
+      "width": 1,
+      "height": 1,
+      "max_count": 1,
+      "levels": [
+        {
+          "level": 1,
+          "costs": [],
+          "sprite_asset_id": "hq_1.png"
+        }
+      ]
+    },
+    "legend": {
+      "id": "legend",
+      "name": "Weltwahrzeichen",
+      "icon_asset_id": "legend_icon.png",
+      "width": 1,
+      "height": 1,
+      "max_count": 1,
+      "legendary": true,
+      "levels": [
+        {
+          "level": 1,
+          "costs": [],
+          "sprite_asset_id": "legend_1.png"
+        },
+        {
+          "level": 2,
+          "costs": [
+            {
+              "resource_id": "holz",
+              "amount": 2
+            }
+          ],
+          "sprite_asset_id": "legend_2.png",
+          "requires": {
+            "mission_completed": "boss"
+          }
+        }
+      ]
+    }
+  },
+  "resource": {
+    "holz": {
+      "id": "holz",
+      "name": "Holz",
+      "icon_asset_id": "holz.png",
+      "capacity": 40
+    }
+  },
+  "item": {
+    "scout_fragment": {
+      "id": "scout_fragment",
+      "name": "Scoutfragment",
+      "icon_asset_id": "scout_fragment.png"
+    },
+    "scout_staff": {
+      "id": "scout_staff",
+      "name": "Pfadstab",
+      "icon_asset_id": "scout_staff.png"
+    }
+  },
+  "reward": {
+    "first": {
+      "package": {
+        "name": "Scout-Freischaltung",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ],
+        "items": [
+          {
+            "item_id": "scout_fragment",
+            "amount": 3
+          }
+        ]
+      }
+    },
+    "second": {
+      "package": {
+        "name": "Ausrüstung",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ],
+        "items": [
+          {
+            "item_id": "scout_staff",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "third": {
+      "package": {
+        "name": "Kapitelabschluss",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ],
+        "items": [
+          {
+            "item_id": "scout_fragment",
+            "amount": 2
+          }
+        ]
+      }
+    },
+    "repeat": {
+      "package": {
+        "name": "Training",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 2
+          }
+        ],
+        "items": []
+      }
+    }
+  },
+  "mission": {
+    "erste_runde": {
+      "episode_id": "erste_runde",
+      "active_map_id": "dock",
+      "node_id": "knoten0",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "squad_battle",
+          "config": {
+            "title": "Lichtung",
+            "roster_id": "waldteam",
+            "team_size": 2,
+            "heroes": [
+              {
+                "id": "guard",
+                "name": "Waldwacht",
+                "role": "tank",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "shield",
+                    "label": "Schutzkreis",
+                    "effect": "shield",
+                    "target": "all_allies",
+                    "power": 18,
+                    "cooldown": 3
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "guide",
+                "name": "Pfadfinder",
+                "role": "support",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "heal",
+                    "label": "Heillicht",
+                    "effect": "heal",
+                    "target": "ally",
+                    "power": 100,
+                    "cooldown": 2
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "scout",
+                "name": "Sternenscout",
+                "role": "attacker",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "dash",
+                    "label": "Sternensprung",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 2,
+                    "bonus_below_half": 50
+                  }
+                ],
+                "fragment_item_id": "scout_fragment",
+                "recruit_cost": 3,
+                "train_resource_id": "holz",
+                "train_cost": 2,
+                "max_level": 5,
+                "max_rank": 3,
+                "rank_cost": 2,
+                "rank_item_id": "scout_fragment",
+                "equipment": [
+                  {
+                    "slot": "hand",
+                    "item_id": "scout_staff",
+                    "label": "Pfadstab",
+                    "attack": 4
+                  }
+                ]
+              }
+            ],
+            "waves": [
+              [
+                {
+                  "id": "thorn",
+                  "name": "Dornenling",
+                  "role": "controller",
+                  "hp": 35,
+                  "attack": 5,
+                  "speed": 20,
+                  "abilities": [
+                    {
+                      "id": "hit",
+                      "label": "Stoss",
+                      "effect": "damage",
+                      "target": "enemy",
+                      "power": 100,
+                      "cooldown": 0
+                    }
+                  ]
+                }
+              ]
+            ],
+            "synergy": {
+              "tag": "wald",
+              "count": 2,
+              "shield": 10
+            }
+          }
+        }
+      ],
+      "first_clear_reward_ids": [
+        "first"
+      ],
+      "repeat_reward_ids": [
+        "repeat"
+      ]
+    },
+    "zweite_runde": {
+      "episode_id": "zweite_runde",
+      "active_map_id": "dock",
+      "node_id": "knoten1",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "squad_battle",
+          "config": {
+            "title": "Dornenpfad",
+            "roster_id": "waldteam",
+            "team_size": 2,
+            "heroes": [
+              {
+                "id": "guard",
+                "name": "Waldwacht",
+                "role": "tank",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "shield",
+                    "label": "Schutzkreis",
+                    "effect": "shield",
+                    "target": "all_allies",
+                    "power": 18,
+                    "cooldown": 3
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "guide",
+                "name": "Pfadfinder",
+                "role": "support",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "heal",
+                    "label": "Heillicht",
+                    "effect": "heal",
+                    "target": "ally",
+                    "power": 100,
+                    "cooldown": 2
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "scout",
+                "name": "Sternenscout",
+                "role": "attacker",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "dash",
+                    "label": "Sternensprung",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 2,
+                    "bonus_below_half": 50
+                  }
+                ],
+                "fragment_item_id": "scout_fragment",
+                "recruit_cost": 3,
+                "train_resource_id": "holz",
+                "train_cost": 2,
+                "max_level": 5,
+                "max_rank": 3,
+                "rank_cost": 2,
+                "rank_item_id": "scout_fragment",
+                "equipment": [
+                  {
+                    "slot": "hand",
+                    "item_id": "scout_staff",
+                    "label": "Pfadstab",
+                    "attack": 4
+                  }
+                ]
+              }
+            ],
+            "waves": [
+              [
+                {
+                  "id": "thorn",
+                  "name": "Dornenling",
+                  "role": "controller",
+                  "hp": 55,
+                  "attack": 8,
+                  "speed": 20,
+                  "abilities": [
+                    {
+                      "id": "hit",
+                      "label": "Stoss",
+                      "effect": "damage",
+                      "target": "enemy",
+                      "power": 100,
+                      "cooldown": 0
+                    }
+                  ]
+                }
+              ]
+            ],
+            "synergy": {
+              "tag": "wald",
+              "count": 2,
+              "shield": 10
+            }
+          }
+        }
+      ],
+      "first_clear_reward_ids": [
+        "second"
+      ],
+      "repeat_reward_ids": [
+        "repeat"
+      ]
+    },
+    "boss": {
+      "episode_id": "boss",
+      "active_map_id": "dock",
+      "node_id": "knoten2",
+      "background": "wald.png",
+      "events": [
+        {
+          "type": "squad_battle",
+          "config": {
+            "title": "Windgeist",
+            "roster_id": "waldteam",
+            "team_size": 2,
+            "heroes": [
+              {
+                "id": "guard",
+                "name": "Waldwacht",
+                "role": "tank",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "shield",
+                    "label": "Schutzkreis",
+                    "effect": "shield",
+                    "target": "all_allies",
+                    "power": 18,
+                    "cooldown": 3
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "guide",
+                "name": "Pfadfinder",
+                "role": "support",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "heal",
+                    "label": "Heillicht",
+                    "effect": "heal",
+                    "target": "ally",
+                    "power": 100,
+                    "cooldown": 2
+                  }
+                ],
+                "starter": true,
+                "tags": [
+                  "wald"
+                ]
+              },
+              {
+                "id": "scout",
+                "name": "Sternenscout",
+                "role": "attacker",
+                "hp": 90,
+                "attack": 18,
+                "speed": 20,
+                "abilities": [
+                  {
+                    "id": "hit",
+                    "label": "Stoss",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 0
+                  },
+                  {
+                    "id": "dash",
+                    "label": "Sternensprung",
+                    "effect": "damage",
+                    "target": "enemy",
+                    "power": 100,
+                    "cooldown": 2,
+                    "bonus_below_half": 50
+                  }
+                ],
+                "fragment_item_id": "scout_fragment",
+                "recruit_cost": 3,
+                "train_resource_id": "holz",
+                "train_cost": 2,
+                "max_level": 5,
+                "max_rank": 3,
+                "rank_cost": 2,
+                "rank_item_id": "scout_fragment",
+                "equipment": [
+                  {
+                    "slot": "hand",
+                    "item_id": "scout_staff",
+                    "label": "Pfadstab",
+                    "attack": 4
+                  }
+                ]
+              }
+            ],
+            "waves": [
+              [
+                {
+                  "id": "thorn",
+                  "name": "Dornenling",
+                  "role": "controller",
+                  "hp": 75,
+                  "attack": 11,
+                  "speed": 20,
+                  "abilities": [
+                    {
+                      "id": "hit",
+                      "label": "Stoss",
+                      "effect": "damage",
+                      "target": "enemy",
+                      "power": 100,
+                      "cooldown": 0
+                    }
+                  ]
+                }
+              ],
+              [
+                {
+                  "id": "wind",
+                  "name": "Windgeist",
+                  "role": "attacker",
+                  "hp": 75,
+                  "attack": 11,
+                  "speed": 20,
+                  "abilities": [
+                    {
+                      "id": "hit",
+                      "label": "Stoss",
+                      "effect": "damage",
+                      "target": "enemy",
+                      "power": 100,
+                      "cooldown": 0
+                    }
+                  ]
+                }
+              ]
+            ],
+            "synergy": {
+              "tag": "wald",
+              "count": 2,
+              "shield": 10
+            }
+          }
+        }
+      ],
+      "first_clear_reward_ids": [
+        "third"
+      ],
+      "repeat_reward_ids": [
+        "repeat"
+      ]
+    }
+  },
+  "progression": {
+    "waldabenteuer": {
+      "id": "waldabenteuer",
+      "name": "Kampagne",
+      "areas": [
+        {
+          "area_id": "dock",
+          "requires": true
+        }
+      ],
+      "missions": [
+        {
+          "episode_id": "erste_runde",
+          "requires": true
+        },
+        {
+          "episode_id": "zweite_runde",
+          "requires": {
+            "mission_completed": "erste_runde"
+          }
+        },
+        {
+          "episode_id": "boss",
+          "requires": {
+            "mission_completed": "zweite_runde"
+          }
+        }
+      ],
+      "required_path": [
+        {
+          "mission": "erste_runde",
+          "count": 1
+        },
+        {
+          "mission": "zweite_runde",
+          "count": 1
+        },
+        {
+          "mission": "boss",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

@@ -208,3 +208,9 @@ Vollständiges Content-Schema (verbindlich): `data/_authoring/JSON_SCHEMA_REFERE
 Visuelles Zielbild dazu: `docs/design/README.md`.
 
 - **Runner (V2, Boden/Flug/Tor)**: `frontend/src/app/features/events/runner/` (deterministische Tick-Regeln, UI, Lebenszyklus); `backend/src/Authoring/RunnerRules.php` (nur Autorenprüfung), V2-Mechanik-/Schema-Katalog.
+
+### Eigenständige Welttypen
+- Welttyp-Vertrag: world_type in ContentSchemaCatalog, WorldTypeRules, DraftGraph und ContentReader (API-Lesesicht ohne künstliche Karten).
+- Direkte Partiewelt: frontend/src/app/features/single-game, single-game.rules.ts, SingleGameRules, SavegameValidator; der echte Kartenduell-Kern ist derselbe wie bei Missionsduellen.
+- Helden-RPG: frontend/src/app/features/hero-rpg, HeroRpgRules, hero_prepared in world-actions; gemeinsam mit squad_battle gespeicherter Heldenbestand.
+- Galaxie und typbezogener Einstieg: world-type.rules.ts, world-config.resolver.ts und app.routes.ts.

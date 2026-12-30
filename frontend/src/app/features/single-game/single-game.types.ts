@@ -32,7 +32,7 @@ export function isSingleGameConfig(raw:unknown):raw is SingleGameConfig {
   if(!raw||typeof raw!=='object')return false;
   const g=raw as SingleGameConfig;
   const ids=(v:unknown):boolean=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(identifier)&&new Set(v).size===v.length;
-  return g.kind==='card_duel'&&isDuelConfig(g.config)&&!!g.rewards&&ids(g.rewards.win)&&ids(g.rewards.loss)&&
+  return g.kind==='card_duel'&&isDuelConfig(g.config)&&g.config.cards.every(c=>c.unlock_item_id===undefined)&&!!g.rewards&&ids(g.rewards.win)&&ids(g.rewards.loss)&&
     (g.rewards.draw===undefined||ids(g.rewards.draw))&&(g.cosmetics===undefined||
     (Array.isArray(g.cosmetics)&&g.cosmetics.length<=24&&g.cosmetics.every(c=>c&&identifier(c.id)&&typeof c.label==='string'&&c.label.trim().length>0&&c.label.length<=120&&
     (c.unlock_item_id===undefined||identifier(c.unlock_item_id))&&(c.sprite===undefined||typeof c.sprite==='string'))&&new Set(g.cosmetics.map(c=>c.id)).size===g.cosmetics.length));

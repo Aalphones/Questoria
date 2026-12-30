@@ -31,7 +31,9 @@ final readonly class DraftReader
                 throw new DomainException('forbidden');
             }
             $items = $tags ? [] : $this->rows(
-                "SELECT world_id, slug, status, active_release_id, visibility, owner_id AS owner_account_id, blocked
+                "SELECT world_id, slug, status, active_release_id, visibility, owner_id AS owner_account_id, blocked,
+                 COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(r.definition, '$.world_type')) FROM release_objects r
+                 WHERE r.world_id = worlds.world_id AND r.release_id = worlds.active_release_id AND r.kind = 'world' AND r.object_id = worlds.world_id), 'adventure') AS world_type
                  FROM worlds WHERE LOCATE(?, COALESCE(slug, '')) > 0 ORDER BY world_id",
                 [$query],
             );
@@ -43,7 +45,10 @@ final readonly class DraftReader
             return $this->page($items, [$filter, $query, $tags], $cursor);
         }
         $rows = $this->rows(
-            "SELECT w.world_id, w.slug, w.status, w.active_release_id, w.visibility, w.owner_id = ? AS is_own,
+            "SELECT w.world_id, w.slug, w.status, w.active_release_id, w.visibility,
+             COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(r.definition, '$.world_type')) FROM release_objects r
+             WHERE r.world_id = w.world_id AND r.release_id = w.active_release_id AND r.kind = 'world' AND r.object_id = w.world_id), 'adventure') AS world_type,
+             w.owner_id = ? AS is_own,
              EXISTS (SELECT 1 FROM world_grants g WHERE g.world_id = w.world_id AND g.user_id = ?
              AND g.permission = 'play' AND g.status = 'active') AS is_shared
              FROM worlds w WHERE ((? = 1 AND w.status = 'active' AND w.active_release_id IS NOT NULL)
@@ -168,6 +173,7 @@ final readonly class DraftReader
         $info['areas'] = [];
         $objects = $this->objects($world, $context);
         $info['schema_version'] = $objects["world/$world"]['definition']['schema_version'] ?? 1;
+        $info['world_type'] = WorldTypeRules::type($objects["world/$world"]['definition'] ?? []);
         foreach ($objects as $object) {
             if ($object['kind'] === 'area') {
                 $info['areas'][] = ['id' => $object['id'], 'name' => $object['definition']['name']];

@@ -25,3 +25,5 @@ section{padding:1rem 0}
 .inventory>div>span{margin-left:auto;color:#ffd173}
 .notice{color:#ffe0a2;min-height:1.2em}.resume{margin:.6rem 0}
 @media(max-width:600px){.rpg-header{align-items:flex-start}.formation li{flex-wrap:wrap}.tabs{gap:.3rem}button,.action,.back{padding:.5rem}.campaign-count{font-size:.9rem}}
+
+.encounter{display:block;color:#e5efdc;font-size:.85em;margin-top:.25em}.filters{display:flex;flex-wrap:wrap;gap:.8rem;margin:.75rem 0}.filters label{display:grid;gap:.3rem}.filters select{font:inherit;color:#fff;background:#284940;border:1px solid #6c9688;border-radius:.4rem;padding:.45rem}

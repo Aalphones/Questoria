@@ -39,13 +39,14 @@ final class HeroRpgRules
                 $battles[$id] = true;
             }
         }
-        foreach ($root['maps'] ?? [] as $map) {
+        $maps = array_replace(array_column($root['maps'] ?? [], null, 'id'), $objects['area'] ?? []);
+        foreach ($maps as $map) {
             foreach ($map['nodes'] as $node) {
                 $id = $node['episode_ref'] ?? null;
-                if (($node['kind'] ?? '') === 'boss' && $id !== null &&
-                    isset($objects['mission'][$id]) && !isset($battles[$id])) {
+                if ($id !== null && ($node['kind'] ?? '') !== 'reward' &&
+                    isset($objects['mission'][$id]) && !($objects['mission'][$id]['optional'] ?? false) && !isset($battles[$id])) {
                     throw new DraftError('invalid_value', "/mission/$id/events",
-                        hint: 'Ein Helden-RPG-Boss benötigt eine squad_battle-Begegnung.');
+                        hint: 'Jedes Hauptlevel der Helden-RPG-Kampagne benötigt eine squad_battle-Begegnung.');
                 }
             }
         }

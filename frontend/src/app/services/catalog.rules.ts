@@ -153,7 +153,7 @@ function cityRule({ districts, water, roads, rocks, landmarks, expansion }: City
 export function catalogRules(config: WorldConfig): WorldRules {
   const data = config.economy;
   const singleGame = (config as WorldConfig & {single_game?: unknown}).single_game;
-  const direct = isSingleGameConfig(singleGame) ? { singleGame } : {};
+  const direct = config.world_type === 'single_game' && isSingleGameConfig(singleGame) ? { singleGame } : {};
   if (!data) return { buildings: {}, ...direct };
   const rewards = Object.fromEntries(
     Object.entries(data.reward).map(([id, row]): [string, RewardPackage] => [
@@ -204,8 +204,7 @@ export function catalogRules(config: WorldConfig): WorldRules {
     ),
   );
   const cards = new Set((config.cards?.cards ?? []).map(({ id }) => id));
-  const raw=(config as WorldConfig & {world_type?:string;hero_rpg?:unknown});
-  const heroRpg=raw.world_type==='hero_rpg'&&isHeroRpgConfig(raw.hero_rpg)?raw.hero_rpg:undefined;
+  const heroRpg = config.world_type === 'hero_rpg' && isHeroRpgConfig(config.hero_rpg) ? config.hero_rpg : undefined;
   const rules = { ...direct, buildings, items, ideas, rewards, cards, missions: data.mission, labels: labelsOf(config, data), ...(heroRpg?{heroRpg}:{}) };
   if (!config.base_id) return rules;
   const base = data.base[config.base_id];
@@ -294,6 +293,7 @@ export function keepsEconomy(
   world: WorldProgress,
 ): boolean {
   if (!keepsHeroRoster(previous.heroRpg,next.heroRpg,previous.heroRpg?world.heroRosters?.[previous.heroRpg.roster_id]:undefined))return false;
+  if (previous.singleGame && (!next.singleGame || (world.singleGame?.equipped && !next.singleGame.cosmetics?.some(c=>c.id===world.singleGame?.equipped)))) return false;
   const before = previous.base;
   const after = next.base;
   if (before === undefined) return true;

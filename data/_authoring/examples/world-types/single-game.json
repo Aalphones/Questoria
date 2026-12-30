@@ -1,0 +1,263 @@
+{
+  "world": {
+    "kartendorf": {
+      "theme_id": "kartendorf",
+      "title": "Kartendorf",
+      "subject": "Single-Game",
+      "art_style": "Original painted game art with clear silhouettes and warm lighting.",
+      "schema_version": 2,
+      "world_type": "single_game",
+      "base_id": "kartendorf",
+      "progression_id": "kartendorf",
+      "single_game": {
+        "kind": "card_duel",
+        "config": {
+          "title": "Waldwacht",
+          "profile": "rows",
+          "rows": [
+            {
+              "id": "brook",
+              "label": "Bach",
+              "capacity": 3
+            },
+            {
+              "id": "hill",
+              "label": "Hügel",
+              "capacity": 3
+            },
+            {
+              "id": "forest",
+              "label": "Wald",
+              "capacity": 3
+            }
+          ],
+          "cards": [
+            {
+              "id": "owl",
+              "label": "Eule",
+              "description": "Verstärkt die eigene Karte beim Ausspielen.",
+              "cost": 1,
+              "power": 3,
+              "health": 3,
+              "effects": [
+                {
+                  "trigger": "play",
+                  "target": "self",
+                  "kind": "boost",
+                  "amount": 2
+                }
+              ]
+            },
+            {
+              "id": "fox",
+              "label": "Fuchs",
+              "description": "Trifft eine gegnerische Karte.",
+              "cost": 2,
+              "power": 4,
+              "health": 2,
+              "effects": [
+                {
+                  "trigger": "play",
+                  "target": "selected_enemy",
+                  "kind": "damage",
+                  "amount": 2
+                }
+              ]
+            },
+            {
+              "id": "oak",
+              "label": "Eiche",
+              "description": "Erhält einen Schutzschild.",
+              "cost": 2,
+              "power": 2,
+              "health": 4,
+              "effects": [
+                {
+                  "trigger": "play",
+                  "target": "self",
+                  "kind": "shield",
+                  "amount": 2
+                }
+              ]
+            }
+          ],
+          "player_deck": [
+            "owl",
+            "owl",
+            "fox",
+            "oak",
+            "oak",
+            "fox"
+          ],
+          "opponent_deck": [
+            "owl",
+            "owl",
+            "fox",
+            "oak",
+            "oak",
+            "fox"
+          ],
+          "max_copies": 3,
+          "initial_hand": 3,
+          "deckbuilding": true,
+          "energy": 3,
+          "energy_growth": 1,
+          "draw_per_turn": 1,
+          "max_turns": 12,
+          "rounds_to_win": 2,
+          "max_rounds": 3,
+          "endurance": 15,
+          "seed": 342
+        },
+        "rewards": {
+          "win": [
+            "gewinn"
+          ],
+          "loss": [
+            "teilnahme"
+          ]
+        },
+        "cosmetics": [
+          {
+            "id": "bunt",
+            "label": "Bunte Kartenwerkstatt",
+            "unlock_item_id": "farbe",
+            "sprite": "farbmotiv.png"
+          }
+        ]
+      }
+    }
+  },
+  "base": {
+    "kartendorf": {
+      "id": "kartendorf",
+      "name": "Basis",
+      "columns": 4,
+      "rows": 4,
+      "hq_building_id": "hq",
+      "hq_x": 0,
+      "hq_y": 0,
+      "starting_resources": [],
+      "starting_blueprint_ids": [],
+      "city": {
+        "districts": [
+          {
+            "id": "start",
+            "name": "Startviertel",
+            "x": 0,
+            "y": 0,
+            "columns": 4,
+            "rows": 4,
+            "requires": true
+          }
+        ]
+      }
+    }
+  },
+  "building": {
+    "hq": {
+      "id": "hq",
+      "name": "Zentrale",
+      "icon_asset_id": "hq_icon.png",
+      "width": 1,
+      "height": 1,
+      "max_count": 1,
+      "levels": [
+        {
+          "level": 1,
+          "costs": [],
+          "sprite_asset_id": "hq_1.png"
+        },
+        {
+          "level": 2,
+          "costs": [
+            {
+              "resource_id": "holz",
+              "amount": 4
+            }
+          ],
+          "sprite_asset_id": "hq_2.png"
+        }
+      ]
+    },
+    "legend": {
+      "id": "legend",
+      "name": "Weltwahrzeichen",
+      "icon_asset_id": "legend_icon.png",
+      "width": 1,
+      "height": 1,
+      "max_count": 1,
+      "legendary": true,
+      "levels": [
+        {
+          "level": 1,
+          "costs": [],
+          "sprite_asset_id": "legend_1.png"
+        }
+      ]
+    }
+  },
+  "resource": {
+    "holz": {
+      "id": "holz",
+      "name": "Holz",
+      "icon_asset_id": "holz.png",
+      "capacity": 40
+    }
+  },
+  "reward": {
+    "gewinn": {
+      "package": {
+        "name": "Sieg",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 4
+          }
+        ],
+        "items": [
+          {
+            "item_id": "farbe",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "teilnahme": {
+      "package": {
+        "name": "Teilnahme",
+        "resources": [
+          {
+            "resource_id": "holz",
+            "amount": 2
+          }
+        ],
+        "items": []
+      }
+    }
+  },
+  "item": {
+    "farbe": {
+      "id": "farbe",
+      "name": "Farbabzeichen",
+      "icon_asset_id": "farbe.png"
+    }
+  },
+  "progression": {
+    "kartendorf": {
+      "id": "kartendorf",
+      "name": "Stadtausbau",
+      "areas": [],
+      "missions": [],
+      "required_path": [
+        {
+          "match": "loss",
+          "count": 2
+        },
+        {
+          "upgrade": "hq"
+        }
+      ]
+    }
+  }
+}

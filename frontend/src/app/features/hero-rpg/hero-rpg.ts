@@ -27,6 +27,8 @@ export class HeroRpg {
   readonly world=input<WorldContext|null>(null);
   protected readonly selected=signal<Tab>('campaign');
   protected readonly busy=signal(false);
+  protected readonly heroFilter=signal('all');
+  protected readonly roleFilter=signal('all');
   protected readonly notice=signal('');
   protected readonly tabs:readonly {id:Tab;name:string}[]=[
     {id:'campaign',name:'Kampagne'},{id:'heroes',name:'Helden'},{id:'team',name:'Team'},
@@ -49,6 +51,24 @@ export class HeroRpg {
   protected readonly cleared=computed(()=>this.campaign().flatMap(c=>c.missions).filter(m=>m.state==='done').length);
   protected readonly total=computed(()=>this.campaign().flatMap(c=>c.missions).length);
   protected readonly team=computed(()=>this.owned()?.roster.team.flatMap(id=>this.config()?.heroes.filter(h=>h.id===id)??[])??[]);
+  protected readonly heroList=computed(()=>this.config()?.heroes.filter(h=>
+    (this.heroFilter()==='all'||(this.heroFilter()==='owned'?this.level(h)>0:this.level(h)===0))&&
+    (this.roleFilter()==='all'||this.roleFilter()===h.role))??[]);
+  protected readonly teamAttack=computed(()=>this.team().reduce((sum,h)=>sum+this.stats(h).attack,0));
+  protected readonly teamHealth=computed(()=>this.team().reduce((sum,h)=>sum+this.stats(h).hp,0));
+  protected encounter(id:string){
+    const w=this.world(),mission=w?.economy?.mission[id];
+    const battles=Object.values(mission?.heroBattles??{});
+    const waves=battles.reduce((n,b)=>n+b.waves.length,0);
+    const enemies=battles.flatMap(b=>b.waves.flat()).length;
+    const bonus=battles.flatMap(b=>b.synergy?[b.synergy]:[]);
+    const synergy=bonus.map(b=>({
+      tag:b.tag,active:this.team().filter(h=>h.tags?.includes(b.tag)).length>=b.count,count:b.count,shield:b.shield,
+    }));
+    const ids=this.progress.isEpisodeCompleted(this.themeId(),id)?mission?.repeat_reward_ids:mission?.first_clear_reward_ids;
+    const rewards=(ids??[]).map(reward=>w?.economy?.reward[reward]?.name??reward);
+    return {waves,enemies,synergy,rewards};
+  }
   protected readonly resourceRows=computed(()=>this.inventory('resources'));
   protected readonly itemRows=computed(()=>this.inventory('items'));
   constructor(){

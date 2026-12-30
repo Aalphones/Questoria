@@ -2165,3 +2165,35 @@ denselben Heldenbestand; bei geändertem Team beginnt eine laufende
 Kampfbegegnung neu. Normale Abenteuer mit eingebettetem squad_battle ändern sich
 nicht. Bezahlte Heldenstufen, Ränge und Ausrüstung dürfen bei einem Releasewechsel
 nicht verschwinden.
+
+## Drei Welttypen (Schema 2)
+
+`world.world_type` unterscheidet eigenständig `adventure` (Standard für bestehende
+Welten), `single_game` und `hero_rpg`. Andere Werte und Konfigurationen, die
+nicht zum Typ gehören, werden abgelehnt. Den Typ beim Erstellen festlegen;
+`upgrade_world` kann die Konfiguration des vorhandenen Typs weiterentwickeln,
+nicht aber den Typ wechseln.
+
+Eine Single-Game-Welt verwendet `single_game.kind: "card_duel"` samt regulärer
+Kartenduell-Konfiguration und mindestens je einer gültigen Sieg- und
+Niederlagen-Prämie (Stadtressourcen), optional Unentschieden. Beim Weglassen
+der Unentschieden-Prämie gilt die Niederlagen-Prämie. Der Deckpool ist
+für alle verfügbar; nur Kosmetik wird durch Items freigeschaltet. Eine
+reguläre Partie vergibt Prämien genau einmal, Abbruch vergibt nichts.
+Keine Karten, Kapitel, Lernstufenauswahl oder künstlichen Missionen nötig:
+`maps` und `arc_overview` im authored Weltobjekt weglassen.
+`progression.required_path` kann `{"match":"loss","count":2}` enthalten
+und rechnet konservativ die Prämie aus zwei beendeten Niederlagen.
+
+Eine Helden-RPG-Welt enthält Karten und Kapitel und zusätzlich
+`hero_rpg: {roster_id,team_size,heroes}`. Dieser Katalog ist derselbe wie
+in den `squad_battle`-Begegnungen der Kampagne; Hauptlevel benötigen einen
+Kampf. Der RPG-Hub ermöglicht Ausrüstung, Training, Rang und freie
+Teamaufstellung vor dem Kampf. Ein neues Release erhält erworbene Helden
+und Ausrüstung. Beide Typen verwenden die gemeinsame Stadt und den
+bestehenden Belohnungs- und Inventarkatalog.
+
+Die vollständigen Autorenbeispiele unter
+`data/_authoring/examples/world-types/` enthalten je eine normale Stadt,
+ein legendäres Bauwerk und nachvollziehbare Prämien-/Kampagnenfortschritte.
+`get_capabilities` nennt die Welttypen separat von den Eventtypen.
