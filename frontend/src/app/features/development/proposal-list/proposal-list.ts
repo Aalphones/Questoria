@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -8,6 +8,8 @@ import type { ProposalSummary } from '../../../models/development.types';
 import { apiError } from '../../../services/api-error';
 import { DevelopmentService } from '../../../services/development.service';
 import { proposalState } from '../development.labels';
+
+type ProposalFilter = 'open' | 'done' | 'rejected';
 
 interface Row {
   readonly id: string;
@@ -26,7 +28,18 @@ export class ProposalList implements OnInit {
   private readonly service = inject(DevelopmentService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly rows = signal<readonly Row[]>([]);
+  private readonly proposals = signal<readonly ProposalSummary[]>([]);
+  protected readonly filter = signal<ProposalFilter>('open');
+  protected readonly openCount = computed(() => this.proposals().filter((proposal) => this.isOpen(proposal)).length);
+  protected readonly doneCount = computed(() => this.proposals().filter((proposal) => proposal.done).length);
+  protected readonly rejectedCount = computed(() => this.proposals().filter((proposal) => proposal.status === 'rejected').length);
+  protected readonly rows = computed(() =>
+    this.proposals()
+      .filter((proposal) => this.filter() === 'open'
+        ? this.isOpen(proposal)
+        : this.filter() === 'done' ? proposal.done : proposal.status === 'rejected')
+      .map((proposal) => this.toRow(proposal)),
+  );
   protected readonly loading = signal(true);
   protected readonly error = signal('');
 
@@ -38,12 +51,16 @@ export class ProposalList implements OnInit {
     this.error.set('');
     try {
       const proposals = await firstValueFrom(this.service.proposals().pipe(takeUntilDestroyed(this.destroyRef)));
-      this.rows.set(proposals.map((proposal: ProposalSummary) => this.toRow(proposal)));
+      this.proposals.set(proposals);
     } catch (error) {
       this.error.set(apiError(error, 'Die Vorschläge konnten nicht geladen werden. Versuche es noch einmal.'));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private isOpen(proposal: ProposalSummary): boolean {
+    return !proposal.done && proposal.status !== 'rejected';
   }
 
   private toRow(proposal: ProposalSummary): Row {
