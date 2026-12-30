@@ -7,7 +7,7 @@ import { StagePause } from '../../features/episode/stage-pause';
 @Component({
   selector:'qst-solved-transition',
   changeDetection:ChangeDetectionStrategy.OnPush,
-  template:`@if(solved()) {
+  template:`@if(solved() && badge()) {
     <div class="success" [class.paused]="paused()">
       <span class="badge" aria-hidden="true">✓</span>
       <span class="visually-hidden" role="status">Geschafft!</span>
@@ -27,11 +27,14 @@ import { StagePause } from '../../features/episode/stage-pause';
 })
 export class SolvedTransition {
   readonly solved=input.required<boolean>();
+  readonly blocked=input(false);
+  readonly delayMs=input(850);
+  readonly badge=input(true);
   readonly completed=output<void>();
   private readonly pause=inject(StagePause,{optional:true});
   private readonly doc=inject(DOCUMENT);
   private readonly hidden=signal(this.doc.hidden);
-  protected readonly paused=()=>this.hidden() || (this.pause?.isOpen() ?? false);
+  protected readonly paused=()=>this.hidden() || this.blocked() || (this.pause?.isOpen() ?? false);
   private emitted=false;
   constructor(){
     const visibility=()=>this.hidden.set(this.doc.hidden);
@@ -47,7 +50,7 @@ export class SolvedTransition {
         if(this.emitted || !this.solved() || this.paused())return;
         this.emitted=true;
         this.completed.emit();
-      },850);
+      },Math.max(850,this.delayMs()));
       cleanup(()=>clearTimeout(timer));
     });
   }

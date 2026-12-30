@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import {StrategyPullTab} from './strategy-pull-tab';
 import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
 
@@ -45,7 +46,7 @@ import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
 
 @Component({
-  selector: 'qst-strategy',imports:[StrategyPullTab,OperationsPanel,ManagementPanel,ManagementMap],
+  selector: 'qst-strategy',imports:[SolvedTransition,StrategyPullTab,OperationsPanel,ManagementPanel,ManagementMap],
   templateUrl: './strategy.html',
   styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss','./strategy-economy.scss','./strategy-development.scss','./strategy-terrain.scss','./strategy-controls.scss','./strategy-projectile.scss','./strategy-construction.scss','./strategy-large.scss','./strategy-tactics.scss'],
   host: { class: 'episode-stage-fill' },

@@ -92,8 +92,10 @@
     </div></div>
    }
   </div>
-  @if(b.status==='won'&&!motion()){<div class="result win"><h3>Geschafft!</h3><button class="primary" (click)="complete()" [disabled]="submitting()">Weiter</button></div>}
+  @if(b.status==='won'&&!motion()){<div class="result win"><h3>Geschafft!</h3></div>}
   @else if(b.status==='lost'&&!motion()){<div class="result"><h3>Neuer Versuch</h3><button (click)="retry()">Erneut versuchen</button><button (click)="prepareTeam()">Team</button></div>}
  }
 }@else if(message()){<p role="alert" class="prep-message">{{message()}}</p>}
 </section>
+
+<qst-solved-transition [solved]="battle()?.status==='won' && !motion()" [blocked]="optionsOpen() || submitting()" [badge]="false" [delayMs]="1500" (completed)="complete()" />

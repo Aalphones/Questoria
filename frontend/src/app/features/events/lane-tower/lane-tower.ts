@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { EventContext } from '../../../models/event-runtime.types';
@@ -17,6 +18,7 @@ interface TowerFlash { id:string; lane:number; position:number; label:string; ki
 interface IncomeFly { id:string; x:number; y:number; dx:number; dy:number; amount:number; }
 
 @Component({
+  imports:[SolvedTransition],
   selector:'qst-lane-tower',
   templateUrl:'./lane-tower.html',
   styleUrls:['./lane-tower.scss','./lane-tower-mobile.scss'],

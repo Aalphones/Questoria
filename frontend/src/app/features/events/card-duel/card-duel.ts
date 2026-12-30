@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { pulseHaptic } from '../../../services/haptics';
 import { InputModeService } from '../../../services/input-mode.service';
 import { NgTemplateOutlet } from '@angular/common';
@@ -15,7 +16,7 @@ interface VanishedCard { uid:string; card:string; x:number; y:number; width:numb
 
 @Component({
   selector:'qst-card-duel',
-  imports:[NgTemplateOutlet],
+  imports:[SolvedTransition,NgTemplateOutlet],
   templateUrl:'./card-duel.html',
   styleUrls:['./card-duel.scss','./card-duel-legacy-mobile.scss','./card-duel-faithful.scss','./card-duel-profiles.scss','./card-duel-responsive.scss','./card-duel-visual.scss','./card-duel-visual-board.scss','./card-duel-visual-responsive.scss','./card-duel-drop.scss'],
   changeDetection:ChangeDetectionStrategy.OnPush,

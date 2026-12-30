@@ -54,7 +54,7 @@
       @if(notice()){<p role="status" class="notice">{{notice()}}</p>}
       @if(s.phase==='won'||s.phase==='lost'){
         <div class="tower-overlay"><div class="result-panel"><span class="outcome-icon" aria-hidden="true">{{s.phase==='won'?'🏆':'◇'}}</span><h2>{{s.phase==='won'?'Ziel geschützt!':'Verteidigung durchbrochen'}}</h2>
-        @if(s.phase==='won'){<button type="button" class="primary" (click)="done()">Weiter ›</button>}@else{<button type="button" class="primary" (click)="retry()">Nochmal ↻</button>}
+        @if(s.phase==='lost'){<button type="button" class="primary" (click)="retry()">Nochmal ↻</button>}
         </div></div>
       }@else if(paused()&&!stage.isOpen()&&!settingsOpen()){
         <div class="tower-overlay"><button type="button" class="primary resume" (click)="togglePause()" aria-label="Fortsetzen">▶</button></div>
@@ -98,3 +98,5 @@
     </span>}
   </section>
 }
+
+<qst-solved-transition [solved]="state()?.phase==='won'" [blocked]="settingsOpen()" [badge]="false" [delayMs]="1500" (completed)="done()" />

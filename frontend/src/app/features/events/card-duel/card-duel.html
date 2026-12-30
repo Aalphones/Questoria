@@ -193,7 +193,7 @@
       <section class="result" aria-live="polite">
         <div class="medal">{{state().winner===0?'✦':state().winner===1?'◇':'＝'}}</div>
         <h3>{{state().winner===0?'Sieg!':state().winner===1?'Niederlage':'Unentschieden'}}</h3>
-        @if(!direct()){<button [disabled]="locked()" (click)="retry()">Erneut spielen</button>@if(state().winner===0 || config().allow_loss){<button [disabled]="locked()" class="primary" (click)="complete()">Weiter</button>}}
+        @if(!direct() && state().winner!==0 && !config().allow_loss){<button [disabled]="locked()" (click)="retry()">Erneut spielen</button>}
       </section>
     }@else{
       <div class="card-dock">
@@ -247,3 +247,5 @@
     <strong>{{card(g.source.id).label}}</strong><span>{{g.decision?.kind==='move'?'✓':g.decision?'…':'×'}}</span>
   </span>}
 </section>
+
+<qst-solved-transition [solved]="!direct() && state().phase==='over' && (state().winner===0 || !!config().allow_loss) && !locked()" [blocked]="helpOpen() || inspectOpen()" [badge]="false" [delayMs]="1500" (completed)="complete()" />

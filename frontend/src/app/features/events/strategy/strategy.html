@@ -99,7 +99,7 @@
       }
       @if(fault()){<div class="veil"><div class="panel"><h2>Partie angehalten</h2><p>{{fault()}}</p>@if(canRetry()){<button class="primary" (click)="retrySave()" [disabled]="writing()">Speichern wiederholen</button>}</div></div>}
       @if(state()?.phase==='won'||state()?.phase==='lost'||state()?.phase==='draw'){
-        <div class="veil"><div class="panel"><div class="large-symbol">{{state()?.phase==='won'?'🏆':'◇'}}</div><h2>{{config().sandbox?'Sandbox beendet':state()?.phase==='won'?'Ziel erreicht!':state()?.phase==='draw'?'Unentschieden':'Partie beendet'}}</h2>@if(!direct()){@if(state()?.phase==='won'){<button class="primary" (click)="done()">Weiter ▶</button>}@else{<button class="primary" (click)="retry()">Erneut versuchen ↻</button>}}</div></div>
+        <div class="veil"><div class="panel"><div class="large-symbol">{{state()?.phase==='won'?'🏆':'◇'}}</div><h2>{{config().sandbox?'Sandbox beendet':state()?.phase==='won'?'Ziel erreicht!':state()?.phase==='draw'?'Unentschieden':'Partie beendet'}}</h2>@if(!direct() && state()?.phase!=='won'){<button class="primary" (click)="retry()">Erneut versuchen ↻</button>}</div></div>
       }
     </div>
     @if(!operationsWorkspace()){
@@ -247,3 +247,5 @@
     </aside>
   </div>
 </section>
+
+<qst-solved-transition [solved]="!direct() && state()?.phase==='won' && !writing()" [blocked]="shellToolsOpen()" [badge]="false" [delayMs]="1500" (completed)="done()" />

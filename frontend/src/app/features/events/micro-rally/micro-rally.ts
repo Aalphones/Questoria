@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
   inject, input, NgZone, output, signal, untracked, viewChild } from '@angular/core';
 import type { EventContext } from '../../../models/event-runtime.types';
@@ -15,6 +16,7 @@ import { RallyRenderer } from './rally-render';
 
 const NEUTRAL:DriverInput={steer:0,throttle:0,brake:0,drift:false};
 @Component({
+  imports:[SolvedTransition],
   selector:'qst-micro-rally',templateUrl:'./micro-rally.html',styleUrls:['./micro-rally.scss','./rally-garage.scss','./rally-controls.scss'],
   changeDetection:ChangeDetectionStrategy.OnPush,
   host:{class:'episode-stage-fill',role:'group','[attr.aria-label]':'config().title',

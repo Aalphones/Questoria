@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { RunnerPointers } from './runner-pointer';
 import { InputModeService, pulseHaptic } from '../../../services/input-mode.service';
 import { activeModule } from './runner.rules';
@@ -13,6 +14,7 @@ import { RunnerMotion } from './runner-projection';
 import { RunnerRenderer } from './runner-render';
 
 @Component({
+  imports:[SolvedTransition],
   selector: 'qst-runner',
   templateUrl: './runner.html',
   styleUrl: './runner.scss',
@@ -174,8 +176,7 @@ export class Runner {
           if(i===6)this.zone.run(()=>this.freeze());else this.move(commands[i]);
         }else if((i===4||i===6)&&!this.stagePause.isOpen())this.zone.run(()=>{
           if(this.state()?.result==='running')this.start();
-          else if(this.state()?.result==='success')this.finish();
-          else this.retry();
+          else if(this.state()?.result!=='success')this.retry();
         });
       }
     });

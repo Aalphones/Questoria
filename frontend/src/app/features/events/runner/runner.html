@@ -55,7 +55,7 @@
           <button type="button" (click)="start()">{{player.distance?'Fortsetzen':config().profile==='flight'?'Abheben':'Loslaufen'}}</button>
           @if(player.distance){<button class="secondary" type="button" (click)="retry()">Neustart</button>}
         }@else if(player.result==='success'){
-          <h3>Ziel erreicht!</h3><p>{{player.pickups}} Fundstücke, {{player.score}} Punkte.</p><button type="button" (click)="finish()">Weiter →</button>
+          <h3>Ziel erreicht!</h3><p>{{player.pickups}} Fundstücke, {{player.score}} Punkte.</p>
         }@else{
           <h3>Fast geschafft!</h3><p>{{player.health<=0?'Weiche den Hindernissen aus!':'Es fehlen Ziele. Versuch eine andere Route!'}}</p>
           <button type="button" (click)="retry()">Noch einmal</button>
@@ -64,3 +64,5 @@
     }
   }
 </section>
+
+<qst-solved-transition [solved]="state()?.result==='success'" [blocked]="optionsOpen()" [badge]="false" [delayMs]="1500" (completed)="finish()" />

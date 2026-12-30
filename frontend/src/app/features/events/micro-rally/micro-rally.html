@@ -90,8 +90,7 @@
           <p>Gesamt {{format(s.cars[0].finish)}} · Beste Runde {{format(s.cars[0].bestLap)}}</p>
           <p>{{s.cars[0].collisions}} Kontakte @if(best()){ · Bestzeit dieses Geräts {{format(best())}} }</p>
           @if(config().target_ms;as target){<p>{{ms(s.cars[0].finish)<=target?'Zielzeit erreicht!':'Zielzeit noch nicht erreicht.'}}</p>}
-          @if(externalState()===null){<button class="primary" type="button" (click)="finish()" [disabled]="waiting()">Weiter</button>}
-          <button type="button" (click)="retry()" [disabled]="waiting()">Noch einmal</button>
+          @if(externalState()!==null){<button type="button" (click)="retry()" [disabled]="waiting()">Noch einmal</button>}
         </div>
       } @else if (s.result==='timeout') {
         <div class="overlay"><h3>Zeit abgelaufen</h3><p>Versuch eine andere Ideallinie.</p><button type="button" (click)="retry()" [disabled]="waiting()">Neu starten</button></div>
@@ -153,3 +152,5 @@
   }
 
 </section>
+
+<qst-solved-transition [solved]="externalState()===null && started() && state()?.result==='finished' && !waiting()" [blocked]="settingsOpen()" [badge]="false" [delayMs]="1500" (completed)="finish()" />

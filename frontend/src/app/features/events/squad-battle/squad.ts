@@ -1,3 +1,4 @@
+import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { pulseHaptic } from '../../../services/haptics';
@@ -14,6 +15,7 @@ import { Ability, abilityDescription, actor, autoBattleMove, basicAbility, ready
 interface Flight { key:string; x:number;y:number;length:number;angle:number;kind:string; }
 
 @Component({
+  imports:[SolvedTransition],
  selector:'qst-squad-battle', changeDetection:ChangeDetectionStrategy.OnPush,
  templateUrl:'./squad.html',styleUrls:['./squad.scss','./squad-arena.scss','./squad-prep.scss','./squad-controls.scss','./formation-drag.scss'], host:{class:'episode-stage-fill'},
 })
