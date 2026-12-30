@@ -2214,6 +2214,20 @@ verwenden. Der globale Bestandsledger und alte Partien ohne Modul bleiben
 unverändert. Kein Austausch zwischen freiem Partieinventar und Stadt,
 noch kein Handel, Bewohnerbedarf oder Wasser-/Lufttransport.
 
+Optionales Modul `civic` setzt `logistics` voraus. `cycle_ticks` (20–1200)
+steuert den Versorgungstakt, `housing` definiert Gebäudetyp, `capacity`,
+`initial` und `needs` je Bewohner (bei leerem Haus Bedarf für eine Person).
+Bedarf wird atomar aus dem lokalen Lager verbraucht, bei Versorgung steigt
+die Zufriedenheit um 25 und ab 75 wächst die Einwohnerzahl um eins; bei
+Mangel sinkt sie um 25 und ab ≤25 wandert ein Einwohner ab. `currency`
+bezeichnet den globalen Geldrohstoff. `offers` (bis 12) definieren begrenzte
+`lots`, `market`-Gebäudetyp, `direction` (`import`/`export`), `resource_id`,
+`amount` und festen `price` pro Los. Handel erfolgt nur am fertigen eigenen
+Markt, mit lokalem Lagerplatz einschließlich Reservierungen und tatsächlichem
+Geldbestand; Waren müssen intern über echte Logistikrouten transportiert
+werden. Ziel `population` mit `amount` zählt tatsächliche Bewohner.
+MCP-Beispiel `civic_lab` nutzt wiederverwendbare Rastermedien.
+
 Für `card_duel` sind die neuen eigenständigen Profile `gwent`, `pokemon`,
 `lorcana` und `snap` vorgesehen (eigene Weltthemen und Medien, keine
 nachgebauten kommerziellen Karten). Zu passenden Zonen, Deckgrenzen,

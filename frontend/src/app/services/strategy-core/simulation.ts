@@ -1,3 +1,4 @@
+import {advanceCivic, initialCivic, isCivicConfig, population, readCivic, tradeCommand, type CivicConfig, type CivicState, type TradeCommand} from './civic';
 import { advanceLogistics, initialLogistics, isLogisticsConfig, logisticsCommand, readLogistics, type LogisticsConfig, type LogisticsState, type LogisticsCommand, type LocalRecipe, type LocalStorage } from './logistics';
 import type { Material } from '../../models/economy.types';
 import type { DataObject } from '../../models/dynamic-data.types';
@@ -26,8 +27,8 @@ export interface StrategySpawn { id: string; type: string; side: 'player' | 'ene
 export interface StrategyConfig {
   id: string; title: string; instruction: string; columns: number; rows: number; duration_ticks: number;
   blocked: Cell[]; resources: StrategyResource[]; buildings: StrategyBuilding[]; units: StrategyUnit[];
-  starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig;
-  protect: string; goal: { kind: 'defeat' | 'stockpile' | 'delivery'; resource?: string; amount?: number; destination?:string };
+  starting_buildings: StrategySpawn[]; starting_units: StrategySpawn[]; research?:StrategyResearch[]; logistics?:LogisticsConfig; civic?:CivicConfig;
+  protect: string; goal: { kind: 'defeat' | 'stockpile' | 'delivery' | 'population'; resource?: string; amount?: number; destination?:string };
 }
 export interface Structure extends DataObject {
   id: string; type: string; side: 'player' | 'enemy'; x: number; y: number; hp: number; ready: number;
@@ -44,14 +45,14 @@ export interface Bolt extends DataObject {
 export type RecordedCommand = Command & { tick: number };
 export interface StrategyState {
   version: 1; definition: string; tick: number; sequence: number; nextId: number;
-  phase: 'active' | 'won' | 'lost'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState;
+  phase: 'active' | 'won' | 'lost'; view: { zoom:number; x:number; y:number; selected:string|null; build:string|null } | null; resources: Balances; structures: Structure[]; troops: Troop[]; bolts: Bolt[]; history: RecordedCommand[]; research?:ResearchState; logistics?:LogisticsState; civic?:CivicState;
 }
 export type Command =
   | { kind: 'build'; seq: number; type: string; x: number; y: number }
   | { kind: 'train'; seq: number; structure: string; type: string }
   | { kind: 'research'; seq:number; type:string }
   | { kind: 'move'; seq: number; troop: string; x: number; y: number }
-  | LogisticsCommand;
+  | LogisticsCommand | TradeCommand;
 export type Decision = { ok: true; state: StrategyState } | { ok: false; reason: string };
 export const TICK_MS = 50;
 export const MAX_ENTITIES = 40;
@@ -118,10 +119,10 @@ export function isStrategyConfig(value: unknown): value is StrategyConfig {
   };
   if(!technologies.every(acyclic))return false;
   if(c.units.some(u=>u.damage+technologies.reduce((n,t)=>n+(t.unit_damage_bonus?.unit===u.id?t.unit_damage_bonus.amount:0),0)>1000))return false;
-  if (!obj(c.goal)||!isLogisticsConfig(c)) return false;
-  if(c.goal.kind==='delivery')return true;
+  if (!obj(c.goal)||!isLogisticsConfig(c)||!isCivicConfig(c)) return false;
+  if(c.goal.kind==='delivery'||c.goal.kind==='population')return true;
   if(c.goal.kind==='defeat')return c.goal.resource===undefined&&c.goal.amount===undefined&&[...c.starting_units,...c.starting_buildings].some(s=>s.side==='enemy')&&(c.starting_units.some(s=>s.side==='player')||c.buildings.some(b=>b.trains?.length));
-  return c.goal.kind==='stockpile'&&c.resources.some(r=>r.id===c.goal.resource&&integer(c.goal.amount,1,r.capacity)&&(r.initial>=c.goal.amount!||c.buildings.some(b=>b.produces?.resource_id===r.id)));
+  return c.goal.kind==='stockpile'&&c.resources.some(r=>r.id===c.goal.resource&&integer(c.goal.amount,1,r.capacity)&&(r.initial>=c.goal.amount!||c.buildings.some(b=>b.produces?.resource_id===r.id)||c.civic?.currency===r.id&&c.civic.offers.some(o=>o.direction==='export')));
 }
 function withoutStock(spawn:StrategySpawn):Omit<StrategySpawn,'stock'>{const {stock,...rest}=spawn;void stock;return rest;}
 export function initialStrategy(c:StrategyConfig):StrategyState {
@@ -129,6 +130,7 @@ export function initialStrategy(c:StrategyConfig):StrategyState {
     resources:Object.fromEntries(c.resources.map(r=>[r.id,r.initial])),
     ...(c.research?.length?{research:{completed:[],queue:[]}}:{}),
     ...(c.logistics?{logistics:initialLogistics(c)}:{}),
+    ...(c.civic?{civic:initialCivic(c)}:{}),
     structures:c.starting_buildings.map(b=>({...withoutStock(b),hp:c.buildings.find(d=>d.id===b.type)!.health,ready:0,nextProduction:c.buildings.find(d=>d.id===b.type)!.interval_ticks??0,training:null,trainReady:0})),
     troops:c.starting_units.map(u=>({...withoutStock(u),hp:c.units.find(d=>d.id===u.type)!.health,moveReady:0,attackReady:0,targetX:u.x,targetY:u.y})),bolts:[],history:[]};
 }
@@ -165,6 +167,7 @@ export function command(c:StrategyConfig,s:StrategyState,cmd:Command):Decision {
   if(s.history.length>=MAX_COMMANDS)return deny('limit');
   const history=[...s.history,{...cmd,tick:s.tick}];
   if(cmd.kind==='route'||cmd.kind==='cancel_route'){const result=logisticsCommand(c,s,cmd);return result.ok?{ok:true,state:{...s,sequence:cmd.seq,history,logistics:result.logistics}}:result;}
+  if(cmd.kind==='trade'){const result=tradeCommand(c,s,cmd);return result.ok?{ok:true,state:{...result.state,sequence:cmd.seq,history}}:result;}
   if(cmd.kind==='build'){
     const d=c.buildings.find(b=>b.id===cmd.type);
     if(!d)return deny('unknown');
@@ -219,6 +222,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   for(const e of [...s.structures,...s.troops])e.hp-=health.get(e.id)??0;
   s.structures=s.structures.filter(b=>b.hp>0);s.troops=s.troops.filter(u=>u.hp>0);
   if(s.logistics)s.logistics=advanceLogistics(c,s)!;
+  if(s.civic){const next=advanceCivic(c,s);s.civic=next.civic;s.logistics=next.logistics;}
   if(s.research?.queue.length){
     const [job,...rest]=s.research.queue;
     const tech=c.research?.find(t=>t.id===job.id);
@@ -278,7 +282,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     }
   }
   if(!s.structures.some(b=>b.id===c.protect)||c.goal.kind==='delivery'&&!s.structures.some(b=>b.id===c.goal.destination))s.phase='lost';
-  else if(c.goal.kind==='delivery'?(s.logistics?.delivered[c.goal.destination!]?.[c.goal.resource!]??0)>=c.goal.amount!:c.goal.kind==='stockpile'?(s.resources[c.goal.resource!]??0)>=c.goal.amount!:
+  else if(c.goal.kind==='delivery'?(s.logistics?.delivered[c.goal.destination!]?.[c.goal.resource!]??0)>=c.goal.amount!:c.goal.kind==='stockpile'?(s.resources[c.goal.resource!]??0)>=c.goal.amount!:c.goal.kind==='population'?population(s)>=c.goal.amount!:
     ![...s.structures,...s.troops].some(e=>e.side==='enemy'))s.phase='won';
   else if(s.tick>=c.duration_ticks)s.phase='lost';
   return s;
@@ -304,6 +308,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
         m.kind==='research'?id(m.type):
         m.kind==='route'?id(m.source)&&id(m.target)&&id(m.resource_id)&&integer(m.amount,1,100000):
         m.kind==='cancel_route'?id(m.route):
+        m.kind==='trade'?id(m.site)&&id(m.offer):
         m.kind==='move'&&id(m.troop)&&integer(m.x,0,19)&&integer(m.y,0,19))))return null;
     if(v.research!==undefined){
       if(!obj(v.research)||!Array.isArray(v.research.completed)||v.research.completed.length>MAX_RESEARCH||!v.research.completed.every(id)||
@@ -313,6 +318,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
       if(c&&(!c.research||!keys.every(key=>c.research!.some(t=>t.id===key))||v.research.queue.some(j=>j.remaining>c.research!.find(t=>t.id===j.id)!.duration_ticks)))return null;
     }else if(v.history.some(m=>m.kind==='research')||c?.research?.length)return null;
     if(v.logistics!==undefined?!readLogistics(v.logistics,c):!!c?.logistics||v.history.some(m=>m.kind==='route'||m.kind==='cancel_route'))return null;
+    if(v.civic!==undefined?!v.logistics||!readCivic(v.civic,c):!!c?.civic||v.history.some(m=>m.kind==='trade'))return null;
     const entity=(e:Structure|Troop)=>id(e.id)&&id(e.type)&&side(e.side)&&integer(e.x,0,19)&&integer(e.y,0,19)&&integer(e.hp,1,10000);
     if(!rows<Structure>(v.structures,0,MAX_ENTITIES,b=>entity(b)&&integer(b.ready,0,7200)&&integer(b.nextProduction,0,7200)&&integer(b.trainReady,0,7200)&&(b.training===null||id(b.training)))||
        !rows<Troop>(v.troops,0,MAX_ENTITIES,u=>entity(u)&&integer(u.moveReady,0,7200)&&integer(u.attackReady,0,7200)&&integer(u.targetX,0,19)&&integer(u.targetY,0,19))||

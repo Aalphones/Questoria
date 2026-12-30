@@ -81,7 +81,7 @@ export function reservedInbound(l:LogisticsState,site:string,key:string):number{
 function reservedOutput(c:StrategyConfig,b:Structure,site:SiteStock,key:string):number{
   return site.remaining>0?(aggregate(recipe(c,b)?.outputs??[])?.get(key)??0):0;
 }
-function freeSpace(c:StrategyConfig,l:LogisticsState,b:Structure,key:string):number{
+export function freeSpace(c:StrategyConfig,l:LogisticsState,b:Structure,key:string):number{
   const site=l.sites[b.id]??emptyStock();
   return capacity(c,b,key)-(site.stock[key]??0)-reservedInbound(l,b.id,key)-reservedOutput(c,b,site,key);
 }

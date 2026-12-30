@@ -156,8 +156,9 @@ final class StrategyRules
             $visit((string) $key);
         }
         StrategyLogisticsRules::check($config, $path, $resources, $buildings);
+        StrategyCivicRules::check($config, $path, $resources, $buildings);
         $goal = $config['goal'];
-        if ($goal['kind'] === 'delivery') {
+        if (in_array($goal['kind'], ['delivery', 'population'], true)) {
             return; // Local delivery target validated by StrategyLogisticsRules.
         }
         if ($goal['kind'] === 'defeat') {
@@ -169,7 +170,8 @@ final class StrategyRules
         } elseif (!isset($goal['resource'], $goal['amount']) || !isset($resources[$goal['resource']]) || $goal['amount'] > $resources[$goal['resource']]['capacity']) {
             throw new DraftError('invalid_definition', "$path/goal", hint: 'Erreichbare Zielmenge eines bekannten Rohstoffs setzen.');
         } elseif ($resources[$goal['resource']]['initial'] < $goal['amount']
-            && !array_any($config['buildings'], static fn (array $building): bool => ($building['produces']['resource_id'] ?? null) === $goal['resource'])) {
+            && !array_any($config['buildings'], static fn (array $building): bool => ($building['produces']['resource_id'] ?? null) === $goal['resource'])
+            && !(($config['civic']['currency'] ?? null) === $goal['resource'] && array_any($config['civic']['offers'] ?? [], static fn (array $offer): bool => $offer['direction'] === 'export'))) {
             throw new DraftError('invalid_definition', "$path/goal", hint: 'Eine Quelle für den Zielrohstoff vorsehen.');
         }
     }

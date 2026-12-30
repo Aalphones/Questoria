@@ -9144,7 +9144,8 @@
         "Optional research (1–12 Techs): facility verweist auf einen Gebäudetyp; duration_ticks in 50-ms-Takten, costs werden sofort abgezogen, requires sind Tech-IDs. Maximal vier Aufträge in FIFO; vorausgesetzte Forschung darf davor eingereiht sein. Wenn kein fertiges eigenes Forschungsgebäude des Typs mehr vorhanden ist, pausiert der Auftrag. requires_research an Bau-/Einheitstypen schaltet sie erst nach Abschluss frei. Optional unit_damage_bonus erhöht den Schaden eigener Einheiten des Typs.",
         "Keine Übertragung des Partieinventars in die Spieler-Stadt. Runde pausiert beim Verbergen und wird aus dem gesicherten Stand fortgesetzt. Weitere Strategie-Module und autoritative Ergebnisvergabe sind spätere Ausbaustufen.",
         "Optional logistics: step_ticks 1–200 je Rasterfeld, max_carriers 1–12, starting_routes (0–12). Lokale storage je Gebäudetyp mit Kapazität pro Ware, recipe mit inputs, outputs, duration_ticks. Startbestand nur per starting_buildings.stock. Bestehende globale Ressourcen bleiben für Bau/Ausbildung/Forschung getrennt. Routen laden am Quelllager, reservieren Zielplatz; Wegblockade wartet und prüft erneut, Abbruch oder Zielverlust sendet Fracht zurück. goal delivery zählt tatsächlich am Ziel eingegangene Ware (destination, resource, amount).",
-        "Lokale Träger mit carrier_sprite_asset_id, Gebäude mit sprite_asset_id, jeweils echte passende Weltmedien (sprite). logistics_lab verweist auf wiederverwendbare Nachtatelier-Medien; vor Veröffentlichung im Zielkontext kopieren und ggf. IDs ersetzen. Keine Pflicht für andere Strategieprofile."
+        "Lokale Träger mit carrier_sprite_asset_id, Gebäude mit sprite_asset_id, jeweils echte passende Weltmedien (sprite). logistics_lab verweist auf wiederverwendbare Nachtatelier-Medien; vor Veröffentlichung im Zielkontext kopieren und ggf. IDs ersetzen. Keine Pflicht für andere Strategieprofile.",
+        "Optional civic: cycle_ticks, housing mit Gebäudetyp, Bewohnerkapazität und Bedarf je Einwohner, currency und begrenzte Marktangebote (import/export) mit lokalen Lagerwaren, Preis und Loskontingent. Ziel population zählt tatsächliche Einwohner. civic_lab kombiniert echte Lieferwege, Verkauf, Einkauf und Wachstum."
       ],
       "examples": {
         "harbour": {
@@ -9795,6 +9796,241 @@
                         "destination": "home",
                         "resource": "bread",
                         "amount": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "civic_lab": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "siedlungsmarkt",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "strategy_simulation",
+                    "config": {
+                      "id": "labor_siedlungsmarkt",
+                      "title": "Ein Dorf wächst",
+                      "instruction": "Verkaufe am Markt Brot, kaufe Wasser. Versorge das Wohnhaus über die bestehenden Lieferwege.",
+                      "columns": 8,
+                      "rows": 5,
+                      "duration_ticks": 1000,
+                      "blocked": [],
+                      "resources": [
+                        {
+                          "id": "coin",
+                          "label": "Münzen",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "bread",
+                          "label": "Brot",
+                          "initial": 0,
+                          "capacity": 40
+                        },
+                        {
+                          "id": "water",
+                          "label": "Wasser",
+                          "initial": 0,
+                          "capacity": 40
+                        }
+                      ],
+                      "buildings": [
+                        {
+                          "id": "bakery",
+                          "label": "Bäckerei",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [],
+                          "sprite_asset_id": "5d31b88f0dc1ea31e942343e7a3e647f.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 12
+                            }
+                          ],
+                          "recipe": {
+                            "inputs": [],
+                            "outputs": [
+                              {
+                                "resource_id": "bread",
+                                "amount": 2
+                              }
+                            ],
+                            "duration_ticks": 20
+                          }
+                        },
+                        {
+                          "id": "market",
+                          "label": "Markt",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [],
+                          "sprite_asset_id": "f3eb1f2d6ab3680fd6685678d22456e8.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 12
+                            },
+                            {
+                              "resource_id": "water",
+                              "capacity": 12
+                            }
+                          ]
+                        },
+                        {
+                          "id": "house",
+                          "label": "Wohnhaus",
+                          "width": 1,
+                          "height": 1,
+                          "health": 40,
+                          "build_ticks": 20,
+                          "costs": [],
+                          "sprite_asset_id": "12fb9c06d177dd6e6f36aa643ae89e8f.webp",
+                          "storage": [
+                            {
+                              "resource_id": "bread",
+                              "capacity": 12
+                            },
+                            {
+                              "resource_id": "water",
+                              "capacity": 12
+                            }
+                          ]
+                        }
+                      ],
+                      "units": [
+                        {
+                          "id": "guard",
+                          "label": "Wache",
+                          "health": 18,
+                          "move_ticks": 5,
+                          "damage": 4,
+                          "range": 2,
+                          "attack_ticks": 12,
+                          "projectile_ticks": 4,
+                          "costs": [
+                            {
+                              "resource_id": "coin",
+                              "amount": 3
+                            }
+                          ],
+                          "train_ticks": 30
+                        }
+                      ],
+                      "starting_buildings": [
+                        {
+                          "id": "oven",
+                          "type": "bakery",
+                          "side": "player",
+                          "x": 1,
+                          "y": 2,
+                          "stock": [
+                            {
+                              "resource_id": "bread",
+                              "amount": 4
+                            }
+                          ]
+                        },
+                        {
+                          "id": "market",
+                          "type": "market",
+                          "side": "player",
+                          "x": 3,
+                          "y": 2
+                        },
+                        {
+                          "id": "house",
+                          "type": "house",
+                          "side": "player",
+                          "x": 5,
+                          "y": 2
+                        }
+                      ],
+                      "starting_units": [],
+                      "logistics": {
+                        "step_ticks": 6,
+                        "max_carriers": 4,
+                        "carrier_sprite_asset_id": "085a22a19f62c7c98e5d4c59ea885350.webp",
+                        "starting_routes": [
+                          {
+                            "source": "oven",
+                            "target": "market",
+                            "resource_id": "bread",
+                            "amount": 2
+                          },
+                          {
+                            "source": "oven",
+                            "target": "house",
+                            "resource_id": "bread",
+                            "amount": 2
+                          },
+                          {
+                            "source": "market",
+                            "target": "house",
+                            "resource_id": "water",
+                            "amount": 2
+                          }
+                        ]
+                      },
+                      "protect": "house",
+                      "goal": {
+                        "kind": "population",
+                        "amount": 3
+                      },
+                      "civic": {
+                        "cycle_ticks": 200,
+                        "housing": [
+                          {
+                            "building": "house",
+                            "capacity": 4,
+                            "initial": 1,
+                            "needs": [
+                              {
+                                "resource_id": "bread",
+                                "amount": 1
+                              },
+                              {
+                                "resource_id": "water",
+                                "amount": 1
+                              }
+                            ]
+                          }
+                        ],
+                        "currency": "coin",
+                        "offers": [
+                          {
+                            "id": "bread_sale",
+                            "market": "market",
+                            "direction": "export",
+                            "resource_id": "bread",
+                            "amount": 2,
+                            "price": 4,
+                            "lots": 3
+                          },
+                          {
+                            "id": "water_buy",
+                            "market": "market",
+                            "direction": "import",
+                            "resource_id": "water",
+                            "amount": 4,
+                            "price": 4,
+                            "lots": 3
+                          }
+                        ]
                       }
                     }
                   }

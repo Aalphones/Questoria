@@ -1,12 +1,13 @@
 <section class="strategy-shell" [style.--columns]="config().columns" [style.--rows]="config().rows">
   <header class="strategy-hud">
     <div class="crest" aria-hidden="true">✦</div>
-    <div class="objective"><strong>{{config().title}}</strong><span>{{config().goal.kind==='delivery'?'Waren liefern':config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen'}}</span></div>
+    <div class="objective"><strong>{{config().title}}</strong><span>{{config().goal.kind==='delivery'?'Waren liefern':config().goal.kind==='population'?'Siedlung versorgen':config().goal.kind==='stockpile'?'Vorrat sammeln':'Gegner besiegen'}}</span></div>
     <div class="counters">
       @for(r of globalHudResources();track r.id){<div class="counter" [attr.aria-label]="r.label+': '+(state()?.resources?.[r.id]??r.initial)" [title]="r.label"><i>◈</i><b>{{state()?.resources?.[r.id]??r.initial}}</b><small>{{r.label}}</small></div>}
       <div class="counter"><i>◷</i><b>{{seconds()}}</b><small>s</small></div>
       @if(protectedEntity();as base){<div class="counter base-health" aria-label="Hauptgebäude Gesundheit"><i>⛨</i><meter [value]="hp(base)" max="100"></meter></div>}
       @if(config().goal.kind==='delivery'){<div class="counter delivery-goal" [attr.aria-label]="resourceLabel(config().goal.resource!)+' geliefert '+goalDelivered()+' von '+config().goal.amount"><i>▣</i><b>{{goalDelivered()}}/{{config().goal.amount}}</b></div>}
+      @if(config().civic){<div class="counter" [attr.aria-label]="'Einwohner '+residents()"><i>♟</i><b>{{residents()}}@if(config().goal.kind==='population'){/{{config().goal.amount}}}</b></div>}
       @if(config().goal.kind==='defeat'){<div class="counter"><i>◆</i><b>{{opponents()}}</b></div>}
     </div>
     @if(config().research?.length){<button class="research-toggle" [class.active]="researchOpen()" [attr.aria-expanded]="researchOpen()" aria-label="Forschung" (click)="toggleResearch()">✧ @if(researchQueue().length){<sup>{{researchQueue().length}}</sup>}</button>}
@@ -23,6 +24,7 @@
               [style.left.%]="b.x/config().columns*100" [style.top.%]="b.y/config().rows*100" [style.width.%]="width(b)/config().columns*100" [style.height.%]="height(b)/config().rows*100" (click)="pointerEntity($event,b.id)" [attr.aria-label]="name(b.type)">
               @if(sprite(b.type);as src){<img [src]="src" alt="">}@else{<span class="structure-art">{{symbol(b)}}</span>}
               <span class="entity-label">{{name(b.type)}}</span><span class="health"><i [style.width.%]="hp(b)"></i></span>
+              @if(household(b);as home){<span class="home-badge" [class.unhappy]="home.happiness<50" [attr.aria-label]="home.residents+' Einwohner, Zufriedenheit '+home.happiness+' Prozent'">{{home.happiness>=75?'☺':home.happiness>=50?'•':'!'}} {{home.residents}}</span>}
               @if(b.ready>s.tick||b.training){<span class="build-progress">⏳</span>}
             </button>
           }
@@ -55,7 +57,7 @@
         <div class="veil"><div class="panel"><div class="large-symbol">{{state()?.phase==='won'?'🏆':'◇'}}</div><h2>{{state()?.phase==='won'?'Ziel erreicht!':'Partie beendet'}}</h2>@if(state()?.phase==='won'){<button class="primary" (click)="done()">Weiter ▶</button>}@else{<button class="primary" (click)="retry()">Erneut versuchen ↻</button>}</div></div>
       }
     </div>
-    <aside class="command-dock" [class.research-dock]="researchOpen()">
+    <aside class="command-dock" [class.research-dock]="researchOpen()" [class.civic-dock]="config().civic&&selectedBuilding()&&!researchOpen()&&!routesOpen()">
       @if(routesOpen()){
         <div class="dock-title"><strong>⇄ Warenrouten</strong><button (click)="toggleRoutes()" aria-label="Routen schließen">×</button></div>
         <div class="route-list">
@@ -109,6 +111,8 @@
         }
       }@else if(selectedBuilding();as b){
         <div class="dock-title"><strong>{{name(b.type)}}</strong><button (click)="selected.set(null);clearShipment()" aria-label="Auswahl aufheben">×</button></div>
+        @if(household(b);as home){<div class="household-status"><strong>♟ {{home.residents}}/{{homeCapacity(b)}}</strong><span>☺ <progress [value]="home.happiness" max="100" aria-label="Zufriedenheit"></progress></span><small>◷ {{secondsFor(home.nextCycle-(state()?.tick??0))}}s</small><div class="need-row">@for(n of homeNeeds(b);track n.resource_id){<span [class.missing]="stockAmount(b,n.resource_id)<totalNeed(b,n.amount)">{{stockAmount(b,n.resource_id)}}/{{totalNeed(b,n.amount)}} {{resourceLabel(n.resource_id)}}</span>}</div></div>}
+        @if(tradeOffers(b).length){<div class="trade-list">@for(o of tradeOffers(b);track o.id){<button class="trade-card" [disabled]="paused()||!!tradeStatus(b,o)" (click)="executeTrade(b,o)" [attr.aria-label]="(o.direction==='export'?'Verkaufen ':'Kaufen ')+o.amount+' '+resourceLabel(o.resource_id)+' für '+o.price+' '+resourceLabel(config().civic!.currency)+'; '+tradeStatusLabel(b,o)"><strong>{{o.direction==='export'?'↗':'↘'}} {{o.amount}} {{resourceLabel(o.resource_id)}}</strong><b>{{o.direction==='export'?'+':'−'}}{{o.price}} {{resourceLabel(config().civic!.currency)}}</b><small>{{tradesLeft(o)}}/{{o.lots}} · {{tradeStatusLabel(b,o)}}</small></button>}</div>}
         @if(b.side==='player'&&storageFor(b).length){
           <div class="local-stores">
             @for(r of storageFor(b);track r.resource_id){

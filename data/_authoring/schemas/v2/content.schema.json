@@ -19767,7 +19767,8 @@
               "enum": [
                 "defeat",
                 "stockpile",
-                "delivery"
+                "delivery",
+                "population"
               ]
             },
             "resource": {
@@ -19940,6 +19941,136 @@
           "required": [
             "step_ticks",
             "max_carriers"
+          ],
+          "additionalProperties": false
+        }
+,
+        "civic": {
+          "type": "object",
+          "properties": {
+            "cycle_ticks": {
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 1200
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+            },
+            "housing": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "building": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "initial": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "needs": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "resource_id": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "resource_id",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "building",
+                  "capacity",
+                  "initial",
+                  "needs"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "offers": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "market": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "direction": {
+                    "enum": [
+                      "import",
+                      "export"
+                    ]
+                  },
+                  "resource_id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "lots": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "id",
+                  "market",
+                  "direction",
+                  "resource_id",
+                  "amount",
+                  "price",
+                  "lots"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "cycle_ticks",
+            "currency",
+            "housing",
+            "offers"
           ],
           "additionalProperties": false
         }

@@ -1,3 +1,4 @@
+import {housingFor, population, tradeReason, type TradeOffer} from '../../../services/strategy-core/civic';
 import { reservedInbound, siteRecipeStatus, logisticsRouteStatus, type DeliveryRoute, type LocalStorage } from '../../../services/strategy-core/logistics';
 import { pulseHaptic } from '../../../services/haptics';
 import { InputModeService } from '../../../services/input-mode.service';
@@ -20,7 +21,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss','./strategy-logistics.scss','./strategy-civic.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,7 +48,7 @@ export class Strategy {
     const c=this.config();if(!c.logistics)return c.resources;
     const local=new Set(c.buildings.flatMap(b=>b.storage?.map(r=>r.resource_id)??[]));
     const global=new Set([...c.buildings.flatMap(b=>[...b.costs.map(m=>m.resource_id),...(b.produces?[b.produces.resource_id]:[])]),...c.units.flatMap(u=>u.costs.map(m=>m.resource_id)),...(c.research??[]).flatMap(t=>t.costs.map(m=>m.resource_id))]);
-    return c.resources.filter(r=>!local.has(r.id)||global.has(r.id));
+    return c.resources.filter(r=>!local.has(r.id)||global.has(r.id)||c.civic?.currency===r.id);
   });
   protected readonly goalDelivered=computed(()=>this.state()?.logistics?.delivered[this.config().goal.destination??'']?.[this.config().goal.resource??'']??0);
   protected readonly selectedTech=signal<string|null>(null);
@@ -219,6 +220,16 @@ export class Strategy {
   }
   protected resourceLabel(key:string):string{return this.config().resources.find(r=>r.id===key)?.label??key;}
   protected storageFor(b:Structure|Troop):LocalStorage[]{return this.config().buildings.find(d=>d.id===b.type)?.storage??[];}
+  protected residents():number{const s=this.state();return s?population(s):0;}
+  protected household(b:Structure){return this.state()?.civic?.homes[b.id];}
+  protected homeCapacity(b:Structure):number{return housingFor(this.config(),b)?.capacity??0;}
+  protected homeNeeds(b:Structure){return housingFor(this.config(),b)?.needs??[];}
+  protected totalNeed(b:Structure,n:number):number{return n*Math.max(1,this.household(b)?.residents??0);}
+  protected tradeOffers(b:Structure):TradeOffer[]{return b.side==='player'?this.config().civic?.offers.filter(o=>o.market===b.type)??[]:[];}
+  protected tradesLeft(o:TradeOffer):number{return o.lots-(this.state()?.civic?.trades[o.id]??0);}
+  protected tradeStatus(b:Structure,o:TradeOffer):string{const s=this.state();return s?tradeReason(this.config(),s,o,b.id)??'':'';}
+  protected tradeStatusLabel(b:Structure,o:TradeOffer):string{return ({contract_done:'Erfüllt',wallet_full:'Kasse voll',storage_full:'Lager voll',insufficient:'Vorrat fehlt',unavailable:'Nicht bereit'} as Record<string,string>)[this.tradeStatus(b,o)]??'Tauschen';}
+  protected executeTrade(b:Structure,o:TradeOffer):void{const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;if(this.writing()){this.queueInput(()=>this.executeTrade(b,o));return;}if(this.tradeStatus(b,o))return;this.apply({kind:'trade',seq:s.sequence+1,site:b.id,offer:o.id});}
   protected stockAmount(b:Structure,key:string):number{return this.state()?.logistics?.sites[b.id]?.stock[key]??0;}
   protected stockReserved(b:Structure,key:string):number{const l=this.state()?.logistics;return l?reservedInbound(l,b.id,key):0;}
   protected siteStatus(b:Structure):string{const s=this.state();return s?siteRecipeStatus(this.config(),s,b):'none';}
