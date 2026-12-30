@@ -9,6 +9,7 @@ const coins=[12,23,36,47,63,82,103,127,148,169,195,211].map(x=>({x,y:1.2,value:2
 const c={question:'Fahre über die Hügel.',garage_id:'tractor',track,coins,goal:220,max_ticks:3600,initial_coins:30,allow_upgrades:true};
 assert(isHillConfig(c));
 assert(!isHillConfig({...c,garage_id:'__proto__'}));
+assert(!isHillConfig({...c,garage_id:'123'}));
 assert(!isHillConfig({...c,track:[{x:0,y:0},{x:0,y:0}]}));
 assert(!isHillConfig({...c,initial_upgrades:{engine:9}}));
 assert(isHillGarage(hillGarage(c)));

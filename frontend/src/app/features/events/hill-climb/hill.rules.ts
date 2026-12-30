@@ -62,7 +62,7 @@ export function isHillGarage(raw:unknown):raw is HillGarage {
 const optionalLabel=(v:unknown):boolean=>v===undefined||typeof v==='string'&&!!v.trim()&&v.length<=80;
 export function isHillConfig(raw:unknown):raw is HillConfig {
   if(!record(raw)||typeof raw['question']!=='string'||!raw['question'].trim()||raw['question'].length>180||
-    typeof raw['garage_id']!=='string'||!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/.test(raw['garage_id'])||['__proto__','constructor','prototype'].includes(raw['garage_id'])||
+    typeof raw['garage_id']!=='string'||!/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(raw['garage_id'])||['__proto__','constructor','prototype'].includes(raw['garage_id'])||
     !finite(raw['goal'],20,2000)||!Array.isArray(raw['track'])||raw['track'].length<2||raw['track'].length>128||
     (raw['initial_coins']!==undefined&&!int(raw['initial_coins'],0,HILL_MAX_COINS))||
     (raw['max_ticks']!==undefined&&!int(raw['max_ticks'],600,10800))||
