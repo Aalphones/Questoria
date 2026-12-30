@@ -51,7 +51,7 @@ const int=(v:unknown,a:number,b:number):v is number=>Number.isSafeInteger(v)&&Nu
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const isObject=(v:unknown):boolean=>object(v);
 const isStructure=(e:Structure|Troop):e is Structure=>Object.hasOwn(e,'ready');
-const embarked=(e:{[key:string]:unknown})=>typeof e['embarkedOn']==='string';
+const embarked=(e:object)=>'embarkedOn' in e&&typeof e.embarkedOn==='string';
 const validSide=(v:unknown):v is StrategySide=>v==='player'||v==='enemy';
 const relation=(v:unknown):v is Relation=>v==='hostile'||v==='neutral'||v==='allied';
 const array=<T>(v:unknown,n:number,p:(x:T)=>boolean):v is T[]=>Array.isArray(v)&&v.length<=n&&v.every(x=>object(x)&&p(x as T));

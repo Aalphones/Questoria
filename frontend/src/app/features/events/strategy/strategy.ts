@@ -109,7 +109,7 @@ export class Strategy {
   protected readonly selectedEncounter=signal<Encounter|null>(null);
   protected readonly visibleEncounters=computed(()=>this.config().development?.encounters?.filter(e=>!this.state()?.development?.encountered?.includes(e.id)&&this.visiblePoint(e))??[]);
   protected readonly visibleDrops=computed(()=>this.state()?.development?.dropped?.filter(e=>this.visiblePoint(e))??[]);
-  private campaign(){return campaignFor(this.config(),this.run.rosterProgress()?.strategyCampaigns);}
+  private campaign(){return campaignFor(this.config(),this.run?.rosterProgress()?.strategyCampaigns);}
   protected readonly visibleLoot=computed(()=>this.config().development?.loot?.filter(l=>!this.state()?.development?.claimed.includes(l.id)&&this.visiblePoint(l))??[]);
 
   protected readonly routesOpen=signal(false);
