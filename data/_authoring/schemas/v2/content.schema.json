@@ -17678,10 +17678,13 @@
       "type": "object",
       "properties": {
         "kind": {
-          "const": "card_duel"
+          "enum": ["card_duel", "micro_rally"]
         },
         "config": {
-          "$ref": "#/$defs/card_duel_config"
+          "oneOf": [
+            {"$ref": "#/$defs/card_duel_config"},
+            {"$ref": "#/$defs/micro_rally_config"}
+          ]
         },
         "rewards": {
           "type": "object",
@@ -17794,6 +17797,13 @@
         "kind",
         "config",
         "rewards"
+      ],
+      "allOf": [
+        {
+          "if": { "required": ["kind"], "properties": { "kind": { "const": "card_duel" } } },
+          "then": { "properties": { "config": { "$ref": "#/$defs/card_duel_config" } } },
+          "else": { "properties": { "config": { "$ref": "#/$defs/micro_rally_config" } } }
+        }
       ],
       "additionalProperties": false
     }

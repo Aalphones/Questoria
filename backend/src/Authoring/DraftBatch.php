@@ -74,6 +74,9 @@ final readonly class DraftBatch
                 throw new DraftError('invalid_id', "$path/$key", hint: 'Basis und Fortschritt tragen die Welt-ID.');
             }
         }
+        if (isset($patch['single_game']) && ($root['single_game']['kind'] ?? null) !== ($patch['single_game']['kind'] ?? null)) {
+            throw new DraftError('wrong_world_type', "$path/single_game/kind", hint: 'Ein vorhandenes Single-Game wechselt sein Regelmodul nicht. Für ein anderes Spiel eine neue Welt anlegen.');
+        }
         $before = DefinitionSchema::version($root, $path);
         $after = $patch['schema_version'] ?? $before;
         if (!is_int($after) || $after < $before) {

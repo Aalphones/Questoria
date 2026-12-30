@@ -1,11 +1,15 @@
 import { type DuelConfig, type Move, isDuelConfig, isDuelReplay, restoreReplay, validDeck, legalMoves } from '../events/card-duel/card-duel.rules';
 
-export interface SingleGameConfig {
-  readonly kind: 'card_duel';
-  readonly config: DuelConfig;
+import { type RallyConfig, type DriverInput, isRallyConfig, readRallySave, restoreRace, makeTrack, startRace, stepRace, rank } from '../events/micro-rally/rally.rules';
+
+interface SingleGameCommon {
   readonly rewards: { readonly win: readonly string[]; readonly loss: readonly string[]; readonly draw?: readonly string[] };
   readonly cosmetics?: readonly { readonly id: string; readonly label: string; readonly unlock_item_id?: string; readonly sprite?: string }[];
 }
+export type CardSingleGame = SingleGameCommon & {readonly kind:'card_duel';readonly config:DuelConfig};
+export type RallySingleGame = SingleGameCommon & {readonly kind:'micro_rally';readonly config:RallyConfig};
+export type SingleGameConfig = CardSingleGame | RallySingleGame;
+export interface RallyInputBatch { readonly input:DriverInput; readonly count:number }
 export type MatchResult = 'win' | 'loss' | 'draw';
 export interface SingleGameProgress {
   readonly serial: number;
@@ -13,7 +17,9 @@ export interface SingleGameProgress {
   readonly losses: number;
   readonly draws: number;
   readonly equipped?: string;
+  readonly bestTimeMs?: number;
   readonly match?: {
+    readonly kind?: 'micro_rally';
     readonly releaseId: string;
     readonly phase: 'active' | 'finished' | 'abandoned';
     readonly replay: string;
@@ -23,6 +29,8 @@ export interface SingleGameProgress {
 }
 export type SingleGameAction =
   | { readonly type: 'single_game_start'; readonly expected: number; readonly deck: readonly string[] }
+  | { readonly type: 'single_game_rally_start'; readonly expected:number; readonly vehicle:number }
+  | { readonly type: 'single_game_rally_advance'; readonly serial:number; readonly expected:number; readonly batch:readonly RallyInputBatch[] }
   | { readonly type: 'single_game_move'; readonly serial: number; readonly expected: number; readonly move: Move }
   | { readonly type: 'single_game_abandon'; readonly serial: number; readonly expected: number }
   | { readonly type: 'single_game_equip'; readonly cosmetic: string };
@@ -32,20 +40,43 @@ export function isSingleGameConfig(raw:unknown):raw is SingleGameConfig {
   if(!raw||typeof raw!=='object')return false;
   const g=raw as SingleGameConfig;
   const ids=(v:unknown):boolean=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(identifier)&&new Set(v).size===v.length;
-  return g.kind==='card_duel'&&isDuelConfig(g.config)&&g.config.cards.every(c=>c.unlock_item_id===undefined)&&!!g.rewards&&ids(g.rewards.win)&&ids(g.rewards.loss)&&
+  return ((g.kind==='card_duel'&&isDuelConfig(g.config)&&g.config.cards.every(c=>c.unlock_item_id===undefined))||(g.kind==='micro_rally'&&isRallyConfig(g.config)&&g.config.mode!=='training'))&&!!g.rewards&&ids(g.rewards.win)&&ids(g.rewards.loss)&&
     (g.rewards.draw===undefined||ids(g.rewards.draw))&&(g.cosmetics===undefined||
     (Array.isArray(g.cosmetics)&&g.cosmetics.length<=24&&g.cosmetics.every(c=>c&&identifier(c.id)&&typeof c.label==='string'&&c.label.trim().length>0&&c.label.length<=120&&
     (c.unlock_item_id===undefined||identifier(c.unlock_item_id))&&(c.sprite===undefined||typeof c.sprite==='string'))&&new Set(g.cosmetics.map(c=>c.id)).size===g.cosmetics.length));
 }
-export function duelFor(g:SingleGameConfig,serial:number):DuelConfig {
+export function duelFor(g:CardSingleGame,serial:number):DuelConfig {
   return {...g.config,seed:(Math.imul(serial,1103515245)+g.config.seed)>>>1};
 }
-export function ownedDeck(g:SingleGameConfig,deck:readonly string[],items:Readonly<Record<string,number>>):boolean {
+export function ownedDeck(g:CardSingleGame,deck:readonly string[],items:Readonly<Record<string,number>>):boolean {
   return validDeck(g.config,[...deck])&&deck.every(id=>{const key=g.config.cards.find(c=>c.id===id)?.unlock_item_id;return !key||(items[key]??0)>0})&&
     (g.config.deckbuilding===true||JSON.stringify(deck)===JSON.stringify(g.config.player_deck));
 }
-export function stepCount(raw:string):number { return isDuelReplay(raw)&&raw!==''?(JSON.parse(raw) as {actions:Move[]}).actions.length:0 }
-export function appendMove(g:SingleGameConfig,serial:number,raw:string,move:Move):string|null {
+export function stepCount(raw:string,kind?:'micro_rally'):number {
+  return kind==='micro_rally'?(readRallySave(raw)?.ticks??0):isDuelReplay(raw)&&raw!==''?(JSON.parse(raw) as {actions:Move[]}).actions.length:0;
+}
+export function rallyStart(g:RallySingleGame,vehicle:number):string|null {
+  if(!Number.isInteger(vehicle)||vehicle<0||vehicle>=g.config.vehicles.length)return null;
+  return JSON.stringify(startRace(makeTrack(g.config),vehicle));
+}
+export function rallyAdvance(g:RallySingleGame,raw:string,batch:readonly RallyInputBatch[]):string|null {
+  const track=makeTrack(g.config);let state=restoreRace(track,raw);
+  if(!state||state.result!=='running'||!Array.isArray(batch)||batch.length<1||batch.length>300)return null;
+  let total=0;
+  for(const segment of batch){
+    const i=segment?.input,n=segment?.count;
+    if(!i||!Number.isInteger(n)||n<1||n>120||!Number.isFinite(i.steer)||i.steer< -1||i.steer>1||
+      !Number.isFinite(i.throttle)||i.throttle<0||i.throttle>1||!Number.isFinite(i.brake)||i.brake<0||i.brake>1||
+      typeof i.drift!=='boolean'||(total+=n)>300)return null;
+    for(let k=0;k<n;k++){if(state.result!=='running')return null;state=stepRace(track,state,i);}
+  }
+  const next=JSON.stringify(state);
+  return restoreRace(track,next)?next:null;
+}
+export function rallyTime(g:RallySingleGame,raw:string):number|undefined {
+  const state=restoreRace(makeTrack(g.config),raw);return state?.result==='finished'?Math.round(state.cars[0].finish*1000/60):undefined;
+}
+export function appendMove(g:CardSingleGame,serial:number,raw:string,move:Move):string|null {
   if(!isDuelReplay(raw)||raw==='')return null;
   const c=duelFor(g,serial),s=restoreReplay(c,raw);
   if(s.phase!=='main'||s.turn!==0||!legalMoves(c,s).some(v=>JSON.stringify(v)===JSON.stringify(move)))return null;
@@ -54,6 +85,13 @@ export function appendMove(g:SingleGameConfig,serial:number,raw:string,move:Move
   return isDuelReplay(next)?next:null;
 }
 export function resultFor(g:SingleGameConfig,serial:number,replay:string):MatchResult|null {
+  if(g.kind==='micro_rally'){
+    const track=makeTrack(g.config),state=restoreRace(track,replay);
+    if(!state||state.result==='running')return null;
+    if(state.result==='timeout')return 'loss';
+    if(g.config.mode==='race')return rank(track,state)===1?'win':'loss';
+    return g.config.target_ms===undefined||Math.round(state.cars[0].finish*1000/60)<=g.config.target_ms?'win':'loss';
+  }
   const s=restoreReplay(duelFor(g,serial),replay);
   return s.phase==='over'?(s.winner===0?'win':s.winner===1?'loss':'draw'):null;
 }

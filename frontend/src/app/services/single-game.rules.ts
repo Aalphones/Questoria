@@ -1,6 +1,6 @@
 import type { WorldSave } from '../models/savegame.types';
 import type { WorldAction, WorldRules, Reduction } from '../models/world-actions.types';
-import { type SingleGameProgress, EMPTY_SINGLE_GAME, ownedDeck, appendMove, resultFor, stepCount } from '../features/single-game/single-game.types';
+import { type SingleGameProgress, EMPTY_SINGLE_GAME, ownedDeck, appendMove, resultFor, stepCount, rallyStart, rallyAdvance, rallyTime } from '../features/single-game/single-game.types';
 import { credit } from './reward.rules';
 
 export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRules|null,free?:ReadonlyMap<string,number>):Reduction {
@@ -14,14 +14,23 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
     return update({...current,equipped:c.id});
   }
   let progress:SingleGameProgress;
-  if(input.type==='single_game_start'){
-    if(current.serial!==input.expected||current.match?.phase==='active'||current.serial>=Number.MAX_SAFE_INTEGER-1||!ownedDeck(g,input.deck,world.items))return {error:'invalid',path:'singleGame.start'};
-    progress={...current,serial:current.serial+1,match:{releaseId:world.releaseId,phase:'active',replay:JSON.stringify({deck:input.deck,actions:[]})}};
-  }else if(input.type==='single_game_move'||input.type==='single_game_abandon'){
+  if(input.type==='single_game_start'||input.type==='single_game_rally_start'){
+    if(current.serial!==input.expected||current.match?.phase==='active'||current.serial>=Number.MAX_SAFE_INTEGER-1)return {error:'invalid',path:'singleGame.start'};
+    if(input.type==='single_game_start'){
+      if(g.kind!=='card_duel'||!ownedDeck(g,input.deck,world.items))return {error:'invalid',path:'singleGame.deck'};
+      progress={...current,serial:current.serial+1,match:{releaseId:world.releaseId,phase:'active',replay:JSON.stringify({deck:input.deck,actions:[]})}};
+    }else{
+      if(g.kind!=='micro_rally')return {error:'invalid',path:'singleGame.kind'};
+      const replay=rallyStart(g,input.vehicle);
+      if(!replay)return {error:'invalid',path:'singleGame.vehicle'};
+      progress={...current,serial:current.serial+1,match:{kind:'micro_rally',releaseId:world.releaseId,phase:'active',replay}};
+    }
+  }else if(input.type==='single_game_move'||input.type==='single_game_rally_advance'||input.type==='single_game_abandon'){
     const match=current.match;
-    if(!match||match.phase!=='active'||match.releaseId!==world.releaseId||input.serial!==current.serial||input.expected!==stepCount(match.replay))return {error:'run',path:'singleGame.match'};
+    if(!match||match.phase!=='active'||match.releaseId!==world.releaseId||input.serial!==current.serial||input.expected!==stepCount(match.replay,match.kind)||g.kind!==(match.kind??'card_duel'))return {error:'run',path:'singleGame.match'};
     if(input.type==='single_game_abandon')return update({...current,match:{...match,phase:'abandoned'}});
-    const replay=appendMove(g,input.serial,match.replay,input.move);
+    const replay=input.type==='single_game_rally_advance'&&g.kind==='micro_rally'?rallyAdvance(g,match.replay,input.batch)
+      :input.type==='single_game_move'&&g.kind==='card_duel'?appendMove(g,input.serial,match.replay,input.move):null;
     if(!replay)return {error:'invalid',path:'singleGame.move'};
     progress={...current,match:{...match,replay}};
   }else return {error:'invalid',path:'singleGame'};
@@ -35,6 +44,8 @@ export function reduceSingleGame(save:WorldSave,action:WorldAction,rules:WorldRu
   if(!payout)return {error:'invalid',path:'singleGame.rewards'};
   // Mit demselben Journalzug werden Ende, Ertrag und Zähler gespeichert. Kein
   // zweiter Abschlussweg; jede weitere Aktion mit diesem Match-Token scheitert.
-  return update({...progress,wins:progress.wins+(result==='win'?1:0),losses:progress.losses+(result==='loss'?1:0),
+  const time=g.kind==='micro_rally'?rallyTime(g,match.replay):undefined;
+  const best=time===undefined?progress.bestTimeMs:Math.min(time,progress.bestTimeMs??time);
+  return update({...progress,...(best===undefined?{}:{bestTimeMs:best}),wins:progress.wins+(result==='win'?1:0),losses:progress.losses+(result==='loss'?1:0),
     draws:progress.draws+(result==='draw'?1:0),match:{...match,phase:'finished',result,gains:payout.gains.slice(0,128).map(line=>line.slice(0,512))}},payout.world);
 }

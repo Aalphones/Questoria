@@ -8,12 +8,13 @@ import { NO_PERKS } from '../../services/perks.rules';
 import { ProgressService } from '../../services/progress.service';
 import { WorldActions } from '../../services/world-actions';
 import { ContentError } from '../../ui/content-error/content-error';
+import { MicroRally } from '../events/micro-rally/micro-rally';
 import { CardDuel } from '../events/card-duel/card-duel';
 import type { Move } from '../events/card-duel/card-duel.rules';
-import { duelFor, EMPTY_SINGLE_GAME, isSingleGameConfig, stepCount } from './single-game.types';
+import { duelFor, EMPTY_SINGLE_GAME, isSingleGameConfig, stepCount, type RallyInputBatch } from './single-game.types';
 
 @Component({
-  selector:'qst-single-game',imports:[RouterLink,CardDuel,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
+  selector:'qst-single-game',imports:[RouterLink,CardDuel,MicroRally,ContentError],templateUrl:'./single-game.html',styleUrl:'./single-game.scss',
   changeDetection:ChangeDetectionStrategy.OnPush,
 })
 export class SingleGame {
@@ -35,7 +36,8 @@ export class SingleGame {
   protected readonly confirmAbandon=signal(false);
   protected readonly starting=computed(()=>this.setup()||!this.match()||this.match()?.phase==='abandoned');
   protected readonly replay=computed(()=>this.starting()?'':this.match()?.replay??'');
-  protected readonly duel=computed(()=>{const g=this.config();return g?duelFor(g,this.stats().serial+(this.starting()?1:0)):null});
+  protected readonly duel=computed(()=>{const g=this.config();return g?.kind==='card_duel'?duelFor(g,this.stats().serial+(this.starting()?1:0)):null});
+  protected readonly rally=computed(()=>{const g=this.config();return g?.kind==='micro_rally'?g.config:null;});
   protected readonly context=computed<EventContext|null>(()=>{const w=this.world();return w?{world_id:w.world_id,release_id:w.release_id,difficultyLevelId:'',powers:[],perks:NO_PERKS,ownedItems:this.inventory().items}:null});
   protected readonly ready=computed(()=>!!this.config()&&this.inventory().releaseId===this.world()?.release_id);
   protected readonly equipped=computed(()=>this.config()?.cosmetics?.find(c=>c.id===this.stats().equipped&&(!c.unlock_item_id||(this.inventory().items[c.unlock_item_id]??0)>0)));
@@ -54,10 +56,16 @@ export class SingleGame {
   protected async start(deck:readonly string[]){
     if(await this.dispatch({type:'single_game_start',expected:this.stats().serial,deck})){this.setup.set(false);this.confirmAbandon.set(false)}
   }
+  protected async raceStart(vehicle:number){
+    if(await this.dispatch({type:'single_game_rally_start',expected:this.stats().serial,vehicle})){this.setup.set(false);this.confirmAbandon.set(false)}
+  }
+  protected raceAdvance(batch:readonly RallyInputBatch[]){
+    return this.dispatch({type:'single_game_rally_advance',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'','micro_rally'),batch})
+  }
   protected move(move:Move){return this.dispatch({type:'single_game_move',serial:this.stats().serial,expected:stepCount(this.match()?.replay??''),move})}
   protected async abandon(){
     if(!this.confirmAbandon()){this.confirmAbandon.set(true);return}
-    if(await this.dispatch({type:'single_game_abandon',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'')}))this.confirmAbandon.set(false);
+    if(await this.dispatch({type:'single_game_abandon',serial:this.stats().serial,expected:stepCount(this.match()?.replay??'',this.match()?.kind)}))this.confirmAbandon.set(false);
   }
   protected equip(cosmetic:string){return this.dispatch({type:'single_game_equip',cosmetic})}
   protected again(){this.setup.set(true);this.error.set('')}

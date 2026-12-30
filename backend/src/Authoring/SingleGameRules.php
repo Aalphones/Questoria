@@ -11,10 +11,17 @@ final class SingleGameRules
     {
         $path = "/world/$world/single_game";
         $game = $objects['world'][$world]['single_game'] ?? throw new DraftError('missing_definition', $path);
-        if (($game['kind'] ?? '') !== 'card_duel') {
+        if (!in_array($game['kind'] ?? '', ['card_duel', 'micro_rally'], true)) {
             throw new DraftError('invalid_value', "$path/kind");
         }
-        CardDuelRules::check($game['config'], "$path/config");
+        if ($game['kind'] === 'card_duel') {
+            CardDuelRules::check($game['config'], "$path/config");
+        } else {
+            RallyRules::check($game['config'], "$path/config");
+            if ($game['config']['mode'] === 'training') {
+                throw new DraftError('invalid_value', "$path/config/mode", hint: 'Single-Game-Rennen verwenden Zeitfahrt oder Rennen, kein unbelohntes Training.');
+            }
+        }
         foreach (['win', 'loss', 'draw'] as $outcome) {
             $ids = $game['rewards'][$outcome] ?? null;
             if ($ids === null && $outcome === 'draw') {
@@ -42,7 +49,7 @@ final class SingleGameRules
                 throw new DraftError('missing_item', "$path/cosmetics/$i/unlock_item_id");
             }
         }
-        foreach ($game['config']['cards'] as $i => $card) {
+        foreach ($game['config']['cards'] ?? [] as $i => $card) {
             if (isset($card['unlock_item_id'])) {
                 throw new DraftError('invalid_value', "$path/config/cards/$i/unlock_item_id", hint: 'Faire Single-Game-Partien haben für alle denselben Kartenpool. Nur Kosmetik darf über Weltgegenstände freigeschaltet werden.');
             }

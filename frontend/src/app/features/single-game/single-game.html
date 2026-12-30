@@ -7,6 +7,7 @@
       @if(equipped()?.sprite;as src){<img [src]="asset(src)" alt="">}
       <h1>{{world()?.title}}</h1>
       <span>{{stats().wins}} Siege · {{stats().losses}} Niederlagen · {{stats().draws}} Unentschieden</span>
+      @if(stats().bestTimeMs; as time){<span>Bestzeit: {{(time/1000).toFixed(2)}} s</span>}
     </header>
     @if(error()){<p role="alert">{{error()}}</p>}
     @if(config()?.cosmetics?.length){
@@ -22,6 +23,11 @@
     @if(duel();as game){
       @if(context();as ctx){
         <qst-card-duel [config]="game" [context]="ctx" [externalReplay]="replay()" [busy]="busy()" (deckStarted)="start($event)" (movePlayed)="move($event)" />
+      }
+    }
+    @if(rally();as game){
+      @if(context();as ctx){
+        <qst-micro-rally [config]="game" [context]="ctx" [externalState]="replay()" [busy]="busy()" (raceStarted)="raceStart($event)" (raceAdvanced)="raceAdvance($event)" />
       }
     }
     @if(!starting() && match()?.phase==='finished'){

@@ -102,7 +102,7 @@ final class SavegameValidator
             throw new ApiException(422, 'Ungültiger Einzelspielstand');
         };
         $validId = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $v) === 1;
-        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match']) !== []) {
+        if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match', 'bestTimeMs']) !== []) {
             $fail();
         }
         foreach (['serial', 'wins', 'losses', 'draws'] as $key) {
@@ -113,11 +113,14 @@ final class SavegameValidator
         if ($value['wins'] + $value['losses'] + $value['draws'] > $value['serial'] || (isset($value['equipped']) && !$validId($value['equipped']))) {
             $fail();
         }
+        if (isset($value['bestTimeMs']) && (!is_int($value['bestTimeMs']) || $value['bestTimeMs'] < 1 || $value['bestTimeMs'] > 900000)) {
+            $fail();
+        }
         if (!isset($value['match'])) {
             return;
         }
         $m = $value['match'];
-        if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains']) !== []
+        if (!is_array($m) || array_diff(array_keys($m), ['releaseId', 'phase', 'replay', 'result', 'gains', 'kind']) !== []
             || $value['serial'] < 1 || $release === null || ($m['releaseId'] ?? null) !== $release
             || !in_array($m['phase'] ?? '', ['active', 'finished', 'abandoned'], true)
             || !is_string($m['replay'] ?? null) || strlen($m['replay']) > 28000) {
@@ -132,6 +135,13 @@ final class SavegameValidator
             $fail();
         }
         $replay = json_decode($m['replay'], true);
+        if (isset($m['kind'])) {
+            if ($m['kind'] !== 'micro_rally' || strlen($m['replay']) > 5000 || !self::validRallySnapshot($replay)
+                || (($m['phase'] === 'finished') !== ($replay['result'] !== 'running'))) {
+                $fail();
+            }
+            return;
+        }
         if (!is_array($replay) || !self::isListOf($replay['deck'] ?? null, 24, $validId)
             || count($replay['deck']) < 3 || !self::isListOf($replay['actions'] ?? null, 256, static function (mixed $move) use ($validId): bool {
                 if (!is_array($move)) {
@@ -151,6 +161,29 @@ final class SavegameValidator
             })) {
             $fail();
         }
+    }
+
+    /** Form des Renn-Speicherpunkts; die Simulation bleibt im deterministischen Browser-Reducer. */
+    private static function validRallySnapshot(mixed $value): bool
+    {
+        $num = static fn (mixed $v, float $min, float $max): bool => (is_int($v) || is_float($v)) && is_finite($v) && $v >= $min && $v <= $max;
+        $int = static fn (mixed $v, int $min, int $max): bool => is_int($v) && $v >= $min && $v <= $max;
+        if (!is_array($value) || count($value) !== 4 || !$int($value['ticks'] ?? null, 0, 54000)
+            || !$int($value['vehicle'] ?? null, 0, 3) || !in_array($value['result'] ?? null, ['running', 'finished', 'timeout'], true)
+            || !is_array($value['cars'] ?? null) || !array_is_list($value['cars']) || count($value['cars']) < 1 || count($value['cars']) > 4) {
+            return false;
+        }
+        foreach ($value['cars'] as $car) {
+            if (!is_array($car) || count($car) !== 14 || !$num($car['x'] ?? null, 0, 240) || !$num($car['y'] ?? null, 0, 240)
+                || !$num($car['angle'] ?? null, -M_PI, 2 * M_PI) || !$num($car['vx'] ?? null, -18, 18)
+                || !$num($car['vy'] ?? null, -18, 18) || !$num($car['z'] ?? null, 0, 7) || !$num($car['vz'] ?? null, -15, 10)
+                || !$int($car['crossed'] ?? null, 0, 217) || !$int($car['lapStart'] ?? null, 0, $value['ticks'])
+                || !$int($car['bestLap'] ?? null, 0, $value['ticks']) || !$int($car['finish'] ?? null, 0, $value['ticks'])
+                || !$int($car['collisions'] ?? null, 0, $value['ticks']) || !$int($car['hit'] ?? null, 0, 30) || !$int($car['ramp'] ?? null, -1, 15)) {
+                return false;
+            }
+        }
+        return ($value['result'] === 'finished') === ($value['cars'][0]['finish'] > 0);
     }
 
     /** Werkstatt-Entwürfe sind keine Waren. Nur Form, Anzahl und Größe werden gespeichert. */

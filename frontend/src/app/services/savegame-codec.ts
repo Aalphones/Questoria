@@ -1,3 +1,4 @@
+import { readRallySave } from '../features/events/micro-rally/rally.rules';
 import type { SingleGameProgress } from '../features/single-game/single-game.types';
 import { isTowerState } from '../features/events/lane-tower/lane-tower.rules';
 import {
@@ -580,21 +581,29 @@ function readWorld(value: unknown, version: number): WorldProgress {
 }
 
 function readSingleGame(value: unknown, releaseId: unknown): SingleGameProgress {
-  const r = record(value, ['serial','wins','losses','draws','equipped','match']);
+  const r = record(value, ['serial','wins','losses','draws','equipped','match','bestTimeMs']);
   const serial=count(r['serial']), wins=count(r['wins']), losses=count(r['losses']), draws=count(r['draws']);
   check(wins+losses+draws<=serial);
   const equipped=r['equipped']===undefined?undefined:id(r['equipped']);
   if(equipped!==undefined)check(equipped.length<=64);
-  const base={serial,wins,losses,draws,...(equipped===undefined?{}:{equipped})};
+  const bestTimeMs=r['bestTimeMs']===undefined?undefined:count(r['bestTimeMs']);
+  if(bestTimeMs!==undefined)check(bestTimeMs>0&&bestTimeMs<=900000);
+  const base={serial,wins,losses,draws,...(equipped===undefined?{}:{equipped}),...(bestTimeMs===undefined?{}:{bestTimeMs})};
   if(r['match']===undefined)return base;
-  const m=record(r['match'],['releaseId','phase','replay','result','gains']);
+  const m=record(r['match'],['releaseId','phase','replay','result','gains','kind']);
   const phase=m['phase'],result=m['result'],replay=m['replay'];
-  check(serial>0 && m['releaseId']===releaseId && (phase==='active'||phase==='finished'||phase==='abandoned') && isDuelReplay(replay) && replay!=='');
+  const kind=m['kind'];check(kind===undefined||kind==='micro_rally');
+  check(serial>0 && m['releaseId']===releaseId && (phase==='active'||phase==='finished'||phase==='abandoned') && typeof replay==='string' && replay!=='');
+  if(kind==='micro_rally'){
+    const race=readRallySave(replay as string);check(race!==null);
+    check((phase==='finished')===(race.result!=='running'));
+  }else check(isDuelReplay(replay));
+
   check(result===undefined||result==='win'||result==='loss'||result==='draw');
   check(phase==='finished' ? result!==undefined : result===undefined);
   check(phase!=='finished' ? m['gains']===undefined : Array.isArray(m['gains'])&&m['gains'].length<=128);
   const gains=m['gains']===undefined?undefined:listOf(m['gains'],128,v=>{const text=id(v);check(text.length<=512);return text});
-  return {...base,match:{releaseId:id(m['releaseId']),phase,replay,...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
+  return {...base,match:{releaseId:id(m['releaseId']),phase,replay:replay as string,...(kind==='micro_rally'?{kind}:{}),...(result===undefined?{}:{result}),...(gains===undefined?{}:{gains})}};
 }
 
 /** Seit Version 3 hängt ein Stand an seinem Release (ADR-034). */

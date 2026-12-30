@@ -293,7 +293,7 @@ export function keepsEconomy(
   world: WorldProgress,
 ): boolean {
   if (!keepsHeroRoster(previous.heroRpg,next.heroRpg,previous.heroRpg?world.heroRosters?.[previous.heroRpg.roster_id]:undefined))return false;
-  if (previous.singleGame && (!next.singleGame || (world.singleGame?.equipped && !next.singleGame.cosmetics?.some(c=>c.id===world.singleGame?.equipped)))) return false;
+  if (previous.singleGame && (!next.singleGame || previous.singleGame.kind!==next.singleGame.kind || (world.singleGame?.equipped && !next.singleGame.cosmetics?.some(c=>c.id===world.singleGame?.equipped)))) return false;
   const before = previous.base;
   const after = next.base;
   if (before === undefined) return true;
