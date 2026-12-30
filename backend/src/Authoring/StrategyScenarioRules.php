@@ -59,7 +59,7 @@ final class StrategyScenarioRules
                     $ensure(isset($config['civic']), "$p/kind");
                     break;
                 case 'explored':
-                    $ensure((isset($config['development']['fog'])||isset($config['factions']['vision'])) && $g['amount'] <= $config['columns'] * $config['rows'], "$p/amount");
+                    $ensure((isset($config['development']['fog']) || isset($config['factions']['vision'])) && $g['amount'] <= $config['columns'] * $config['rows'], "$p/amount");
                     break;
                 case 'alive':
                 case 'destroyed':

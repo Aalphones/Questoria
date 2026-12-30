@@ -179,7 +179,9 @@ final class StrategyOperationsRules
             $source = $t['source'] ?? $t['site'];
             $site($source, "$where/source");
             $needs($t['staff'], "$where/staff");
-            if(isset($t['escalated_priority'])&&(!isset($t['escalate_after_ticks'])||$t['escalated_priority']<$t['priority']))self::fail("$where/escalated_priority",'Eskalationspriorität muss mindestens der Ausgangspriorität entsprechen.');
+            if (isset($t['escalated_priority']) && (!isset($t['escalate_after_ticks']) || $t['escalated_priority'] < $t['priority'])) {
+                self::fail("$where/escalated_priority", 'Eskalationspriorität muss mindestens der Ausgangspriorität entsprechen.');
+            }
             $materials($t['materials'] ?? [], $source, "$where/materials");
             if ($t['release_tick'] > $config['duration_ticks'] || (isset($t['deadline_tick']) && ($t['deadline_tick'] <= $t['release_tick'] || $t['deadline_tick'] > $config['duration_ticks']))) {
                 self::fail("$where/deadline_tick", 'Ungültige Frist.');
@@ -197,7 +199,9 @@ final class StrategyOperationsRules
             $where = "$base/calendar/$id";
             $site($e['site'], "$where/site");
             $needs($e['staff'] ?? [], "$where/staff");
-            if(isset($e['lead_ticks'])&&empty($o['calendar_plan']))self::fail("$where/lead_ticks",'Vorlauf benötigt Kalenderplanung.');
+            if (isset($e['lead_ticks']) && empty($o['calendar_plan'])) {
+                self::fail("$where/lead_ticks", 'Vorlauf benötigt Kalenderplanung.');
+            }
             $materials($e['materials'] ?? [], $e['site'], "$where/materials");
             if ($e['start_tick'] > $config['duration_ticks'] || (($e['occurrences'] ?? 1) > 1 && !isset($e['repeat_ticks']))) {
                 self::fail($where, 'Ungültiger Kalendertermin.');
@@ -234,27 +238,46 @@ final class StrategyOperationsRules
                 self::fail("$base/sites/$id/rent", 'Mietintervall und Währung erforderlich.');
             }
         }
-        $branches=self::map($o['sites']??[],"$base/sites");$seenBranches=[];$staffRules=[];$inventoryRules=[];$purchaseRules=[];
-        foreach(self::map($o['branches']??[],"$base/branches") as $id=>$manager){
-            $where="$base/branches/$id";$branch=$branches[$manager['site']]??null;
-            if(!$currency||!$branch||isset($seenBranches[$manager['site']]))self::fail($where,'Eindeutige Filiale und Währung erforderlich.');
-            $seenBranches[$manager['site']]=true;
-            foreach($manager['staff']??[] as $r){
-                $key=$r['building'].':'.$r['role'].':'.($r['qualification']??'');
-                if(!in_array($r['building'],$branch['buildings'],true)||isset($staffRules[$key]))self::fail("$where/staff",'Personalziel muss zur Filiale gehören.');
-                $needs([array_intersect_key($r,array_flip(['role','count','qualification']))],"$where/staff");$staffRules[$key]=true;
+        $branches = self::map($o['sites'] ?? [], "$base/sites");
+        $seenBranches = [];
+        $staffRules = [];
+        $inventoryRules = [];
+        $purchaseRules = [];
+        foreach (self::map($o['branches'] ?? [], "$base/branches") as $id => $manager) {
+            $where = "$base/branches/$id";
+            $branch = $branches[$manager['site']] ?? null;
+            if (!$currency || !$branch || isset($seenBranches[$manager['site']])) {
+                self::fail($where, 'Eindeutige Filiale und Währung erforderlich.');
             }
-            foreach($manager['inventory']??[] as $r){
-                $key=$r['target'].':'.$r['resource_id'];$site($r['source'],"$where/inventory/source");$site($r['target'],"$where/inventory/target");
-                if(!isset($config['logistics'])||$r['source']===$r['target']||!in_array($r['target'],$branch['buildings'],true)||isset($inventoryRules[$key]))self::fail("$where/inventory",'Eindeutiges Filiallager und externe Quelle erforderlich.');
-                $materials([['resource_id'=>$r['resource_id'],'amount'=>$r['batch']+$r['reserve']]],$r['source'],"$where/inventory/source");
-                $materials([['resource_id'=>$r['resource_id'],'amount'=>max($r['minimum'],$r['batch'])]],$r['target'],"$where/inventory/target");$inventoryRules[$key]=true;
+            $seenBranches[$manager['site']] = true;
+            foreach ($manager['staff'] ?? [] as $r) {
+                $key = $r['building'].':'.$r['role'].':'.($r['qualification'] ?? '');
+                if (!in_array($r['building'], $branch['buildings'], true) || isset($staffRules[$key])) {
+                    self::fail("$where/staff", 'Personalziel muss zur Filiale gehören.');
+                }
+                $needs([array_intersect_key($r, array_flip(['role','count','qualification']))], "$where/staff");
+                $staffRules[$key] = true;
             }
-            $offers=array_column($config['civic']['offers']??[],null,'id');
-            foreach($manager['purchases']??[] as $r){
-                $key=$r['building'].':'.$r['offer'];$offer=$offers[$r['offer']]??null;
-                if(($config['civic']['currency']??null)!==$currency||!$offer||$offer['direction']!=='import'||!in_array($r['building'],$branch['buildings'],true)||($sites[$r['building']]['type']??null)!==$offer['market']||isset($purchaseRules[$key]))self::fail("$where/purchases",'Gültiges Importangebot am eigenen Standort erforderlich.');
-                $materials([['resource_id'=>$offer['resource_id'],'amount'=>$r['minimum']]],$r['building'],"$where/purchases");$purchaseRules[$key]=true;
+            foreach ($manager['inventory'] ?? [] as $r) {
+                $key = $r['target'].':'.$r['resource_id'];
+                $site($r['source'], "$where/inventory/source");
+                $site($r['target'], "$where/inventory/target");
+                if (!isset($config['logistics']) || $r['source'] === $r['target'] || !in_array($r['target'], $branch['buildings'], true) || isset($inventoryRules[$key])) {
+                    self::fail("$where/inventory", 'Eindeutiges Filiallager und externe Quelle erforderlich.');
+                }
+                $materials([['resource_id' => $r['resource_id'],'amount' => $r['batch'] + $r['reserve']]], $r['source'], "$where/inventory/source");
+                $materials([['resource_id' => $r['resource_id'],'amount' => max($r['minimum'], $r['batch'])]], $r['target'], "$where/inventory/target");
+                $inventoryRules[$key] = true;
+            }
+            $offers = array_column($config['civic']['offers'] ?? [], null, 'id');
+            foreach ($manager['purchases'] ?? [] as $r) {
+                $key = $r['building'].':'.$r['offer'];
+                $offer = $offers[$r['offer']] ?? null;
+                if (($config['civic']['currency'] ?? null) !== $currency || !$offer || $offer['direction'] !== 'import' || !in_array($r['building'], $branch['buildings'], true) || ($sites[$r['building']]['type'] ?? null) !== $offer['market'] || isset($purchaseRules[$key])) {
+                    self::fail("$where/purchases", 'Gültiges Importangebot am eigenen Standort erforderlich.');
+                }
+                $materials([['resource_id' => $offer['resource_id'],'amount' => $r['minimum']]], $r['building'], "$where/purchases");
+                $purchaseRules[$key] = true;
             }
         }
         $routes = self::map($o['routes'] ?? [], "$base/routes");
@@ -269,11 +292,20 @@ final class StrategyOperationsRules
             if (isset($r['waypoints']) && count($r['waypoints']) !== count($r['stations']) - (empty($r['circular']) ? 1 : 0)) {
                 self::fail("$where/waypoints", 'Wegabschnitte müssen zur Stationsfolge passen.');
             }
-            if(isset($r['segments'])&&count($r['segments'])!==count($r['stations'])-(empty($r['circular'])?1:0))self::fail("$where/segments",'Ein Profil je Streckenabschnitt erforderlich.');
-            foreach($r['segments']??[] as $index=>$segment){
-                if(!empty($segment['rail'])){
-                    $points=$r['waypoints'][$index]??[];if(!$points)self::fail("$where/segments/$index",'Schienen benötigen feste Zellen.');
-                    foreach($points as $j=>$p)if($j&&abs($p['x']-$points[$j-1]['x'])+abs($p['y']-$points[$j-1]['y'])!==1)self::fail("$where/segments/$index",'Schienenpunkte müssen aneinandergrenzen.');
+            if (isset($r['segments']) && count($r['segments']) !== count($r['stations']) - (empty($r['circular']) ? 1 : 0)) {
+                self::fail("$where/segments", 'Ein Profil je Streckenabschnitt erforderlich.');
+            }
+            foreach ($r['segments'] ?? [] as $index => $segment) {
+                if (!empty($segment['rail'])) {
+                    $points = $r['waypoints'][$index] ?? [];
+                    if (!$points) {
+                        self::fail("$where/segments/$index", 'Schienen benötigen feste Zellen.');
+                    }
+                    foreach ($points as $j => $p) {
+                        if ($j && abs($p['x'] - $points[$j - 1]['x']) + abs($p['y'] - $points[$j - 1]['y']) !== 1) {
+                            self::fail("$where/segments/$index", 'Schienenpunkte müssen aneinandergrenzen.');
+                        }
+                    }
                 }
             }
             foreach ($r['waypoints'] ?? [] as $leg) {
@@ -295,9 +327,15 @@ final class StrategyOperationsRules
         foreach ($vehicles as $id => $v) {
             $site($v['home'], "$base/vehicles/$id/home");
             self::raster($v['sprite_asset_id'] ?? null, "$base/vehicles/$id/sprite_asset_id");
-            if(isset($v['departure_offset_ticks'])&&empty($routes[$v['route']??'']['scheduled']))self::fail("$base/vehicles/$id/departure_offset_ticks",'Nur bei Fahrplan.');
-            if(isset($v['carriages'])&&(!isset($v['route'])||$v['capacity']+array_sum(array_column($v['carriages'],'capacity'))>100000))self::fail("$base/vehicles/$id/carriages",'Verband benötigt eine Route und begrenzte Kapazität.');
-            foreach($v['carriages']??[] as $i=>$car)self::raster($car['sprite_asset_id']??null,"$base/vehicles/$id/carriages/$i/sprite_asset_id");
+            if (isset($v['departure_offset_ticks']) && empty($routes[$v['route'] ?? '']['scheduled'])) {
+                self::fail("$base/vehicles/$id/departure_offset_ticks", 'Nur bei Fahrplan.');
+            }
+            if (isset($v['carriages']) && (!isset($v['route']) || $v['capacity'] + array_sum(array_column($v['carriages'], 'capacity')) > 100000)) {
+                self::fail("$base/vehicles/$id/carriages", 'Verband benötigt eine Route und begrenzte Kapazität.');
+            }
+            foreach ($v['carriages'] ?? [] as $i => $car) {
+                self::raster($car['sprite_asset_id'] ?? null, "$base/vehicles/$id/carriages/$i/sprite_asset_id");
+            }
             if (isset($v['route']) && (!isset($routes[$v['route']]) || !in_array($v['home'], $routes[$v['route']]['stations'], true))) {
                 self::fail("$base/vehicles/$id/route", 'Startstation liegt nicht an der Route.');
             }

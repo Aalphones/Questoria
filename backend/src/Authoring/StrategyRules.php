@@ -19,7 +19,7 @@ final class StrategyRules
         $resources = VariantRules::unique($config['resources'], 'id', "$path/resources");
         $units = VariantRules::unique($config['units'], 'id', "$path/units");
         $buildings = VariantRules::unique($config['buildings'], 'id', "$path/buildings");
-        StrategyFactionRules::check($config,$path,$resources,$buildings,$units);
+        StrategyFactionRules::check($config, $path, $resources, $buildings, $units);
         $inside = static fn (array $a): bool => CityGrid::contains(
             ['x' => 0, 'y' => 0, 'columns' => $config['columns'], 'rows' => $config['rows']],
             $a,
