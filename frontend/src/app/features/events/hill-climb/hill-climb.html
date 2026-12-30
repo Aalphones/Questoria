@@ -9,6 +9,7 @@
     <details tabindex="-1" #hillMenu class="qst-mechanic-options hill-options" (toggle)="optionsChanged(hillMenu.open)" (keydown.escape)="hillMenu.open=false">
       <summary aria-label="Optionen">⚙</summary>
       <div class="qst-mechanic-options__panel">
+        @if(!endless()&&s.phase!=='ready'&&s.phase!=='won'){<button type="button" [disabled]="busy()" (click)="restart();hillMenu.open=false">↻ Von vorne starten</button>}
         <button type="button" [attr.aria-pressed]="autoGas()" (click)="toggleAuto()">{{autoGas()?'Auto-Gas an':'Auto-Gas aus'}}</button>
         <button type="button" [attr.aria-pressed]="inputMode.touchOverride()" (click)="toggleTouch()">{{inputMode.touchOverride()?'Automatische Eingabewahl':'Bildschirmtasten immer zeigen'}}</button>
         <p class="hill-help" aria-label="Steuerung">
@@ -82,6 +83,6 @@
     }
   }
   @if(fault()){
-    <div class="fault" role="alert">Spielstand nicht verfügbar. Bitte Spiel neu öffnen.</div>
+    <div class="fault" role="alert">Spielstand nicht verfügbar. @if(externalSession()===null&&!endless()){<button type="button" (click)="restart()">↻ Von vorne starten</button>}@else{Bitte Spiel neu öffnen.}</div>
   }
 </div>

@@ -80,6 +80,7 @@ export class HillClimb {
   constructor(){
     const destroy=inject(DestroyRef);
     this.run?.trackInteraction({hillState:this.saved});
+
     effect(()=>{
       const external=this.externalSession();
       if(external===null||!this.mounted)return;
@@ -99,6 +100,7 @@ export class HillClimb {
     effect(()=>{if(!this.inputMode.showTouchControls())untracked(()=>this.clearPointers());});
     afterNextRender(()=>{
       this.mounted=true;this.canonical=this.externalSession();
+      if(this.stage&&!this.endless())this.stage.ways.set([{label:'Von vorne starten',icon:'back',run:()=>this.restart()}]);
       const raw=this.externalSession()??this.saved();
       // The integrated WorldProgress type exports this field; structural view
       // also lets the rule/component package build independently.
@@ -106,7 +108,7 @@ export class HillClimb {
       this.renderer=new HillRenderer(this.canvas().nativeElement,this.config(),id=>this.content.assetUrl(this.context(),id));
       this.resetFrom(raw,prior);this.loop(0);
     });
-    destroy.onDestroy(()=>{cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
+    destroy.onDestroy(()=>{this.stage?.ways.set([]);cancelAnimationFrame(this.frame);this.resultDelay.destroy();this.clearControls();this.renderer=null;if(!this.submitted&&this.externalSession()===null)this.checkpoint();});
   }
   private resetFrom(raw:string,prior?:HillGarage):void {
     this.baseline=prior;const restored=replayHill(this.config(),prior,raw);
@@ -134,6 +136,20 @@ export class HillClimb {
     if(this.driveTicks>=HILL_MAX_DRIVE_TICKS-600){this.fault.set(true);return;}
     const action=this.core?.phase==='ready'?'start':this.core?.phase==='crashed'&&!this.endless()?'retry':null;
     if(action&&this.apply({type:action})){this.clearControls();this.paused.set(false);this.renderer?.reset();this.last=0;this.sound.play('tap');this.feedback();}
+  }
+  protected restart():void{
+    if(this.endless()||this.busy()||this.submitted||this.core?.phase==='won')return;
+    this.resumeAfterOptions=false;
+    this.autoGas.set(false);this.audio.stop();this.clearControls();
+    if((this.fault()||this.driveTicks>=HILL_MAX_DRIVE_TICKS-600||this.actions.length>=1250)&&this.externalSession()===null){
+      this.resetFrom('',this.baseline);
+      this.saved.set('[]');this.run?.flushInteraction();
+    }else if(this.core?.phase==='driving'||this.core?.phase==='crashed'){
+      if(!this.apply({type:'retry'}))return;
+    }else if(this.core?.phase!=='ready')return;
+    this.resultDelay.reset(1500);this.resultArmed=false;
+    this.paused.set(false);this.renderer?.reset();this.last=0;this.accumulator=0;
+    this.feedback();this.sound.play('tap');
   }
   protected toggleAuto():void {this.autoGas.update(v=>!v);this.feedback();}
   protected toggleTouch():void {this.inputMode.toggleTouchControls();}

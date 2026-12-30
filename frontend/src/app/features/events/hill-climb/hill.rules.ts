@@ -18,7 +18,7 @@ export interface HillConfig {
   readonly sound_profile?:VehicleSoundProfile;
   readonly music_asset_id?:string;
   readonly vehicle_kind?:'wheeled'|'mount';
-  readonly stability?:'balanced'|'challenging';
+  readonly stability?:'balanced'|'challenging'|'forgiving';
   readonly upgrade_labels?:Readonly<Partial<Record<HillPart,string>>>;
   readonly gas_label?:string;
   readonly boost_label?:string;
@@ -82,7 +82,7 @@ export function isHillConfig(raw:unknown):raw is HillConfig {
     !optionalLabel(raw['vehicle_label'])||!optionalLabel(raw['gas_label'])||!optionalLabel(raw['boost_label'])||
     raw['mode']!==undefined&&raw['mode']!=='distance'&&raw['mode']!=='endless'||
     raw['sound_profile']!==undefined&&!isVehicleSoundProfile(raw['sound_profile'])||
-    raw['stability']!==undefined&&raw['stability']!=='balanced'&&raw['stability']!=='challenging'||
+    raw['stability']!==undefined&&raw['stability']!=='balanced'&&raw['stability']!=='challenging'&&raw['stability']!=='forgiving'||
     raw['vehicle_kind']!==undefined&&raw['vehicle_kind']!=='wheeled'&&raw['vehicle_kind']!=='mount'||
     raw['allow_upgrades']!==undefined&&typeof raw['allow_upgrades']!=='boolean'||
     raw['brake_control']!==undefined&&typeof raw['brake_control']!=='boolean'||
@@ -173,7 +173,7 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
   let vx=state.vx,vy=state.vy,angle=state.angle,omega=state.omega;
   // Old releases retain their original numerical path. Dynamic profiles reduce
   // the chassis' artificial righting spring and make load, crest and flight matter.
-  const dynamic=config.stability!==undefined,hard=config.stability==='challenging';
+  const dynamic=config.stability!==undefined,hard=config.stability==='challenging',forgiving=config.stability==='forgiving';
   const pitch=wrap(angle-surface.angle),speed=Math.abs(vx);
   const crest=dynamic?wrap(surface.angle-hillSurface(config,state.x+Math.max(.4,speed*.08)).angle):0;
   let landingRisk=0;
@@ -181,25 +181,25 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
     const baseTraction=clamp(grip*(.96-Math.abs(surface.angle)*.35),.45,1.35);
     // One light axle transfers less force to the ground. Fast crests reduce
     // both contact and grip; easing gas or a gentle brake restores control.
-    const traction=dynamic?baseTraction*clamp(1-Math.max(0,Math.abs(pitch)-.25)*(hard?.31:.25)-Math.abs(crest)*Math.min(1,speed/9)*.18,.55,1):baseTraction;
+    const traction=dynamic?baseTraction*clamp(1-Math.max(0,Math.abs(pitch)-.25)*(hard?.31:forgiving?.13:.25)-Math.abs(crest)*Math.min(1,speed/9)*(forgiving?.08:.18),.55,1):baseTraction;
     const thrust=gas?(engine*(.36+.64*clamp(1-Math.max(0,vx)/topSpeed,0,1))+ (boost?5.5+garage.nitro*.6:0))*traction:0;
     const brake=input.brake?Math.min(11+garage.tires*1.5,Math.abs(vx)/DT)*Math.sign(vx):0;
     vx+=DT*(thrust*Math.cos(angle)-GRAVITY*Math.sin(surface.angle)-brake-.16*vx-.018*vx*Math.abs(vx));
     if(dynamic){
       const slopeLoad=Math.max(0,Math.sin(surface.angle));
-      const lift=thrust*(hard?.51:.46)*(1+slopeLoad*.85)+(boost?(hard?2.0:1.35):0);
-      const spring=(hard?11.8:12.5)+garage.tires*.35,damping=(hard?3.0:3.3)+garage.tires*.18;
-      omega+=DT*(-pitch*spring-omega*damping+lift+crest*speed*(hard?1.32:1.1)-(input.brake?(hard?3.8:3.1):0));
+      const lift=thrust*(hard?.51:forgiving?.31:.46)*(1+slopeLoad*(forgiving?.45:.85))+(boost?(hard?2.0:forgiving?.8:1.35):0);
+      const spring=(hard?11.8:forgiving?18.5:12.5)+garage.tires*.35,damping=(hard?3.0:forgiving?5.5:3.3)+garage.tires*.18;
+      omega+=DT*(-pitch*spring-omega*damping+lift+crest*speed*(hard?1.32:forgiving?.67:1.1)-(input.brake?(hard?3.8:forgiving?2.4:3.1):0));
     }else omega+=DT*(wrap(surface.angle-angle)*28-omega*(5+garage.tires*.25)+(gas?.35:0)-(input.brake?.55:0));
     // Take-off from changing terrain: inertial vertical velocity is carried
     // into the next step, not teleported onto every downhill segment.
     vy=state.vy;
   }else{
     vx+=DT*(-.06*vx+(boost?.9:0));
-    if(dynamic)omega+=DT*((gas?(hard?2.3:2.1):0)+(boost?(hard?1.35:.85):0)-(input.brake?(hard?4.1:3.6):0)-omega*(gas?(hard?.18:.28):(hard?1.8:2.1))-(gas||input.brake?0:pitch*(hard?2.5:3.0)));
+    if(dynamic)omega+=DT*((gas?(hard?2.3:forgiving?1.85:2.1):0)+(boost?(hard?1.35:forgiving?.6:.85):0)-(input.brake?(hard?4.1:forgiving?2.6:3.6):0)-omega*(gas?(hard?.18:forgiving?.8:.28):(hard?1.8:forgiving?3.2:2.1))-(forgiving?pitch*(gas?.3:3.8):(gas||input.brake?0:pitch*(hard?2.5:3.0))));
     else omega+=DT*((gas?.95:0)-(input.brake?1.9:0)-omega*.36);
   }
-  vx=clamp(vx,-7,topSpeed+(boost?6:2));omega=clamp(omega,dynamic?-6:-4.8,dynamic?6:4.8);
+  vx=clamp(vx,-7,topSpeed+(boost?6:2));omega=clamp(omega,dynamic?(forgiving?-3.2:-6):-4.8,dynamic?(forgiving?3.2:6):4.8);
   const x=clamp(state.x+vx*DT,.35,config.mode==='endless'?5000:config.goal);
   if(x===.35&&vx<0)vx=0;
   const next=hillSurface(config,x);
@@ -216,10 +216,10 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
     if(dynamic&&!state.grounded){
       const impact=Math.max(0,contactVy-vy),landingAngle=wrap(angle-next.angle);
       if(impact>3){
-        vx*=clamp(1-impact*.035-Math.abs(landingAngle)*.12+garage.tires*.016,.48,.96);
-        omega+=landingAngle*(hard?.65:.4); // the struck axle acts as pivot
-        if(Math.abs(landingAngle)>(hard?.85:1.0))landingRisk=Math.min(5,Math.round(impact*.4));
-        if(speed>3&&Math.abs(landingAngle)>(hard?1.76:1.85))landingRisk=12; // landing on the wrong side of the chassis
+        vx*=clamp(1-impact*(forgiving?.018:.035)-Math.abs(landingAngle)*(forgiving?.07:.12)+garage.tires*.016,forgiving?.72:.48,.96);
+        omega+=landingAngle*(hard?.65:forgiving?.21:.4); // the struck axle acts as pivot
+        if(Math.abs(landingAngle)>(hard?.85:forgiving?1.3:1.0))landingRisk=Math.min(5,Math.round(impact*.4));
+        if(speed>3&&Math.abs(landingAngle)>(hard?1.76:forgiving?2.15:1.85))landingRisk=12; // landing on the wrong side of the chassis
       }
     }else if(!state.grounded&&vy<contactVy-5.8){
       vx*=.86+garage.tires*.015;
@@ -232,7 +232,7 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
     y=contact;vy=0;grounded=true;
   }
   angle=wrap(angle+omega*DT);
-  const danger=dynamic?(grounded&&(Math.abs(wrap(angle-next.angle))>(hard?1.25:1.35)||Math.abs(angle)>(hard?1.76:1.82))):grounded&&Math.abs(wrap(angle-next.angle))>1.55;
+  const danger=dynamic?((grounded&&(Math.abs(wrap(angle-next.angle))>(hard?1.25:forgiving?1.55:1.35)||Math.abs(angle)>(hard?1.76:forgiving?1.85:1.82)))||(forgiving&&!grounded&&Math.abs(angle)>1.65)):grounded&&Math.abs(wrap(angle-next.angle))>1.55;
   const tipping=landingRisk>=12?landingRisk:danger?state.tipping+1+landingRisk:Math.max(0,state.tipping-2);
   let claimed=state.claimed,earned=state.earned,wallet=garage.coins;
   for(const coin of hillCoinsNear(config,Math.min(state.x,x)-1.35,Math.max(state.x,x)+1.35)){
@@ -241,7 +241,7 @@ export function stepHill(config:HillConfig,garage:HillGarage,state:HillState,inp
   }
   const ticks=state.ticks+1;
   const won=config.mode!=='endless'&&x>=config.goal;
-  const phase:HillPhase=tipping>=(hard?10:12)?'crashed':won?'won':ticks>=(config.max_ticks??HILL_DEFAULT_TICKS)||x>=5000?'crashed':'driving';
+  const phase:HillPhase=tipping>=(hard?10:forgiving?18:12)?'crashed':won?'won':ticks>=(config.max_ticks??HILL_DEFAULT_TICKS)||x>=5000?'crashed':'driving';
   return {garage:wallet===garage.coins?garage:{...garage,coins:wallet},state:{phase,distance:Math.max(state.distance,x),x,y,vx,vy,angle,omega,wheel:state.wheel+(grounded?vx:state.vx)*DT/.48,
     grounded,nitroLeft:Math.max(0,state.nitroLeft-Number(boost)),boost,ticks,attempt:state.attempt,claimed,earned,tipping}};
 }
@@ -275,7 +275,7 @@ export function applyHillAction(config:HillConfig,garage:HillGarage,state:HillSt
     return {garage:next,state:state.phase==='ready'?readyHill(config,next,state):state};
   }
   if(action.type==='start'||action.type==='retry'){
-    if(action.type==='start'&&state.phase!=='ready'||action.type==='retry'&&(state.phase!=='crashed'||config.mode==='endless'))return null;
+    if(action.type==='start'&&state.phase!=='ready'||action.type==='retry'&&((state.phase!=='crashed'&&state.phase!=='driving')||config.mode==='endless'))return null;
     return {garage,state:{...readyHill(config,garage,state),phase:'driving',attempt:state.attempt+1}};
   }
   if(action.type!=='drive'||state.phase!=='driving')return null;
