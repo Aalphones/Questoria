@@ -129,6 +129,18 @@ final class StrategyScenarioRules
                 $ensure(isset($units[$action['type']]) && $inside($action['at']), "$p/action");
             } elseif ($action['kind'] === 'grant') {
                 $ensure(isset($resources[$action['resource']]) && $action['amount'] <= $resources[$action['resource']]['capacity'], "$p/action");
+            } elseif ($action['kind'] === 'hazard') {
+                $a = $action['area'];
+                $ensure($inside($a) && $a['x'] + $a['width'] <= $config['columns'] && $a['y'] + $a['height'] <= $config['rows'], "$p/action/area");
+                $length = $action['warning_ticks'] + $action['duration'];
+                $ensure($t['at'] + $length <= $config['duration_ticks'] && ($t['max'] === 1 || $t['repeat'] > $length), "$p/action/duration");
+                $ensure(trim($action['active_label']) !== '' && trim($action['clear_label']) !== '', "$p/action/active_label");
+                $ensure(match ($action['hazard']) {
+                    'weather' => $action['power'] <= 90 && !isset($action['interval_ticks']),
+                    'fire' => isset($action['interval_ticks']) && $action['interval_ticks'] <= $action['duration'],
+                    'outage' => $action['power'] === 1 && !isset($action['interval_ticks']),
+                    default => false,
+                }, "$p/action/power");
             } elseif ($action['kind'] === 'block') {
                 $cells = [];
                 foreach ($action['cells'] as $cell) {

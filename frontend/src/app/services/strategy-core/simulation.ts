@@ -1,3 +1,4 @@
+import {fireHits,weatherMoveTicks} from './scenario-hazards';
 import {collectDue} from './combat-primitives';
 import {advanceTacticalOrder, clearTacticsOnCommand, initialTactics, isTacticalCommand, isTacticsConfig, pruneTactics, readTactics, tacticsCommand, type TacticalCommand, type TacticsConfig, type TacticsState} from './tactics';
 import {validProjectileVisual,shotVisual,validShotVisual,type ProjectileVisual} from './projectile-visuals';
@@ -269,7 +270,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   let s:StrategyState={...previous,tick:previous.tick+1,resources:{...previous.resources},structures:previous.structures.map(b=>({...b})),troops:previous.troops.map(u=>({...u})),bolts:[...previous.bolts]};
   if(c.terrain)advanceTerrain(s);
   // Effects due on the same tick are simultaneous.
-  const health=new Map<string,number>();
+  const health=fireHits(c,s);
   const impacts=collectDue(s.bolts,s.tick,p=>p.arrives);
   for(const p of impacts.due){
     const hit=(id:string,damage:number)=>{
@@ -291,7 +292,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   s.structures=s.structures.filter(b=>b.hp>0);s.troops=s.troops.filter(u=>u.hp>0);
   if(c.terrain){const beforeCollapse=[...s.troops];syncPassengers(c,s,previous.troops);resolveCollapse(c,s);syncPassengers(c,s,previous.troops);resolveCarrierCollapse(c,s);for(const lost of beforeCollapse.filter(u=>!s.troops.some(t=>t.id===u.id)))s=dropDefeated(s,lost);}
   if(s.economy){const next=advanceEconomy(c,s);s.economy=next.economy;s.resources=next.resources;}
-  if(s.economy||s.opponentLocal?.economy){
+  if(s.economy||s.opponentLocal?.economy||s.scenario){
     for(const b of s.structures){if(b.ready>previous.tick&&!canWork(c,s,b,'construction')){b.ready++;b.nextProduction++;}if(b.training&&!canWork(c,s,b,'training'))b.trainReady++;}
   }
   if(s.operations)s=advanceOperations(c,s).state;
@@ -357,7 +358,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
           if(route?.[0]){u.x=route[0].x;u.y=route[0].y;}
           else{const latest=[...s.history].reverse().find(m=>m.kind==='formation'?m.troops.includes(u.id):m.kind==='move'&&m.troop===u.id);if(latest?.kind!=='formation'){u.targetX=u.x;u.targetY=u.y;}}
         }
-        u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);
+        u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));
       }
       continue;
     }
@@ -375,17 +376,17 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     }else if(u.moveReady<=s.tick){
       if(conduct.controlled)continue;
       if(c.terrain){
-        if(u.side==='player'||s.opponent){u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;}
+        if(u.side==='player'||s.opponent){u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));continue;}
         const route=terrainApproachTargets(c,s,u,targets,d.range);
         if(route?.[0])terrainMove(u,route[0]);
-        u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;
+        u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));continue;
       }
       if(nav){
         if(u.side==='enemy'&&target){
           const candidates='ready' in target?borders(c,target as Structure):[{x:target.x+1,y:target.y},{x:target.x-1,y:target.y},{x:target.x,y:target.y+1},{x:target.x,y:target.y-1}];
           const route=nav.path(u,candidates);if(route==='defer')continue;if(route?.first)nav.move(u,route.first);
         }
-        u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);continue;
+        u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));continue;
       }
       let point:Cell={x:u.targetX,y:u.targetY};
       if(u.side==='enemy'&&!s.opponent&&target){
@@ -395,7 +396,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
       }
       const route=pathTo(u,point,p=>free(c,s,p,u.id),c.columns*c.rows);
       if(route?.[0]){u.x=route[0].x;u.y=route[0].y;}
-      u.moveReady=s.tick+effectiveMoveTicks(s,u,d.move_ticks);
+      u.moveReady=s.tick+weatherMoveTicks(c,s,u,effectiveMoveTicks(s,u,d.move_ticks));
     }
   }
   if(c.terrain)syncPassengers(c,s,previous.troops);

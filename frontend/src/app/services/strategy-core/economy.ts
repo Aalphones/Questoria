@@ -1,3 +1,4 @@
+import {outageAt} from './scenario-hazards';
 import {allocateShortage} from './economic-primitives';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -55,6 +56,7 @@ export function assignWorkforce(c:StrategyConfig,s:StrategyState,cmd:WorkforceCo
   return {ok:true,economy:{...s.economy,jobs:{...s.economy.jobs,[cmd.site]:{workers:cmd.workers}}}};
 }
 export function economyWorkStatus(c:StrategyConfig,s:StrategyState,b:Structure,role:JobRole):'ready'|'workers'|'maintenance'{
+  if(role!=='construction'&&outageAt(c,s,b))return 'maintenance';
   const e=b.side==='player'?s.economy:s.opponentLocal?.economy;if(!e)return 'ready';
   const j=jobFor(c,b);if(j?.roles.includes(role)&&(e.jobs[b.id]?.workers??0)<j.minimum)return 'workers';
   if(role!=='construction'&&e.maintenance[b.id]?.paid===false)return 'maintenance';return 'ready';

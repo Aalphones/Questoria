@@ -1,3 +1,4 @@
+import {validHazard,hazardNotices,type ScenarioHazard} from './scenario-hazards';
 import {resolvedMembers,battleOutcome} from './combat-primitives';
 import {initialCombatUnit} from './terrain-combat';
 import {isEmbarked} from './terrain';
@@ -24,7 +25,8 @@ export type TriggerAction =
  | {kind:'announce';label:string;duration:number;style:'warning'|'success'|'info'}
  | {kind:'block';cells:Cell[];duration:number;label:string}
  | {kind:'grant';resource:string;amount:number;label:string}
- | {kind:'reinforce';type:string;side:Side;at:Cell;label:string};
+ | {kind:'reinforce';type:string;side:Side;at:Cell;label:string}
+ | ScenarioHazard;
 export interface ScenarioTrigger {id:string;at:number;condition?:string;repeat?:number;max:number;action:TriggerAction}
 export interface ScenarioDefinition {
   goals:Objective[];win:string;lose?:string;
@@ -104,6 +106,7 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
     if(!id(t.id)||!integer(t.at,1,c.duration_ticks)||(t.condition!==undefined&&!known(t.condition))||
       !integer(t.max,1,20)||(t.max>1&&!integer(t.repeat,1,c.duration_ticks))||!object(t.action)||!label(t.action.label))return false;
     const a=t.action;
+    if(a.kind==='hazard')return validHazard(c,t,a);
     if(a.kind==='announce')return integer(a.duration,1,1200)&&['warning','success','info'].includes(a.style);
     if(a.kind==='block')return rows<Cell>(a.cells,1,64,p=>point(c,p))&&new Set(a.cells.map(p=>p.x+':'+p.y)).size===a.cells.length&&integer(a.duration,1,1200);
     if(a.kind==='grant')return resource(a.resource)&&integer(a.amount,1,c.resources.find(r=>r.id===a.resource)!.capacity);
@@ -175,13 +178,14 @@ export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state
   const previous=s.scenario;
   const scenario=updateGoals(c,s);
   const next={...s,scenario:{...scenario,triggerCounts:{...scenario.triggerCounts},triggerLast:{...scenario.triggerLast},
-    blocked:scenario.blocked.filter(b=>b.until>s.tick),notices:scenario.notices.filter(n=>n.until>s.tick),...(scenario.spawned?{spawned:{...scenario.spawned}}:{})}};
+    blocked:scenario.blocked.filter(b=>b.until>s.tick),notices:[...scenario.notices.filter(n=>n.until>s.tick),...hazardNotices(c,s)].slice(-8),...(scenario.spawned?{spawned:{...scenario.spawned}}:{})}};
   let units=s.troops,resources=s.resources,nextId=s.nextId;
   for(const trigger of c.scenario.triggers??[]){
     const count=previous.triggerCounts[trigger.id]??0,last=previous.triggerLast[trigger.id]??0;
     if(count>=trigger.max||s.tick<trigger.at||(count>0&&s.tick-last<(trigger.repeat??1))||
       (trigger.condition!==undefined&&!scenario.goals[trigger.condition]?.complete))continue;
     const a=trigger.action,key=trigger.id+'-'+count;
+    if(a.kind==='hazard'&&s.tick+a.warning_ticks+a.duration>c.duration_ticks)continue;
     if(a.kind==='reinforce'){
       const model=c.units.find(u=>u.id===a.type)!;
       if(units.length+s.structures.length>=entityLimit||!canSpawn({...next,troops:units,nextId},a.at,a.type,a.side))continue;
@@ -199,7 +203,9 @@ export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state
         cells.set(k,{...cell,until:Math.max(cells.get(k)?.until??0,s.tick+a.duration)});}
       if(cells.size>128)continue;next.scenario.blocked=[...cells.values()];
     }
-    if(next.scenario.notices.length<8)next.scenario.notices.push({key,label:a.label,style:a.kind==='announce'?a.style:a.kind==='block'?'warning':'info',until:s.tick+(a.kind==='announce'?a.duration:80)});
+    if(a.kind==='hazard'){
+      next.scenario.notices=[...next.scenario.notices,{key,label:a.label,style:'warning' as const,until:s.tick+a.warning_ticks}].slice(-8);
+    }else if(next.scenario.notices.length<8)next.scenario.notices.push({key,label:a.label,style:a.kind==='announce'?a.style:a.kind==='block'?'warning':'info',until:s.tick+(a.kind==='announce'?a.duration:80)});
     next.scenario.triggerCounts[trigger.id]=count+1;next.scenario.triggerLast[trigger.id]=s.tick;
   }
   return {...next,troops:units,resources,nextId};

@@ -12,3 +12,10 @@
 .strategy-help{font-size:.85rem;margin:.25rem;}.strategy-help summary{min-height:44px;display:grid;place-items:center;cursor:pointer;}.strategy-help p{max-height:26dvh;overflow:auto;}.strategy-help[open]{background:#102e36bd;border-radius:.6rem;}
 
 .order-marker{position:absolute;z-index:6;pointer-events:none;translate:-50% -50%;width:calc(68% / var(--columns));height:calc(68% / var(--rows));border:3px solid #fff4ad;border-radius:50%;box-shadow:0 0 9px #fbc560;}
+
+.hazard-overlay{position:absolute;z-index:1;pointer-events:none;border:2px solid currentColor;display:grid;place-items:center;overflow:hidden;}
+.hazard-overlay.warning{border-style:dashed;background:transparent;color:#ffe58b;}
+.hazard-overlay.fire:not(.warning){color:#ffe0a2;background:repeating-linear-gradient(45deg,#ec722c32 0 7px,#e5481a15 7px 14px);}
+.hazard-overlay.weather:not(.warning){color:#b4edff;background:repeating-linear-gradient(110deg,#61d7eb30 0 2px,transparent 2px 11px);}
+.hazard-overlay.outage:not(.warning){color:#f1dd78;background:#413c6c40;}
+.hazard-overlay b{font-size:clamp(1rem,3cqw,2rem);text-shadow:0 1px 3px #15242a;}

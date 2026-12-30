@@ -1,5 +1,6 @@
 import {transportPose} from '../../../services/strategy-core/operations-curve';
 import type {OpsVehicleRun} from '../../../services/strategy-core/operations.types';
+import {activeHazards} from '../../../services/strategy-core/scenario-hazards';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import {StrategyPullTab} from './strategy-pull-tab';
 import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
@@ -75,6 +76,7 @@ export class Strategy {
   protected readonly stage = inject(StagePause,{optional:true})??new StagePause();
   private readonly finish = this.run?.bindFinish();
   protected readonly state = signal<StrategyState | null>(null);
+  protected readonly hazards=computed(()=>{const s=this.state();return s?activeHazards(this.config(),s):[];});
   protected readonly paused = signal(true);
   protected readonly writing = signal(false);
   protected readonly fault = signal('');
