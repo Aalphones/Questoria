@@ -106,12 +106,12 @@
         @case('snap'){
           <div class="faithful-board snap-board">
             @for(row of config().rows;track row.id){
-              <section class="location" [attr.data-duel-row]="row.id" [class.location-win]="rowPower(own(),row.id)>rowPower(enemy(),row.id)">
+              <section class="location" [attr.data-duel-row]="row.id" [class.location-win]="rowPower(own(),row.id)>rowPower(enemy(),row.id)" [class.location-hidden]="!siteVisible(row.id)" [class.location-revealing]="siteRevealing(row.id)">
                 <div class="location-cards foe">@for(u of boardUnits(1,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:1}"/>}</div>
-                <header><strong>{{rowPower(enemy(),row.id)}}</strong><div><b>{{row.label}}</b><small>{{rowRule(row)}}</small></div><strong>{{rowPower(own(),row.id)}}</strong></header>
+                <header><strong>{{rowPower(enemy(),row.id)}}</strong><div>@if(siteVisible(row.id)){<b>{{row.label}}</b><small>{{rowRule(row)}}</small>}@else{<b>❔</b><small>Unbekannter Ort</small>}</div><strong>{{rowPower(own(),row.id)}}</strong></header>
                 <div class="location-cards ally">@for(u of boardUnits(0,row.id);track u.uid){<ng-container [ngTemplateOutlet]="unit" [ngTemplateOutletContext]="{$implicit:u,side:0}"/>}
                   @for(u of own().pending;track u.uid){@if(u.row===row.id){<button class="field-card pending" type="button" [disabled]="locked()" (click)="undo(u)" aria-label="Verdeckte Karte zurücknehmen"><span>✦</span><small>↶</small></button>}}
-                  @if(boardUnits(0,row.id).length+pendingAt(row.id)<row.capacity){<button class="slot-add" [attr.data-duel-row]="row.id" [class.allowed]="canPlace(row.id)" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)" [attr.aria-label]="'Karte an '+row.label+' legen'">＋</button>}
+                  @if(boardUnits(0,row.id).length+pendingAt(row.id)<row.capacity){<button class="slot-add" [attr.data-duel-row]="row.id" [class.allowed]="canPlace(row.id)" [disabled]="locked()||!canPlace(row.id)" (dragover)="$event.preventDefault()" (drop)="drop($event,row.id)" (click)="place(row.id)" [attr.aria-label]="'Karte an '+(siteVisible(row.id)?row.label:'unbekannten Ort')+' legen'">＋</button>}
                 </div>
               </section>
             }

@@ -6,7 +6,7 @@ import { EpisodeRun } from '../../episode/episode-run';
 import { MobileBoardDrag, type DragGhost } from '../mobile-board-drag';
 import { BoardNavigation } from '../assembly/board-navigation';
 import { StagePause } from '../../episode/stage-pause';
-import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay, type Unit, legalMoves, restoreReplay, validDeck, rowPower, points, MAX_MOVES } from './card-duel.rules';
+import { type DuelConfig, type DuelState, type DuelFrame, type Move, type Replay, type Unit, legalMoves, restoreReplay, validDeck, rowPower, points, locationRevealed, MAX_MOVES } from './card-duel.rules';
 
 @Component({
   selector:'qst-card-duel',
@@ -59,7 +59,7 @@ export class CardDuel {
     gwent:['Eine Karte wählen, dann eine Reihe antippen.','Passen spart deine restlichen Karten für die nächste Runde.','Alle Reihen zählen zusammen.'],
     pokemon:['Energiekarte antippen, dann die eigene Kreatur.','Grundkarten auf die Bank legen, Entwicklung auf eine passende Kreatur.','Aktive Kreatur wählen und angreifen. Besiegte Gegner bringen Preiskarten.'],
     lorcana:['Eine geeignete Karte pro Zug ins Tintenfass legen.','Mit Tinte Figuren spielen; neue Figuren warten einen Zug.','Figur antippen → Sterne sammeln oder benutzte Gegner herausfordern.'],
-    snap:['Karte wählen und an einem von drei Orten verdeckt platzieren.','Mit „Aufdecken“ spielen beide Seiten ihre gewählten Karten aus.','Pro Zug wächst deine Energie. Zwei Orte gewinnen die Partie.']
+    snap:['Karte wählen und an einem von drei Orten verdeckt platzieren.','Auch unbekannte Orte sind spielbar; in Zug 1–3 wird je einer enthüllt.','Mit „Aufdecken“ spielen beide Seiten die Karten aus. Zwei Orte gewinnen.']
   })[this.profile() as 'gwent'|'pokemon'|'lorcana'|'snap']??[]);
   protected readonly guide=computed(()=>{
     if(this.state().phase==='over')return '';
@@ -68,7 +68,7 @@ export class CardDuel {
     if(this.selected()!==null){const a=this.own().hand[this.selected()!];if(a&&this.profile()==='pokemon'){
       const kind=this.card(a).creature_kind;return kind==='energy'?'Tippe eine eigene Kreatur für Energie.':kind==='evolution'?'Tippe die passende Kreatur.':'Tippe auf die Bank.';
     }return this.profile()==='lorcana'?'Tinte hinzufügen oder Figur spielen.':'Tippe einen leuchtenden Platz.';}
-    if(this.attacking()!==null)return this.profile()==='pokemon'?'Angriff oder Wechsel wählen.':this.profile()==='lorcana'?'Sterne sammeln oder benutzten Gegner antippen.':'Ziel wählen.';
+    if(this.attacking()!==null){if(this.profile()==='pokemon'){const u=this.own().board.find(v=>v.uid===this.attacking());return u?'⚡ '+this.energyText(u)+' / '+(this.card(u.card).attack_energy?.join('+')??'–'):'Angriff oder Wechsel wählen.';}return this.profile()==='lorcana'?'Sterne sammeln oder benutzten Gegner antippen.':'Ziel wählen.';}
     if(this.profile()==='pokemon'&&!this.own().board.some(u=>u.row==='active'))return 'Wähle deine neue aktive Kreatur auf der Bank.';
     if(this.profile()==='lorcana'&&!this.own().charged)return 'Eine deiner Karten als Tinte verwenden.';
     return this.announcement()||'Wähle eine Handkarte oder eine eigene Figur.';
@@ -165,6 +165,8 @@ export class CardDuel {
   protected hasUnitAction(u:Unit):boolean{return this.moves().some(m=>('uid' in m&&m.uid===u.uid)||('target' in m&&m.target===u.uid))}
   protected boardUnits(side:0|1,row?:string){return this.state().sides[side].board.filter(u=>row===undefined||u.row===row)}
   protected energyText(u:Unit):string{return (u.attached??[]).map(id=>this.card(id).element).join(' · ')||'–'}
+  protected siteVisible(row:string):boolean{return locationRevealed(this.config(),this.state(),row)}
+  protected siteRevealing(row:string):boolean{return this.profile()==='snap'&&this.config().rows.findIndex(r=>r.id===row)===this.state().turns-1}
   protected rowRule(row:DuelConfig['rows'][number]):string{return row.rule==='first_boost'?'Erste Karte +'+row.amount:row.rule==='power_bonus'?'Jede Karte +'+row.amount:row.rule==='cost_limit'?'Nur bis '+row.amount+' ⚡':''}
   protected pendingAt(row:string):number{return this.own().pending?.filter(u=>u.row===row).length??0}
   protected undo(u:Unit):void{const m=this.moves().find(m=>m.kind==='undo'&&m.uid===u.uid);if(m)this.move(m)}

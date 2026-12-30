@@ -7809,7 +7809,7 @@
         "gwent: zwei Rundensiege in maximal drei Runden, Gesamtkraft statt Reihenmehrheit, eine Karte pro Zug, dauerhafter Pass, Hand bleibt ohne neues Ziehen erhalten.",
         "pokemon: rows active (1) und bench; creature_kind basic/evolution/energy, element, attack_energy, evolves_from, prize_goal. Energie einmal pro Zug anlegen, Entwicklung erst nach eigener erster Runde, nur Aktivplatz greift an, K. o. bringt Preiskarte. Startdeck vorgegeben.",
         "lorcana: genau eine Zone; inkable und quest_points je Figur, quest_goal. Eine geeignete Karte pro Zug ins Tintenfass, Tinte zu Zugbeginn erneuern; neue Figuren warten, Sternpunkte konkurrieren mit Herausforderungen benutzter Gegner.",
-        "snap: genau drei Orte à vier Plätze, sechs Züge, Energie steigt 1–6, Karten bis Aufdecken verdeckt vormerken und zurücknehmen, beide Seiten decken auf. Optionale Ortsregeln first_boost/power_bonus/cost_limit plus amount."
+        "snap: genau drei Orte à vier Plätze, sechs Züge, Energie steigt 1–6, Karten bis Aufdecken verdeckt vormerken und zurücknehmen, beide Seiten decken auf. Orte werden in Zug 1, 2, 3 enthüllt, vorher ist Platzieren erlaubt. Optionale Ortsregeln first_boost/power_bonus/cost_limit plus amount."
       ],
       "examples": {
         "waldwacht": {

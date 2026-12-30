@@ -101,7 +101,8 @@ final class SavegameValidator
         $fail = static function (): never {
             throw new ApiException(422, 'Ungültiger Einzelspielstand');
         };
-        $validId = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $v) === 1;
+        $validId = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$/D', $v) === 1
+            && !in_array($v, ['__proto__', 'constructor', 'prototype'], true);
         if (!is_array($value) || array_diff(array_keys($value), ['serial', 'wins', 'losses', 'draws', 'equipped', 'match', 'bestTimeMs', 'bestAssistTimeMs']) !== []) {
             $fail();
         }
@@ -144,7 +145,7 @@ final class SavegameValidator
             }
             return;
         }
-        if (!is_array($replay) || !self::isListOf($replay['deck'] ?? null, 24, $validId)
+        if (!is_array($replay) || array_diff(array_keys($replay), ['deck', 'actions']) !== [] || !self::isListOf($replay['deck'] ?? null, 24, $validId)
             || count($replay['deck']) < 3 || !self::isListOf($replay['actions'] ?? null, 256, static function (mixed $move) use ($validId): bool {
                 if (!is_array($move)) {
                     return false;
@@ -156,16 +157,16 @@ final class SavegameValidator
                 if ($kind === 'charge') {
                     return count($move) === 2 && is_int($move['index'] ?? null) && $move['index'] >= 0 && $move['index'] <= 11;
                 }
-                if ($kind === 'quest') {
+                if (in_array($kind, ['quest', 'promote', 'retreat', 'undo'], true)) {
                     return count($move) === 2 && $validId($move['uid'] ?? null);
                 }
                 if ($kind === 'play') {
                     return array_diff(array_keys($move), ['kind', 'index', 'row', 'target']) === [] && is_int($move['index'] ?? null)
                         && $move['index'] >= 0 && $move['index'] <= 11 && $validId($move['row'] ?? null)
-                        && (!isset($move['target']) || $validId($move['target']));
+                        && (!array_key_exists('target', $move) || $validId($move['target']));
                 }
                 return $kind === 'attack' && array_diff(array_keys($move), ['kind', 'uid', 'target']) === []
-                    && $validId($move['uid'] ?? null) && (!isset($move['target']) || $validId($move['target']));
+                    && $validId($move['uid'] ?? null) && (!array_key_exists('target', $move) || $validId($move['target']));
             })) {
             $fail();
         }

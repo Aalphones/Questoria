@@ -341,7 +341,7 @@ export function isDuelReplay(raw:unknown):raw is string {
   if(raw==='')return true;
   try {
     const r=JSON.parse(raw) as Replay;
-    return !!r&&Array.isArray(r.deck)&&r.deck.length>=3&&r.deck.length<=24&&r.deck.every(ident)&&
+    return !!r&&Object.keys(r).length===2&&Array.isArray(r.deck)&&r.deck.length>=3&&r.deck.length<=24&&r.deck.every(ident)&&
       Array.isArray(r.actions)&&r.actions.length<=MAX_MOVES&&r.actions.every(m=>{
         if(!m||typeof m!=='object')return false;
         const keys=Object.keys(m);
@@ -369,7 +369,7 @@ export function restoreReplay(c:DuelConfig,raw:string,trace?:DuelFrame[],after=0
     };
     step({kind:'start',deck:r.deck},null);
     const ai=()=>{let budget=MAX_MOVES;while(state.phase==='main'&&state.turn===1&&budget-->0){if(!step(computerMove(c,state),1))break}};
-    ai();for(const move of r.actions){if(state.phase!=='main'||state.turn!==0||!step(move,0))break;ai()}
+    ai();for(const move of r.actions){if(state.phase!=='main'||state.turn!==0||!step(move,0)){if(['gwent','pokemon','lorcana','snap'].includes(c.profile))return createState(c);break;}ai()}
     return state;
   }catch{return createState(c)}
 }
@@ -502,12 +502,31 @@ function applyInk(c:DuelConfig,s:DuelState,m:Move){
     rotateSpecial(c,s);
   }
 }
+/** The first three turns publicly reveal one authored location at a time. */
+export function locationRevealed(c:DuelConfig,s:DuelState,row:string):boolean{
+  return c.profile!=='snap'||c.rows.findIndex(r=>r.id===row)<s.turns;
+}
+function applyLocationArrival(c:DuelConfig,s:DuelState,p:Player,u:Unit){
+  const row=c.rows.find(r=>r.id===u.row)!;
+  if(!locationRevealed(c,s,row.id))return;
+  if(row.rule==='first_boost'&&!p.board.some(v=>v.row===u.row)||row.rule==='power_bonus')u.power+=(row.amount??1);
+}
+function revealNextLocation(c:DuelConfig,s:DuelState){
+  const row=c.rows[s.turns-1];if(!row)return;
+  s.log.push(row.label+' enthüllt');
+  for(const p of s.sides){
+    const cards=p.board.filter(u=>u.row===row.id);
+    // Already-revealed cards under a previously hidden site get its ongoing power rule exactly once.
+    if(row.rule==='first_boost'&&cards[0])cards[0].power+=(row.amount??1);
+    else if(row.rule==='power_bonus')for(const u of cards)u.power+=(row.amount??1);
+  }
+}
 function snapMoves(c:DuelConfig,s:DuelState):Move[]{
   const own=s.sides[s.turn],moves:Move[]=[];
   own.hand.forEach((id,index)=>{
     const a=card(c,id);if(a.cost>own.energy)return;
     for(const row of c.rows){
-      if(a.rows&&!a.rows.includes(row.id)||row.rule==='cost_limit'&&a.cost>(row.amount??3)||
+      if(a.rows&&!a.rows.includes(row.id)||locationRevealed(c,s,row.id)&&row.rule==='cost_limit'&&a.cost>(row.amount??3)||
         own.board.filter(u=>u.row===row.id).length+(own.pending??[]).filter(u=>u.row===row.id).length>=row.capacity)continue;
       moves.push({kind:'play',index,row:row.id});
     }
@@ -549,8 +568,7 @@ function applySnap(c:DuelConfig,s:DuelState,m:Move){
   for(const side of order){
     const p=s.sides[side];
     for(const u of p.pending!){
-      const row=c.rows.find(r=>r.id===u.row)!;
-      if(row.rule==='first_boost'&&!p.board.some(v=>v.row===u.row)||row.rule==='power_bonus')u.power+=(row.amount??1);
+      applyLocationArrival(c,s,p,u);
       p.board.push(u);executeEffects(c,s,side,u,'play');
     }
     p.pending=[];
@@ -558,7 +576,7 @@ function applySnap(c:DuelConfig,s:DuelState,m:Move){
   for(const side of order)for(const u of [...s.sides[side].board])if(s.sides[side].board.includes(u))executeEffects(c,s,side,u,'turn_end');
   s.turn=0;s.log.push('Beide Seiten decken auf');
   if(s.turns>=6||s.moves>=MAX_MOVES){specialFinish(c,s,snapLeader(c,s));return}
-  s.turns++;for(const side of [0,1] as const){const p=s.sides[side];p.energy=s.turns;draw(p,1);
+  s.turns++;revealNextLocation(c,s);for(const side of [0,1] as const){const p=s.sides[side];p.energy=s.turns;draw(p,1);
     for(const u of [...p.board]){
       if(u.boostTurns>0&&--u.boostTurns===0)u.boost=0;
       if(p.board.includes(u))executeEffects(c,s,side,u,'turn_start')

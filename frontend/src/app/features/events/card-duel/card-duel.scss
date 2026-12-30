@@ -220,3 +220,14 @@ button{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:#ff
 @media (orientation:landscape) and (max-height:500px){
  .match-strip small{display:none}
 }
+
+.location.location-hidden{background:radial-gradient(ellipse,#24354c,#101c31);border-style:dashed}
+.location.location-hidden header{background:repeating-linear-gradient(45deg,#26374c 0 7px,#192b40 7px 14px);color:#e1e9fa;border-color:#94acc655}
+.location.location-revealing header{animation:site-reveal .65s ease-out both}
+@keyframes site-reveal{from{transform:rotateX(-80deg);filter:brightness(1.7);opacity:.5}to{transform:rotateX(0);filter:brightness(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.location.location-revealing header{animation:none}}
+
+@media(orientation:landscape) and (max-height:500px){
+ .faithful .card-dock .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));overflow:visible}
+ .faithful .card-dock .actions button{white-space:normal;line-height:1.05;padding:.2rem;font-size:.72rem}
+}

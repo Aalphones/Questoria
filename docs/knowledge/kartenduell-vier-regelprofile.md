@@ -11,7 +11,7 @@ Es sind bewusst Kurzformate, nicht die vollständigen kommerziellen Spiele.
 | gwent | Drei Runden maximal, zwei Rundensiege; Gesamtkraft aller Reihen; eine Karte oder Pass pro Zug, dauerhafter Pass; Hand/Stapel bleiben erhalten; keine neuen Karten zwischen Runden. Gleichstand zählt als Rundenerfolg beider Seiten. |
 | pokemon | Aktivplatz plus Bank, Grundkreaturen, echte Energiekarten mit Elementanforderungen, einmal pro Zug anheften, Evolution auf passende Grundkreatur mit behaltenen Schadensmarken und Energie. Nur aktive Kreatur greift gegnerische aktive Kreatur an; Angriff beendet Zug, K. o. bringt Preiskarte aus separatem Vorrat. Ersatz aus Bank wählen; Rückzug kostet eine Energie. |
 | lorcana | Eine markierte Karte pro Zug ins permanente Tintenfass, dessen Energie zu Zugbeginn aufgefüllt wird. Figuren brauchen einen Zug zum Trocknen; Sternpunkte sammeln oder benutzte Gegner herausfordern, dabei beide Figuren Schaden; Sternziel gewinnt. |
-| snap | Drei Orte, vier Karten je Seite und Ort, sechs Züge mit Energie 1 bis 6. Karten verdeckt vormerken/zurücknehmen, beide Seiten committen bevor die Karten in Prioritätsreihenfolge aufgedeckt werden. Computer plant anhand des zuvor offenen Zustands. Ortsmehrheit, bei Gleichstand Gesamtstärke; Ortsregeln und deklarative Karteneffekte. |
+| snap | Drei Orte, vier Karten je Seite und Ort, sechs Züge mit Energie 1 bis 6. Karten verdeckt vormerken/zurücknehmen, beide Seiten committen bevor die Karten in Prioritätsreihenfolge aufgedeckt werden. Computer plant anhand des zuvor offenen Zustands. Ortsmehrheit, bei Gleichstand Gesamtstärke; Ortsregeln und deklarative Karteneffekte. Die Orte werden nacheinander in Zug 1, 2 und 3 sichtbar; vorherige Platzierung bleibt möglich. |
 
 Deck und erlaubte Spielerzüge werden wie bisher gespeichert; der Seed rekonstruiert
 Computerzüge und Kartenreihenfolge. Die bestehenden Fortschritts-/Belohnungsaktionen
@@ -31,5 +31,5 @@ Grenzen: keine Handelsmarken-Karten, Fraktions-/Anführerregeln oder Wetterkarte
 für Gwent; keine Trainer/Spezialbedingungen/Schwäche-Resistenz/Mulligans und nur
 Grund-zu-Evolution für Kreaturen; nur Charakterkarten im Tintenprofil (keine
 Songs/Items, keine Farbbeschränkung); keine Echtgeld-/Wettmechanik oder Cubes
-für Ortsduelle; Ortsregeln stehen zu Spielbeginn fest, statt bis Zug drei verdeckt.
+für Ortsduelle. Ortsregeln werden in Zügen 1, 2 und 3 enthüllt; bestehende Karten erhalten Kraftregeln beim Aufdecken, spätere Karten bei Ankunft.
 Alle Profile bleiben lokal gegen Computer, technisch begrenzte Partien.
