@@ -51,10 +51,10 @@ export function applyOpponentLocal(c:StrategyConfig,s:StrategyState,cmd:Command,
   if(cmd.kind==='trade'){if(!c.opponent?.trade_offers?.includes(cmd.offer))return {ok:false,reason:'unavailable'};const result=tradeCommand(cfg,v,cmd);return result.ok?{ok:true,state:remember(s,result.state)}:result;}
   return {ok:false,reason:'unknown'};
 }
-export function readOpponentLocal(value:unknown,c?:StrategyConfig,actor:FactionSide='enemy'):value is OpponentLocalState{
+export function readOpponentLocal(value:unknown,c?:StrategyConfig,actor:FactionSide='enemy',large=false):value is OpponentLocalState{
   if(!obj(value))return false;const l=value as unknown as OpponentLocalState,cfg=c?.opponent?.local?localOpponentConfig(c,actor):undefined;
   if(c&&!cfg)return false;
-  return readLogistics(l.logistics,cfg)&&(l.civic!==undefined?readCivic(l.civic,cfg):!cfg?.civic)&&(l.economy!==undefined?!!l.civic&&readEconomy(l.economy,cfg)&&Object.keys(l.economy.suppliers).length===0:!cfg?.economy);
+  return readLogistics(l.logistics,cfg,large)&&(l.civic!==undefined?readCivic(l.civic,cfg,large):!cfg?.civic)&&(l.economy!==undefined?!!l.civic&&readEconomy(l.economy,cfg,large)&&Object.keys(l.economy.suppliers).length===0:!cfg?.economy);
 }
 export interface LocalProposal {score:number;key:string;cmd:Command}
 const cap=(c:StrategyConfig,b:Structure,key:string)=>c.buildings.find(d=>d.id===b.type)?.storage?.find(v=>v.resource_id===key)?.capacity??0;

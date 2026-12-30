@@ -1,6 +1,7 @@
 import type {FactionSide} from './factions';
+import {complexSurface,complexCanOccupy,complexMove,complexRoute,complexGoalRoute,complexCarrierRoute} from './complex-navigation';
 import {validProjectileVisual,shotVisual,type ProjectileVisual} from './projectile-visuals';
-import {isLarge,LargeNavigation,LARGE_MAP} from './large-battlefield';
+import {isLarge,LargeNavigation} from './large-battlefield';
 import { canSee, hostile, factionUnlocked, factionTypeAllowed } from './development';
 import {constructionInvestment,structureFootprint,structureDimensions} from './structure-geometry';
 import { isCombatConfig, allowedCombatTarget, terrainCanAttack, lineOfSight, combatReduction, combatHeightBonus, type TerrainCombat } from './terrain-combat';
@@ -118,7 +119,7 @@ function validChange(v:unknown):v is TerrainChange{
 export function isTerrainConfig(c:StrategyConfig):boolean{
   const t=c.terrain;if(t===undefined)return true;
   if(!object(t)||!keys(t,['tiles','movement','fortifications','passages','formations','operations','combat','collapse'])||
-    !['retreat','loss'].includes(t.collapse)||!Array.isArray(t.tiles)||t.tiles.length>400||
+    !['retreat','loss'].includes(t.collapse)||!Array.isArray(t.tiles)||t.tiles.length>(isLarge(c)?c.columns*c.rows:400)||
     !Array.isArray(t.movement)||t.movement.length>12||!Array.isArray(t.fortifications)||t.fortifications.length>12||
     (t.passages!==undefined&&(!Array.isArray(t.passages)||t.passages.length>64))||
     (t.formations!==undefined&&(!Array.isArray(t.formations)||!t.formations.length||new Set(t.formations).size!==t.formations.length||t.formations.some(p=>!patterns.includes(p))))||
@@ -170,6 +171,7 @@ export function validTerrainSpawn(c:StrategyConfig,unit:string,p:Cell):boolean{
   return troopFootprint(c,unit,p).every(q=>!groundBlocked(c,q)&&(!c.terrain||surfacePassable(c,{structures:[],tick:0},profileFor(c,unit),q)));
 }
 function surfacePassable(c:StrategyConfig,s:Pick<StrategyState,'structures'|'tick'> & {terrainRuntime?:TerrainRuntime},profile:MovementProfile,p:NavCell,respectOverlay=true):boolean{
+  if(isLarge(c))return complexSurface(c,s,profile,p,respectOverlay);
   if(!inside(c,p)||respectOverlay&&scenarioCellBlocked(s,p))return false;
   const tile=effectiveTerrain(c,s,p),kind=profile.kind,b=structureAt(c,s,p),fort=readyFort(c,s,p);
   if(level(p)===1)return kind==='land'&&!!fort&&['wall','gate','ramp','tower'].includes(fort.kind);
@@ -187,6 +189,7 @@ export function terrainCarrierPassable(c:StrategyConfig,s:StrategyState,p:Cell):
   return surfacePassable(c,s,{unit:'',kind:'land',max_slope:1},p);
 }
 export function terrainCarrierPath(c:StrategyConfig,s:StrategyState,starts:readonly Cell[],targets:readonly Cell[]):Cell[]|null{
+  if(isLarge(c))return complexCarrierRoute(c,s,starts,targets);
   const goals=new Set(targets.filter(p=>terrainCarrierPassable(c,s,p)).map(p=>key(p)));
   if(!goals.size)return null;
   const queue:NavCell[]=[],parents=new Map<string,NavCell|null>();
@@ -222,6 +225,7 @@ function layerKind(c:StrategyConfig,u:Troop):string{
 }
 export function canOccupy(c:StrategyConfig,s:StrategyState,u:Troop,p:NavCell):boolean{
   const profile=profileFor(c,u.type);
+  if(isLarge(c))return complexCanOccupy(c,s,profile,u,p);
   const area=troopFootprint(c,u.type,p);
   if(!area.every(q=>surfacePassable(c,s,profile,q)))return false;
   const occupancy=profile.kind==='air'||profile.kind==='underground'?profile.kind:level(p)===1?'upper':'ground';
@@ -250,7 +254,8 @@ function edges(c:StrategyConfig,s:StrategyState,u:Troop,p:NavCell):NavCell[]{
 }
 /** Deterministic breadth-first route over bounded map/layer nodes. Recomputed after each move,
  * so gate closures, bridge demolitions, and short-lived occupancy do not leave cached stale paths. */
-export function movementRoute(c:StrategyConfig,s:StrategyState,u:Troop,target:NavCell):NavCell[]|null{
+export function movementRoute(c:StrategyConfig,s:StrategyState,u:Troop,target:NavCell,firstOnly=false):NavCell[]|null{
+  if(isLarge(c))return complexRoute(c,s,profileFor(c,u.type),u,[target],firstOnly);
   if(!canOccupy(c,s,u,target))return null;
   const start={x:u.x,y:u.y,level:level(u)},goal=key(target);
   const queue:NavCell[]=[start],parents=new Map<string,NavCell|null>([[key(start),null]]);
@@ -267,6 +272,7 @@ export function movementRoute(c:StrategyConfig,s:StrategyState,u:Troop,target:Na
 /** One bounded BFS over existing movement edges, evaluating all reachable candidates.
  * The biased score only chooses a destination; it never alters legal occupancy. */
 export function movementRouteToGoals(c:StrategyConfig,s:StrategyState,u:Troop,targets:readonly NavCell[],bias:(p:NavCell)=>number):{goal:NavCell;path:NavCell[]}|null{
+  if(isLarge(c))return complexGoalRoute(c,s,profileFor(c,u.type),u,targets,bias);
   const goals=new Map(targets.filter(p=>canOccupy(c,s,u,p)).map(p=>[key(p),p]));if(!goals.size)return null;
   const start:NavCell={x:u.x,y:u.y,level:level(u)},queue=[{p:start,depth:0}],parents=new Map<string,NavCell|null>([[key(start),null]]);let best:NavCell|null=null,bestScore=Infinity;
   for(let i=0;i<queue.length&&i<2*c.columns*c.rows;i++){
@@ -277,9 +283,9 @@ export function movementRouteToGoals(c:StrategyConfig,s:StrategyState,u:Troop,ta
   while(at&&key(at)!==key(start)){path.push(at);at=parents.get(key(at))??null;}
   return {goal:best,path:path.reverse()};
 }
-export function terrainMove(u:Troop,p:NavCell):void{u.x=p.x;u.y=p.y;u.level=level(p);}
+export function terrainMove(u:Troop,p:NavCell,c?:StrategyConfig,s?:StrategyState):void{if(c&&s&&isLarge(c))complexMove(c,s,u,p);u.x=p.x;u.y=p.y;u.level=level(p);}
 export function terrainDestination(u:Troop,p:NavCell):Troop{
-  const {waypointOrder,...rest}=u;void waypointOrder;
+  const {waypointOrder,navAside,navWait,...rest}=u;void waypointOrder;void navAside;void navWait;
   return {...rest,targetX:p.x,targetY:p.y,targetLevel:level(p)};
 }
 export function nextWaypoint(u:Troop):void{
@@ -287,7 +293,7 @@ export function nextWaypoint(u:Troop):void{
   const next=order.next+1;
   if(next>=order.points.length&&!order.loop){delete u.waypointOrder;return;}
   const index=next%order.points.length,p=order.points[index];
-  u.waypointOrder={...order,next:index};u.targetX=p.x;u.targetY=p.y;u.targetLevel=level(p);
+  delete u.navAside;delete u.navWait;u.waypointOrder={...order,next:index};u.targetX=p.x;u.targetY=p.y;u.targetLevel=level(p);
 }
 export function terrainDistance(c:StrategyConfig,u:Troop,target:Structure|Troop):number{
   const source=troopWidth(c,u.type),b='ready' in target?structureDimensions(c,target):undefined;
@@ -302,17 +308,18 @@ export function terrainApproach(c:StrategyConfig,s:StrategyState,u:Troop,target:
 }
 export function terrainApproachTargets(c:StrategyConfig,s:StrategyState,u:Troop,targets:readonly (Structure|Troop)[],range:number):NavCell[]|null{
   const candidates:NavCell[]=[];
-  for(const target of targets){
+  for(const target of (isLarge(c)?targets.slice(0,8):targets)){
     if(!allowedCombatTarget(c,u,target))continue;
     const definition='ready' in target?structureDimensions(c,target):undefined;
     const w=definition?.width??troopWidth(c,target.type),h=definition?.height??troopWidth(c,target.type),width=troopWidth(c,u.type);
     for(let y=Math.max(0,target.y-range-width+1);y<Math.min(c.rows,target.y+h+range);y++)for(let x=Math.max(0,target.x-range-width+1);x<Math.min(c.columns,target.x+w+range);x++){
       const d=Math.max(0,target.x-x-width+1,x-(target.x+w-1))+Math.max(0,target.y-y-width+1,y-(target.y+h-1));
-      if(d<=range)for(const l of [0,1] as const)if(d+Math.abs(l-('ready' in target?0:level(target)))<=range&&terrainCanAttack(c,s,{...u,x,y,level:l},target))candidates.push({x,y,level:l});
+      if(d<=range)for(const l of [0,1] as const)if((!isLarge(c)||canOccupy(c,s,u,{x,y,level:l}))&&d+Math.abs(l-('ready' in target?0:level(target)))<=range&&terrainCanAttack(c,s,{...u,x,y,level:l},target))candidates.push({x,y,level:l});
     }
   }
   // One BFS for the nearest reachable firing node rather than searching from scratch for each candidate.
   const uniqueCandidates=new Map(candidates.map(p=>[key(p),p]));
+  if(isLarge(c))return complexRoute(c,s,profileFor(c,u.type),u,[...uniqueCandidates.values()],true);
   const goalKeys=new Set([...uniqueCandidates.values()].filter(p=>canOccupy(c,s,u,p)).map(key));
   if(!goalKeys.size)return null;
   const start:NavCell={x:u.x,y:u.y,level:level(u)},queue=[start],parents=new Map<string,NavCell|null>([[key(start),null]]);
@@ -341,14 +348,14 @@ export function resolveCollapse(c:StrategyConfig,s:StrategyState):void{
     points.sort((a,b)=>Math.abs(a.x-u.x)+Math.abs(a.y-u.y)-Math.abs(b.x-u.x)-Math.abs(b.y-u.y)||a.y-b.y||a.x-b.x);
     const safe=points.find(p=>canOccupy(c,s,u,p));
     if(!safe){u.hp=0;continue;}
-    terrainMove(u,safe);u.targetX=safe.x;u.targetY=safe.y;u.targetLevel=0;delete u.waypointOrder;
+    terrainMove(u,safe,c,s);u.targetX=safe.x;u.targetY=safe.y;u.targetLevel=0;delete u.waypointOrder;delete u.navAside;delete u.navWait;
   }
   s.troops=s.troops.filter(u=>u.hp>0);
 }
 export function towerFire(c:StrategyConfig,s:StrategyState):void{
   for(const b of s.structures){
     const f=fortFor(c,b.type),weapon=f?.weapon;
-    if(!weapon||b.ready>s.tick||(b.fortReady??0)>s.tick||s.bolts.length>=100)continue;
+    if(!weapon||b.ready>s.tick||(b.fortReady??0)>s.tick||s.bolts.length>=(isLarge(c)?300:100))continue;
     if(weapon.crew_required&&!s.troops.some(u=>!isEmbarked(u)&&u.side===b.side&&same(u,b)&&level(u)===1))continue;
     const rangeTo=(e:Structure|Troop)=>{if('ready' in e&&e.rotation!==undefined){const a=structureFootprint(c,e);return Math.max(0,a.x-b.x,b.x-(a.x+a.columns-1))+Math.max(0,a.y-b.y,b.y-(a.y+a.rows-1));}return Math.abs(e.x-b.x)+Math.abs(e.y-b.y);};
     const target=[...s.troops,...s.structures].filter(e=>hostile(s,b.side,e.side)&&canSee(c,s,b.side,e)&&('ready' in e||!isEmbarked(e))&&rangeTo(e)<=weapon.range&&lineOfSight(c,s,b,e))
@@ -424,11 +431,11 @@ export function terrainOperationReason(c:StrategyConfig,s:StrategyState,u:Troop,
   const paid=debit(s.resources,action.costs,k=>c.resources.some(r=>r.id===k));
   return paid.ok?null:paid.error;
 }
-export function readTerrainRuntime(value:unknown,tick:number,c?:StrategyConfig):value is TerrainRuntime{
+export function readTerrainRuntime(value:unknown,tick:number,c?:StrategyConfig,large=false):value is TerrainRuntime{
   if(!object(value)||!keys(value,['permanent','temporary']))return false;
   const runtime=value as unknown as TerrainRuntime;
   for(const [kind,patches] of [['permanent',runtime.permanent],['temporary',runtime.temporary]] as const){
-    if(!Array.isArray(patches)||patches.length>400||!patches.every(p=>object(p)&&keys(p,['x','y','change','until'])&&int(p.x,0,19)&&int(p.y,0,19)&&(!c||inside(c,p))&&
+    if(!Array.isArray(patches)||patches.length>400||!patches.every(p=>object(p)&&keys(p,['x','y','change','until'])&&int(p.x,0,large?127:19)&&int(p.y,0,large?127:19)&&(!c||inside(c,p))&&
       validChange(p.change)&&(kind==='temporary'?int(p.until,tick+1,tick+1200):p.until===undefined))||new Set(patches.map(p=>key(p))).size!==patches.length)return false;
   }
   return !c||!!c.terrain?.operations?.length;
@@ -442,7 +449,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
     if(units.some(u=>!u))return deny('unavailable');
     const enemy=cmd.target===undefined?undefined:[...s.troops,...s.structures].find(e=>e.id===cmd.target&&e.hp>0&&hostile(s,actor,e.side)&&canSee(c,s,actor,e)&&('ready' in e||!isEmbarked(e)));
     if(cmd.target!==undefined&&!enemy)return deny('target');
-    if(isLarge(c)){
+    if(isLarge(c)&&!c.terrain){
       // Large flat battlefields must not flood-fill/sort all 16,384 cells per unit.
       // A bounded set of preferred slots, indexed multi-goal A* and unique targets.
       const assigned=new Map<string,Cell>(),used=new Set<string>();
@@ -462,6 +469,25 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
         if(!destination)return deny('route');assigned.set(u.id,destination);used.add(`${destination.x},${destination.y}`);
       }
       return {ok:true,state:{...s,troops:s.troops.map(u=>{const p=assigned.get(u.id);return p?{...u,targetX:p.x,targetY:p.y}:u;})}};
+    }
+    if(isLarge(c)&&c.terrain){
+      const assigned=new Map<string,NavCell>(),used=new Set<string>();
+      for(const [index,u] of (units as Troop[]).entries()){
+        const planned={...s,troops:s.troops.filter(q=>q.id===u.id||!cmd.troops.includes(q.id))};
+        const offset=formationOffset(index,cmd.pattern??allowed[0]??'spread',cmd.heading??'north');
+        const center=enemy??cmd,preferred={x:center.x+offset.x,y:center.y+offset.y};
+        const range=c.units.find(d=>d.id===u.type)?.range??1,r=enemy?range+5:8,candidates:NavCell[]=[];
+        for(let y=Math.max(0,center.y-r);y<Math.min(c.rows,center.y+r+1);y++)for(let x=Math.max(0,center.x-r);x<Math.min(c.columns,center.x+r+1);x++)for(const l of enemy?[0,1] as const:[level(cmd)])
+          if(canOccupy(c,planned,u,{x,y,level:l})&&troopFootprint(c,u.type,{x,y,level:l}).every(p=>!used.has(key(p))))candidates.push({x,y,level:l});
+        candidates.sort((a,b)=>{
+          if(enemy){const da=terrainDistance(c,{...u,...a},enemy),db=terrainDistance(c,{...u,...b},enemy);if((da<=range)!==(db<=range))return da<=range?-1:1;if(da>range&&da!==db)return da-db;}
+          return Math.abs(a.x-preferred.x)+Math.abs(a.y-preferred.y)-Math.abs(b.x-preferred.x)-Math.abs(b.y-preferred.y)||a.y-b.y||a.x-b.x||level(a)-level(b);
+        });
+        let destination:NavCell|null=null;
+        for(let start=0;start<Math.min(128,candidates.length);start+=16){const path=complexRoute(c,planned,profileFor(c,u.type),u,candidates.slice(start,start+16));if(path){destination=path.at(-1)??{x:u.x,y:u.y,level:level(u)};break;}}
+        if(!destination)return deny('route');assigned.set(u.id,destination);for(const q of troopFootprint(c,u.type,destination))used.add(key(q));
+      }
+      return {ok:true,state:{...s,troops:s.troops.map(u=>assigned.has(u.id)?terrainDestination(u,assigned.get(u.id)!):u)}};
     }
     const points:NavCell[]=[];
     for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)for(const l of (enemy&&c.terrain?[0,1] as const:[level(cmd)]))points.push({x,y,level:l});
@@ -550,7 +576,7 @@ export function terrainCommand(c:StrategyConfig,s:StrategyState,cmd:TerrainComma
   }
   const segments=cmd.segments;
   if(!Array.isArray(segments)||segments.length<1||segments.length>20||
-    s.structures.length+s.troops.length+segments.length>40)return deny('limit');
+    (isLarge(c)?s.structures.length+segments.length>100:s.structures.length+s.troops.length+segments.length>40))return deny('limit');
   if(!segments.every(p=>object(p)&&typeof p.type==='string'&&inside(c,p))||new Set(segments.map(p=>key(p))).size!==segments.length||segments.some((p,i)=>i>0&&!adjacent(segments[i-1],p)))return deny('route');
   const costs:Material[]=[],structures:Structure[]=[];
   for(const p of segments){
@@ -574,8 +600,7 @@ export function wallLine(a:Cell,b:Cell):Cell[]{
 }
 /** Snapshot shape restrictions apply before deterministic replay checks all values. */
 export function validTerrainRecord(cmd:TerrainCommand,large=false):boolean{
-  if(large&&cmd.kind!=='formation')return false;
-  const cell=(p:NavCell)=>int(p.x,0,19)&&int(p.y,0,19)&&levelValid(p);
+  const cell=(p:NavCell)=>int(p.x,0,large?127:19)&&int(p.y,0,large?127:19)&&levelValid(p);
   const fields=(names:string[])=>keys(cmd,['kind','seq','tick',...names]);
   const ids=(list:unknown):list is string[]=>Array.isArray(list)&&list.length>0&&list.length<=12&&list.every(shortId)&&new Set(list).size===list.length;
   switch(cmd.kind){
@@ -586,7 +611,7 @@ export function validTerrainRecord(cmd:TerrainCommand,large=false):boolean{
     case 'waypoints':return fields(['troop','points','loop'])&&shortId(cmd.troop)&&typeof cmd.loop==='boolean'&&Array.isArray(cmd.points)&&cmd.points.length>0&&cmd.points.length<=8&&cmd.points.every(p=>object(p)&&keys(p,['x','y','level'])&&cell(p));
     case 'formation':{
       const target=(cmd as TerrainCommand&{target?:unknown}).target;
-      return fields(['troops','x','y','level','pattern','heading','target'])&&(large?int(cmd.x,0,LARGE_MAP-1)&&int(cmd.y,0,LARGE_MAP-1)&&(cmd.level===undefined||cmd.level===0):cell(cmd))&&(target===undefined||shortId(target))&&
+      return fields(['troops','x','y','level','pattern','heading','target'])&&cell(cmd)&&(target===undefined||shortId(target))&&
         (cmd.pattern===undefined||patterns.includes(cmd.pattern))&&(cmd.heading===undefined||headings.includes(cmd.heading))&&ids(cmd.troops);
     }
     case 'fortify':return fields(['segments'])&&Array.isArray(cmd.segments)&&cmd.segments.length>0&&cmd.segments.length<=20&&

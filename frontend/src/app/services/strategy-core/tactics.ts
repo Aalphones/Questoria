@@ -30,7 +30,7 @@ const inside=(c:StrategyConfig,p:NavCell)=>int(p.x,0,c.columns-1)&&int(p.y,0,c.r
 const ally=(s:StrategyState,actor:StrategySide,e:Troop|Structure)=>e.side===actor||(s.factions?partyRelation(s,actor,e.side)==='allied':s.development?.relation==='allied');
 const alive=(e:Troop|Structure)=>e.hp>0&&('ready' in e||!isEmbarked(e));
 export function isTacticsConfig(c:StrategyConfig):boolean{
-  const t=c.tactics;if(t===undefined)return true;if(isLarge(c)||!obj(t as unknown))return false;
+  const t=c.tactics;if(t===undefined)return true;if(!obj(t as unknown))return false;
   if(!int(t.defend_radius,1,8)||!int(t.escort_radius,1,4)||!int(t.replan_ticks,5,120)||typeof t.allow_disband!=='boolean'||(t.bot_retreat_hp_percent!==undefined&&!int(t.bot_retreat_hp_percent,0,90))||(t.cover_weight!==undefined&&!int(t.cover_weight,0,10))||!Array.isArray(t.safe_points)||t.safe_points.length>12)return false;
   return t.safe_points.every(p=>obj(p as unknown)&&side(p.side)&&(c.factions?c.factions.parties.some(f=>f.side===p.side):p.side==='player'||p.side==='enemy')&&inside(c,p)&&!c.blocked.some(b=>b.x===p.x&&b.y===p.y)&&(c.terrain||p.level!==1)&&(!effectiveTerrain(c,undefined,p).owner||effectiveTerrain(c,undefined,p).owner==='neutral'||effectiveTerrain(c,undefined,p).owner===p.side))&&new Set(t.safe_points.map(p=>p.side+':'+key(p))).size===t.safe_points.length;
 }
@@ -149,7 +149,7 @@ export function advanceTacticalOrder(c:StrategyConfig,s:StrategyState,u:Troop):{
   setDestination(c,u,p??u);saveOrder(s,u,{...previous,...(retreating&&p?{anchor:point(p)}:{}),nextPlan:s.tick+cfg.replan_ticks,status:p?same(u,p)?'holding':'moving':'blocked'});
   return {controlled:true,retreating};
 }
-export function readTactics(value:unknown,c?:StrategyConfig):value is TacticsState{
-  if(!obj(value)||!obj(value['orders'])||Object.keys(value['orders']).length>40||(c&&!c.tactics))return false;
-  return Object.entries(value['orders']).every(([unit,o])=>id(unit)&&obj(o)&&['hold','defend','retreat','escort'].includes(String(o['kind']))&&obj(o['anchor'])&&int(o['anchor']['x'],0,c?c.columns-1:19)&&int(o['anchor']['y'],0,c?c.rows-1:19)&&(o['anchor']['level']===0||o['anchor']['level']===1)&&int(o['nextPlan'],0,6120)&&['holding','moving','blocked'].includes(String(o['status']))&&(o['kind']==='escort'?id(o['target']):o['target']===undefined));
+export function readTactics(value:unknown,c?:StrategyConfig,large=false):value is TacticsState{
+  if(!obj(value)||!obj(value['orders'])||Object.keys(value['orders']).length>(large||c&&isLarge(c)?200:40)||(c&&!c.tactics))return false;
+  return Object.entries(value['orders']).every(([unit,o])=>id(unit)&&obj(o)&&['hold','defend','retreat','escort'].includes(String(o['kind']))&&obj(o['anchor'])&&int(o['anchor']['x'],0,c?c.columns-1:large?127:19)&&int(o['anchor']['y'],0,c?c.rows-1:large?127:19)&&(o['anchor']['level']===0||o['anchor']['level']===1)&&int(o['nextPlan'],0,large||c&&isLarge(c)?12120:6120)&&['holding','moving','blocked'].includes(String(o['status']))&&(o['kind']==='escort'?id(o['target']):o['target']===undefined));
 }

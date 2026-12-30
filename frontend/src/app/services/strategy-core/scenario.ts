@@ -1,6 +1,7 @@
 import {validHazard,hazardNotices,type ScenarioHazard} from './scenario-hazards';
 import {resolvedMembers,battleOutcome} from './combat-primitives';
 import {factionExploredCount,validFactionSide,type FactionSide} from './factions';
+import {seenCount,type SeenTerrain} from './large-vision';
 import {initialCombatUnit} from './terrain-combat';
 import {isEmbarked} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -43,7 +44,7 @@ export type ScenarioState = DataObject & {
   spawned?:Record<string,string[]>;
   productionBaseline?:Record<string,number>;
 }
-interface DevSelector {eras?:{player?:string|null};fog?:{player?:{seen?:unknown[]}}}
+interface DevSelector {eras?:{player?:string|null};fog?:{player?:SeenTerrain}}
 interface ProductionSelector {produced?:Record<string,Record<string,number>>}
 const integer=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -149,7 +150,7 @@ export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
       case 'production':value=production?.[g.site!]?.[g.resource!]??0;target=g.amount;break;
       case 'population':value=population(s);target=g.amount;break;
       case 'time':value=s.tick;target=g.amount;break;
-      case 'explored':value=s.factions?factionExploredCount(s,'player'):dev?.fog?.player?.seen?.length??0;target=g.amount;break;
+      case 'explored':value=s.factions?factionExploredCount(s,'player'):seenCount(dev?.fog?.player);target=g.amount;break;
       case 'alive':value=entities.some(e=>e.id===g.entity&&e.hp>0)?1:0;break;
       case 'destroyed':value=entities.some(e=>e.id===g.entity&&e.hp>0)?0:1;break;
       case 'defeat':value=entities.some(e=>e.side===g.side&&e.hp>0)?0:1;break;
@@ -189,7 +190,7 @@ export function advanceScenario(c:StrategyConfig,s:StrategyState,canSpawn:(state
     if(a.kind==='hazard'&&s.tick+a.warning_ticks+a.duration>c.duration_ticks)continue;
     if(a.kind==='reinforce'){
       const model=c.units.find(u=>u.id===a.type)!;
-      if(units.length+s.structures.length>=entityLimit||!canSpawn({...next,troops:units,nextId},a.at,a.type,a.side))continue;
+      if(units.length+s.structures.length>=entityLimit||entityLimit===300&&units.length>=200||!canSpawn({...next,troops:units,nextId},a.at,a.type,a.side))continue;
       const uid='spawn-'+nextId++;
       if([...units,...s.structures].some(e=>e.id===uid))continue;
       if(next.scenario.spawned&&c.scenario.goals.some(g=>g.kind==='waves_resolved'&&g.triggers.includes(trigger.id)))next.scenario.spawned[trigger.id]=[...(next.scenario.spawned[trigger.id]??[]),uid];
@@ -216,7 +217,7 @@ export function scenarioResult(c:StrategyConfig,s:StrategyState):'won'|'lost'|'d
   const win=s.scenario.goals[c.scenario.win]?.complete,lose=c.scenario.lose?s.scenario.goals[c.scenario.lose]?.complete:false;
   return battleOutcome(!!win,!!lose,c.scenario.simultaneous);
 }
-export function readScenario(raw:unknown,c?:StrategyConfig):raw is ScenarioState {
+export function readScenario(raw:unknown,c?:StrategyConfig,large=false):raw is ScenarioState {
   if(!object(raw))return false;
   const v=raw as unknown as ScenarioState;
   const counts=(value:unknown,max:number)=>object(value)&&Object.keys(value).length<=20&&Object.entries(value).every(([key,n])=>id(key)&&integer(n,0,max));
@@ -230,6 +231,6 @@ export function readScenario(raw:unknown,c?:StrategyConfig):raw is ScenarioState
     if(!object(v.productionBaseline)||Object.keys(v.productionBaseline).length>32||!Object.entries(v.productionBaseline).every(([key,n])=>id(key)&&integer(n,0,100000)&&(!c||expectedWindows?.includes(key))))return false;
   }else if(expectedWindows?.length)return false;
   return object(v.goals)&&Object.keys(v.goals).length<=32&&Object.entries(v.goals).every(([key,p])=>id(key)&&object(p)&&integer(p.value,0,100000)&&typeof p.complete==='boolean'&&(!c||!!c.scenario?.goals.some(g=>g.id===key)))&&
-    counts(v.triggerCounts,20)&&counts(v.triggerLast,6000)&&rows<ScenarioBlock>(v.blocked,0,128,b=>integer(b.x,0,c?c.columns-1:127)&&integer(b.y,0,c?c.rows-1:127)&&integer(b.until,1,7200))&&
-    rows<ScenarioState['notices'][number]>(v.notices,0,8,n=>typeof n.key==='string'&&n.key.length<=64&&label(n.label)&&integer(n.until,1,7200)&&['warning','info','success'].includes(n.style))&&(!c||!!c.scenario);
+    counts(v.triggerCounts,20)&&counts(v.triggerLast,large?12000:6000)&&rows<ScenarioBlock>(v.blocked,0,128,b=>integer(b.x,0,c?c.columns-1:127)&&integer(b.y,0,c?c.rows-1:127)&&integer(b.until,1,large?13200:7200))&&
+    rows<ScenarioState['notices'][number]>(v.notices,0,8,n=>typeof n.key==='string'&&n.key.length<=64&&label(n.label)&&integer(n.until,1,large?13200:7200)&&['warning','info','success'].includes(n.style))&&(!c||!!c.scenario);
 }

@@ -10,11 +10,11 @@ final class StrategyRules
     public static function check(array $config, string $path): void
     {
         $large = ($config['scale'] ?? null) === 'large';
-        if (($large && array_intersect(['terrain','logistics','civic','economy','scenario','development','opponent','management','operations','tactics'], array_keys($config)) !== []) || ($large && array_any($config['buildings'], static fn (array $b): bool => isset($b['construction'])))
-            || $config['columns'] > ($large ? 128 : 20) || $config['rows'] > ($large ? 128 : 20)
+        if (($large && array_intersect(['management','operations'], array_keys($config)) !== [])
+            || $config['duration_ticks'] > ($large ? 12000 : 6000) || $config['columns'] > ($large ? 128 : 20) || $config['rows'] > ($large ? 128 : 20)
             || count($config['blocked']) > ($large ? 4096 : 200) || count($config['starting_buildings']) > ($large ? 100 : 20)
             || count($config['starting_units']) > ($large ? 200 : 20)) {
-            throw new DraftError('invalid_value', "$path/scale", hint: 'Großschlacht erlaubt 128×128, 100 Gebäude und 200 Einheiten, ohne komplexe Gelände-/Wirtschafts-/KI-Module.');
+            throw new DraftError('invalid_value', "$path/scale", hint: 'Großschlacht erlaubt 128×128, 100 Gebäude und 200 Einheiten, Gelände, Logistik und Szenario; nicht freigegebene Module nicht kombinieren.');
         }
         $resources = VariantRules::unique($config['resources'], 'id', "$path/resources");
         $units = VariantRules::unique($config['units'], 'id', "$path/units");

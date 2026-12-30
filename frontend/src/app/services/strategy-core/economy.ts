@@ -1,4 +1,5 @@
 import {outageAt} from './scenario-hazards';
+import {isLarge} from './large-battlefield';
 import {allocateShortage} from './economic-primitives';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -106,7 +107,7 @@ export function supplierTradeReason(c:StrategyConfig,s:StrategyState,o:TradeOffe
 export function settleSupplier(c:StrategyConfig,s:StrategyState,o:TradeOffer):EconomyState|undefined{
   const p=priceConfig(c,o),e=s.economy;if(!p||!e)return e;const v=e.suppliers[p.supplier],sign=o.direction==='import'?1:-1;return {...e,suppliers:{...e.suppliers,[p.supplier]:{cash:v.cash+sign*marketPrice(c,s,o),stock:{...v.stock,[o.resource_id]:(v.stock[o.resource_id]??0)-sign*o.amount}}}};
 }
-export function readEconomy(value:unknown,c?:StrategyConfig):value is EconomyState{
+export function readEconomy(value:unknown,c?:StrategyConfig,large=false):value is EconomyState{
   if(!obj(value))return false;const e=value as unknown as EconomyState;const map=(v:unknown,max:number,check:(v:Record<string,unknown>)=>boolean)=>obj(v)&&Object.keys(v).length<=max&&Object.entries(v).every(([k,r])=>id(k)&&obj(r)&&check(r));
-  return map(e.jobs,40,v=>int(v['workers'],0,100))&&map(e.tiers,40,v=>int(v['level'],0,4)&&int(v['good'],0,20)&&int(v['bad'],0,20))&&map(e.maintenance,40,v=>int(v['next'],0,7200)&&typeof v['paid']==='boolean')&&map(e.suppliers,12,v=>int(v['cash'],0,100000)&&obj(v['stock'])&&Object.keys(v['stock']).length<=6&&Object.entries(v['stock']).every(([k,n])=>id(k)&&int(n,0,100000)))&&(!c||!!c.economy);
+  return map(e.jobs,large||c&&isLarge(c)?100:40,v=>int(v['workers'],0,100))&&map(e.tiers,large||c&&isLarge(c)?100:40,v=>int(v['level'],0,4)&&int(v['good'],0,20)&&int(v['bad'],0,20))&&map(e.maintenance,large||c&&isLarge(c)?100:40,v=>int(v['next'],0,large||c&&isLarge(c)?13200:7200)&&typeof v['paid']==='boolean')&&map(e.suppliers,12,v=>int(v['cash'],0,100000)&&obj(v['stock'])&&Object.keys(v['stock']).length<=6&&Object.entries(v['stock']).every(([k,n])=>id(k)&&int(n,0,100000)))&&(!c||!!c.economy);
 }

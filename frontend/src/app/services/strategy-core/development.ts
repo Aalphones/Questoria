@@ -1,5 +1,7 @@
 import {shieldAbsorption,stackTimedEffect,activeUntil} from './combat-primitives';
 import {partyRelation,factionVision,factionCells,factionExplored,validFactionSide,partyResource,putPartyResource,type FactionSide} from './factions';
+import {emptySeen,seenContains,mergeSeen,validSeen,largeVisibility,allVisible,visionBlocked,clearLargeVision} from './large-vision';
+import {isLarge} from './large-battlefield';
 import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {structureFootprint,rotationAllowed} from './structure-geometry';
@@ -45,7 +47,7 @@ export interface DroppedEquipment extends DataObject {id:string;item:string;x:nu
 export interface PendingAbility extends DataObject {caster:string;ability:string;target:string;due:number;x:number;y:number;hp:number}
 export interface UnitEffect extends DataObject {target:string;type:'shield'|'slow';amount:number;until:number;source:string}
 export interface LastSeen extends DataObject {id:string;type:string;x:number;y:number;tick:number}
-export interface FogSide extends DataObject {seen:number[];memory:LastSeen[]}
+export type FogSide = DataObject & {seen:readonly number[];seenBits?:string;memory:LastSeen[]}
 export type DevelopmentState=DataObject & {
  eras:{player:string|null;enemy:string|null};enemyResearch:ResearchState;relation:Relation;
  fog?:{player:FogSide;enemy:FogSide};heroes:Record<string,HeroProgress>;claimed:string[];
@@ -124,7 +126,7 @@ export function initialDevelopment(c:StrategyConfig,prior?:StrategyCampaign):Dev
  if(!c.development)return undefined;
  const start=(side:StrategySide)=>faction(c,side)?.start_era??c.development?.eras?.[0]?.id??null;
  return {eras:{player:start('player'),enemy:start('enemy')},enemyResearch:{completed:[],queue:[]},relation:c.development.diplomacy?.initial??'hostile',
-   ...(c.development.fog?{fog:{player:{seen:[],memory:[]},enemy:{seen:[],memory:[]}}}:{}),heroes:campaignSeed(c,prior),claimed:[],cooldowns:{},effects:[],...(c.development.equipment?{dropped:[]}:{}),...(c.development.encounters?{encountered:[]}: {})};
+   ...(c.development.fog?{fog:{player:{...emptySeen(c),memory:[]},enemy:{...emptySeen(c),memory:[]}}}:{}),heroes:campaignSeed(c,prior),claimed:[],cooldowns:{},effects:[],...(c.development.equipment?{dropped:[]}:{}),...(c.development.encounters?{encountered:[]}: {})};
 }
 export function researchForSide(s:StrategyState,side:StrategySide):ResearchState|undefined{return side==='player'?s.research:s.factions?s.factions.bots[side]?.research:s.development?.enemyResearch;}
 function withResearch(s:StrategyState,side:StrategySide,r:ResearchState):StrategyState{return side==='player'?{...s,research:r}:s.factions?{...s,factions:{...s.factions,bots:{...s.factions.bots,[side]:{...s.factions.bots[side]!,research:r}}}}:{...s,development:{...s.development!,enemyResearch:r}};}
@@ -222,11 +224,13 @@ export function hostile(s:StrategyState,a:StrategySide,b:StrategySide):boolean{r
 function lineVisible(c:StrategyConfig,a:{x:number;y:number},b:{x:number;y:number}):boolean{
  if(!c.development?.fog?.line_of_sight)return true;
  const count=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
- for(let i=1;i<count;i++){const x=Math.round(a.x+(b.x-a.x)*i/count),y=Math.round(a.y+(b.y-a.y)*i/count);if(c.blocked.some(p=>p.x===x&&p.y===y))return false;}
+ for(let i=1;i<count;i++){const x=Math.round(a.x+(b.x-a.x)*i/count),y=Math.round(a.y+(b.y-a.y)*i/count);if(visionBlocked(c,x,y))return false;}
  return true;
 }
 export function visibleCells(c:StrategyConfig,s:StrategyState,side:StrategySide):Set<number>{
- if(c.factions)return factionCells(c,s,side);const fog=c.development?.fog;if(!fog)return new Set(Array.from({length:c.columns*c.rows},(_,i)=>i));
+ if(c.factions)return factionCells(c,s,side);
+ const fog=c.development?.fog;if(!fog)return allVisible(c);
+ return largeVisibility(c,s,side,()=>{
  const shared=s.development?.relation==='allied'&&c.development?.diplomacy?.share_vision;
  const result=new Set<number>();
  for(const e of [...s.structures,...s.troops].filter(e=>!embarked(e)&&(e.side===side||shared))){
@@ -236,6 +240,7 @@ export function visibleCells(c:StrategyConfig,s:StrategyState,side:StrategySide)
    }
  }
  return result;
+ });
 }
 export function canSee(c:StrategyConfig,s:StrategyState,side:StrategySide,e:{x:number;y:number;side?:StrategySide;type?:string;embarkedOn?:unknown}):boolean{
  if(typeof e.embarkedOn==='string')return false;if(e.side===side)return true;if(c.factions)return factionVision(c,s,side,e);
@@ -243,17 +248,18 @@ export function canSee(c:StrategyConfig,s:StrategyState,side:StrategySide,e:{x:n
  const stealth=e.side&&c.development?.stealth?.find(x=>x.unit===e.type);
  return !stealth||[...s.structures,...s.troops].some(a=>a.side===side&&!embarked(a)&&dist(a,e)<=stealth.detection_range&&lineVisible(c,a,e));
 }
-export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return c.factions?factionExplored(c,s,side,p.x,p.y):!c.development?.fog||s.development?.fog?.[side==='player'?'player':'enemy'].seen.includes(p.y*c.columns+p.x)===true;}
+export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return c.factions?factionExplored(c,s,side,p.x,p.y):!c.development?.fog||seenContains(s.development?.fog?.[side==='player'?'player':'enemy'],p.y*c.columns+p.x);}
 export function updateFog(c:StrategyConfig,s:StrategyState):StrategyState{
  const d=s.development;if(!d?.fog)return s;
+ clearLargeVision(c,s);
  const fog={...d.fog};
  for(const side of SIDES){
-   const visible=visibleCells(c,s,side),old=fog[side],seen=[...new Set([...old.seen,...visible])].sort((a,b)=>a-b);
+   const visible=visibleCells(c,s,side),old=fog[side],seen=mergeSeen(c,old,visible);
    const memory=old.memory.filter(e=>!visible.has(e.y*c.columns+e.x));
    for(const e of [...s.structures,...s.troops].filter(e=>e.side!==side&&!embarked(e)&&canSee(c,s,side,e))){
      const at=memory.findIndex(x=>x.id===e.id);const known={id:e.id,type:e.type,x:e.x,y:e.y,tick:s.tick};if(at>=0)memory[at]=known;else memory.push(known);
    }
-   fog[side]={seen,memory:memory.slice(-40)};
+   fog[side]={...seen,memory:memory.slice(-40)};
  }
  return {...s,development:{...d,fog}};
 }
@@ -423,14 +429,14 @@ export function advancedCommand(c:StrategyConfig,s:StrategyState,cmd:Command,act
  }
  return null;
 }
-export function isAdvancedCommand(m:unknown):boolean{
+export function isAdvancedCommand(m:unknown,large=false):boolean{
  if(!object(m)||m['side']!==undefined&&!validSide(m['side']))return false;
  switch(m['kind']){
   case 'research_cancel':case 'research_pause':return ident(m['type']);
   case 'modernize':return ident(m['entity'])&&ident(m['type']);
   case 'diplomacy':return relation(m['relation']);
   case 'ability':return ident(m['troop'])&&ident(m['type'])&&ident(m['target']);
-  case 'ability_area':return ident(m['troop'])&&ident(m['type'])&&int(m['x'],0,19)&&int(m['y'],0,19);
+  case 'ability_area':return ident(m['troop'])&&ident(m['type'])&&int(m['x'],0,large?127:19)&&int(m['y'],0,large?127:19);
   case 'encounter':return ident(m['troop'])&&ident(m['type'])&&ident(m['choice']);
   case 'hero_talent':case 'hero_loot':case 'hero_equip':case 'hero_drop':case 'hero_pickup':return ident(m['troop'])&&ident(m['type']);
   default:return false;
@@ -467,6 +473,7 @@ export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategySta
    cooldowns:Object.fromEntries(Object.entries(d.cooldowns).filter(([id])=>living.has(id)))}};
  next=resolvePendingAbilities(c,next);
  // Optional authored automatic support/offense abilities; stable target order.
+ if(!c.development?.abilities?.some(a=>a.auto))return next;
  for(const id of next.troops.map(u=>u.id)){
    const u=next.troops.find(x=>x.id===id);if(!u||embarked(u))continue;
    for(const a of abilitiesFor(c,u).filter(a=>a.auto)){
@@ -476,17 +483,18 @@ export function advanceDevelopment(c:StrategyConfig,s:StrategyState):StrategySta
  }
  return next;
 }
-export function readDevelopment(v:unknown,c?:StrategyConfig):boolean{
+export function readDevelopment(v:unknown,c?:StrategyConfig,large=false):boolean{
+ large=large||!!c&&isLarge(c);
  if(!object(v)||!object(v['eras'])||!SIDES.every(side=>v['eras']&&((v['eras'] as Record<string,unknown>)[side]===null||ident((v['eras'] as Record<string,unknown>)[side])))||!relation(v['relation'])||!object(v['enemyResearch']))return false;
  const r=v['enemyResearch'];
  if(!Array.isArray(r['completed'])||r['completed'].length>12||!r['completed'].every(ident)||!array<ResearchJob>(r['queue'],4,j=>ident(j.id)&&int(j.remaining,1,1200)&&(j.paused===undefined||typeof j.paused==='boolean')))return false;
  const keys=[...r['completed'],...r['queue'].map(j=>j.id)];if(new Set(keys).size!==keys.length||keys.length>12)return false;
- if(!object(v['heroes'])||Object.keys(v['heroes']).length>40||!Object.entries(v['heroes']).every(([id,h])=>ident(id)&&object(h)&&int(h['xp'],0,1e6)&&Array.isArray(h['talents'])&&list(h['talents'],16,ident)&&Array.isArray(h['loot'])&&list(h['loot'],24,ident)&&(h['inventory']===undefined||Array.isArray(h['inventory'])&&list(h['inventory'],24,ident))&&(h['equipped']===undefined||h['equipped']===null||ident(h['equipped'])&&Array.isArray(h['inventory'])&&h['inventory'].includes(h['equipped']))))return false;
- if(!Array.isArray(v['claimed'])||!list(v['claimed'],24,ident)||!object(v['cooldowns'])||Object.keys(v['cooldowns']).length>40||!Object.entries(v['cooldowns']).every(([id,row])=>ident(id)&&object(row)&&Object.keys(row).length<=24&&Object.entries(row).every(([k,n])=>ident(k)&&int(n,0,7200))))return false;
- if(!array<UnitEffect>(v['effects'],80,e=>ident(e.target)&&ident(e.source)&&['shield','slow'].includes(e.type)&&int(e.amount,1,1000)&&int(e.until,1,7200)))return false;
- if(v['fog']!==undefined){const fog=v['fog'];if(!object(fog)||!SIDES.every(side=>{const f=fog[side];return object(f)&&Array.isArray(f['seen'])&&f['seen'].length<=400&&new Set(f['seen']).size===f['seen'].length&&f['seen'].every(n=>int(n,0,399))&&array<LastSeen>(f['memory'],40,e=>ident(e.id)&&ident(e.type)&&int(e.x,0,19)&&int(e.y,0,19)&&int(e.tick,0,6000));}))return false;}
- if(v['casts']!==undefined&&(!array<PendingAbility>(v['casts'],40,e=>ident(e.caster)&&ident(e.ability)&&ident(e.target)&&int(e.due,1,7200)&&int(e.x,0,c?c.columns-1:127)&&int(e.y,0,c?c.rows-1:127)&&int(e.hp,1,10000)&&(!c||!!c.development?.abilities?.some(a=>a.id===e.ability&&a.windup_ticks)))||new Set((v['casts'] as PendingAbility[]).map(e=>e.caster)).size!==(v['casts'] as PendingAbility[]).length))return false;
- if(v['dropped']!==undefined&&(!array<DroppedEquipment>(v['dropped'],40,e=>ident(e.id)&&ident(e.item)&&int(e.x,0,19)&&int(e.y,0,19))||!unique(v['dropped'])))return false;
+ if(!object(v['heroes'])||Object.keys(v['heroes']).length>(large?200:40)||!Object.entries(v['heroes']).every(([id,h])=>ident(id)&&object(h)&&int(h['xp'],0,1e6)&&Array.isArray(h['talents'])&&list(h['talents'],16,ident)&&Array.isArray(h['loot'])&&list(h['loot'],24,ident)&&(h['inventory']===undefined||Array.isArray(h['inventory'])&&list(h['inventory'],24,ident))&&(h['equipped']===undefined||h['equipped']===null||ident(h['equipped'])&&Array.isArray(h['inventory'])&&h['inventory'].includes(h['equipped']))))return false;
+ if(!Array.isArray(v['claimed'])||!list(v['claimed'],24,ident)||!object(v['cooldowns'])||Object.keys(v['cooldowns']).length>(large?200:40)||!Object.entries(v['cooldowns']).every(([id,row])=>ident(id)&&object(row)&&Object.keys(row).length<=24&&Object.entries(row).every(([k,n])=>ident(k)&&int(n,0,large?13200:7200))))return false;
+ if(!array<UnitEffect>(v['effects'],large?400:80,e=>ident(e.target)&&ident(e.source)&&['shield','slow'].includes(e.type)&&int(e.amount,1,1000)&&int(e.until,1,large?13200:7200)))return false;
+ if(v['fog']!==undefined){const fog=v['fog'];if(!object(fog)||!SIDES.every(side=>{const f=fog[side];return object(f)&&validSeen(f,large,c)&&array<LastSeen>(f['memory'],40,e=>ident(e.id)&&ident(e.type)&&int(e.x,0,large?127:19)&&int(e.y,0,large?127:19)&&int(e.tick,0,large?12000:6000));}))return false;}
+ if(v['dropped']!==undefined&&(!array<DroppedEquipment>(v['dropped'],40,e=>ident(e.id)&&ident(e.item)&&int(e.x,0,large?127:19)&&int(e.y,0,large?127:19))||!unique(v['dropped'])))return false;
+ if(v['casts']!==undefined&&(!array<PendingAbility>(v['casts'],large?200:40,e=>ident(e.caster)&&ident(e.ability)&&ident(e.target)&&int(e.due,1,large?13200:7200)&&int(e.x,0,c?c.columns-1:127)&&int(e.y,0,c?c.rows-1:127)&&int(e.hp,1,10000)&&(!c||!!c.development?.abilities?.some(a=>a.id===e.ability&&a.windup_ticks)))||new Set((v['casts'] as PendingAbility[]).map(e=>e.caster)).size!==(v['casts'] as PendingAbility[]).length))return false;
  if(v['encountered']!==undefined&&(!Array.isArray(v['encountered'])||!list(v['encountered'],24,ident)))return false;
  if(c&&(!c.development||!!c.development.fog!==!!v['fog']||!keys.every(k=>technologies(c).some(t=>t.id===k))))return false;
  return true;

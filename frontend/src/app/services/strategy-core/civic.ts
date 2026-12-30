@@ -1,3 +1,4 @@
+import {isLarge} from './large-battlefield';
 import {canWork, effectiveHousing, housingServicesReady, marketPrice, processHousingTier, settleSupplier, supplierTradeReason} from './economy';
 import type {Material} from '../../models/economy.types';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -28,7 +29,7 @@ export function isCivicConfig(c:StrategyConfig):boolean{
     const cap=definition(c,o.market)?.storage?.find(s=>s.resource_id===o.resource_id)?.capacity??0;
     return id(o.id)&&['import','export'].includes(o.direction)&&o.resource_id!==d.currency&&known(c,o.resource_id)&&integer(o.amount,1,cap)&&integer(o.price,1,c.resources.find(r=>r.id===d.currency)!.capacity)&&integer(o.lots,1,100);
   })||new Set(d.offers.map(o=>o.id)).size!==d.offers.length||!d.housing.length&&!d.offers.length)return false;
-  if(c.goal.kind==='population')return c.goal.resource===undefined&&c.goal.destination===undefined&&integer(c.goal.amount,1,4000)&&d.housing.length>0&&c.goal.amount<=40*Math.max(...d.housing.map(h=>h.capacity));
+  if(c.goal.kind==='population')return c.goal.resource===undefined&&c.goal.destination===undefined&&integer(c.goal.amount,1,4000)&&d.housing.length>0&&c.goal.amount<=(isLarge(c)?100:40)*Math.max(...d.housing.map(h=>h.capacity));
   return true;
 }
 export function initialCivic(c:StrategyConfig):CivicState{
@@ -77,7 +78,7 @@ export function tradeCommand(c:StrategyConfig,s:StrategyState,cmd:TradeCommand):
   const money=c.civic.currency,price=marketPrice(c,s,o);
   return {ok:true,state:{...s,...(s.economy?{economy:settleSupplier(c,s,o)}:{}),resources:{...s.resources,[money]:s.resources[money]-direction*price},logistics:{...s.logistics,sites:{...s.logistics.sites,[cmd.site]:{...site,stock}}},civic:{...s.civic,trades:{...s.civic.trades,[o.id]:(s.civic.trades[o.id]??0)+1}}}};
 }
-export function readCivic(value:unknown,c?:StrategyConfig):value is CivicState{
-  if(!obj(value)||!obj(value['homes'])||!obj(value['trades'])||Object.keys(value['homes']).length>40||Object.keys(value['trades']).length>12)return false;
-  return Object.entries(value['homes']).every(([key,h])=>id(key)&&obj(h)&&integer(h['residents'],0,100)&&integer(h['happiness'],0,100)&&integer(h['nextCycle'],0,7200))&&Object.entries(value['trades']).every(([key,n])=>id(key)&&integer(n,0,100)&&(!c||!!c.civic?.offers.some(o=>o.id===key&&n<=o.lots)))&&(!c||!!c.civic);
+export function readCivic(value:unknown,c?:StrategyConfig,large=false):value is CivicState{
+  if(!obj(value)||!obj(value['homes'])||!obj(value['trades'])||Object.keys(value['homes']).length>(large||c&&isLarge(c)?100:40)||Object.keys(value['trades']).length>12)return false;
+  return Object.entries(value['homes']).every(([key,h])=>id(key)&&obj(h)&&integer(h['residents'],0,100)&&integer(h['happiness'],0,100)&&integer(h['nextCycle'],0,large||c&&isLarge(c)?13200:7200))&&Object.entries(value['trades']).every(([key,n])=>id(key)&&integer(n,0,100)&&(!c||!!c.civic?.offers.some(o=>o.id===key&&n<=o.lots)))&&(!c||!!c.civic);
 }

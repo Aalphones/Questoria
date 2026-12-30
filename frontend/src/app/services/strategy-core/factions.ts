@@ -81,14 +81,14 @@ function validResearch(v:unknown,era:unknown,c?:StrategyConfig):boolean{
  const valid=(id:unknown)=>typeof id==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(id)&&(!c||!!c.research?.some(t=>t.id===id));const ids=[...v['completed'],...v['queue'].map(j=>object(j)?j['id']:null)];
  return (era===null||typeof era==='string'&&(!c||!!c.development?.eras?.some(e=>e.id===era)))&&new Set(ids).size===ids.length&&ids.every(valid)&&v['queue'].every(j=>object(j)&&Object.keys(j).every(k=>['id','remaining','paused'].includes(k))&&int(j['remaining'],1,1200)&&(j['paused']===undefined||typeof j['paused']==='boolean'));
 }
-export function readFactions(v:unknown,c?:StrategyConfig):v is FactionState{
+export function readFactions(v:unknown,c?:StrategyConfig,large=false):v is FactionState{
  if(!object(v)||Object.keys(v).some(k=>!['bots','relations','explored'].includes(k))||!object(v['bots'])||!object(v['relations']))return false;
  const sides=['player',...Object.keys(v['bots'])];
  if(c&&!!c.factions?.vision!==!!v['explored'])return false;
  if(v['explored']!==undefined&&(!object(v['explored'])||Object.keys(v['explored']).length!==sides.length||!sides.every(k=>{const b=(v['explored'] as Record<string,unknown>)[k];return typeof b==='string'&&b.length>0&&b.length<=4096&&b.length%2===0&&(!c||b.length===byteCount(c)*2)&&/^[0-9a-f]+$/.test(b);})))return false;
 
  if(sides.length<2||sides.length>8||sides.slice(1).some(k=>!validFactionSide(k)||k==='player')||c&&(!c.factions||sides.length!==c.factions.parties.length||!c.factions.parties.every(p=>sides.includes(p.side))))return false;
- if(!Object.entries(v['bots']).every(([key,b])=>object(b)&&Object.keys(b).every(k=>['brain','resources','research','era','local'].includes(k))&&(c?!!c.development===!!b['research']:true)&&validResearch(b['research'],b['era'],c)&&(b['local']===undefined?!(c?.factions?.parties.find(p=>p.side===key)?.profile?.local):readOpponentLocal(b['local'],c?{...c,opponent:c.factions!.parties.find(p=>p.side===key)!.profile}:undefined,key as FactionSide))&&readOpponent(b['brain'],b['resources'],c?{...c,opponent:c.factions!.parties.find(p=>p.side===key)!.profile}:undefined)))return false;
+ if(!Object.entries(v['bots']).every(([key,b])=>object(b)&&Object.keys(b).every(k=>['brain','resources','research','era','local'].includes(k))&&(c?!!c.development===!!b['research']:true)&&validResearch(b['research'],b['era'],c)&&(b['local']===undefined?!(c?.factions?.parties.find(p=>p.side===key)?.profile?.local):readOpponentLocal(b['local'],c?{...c,opponent:c.factions!.parties.find(p=>p.side===key)!.profile}:undefined,key as FactionSide,large))&&readOpponent(b['brain'],b['resources'],c?{...c,opponent:c.factions!.parties.find(p=>p.side===key)!.profile}:undefined,large)))return false;
  return Object.keys(v['relations']).length===sides.length*(sides.length-1)/2&&sides.every((a,i)=>sides.slice(i+1).every(b=>relation((v['relations'] as Record<string,unknown>)[pair(a as FactionSide,b as FactionSide)])));
 }
 export function validPact(v:unknown):v is PactCommand{return object(v)&&v['kind']==='faction_pact'&&validFactionSide(v['target'])&&v['target']!=='player'&&relation(v['relation'])&&Object.keys(v).every(k=>['kind','seq','tick','target','relation'].includes(k));}

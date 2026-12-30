@@ -37,7 +37,7 @@ export function isConstructionConfig(c:StrategyConfig):boolean{
     if(!(d.construction?.upgrades??[]).every(u=>visit(catalog.find(b=>b.id===u.to)!)))return false;active.delete(d.id);done.add(d.id);return true;};
   return catalog.every(visit)&&c.starting_buildings.every(b=>rotationAllowed(catalog.find(d=>d.id===b.type),b.rotation))&&c.starting_units.every(u=>u.rotation===undefined);
 }
-export function validConstructionRecord(raw:unknown):raw is ConstructionCommand{
+export function validConstructionRecord(raw:unknown,large=false):raw is ConstructionCommand{
   if(!object(raw)||!id(raw['structure'])||!int(raw['seq'],1,100000))return false;
   const fields=(names:string[])=>keys(raw,['kind','seq','tick','structure',...names]);
   switch(raw['kind']){
@@ -45,14 +45,14 @@ export function validConstructionRecord(raw:unknown):raw is ConstructionCommand{
     case 'building_demolish':return fields([]);
     case 'building_upgrade':return fields(['to'])&&id(raw['to']);
     case 'building_rally':{
-      const p=raw['point'];return fields(['point'])&&(p===null||object(p)&&keys(p,['x','y','level'])&&int(p['x'],0,19)&&int(p['y'],0,19)&&(p['level']===undefined||p['level']===0||p['level']===1));
+      const p=raw['point'];return fields(['point'])&&(p===null||object(p)&&keys(p,['x','y','level'])&&int(p['x'],0,large?127:19)&&int(p['y'],0,large?127:19)&&(p['level']===undefined||p['level']===0||p['level']===1));
     }
     default:return false;
   }
 }
-export function validStructureConstruction(b:Structure,c?:StrategyConfig):boolean{
+export function validStructureConstruction(b:Structure,c?:StrategyConfig,large=false):boolean{
   if(b.rotation!==undefined&&(!isBuildingRotation(b.rotation)||c&&!rotationAllowed(c.buildings.find(d=>d.id===b.type),b.rotation)))return false;
-  if(b.rally!==undefined&&(!object(b.rally as unknown)||!int(b.rally.x,0,c?c.columns-1:19)||!int(b.rally.y,0,c?c.rows-1:19)||(b.rally.level!==undefined&&b.rally.level!==0&&b.rally.level!==1)||c&&!c.buildings.find(d=>d.id===b.type)?.construction?.rally))return false;
+  if(b.rally!==undefined&&(!object(b.rally as unknown)||!int(b.rally.x,0,c?c.columns-1:large?127:19)||!int(b.rally.y,0,c?c.rows-1:large?127:19)||(b.rally.level!==undefined&&b.rally.level!==0&&b.rally.level!==1)||c&&!c.buildings.find(d=>d.id===b.type)?.construction?.rally))return false;
   if(b.invested!==undefined&&(!Array.isArray(b.invested)||b.invested.length>6||!b.invested.every(m=>object(m)&&id(m.resource_id)&&int(m.amount,1,1200000)&&(!c||c.resources.some(r=>r.id===m.resource_id)))||
     new Set(b.invested.map(m=>m.resource_id)).size!==b.invested.length))return false;
   return true;

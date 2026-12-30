@@ -21923,7 +21923,7 @@
         "duration_ticks": {
           "type": "integer",
           "minimum": 100,
-          "maximum": 6000
+          "maximum": 12000
         },
         "blocked": {
           "type": "array",
@@ -23062,7 +23062,7 @@
                       "amount": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 6000
+                        "maximum": 12000
                       },
                       "interruption": {
                         "enum": [
@@ -23241,7 +23241,7 @@
                       "amount": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 6000
+                        "maximum": 12000
                       }
                     },
                     "required": [
@@ -23540,12 +23540,12 @@
                       "start_tick": {
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 5999
+                        "maximum": 11999
                       },
                       "end_tick": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 6000
+                        "maximum": 12000
                       },
                       "amount": {
                         "type": "integer",
@@ -23589,7 +23589,7 @@
                       "end_tick": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 6000
+                        "maximum": 12000
                       }
                     },
                     "required": [
@@ -23689,7 +23689,7 @@
                   "at": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 6000
+                    "maximum": 12000
                   },
                   "condition": {
                     "type": "string",
@@ -23698,7 +23698,7 @@
                   "repeat": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 6000
+                    "maximum": 12000
                   },
                   "max": {
                     "type": "integer",
@@ -25053,12 +25053,12 @@
                   "x": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 19
+                    "maximum": 127
                   },
                   "y": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 19
+                    "maximum": 127
                   },
                   "level": {
                     "enum": [
@@ -25114,9 +25114,9 @@
       ],
       "additionalProperties": false,
       "if": {"required": ["scale"], "properties": {"scale": {"const": "large"}}},
-      "then": {"not": {"anyOf": [{"required": ["terrain"]}, {"required": ["logistics"]}, {"required": ["civic"]}, {"required": ["economy"]}, {"required": ["scenario"]}, {"required": ["development"]}, {"required": ["opponent"]}, {"required": ["management"]}, {"required": ["operations"]}, {"required": ["tactics"]}]}},
+      "then": {"not": {"anyOf": [{"required": ["management"]}, {"required": ["operations"]}]}},
       "else": {"properties": {
-        "columns": {"maximum":20}, "rows": {"maximum":20},
+        "columns": {"maximum":20}, "rows": {"maximum":20}, "duration_ticks":{"maximum":6000}, "terrain":{"properties":{"tiles":{"maxItems":400}}},
         "blocked": {"maxItems":200,"items":{"properties":{"x":{"maximum":19},"y":{"maximum":19}}}},
         "starting_buildings": {"maxItems":20,"items":{"properties":{"x":{"maximum":19},"y":{"maximum":19}}}},
         "starting_units": {"maxItems":20,"items":{"properties":{"x":{"maximum":19},"y":{"maximum":19}}}}
@@ -26055,12 +26055,12 @@
               "x": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 19
+                "maximum": 127
               },
               "y": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 19
+                "maximum": 127
               },
               "surface": {
                 "enum": [
@@ -26108,7 +26108,7 @@
             "additionalProperties": false
           },
           "minItems": 0,
-          "maxItems": 400
+          "maxItems": 16384
         },
         "movement": {
           "type": "array",
@@ -26334,12 +26334,12 @@
                   "x": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 19
+                    "maximum": 127
                   },
                   "y": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 19
+                    "maximum": 127
                   },
                   "level": {
                     "type": "integer",
@@ -26359,12 +26359,12 @@
                   "x": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 19
+                    "maximum": 127
                   },
                   "y": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 19
+                    "maximum": 127
                   },
                   "level": {
                     "type": "integer",

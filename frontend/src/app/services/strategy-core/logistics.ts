@@ -1,3 +1,4 @@
+import {isLarge} from './large-battlefield';
 import {structureFootprint} from './structure-geometry';
 import {opsUtilityReady} from './operations.utility';
 import { terrainCarrierPassable, terrainCarrierPath, scenarioCellBlocked } from './terrain';
@@ -237,15 +238,15 @@ export function advanceLogistics(c:StrategyConfig,s:StrategyState):LogisticsStat
   return l;
 }
 export function validRouteOptions(v:{source:string;target:string;reserve?:number;fallbacks?:string[]}):boolean{return (v.reserve===undefined||integer(v.reserve,0,100000))&&(v.fallbacks===undefined||fallbacks(v.fallbacks,v.source,v.target));}
-export function readLogistics(value:unknown,c?:StrategyConfig):value is LogisticsState{
+export function readLogistics(value:unknown,c?:StrategyConfig,large=false):value is LogisticsState{
   if(!object(value))return false;
   const l=value as unknown as LogisticsState;
   const balances=(x:unknown)=>object(x)&&Object.keys(x).length<=6&&Object.entries(x).every(([k,n])=>id(k)&&integer(n,0,100000)&&(!c||known(c,k)));
   const reserved=operationsReserved(l);if(reserved!==undefined&&(!object(reserved)||Object.keys(reserved).length>40||!Object.entries(reserved).every(([key,v])=>id(key)&&balances(v))))return false;
-  if(!object(l.sites)||Object.keys(l.sites).length>40||!Object.entries(l.sites).every(([key,v])=>id(key)&&object(v)&&balances(v.stock)&&integer(v.remaining,0,1200))||
-    !object(l.delivered)||Object.keys(l.delivered).length>40||!Object.entries(l.delivered).every(([key,v])=>id(key)&&balances(v))||
-    !rows<DeliveryRoute>(l.routes,0,MAX_ROUTES,r=>id(r.id)&&id(r.source)&&id(r.target)&&r.source!==r.target&&id(r.resource_id)&&integer(r.amount,1,100000)&&(r.reserve===undefined||integer(r.reserve,0,100000))&&(r.fallbacks===undefined||fallbacks(r.fallbacks,r.source,r.target))&&(r.plan===undefined||object(r.plan)&&id(r.plan.id)&&integer(r.plan.leg,0,7)&&integer(r.plan.readyAt,0,7200)&&(r.plan.x===null&&r.plan.y===null||integer(r.plan.x,0,19)&&integer(r.plan.y,0,19))))||
-    !rows<Carrier>(l.carriers,0,MAX_CARRIERS,p=>integer(p.id,1,1000000)&&id(p.route)&&id(p.source)&&id(p.target)&&id(p.resource_id)&&integer(p.amount,1,100000)&&integer(p.x,0,19)&&integer(p.y,0,19)&&integer(p.nextMove,0,6200)&&typeof p.returning==='boolean'&&typeof p.stalled==='boolean'&&(p.fallbacks===undefined||Array.isArray(p.fallbacks)&&p.fallbacks.length<=3&&p.fallbacks.every(k=>id(k)&&k!==p.source)&&new Set(p.fallbacks).size===p.fallbacks.length))||
+  if(!object(l.sites)||Object.keys(l.sites).length>(large||c&&isLarge(c)?100:40)||!Object.entries(l.sites).every(([key,v])=>id(key)&&object(v)&&balances(v.stock)&&integer(v.remaining,0,1200))||
+    !object(l.delivered)||Object.keys(l.delivered).length>(large||c&&isLarge(c)?100:40)||!Object.entries(l.delivered).every(([key,v])=>id(key)&&balances(v))||
+    !rows<DeliveryRoute>(l.routes,0,MAX_ROUTES,r=>id(r.id)&&id(r.source)&&id(r.target)&&r.source!==r.target&&id(r.resource_id)&&integer(r.amount,1,100000)&&(r.reserve===undefined||integer(r.reserve,0,100000))&&(r.fallbacks===undefined||fallbacks(r.fallbacks,r.source,r.target))&&(r.plan===undefined||object(r.plan)&&id(r.plan.id)&&integer(r.plan.leg,0,7)&&integer(r.plan.readyAt,0,large||c&&isLarge(c)?13200:7200)&&(r.plan.x===null&&r.plan.y===null||integer(r.plan.x,0,large||c&&isLarge(c)?127:19)&&integer(r.plan.y,0,large||c&&isLarge(c)?127:19))))||
+    !rows<Carrier>(l.carriers,0,MAX_CARRIERS,p=>integer(p.id,1,1000000)&&id(p.route)&&id(p.source)&&id(p.target)&&id(p.resource_id)&&integer(p.amount,1,100000)&&integer(p.x,0,large||c&&isLarge(c)?127:19)&&integer(p.y,0,large||c&&isLarge(c)?127:19)&&integer(p.nextMove,0,large||c&&isLarge(c)?12200:6200)&&typeof p.returning==='boolean'&&typeof p.stalled==='boolean'&&(p.fallbacks===undefined||Array.isArray(p.fallbacks)&&p.fallbacks.length<=3&&p.fallbacks.every(k=>id(k)&&k!==p.source)&&new Set(p.fallbacks).size===p.fallbacks.length))||
     !integer(l.nextCarrier,1,1000000)||new Set(l.routes.map(r=>r.id)).size!==l.routes.length||new Set(l.carriers.map(p=>p.id)).size!==l.carriers.length||
     l.carriers.some(p=>p.id>=l.nextCarrier)||new Set(l.carriers.map(p=>p.route)).size!==l.carriers.length)return false;
   if(l.routeCursor!==undefined&&!integer(l.routeCursor,0,MAX_ROUTES))return false;

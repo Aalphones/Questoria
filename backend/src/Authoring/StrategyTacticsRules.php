@@ -13,9 +13,6 @@ final class StrategyTacticsRules
         if ($t === null) {
             return;
         }
-        if (($config['scale'] ?? null) === 'large') {
-            throw new DraftError('invalid_definition', "$path/tactics", hint: 'Taktische Einzelbefehle nur auf der kleinen Kartenversion.');
-        }
         $seen = [];
         foreach ($t['safe_points'] as $i => $p) {
             $where = "$path/tactics/safe_points/$i";

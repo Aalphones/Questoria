@@ -54,7 +54,7 @@ final class StrategyCivicRules
             }
             $seen[$offer['id']] = true;
         }
-        if ($goal['kind'] === 'population' && (!$housing || isset($goal['resource']) || isset($goal['destination']) || !isset($goal['amount']) || $goal['amount'] > 40 * max($housing))) {
+        if ($goal['kind'] === 'population' && (!$housing || isset($goal['resource']) || isset($goal['destination']) || !isset($goal['amount']) || $goal['amount'] > (($config['scale'] ?? null) === 'large' ? 100 : 40) * max($housing))) {
             throw new DraftError('invalid_definition', "$path/goal");
         }
     }

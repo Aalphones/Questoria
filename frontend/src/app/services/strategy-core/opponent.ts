@@ -1,4 +1,6 @@
 import {factionExplored,factionCells,type FactionSide} from './factions';
+import {seenContains} from './large-vision';
+import {isLarge} from './large-battlefield';
 import {bestTacticalAttackPoint,tacticalOrder,tacticalSafeHere} from './tactics';
 import {fortFor} from './terrain';
 import {isOpponentLocalConfig, localBuildPriority, opponentLocalProposals, type OpponentLocalConfig} from './opponent-local';
@@ -53,8 +55,8 @@ function desiredResources(c:StrategyConfig,s:StrategyState,actor:FactionSide='en
   return demanded;
 }
 function visibleEnemies(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy',observed?:Set<number>):(Structure|Troop)[]{const vision=observed??(c.factions?.vision?factionCells(c,s,actor):null);return [...s.structures,...s.troops].filter(e=>e.side!==actor&&hostile(s,actor,e.side)&&(vision?vision.has(e.y*c.columns+e.x)&&('ready' in e||!e.embarkedOn):canSee(c,s,actor,e)));}
-function cells(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):Cell[]{const bases=s.structures.filter(b=>enemy(b,actor)),fallback=c.starting_buildings.filter(b=>b.side===actor);const anchors=bases.length?bases:fallback,visible=visibleEnemies(c,s,actor);const seen=s.development?.fog?.enemy.seen;
-  const a:Cell[]=[];if(c.scale==='large'){const found=new Set<number>(),radius=c.opponent!.build_radius;for(const b of anchors)for(let y=Math.max(0,b.y-radius);y<=Math.min(c.rows-1,b.y+radius);y++){const dx=radius-Math.abs(y-b.y);for(let x=Math.max(0,b.x-dx);x<=Math.min(c.columns-1,b.x+dx);x++){const key=y*c.columns+x;if(found.has(key)||seen&&!seen.includes(key))continue;found.add(key);a.push({x,y});}}}else for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++){const p={x,y};if(seen&&!seen.includes(y*c.columns+x))continue;if(!anchors.some(b=>distance(b,p)<=c.opponent!.build_radius))continue;a.push(p);}
+function cells(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):Cell[]{const bases=s.structures.filter(b=>enemy(b,actor)),fallback=c.starting_buildings.filter(b=>b.side===actor);const anchors=bases.length?bases:fallback,visible=visibleEnemies(c,s,actor);const seen=s.development?.fog?.enemy;
+  const a:Cell[]=[];if(c.scale==='large'){const found=new Set<number>(),radius=c.opponent!.build_radius;for(const b of anchors)for(let y=Math.max(0,b.y-radius);y<=Math.min(c.rows-1,b.y+radius);y++){const dx=radius-Math.abs(y-b.y);for(let x=Math.max(0,b.x-dx);x<=Math.min(c.columns-1,b.x+dx);x++){const key=y*c.columns+x;if(found.has(key)||seen&&!seenContains(seen,key))continue;found.add(key);a.push({x,y});}}}else for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++){const p={x,y};if(seen&&!seenContains(seen,y*c.columns+x))continue;if(!anchors.some(b=>distance(b,p)<=c.opponent!.build_radius))continue;a.push(p);}
   return a.sort((p,q)=>{const score=(p:Cell)=>Math.min(...anchors.map(b=>distance(b,p)))*3-(visible.length?Math.min(...visible.map(b=>distance(b,p)))*2:0);return score(p)-score(q)||p.y-q.y||p.x-q.x;});
 }
 function occupiedTarget(c:StrategyConfig,s:StrategyState,p:Cell,known:ReadonlySet<string>,actor:FactionSide='enemy'):boolean{return c.blocked.some(b=>distance(b,p)===0)||s.structures.some(b=>(b.side===actor||known.has(b.id))&&contains(structureFootprint(c,b),p))||s.troops.some(u=>(u.side===actor||known.has(u.id))&&distance(u,p)===0);}
@@ -126,19 +128,19 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
     if(u.x!==u.targetX||u.y!==u.targetY)continue;
     if(retreat&&buildings.some(b=>distance(b,u)<=2)&&!visible.some(v=>distance(v,u)<=3))continue;
     const targets=retreat?[...buildings].sort((x,y)=>distance(u,x)-distance(u,y)):visible.filter(v=>distance(u,v)>type.range).sort((x,y)=>distance(u,x)-distance(u,y));
-    if(retreat||a.aggression>0){for(const [i,target] of targets.entries())for(const [j,p] of adjacentCandidates(c,s,target,u,knownPositions,actor).entries())proposals.push({score:(retreat?250:35+a.aggression/2)-i/10-j/100,key:'m:'+u.id+':'+i+':'+j,cmd:{kind:'move',seq,troop:u.id,...p}});}
+    if(retreat||a.aggression>0){for(const [i,target] of (isLarge(c)?targets.slice(0,8):targets).entries())for(const [j,p] of (isLarge(c)?adjacentCandidates(c,s,target,u,knownPositions,actor).slice(0,8):adjacentCandidates(c,s,target,u,knownPositions,actor)).entries())proposals.push({score:(retreat?250:35+a.aggression/2)-i/10-j/100,key:'m:'+u.id+':'+i+':'+j,cmd:{kind:'move',seq,troop:u.id,...p}});}
     if(!retreat&&a.aggression>0&&!visible.length&&c.factions?.vision){
       const frontier:Cell[]=[];for(let radius=1;radius<=Math.max(c.columns,c.rows)&&frontier.length<12;radius++)for(let dx=-radius;dx<=radius&&frontier.length<12;dx++){const dy=radius-Math.abs(dx);for(const y of new Set([u.y-dy,u.y+dy])){const p={x:u.x+dx,y};if(p.x<0||p.y<0||p.x>=c.columns||p.y>=c.rows||factionExplored(c,s,actor,p.x,p.y)||occupiedTarget(c,s,p,knownPositions,actor))continue;frontier.push(p);}}
       for(const [i,p] of frontier.entries())proposals.push({score:15-i/100,key:'f:'+u.id+':'+i,cmd:{kind:'move',seq,troop:u.id,...p}});
     }
-    if(!retreat&&a.aggression>0&&!visible.length&&s.development?.fog){const seen=s.development.fog.enemy.seen;const frontier:Cell[]=[];for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)if(!seen.includes(y*c.columns+x)&&!occupiedTarget(c,s,{x,y},knownPositions,actor))frontier.push({x,y});frontier.sort((a,b)=>distance(a,u)-distance(b,u)||a.y-b.y||a.x-b.x);for(const [i,p] of frontier.slice(0,12).entries())proposals.push({score:15-i/100,key:'e:'+u.id+':'+i,cmd:{kind:'move',seq,troop:u.id,...p}});}
+    if(!retreat&&a.aggression>0&&!visible.length&&s.development?.fog){const seen=s.development.fog.enemy;const frontier:Cell[]=[];for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)if(!seenContains(seen,y*c.columns+x)&&!occupiedTarget(c,s,{x,y},knownPositions,actor))frontier.push({x,y});frontier.sort((a,b)=>distance(a,u)-distance(b,u)||a.y-b.y||a.x-b.x);for(const [i,p] of frontier.slice(0,12).entries())proposals.push({score:15-i/100,key:'e:'+u.id+':'+i,cmd:{kind:'move',seq,troop:u.id,...p}});}
   }
   proposals.sort((a,b)=>b.score-a.score||(a.key<b.key?-1:a.key>b.key?1:0));
   // Bounded validation work each planning step. Invalid placements fail atomically.
   for(const p of proposals.slice(0,200)){const result=apply(next,p.cmd);if(result.ok){const state=result.state;return {...state,opponent:{...state.opponent!,decisions:ai.decisions+1,lastAction:p.cmd.kind}};}}
   return next;
 }
-export function readOpponent(value:unknown,resources:unknown,c?:StrategyConfig):boolean{
+export function readOpponent(value:unknown,resources:unknown,c?:StrategyConfig,large=false):boolean{
   if(!obj(value)||!obj(resources)||Object.keys(resources).length>6||!Object.entries(resources).every(([k,n])=>id(k)&&int(n,0,100000)&&(!c||!!c.resources.some(r=>r.id===k&&n<=r.capacity))))return false;
-  return int(value['nextThink'],0,6200)&&int(value['decisions'],0,6000)&&(value['lastAction']===null||id(value['lastAction']))&&obj(value['traded'])&&Object.keys(value['traded']).length<=12&&Object.entries(value['traded']).every(([k,n])=>id(k)&&int(n,0,100))&&(!c||!!c.opponent);
+  return int(value['nextThink'],0,large?12200:6200)&&int(value['decisions'],0,large?12000:6000)&&(value['lastAction']===null||id(value['lastAction']))&&obj(value['traded'])&&Object.keys(value['traded']).length<=12&&Object.entries(value['traded']).every(([k,n])=>id(k)&&int(n,0,100))&&(!c||!!c.opponent);
 }
