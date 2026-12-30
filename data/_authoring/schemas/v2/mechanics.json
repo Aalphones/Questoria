@@ -9133,7 +9133,7 @@
     "strategy_simulation": {
       "since": 2,
       "placement": "inline",
-      "summary": "Isolierte Echtzeitstrategie: Gebäude, Ressourcen, Einheiten, Befehle und animierter Kampf mit gemeinsamem Stadt-Kern.",
+      "summary": "Isolierte Echtzeitstrategie: Gebäude, Ressourcen, Einheiten, Forschung, Tech-Tree, Befehle und animierter Kampf mit gemeinsamem Stadt-Kern.",
       "combines": [
         "dialog",
         "storybook"
@@ -9141,6 +9141,7 @@
       "notes": [
         "Alle Zeiten in 50-ms-Takten; Koordinaten nullbasiert. Bau und Ausbildung reservieren Kosten sofort; die Karte bestimmt Platzierung und freie Wege.",
         "Spieler steuert Bau und freie Bewegung, Gegner navigieren automatisch. Projektile haben Flugzeit; gleichzeitige Treffer werden gemeinsam berechnet.",
+        "Optional research (1–12 Techs): facility verweist auf einen Gebäudetyp; duration_ticks in 50-ms-Takten, costs werden sofort abgezogen, requires sind Tech-IDs. Maximal vier Aufträge in FIFO; vorausgesetzte Forschung darf davor eingereiht sein. Wenn kein fertiges eigenes Forschungsgebäude des Typs mehr vorhanden ist, pausiert der Auftrag. requires_research an Bau-/Einheitstypen schaltet sie erst nach Abschluss frei. Optional unit_damage_bonus erhöht den Schaden eigener Einheiten des Typs.",
         "Keine Übertragung des Partieinventars in die Spieler-Stadt. Runde pausiert beim Verbergen und wird aus dem gesicherten Stand fortgesetzt. Weitere Strategie-Module und autoritative Ergebnisvergabe sind spätere Ausbaustufen.",
         "Sprite-Verweise sind optional eigene Weltmedien der Rolle sprite. Für erste Tests können die prozeduralen Symbole verwendet werden."
       ],

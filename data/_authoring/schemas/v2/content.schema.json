@@ -18984,6 +18984,16 @@
               },
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
+              },
+              "requires_research": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                }
               }
             },
             "required": [
@@ -19075,6 +19085,16 @@
               },
               "sprite_asset_id": {
                 "$ref": "#/$defs/relativeMedia"
+              },
+              "requires_research": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                }
               }
             },
             "required": [
@@ -19203,6 +19223,103 @@
             "kind"
           ],
           "additionalProperties": false
+        },
+        "research": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "sprite_asset_id": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "facility": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+              },
+              "costs": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "resource_id": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  },
+                  "required": [
+                    "resource_id",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "duration_ticks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1200
+              },
+              "requires": {
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 12,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                }
+              },
+              "unit_damage_bonus": {
+                "type": "object",
+                "properties": {
+                  "unit": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "unit",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "facility",
+              "costs",
+              "duration_ticks"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

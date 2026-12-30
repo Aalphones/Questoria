@@ -6,7 +6,8 @@ import type { EventContext } from '../../../models/event-runtime.types';
 import { ContentService } from '../../../services/content.service';
 import { type Cell, contains, footprintAt } from '../../../services/strategy-core/grid';
 import {
-  type Command, type StrategyConfig, type StrategyState, type Structure, type Troop,
+  type Command, type StrategyConfig, type StrategyState, type Structure, type Troop, type StrategyResearch,
+  researchUnlocked, researchAvailability, readyResearchFacility,
   command, initialStrategy, readStrategySnapshot, restoreStrategy, strategyBatch,
 } from '../../../services/strategy-core/simulation';
 import { EpisodeRun } from '../../episode/episode-run';
@@ -18,7 +19,7 @@ import { StagePause } from '../../episode/stage-pause';
 @Component({
   selector: 'qst-strategy',
   templateUrl: './strategy.html',
-  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss'],
+  styleUrls: ['./strategy.scss','./strategy-board.scss','./strategy-mobile.scss','./strategy-research.scss'],
   host: { class: 'episode-stage-fill' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,6 +39,16 @@ export class Strategy {
   protected readonly notice = signal('');
   protected readonly buildKind = signal<string | null>(null);
   protected readonly selected = signal<string | null>(null);
+  protected readonly researchOpen=signal(false);
+  protected readonly selectedTech=signal<string|null>(null);
+  protected readonly researchDetail=computed(()=>this.config().research?.find(t=>t.id===this.selectedTech())??null);
+  protected readonly completedTech=computed(()=>this.state()?.research?.completed??[]);
+  protected readonly researchQueue=computed(()=>this.state()?.research?.queue??[]);
+  protected readonly techTiers=computed(()=>{
+    const tech=this.config().research??[];const levels=new Map<string,number>();
+    const depth=(t:StrategyResearch):number=>{const before=levels.get(t.id);if(before!==undefined)return before;const level=1+Math.max(-1,...(t.requires??[]).map(id=>depth(tech.find(x=>x.id===id)!)));levels.set(t.id,level);return level;};
+    return Array.from({length:tech.length?Math.max(...tech.map(depth))+1:0},(_,i)=>tech.filter(t=>depth(t)===i));
+  });
   protected readonly camera = signal({zoom:1,x:0,y:0});
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
@@ -137,8 +148,8 @@ export class Strategy {
     return Math.max(0,e.hp/max*100);
   }
   protected blocked(p:Cell):boolean{return this.config().blocked.some(b=>b.x===p.x&&b.y===p.y);}
-  protected build(type:string):void{this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
-  protected select(id:string):void{this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
+  protected build(type:string):void{if(this.locked(type)){this.showResearchFor(type);return;}this.buildKind.set(this.buildKind()===type?null:type);this.selected.set(null);this.notice.set('Freies Feld antippen');}
+  protected select(id:string):void{this.researchOpen.set(false);this.selected.set(id);this.buildKind.set(null);this.notice.set('');}
   protected tap(p:Cell):void{
     const s=this.state();if(!s||s.phase!=='active'||this.paused()||this.stage.isOpen())return;
     if(this.writing()){this.queueInput(()=>this.tap(p));return;}
@@ -155,7 +166,45 @@ export class Strategy {
   }
   protected train(type:string):void{
     const s=this.state(),b=this.selectedBuilding();
+    if(this.locked(type)){this.showResearchFor(type);return;}
     if(s&&b)this.apply({kind:'train',seq:s.sequence+1,structure:b.id,type});
+  }
+  protected locked(type:string):boolean{
+    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+    const s=this.state();return !!s&&!researchUnlocked(s,d?.requires_research);
+  }
+  protected showResearchFor(type:string):void{
+    const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
+    const missing=d?.requires_research?.find(id=>!this.completedTech().includes(id));
+    this.researchOpen.set(true);this.selectedTech.set(missing??this.config().research?.[0]?.id??null);
+  }
+  protected toggleResearch():void{
+    this.researchOpen.update(v=>!v);
+    if(this.researchOpen()&&!this.selectedTech())this.selectedTech.set(this.config().research?.[0]?.id??null);
+  }
+  protected secondsFor(ticks:number):number{return Math.ceil(ticks/20);}
+  protected techById(id:string):StrategyResearch|null{return this.config().research?.find(t=>t.id===id)??null;}
+  protected techIcon(t:StrategyResearch):string{return t.unit_damage_bonus?'⚡':this.config().units.some(u=>u.requires_research?.includes(t.id))?'⚔':this.config().buildings.some(b=>b.requires_research?.includes(t.id))?'⚒':'✦';}
+  protected techSprite(t:StrategyResearch):string|null{return t.sprite_asset_id?this.content.assetUrl(this.context(),t.sprite_asset_id):null;}
+  protected techCosts(t:StrategyResearch):string{return t.costs.map(m=>m.amount+' '+(this.config().resources.find(r=>r.id===m.resource_id)?.label??'')).join(' · ')||'Gratis';}
+  protected techStatus(t:StrategyResearch):string{
+    if(this.completedTech().includes(t.id))return 'completed';
+    if(this.researchQueue().some(j=>j.id===t.id))return 'queued';
+    return this.state()&&researchAvailability(this.config(),this.state()!,t)===null?'available':'locked';
+  }
+  protected techReason(t:StrategyResearch):string{
+    const s=this.state();if(!s)return '';
+    const reason=researchAvailability(this.config(),s,t);
+    return ({already:this.completedTech().includes(t.id)?'Erforscht':'In Warteschlange',queue:'Warteschlange voll',research_locked:'Voraussetzung fehlt',facility:'Forschungsgebäude fehlt',insufficient:'Vorrat fehlt',unavailable:'Nicht verfügbar',invalid:'Nicht verfügbar',unknown:'Nicht verfügbar'} as Record<string,string>)[reason??'']??'';
+  }
+  protected techUnlocks(t:StrategyResearch):string[]{
+    return [...this.config().buildings,...this.config().units].filter(d=>d.requires_research?.includes(t.id)).map(d=>d.label);
+  }
+  protected stalled(t:StrategyResearch):boolean{return !!this.state()&&!readyResearchFacility(this.state()!,t);}
+  protected queueTech(tech:StrategyResearch):void{
+    const s=this.state();if(!s||this.paused()||this.stage.isOpen())return;
+    if(this.writing()){this.queueInput(()=>this.queueTech(tech));return;}
+    this.apply({kind:'research',seq:s.sequence+1,type:tech.id});
   }
   protected costs(type:string):string{
     const d=this.config().buildings.find(b=>b.id===type)??this.config().units.find(u=>u.id===type);
@@ -236,7 +285,7 @@ export class Strategy {
   private apply(cmd:Command):void{
     const s=this.state();if(!s||this.writing()||this.paused()||this.stage.isOpen()||this.fault())return;
     const result=command(this.config(),s,cmd);
-    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
+    if(!result.ok){this.notice.set(({terrain:'Hier ist kein Baugrund.',occupied:'Feld belegt.',insufficient:'Vorrat fehlt.',route:'Kein freier Weg.',unavailable:'Gebäude noch nicht bereit.',limit:'Einheitenlimit erreicht.',research_locked:'Forschung fehlt.',facility:'Forschungsgebäude fehlt.',queue:'Warteschlange voll.',already:'Schon eingereiht.'} as Record<string,string>)[result.reason]??'Befehl nicht möglich.');return;}
     pulseHaptic(12,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
     this.notice.set('');if(cmd.kind==='move'||cmd.kind==='build')this.markOrder(cmd);if(cmd.kind==='build')this.buildKind.set(null);
     void this.save(result.state);
@@ -257,6 +306,7 @@ export class Strategy {
     if(saved){
       const previous=this.state();
       if(previous&&next.tick!==previous.tick){
+        if((next.research?.completed.length??0)>(previous.research?.completed.length??0))pulseHaptic(22,this.inputMode.mode()==='gamepad'?this.inputMode.gamepad():undefined);
         const prior=[...previous.structures,...previous.troops],now=[...next.structures,...next.troops];
         const damaged=prior.filter(e=>(now.find(n=>n.id===e.id)?.hp??0)<e.hp);
         this.hits.set(new Set(damaged.map(e=>e.id)));

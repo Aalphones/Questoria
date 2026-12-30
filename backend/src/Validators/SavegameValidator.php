@@ -188,7 +188,7 @@ final class SavegameValidator
         $id = static fn (mixed $v): bool => is_string($v) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/D', $v) === 1
             && !in_array($v, ['constructor', 'prototype'], true);
         if (!is_array($value)
-            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history']) !== []
+            || array_diff(array_keys($value), ['version', 'definition', 'tick', 'sequence', 'nextId', 'phase', 'view', 'resources', 'structures', 'troops', 'bolts', 'history', 'research']) !== []
             || ($value['version'] ?? null) !== 1 || !$id($value['definition'] ?? null)
             || !$int($value['tick'] ?? null, 0, 6000) || !$int($value['sequence'] ?? null, 0, 128)
             || !$int($value['nextId'] ?? null, 1, 1000000)
@@ -205,6 +205,51 @@ final class SavegameValidator
         }
         foreach ($value['resources'] as $name => $amount) {
             if (!$id((string) $name) || !$int($amount, 0, 100000)) {
+                $fail();
+            }
+        }
+        $research = $value['research'] ?? null;
+        if (array_key_exists('research', $value)) {
+            if (!is_array($research) || array_diff(array_keys($research), ['completed', 'queue']) !== []
+                || !is_array($research['completed'] ?? null) || !array_is_list($research['completed'])
+                || !is_array($research['queue'] ?? null) || !array_is_list($research['queue'])
+                || count($research['queue']) > 4 || count($research['completed']) + count($research['queue']) > 12) {
+                $fail();
+            }
+            $keys = [];
+            foreach ($research['completed'] as $key) {
+                if (!$id($key) || isset($keys[$key])) {
+                    $fail();
+                }
+                $keys[$key] = true;
+            }
+            foreach ($research['queue'] as $job) {
+                if (!is_array($job) || array_diff(array_keys($job), ['id', 'remaining']) !== []
+                    || !$id($job['id'] ?? null) || isset($keys[$job['id']])
+                    || !$int($job['remaining'] ?? null, 1, 1200)) {
+                    $fail();
+                }
+                $keys[$job['id']] = true;
+            }
+        }
+        foreach ($value['history'] as $index => $entry) {
+            if (!is_array($entry) || ($entry['seq'] ?? null) !== $index + 1
+                || !$int($entry['tick'] ?? null, 0, $value['tick'])
+                || ($index > 0 && $entry['tick'] < $value['history'][$index - 1]['tick'])) {
+                $fail();
+            }
+            $kind = $entry['kind'] ?? null;
+            if ($kind === 'research') {
+                if ($research === null || !$id($entry['type'] ?? null)
+                    || array_diff(array_keys($entry), ['kind', 'seq', 'type', 'tick']) !== []) {
+                    $fail();
+                }
+            } elseif ($kind === 'build' || $kind === 'move') {
+                if (!$id($entry[$kind === 'build' ? 'type' : 'troop'] ?? null)
+                    || !$int($entry['x'] ?? null, 0, 19) || !$int($entry['y'] ?? null, 0, 19)) {
+                    $fail();
+                }
+            } elseif ($kind !== 'train' || !$id($entry['structure'] ?? null) || !$id($entry['type'] ?? null)) {
                 $fail();
             }
         }

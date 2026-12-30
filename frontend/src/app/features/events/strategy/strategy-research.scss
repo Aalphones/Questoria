@@ -1,0 +1,18 @@
+.research-toggle{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:12px;background:#315c60;color:#ffdea0;font-size:1.55rem;flex-shrink:0;border:1px solid #89b3a5}
+.research-toggle.active{background:#ffdc91;color:#25483f}.research-toggle sup{position:absolute;inset:1px 2px auto auto;background:#16323e;padding:1px 4px;color:#ffe4ae;border-radius:9px;font-size:.7rem}
+.research-dock{gap:.3rem;overflow:hidden}.research-dock .dock-title small{font-size:.75rem;opacity:.85}
+.tech-queue{display:flex;gap:.22rem;overflow-x:auto;flex-shrink:0}.tech-job{display:grid;grid-template-columns:auto auto;align-items:center;gap:.15rem;min-height:44px;min-width:44px;background:#17363d;border:1px solid #b2a46d;border-radius:.65rem;padding:3px 6px}
+.tech-job progress{grid-column:1/-1;width:100%;height:5px;accent-color:#ffcf74}.tech-job.stalled{border-color:#e8a27a}.tech-job small{font-size:.68rem}
+.tech-tree{display:flex;align-items:flex-start;gap:.8rem;overflow:auto;min-height:0;flex:1 1 auto;padding:.2rem .15rem;scrollbar-width:thin}
+.tech-tier{display:flex;flex-direction:column;gap:.3rem;position:relative;flex:0 0 94px}.tech-tier:not(:first-child)::before{position:absolute;left:-.7rem;top:2.1rem;content:'→';font-weight:bold;color:#f5d686}
+.tech-card{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:82px;width:100%;min-width:0;border-radius:11px;border:1px solid #71968a;background:#315752;padding:.25rem;color:#ffeaca}
+.tech-card strong{font-size:.72rem;text-align:center;line-height:1.15;overflow-wrap:anywhere;max-width:100%}.tech-card img,.tech-art{width:34px;height:34px;object-fit:contain;display:grid;place-items:center;font-size:1.65rem;line-height:1}
+.tech-card[data-state=locked]{background:#293c3d;color:#d1d1bc}.tech-card[data-state=completed]{background:#426c53;border-color:#96dc94}.tech-card[data-state=queued]{border-color:#ffcf74}.tech-card[data-state=available]{border-color:#f5cd80;background:#526d50}.tech-card.chosen{outline:2px solid #fff1ba;outline-offset:-2px}
+.tech-badge{position:absolute;inset:2px 3px auto auto;font-size:.78rem}
+.tech-detail{flex-shrink:0;background:#1a3b42;border:1px solid #6b8d7f;border-radius:.7rem;padding:.3rem;min-width:0;max-height:40%;overflow:auto}
+.tech-action{display:flex;justify-content:space-between;align-items:center;gap:.3rem}.tech-action>span{display:grid;min-width:0;gap:2px}.tech-action strong{font-size:.83rem;overflow-wrap:anywhere}.tech-action small,.tech-reason{font-size:.7rem;color:#ffe2ae}
+.tech-action .primary{padding:.25rem;min-height:44px;min-width:44px;font-size:1.4rem}
+.tech-info{font-size:.75rem}.tech-info summary{cursor:pointer;min-height:44px;display:grid;align-items:center}.tech-info p{margin:.25rem 0;color:#e4e6d5}
+.tech-locked{border-color:#a89d7b;background:#344340}.tech-locked img,.tech-locked i{filter:grayscale(.8)}
+@media(orientation:portrait){.research-dock{max-height:min(42dvh,290px)}.tech-tree{flex:1 1 auto;min-height:84px;max-height:112px}.tech-tier{flex-direction:row;flex:0 0 auto}.tech-card{width:94px}.tech-detail{max-height:115px}.tech-info summary{min-height:32px}.tech-queue .tech-job{min-height:44px}}
+@media(orientation:landscape) and (max-height:500px){.tech-tree{min-height:44px}.tech-card{min-height:66px}.tech-card img,.tech-art{width:27px;height:27px;font-size:1.3rem}.tech-detail{max-height:48%}}

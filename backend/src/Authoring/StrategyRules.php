@@ -95,6 +95,66 @@ final class StrategyRules
         if (!$protected) {
             throw new DraftError('unknown_reference', "$path/protect", hint: 'Eigenes Startgebäude als Hauptziel benennen.');
         }
+        $technologies = VariantRules::unique($config['research'] ?? [], 'id', "$path/research");
+        $requirement = static function (array $requirements, string $where) use ($technologies): void {
+            if (count($requirements) !== count(array_unique($requirements))) {
+                throw new DraftError('duplicate', $where);
+            }
+            foreach ($requirements as $index => $key) {
+                if (!isset($technologies[$key])) {
+                    throw new DraftError('unknown_reference', "$where/$index");
+                }
+            }
+        };
+        foreach (['buildings', 'units'] as $kind) {
+            foreach ($config[$kind] as $i => $definition) {
+                $requirement($definition['requires_research'] ?? [], "$path/$kind/$i/requires_research");
+            }
+        }
+        $damage = array_column($config['units'], 'damage', 'id');
+        foreach ($config['research'] ?? [] as $i => $tech) {
+            $where = "$path/research/$i";
+            $id($tech['id'], "$where/id");
+            if (!isset($buildings[$tech['facility']])) {
+                throw new DraftError('unknown_reference', "$where/facility");
+            }
+            $materials($tech['costs'], "$where/costs");
+            $requirement($tech['requires'] ?? [], "$where/requires");
+            if (isset($tech['unit_damage_bonus'])) {
+                $bonus = $tech['unit_damage_bonus'];
+                if (!isset($units[$bonus['unit']])) {
+                    throw new DraftError('unknown_reference', "$where/unit_damage_bonus/unit");
+                }
+                $damage[$bonus['unit']] += $bonus['amount'];
+                if ($damage[$bonus['unit']] > 1000) {
+                    throw new DraftError('out_of_bounds', "$where/unit_damage_bonus/amount");
+                }
+            }
+        }
+        // Explicit dependencies AND unlocks on the required research facility
+        // must be acyclic unless the facility is a ready owned start building.
+        $visiting = [];
+        $visited = [];
+        $visit = static function (string $key) use (&$visit, &$visiting, &$visited, $technologies, $buildings, $config, $path): void {
+            if (isset($visiting[$key])) {
+                throw new DraftError('invalid_definition', "$path/research", hint: 'Forschungsabhängigkeiten dürfen keinen Kreis bilden.');
+            }
+            if (isset($visited[$key])) {
+                return;
+            }
+            $visiting[$key] = true;
+            $tech = $technologies[$key];
+            $facility = $buildings[$tech['facility']];
+            $startsReady = array_any($config['starting_buildings'], static fn (array $b): bool => $b['side'] === 'player' && $b['type'] === $facility['id']);
+            foreach ([...($tech['requires'] ?? []), ...($startsReady ? [] : ($facility['requires_research'] ?? []))] as $dependency) {
+                $visit($dependency);
+            }
+            unset($visiting[$key]);
+            $visited[$key] = true;
+        };
+        foreach (array_keys($technologies) as $key) {
+            $visit((string) $key);
+        }
         $goal = $config['goal'];
         if ($goal['kind'] === 'defeat') {
             if (!$enemy || isset($goal['resource']) || isset($goal['amount'])
