@@ -11,7 +11,7 @@
       "reference_rules": {
         "/background": "Asset-ID (background). Ersetzt das Hintergrundbild der Mission, solange dieser Dialog läuft.",
         "/presentation": "classic (Standard) oder cinematic: Figuren vor einem szenenfüllenden Hintergrund, kompakte Regie und optionaler Untertitel.",
-        "/auto_advance": "Standard true: Nach Sprachende oder ausreichender wortzahlabhängiger Lesezeit automatisch weiter. Auto ist abschaltbar.",
+        "/auto_advance": "Altdatenfeld. Auto startet immer an; nur der Spieler schaltet es um. Nach Sprachende oder ausreichender Lesezeit automatisch weiter.",
         "/subtitles": "full (Standard), brief (subtitle, sonst text_simple, sonst Text), hidden (nur wenn Stimme wirklich läuft oder erfolgreich endete; jederzeit einblendbar).",
         "/lines/*/sprite": "Asset-ID (sprite), je Zeile kann eine andere vorhandene Pose gewählt werden.",
         "/lines/*/subtitle": "Optionaler kurzer, statischer Untertitel (höchstens 280 Zeichen), keine zweite Voice.",

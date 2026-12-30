@@ -1743,7 +1743,7 @@
       ],
       "notes": [
         "Dynamischer Text und audio_path schließen sich aus.",
-        "V2: presentation cinematic, auto_advance standardmäßig true und subtitles standardmäßig full; nach Sprachende oder ausreichender wortzahlabhängiger Lesezeit geht es weiter. Auto ist jederzeit abschaltbar.",
+        "V2: Auto startet in jeder Dialogkomponente an und vollständiger Text ist immer sichtbar. Alte Autorenfelder auto_advance/subtitles sind kompatibel, bestimmen die UI aber nicht. Nach Sprachende oder ausreichender Lesezeit geht es weiter; nur der Spieler kann Auto abschalten.",
         "Pose je Zeile aus vorhandenen Sprites; motion und transition bestimmen nur die Bühnenreaktion, nicht die Erkennung oder Medienreferenz."
       ],
       "examples": {

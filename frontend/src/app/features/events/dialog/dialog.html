@@ -34,8 +34,7 @@
 </div>
 @if (cinemaCaption()) {
   <span class="visually-hidden" aria-live="polite">{{ speakerName() }}: {{ currentLine()?.text }}</span>
-  @if (subtitleMode() !== 'hidden') {
-    <div class="dialog__cinema-caption" tabindex="0">
+  <div class="dialog__cinema-caption" tabindex="0">
       @for (step of [lineProgress().current]; track step) {
         <div class="dialog__utterance">
           <strong aria-hidden="true">{{ speakerName() }}</strong>
@@ -43,7 +42,6 @@
         </div>
       }
     </div>
-  }
 } @else {
   <div class="dialog__bubble" [class.dialog__bubble--right]="isSpeakingRight()" [style.--bubble-drop]="bubbleDrop()">
     <div class="dialog__line" tabindex="0">
@@ -51,7 +49,7 @@
         @for (step of [lineProgress().current]; track step) {
           <span class="dialog__utterance">
             <strong>{{ speakerName() }}</strong>
-            <span>{{ lineText() }}</span>
+            <span>{{ subtitleText() }}</span>
           </span>
         }
       </span>

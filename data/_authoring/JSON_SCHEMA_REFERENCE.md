@@ -933,7 +933,7 @@ Sprechblase hängt fest an ihrem Platz — es gibt **keine** x/y-Koordinaten,
   "config": {
     "background": "string (optional, nur schema_version 2) — Hintergrundbild statt dem der Mission, solange dieser Dialog läuft",
     "presentation": "classic | cinematic (V2, Standard classic)",
-    "auto_advance": "boolean (V2, Standard true) — automatisch nach Sprachende oder ausreichender Lesezeit",
+    "auto_advance": "boolean (V2, Altdaten-Kompatibilität; wird nicht zur Steuerung verwendet)",
     "subtitles": "full | brief | hidden (V2, Standard full)",
     "lines": [
       {
@@ -973,7 +973,7 @@ ergänzt nur eine kleine Bühnenreaktion, keine künstliche Gesichtsanimation.
 `transition` wählt einen unmittelbaren Schnitt, einen Helligkeitsfokus oder
 leichtes Einrücken. Reduzierte Bewegung am Gerät hat Vorrang.
 
-`auto_advance` ist standardmäßig aktiv. Bei einer tatsächlich beendeten
+Auto ist in der gemeinsamen Dialogkomponente immer initial aktiv und nur vom Spieler umschaltbar; ältere Autorenfelder `auto_advance` und `subtitles` bleiben zum Laden alter Inhalte gültig, bestimmen diese Oberfläche aber nicht. Bei einer tatsächlich beendeten
 Sprachaufnahme wechselt die Zeile selbstständig. Bei ausgeschaltetem Ton,
 Lesemodus oder Audiofehler bleibt der ganze Dialogtext für eine großzügige,
 wortzahlabhängige Lesezeit sichtbar. Auto kann jederzeit ausgeschaltet werden;

@@ -7,7 +7,6 @@ import {
   effect,
   inject,
   input,
-  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -21,7 +20,7 @@ import { Icon } from '../../../ui/icon/icon';
 import { ImageSlot } from '../../../ui/image-slot/image-slot';
 import { EpisodeRun } from '../../episode/episode-run';
 import { StageFigure } from './dialog.types';
-import { autoAdvanceDelay, visibleSubtitle, VoiceStatus } from './dialog-playback';
+import { autoAdvanceDelay, VoiceStatus } from './dialog-playback';
 
 const MOTION_STYLE: Record<NonNullable<DialogueLine['motion']>,Readonly<Record<string,string>>> = {
   still: {'--pose':'none'},
@@ -61,11 +60,11 @@ export class Dialog {
   private readonly lineIndex = signal(0);
   protected readonly cinematic = computed(() => this.config().presentation !== 'classic');
   protected readonly cinemaCaption = computed(() => this.cinematic() || this.config().subtitles !== undefined);
-  protected readonly auto = linkedSignal(() => this.config().auto_advance !== false);
+  // Player-owned preference for every dialog. Legacy author flags cannot disable it.
+  protected readonly auto = signal(true);
   protected readonly paused = signal(false);
   private readonly hidden = signal(this.document.hidden);
   protected readonly isPaused = computed(() => this.paused() || this.menu.isOpen() || this.hidden());
-  protected readonly fullSubtitle = signal(false);
   private readonly voiceStatus = signal<VoiceStatus>('idle');
   private waitingToStart = false;
   private generation = 0;
@@ -114,16 +113,9 @@ export class Dialog {
   });
 
   protected readonly transition = computed(() => this.currentLine()?.transition ?? 'slide');
-  protected readonly subtitleMode = computed(() => visibleSubtitle(
-    this.config().subtitles ?? 'full',
-    this.voiceStatus() === 'playing' && !this.isSpeaking() ? 'idle' : this.voiceStatus(),
-    this.narration.soundOn(), this.isPaused(), this.narration.mode() === 'read', this.fullSubtitle(),
-  ));
-  protected readonly subtitleText = computed(() => {
-    const line=this.currentLine();
-    if(!line)return '';
-    return this.subtitleMode()==='brief' ? line.subtitle ?? line.text_simple ?? line.text : line.text;
-  });
+  // Every authored dialog always exposes the full text, regardless of old subtitle flags.
+  protected readonly subtitleText = computed(() => this.currentLine()?.text ?? '');
+
   protected previous(): void {
     if (!this.menu.isOpen() && !this.finished && !this.atStart()) this.lineIndex.update(index => index - 1);
   }
