@@ -639,8 +639,13 @@ final class SavegameValidator
         $sides=['player','enemy'];
         if(array_key_exists('factions',$value)){
             $f=$value['factions'];
-            if(!is_array($f)||array_diff(array_keys($f),['bots','relations'])!==[]||!is_array($f['bots']??null)||count($f['bots'])<1||count($f['bots'])>7||!is_array($f['relations']??null))$fail();
+            if(!is_array($f)||array_diff(array_keys($f),['bots','relations','explored'])!==[]||!is_array($f['bots']??null)||count($f['bots'])<1||count($f['bots'])>7||!is_array($f['relations']??null))$fail();
             $sides=['player',...array_keys($f['bots'])];
+            if(array_key_exists('explored',$f)){
+                if(!is_array($f['explored'])||count($f['explored'])!==count($sides))$fail();
+                $bytes=null;foreach($sides as $party){$b=$f['explored'][$party]??null;if(!is_string($b)||strlen($b)<2||strlen($b)>4096||strlen($b)%2!==0||preg_match('/^[0-9a-f]+$/D',$b)!==1||($bytes!==null&&strlen($b)!==$bytes))$fail();$bytes=strlen($b);}
+            }
+
             foreach($f['bots'] as $side=>$bot){
                 if(!in_array($side,['enemy','ai2','ai3','ai4','ai5','ai6','ai7'],true)||!is_array($bot)||array_diff(array_keys($bot),['resources','brain','research','era','local'])!==[]||!is_array($bot['resources']??null)||count($bot['resources'])<1||count($bot['resources'])>6||!is_array($bot['brain']??null))$fail();
                 foreach($bot['resources'] as $k=>$n)if(!$id($k)||!$int($n,0,100000))$fail();
@@ -656,6 +661,7 @@ final class SavegameValidator
                 if(array_key_exists('local',$bot)){
                     $l=$bot['local'];
                     if(!is_array($l)||array_diff(array_keys($l),['logistics','civic','economy'])!==[]||!is_array($l['logistics']??null)||(isset($l['economy'])&&(!is_array($l['economy'])||($l['economy']['suppliers']??null)!==[])))$fail();
+                    foreach(array_keys($l['logistics']['sites']??[]) as $site)if(!array_any($value['structures'],static fn(array $b):bool=>$b['id']===$site&&$b['side']===$side))$fail();
                     $projected=$value;unset($projected['factions'],$projected['logistics'],$projected['civic'],$projected['economy']);$projected['resources']=$bot['resources'];$projected['sequence']=0;$projected['history']=[];$projected['view']=null;
                     foreach(['structures','troops','bolts'] as $kind)foreach($projected[$kind] as &$entity)$entity['side']=$entity['side']===$side?'player':'enemy';unset($entity);
                     foreach($l as $k=>$part)$projected[$k]=$part;

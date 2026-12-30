@@ -1,4 +1,4 @@
-import type {FactionSide} from './factions';
+import {factionExplored,factionCells,type FactionSide} from './factions';
 import {bestTacticalAttackPoint,tacticalOrder,tacticalSafeHere} from './tactics';
 import {fortFor} from './terrain';
 import {isOpponentLocalConfig, localBuildPriority, opponentLocalProposals, type OpponentLocalConfig} from './opponent-local';
@@ -52,9 +52,9 @@ function desiredResources(c:StrategyConfig,s:StrategyState,actor:FactionSide='en
   for(const t of c.research??[])if(a.research_priority?.includes(t.id)&&!researchForSide(s,actor)?.completed.includes(t.id))t.costs.forEach(add);
   return demanded;
 }
-function visibleEnemies(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):(Structure|Troop)[]{return [...s.structures,...s.troops].filter(e=>e.side!==actor&&hostile(s,actor,e.side)&&canSee(c,s,actor,e));}
+function visibleEnemies(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy',observed?:Set<number>):(Structure|Troop)[]{const vision=observed??(c.factions?.vision?factionCells(c,s,actor):null);return [...s.structures,...s.troops].filter(e=>e.side!==actor&&hostile(s,actor,e.side)&&(vision?vision.has(e.y*c.columns+e.x)&&('ready' in e||!e.embarkedOn):canSee(c,s,actor,e)));}
 function cells(c:StrategyConfig,s:StrategyState,actor:FactionSide='enemy'):Cell[]{const bases=s.structures.filter(b=>enemy(b,actor)),fallback=c.starting_buildings.filter(b=>b.side===actor);const anchors=bases.length?bases:fallback,visible=visibleEnemies(c,s,actor);const seen=s.development?.fog?.enemy.seen;
-  const a:Cell[]=[];for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++){const p={x,y};if(seen&&!seen.includes(y*c.columns+x))continue;if(!anchors.some(b=>distance(b,p)<=c.opponent!.build_radius))continue;a.push(p);}
+  const a:Cell[]=[];if(c.scale==='large'){const found=new Set<number>(),radius=c.opponent!.build_radius;for(const b of anchors)for(let y=Math.max(0,b.y-radius);y<=Math.min(c.rows-1,b.y+radius);y++){const dx=radius-Math.abs(y-b.y);for(let x=Math.max(0,b.x-dx);x<=Math.min(c.columns-1,b.x+dx);x++){const key=y*c.columns+x;if(found.has(key)||seen&&!seen.includes(key))continue;found.add(key);a.push({x,y});}}}else for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++){const p={x,y};if(seen&&!seen.includes(y*c.columns+x))continue;if(!anchors.some(b=>distance(b,p)<=c.opponent!.build_radius))continue;a.push(p);}
   return a.sort((p,q)=>{const score=(p:Cell)=>Math.min(...anchors.map(b=>distance(b,p)))*3-(visible.length?Math.min(...visible.map(b=>distance(b,p)))*2:0);return score(p)-score(q)||p.y-q.y||p.x-q.x;});
 }
 function occupiedTarget(c:StrategyConfig,s:StrategyState,p:Cell,known:ReadonlySet<string>,actor:FactionSide='enemy'):boolean{return c.blocked.some(b=>distance(b,p)===0)||s.structures.some(b=>(b.side===actor||known.has(b.id))&&contains(structureFootprint(c,b),p))||s.troops.some(u=>(u.side===actor||known.has(u.id))&&distance(u,p)===0);}
@@ -76,7 +76,7 @@ interface Proposal {score:number;key:string;cmd:Command}
 export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:StrategyState,cmd:Command)=>Decision,actor:FactionSide='enemy'):StrategyState{
   const a=c.opponent,ai=s.opponent;if(!a||!ai||!s.enemyResources||ai.nextThink>s.tick||s.phase!=='active')return s;
   const next={...s,opponent:{...ai,nextThink:s.tick+a.think_ticks,lastAction:null}},seq=s.sequence+1,demand=desiredResources(c,s,actor),proposals:Proposal[]=opponentLocalProposals(c,s,seq,actor);
-  const buildings=s.structures.filter(b=>enemy(b,actor)),units=s.troops.filter(b=>enemy(b,actor)),visible=visibleEnemies(c,s,actor),research=researchForSide(s,actor);const knownPositions=new Set([...s.structures,...s.troops].filter(e=>e.side!==actor&&canSee(c,s,actor,e)).map(e=>e.id));
+  const vision=c.factions?.vision?factionCells(c,s,actor):undefined;const buildings=s.structures.filter(b=>enemy(b,actor)),units=s.troops.filter(b=>enemy(b,actor)),visible=visibleEnemies(c,s,actor,vision),research=researchForSide(s,actor);const knownPositions=new Set([...s.structures,...s.troops].filter(e=>e.side!==actor&&(vision?vision.has(e.y*c.columns+e.x):canSee(c,s,actor,e))).map(e=>e.id));
   const need=(key:string)=>(demand.get(key)??0)>(s.enemyResources?.[key]??0);
   // Recovery takes precedence over expansion when a necessary producer was lost.
   if(buildings.length<a.max_buildings){const allPlaces=cells(c,s,actor).filter(p=>!occupiedTarget(c,s,p,knownPositions,actor));const offset=(Math.floor(s.tick/a.think_ticks)*48)%Math.max(1,allPlaces.length);const places=[...new Map([...allPlaces.slice(0,16),...allPlaces.slice(offset,offset+48),...allPlaces.slice(0,Math.max(0,offset+48-allPlaces.length))].map(p=>[p.x+':'+p.y,p])).values()];
@@ -112,7 +112,8 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
   }
   // Tactics: wounded units retreat to a safe own building; healthy units pursue
   // only visible foes. When no foe is visible, explore reachable unseen frontier.
-  for(const u of units){const type=c.units.find(v=>v.id===u.type)!;if(u.embarkedOn)continue;const order=tacticalOrder(s,u),threshold=c.tactics?.bot_retreat_hp_percent??(100-a.risk)/2,retreat=u.hp*100<type.health*threshold;
+  const rotation=Math.floor(s.tick/a.think_ticks)%Math.max(1,units.length);const tacticalUnits=c.scale==='large'?[...units.slice(rotation),...units.slice(0,rotation)].filter(u=>u.x===u.targetX&&u.y===u.targetY||u.hp*100<c.units.find(t=>t.id===u.type)!.health*(100-a.risk)/2).slice(0,6):units;
+  for(const u of tacticalUnits){const type=c.units.find(v=>v.id===u.type)!;if(u.embarkedOn)continue;const order=tacticalOrder(s,u),threshold=c.tactics?.bot_retreat_hp_percent??(100-a.risk)/2,retreat=u.hp*100<type.health*threshold;
     if(c.tactics){
       if(order?.kind==='retreat')continue;
       if(retreat){if(order?.kind==='hold'&&tacticalSafeHere(c,s,u)&&!visible.some(v=>distance(v,u)<=3))continue;
@@ -126,6 +127,10 @@ export function advanceOpponent(c:StrategyConfig,s:StrategyState,apply:(s:Strate
     if(retreat&&buildings.some(b=>distance(b,u)<=2)&&!visible.some(v=>distance(v,u)<=3))continue;
     const targets=retreat?[...buildings].sort((x,y)=>distance(u,x)-distance(u,y)):visible.filter(v=>distance(u,v)>type.range).sort((x,y)=>distance(u,x)-distance(u,y));
     if(retreat||a.aggression>0){for(const [i,target] of targets.entries())for(const [j,p] of adjacentCandidates(c,s,target,u,knownPositions,actor).entries())proposals.push({score:(retreat?250:35+a.aggression/2)-i/10-j/100,key:'m:'+u.id+':'+i+':'+j,cmd:{kind:'move',seq,troop:u.id,...p}});}
+    if(!retreat&&a.aggression>0&&!visible.length&&c.factions?.vision){
+      const frontier:Cell[]=[];for(let radius=1;radius<=Math.max(c.columns,c.rows)&&frontier.length<12;radius++)for(let dx=-radius;dx<=radius&&frontier.length<12;dx++){const dy=radius-Math.abs(dx);for(const y of new Set([u.y-dy,u.y+dy])){const p={x:u.x+dx,y};if(p.x<0||p.y<0||p.x>=c.columns||p.y>=c.rows||factionExplored(c,s,actor,p.x,p.y)||occupiedTarget(c,s,p,knownPositions,actor))continue;frontier.push(p);}}
+      for(const [i,p] of frontier.entries())proposals.push({score:15-i/100,key:'f:'+u.id+':'+i,cmd:{kind:'move',seq,troop:u.id,...p}});
+    }
     if(!retreat&&a.aggression>0&&!visible.length&&s.development?.fog){const seen=s.development.fog.enemy.seen;const frontier:Cell[]=[];for(let y=0;y<c.rows;y++)for(let x=0;x<c.columns;x++)if(!seen.includes(y*c.columns+x)&&!occupiedTarget(c,s,{x,y},knownPositions,actor))frontier.push({x,y});frontier.sort((a,b)=>distance(a,u)-distance(b,u)||a.y-b.y||a.x-b.x);for(const [i,p] of frontier.slice(0,12).entries())proposals.push({score:15-i/100,key:'e:'+u.id+':'+i,cmd:{kind:'move',seq,troop:u.id,...p}});}
   }
   proposals.sort((a,b)=>b.score-a.score||(a.key<b.key?-1:a.key>b.key?1:0));

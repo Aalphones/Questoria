@@ -1,5 +1,5 @@
 import {shieldAbsorption,stackTimedEffect,activeUntil} from './combat-primitives';
-import {partyRelation,factionVision,factionCells,validFactionSide,partyResource,putPartyResource,type FactionSide} from './factions';
+import {partyRelation,factionVision,factionCells,factionExplored,validFactionSide,partyResource,putPartyResource,type FactionSide} from './factions';
 import {troopFootprint} from './terrain';
 import {validAbilityAreaVisual,type AbilityAreaVisual} from './projectile-visuals';
 import {structureFootprint,rotationAllowed} from './structure-geometry';
@@ -243,7 +243,7 @@ export function canSee(c:StrategyConfig,s:StrategyState,side:StrategySide,e:{x:n
  const stealth=e.side&&c.development?.stealth?.find(x=>x.unit===e.type);
  return !stealth||[...s.structures,...s.troops].some(a=>a.side===side&&!embarked(a)&&dist(a,e)<=stealth.detection_range&&lineVisible(c,a,e));
 }
-export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return !c.development?.fog||s.development?.fog?.[side==='player'?'player':'enemy'].seen.includes(p.y*c.columns+p.x)===true;}
+export function explored(c:StrategyConfig,s:StrategyState,side:StrategySide,p:{x:number;y:number}):boolean{return c.factions?factionExplored(c,s,side,p.x,p.y):!c.development?.fog||s.development?.fog?.[side==='player'?'player':'enemy'].seen.includes(p.y*c.columns+p.x)===true;}
 export function updateFog(c:StrategyConfig,s:StrategyState):StrategyState{
  const d=s.development;if(!d?.fog)return s;
  const fog={...d.fog};

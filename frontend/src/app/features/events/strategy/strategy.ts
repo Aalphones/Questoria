@@ -1,7 +1,7 @@
 import {transportPose} from '../../../services/strategy-core/operations-curve';
 import type {OpsVehicleRun} from '../../../services/strategy-core/operations.types';
 import {activeHazards} from '../../../services/strategy-core/scenario-hazards';
-import {partyRelation,type FactionSide} from '../../../services/strategy-core/factions';
+import {partyRelation,factionGoalHostile,type FactionSide} from '../../../services/strategy-core/factions';
 import { SolvedTransition } from '../../../ui/solved-transition/solved-transition';
 import {StrategyPullTab} from './strategy-pull-tab';
 import {anchoredOffset} from '../../../services/strategy-core/viewport-geometry';
@@ -226,7 +226,7 @@ export class Strategy {
   });
   protected readonly seconds = computed(() => Math.ceil(Math.max(0,this.config().duration_ticks-(this.state()?.tick??0))/20));
   protected readonly protectedEntity = computed(() => this.state()?.structures.find(b=>b.id===this.config().protect));
-  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>hostile(this.state()!,'player',e.side)&&this.entityVisible(e)).length : 0);
+  protected readonly opponents = computed(() => this.state() ? [...this.state()!.structures,...this.state()!.troops].filter(e=>(this.config().factions?factionGoalHostile(this.config(),e.side):e.side==='enemy')&&this.entityVisible(e)).length : 0);
   private pending: StrategyState | null = null;
   private lastExternal:string|null=null;
   private destroyed = false;
@@ -328,7 +328,7 @@ export class Strategy {
     return asset?this.content.assetUrl(this.context(),asset):this.sprite(e.type);
   }
   protected visiblePoint(p:Cell):boolean{return !(this.config().development?.fog||this.config().factions?.vision)||this.visible().has(p.y*this.config().columns+p.x);}
-  protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&(this.config().factions?.vision?this.visiblePoint(p):explored(this.config(),s,'player',p));}
+  protected knownPoint(p:Cell):boolean{const s=this.state();return !!s&&explored(this.config(),s,'player',p);}
   protected entityVisible(e:Structure|Troop):boolean{const s=this.state();return !!s&&canSee(this.config(),s,'player',e);}
   protected relationLabel(r:Relation):string{return ({hostile:'Feindlich',neutral:'Neutral',allied:'Verbündet'})[r];}
   protected width(b:Structure):number{return structureDimensions(this.config(),b).width;}

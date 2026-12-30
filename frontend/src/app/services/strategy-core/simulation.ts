@@ -1,6 +1,6 @@
 import {fireHits,weatherMoveTicks} from './scenario-hazards';
 import {collectDue} from './combat-primitives';
-import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
+import {validFactionSide,factionDefeat,isFactionConfig,initialFactions,readFactions,validPact,pact,advanceFactions,advanceFactionLocals,updateFactionSight,factionVisibleMap,partyResource,putPartyResource,type FactionConfig,type FactionState,type PactCommand} from './factions';
 import {advanceTacticalOrder, clearTacticsOnCommand, initialTactics, isTacticalCommand, isTacticsConfig, pruneTactics, readTactics, tacticsCommand, type TacticalCommand, type TacticsConfig, type TacticsState} from './tactics';
 import {validProjectileVisual,shotVisual,validShotVisual,type ProjectileVisual} from './projectile-visuals';
 import {civilianOccupied,constructionCommand,isConstructionConfig,rallyReachable,validConstructionRecord,validStructureConstruction,type ConstructionCommand} from './construction';
@@ -340,6 +340,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   const offset=large?largeTurnOffset(s.tick,s.troops.length):0;
   const troopOrder=offset?[...s.troops.slice(offset),...s.troops.slice(0,offset)]:s.troops;
   const entities=large?[...s.troops,...s.structures]:null;
+  const partyVisibility=large&&c.factions?.vision?factionVisibleMap(c,s):null;
   for(const u of troopOrder){
     if(isEmbarked(u)||s.development?.casts?.some(c=>c.caster===u.id))continue;
     const conduct=advanceTacticalOrder(c,s,u);if(c.terrain&&!conduct.controlled)nextWaypoint(u);
@@ -368,7 +369,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
     const rangeTo=(e:Troop|Structure)=>c.terrain?terrainDistance(c,u,e):targetDistance(c,u,e);
     const targets=entities?[]:[...s.troops,...s.structures].filter(e=>hostile(s,u.side,e.side)&&canSee(c,s,u.side,e)&&('ready' in e||!isEmbarked(e))&&allowedCombatTarget(c,u,e)).sort((a,b)=>rangeTo(a)-rangeTo(b)||(a.id<b.id?-1:a.id>b.id?1:0));
     let target:Troop|Structure|undefined=c.terrain?.combat?targets.find(e=>rangeTo(e)<=d.range&&terrainCanAttack(c,s,u,e)):targets[0];
-    if(entities){let closest=Infinity;for(const e of entities){if(!hostile(s,u.side,e.side)||!canSee(c,s,u.side,e))continue;const distance=rangeTo(e);if(distance<closest||distance===closest&&(!target||e.id<target.id)){closest=distance;target=e;}}}
+    if(entities){let closest=Infinity;for(const e of entities){if(!hostile(s,u.side,e.side)||(partyVisibility?!partyVisibility.get(u.side)?.has(e.y*c.columns+e.x):!canSee(c,s,u.side,e)))continue;const distance=rangeTo(e);if(distance<closest||distance===closest&&(!target||e.id<target.id)){closest=distance;target=e;}}}
     if(target&&rangeTo(target)<=d.range){
       if(armed&&u.attackReady<=s.tick&&s.bolts.length<(large?LARGE_BOLTS:100)){
         const bolt:Bolt={id:s.nextId++,side:u.side,...(s.development?{source:u.id}:{}),...shotVisual(d.projectile_visual,'unit',u.type,u.id),fromX:u.x,fromY:u.y,toX:target.x,toY:target.y,target:target.id,damage:c.terrain?terrainDamage(c,u,target,unitDamage(c,s,u),s):unitDamage(c,s,u),launched:s.tick,arrives:s.tick+d.projectile_ticks};
@@ -403,7 +404,7 @@ export function advanceStrategy(c:StrategyConfig,previous:StrategyState):Strateg
   }
   if(c.terrain)syncPassengers(c,s,previous.troops);
   if(s.development)s=updateFog(c,s);
-  pruneTactics(s);if(s.factions)s=advanceFactions(c,s,(state,cmd,actor)=>applyCommand({...c,opponent:c.factions!.parties.find(p=>p.side===actor)!.profile},state,cmd,actor));if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
+  pruneTactics(s);if(s.factions)s=updateFactionSight(c,s,partyVisibility??undefined);if(s.factions)s=advanceFactions(c,s,(state,cmd,actor)=>applyCommand({...c,opponent:c.factions!.parties.find(p=>p.side===actor)!.profile},state,cmd,actor));if(s.opponent)s=advanceOpponent(c,s,(state,cmd)=>applyCommand(c,state,cmd,'enemy'));
   if(s.scenario){
     s=advanceScenario(c,s,(state,p,type,side)=>{
       if(!c.terrain)return free(c,state,p);
@@ -479,6 +480,7 @@ export function readStrategySnapshot(value:unknown,c?:StrategyConfig):StrategySt
           u.waypointOrder.points.every(p=>obj(p)&&integer(p.x,0,19)&&integer(p.y,0,19)&&(p.level===undefined||p.level===0||p.level===1)))))||
        v.structures.length+v.troops.length>entityMax||!unique([...v.structures,...v.troops])||
        !rows<Bolt>(v.bolts,0,large?LARGE_BOLTS:100,b=>validShotVisual(c,b)&&integer(b.id,1,maxId)&&side(b.side)&&(v.factions?b.side==='player'||!!v.factions.bots[b.side]:b.side==='player'||b.side==='enemy')&&id(b.target)&&(b.source===undefined||id(b.source))&&integer(b.damage,1,1000)&&[b.fromX,b.fromY,b.toX,b.toY].every(n=>integer(n,0,coord))&&integer(b.launched,0,v.tick)&&integer(b.arrives,v.tick+1,6100)&&(b.splashRadius===undefined?b.splashDamage===undefined&&b.friendlyFire===undefined:integer(b.splashRadius,1,3)&&integer(b.splashDamage,1,1000)&&typeof b.friendlyFire==='boolean')))return null;
+    if(v.factions&&Object.entries(v.factions.bots).some(([side,bot])=>!!bot.local&&Object.keys(bot.local.logistics.sites).some(key=>!v.structures.some(b=>b.id===key&&b.side===side))))return null;
     if(v.tactics&&Object.keys(v.tactics.orders).some(key=>!v.troops.some(u=>u.id===key&&!u.embarkedOn)))return null;
     if(v.troops.some(u=>u.embarkedOn!==undefined&&(!v.troops.some(a=>a.id===u.embarkedOn&&a.id!==u.id&&a.side===u.side&&!a.embarkedOn&&a.x===u.x&&a.y===u.y)||u.waypointOrder!==undefined)))return null;
     if(c&&(v.definition!==c.id||v.tick>c.duration_ticks||Object.keys(v.resources).length!==c.resources.length||!c.resources.every(r=>Object.hasOwn(v.resources,r.id)&&v.resources[r.id]<=r.capacity)||!v.structures.every(b=>c.buildings.some(d=>d.id===b.type)&&onMap(c,b)&&(!b.training||c.units.some(d=>d.id===b.training)))||!v.troops.every(u=>c.units.some(d=>d.id===u.type)&&onMap(c,u))))return null;

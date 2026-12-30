@@ -1,5 +1,6 @@
 import {validHazard,hazardNotices,type ScenarioHazard} from './scenario-hazards';
 import {resolvedMembers,battleOutcome} from './combat-primitives';
+import {factionExploredCount,validFactionSide,type FactionSide} from './factions';
 import {initialCombatUnit} from './terrain-combat';
 import {isEmbarked} from './terrain';
 import type {DataObject} from '../../models/dynamic-data.types';
@@ -7,7 +8,7 @@ import type {Cell} from './grid';
 import type {StrategyConfig,StrategyState} from './simulation';
 import {population} from './civic';
 
-type Side='player'|'enemy';
+type Side=FactionSide;
 export type Objective =
  | {id:string;label:string;kind:'all'|'any'|'sequence';items:string[]}
  | {id:string;label:string;kind:'stockpile'|'population'|'delivery'|'production'|'explored'|'time';amount:number;resource?:string;site?:string}
@@ -48,7 +49,7 @@ const integer=(v:unknown,min:number,max:number):v is number=>typeof v==='number'
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/.test(v)&&!['constructor','prototype'].includes(v);
 const label=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=120;
-const side=(v:unknown):v is Side=>v==='player'||v==='enemy';
+const side=(c:StrategyConfig,v:unknown):v is Side=>validFactionSide(v)&&(c.factions?c.factions.parties.some(p=>p.side===v):v==='player'||v==='enemy');
 const point=(c:StrategyConfig,p:unknown):p is Cell=>object(p)&&integer(p['x'],0,c.columns-1)&&integer(p['y'],0,c.rows-1);
 const rows=<T>(v:unknown,min:number,max:number,check:(x:T)=>boolean):v is T[]=>Array.isArray(v)&&v.length>=min&&v.length<=max&&v.every(x=>object(x)&&check(x as T));
 export function isScenarioConfig(c:StrategyConfig):boolean {
@@ -72,9 +73,9 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
       case 'delivery': case 'production': if(!c.logistics||g.kind==='production'&&!c.economy&&!c.logistics.track_production||!resource(g.resource)||!site(g.site)||!integer(g.amount,1,100000))return false;break;
       case 'population': if(!c.civic||!integer(g.amount,1,4000))return false;break;
       case 'time': if(!integer(g.amount,1,c.duration_ticks))return false;break;
-      case 'explored': if(!c.development?.fog||!integer(g.amount,1,c.columns*c.rows))return false;break;
+      case 'explored': if(!(c.development?.fog||c.factions?.vision)||!integer(g.amount,1,c.columns*c.rows))return false;break;
       case 'alive':case 'destroyed': if(!entity(g.entity))return false;break;
-      case 'defeat': if(!side(g.side))return false;break;
+      case 'defeat': if(!side(c,g.side))return false;break;
       case 'research': if(!c.research?.some(t=>t.id===g.target))return false;break;
       case 'era': if(!c.development?.eras?.some(era=>era.id===g.target))return false;break;
       case 'arrive':
@@ -89,7 +90,7 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
       case 'deadline': if(!known(g.item)||!integer(g.end_tick,1,c.duration_ticks))return false;break;
       case 'score': if(!rows<{goal:string;points:number}>(g.items,1,12,i=>known(i.goal)&&integer(i.points,1,1000))||new Set(g.items.map(i=>i.goal)).size!==g.items.length||!integer(g.amount,1,g.items.reduce((sum,i)=>sum+i.points,0)))return false;break;
       case 'occupy':
-        if(!side(g.side)||!point(c,g.area)||!integer(g.area.width,1,c.columns-g.area.x)||!integer(g.area.height,1,c.rows-g.area.y)||!integer(g.amount,1,40))return false;
+        if(!side(c,g.side)||!point(c,g.area)||!integer(g.area.width,1,c.columns-g.area.x)||!integer(g.area.height,1,c.rows-g.area.y)||!integer(g.amount,1,40))return false;
         break;
       default:return false;
     }
@@ -110,7 +111,7 @@ export function isScenarioConfig(c:StrategyConfig):boolean {
     if(a.kind==='announce')return integer(a.duration,1,1200)&&['warning','success','info'].includes(a.style);
     if(a.kind==='block')return rows<Cell>(a.cells,1,64,p=>point(c,p))&&new Set(a.cells.map(p=>p.x+':'+p.y)).size===a.cells.length&&integer(a.duration,1,1200);
     if(a.kind==='grant')return resource(a.resource)&&integer(a.amount,1,c.resources.find(r=>r.id===a.resource)!.capacity);
-    return a.kind==='reinforce'&&c.units.some(u=>u.id===a.type)&&side(a.side)&&point(c,a.at);
+    return a.kind==='reinforce'&&c.units.some(u=>u.id===a.type)&&side(c,a.side)&&point(c,a.at);
   })||new Set(triggers.map(t=>t.id)).size!==triggers.length)return false;
   return true;
 }
@@ -148,7 +149,7 @@ export function updateGoals(c:StrategyConfig,s:StrategyState):ScenarioState {
       case 'production':value=production?.[g.site!]?.[g.resource!]??0;target=g.amount;break;
       case 'population':value=population(s);target=g.amount;break;
       case 'time':value=s.tick;target=g.amount;break;
-      case 'explored':value=dev?.fog?.player?.seen?.length??0;target=g.amount;break;
+      case 'explored':value=s.factions?factionExploredCount(s,'player'):dev?.fog?.player?.seen?.length??0;target=g.amount;break;
       case 'alive':value=entities.some(e=>e.id===g.entity&&e.hp>0)?1:0;break;
       case 'destroyed':value=entities.some(e=>e.id===g.entity&&e.hp>0)?0:1;break;
       case 'defeat':value=entities.some(e=>e.side===g.side&&e.hp>0)?0:1;break;

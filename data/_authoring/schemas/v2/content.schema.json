@@ -23300,12 +23300,7 @@
                           "defeat"
                         ]
                       },
-                      "side": {
-                        "enum": [
-                          "player",
-                          "enemy"
-                        ]
-                      }
+                      "side": {"enum":["player","enemy","ai2","ai3","ai4","ai5","ai6","ai7"]}
                     },
                     "required": [
                       "id",
@@ -23363,12 +23358,7 @@
                           "occupy"
                         ]
                       },
-                      "side": {
-                        "enum": [
-                          "player",
-                          "enemy"
-                        ]
-                      },
+                      "side": {"enum":["player","enemy","ai2","ai3","ai4","ai5","ai6","ai7"]},
                       "area": {
                         "type": "object",
                         "properties": {
@@ -23869,12 +23859,7 @@
                             "type": "string",
                             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$"
                           },
-                          "side": {
-                            "enum": [
-                              "player",
-                              "enemy"
-                            ]
-                          },
+                          "side": {"enum":["player","enemy","ai2","ai3","ai4","ai5","ai6","ai7"]},
                           "at": {
                             "type": "object",
                             "properties": {
@@ -24688,7 +24673,8 @@
                 },
                 "share_team": {
                   "type": "boolean"
-                }
+                },
+                "line_of_sight": {"type":"boolean"}
               }
             },
             "relations": {
