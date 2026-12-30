@@ -158,7 +158,10 @@ final readonly class AuthorTools
                 'world_id' => $name === 'get_concept' ? ['string', 'null'] : 'string',
                 'local_ids', 'reference_rules' => ['array', 'object'],
                 'next_cursor', 'slug', 'job_id', 'lease_until', 'error', 'active_release_id' => ['string', 'null'],
-                'draft_revision', 'attempts', 'priority' => 'integer',
+                // Aufträge ohne Entwurf (world_id) tragen hier null.
+                'draft_id' => ['string', 'null'],
+                'draft_revision' => ['integer', 'null'],
+                'attempts', 'priority' => 'integer',
                 'input' => 'object',
                 'result' => ['object', 'null'],
                 'claimed_by' => ['string', 'null'],

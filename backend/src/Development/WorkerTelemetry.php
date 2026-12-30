@@ -19,7 +19,7 @@ final readonly class WorkerTelemetry
 {
     public const TYPES = ['image', 'speech', 'scene_compile', 'music', 'sfx', 'plan', 'implement', 'content', 'asset'];
     public const STAGES = ['heartbeat', 'idle', 'paused', 'render', 'postprocess', 'upload', 'error', 'busy'];
-    public const CODES = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'render_uncertain', 'audio_silent_segment', 'speech_unavailable', 'backend_unreachable', 'backend_busy',
+    public const CODES = ['out_of_memory', 'render_profile', 'sprite_preflight', 'audio_profile', 'audio_workflow_unavailable', 'audio_duration', 'audio_format', 'audio_timeout', 'audio_submit_uncertain', 'render_uncertain', 'audio_silent_segment', 'audio_loop_seam', 'speech_unavailable', 'speech_mismatch', 'backend_unreachable', 'backend_busy',
         'generation_failed', 'delivery_failed', 'access_denied', 'rate_limited', 'lease_expired', 'unknown'];
     public const MODELS = ['Krea2', 'Flux2', 'Kokoro', 'Orpheus', 'scene', 'ACE-Step1.5', 'StableAudio3'];
     public const PLATFORMS = ['win32', 'linux', 'darwin', 'other'];

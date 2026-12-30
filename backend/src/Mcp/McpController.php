@@ -67,6 +67,11 @@ final class McpController
             };
             if ($era['modern'] && is_array($result)) {
                 $result['resultType'] = 'complete';
+                // Ohne Frist halten Clients eine alte Werkzeugliste; sie hängt an den Rechten, darum private.
+                if ($method === 'tools/list' || $method === 'server/discover') {
+                    $result['ttlMs'] = 300000;
+                    $result['cacheScope'] = 'private';
+                }
                 $result['_meta'][Protocol::META_SERVER_INFO] = self::INFO;
             }
             JsonResponse::send(200, ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]);
