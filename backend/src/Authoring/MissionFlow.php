@@ -455,6 +455,9 @@ final class MissionFlow
     private static function outcome(string $type, array $config, Closure $choose): array
     {
         $result = ['completed' => true];
+        if ($type === 'attention' && ($config['free'] ?? false)) {
+            return $result;
+        }
         if (in_array($type, ['dialog', 'reward', 'gesture'], true) || ($type === ClimbRules::TYPE && empty($config['gates']))) {
             return $result;
         }
@@ -468,6 +471,9 @@ final class MissionFlow
                 static fn (array $gate): int => $isCorrect ? $gate['correct_index'] : (int) ($gate['correct_index'] === 0),
                 $config['gates'],
             );
+        } elseif (in_array($type, ['logic_path', 'attention'], true)) {
+            $isCorrect = $choose(2) === 0;
+            $answer = $type === 'logic_path' ? array_map('strval', $config['solution']) : LogicAttentionRules::answer($config);
         } elseif ($type === 'light_sequence') {
             $isCorrect = $choose(2) === 0;
             $expected = $config['mode'] === 'continue' ? array_slice($config['sequence'], -$config['hidden']) : $config['sequence'];

@@ -12,7 +12,7 @@ namespace App\Authoring;
 final class DataFlow
 {
     /** Eventtypen, deren Komponente ihre deklarierten Ausgaben wirklich schreibt. */
-    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
+    private const PRODUCERS = ['generate', 'compose', 'dialog', 'reward', 'gesture', 'logic_path', 'attention', 'multiple_choice', 'text_input', 'sorting', 'word_match', 'memory', 'light_sequence', ClimbRules::TYPE];
     private const QUESTION = ['/question' => 'text', '/question_simple' => 'text', '/question_audio_path' => 'voice'];
     /** Bindbare Felder je Eventtyp mit erlaubtem Datentyp, `*` steht für jeden. */
     public const FIELDS = [
@@ -37,6 +37,8 @@ final class DataFlow
             '/pairs' => 'list', '/pairs/*/first' => 'text|number', '/pairs/*/second' => 'text|number',
             '/pairs/*/first_image' => 'answer', '/pairs/*/second_image' => 'answer',
         ],
+        'logic_path' => self::QUESTION + ['/board' => 'list', '/solution' => 'list'],
+        'attention' => self::QUESTION,
         'light_sequence' => self::QUESTION + ['/sequence' => 'list', '/sequence/*' => 'text'],
         ClimbRules::TYPE => [
             '/gates/*/question' => 'text', '/gates/*/question_audio_path' => 'voice', '/gates/*/answers/*/label' => 'text',
@@ -169,7 +171,7 @@ final class DataFlow
         }
         foreach ($type['fields'] as $key => $field) {
             if (($fields[$key] ?? null) !== $field['type']
-                || ($field['type'] === 'list' && $field['items']['type'] !== (in_array($kind, ['sorting', 'light_sequence'], true) ? 'text' : 'number'))) {
+                || ($field['type'] === 'list' && $field['items']['type'] !== (in_array($kind, ['sorting', 'light_sequence', 'logic_path', 'attention'], true) ? 'text' : 'number'))) {
                 throw new DraftError('type_mismatch', "$target/fields/$key", hint: 'Nur passende Ergebnisfelder verwenden: ' . implode(', ', array_keys($fields)));
             }
         }
@@ -250,6 +252,9 @@ final class DataFlow
         }
         if ($field === '/accepted_answers') {
             return in_array($item['type'], ['text', 'number'], true);
+        }
+        if ($event === 'logic_path') {
+            return $field === '/board' ? $item['type'] === 'text' : in_array($item['type'], ['text', 'number'], true);
         }
         if ($event === 'light_sequence') {
             return $item['type'] === 'text';

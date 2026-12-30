@@ -1,0 +1,32 @@
+<qst-task-card tag="Aufgabe · Aufpassen" [question]="question()" [questionAudioUrl]="questionAudio()"
+  [notice]="notice()" [solved]="solved()" (next)="finish()" (questionFinished)="startAfterQuestion()">
+  <section class="attention">
+    @if (!solved()) {
+      <p class="rule" role="status">Runde {{roundIndex()+1}} / {{config().rounds.length}} · {{round().instruction}}</p>
+      <div class="controls">
+        <button type="button" (click)="speak()">🔊 Regel hören</button>
+        <button type="button" (click)="togglePause()">{{paused() ? 'Weiter' : 'Pause / Ruhe'}}</button>
+        @if (config().hint !== false) { <button type="button" [disabled]="paused()" (click)="assist()">Tipp</button> }
+      </div>
+      <div class="stimuli" [class.paused]="paused()">
+        @for (item of round().items; track item.id) {
+          <div class="stimulus">
+            <button type="button" class="target" [class.moving]="item.motion && !paused()"
+              [style.animation-duration.ms]="config().motion_ms ?? 5000" [class.highlight]="hint() && eligible(item.id)"
+              [disabled]="paused() || waiting() || (config().mode !== 'sequence' && selected().includes(item.id))" (click)="tap(item)">
+              @if (item.image) { <img [src]="url(item.image)" alt="" /> }
+              <span>{{item.label}}</span>
+              @if (selected().includes(item.id)) { <span aria-label="Gefunden">✓</span> }
+            </button>
+            @if (item.audio_path) { <button type="button" (click)="hear(item)" [attr.aria-label]="item.label + ' hören'">🔊</button> }
+          </div>
+        }
+      </div>
+      @if (config().mode === 'go_no_go') {
+        <button type="button" class="wait" [class.highlight]="hint() && !eligible(round().items[0].id)"
+          [disabled]="paused() || waiting()" (click)="wait()">✋ Warten / Nicht antippen</button>
+      }
+    }
+    @if (config().free && !solved()) { <button type="button" (click)="finish()">Freies Spiel beenden</button> }
+  </section>
+</qst-task-card>

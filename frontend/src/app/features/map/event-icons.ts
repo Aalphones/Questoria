@@ -23,6 +23,8 @@ export const EVENT_ICONS: Readonly<Record<EventType, EventIcon>> = {
   number_line: { name: 'Zahlen', path: 'M2 11h20v2H2zM5 7h2v10H5zm6 2h2v6h-2zm6-2h2v10h-2z' },
   pokemon_catch: { name: 'Fangen', path: 'M12 2a10 10 0 0 1 10 9h-6a4 4 0 0 0-8 0H2a10 10 0 0 1 10-9zM2 13h6a4 4 0 0 0 8 0h6a10 10 0 0 1-20 0z' },
   platformer: { name: 'Klettern', path: 'M14 2a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM9 8l5 0 2 4 3 1-.7 2-4-1.3-1-1.700-1.500 4 3 2.500V22h-2.300v-2.500l-3.700-3L6 22l-2-1 3-6 1-4-2 1v3H4v-4z' },
+  logic_path: { name: 'Weg planen', path: 'M3 3h7v7H3zm11 11h7v7h-7zM14 4h7v7h-3V8h-5V5zM4 13h3v7h5v-3h-2v-3h5v9H4z' },
+  attention: { name: 'Aufpassen', path: 'M2 12c4-7 8-8 10-8s6 1 10 8c-4 7-8 8-10 8S6 19 2 12zm10-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z' },
   gesture: { name: 'Zaubern', path: 'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3z' },
   generate: { name: 'Zufall', path: 'M4 4h16v16H4zm3 3v3h3V7zm7 7v3h3v-3zm-3.500-3.500v3h3v-3z' },
   reveal: { name: 'Entdecken', path: 'M12 5c5 0 9 4 10 7-1 3-5 7-10 7S3 15 2 12c1-3 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },

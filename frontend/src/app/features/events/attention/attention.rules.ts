@@ -1,0 +1,59 @@
+export interface Stimulus {
+  readonly id: string;
+  readonly label: string;
+  readonly tags: readonly string[];
+  readonly image?: string;
+  readonly audio_path?: string;
+  readonly motion?: boolean;
+}
+export interface AttentionRound {
+  readonly instruction: string;
+  readonly audio_path?: string;
+  readonly items: readonly Stimulus[];
+  readonly tags: readonly string[];
+  readonly exclude_tags?: readonly string[];
+  readonly sequence?: readonly string[];
+  readonly wait_ms?: number;
+}
+export interface AttentionConfig {
+  readonly mode: 'filter' | 'go_no_go' | 'sequence';
+  readonly question: string;
+  readonly question_simple?: string;
+  readonly question_audio_path?: string;
+  readonly background?: string;
+  readonly rounds: readonly AttentionRound[];
+  readonly free?: boolean;
+  readonly hint?: boolean;
+  readonly motion_ms?: number;
+}
+export function matches(item: Stimulus, round: AttentionRound): boolean {
+  return round.tags.every(tag => item.tags.includes(tag)) &&
+    !(round.exclude_tags ?? []).some(tag => item.tags.includes(tag));
+}
+export function expected(c: AttentionConfig, r: AttentionRound): readonly string[] {
+  return c.mode === 'sequence' ? (r.sequence ?? []) : r.items.filter(item => matches(item, r)).map(item => item.id);
+}
+export function canSelect(c: AttentionConfig, r: AttentionRound, selected: readonly string[], id: string): boolean {
+  const targets = expected(c, r);
+  return c.mode === 'sequence' ? targets[selected.length] === id : targets.includes(id) && !selected.includes(id);
+}
+export function isAttentionConfig(value: unknown): value is AttentionConfig {
+  if (!value || typeof value !== 'object') return false;
+  const c = value as AttentionConfig;
+  if (!['filter', 'go_no_go', 'sequence'].includes(c.mode) || typeof c.question !== 'string' || !c.question.trim() ||
+      !Array.isArray(c.rounds) || !c.rounds.length || c.rounds.length > 20 ||
+      (c.motion_ms !== undefined && (!Number.isInteger(c.motion_ms) || c.motion_ms < 1500 || c.motion_ms > 15000))) return false;
+  return c.rounds.every((round: AttentionRound) => {
+    if (!round || typeof round.instruction !== 'string' || !round.instruction.trim() ||
+      !Array.isArray(round.items) || !round.items.length || round.items.length > 8 ||
+      !Array.isArray(round.tags) || !round.tags.every(tag => typeof tag === 'string') ||
+      (round.exclude_tags !== undefined && (!Array.isArray(round.exclude_tags) || !round.exclude_tags.every(tag => typeof tag === 'string'))) ||
+      (round.wait_ms !== undefined && (!Number.isInteger(round.wait_ms) || round.wait_ms < 500 || round.wait_ms > 10000)) ||
+      !round.items.every((item: Stimulus) => item && typeof item.id === 'string' && !!item.id && typeof item.label === 'string' && !!item.label.trim() && Array.isArray(item.tags) && item.tags.every(tag => typeof tag === 'string'))) return false;
+    const ids = round.items.map(item => item.id);
+    if (new Set(ids).size !== ids.length) return false;
+    if (c.mode === 'sequence') return Array.isArray(round.sequence) && round.sequence.length > 0 && round.sequence.length <= 20 && round.sequence.every(id => ids.includes(id));
+    if (round.sequence !== undefined) return false;
+    return c.mode === 'go_no_go' ? ids.length === 1 : expected(c, round).length > 0;
+  });
+}

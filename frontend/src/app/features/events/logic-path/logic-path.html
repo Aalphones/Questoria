@@ -1,0 +1,63 @@
+<qst-task-card tag="Aufgabe · Weg und Verbindungen" [question]="question()" [questionAudioUrl]="questionAudio()"
+  [notice]="notice()" [solved]="solved()" (next)="finish()">
+  <section class="logic">
+    @if (robot(); as r) {
+      <div class="grid" [style.grid-template-columns]="'repeat(' + r.board[0].length + ', 1fr)'">
+        @for (tile of tiles(); track $index; let i = $index) {
+          <button type="button" class="tile" [disabled]="r.mode !== 'path' || playing() || solved()" (click)="pickCell(i)" [class.planned]="planned().includes(i)" [class.wall]="tile === '#'" [class.goal]="tile === 'G'" [class.reached]="state()?.visited?.includes(i)"
+            [attr.aria-label]="'Feld ' + (i + 1) + ': ' + tile">
+            @if (tile === 'G') { <span aria-label="Ziel">★</span> }
+            @if (tile === 'K' && !state()?.keys) { <span aria-label="Schlüssel">⚿</span> }
+            @if (tile === 'D') { <span [attr.aria-label]="state()?.keys ? 'Offen' : 'Tür'">{{state()?.keys ? '▯' : '▥'}}</span> }
+            @if (tile === 'X') { <span [attr.aria-label]="state()?.switched?.includes(i) ? 'Ein' : 'Schalter'">{{state()?.switched?.includes(i) ? '◉' : '○'}}</span> }
+            @if (state()?.position === i) {
+              @if (r.sprite) { <img class="robot" [src]="url(r.sprite)" alt="Figur" /> }
+              <span class="direction" [style.transform]="'rotate(' + ((state()?.heading ?? 0) * 90) + 'deg)'" aria-label="Blickrichtung">▲</span>
+            }
+          </button>
+        }
+      </div>
+      <div class="command-list" aria-label="Befehlskette">
+        @for (cmd of commands(); track $index; let i = $index) {
+          <button type="button" [disabled]="solved() || playing()" (click)="remove(i)" [attr.aria-label]="'Entferne Befehl ' + (i+1) + ': ' + labels[cmd]">{{ i + 1 }}. {{ labels[cmd] }} ×</button>
+        } @empty { <p>Lege Pfeile in die Befehlskette.</p> }
+      </div>
+      <div class="controls">
+        @for (cmd of r.commands; track cmd) {
+          <button type="button" [disabled]="solved() || playing() || commands().length >= r.max_commands" (click)="add(cmd)">{{ labels[cmd] }}</button>
+        }
+      </div>
+      <div class="controls">
+        <button type="button" [disabled]="solved() || playing()" (click)="start()">▶ Start</button>
+        <button type="button" [disabled]="!playing()" (click)="pause()">Ⅱ Pause</button>
+        <button type="button" [disabled]="solved() || playing()" (click)="step()">Einzelschritt</button>
+        <button type="button" [disabled]="solved()" (click)="restart()">Stopp / Neustart</button>
+        <button type="button" [disabled]="solved() || playing()" (click)="undo()">Rückgängig</button>
+      </div>
+    }
+    @if (network(); as n) {
+      <div class="grid" [style.grid-template-columns]="'repeat(' + n.columns + ', 1fr)'">
+        @for (cell of n.cells; track $index; let i = $index) {
+          <button type="button" class="tile pipe" [class.powered]="flow().includes(i)" [class.goal]="cell.goal"
+            [disabled]="solved() || cell.fixed" (click)="turn(i)" [attr.aria-label]="'Kachel ' + (i+1) + ': ' + (cell.source ? 'Quelle ' : cell.goal ? 'Ziel ' : cell.switch ? 'Schalter ' : 'Leitung ') + 'Anschlüsse ' + ports(i)">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              @if (hasPort(i,0)) { <path d="M24 24V0" /> }
+              @if (hasPort(i,1)) { <path d="M24 24H48" /> }
+              @if (hasPort(i,2)) { <path d="M24 24V48" /> }
+              @if (hasPort(i,3)) { <path d="M24 24H0" /> }
+              <circle cx="24" cy="24" r="6" />
+            </svg>
+            @if (cell.source) { <span>Quelle</span> }
+            @if (cell.goal) { <span>Ziel</span> }
+            @if (cell.switch) { <span>Schalter</span> }
+          </button>
+        }
+      </div>
+      <div class="controls"><button type="button" [disabled]="solved()" (click)="start()">Fluss prüfen</button><button type="button" [disabled]="solved() || !turnHistory().length" (click)="undo()">Rückgängig</button></div>
+    }
+    <div class="controls">
+      <button type="button" [disabled]="solved()" (click)="reset()">Zurücksetzen</button>
+      @if (config().hint !== false) { <button type="button" [disabled]="solved() || playing()" (click)="help()">Tipp</button> }
+    </div>
+  </section>
+</qst-task-card>

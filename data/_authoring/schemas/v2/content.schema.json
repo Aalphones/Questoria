@@ -128,10 +128,24 @@
               "audio_path": {
                 "$ref": "#/$defs/relativeMedia"
               },
-              "sprite_scale": { "type": "number", "minimum": 0.1, "maximum": 1.5 },
-              "flip_x": { "type": "boolean" },
-              "offset_x": { "type": "number", "minimum": -30, "maximum": 30 },
-              "offset_y": { "type": "number", "minimum": 0, "maximum": 80 }
+              "sprite_scale": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 1.5
+              },
+              "flip_x": {
+                "type": "boolean"
+              },
+              "offset_x": {
+                "type": "number",
+                "minimum": -30,
+                "maximum": 30
+              },
+              "offset_y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 80
+              }
             },
             "required": [
               "position",
@@ -5240,7 +5254,9 @@
             "gesture",
             "generate",
             "reveal",
-            "compose"
+            "compose",
+            "logic_path",
+            "attention"
           ]
         },
         "config": {
@@ -5711,7 +5727,9 @@
           },
           "then": {
             "properties": {
-              "config": { "$ref": "#/$defs/presentation" }
+              "config": {
+                "$ref": "#/$defs/presentation"
+              }
             }
           }
         },
@@ -5757,6 +5775,44 @@
             "required": [
               "outputs"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "logic_path"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/logic_path_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "attention"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "config": {
+                "$ref": "#/$defs/attention_config"
+              }
+            }
           }
         }
       ]
@@ -6371,17 +6427,39 @@
         "sounds": {
           "type": "object",
           "properties": {
-            "tap": { "$ref": "#/$defs/file" },
-            "collect": { "$ref": "#/$defs/file" },
-            "jump": { "$ref": "#/$defs/file" },
-            "land": { "$ref": "#/$defs/file" },
-            "gate_right": { "$ref": "#/$defs/file" },
-            "gate_wrong": { "$ref": "#/$defs/file" },
-            "repair": { "$ref": "#/$defs/file" },
-            "build": { "$ref": "#/$defs/file" },
-            "upgrade": { "$ref": "#/$defs/file" },
-            "order_ready": { "$ref": "#/$defs/file" },
-            "mission_done": { "$ref": "#/$defs/file" }
+            "tap": {
+              "$ref": "#/$defs/file"
+            },
+            "collect": {
+              "$ref": "#/$defs/file"
+            },
+            "jump": {
+              "$ref": "#/$defs/file"
+            },
+            "land": {
+              "$ref": "#/$defs/file"
+            },
+            "gate_right": {
+              "$ref": "#/$defs/file"
+            },
+            "gate_wrong": {
+              "$ref": "#/$defs/file"
+            },
+            "repair": {
+              "$ref": "#/$defs/file"
+            },
+            "build": {
+              "$ref": "#/$defs/file"
+            },
+            "upgrade": {
+              "$ref": "#/$defs/file"
+            },
+            "order_ready": {
+              "$ref": "#/$defs/file"
+            },
+            "mission_done": {
+              "$ref": "#/$defs/file"
+            }
           },
           "additionalProperties": false
         },
@@ -6766,7 +6844,9 @@
           },
           "minItems": 0
         },
-        "rounds": { "$ref": "#/$defs/round_section" },
+        "rounds": {
+          "$ref": "#/$defs/round_section"
+        },
         "data_pool_ids": {
           "type": "array",
           "items": {
@@ -10478,7 +10558,9 @@
     "generate_config": {
       "type": "object",
       "properties": {
-        "presentation": { "$ref": "#/$defs/presentation" },
+        "presentation": {
+          "$ref": "#/$defs/presentation"
+        },
         "mode": {
           "enum": [
             "random",
@@ -10699,6 +10781,423 @@
           }
         }
       ]
+    },
+    "logic_path_config": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "question": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 180
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "question_simple": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 180
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "question_audio_path": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "hint": {
+              "type": "boolean"
+            },
+            "mode": {
+              "enum": [
+                "robot",
+                "path"
+              ]
+            },
+            "board": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[.SG#KDX]{2,8}$"
+                  },
+                  "minItems": 2,
+                  "maxItems": 8
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "direction": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "commands": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "forward",
+                  "back",
+                  "left",
+                  "right",
+                  "north",
+                  "east",
+                  "south",
+                  "west",
+                  "act",
+                  "twice",
+                  "if_blocked"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 11
+            },
+            "max_commands": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 40
+            },
+            "max_steps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 80
+            },
+            "solution": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "forward",
+                      "back",
+                      "left",
+                      "right",
+                      "north",
+                      "east",
+                      "south",
+                      "west",
+                      "act",
+                      "twice",
+                      "if_blocked"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 40
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "sprite": {
+              "$ref": "#/$defs/file"
+            }
+          },
+          "required": [
+            "mode",
+            "question",
+            "board",
+            "commands",
+            "max_commands",
+            "max_steps",
+            "solution"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "question": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 180
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "question_simple": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 180
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "question_audio_path": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/relativeMedia"
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            },
+            "hint": {
+              "type": "boolean"
+            },
+            "mode": {
+              "const": "network"
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ports": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "rotation": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "fixed": {
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "type": "boolean"
+                  },
+                  "goal": {
+                    "type": "boolean"
+                  },
+                  "switch": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "ports"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2,
+              "maxItems": 64
+            },
+            "solution": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "minItems": 2,
+                  "maxItems": 64
+                },
+                {
+                  "$ref": "#/$defs/text_binding"
+                }
+              ]
+            }
+          },
+          "required": [
+            "mode",
+            "question",
+            "columns",
+            "cells",
+            "solution"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "attention_config": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 180
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_simple": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 180
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "question_audio_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relativeMedia"
+            },
+            {
+              "$ref": "#/$defs/text_binding"
+            }
+          ]
+        },
+        "hint": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "filter",
+            "go_no_go",
+            "sequence"
+          ]
+        },
+        "rounds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "instruction": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 180
+              },
+              "audio_path": {
+                "$ref": "#/$defs/relativeMedia"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "label": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "maxLength": 180
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 180
+                      },
+                      "minItems": 0,
+                      "maxItems": 12
+                    },
+                    "image": {
+                      "$ref": "#/$defs/file"
+                    },
+                    "audio_path": {
+                      "$ref": "#/$defs/relativeMedia"
+                    },
+                    "motion": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "tags"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 8
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 180
+                },
+                "minItems": 0,
+                "maxItems": 12
+              },
+              "exclude_tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "maxLength": 180
+                },
+                "minItems": 0,
+                "maxItems": 12
+              },
+              "sequence": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "minItems": 1,
+                "maxItems": 20
+              },
+              "wait_ms": {
+                "type": "integer",
+                "minimum": 500,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "instruction",
+              "items",
+              "tags"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "free": {
+          "type": "boolean"
+        },
+        "motion_ms": {
+          "type": "integer",
+          "minimum": 1500,
+          "maximum": 15000
+        }
+      },
+      "required": [
+        "mode",
+        "question",
+        "rounds"
+      ],
+      "additionalProperties": false
     }
   }
 }

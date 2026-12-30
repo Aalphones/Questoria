@@ -1,0 +1,21 @@
+:host { display: block; min-height: 0; }
+.logic { display: grid; gap: .45rem; width: min(94vw, 46rem); max-height: 72dvh; overflow-y: auto; margin: auto; padding: .5rem; border-radius: 1rem; background: #f9f0d8ed; color: #173442; }
+.grid { display: grid; width: min(70vw, 44dvh, 30rem); margin: auto; gap: 2px; }
+.tile { aspect-ratio: 1; display: grid; place-items: center; position: relative; border: 1px solid #31534f; border-radius: .2rem; background: #d4dfca; color: #173442; font-size: clamp(.85rem, 3vw, 1.8rem); padding: 0; }
+.wall { background: repeating-linear-gradient(45deg, #64726f, #64726f 5px, #455951 5px, #455951 10px); }
+.goal { background: #f4d284; }
+.reached { box-shadow: inset 0 0 0 3px #187749; }
+.robot { position: absolute; width: 75%; height: 75%; object-fit: contain; }
+.direction { position: absolute; bottom: 0; font-size: 1rem; color: #0c4665; text-shadow: 0 0 3px white; }
+.controls, .command-list { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+button { min-height: 44px; border: 1px solid #31534f; border-radius: .5rem; padding: .3rem .6rem; font-size: .9rem; color: #173442; background: #fffaf0; cursor: pointer; }
+button:focus-visible { outline: 3px solid #1669a2; outline-offset: 1px; }
+button:disabled { opacity: .7; cursor: default; }
+.command-list { min-height: 2rem; padding: .3rem; background: #cadccc; border-radius: .4rem; }
+.pipe { padding: 0; min-height: 0; background: #e4eee2; }
+.pipe svg { width: 100%; height: 100%; grid-area: 1/1; stroke: #53645f; fill: #53645f; stroke-width: 7; }
+.pipe.powered svg { stroke: #148368; fill: #148368; }
+.pipe span { grid-area: 1/1; z-index: 1; padding: .1rem; background: #fff9da; font-size: .6rem; }
+
+.tile:disabled { opacity: 1; }
+.planned { outline: 2px dashed #1669a2; outline-offset: -3px; }

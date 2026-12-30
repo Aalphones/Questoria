@@ -46,6 +46,12 @@ final class VariantRules
         if ($kind === 'memory' && !isset($c['pairs']['$bind'])) {
             self::memoryPairs($c['pairs'], "$path/pairs");
         }
+        if ($kind === 'logic_path' && !DataValues::isDynamic($c)) {
+            LogicAttentionRules::logic($c, $path);
+        }
+        if ($kind === 'attention' && !DataValues::isDynamic($c)) {
+            LogicAttentionRules::attention($c, $path);
+        }
         if ($kind === 'gesture') {
             GestureRules::shape($c, $path);
         }

@@ -2,6 +2,8 @@ import { Type } from '@angular/core';
 
 import { EpisodeEvent, EventType, PlatformerConfig, SCORED_EVENT_TYPES } from '../../models/content.types';
 import { ClimbRule } from '../../models/world-actions.types';
+import { isLogicConfig } from '../events/logic-path/logic-path.rules';
+import { AttentionConfig, isAttentionConfig } from '../events/attention/attention.rules';
 import { isGestureConfig } from '../events/gesture/gesture.types';
 import { isDialogConfig } from '../events/dialog/dialog.types';
 import { isImageSearchConfig } from '../events/image-search/image-search.types';
@@ -47,6 +49,8 @@ export const EVENT_COMPONENTS: Readonly<Partial<Record<EventType, () => Promise<
       import('../events/number-line/number-line').then((module) => module.NumberLine),
     pokemon_catch: () =>
       import('../events/pokemon-catch/pokemon-catch').then((module) => module.PokemonCatch),
+    logic_path: () => import('../events/logic-path/logic-path').then(module => module.LogicPath),
+    attention: () => import('../events/attention/attention').then(module => module.Attention),
     gesture: () => import('../events/gesture/gesture').then((module) => module.Gesture),
     platformer: () => import('../events/platformer/platformer').then((module) => module.Platformer),
   };
@@ -64,6 +68,7 @@ export function isScored(event: EpisodeEvent, climb: ClimbRule | undefined): boo
     return climb?.hasGates ?? gates.length > 0;
   }
 
+  if (event.type === 'attention') return !(event.config as AttentionConfig).free;
   return SCORED_EVENT_TYPES.has(event.type);
 }
 
@@ -98,6 +103,8 @@ const EVENT_CONFIG_GUARDS: Readonly<Partial<Record<EventType, (config: unknown) 
   pokemon_catch: isPokemonCatchConfig,
   platformer: isPlatformerConfig,
   gesture: isGestureConfig,
+  logic_path: isLogicConfig,
+  attention: isAttentionConfig,
 };
 
 function isStepData(config: unknown): boolean {

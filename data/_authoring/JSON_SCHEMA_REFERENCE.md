@@ -806,6 +806,8 @@ referenzieren generierte Welten Events, die es nicht gibt.
 | `number_line` | `NumberLine` | ausgelagert oder ab V2 auch inline, Abschnitt 5.8 | ja |
 | `pokemon_catch` | `PokemonCatch` | inline, Abschnitt 5.9 | nein |
 | `platformer` | `Platformer` | ausgelagert oder auch inline, V2, Abschnitt 5.10 | ja |
+| `logic_path` | `LogicPath` | inline, V2, Roboterpfad und Leitungen. | ja |
+| `attention` | `Attention` | inline, V2, Reizfilter, Go/No-Go, Reihenfolge. | außer free |
 | `gesture` | `Gesture` | inline, V2, [Gestenmagie](#gestenmagie-v2) | nein |
 | `memory` | `Memory` | ausgelagert oder inline, V2, Abschnitt 5.11 | ja |
 | `light_sequence` | `LightSequence` | ausgelagert oder inline, V2, Abschnitt 5.12 | ja |
@@ -1729,3 +1731,29 @@ Diese drei Arten halten die Geschichte einer Welt für Autoren und Mitwirkende f
 Der Kanon ist das, woran sich Beiträge anderer Autoren messen lassen: Was steht fest (`facts`), was ist noch offen (`open_threads`), in welchem Ton und Bildstil wird erzählt. Trage ihn **zuerst** ein, bevor Gebiete und Missionen entstehen, und führe ihn bei jeder Änderung der Geschichte nach.
 
 **Ablösen statt löschen.** Nichts in einer Welt wird gelöscht; eine ID wird nie neu vergeben. Wird ein Objekt durch ein anderes ersetzt, markiert `deprecate_content` es als abgelöst. Danach darf kein aktuelles Objekt mehr darauf verweisen, die Vollprüfung nennt die Stelle und den Ersatz. Nicht ablösbar sind `world`, `galaxy_entry`, `arc_overview`, `cards` und `world_bible`.
+
+### Logik und Aufmerksamkeit (V2)
+
+`logic_path` ist ein Inline-Ereignis. In `mode: robot` oder `path` besteht
+das rechteckige Raster aus S (Start), G (Ziel), # (Mauer), . (Weg), K
+(Schlüssel), D (Tür) und X (Schalter). Ein Autor nennt eine erlaubte
+Befehlskette als Lösungszeuge; jede erfolgreiche Lösung zählt. Alle G
+besuchen, X mit act schalten, auf G enden. Bei path dürfen Nachbarfelder
+auch direkt angetippt werden. `twice` und `if_blocked` verändern genau
+den nächsten Befehl. Die Ausführung ist auf höchstens 80 Schritte begrenzt.
+`board` und `solution` dürfen gemeinsam aus einer Poolziehung stammen;
+die Flussprüfung validiert den eingesetzten Lösungszeugen.
+
+`mode: network` nutzt Kacheln in einem Rechteck. Die Anschlussbits sind
+N=1, O=2, S=4, W=8, Drehungen 0–3. Anschluss und Gegenanschluss müssen beide
+vorhanden sein. Schalter unterbrechen den Fluss. Feste Kacheln drehen sich
+nicht. Eine Lösung ist eine Liste von Drehungen, die alle Ziele erreicht;
+auch andere funktionierende Verdrahtungen gelten.
+
+`attention` bietet filter (passende Reize nach tags/exclude_tags auswählen),
+sequence (Reizfolge mit wiederholbaren IDs), go_no_go (einen Reiz antippen
+oder bewusst warten). Runden haben eigene Regeln und Medien, optionale
+Bewegung lässt sich pausieren; auch ohne Ton und ohne Zeitdruck spielbar.
+`free: true` zählt nicht als bewertete Aufgabe. Mit Hilfe bleibt Abschluss
+erreichbar. Siehe `get_schema(type, 2)` für vollständige Felder,
+MCP-Arbeitsbeispiele und Medienrollen.

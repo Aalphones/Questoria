@@ -226,7 +226,13 @@
         "/events/*/config/inputs": "Liste oder Bindung einer Liste. field wählt je Element einen Punktpfad. sum und product nur mit Zahlen. lookup mit ordered oder multiset.",
         "/events/*/config/question": "Wie Dialogtext dynamisch, dann ohne feste Aufnahme. Optionen, richtige Position, Antworten, Kategorien, Gegenstände und Paare dürfen frühere Ausgaben lesen.",
         "/events/*/config/lines/*/text": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
-        "/events/*/config/lines/*/text_simple": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert."
+        "/events/*/config/lines/*/text_simple": "Text oder {\"$bind\": \"… ${round.name} …\"}. Nur Ausgaben früherer Schritte lesen. Allein stehend muss der Wert Text sein, eingebettet Text, Zahl oder Wahrheitswert.",
+        "/events/*/config/board": "logic_path: rechteckig, genau ein S und mindestens ein G. solution muss alle Ziele und Schalter erreichen.",
+        "/events/*/config/cells": "logic_path: vollständiges Rechteck, mindestens eine Quelle und ein Ziel. solution nennt je Kachel eine Drehung (0–3).",
+        "/events/*/config/rounds": "attention: 1–20 Runden; eindeutige Reiz-IDs. Filter braucht passende Reize, Go/No-go exakt einen Reiz; sequence referenziert vorhandene IDs.",
+        "/events/*/config/rounds/*/items/*/image": "attention: vorhandenes Bild der Rolle answer.",
+        "/events/*/config/rounds/*/items/*/audio_path": "attention: vorhandene Aufnahme der Rolle voice.",
+        "/events/*/config/rounds/*/audio_path": "attention: vorhandene Regelaufnahme der Rolle voice."
       }
     },
     "cards": {

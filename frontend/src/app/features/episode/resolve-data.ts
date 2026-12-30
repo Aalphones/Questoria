@@ -57,6 +57,8 @@ const fields: Partial<Record<EventType, readonly string[]>> = {
   memory: [...QUESTION, 'pairs'],
   // Die Signale sind fest, gebunden wird nur die Folge. Sie braucht keine Bildumwandlung.
   light_sequence: [...QUESTION, 'sequence'],
+  logic_path: [...QUESTION, 'board', 'solution'],
+  attention: [...QUESTION],
   number_line: [...QUESTION, 'min', 'max', 'target', 'step', 'label_every'],
   image_search: [...QUESTION, 'image', 'targets', 'find_all', 'find_count'],
   reward: ['card_id', 'reward_id'],

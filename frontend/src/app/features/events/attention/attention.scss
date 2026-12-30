@@ -1,0 +1,16 @@
+:host { display: block; }
+.attention { display: grid; gap: .5rem; width: min(92vw, 44rem); max-height: 72dvh; overflow-y: auto; margin: auto; padding: .7rem; border-radius: 1rem; background: #f9f0d8ee; color: #173442; }
+.rule { font-size: 1.1rem; font-weight: 700; text-align: center; margin: 0; }
+.controls { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem; }
+button { min-height: 44px; border: 1px solid #31534f; border-radius: .5rem; font-size: .95rem; color: #173442; background: #fffaf0; cursor: pointer; padding: .35rem .7rem; }
+button:focus-visible { outline: 3px solid #1669a2; }
+button:disabled { opacity: .7; cursor: default; }
+.stimuli { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: .7rem; padding: .8rem; }
+.stimulus { display: flex; align-items: center; flex-direction: column; gap: .2rem; }
+.target { display: grid; align-content: center; gap: .25rem; width: 100%; min-height: 60px; justify-items: center; }
+.target img { width: min(100%, 8rem); max-height: 18dvh; object-fit: contain; }
+.target.moving { animation: sway 5s ease-in-out infinite alternate; }
+.paused .moving, .moving:focus-visible { animation-play-state: paused; }
+.highlight { outline: 4px solid #08795c; outline-offset: 2px; }
+@keyframes sway { from { transform: translate(-5%, -4%); } to { transform: translate(5%, 4%); } }
+@media (prefers-reduced-motion: reduce) { .target.moving { animation: none; } }

@@ -4873,6 +4873,220 @@
           ]
         }
       }
+    },
+    "logic_path": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Lege Befehle für eine Figur oder verbinde Leitungen mit drehbaren Kacheln.",
+      "combines": [
+        "dialog",
+        "reward",
+        "reveal"
+      ],
+      "notes": [
+        "Ein gelieferter Lösungszeuge garantiert Erreichbarkeit; jede funktionierende Kette/Leitung zählt. Keine exakte Musterlösung nötig.",
+        "Rasterzeichen S Start, G Ziel (alle besuchen; Endposition G), # Mauer, K Schlüssel, D Tür, X Schalter (act). Portbits 1 Nord, 2 Ost, 4 Süd, 8 West.",
+        "twice und if_blocked gelten für den nächsten einzelnen Befehl; Zustände und Schritte sind begrenzt."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "logic_path",
+                    "config": {
+                      "mode": "robot",
+                      "question": "Bringe die Figur zum Stern.",
+                      "board": [
+                        "S.G",
+                        "..."
+                      ],
+                      "commands": [
+                        "east",
+                        "south",
+                        "north",
+                        "west"
+                      ],
+                      "max_commands": 10,
+                      "max_steps": 20,
+                      "solution": [
+                        "east",
+                        "east"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "network": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "logic_path",
+                    "config": {
+                      "mode": "network",
+                      "question": "Verbinde die Quelle mit dem Ziel.",
+                      "columns": 3,
+                      "cells": [
+                        {
+                          "ports": 2,
+                          "source": true,
+                          "fixed": true
+                        },
+                        {
+                          "ports": 5
+                        },
+                        {
+                          "ports": 8,
+                          "goal": true,
+                          "fixed": true
+                        }
+                      ],
+                      "solution": [
+                        0,
+                        1,
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "attention": {
+      "since": 2,
+      "placement": "inline",
+      "summary": "Sammle passende Reize nach wechselnden Regeln, reagiere auf Signale oder folge einer Reihenfolge.",
+      "combines": [
+        "dialog",
+        "reward",
+        "reveal"
+      ],
+      "notes": [
+        "Filter: alle Reize mit allen gesuchten tags und ohne exclude_tags; sequence: IDs dürfen wiederholt werden. Go/No-go: exakt ein Reiz je Runde. Warten-Knopf ist eine gleichwertige Aktion, kein Zeitdruck.",
+        "Optionale Bewegung ist pausierbar und respektiert reduced motion. Label zeigt auch bei Ton aus den Reiz. free: true wechselt in unbewertetes freies Spiel."
+      ],
+      "examples": {
+        "minimal": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "attention",
+                    "config": {
+                      "mode": "filter",
+                      "question": "Finde die Tiere.",
+                      "rounds": [
+                        {
+                          "instruction": "Tippe nur Tiere an.",
+                          "items": [
+                            {
+                              "id": "hund",
+                              "label": "Hund",
+                              "tags": [
+                                "tier"
+                              ]
+                            },
+                            {
+                              "id": "ball",
+                              "label": "Ball",
+                              "tags": [
+                                "spielzeug"
+                              ]
+                            }
+                          ],
+                          "tags": [
+                            "tier"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "go_no_go": {
+          "operations": [
+            {
+              "op": "upsert_mission",
+              "definition": {
+                "episode_id": "erste_runde",
+                "active_map_id": "dock",
+                "node_id": "start",
+                "background": "karte.png",
+                "events": [
+                  {
+                    "type": "attention",
+                    "config": {
+                      "mode": "go_no_go",
+                      "question": "Halte an und warte oder gehe weiter.",
+                      "rounds": [
+                        {
+                          "instruction": "Bei Stopp warten.",
+                          "items": [
+                            {
+                              "id": "stopp",
+                              "label": "Stopp",
+                              "tags": [
+                                "stopp"
+                              ]
+                            }
+                          ],
+                          "tags": [
+                            "los"
+                          ]
+                        },
+                        {
+                          "instruction": "Bei Los antippen.",
+                          "items": [
+                            {
+                              "id": "los",
+                              "label": "Los",
+                              "tags": [
+                                "los"
+                              ]
+                            }
+                          ],
+                          "tags": [
+                            "los"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }
